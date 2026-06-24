@@ -1,0 +1,57 @@
+{
+  "unknown_chunk_count": 0,
+  "unknown_chunk_examples": [],
+  "null_title_chunk_count": 0,
+  "long_rule_count_over_350_chars": 0,
+  "long_rule_examples": [],
+  "source_type_counts": {
+    "case": 221,
+    "regulation": 1126,
+    "sop": 256
+  },
+  "language_counts": {
+    "zh": 292,
+    "mixed": 2,
+    "en": 1309
+  },
+  "stable_rule_type_counts": {
+    "general_rule": 19,
+    "prohibition": 90,
+    "emergency_action": 19,
+    "frequency_requirement": 15,
+    "responsibility": 107
+  },
+  "safety_constraint_type_counts": {
+    "prohibition": 108,
+    "general_rule": 8,
+    "responsibility": 3,
+    "frequency_requirement": 1
+  },
+  "entity_type_counts": {
+    "LocationType": 12,
+    "Action": 15,
+    "Case": 8,
+    "Recommendation": 1,
+    "Problem": 2,
+    "Obstacle": 2,
+    "Equipment": 9,
+    "FireType": 2,
+    "Facility": 5,
+    "Hazard": 13,
+    "Status": 2,
+    "SOP": 2,
+    "Role": 13,
+    "CaseSection": 1,
+    "IgnitionSource": 1,
+    "Location": 1,
+    "Organization": 1
+  },
+  "relation_counts": {
+    "has_recommendation": 84,
+    "has_problem": 67,
+    "requires_action": 146,
+    "requires_status": 40,
+    "has_cause": 19,
+    "has_responsibility": 3
+  }
+}

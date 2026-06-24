@@ -1,0 +1,8 @@
+{
+  "incident_location": "购物中心A",
+  "fire_units_available": 3,
+  "medical_units_available": 2,
+  "nearest_fire_station_eta_min": 7,
+  "water_supply_status": "available",
+  "communication_status": "normal"
+}

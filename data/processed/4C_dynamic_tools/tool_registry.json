@@ -1,0 +1,63 @@
+[
+  {
+    "tool_name": "get_sensor_status",
+    "description": "查询指定位置的模拟传感器状态。",
+    "input_fields": [
+      "location"
+    ],
+    "output_fields": [
+      "temperature_c",
+      "smoke_density",
+      "co_ppm",
+      "flame_detected",
+      "timestamp",
+      "ttl_seconds"
+    ],
+    "data_file": "sensor_demo.json"
+  },
+  {
+    "tool_name": "get_route_status",
+    "description": "查询建筑楼层通道、出口和堵塞状态。",
+    "input_fields": [
+      "building_id",
+      "floor"
+    ],
+    "output_fields": [
+      "blocked_routes",
+      "available_exits",
+      "unknown_routes",
+      "risk_note"
+    ],
+    "data_file": "route_status_demo.json"
+  },
+  {
+    "tool_name": "get_resource_status",
+    "description": "查询消防、医疗、水源和通信资源状态。",
+    "input_fields": [
+      "incident_location"
+    ],
+    "output_fields": [
+      "fire_units_available",
+      "medical_units_available",
+      "nearest_fire_station_eta_min",
+      "water_supply_status",
+      "communication_status"
+    ],
+    "data_file": "resource_status_demo.json"
+  },
+  {
+    "tool_name": "get_equipment_status",
+    "description": "查询消防装备和建筑消防系统状态。",
+    "input_fields": [
+      "building_id"
+    ],
+    "output_fields": [
+      "scba_available",
+      "thermal_camera_available",
+      "sprinkler_status",
+      "fire_alarm_status",
+      "fire_control_room_status"
+    ],
+    "data_file": "equipment_status_demo.json"
+  }
+]

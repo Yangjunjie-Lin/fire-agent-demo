@@ -1,16 +1,35 @@
-# Fire Emergency Agent Demo
+# 消防应急 Agent Demo
 
-## Goal
-Build a small demo for fire emergency intelligent agent, focusing on:
-1. Field input
-2. Information extraction and structuring
-3. Query routing and risk assessment
-4. Fire KG / GraphRAG / Dynamic tools retrieval
+## 项目目标
+构建一个小型消防应急智能 Agent Demo，重点关注：
+1. 现场输入
+2. 信息抽取与结构化
+3. 查询路由与风险评估
+4. Fire KG / GraphRAG / Dynamic tools 检索
 
-## Project Structure
+## 已实现基础（步骤 1-4）
 
-This repository follows a data-first project structure.
-The current stage focuses on building the data foundation for **4A CAG / Prefix Cache**, **4B Fire KG + GraphRAG**, and **4C Dynamic KG + Tools** before developing the full Agent system.
+当前仓库已经包含一套可复现的原始 PDF/HTML 文本抽取流程、
+带质量意识的证据切块流程、SQLite 文档 / Fire-KG 存储、
+带证据支撑的初始图谱，以及确定性的 Query Router + Risk Assessor。
+数据模型和安全边界请见 [`docs/05_data_foundation.md`](docs/05_data_foundation.md)。
+
+```powershell
+python -m pip install -r requirements.txt
+python scripts/00_ocr_scanned_pdfs.py
+python scripts/run_data_pipeline.py
+python scripts/10_demo_behavior.py "商场三层起火，有人员被困且出口堵塞，请查询处置流程和当前通道"
+python -m unittest discover -s tests -v
+```
+
+生成的数据会写入 `data/interim/` 和
+`data/processed/fire_agent.db`；这些产物会被 Git 有意忽略，
+因为它们可以从 `data/raw/` 重新构建。
+
+## 项目结构
+
+本仓库采用 data-first 的项目结构。
+当前阶段重点是在开发完整 Agent 系统之前，先构建 **4A CAG / Prefix Cache**、**4B Fire KG + GraphRAG** 和 **4C Dynamic KG + Tools** 所需的数据基础。
 
 ```text
 fire-agent-demo/
@@ -117,26 +136,26 @@ fire-agent-demo/
 
 ---
 
-## Folder Explanation
+## 文件夹说明
 
 ### `docs/`
 
-The `docs/` folder stores project design documents and research notes.
+`docs/` 文件夹用于存放项目设计文档和研究笔记。
 
-| File                   | Purpose                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `00_project_goal.md`   | Describes the overall research goal, current scope, and why the first demo focuses on 4A / 4B / 4C.    |
-| `01_4abc_data_plan.md` | Explains which datasets are used for 4A, 4B, and 4C, and which datasets are postponed to later stages. |
-| `02_kg_schema.md`      | Defines the Fire KG schema, including entity types, relation types, and example triples.               |
-| `03_rule_schema.md`    | Defines the format of stable rules used by 4A CAG / Prefix Cache.                                      |
-| `04_tool_schema.md`    | Defines the format of mock tools and dynamic state data used by 4C Dynamic KG + Tools.                 |
-| `weekly_log.md`        | Weekly research progress log for meetings and supervision.                                             |
+| 文件                   | 用途                                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------------- |
+| `00_project_goal.md`   | 描述整体研究目标、当前范围，以及为什么第一个 Demo 聚焦于 4A / 4B / 4C。                            |
+| `01_4abc_data_plan.md` | 说明 4A、4B 和 4C 分别使用哪些数据集，以及哪些数据集推迟到后续阶段。                              |
+| `02_kg_schema.md`      | 定义 Fire KG schema，包括实体类型、关系类型和示例三元组。                                           |
+| `03_rule_schema.md`    | 定义 4A CAG / Prefix Cache 使用的稳定规则格式。                                                     |
+| `04_tool_schema.md`    | 定义 4C Dynamic KG + Tools 使用的 mock tools 和动态状态数据格式。                                  |
+| `weekly_log.md`        | 用于组会和导师沟通的每周研究进展记录。                                                             |
 
 ---
 
 ### `data/`
 
-The `data/` folder follows a data lifecycle structure:
+`data/` 文件夹采用数据生命周期结构：
 
 ```text
 raw → interim → processed → indexes / examples
@@ -144,178 +163,178 @@ raw → interim → processed → indexes / examples
 
 #### `data/raw/`
 
-Stores original downloaded or collected data.
-Raw data should not be manually modified.
+存放原始下载或收集的数据。
+原始数据不应被手动修改。
 
-| Subfolder               | Purpose                                                                      |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| `regulations/`          | Raw fire laws, regulations, codes, and official policy documents.            |
-| `sop/`                  | Raw emergency response plans, SOPs, CERT documents, and response procedures. |
-| `cases/`                | Raw accident investigation reports and fire/emergency case reports.          |
-| `structured_incidents/` | Structured incident datasets or small samples, such as NFIRS samples.        |
+| 子文件夹                 | 用途                                                                       |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `regulations/`           | 原始消防法律、法规、规范和官方政策文件。                                   |
+| `sop/`                   | 原始应急响应预案、SOP、CERT 文件和处置流程。                               |
+| `cases/`                 | 原始事故调查报告和火灾 / 应急案例报告。                                    |
+| `structured_incidents/`  | 结构化事故数据集或小样本，例如 NFIRS samples。                             |
 
 #### `data/interim/`
 
-Stores intermediate data generated during processing.
+存放数据处理过程中生成的中间数据。
 
-| Subfolder              | Purpose                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| `extracted_text/`      | Plain text extracted from PDF, HTML, DOCX, or other raw sources.                                  |
-| `cleaned_chunks/`      | Cleaned and segmented text chunks prepared for evidence retrieval.                                |
-| `entity_candidates/`   | Candidate entities extracted from regulations, SOPs, and cases.                                   |
-| `relation_candidates/` | Candidate KG relations before final validation.                                                   |
-| `case_summaries/`      | Structured summaries of accident reports, including causes, risks, problems, and recommendations. |
+| 子文件夹                 | 用途                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| `extracted_text/`        | 从 PDF、HTML、DOCX 或其他原始来源中抽取出的纯文本。                                            |
+| `cleaned_chunks/`        | 经过清洗和分段、可用于证据检索的文本块。                                                       |
+| `entity_candidates/`     | 从法规、SOP 和案例中抽取出的候选实体。                                                         |
+| `relation_candidates/`   | 最终验证前的候选知识图谱关系。                                                                 |
+| `case_summaries/`        | 事故报告的结构化摘要，包括原因、风险、问题和整改建议。                                         |
 
 #### `data/processed/`
 
-Stores final data assets that can be directly used by the demo system.
+存放可以被 Demo 系统直接使用的最终数据资产。
 
 ##### `data/processed/4A_cag_rules/`
 
-This folder stores stable rules and reusable safety knowledge for **4A CAG / Prefix Cache**.
+该文件夹存放 **4A CAG / Prefix Cache** 使用的稳定规则和可复用安全知识。
 
-| File                      | Purpose                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------- |
-| `stable_rules.json`       | Stable fire safety rules, forbidden actions, SOP summaries, and scenario-based constraints. |
-| `safety_constraints.json` | High-priority safety constraints, such as rules requiring human confirmation.               |
-| `sop_templates.json`      | Reusable emergency response templates for typical scenarios.                                |
-| `output_templates.json`   | Standard output formats for evidence-based responses.                                       |
+| 文件                      | 用途                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `stable_rules.json`       | 稳定消防安全规则、禁止行为、SOP 摘要和基于场景的约束。                                     |
+| `safety_constraints.json` | 高优先级安全约束，例如需要人工确认的规则。                                                 |
+| `sop_templates.json`      | 典型场景下可复用的应急响应模板。                                                           |
+| `output_templates.json`   | 基于证据回答时使用的标准输出格式。                                                         |
 
 ##### `data/processed/4B_fire_kg_graphrag/`
 
-This folder stores Fire KG and GraphRAG-ready data.
+该文件夹存放 Fire KG 和 GraphRAG-ready 数据。
 
-| File                   | Purpose                                                                                                     |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `entities.json`        | Entity nodes in the Fire KG, such as fire types, hazards, equipment, actions, locations, rules, and cases.  |
-| `relations.json`       | Relation schema defining allowed relation types and their valid head/tail entity types.                     |
-| `triples.json`         | Knowledge graph triples in the form of head-relation-tail.                                                  |
-| `evidence_chunks.json` | Evidence text chunks from regulations, SOPs, and cases for GraphRAG retrieval.                              |
-| `citation_edges.json`  | Citation or reference links between evidence chunks, regulations, and cases.                                |
-| `kg_metadata.json`     | Metadata of the KG, including version, source list, number of entities, number of triples, and update time. |
+| 文件                   | 用途                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| `entities.json`        | Fire KG 中的实体节点，例如火灾类型、危险源、设备、行动、地点、规则和案例。                              |
+| `relations.json`       | 关系 schema，定义允许的关系类型及其合法的头实体 / 尾实体类型。                                           |
+| `triples.json`         | 以 head-relation-tail 形式表示的知识图谱三元组。                                                         |
+| `evidence_chunks.json` | 来自法规、SOP 和案例的证据文本块，用于 GraphRAG 检索。                                                   |
+| `citation_edges.json`  | 证据块、法规和案例之间的引用或参考链接。                                                                 |
+| `kg_metadata.json`     | KG 元数据，包括版本、来源列表、实体数量、三元组数量和更新时间。                                          |
 
 ##### `data/processed/4C_dynamic_tools/`
 
-This folder stores mock dynamic data and tool definitions for **4C Dynamic KG + Tools**.
+该文件夹存放 **4C Dynamic KG + Tools** 使用的 mock 动态数据和工具定义。
 
-| File                         | Purpose                                                                                                   |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `sensor_demo.json`           | Simulated sensor data, such as temperature, smoke density, CO level, timestamp, and TTL.                  |
-| `building_layout_demo.json`  | Simulated building structure, floors, areas, stairs, exits, and fire compartments.                        |
-| `resource_status_demo.json`  | Simulated emergency resources, such as teams, fire trucks, SCBA units, and foam units.                    |
-| `route_status_demo.json`     | Simulated route status, including blocked routes, available exits, and unknown passages.                  |
-| `equipment_status_demo.json` | Simulated fire equipment status, such as extinguishers, hydrants, alarms, and sprinklers.                 |
-| `tool_registry.json`         | Registry of available mock tools, including tool name, input schema, output schema, TTL, and data source. |
+| 文件                         | 用途                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `sensor_demo.json`           | 模拟传感器数据，例如温度、烟雾浓度、CO 浓度、时间戳和 TTL。                                           |
+| `building_layout_demo.json`  | 模拟建筑结构，包括楼层、区域、楼梯、出口和防火分区。                                                   |
+| `resource_status_demo.json`  | 模拟应急资源，例如队伍、消防车、SCBA 装备和泡沫单元。                                                  |
+| `route_status_demo.json`     | 模拟通道状态，包括被堵塞路线、可用出口和未知通道。                                                     |
+| `equipment_status_demo.json` | 模拟消防设施状态，例如灭火器、消火栓、报警器和喷淋系统。                                               |
+| `tool_registry.json`         | 可用 mock tools 的注册表，包括工具名称、输入 schema、输出 schema、TTL 和数据来源。                     |
 
 #### `data/indexes/`
 
-Stores generated retrieval indexes.
+存放生成的检索索引。
 
-| Subfolder       | Purpose                                                        |
-| --------------- | -------------------------------------------------------------- |
-| `vector_index/` | Vector index for semantic retrieval over evidence chunks.      |
-| `graph_index/`  | Graph index or exported graph structure for KG path retrieval. |
+| 子文件夹        | 用途                                                         |
+| --------------- | ------------------------------------------------------------ |
+| `vector_index/` | 面向 evidence chunks 语义检索的向量索引。                    |
+| `graph_index/`  | 面向 KG 路径检索的图索引或导出的图结构。                     |
 
-Generated indexes should usually not be committed to GitHub because they can be rebuilt from processed data.
+生成的索引通常不应提交到 GitHub，因为它们可以从 processed data 重新构建。
 
 #### `data/examples/`
 
-Stores demo inputs and expected outputs.
+存放 Demo 输入和期望输出。
 
-| File                                 | Purpose                                                                                                    |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `demo_inputs.json`                   | Example emergency scene descriptions for testing.                                                          |
-| `expected_outputs.json`              | Expected matched rules, KG paths, tool calls, and risk flags.                                              |
-| `mall_electrical_fire_scenario.json` | Main demo scenario: shopping mall electrical fire with smoke, possible trapped people, and blocked routes. |
+| 文件                                 | 用途                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `demo_inputs.json`                   | 用于测试的应急现场描述示例。                                                                           |
+| `expected_outputs.json`              | 期望匹配到的规则、KG 路径、工具调用和风险标记。                                                        |
+| `mall_electrical_fire_scenario.json` | 主 Demo 场景：商场电气火灾，伴随烟雾、可能有人员被困以及通道堵塞。                                      |
 
 ---
 
 ### `schemas/`
 
-The `schemas/` folder defines JSON schemas for data validation.
+`schemas/` 文件夹定义用于数据校验的 JSON schemas。
 
-| File                         | Purpose                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| `rule.schema.json`           | Schema for `stable_rules.json`.                                                      |
-| `entity.schema.json`         | Schema for `entities.json`.                                                          |
-| `relation.schema.json`       | Schema for `relations.json`.                                                         |
-| `triple.schema.json`         | Schema for `triples.json`.                                                           |
-| `evidence_chunk.schema.json` | Schema for `evidence_chunks.json`.                                                   |
-| `dynamic_state.schema.json`  | Schema for dynamic state files, such as sensor, route, resource, and equipment data. |
-| `tool.schema.json`           | Schema for `tool_registry.json`.                                                     |
+| 文件                         | 用途                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `rule.schema.json`           | `stable_rules.json` 的 schema。                                                       |
+| `entity.schema.json`         | `entities.json` 的 schema。                                                           |
+| `relation.schema.json`       | `relations.json` 的 schema。                                                          |
+| `triple.schema.json`         | `triples.json` 的 schema。                                                            |
+| `evidence_chunk.schema.json` | `evidence_chunks.json` 的 schema。                                                     |
+| `dynamic_state.schema.json`  | 动态状态文件的 schema，例如 sensor、route、resource 和 equipment 数据。                 |
+| `tool.schema.json`           | `tool_registry.json` 的 schema。                                                       |
 
-Each important JSON data file should have a corresponding schema to keep the dataset consistent and easy to validate.
+每个重要的 JSON 数据文件都应该有对应的 schema，以保持数据集一致、易于验证。
 
 ---
 
 ### `scripts/`
 
-The `scripts/` folder contains data processing scripts.
-Scripts are numbered according to the data construction pipeline.
+`scripts/` 文件夹包含数据处理脚本。
+脚本按照数据构建流程进行编号。
 
-| File                          | Purpose                                                               |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `01_extract_text.py`          | Extract text from raw PDF, HTML, DOCX, or other source files.         |
-| `02_clean_chunks.py`          | Clean and split extracted text into retrieval-ready chunks.           |
-| `03_build_stable_rules.py`    | Build 4A stable rules from regulations and SOPs.                      |
-| `04_build_kg_entities.py`     | Extract and build KG entities.                                        |
-| `05_build_kg_triples.py`      | Build KG triples from validated entities and relations.               |
-| `06_build_evidence_chunks.py` | Build GraphRAG evidence chunks with source metadata.                  |
-| `07_build_mock_tools_data.py` | Build or update mock dynamic tool data for 4C.                        |
-| `08_validate_data.py`         | Validate JSON files against schemas and check cross-file consistency. |
-| `09_build_indexes.py`         | Build vector and graph indexes for retrieval.                         |
+| 文件                          | 用途                                                               |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `01_extract_text.py`          | 从原始 PDF、HTML、DOCX 或其他来源文件中抽取文本。                  |
+| `02_clean_chunks.py`          | 清洗并切分抽取文本，生成可用于检索的 chunks。                      |
+| `03_build_stable_rules.py`    | 从法规和 SOP 中构建 4A 稳定规则。                                  |
+| `04_build_kg_entities.py`     | 抽取并构建 KG 实体。                                                |
+| `05_build_kg_triples.py`      | 基于已验证实体和关系构建 KG 三元组。                               |
+| `06_build_evidence_chunks.py` | 构建带来源元数据的 GraphRAG evidence chunks。                       |
+| `07_build_mock_tools_data.py` | 构建或更新 4C 的 mock dynamic tool data。                           |
+| `08_validate_data.py`         | 根据 schemas 校验 JSON 文件，并检查跨文件一致性。                  |
+| `09_build_indexes.py`         | 构建用于检索的向量索引和图索引。                                   |
 
 ---
 
 ### `src/fire_agent_demo/`
 
-The `src/` folder stores reusable system logic.
-Unlike `scripts/`, files here are not one-time data processing scripts. They are modules used by the demo system.
+`src/` 文件夹存放可复用的系统逻辑。
+与 `scripts/` 不同，这里的文件不是一次性数据处理脚本，而是 Demo 系统会使用的模块。
 
-| File                 | Purpose                                                                            |
-| -------------------- | ---------------------------------------------------------------------------------- |
-| `__init__.py`        | Makes `fire_agent_demo` a Python package.                                          |
-| `rule_matcher.py`    | Loads and matches 4A stable rules based on scenario keywords and structured input. |
-| `kg_loader.py`       | Loads KG entities, relations, and triples into a graph structure.                  |
-| `graph_retriever.py` | Retrieves relevant KG paths and evidence chunks for GraphRAG-style reasoning.      |
-| `tool_runner.py`     | Calls mock tools defined in `tool_registry.json` and returns dynamic state data.   |
-| `demo_runner.py`     | Runs the minimal 4A / 4B / 4C demo pipeline from an input scenario.                |
+| 文件                 | 用途                                                                            |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `__init__.py`        | 使 `fire_agent_demo` 成为一个 Python package。                                  |
+| `rule_matcher.py`    | 根据场景关键词和结构化输入加载并匹配 4A 稳定规则。                              |
+| `kg_loader.py`       | 将 KG 实体、关系和三元组加载为图结构。                                          |
+| `graph_retriever.py` | 检索相关 KG 路径和 evidence chunks，用于 GraphRAG-style reasoning。             |
+| `tool_runner.py`     | 调用 `tool_registry.json` 中定义的 mock tools，并返回动态状态数据。             |
+| `demo_runner.py`     | 从输入场景运行最小化的 4A / 4B / 4C Demo pipeline。                             |
 
 ---
 
 ### `tests/`
 
-The `tests/` folder stores unit tests and data validation tests.
+`tests/` 文件夹存放单元测试和数据校验测试。
 
-| File                  | Purpose                                                              |
-| --------------------- | -------------------------------------------------------------------- |
-| `test_rules.py`       | Tests whether 4A stable rules can be correctly matched.              |
-| `test_kg_schema.py`   | Tests whether KG entities, relations, and triples follow the schema. |
-| `test_tools.py`       | Tests whether 4C mock tools return the expected outputs.             |
-| `test_demo_runner.py` | Tests whether the full 4A / 4B / 4C demo pipeline works as expected. |
+| 文件                  | 用途                                                              |
+| --------------------- | ----------------------------------------------------------------- |
+| `test_rules.py`       | 测试 4A 稳定规则是否能够被正确匹配。                              |
+| `test_kg_schema.py`   | 测试 KG 实体、关系和三元组是否符合 schema。                       |
+| `test_tools.py`       | 测试 4C mock tools 是否返回预期输出。                             |
+| `test_demo_runner.py` | 测试完整的 4A / 4B / 4C Demo pipeline 是否按预期运行。            |
 
 ---
 
 ### `notebooks/`
 
-The `notebooks/` folder stores exploratory experiments.
+`notebooks/` 文件夹存放探索性实验。
 
-| File                        | Purpose                                                     |
-| --------------------------- | ----------------------------------------------------------- |
-| `01_data_exploration.ipynb` | Explore raw regulations, SOPs, and accident reports.        |
-| `02_kg_prototype.ipynb`     | Prototype the Fire KG structure and visualize small graphs. |
-| `03_demo_query_test.ipynb`  | Test example queries before turning them into stable code.  |
+| 文件                        | 用途                                                     |
+| --------------------------- | -------------------------------------------------------- |
+| `01_data_exploration.ipynb` | 探索原始法规、SOP 和事故报告。                           |
+| `02_kg_prototype.ipynb`     | 原型化 Fire KG 结构，并可视化小规模图谱。                 |
+| `03_demo_query_test.ipynb`  | 在转化为稳定代码前，测试示例查询。                       |
 
-Notebook experiments are useful for exploration, but final data processing steps should be moved into `scripts/`.
+Notebook 实验适合探索，但最终数据处理步骤应该迁移到 `scripts/` 中。
 
 ---
 
-## Current Stage Priority
+## 当前阶段优先级
 
-The current stage does not aim to build the full Agent system or video-based fire recognition.
-The priority is to construct clean and callable data assets for 4A / 4B / 4C.
+当前阶段不以构建完整 Agent 系统或基于视频的火灾识别为目标。
+优先任务是为 4A / 4B / 4C 构建干净、可调用的数据资产。
 
-Minimum files to complete first:
+需要优先完成的最小文件集合：
 
 ```text
 data/processed/4A_cag_rules/stable_rules.json
@@ -336,4 +355,4 @@ scripts/08_validate_data.py
 src/fire_agent_demo/demo_runner.py
 ```
 
-Once these files are ready, the project can move to the next stage: implementing the Query Router, GraphRAG retrieval, FastAPI backend, and optional frontend demo.
+这些文件准备好之后，项目就可以进入下一阶段：实现 Query Router、GraphRAG retrieval、FastAPI backend，以及可选的 frontend demo。

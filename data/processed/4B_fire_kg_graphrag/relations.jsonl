@@ -1,0 +1,6 @@
+{"relation_id": "REL_0001", "name": "has_recommendation", "description": "The case has the recommendation."}
+{"relation_id": "REL_0002", "name": "has_problem", "description": "The case has the identified problem."}
+{"relation_id": "REL_0003", "name": "requires_action", "description": "The head entity requires the tail action."}
+{"relation_id": "REL_0004", "name": "requires_status", "description": "The head entity should remain in a required state."}
+{"relation_id": "REL_0005", "name": "has_cause", "description": "The case has the identified cause."}
+{"relation_id": "REL_0006", "name": "has_responsibility", "description": "The head role or organization has the tail responsibility."}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent.local/schemas/evidence_chunk.schema.json",
+  "title": "Traceable evidence chunk",
+  "type": "object",
+  "required": ["chunk_id", "source_id", "page_start", "page_end", "text", "content_sha256", "language", "quality_status"],
+  "properties": {
+    "chunk_id": {"type": "string", "pattern": "^CHK_[A-F0-9]{16}$"},
+    "source_id": {"type": "string", "minLength": 1},
+    "page_start": {"type": "integer", "minimum": 1},
+    "page_end": {"type": "integer", "minimum": 1},
+    "text": {"type": "string", "minLength": 1},
+    "content_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "char_count": {"type": "integer", "minimum": 1},
+    "token_estimate": {"type": "integer", "minimum": 1},
+    "language": {"enum": ["zh", "en", "mixed", "unknown"]},
+    "quality_status": {"enum": ["ready", "review", "rejected"]}
+  },
+  "additionalProperties": false
+}

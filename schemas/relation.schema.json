@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent.local/schemas/relation.schema.json",
+  "title": "Evidence-backed Fire KG relation",
+  "type": "object",
+  "required": ["relation_id", "source_entity_id", "relation_type", "target_entity_id", "confidence", "evidence_chunk_ids", "status"],
+  "properties": {
+    "relation_id": {"type": "string", "pattern": "^REL_[A-Z0-9_]+$"},
+    "source_entity_id": {"type": "string", "pattern": "^ENT_"},
+    "relation_type": {
+      "enum": ["OCCURS_AT", "PRODUCES", "THREATENS", "REQUIRES", "PROHIBITS", "MITIGATES", "BLOCKS", "EVACUATES_VIA", "DEPLOYS", "CITES", "CAUSED_BY", "PART_OF"]
+    },
+    "target_entity_id": {"type": "string", "pattern": "^ENT_"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "evidence_chunk_ids": {"type": "array", "items": {"type": "string", "pattern": "^CHK_"}, "minItems": 1, "uniqueItems": true},
+    "status": {"enum": ["candidate", "validated", "rejected"]},
+    "attributes": {"type": "object"}
+  },
+  "additionalProperties": false
+}
+

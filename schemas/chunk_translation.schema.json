@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent.local/schemas/chunk_translation.schema.json",
+  "title": "Derived translation of an evidence chunk",
+  "type": "object",
+  "required": ["translation_id", "chunk_id", "source_language", "target_language", "translated_text", "translator", "translator_version", "terminology_version", "quality_status", "created_at"],
+  "properties": {
+    "translation_id": {"type": "string", "pattern": "^TRN_[A-F0-9]{16}$"},
+    "chunk_id": {"type": "string", "pattern": "^CHK_[A-F0-9]{16}$"},
+    "source_language": {"enum": ["zh", "en", "mixed", "unknown"]},
+    "target_language": {"enum": ["zh", "en"]},
+    "translated_text": {"type": "string", "minLength": 1},
+    "translator": {"type": "string", "minLength": 1},
+    "translator_version": {"type": "string", "minLength": 1},
+    "terminology_version": {"type": "string", "minLength": 1},
+    "quality_status": {"enum": ["candidate", "reviewed", "rejected"]},
+    "created_at": {"type": "string", "format": "date-time"}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,23 @@
+{
+  "version": "processed_v2",
+  "generated_at": "2026-06-24T11:58:01.416845",
+  "input_chunks": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo\\data\\interim\\cleaned_chunks\\chunks.jsonl",
+  "evidence_chunk_count": 1603,
+  "stable_rule_count": 250,
+  "safety_constraint_count": 120,
+  "sop_template_count": 100,
+  "entity_count": 90,
+  "relation_count": 6,
+  "triple_count": 359,
+  "source_type_counts": {
+    "case": 221,
+    "regulation": 1126,
+    "sop": 256
+  },
+  "language_counts": {
+    "zh": 292,
+    "mixed": 2,
+    "en": 1309
+  },
+  "note": "Processed v2 generated from cleaned_chunks. Source types and titles are inferred from source_id. Stable rules are extracted as sentence-level candidates. Rules, constraints, SOP templates and KG triples still require human review."
+}

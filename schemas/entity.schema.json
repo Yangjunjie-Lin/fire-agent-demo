@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent.local/schemas/entity.schema.json",
+  "title": "Fire KG entity",
+  "type": "object",
+  "required": ["entity_id", "entity_type", "canonical_name", "status"],
+  "properties": {
+    "entity_id": {"type": "string", "pattern": "^ENT_[A-Z0-9_]+$"},
+    "entity_type": {
+      "enum": ["EVENT", "LOCATION", "FIRE", "SMOKE", "PERSON", "RESOURCE", "HAZARD", "PASSAGE", "ACTION", "EQUIPMENT", "RULE", "CASE", "ORGANIZATION"]
+    },
+    "canonical_name": {"type": "string", "minLength": 1},
+    "aliases": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "attributes": {"type": "object"},
+    "status": {"enum": ["candidate", "validated", "rejected"]}
+  },
+  "additionalProperties": false
+}
+

@@ -1,0 +1,109 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# =========================
+# Environment / secrets
+# =========================
+.env
+.env.*
+*.pem
+*.key
+*secret*
+*token*
+*api_key*
+
+# =========================
+# Scrapy
+# =========================
+.scrapy/
+scrapers/fire_scraper/.scrapy/
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+
+# Keep spider metadata if needed? Usually raw logs are not committed.
+data/raw/*_download_log.jsonl
+
+# =========================
+# Raw and intermediate data
+# =========================
+data/raw/
+data/interim/
+data/text/
+
+# =========================
+# Generated indexes and databases
+# =========================
+data/indexes/
+data/processed/*.db
+*.db
+*.sqlite
+*.sqlite3
+*.pkl
+
+# =========================
+# Large downloaded documents
+# =========================
+*.pdf
+*.docx
+*.xlsx
+*.pptx
+*.mp4
+*.mov
+*.avi
+*.zip
+*.tar
+*.gz
+
+# =========================
+# Keep processed JSON/JSONL assets
+# =========================
+!data/processed/
+!data/processed/4A_cag_rules/
+!data/processed/4A_cag_rules/**
+!data/processed/4B_fire_kg_graphrag/
+!data/processed/4B_fire_kg_graphrag/**
+!data/processed/4C_dynamic_tools/
+!data/processed/4C_dynamic_tools/**
+
+# But still ignore generated database inside processed
+data/processed/fire_agent.db
+data/processed/**/*.db
+
+# =========================
+# Optional sample data
+# =========================
+!data/examples/
+!data/examples/**
+!data/samples/
+!data/samples/**
+
+# =========================
+# OS / IDE
+# =========================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# =========================
+# Notebooks checkpoints
+# =========================
+.ipynb_checkpoints/

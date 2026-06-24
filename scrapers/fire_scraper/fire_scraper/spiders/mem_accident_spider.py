@@ -1,4 +1,5 @@
 import re
+import hashlib
 from pathlib import Path
 from datetime import datetime
 from urllib.parse import urljoin, urlparse
@@ -46,6 +47,10 @@ class MemAccidentSpider(scrapy.Spider):
         "ROBOTSTXT_OBEY": True,
         "DOWNLOAD_DELAY": 2,
     }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._attachment_hashes_by_parent: dict[str, set[str]] = {}
 
     async def start(self):
         for item in self.start_items:
@@ -170,3 +175,74 @@ class MemAccidentSpider(scrapy.Spider):
         metadata["text_path"] = str(txt_path)
 
         yield metadata
+
+        all_pdf_links = []
+        download_pdf_links = []
+        for anchor in response.css("a"):
+            href = anchor.css("::attr(href)").get()
+            if not href:
+                continue
+            full_url = urljoin(response.url, href)
+            if ".pdf" not in urlparse(full_url).path.lower():
+                continue
+            if full_url not in all_pdf_links:
+                all_pdf_links.append(full_url)
+            anchor_text = "".join(anchor.css("::text").getall())
+            if "下载" in anchor_text and full_url not in download_pdf_links:
+                download_pdf_links.append(full_url)
+
+        # MEM pages often expose the same attachment twice: a relative title link
+        # and a canonical "下载" link. Prefer the canonical links to avoid duplicates.
+        pdf_links = download_pdf_links or all_pdf_links
+
+        for attachment_number, pdf_url in enumerate(pdf_links, start=1):
+            yield scrapy.Request(
+                pdf_url,
+                callback=self.parse_attachment,
+                meta={
+                    "source_id": f"{source_id}_PDF_{attachment_number:02d}",
+                    "parent_source_id": source_id,
+                    "title": title,
+                    "category": category,
+                    "target_folder": response.meta["target_folder"],
+                    "source_page_url": response.url,
+                },
+            )
+
+    def parse_attachment(self, response):
+        source_id = response.meta["source_id"]
+        title = response.meta["title"]
+        parent_source_id = response.meta["parent_source_id"]
+        target_folder = resolve_project_path(self.settings, response.meta["target_folder"])
+        target_folder.mkdir(parents=True, exist_ok=True)
+        pdf_path = target_folder / f"{source_id}_{safe_name(title)}.pdf"
+
+        content_type = response.headers.get("Content-Type", b"").decode("utf-8", errors="ignore").lower()
+        if "application/pdf" not in content_type and not response.body.startswith(b"%PDF"):
+            self.logger.warning("Attachment is not a PDF: %s", response.url)
+            return
+
+        content_hash = hashlib.sha256(response.body).hexdigest()
+        seen_hashes = self._attachment_hashes_by_parent.setdefault(parent_source_id, set())
+        if content_hash in seen_hashes:
+            self.logger.info(
+                "Skipped duplicate attachment for %s: %s",
+                parent_source_id,
+                response.url,
+            )
+            return
+        seen_hashes.add(content_hash)
+
+        pdf_path.write_bytes(response.body)
+        yield {
+            "source_id": source_id,
+            "parent_source_id": parent_source_id,
+            "title": title,
+            "category": response.meta["category"],
+            "source_url": response.url,
+            "source_page_url": response.meta["source_page_url"],
+            "access_date": datetime.now().isoformat(),
+            "file_type": "pdf",
+            "raw_path": str(pdf_path),
+            "status": "downloaded",
+        }

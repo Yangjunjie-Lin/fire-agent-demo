@@ -1,0 +1,9 @@
+{
+  "building_id": "mall_a",
+  "scba_available": 12,
+  "thermal_camera_available": 2,
+  "fire_extinguishers_nearby": 8,
+  "sprinkler_status": "unknown",
+  "fire_alarm_status": "triggered",
+  "fire_control_room_status": "staff_on_duty"
+}

@@ -1,0 +1,15 @@
+{
+  "building_id": "mall_a",
+  "floor": "3F",
+  "blocked_routes": [
+    "3F-East-Corridor"
+  ],
+  "available_exits": [
+    "3F-West-Staircase",
+    "3F-North-Staircase"
+  ],
+  "unknown_routes": [
+    "3F-South-Service-Corridor"
+  ],
+  "risk_note": "东侧通道被杂物堵塞，需优先确认替代疏散路线。"
+}

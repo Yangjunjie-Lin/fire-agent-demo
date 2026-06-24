@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent.local/schemas/incident_input.schema.json",
+  "title": "Structured fire incident input",
+  "type": "object",
+  "required": ["query", "source_channels"],
+  "properties": {
+    "query": {"type": "string", "minLength": 1},
+    "event_type": {"type": ["string", "null"]},
+    "location": {"type": ["string", "null"]},
+    "fire_state": {"type": ["string", "null"]},
+    "smoke_state": {"type": ["string", "null"]},
+    "people_at_risk": {"type": ["boolean", "null"]},
+    "trapped_people": {"type": ["boolean", "null"]},
+    "hazards": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "passage_status": {"type": ["string", "null"]},
+    "sensor_timestamp": {"type": ["string", "null"], "format": "date-time"},
+    "source_channels": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+  },
+  "additionalProperties": false
+}
+

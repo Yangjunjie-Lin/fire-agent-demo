@@ -1,0 +1,11 @@
+{
+  "scenario_id": "mall_electrical_fire_demo",
+  "location": "购物中心A-3F-电气间",
+  "timestamp": "2026-06-24T12:00:00",
+  "ttl_seconds": 60,
+  "temperature_c": 78,
+  "smoke_density": "high",
+  "co_ppm": 120,
+  "flame_detected": true,
+  "power_status": "unknown"
+}

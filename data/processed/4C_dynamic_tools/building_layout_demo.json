@@ -1,0 +1,34 @@
+{
+  "building_id": "mall_a",
+  "building_name": "购物中心A",
+  "building_type": "large_commercial_complex",
+  "floors": [
+    "B1",
+    "1F",
+    "2F",
+    "3F",
+    "4F"
+  ],
+  "incident_floor": "3F",
+  "high_risk_areas": [
+    {
+      "floor": "3F",
+      "area": "电气间",
+      "risk": "electrical_fire"
+    },
+    {
+      "floor": "3F",
+      "area": "餐饮区",
+      "risk": "gas_and_open_flame"
+    },
+    {
+      "floor": "B1",
+      "area": "仓储区",
+      "risk": "combustible_storage"
+    }
+  ],
+  "assembly_areas": [
+    "北广场",
+    "西侧停车场"
+  ]
+}
