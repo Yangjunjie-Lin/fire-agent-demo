@@ -10,6 +10,8 @@ import re
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 
+from fire_agent_demo.scenario_parser import parse_incident
+
 
 class RiskLevel(str, Enum):
     LOW = "low"
@@ -124,6 +126,12 @@ class QueryRouter:
             level = RiskLevel.LOW
             reasons.append("当前为静态知识查询，未识别到现场高风险要素")
 
+        if level in {RiskLevel.HIGH, RiskLevel.PROHIBITED_AUTO}:
+            routes.append(Route.CAG_RULES)
+
+        if level in {RiskLevel.MEDIUM, RiskLevel.HIGH, RiskLevel.PROHIBITED_AUTO}:
+            routes.append(Route.KG_GRAPHRAG)
+        
         missing = [
             name
             for name, value in (
@@ -146,4 +154,35 @@ class QueryRouter:
             reasons=reasons,
             missing_fields=missing,
         )
+        
+def run_behavior_demo(raw_text: str) -> dict[str, object]:
+    structured_incident = parse_incident(raw_text)
+    routing_decision = QueryRouter().decide(raw_text)
+    routing_payload = routing_decision.to_dict()
 
+    if routing_decision.risk_level is RiskLevel.PROHIBITED_AUTO:
+        risk_level = RiskLevel.PROHIBITED_AUTO.value
+    else:
+        risk_level = structured_incident["risk_level"]
+
+    return {
+        "stage": "behavior_demo_v1",
+        "raw_input": raw_text,
+        "structured_incident": structured_incident,
+        "routing_decision": routing_payload,
+        "routes": routing_payload["routes"],
+        "risk_level": risk_level,
+        "tool_queries": structured_incident["tool_queries"],
+        "requires_evidence": routing_payload["requires_evidence"],
+        "human_confirmation_required": (
+            structured_incident["human_confirmation_required"]
+            or routing_payload["requires_human_confirmation"]
+        ),
+        "next_stages": [
+            "rule_matcher",
+            "evidence_retriever",
+            "tool_runner",
+            "response_composer",
+            "safety_checker",
+        ],
+    }
