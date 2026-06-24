@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
-from collections import defaultdict
+from collections import defaultdict, Counter
+import math
+import re
 
 from fire_agent_demo.rule_matcher import build_match_terms
 
@@ -65,6 +67,28 @@ GENERIC_TERMS = {
     "灭火",
     "疏散",
     "通道",
+}
+
+VECTOR_SCORE_SCALE = 20.0
+GRAPH_EXPANSION_SCORE = 0.5
+MAX_GRAPH_SCORE_PER_CHUNK = 4.0
+MAX_GRAPH_EXPANSION_PER_ENTITY = 8
+MAX_GRAPH_PATHS_PER_CHUNK = 3
+
+GENERIC_GRAPH_ENTITIES = {
+    "火灾",
+    "安全",
+    "管理",
+    "通道",
+    "出口",
+    "畅通",
+    "fire",
+    "smoke",
+    "safety",
+    "emergency response",
+    "emergency response and evacuation support",
+    "evacuation support",
+    "cert",
 }
 
 MIN_EVIDENCE_SCORE = 2
@@ -332,6 +356,77 @@ def score_kg_triple(
     return score_text_against_terms(triple_text, match_terms)
 
 
+def normalize_graph_entity(entity: str) -> str:
+    return " ".join(entity.strip().split())
+
+
+def is_expandable_graph_entity(entity: str) -> bool:
+    entity = normalize_graph_entity(entity)
+
+    if not entity:
+        return False
+
+    if entity.lower() in GENERIC_GRAPH_ENTITIES:
+        return False
+
+    if len(entity) <= 1:
+        return False
+
+    return True
+
+
+def entity_matches_terms(entity: str, matched_terms: list[str]) -> bool:
+    entity = normalize_graph_entity(entity)
+
+    if not is_expandable_graph_entity(entity):
+        return False
+
+    for term in matched_terms:
+        term = term.strip()
+        if not term:
+            continue
+
+        if entity in term or term in entity:
+            return True
+
+    return False
+
+
+def get_triple_entities(record: dict[str, Any]) -> list[str]:
+    entities: list[str] = []
+
+    for value in (
+        record.get("subject")
+        or record.get("head")
+        or record.get("head_entity"),
+        record.get("object")
+        or record.get("tail")
+        or record.get("tail_entity"),
+    ):
+        entity = normalize_graph_entity(stringify_value(value))
+        if is_expandable_graph_entity(entity):
+            entities.append(entity)
+
+    return sorted(set(entities))
+
+
+def build_entity_chunk_index(
+    triples: list[dict[str, Any]],
+) -> dict[str, set[str]]:
+    entity_to_chunk_ids: dict[str, set[str]] = defaultdict(set)
+
+    for triple in triples:
+        linked_chunk_ids = triple.get("_linked_chunk_ids", [])
+
+        if not linked_chunk_ids:
+            continue
+
+        for entity in get_triple_entities(triple):
+            entity_to_chunk_ids[entity].update(linked_chunk_ids)
+
+    return entity_to_chunk_ids
+
+
 def get_term_weight(term: str) -> int:
     term = term.strip()
 
@@ -392,6 +487,82 @@ def score_evidence_chunk(
     return score_text_against_terms(search_text, match_terms)
 
 
+def extract_vector_tokens(text: str) -> list[str]:
+    text = text.lower()
+
+    tokens: list[str] = []
+
+    # English / structured tokens, e.g. electrical_fire, evacuation_route
+    tokens.extend(re.findall(r"[a-z][a-z0-9_]+", text))
+
+    # Chinese character n-grams.
+    # This gives a lightweight local vector representation without external models.
+    for segment in re.findall(r"[\u4e00-\u9fff]+", text):
+        if len(segment) == 1:
+            tokens.append(segment)
+            continue
+
+        for ngram_size in (2, 3, 4):
+            if len(segment) < ngram_size:
+                continue
+
+            for index in range(len(segment) - ngram_size + 1):
+                tokens.append(segment[index : index + ngram_size])
+
+    return tokens
+
+
+def build_text_vector(text: str) -> Counter[str]:
+    return Counter(extract_vector_tokens(text))
+
+
+def cosine_similarity(
+    left: Counter[str],
+    right: Counter[str],
+) -> float:
+    if not left or not right:
+        return 0.0
+
+    common_terms = set(left) & set(right)
+
+    dot_product = sum(left[term] * right[term] for term in common_terms)
+    left_norm = math.sqrt(sum(value * value for value in left.values()))
+    right_norm = math.sqrt(sum(value * value for value in right.values()))
+
+    if left_norm == 0 or right_norm == 0:
+        return 0.0
+
+    return dot_product / (left_norm * right_norm)
+
+
+def build_query_text(
+    structured_incident: dict[str, Any],
+    match_terms: list[str],
+) -> str:
+    parts: list[str] = []
+
+    for key in ("raw_text", "normalized_text"):
+        value = structured_incident.get(key)
+        if isinstance(value, str) and value.strip():
+            parts.append(value.strip())
+
+    for term in match_terms:
+        weight = max(1, min(get_term_weight(term), 4))
+        parts.extend([term] * weight)
+
+    return " ".join(parts)
+
+
+def score_vector_similarity(
+    search_text: str,
+    query_vector: Counter[str],
+) -> float:
+    text_vector = build_text_vector(search_text)
+    similarity = cosine_similarity(query_vector, text_vector)
+
+    return round(similarity * VECTOR_SCORE_SCALE, 3)
+
+
 def trim_text(text: str, max_chars: int = 700) -> str:
     text = " ".join(text.split())
 
@@ -411,10 +582,18 @@ def retrieve_evidence(
     chunks = load_evidence_chunks(evidence_dir)
     triples = load_kg_triples(evidence_dir)
 
+    query_text = build_query_text(structured_incident, match_terms)
+    query_vector = build_text_vector(query_text)
+
+    entity_to_chunk_ids = build_entity_chunk_index(triples)
+
     triple_matches: list[dict[str, Any]] = []
     kg_score_by_chunk: dict[str, int] = defaultdict(int)
     kg_terms_by_chunk: dict[str, set[str]] = defaultdict(set)
     kg_triples_by_chunk: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    graph_score_by_chunk: dict[str, int] = defaultdict(int)
+    graph_paths_by_chunk: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     for triple in triples:
         triple_score, matched_terms = score_kg_triple(
@@ -457,12 +636,41 @@ def retrieve_evidence(
 
         triple_matches.append(triple_payload)
 
+        # Direct KG boost: matched triple points to supporting chunk.
         for chunk_id in linked_chunk_ids:
             kg_score_by_chunk[chunk_id] += min(triple_score, 8)
             kg_terms_by_chunk[chunk_id].update(matched_terms)
 
             if len(kg_triples_by_chunk[chunk_id]) < MAX_TRIPLES_PER_CHUNK:
                 kg_triples_by_chunk[chunk_id].append(triple_payload)
+
+        # GraphRAG-style expansion:
+        # if a matched triple contains a query-relevant entity,
+        # expand to neighboring chunks that mention the same KG entity.
+        for entity in get_triple_entities(triple):
+            if not entity_matches_terms(entity, matched_terms):
+                continue
+
+            neighbor_chunk_ids = sorted(entity_to_chunk_ids.get(entity, set()))
+
+            for neighbor_chunk_id in neighbor_chunk_ids[:MAX_GRAPH_EXPANSION_PER_ENTITY]:
+                if neighbor_chunk_id in linked_chunk_ids:
+                    continue
+
+                graph_score_by_chunk[neighbor_chunk_id] += GRAPH_EXPANSION_SCORE
+
+                if len(graph_paths_by_chunk[neighbor_chunk_id]) >= MAX_GRAPH_PATHS_PER_CHUNK:
+                    continue
+
+                graph_paths_by_chunk[neighbor_chunk_id].append(
+                    {
+                        "via_entity": entity,
+                        "from_triple_id": triple_payload["triple_id"],
+                        "relation": triple_payload["relation"],
+                        "source_chunk_id": triple_payload["source_chunk_id"],
+                        "reason": "shared_kg_entity",
+                    }
+                )
 
     matches: list[dict[str, Any]] = []
 
@@ -474,10 +682,22 @@ def retrieve_evidence(
             match_terms,
         )
 
+        vector_score = score_vector_similarity(
+            chunk.get("_search_text", ""),
+            query_vector,
+        )
+
         kg_score = kg_score_by_chunk.get(chunk_id, 0)
         kg_terms = sorted(kg_terms_by_chunk.get(chunk_id, set()))
+        
+        raw_graph_score = graph_score_by_chunk.get(chunk_id, 0)
+        graph_score = min(raw_graph_score, MAX_GRAPH_SCORE_PER_CHUNK)
+        graph_paths = graph_paths_by_chunk.get(chunk_id, [])
+        
+        if keyword_score <= 0 and vector_score < 0.5 and kg_score <= 0:
+            graph_score = 0
 
-        total_score = keyword_score + kg_score
+        total_score = keyword_score + kg_score + vector_score + graph_score
 
         if total_score < MIN_EVIDENCE_SCORE:
             continue
@@ -487,13 +707,16 @@ def retrieve_evidence(
         matches.append(
             {
                 "chunk_id": chunk_id,
-                "score": total_score,
+                "score": round(total_score, 3),
                 "keyword_score": keyword_score,
+                "vector_score": vector_score,
                 "kg_score": kg_score,
+                "graph_score": graph_score,
                 "matched_terms": matched_terms,
                 "keyword_matched_terms": keyword_terms,
                 "kg_matched_terms": kg_terms,
                 "matched_triples": kg_triples_by_chunk.get(chunk_id, []),
+                "graph_paths": graph_paths,
                 "text": trim_text(chunk.get("_chunk_text", "")),
                 "source_file": chunk.get("_source_file"),
                 "source_id": chunk.get("source_id"),
@@ -510,6 +733,8 @@ def retrieve_evidence(
         key=lambda item: (
             item["score"],
             item["kg_score"],
+            item["graph_score"],
+            item["vector_score"],
             item["keyword_score"],
             len(item["matched_terms"]),
         ),
@@ -525,8 +750,8 @@ def retrieve_evidence(
     )
 
     return {
-        "stage": "evidence_retriever_v2",
-        "retriever_type": "keyword_plus_triples",
+        "stage": "evidence_retriever_v3",
+        "retriever_type": "hybrid_vector_graphrag",
         "match_terms": match_terms,
         "loaded_chunk_count": len(chunks),
         "loaded_triple_count": len(triples),
