@@ -62,7 +62,7 @@ class TestBehaviorRuleMatcherIntegration(unittest.TestCase):
                 rule_top_k=3,
             )
 
-            self.assertEqual(result["stage"], "behavior_demo_v2")
+            self.assertEqual(result["stage"], "behavior_demo_v3")
             self.assertIn("rule_matches", result)
 
             rule_matches = result["rule_matches"]

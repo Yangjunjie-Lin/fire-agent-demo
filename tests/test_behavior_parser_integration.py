@@ -20,7 +20,7 @@ class TestBehaviorParserIntegration(unittest.TestCase):
 
         result = run_behavior_demo(text)
 
-        self.assertEqual(result["stage"], "behavior_demo_v2")
+        self.assertEqual(result["stage"], "behavior_demo_v3")
         self.assertEqual(result["risk_level"], "high")
         self.assertTrue(result["human_confirmation_required"])
 

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from fire_agent_demo.scenario_parser import parse_incident
 from fire_agent_demo.rule_matcher import match_rules
+from fire_agent_demo.evidence_retriever import retrieve_evidence
 
 
 class RiskLevel(str, Enum):
@@ -162,6 +163,8 @@ def run_behavior_demo(
     *,
     rule_dir: str | Path | None = None,
     rule_top_k: int = 5,
+    evidence_dir: str | Path | None = None,
+    evidence_top_k: int = 5,
 ) -> dict[str, object]:
     structured_incident = parse_incident(raw_text)
     routing_decision = QueryRouter().decide(raw_text)
@@ -181,8 +184,20 @@ def run_behavior_demo(
             top_k=rule_top_k,
         )
 
+    if evidence_dir is None:
+        evidence_results = retrieve_evidence(
+            structured_incident,
+            top_k=evidence_top_k,
+        )
+    else:
+        evidence_results = retrieve_evidence(
+            structured_incident,
+            evidence_dir=Path(evidence_dir),
+            top_k=evidence_top_k,
+        )
+
     return {
-        "stage": "behavior_demo_v2",
+        "stage": "behavior_demo_v3",
         "raw_input": raw_text,
         "structured_incident": structured_incident,
         "routing_decision": routing_payload,
@@ -190,13 +205,13 @@ def run_behavior_demo(
         "risk_level": risk_level,
         "tool_queries": structured_incident["tool_queries"],
         "rule_matches": rule_matches,
+        "evidence_results": evidence_results,
         "requires_evidence": routing_payload["requires_evidence"],
         "human_confirmation_required": (
             structured_incident["human_confirmation_required"]
             or routing_payload["requires_human_confirmation"]
         ),
         "next_stages": [
-            "evidence_retriever",
             "tool_runner",
             "response_composer",
             "safety_checker",
