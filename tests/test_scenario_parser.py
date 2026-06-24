@@ -4,16 +4,17 @@ import sys
 import unittest
 from pathlib import Path
 
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from fire_agent_demo.scenario_parser import parse_incident
 
-
 class TestScenarioParser(unittest.TestCase):
     def test_mall_electrical_fire_with_blocked_route(self) -> None:
-        text = "购物中心A三楼电气间起火，现场浓烟较大，疑似有人被困，东侧疏散通道被杂物堵塞。"
+        text = (
+        "购物中心A三楼电气间起火，现场浓烟较大，"
+        "疑似有人被困，东侧疏散通道被杂物堵塞。"
+        )
 
         result = parse_incident(text)
 
@@ -23,14 +24,24 @@ class TestScenarioParser(unittest.TestCase):
         self.assertEqual(result["building"]["floor"], "3F")
         self.assertEqual(result["building"]["area"]["type"], "electrical_room")
 
+        self.assertIn("电气间", result["building"]["area"]["mentions"])
+        self.assertNotIn("疏散通道", result["building"]["area"]["mentions"])
+        self.assertNotIn("通道", result["building"]["area"]["mentions"])
+
         self.assertTrue(result["incident"]["fire_detected"])
         self.assertEqual(result["incident"]["fire_type"], "electrical_fire")
         self.assertEqual(result["incident"]["smoke_level"], "high")
         self.assertTrue(result["incident"]["people_status"]["possible_trapped_people"])
 
         self.assertTrue(result["route_status"]["has_blocked_route"])
-        self.assertEqual(result["route_status"]["blocked_routes"][0]["direction"], "east")
-        self.assertEqual(result["route_status"]["blocked_routes"][0]["route_type"], "evacuation_route")
+        self.assertEqual(
+            result["route_status"]["blocked_routes"][0]["direction"],
+            "east",
+        )
+        self.assertEqual(
+            result["route_status"]["blocked_routes"][0]["route_type"],
+            "evacuation_route",
+        )
 
         self.assertIn("fire", result["risk_signals"])
         self.assertIn("heavy_smoke", result["risk_signals"])
@@ -64,17 +75,31 @@ class TestScenarioParser(unittest.TestCase):
         self.assertEqual(result["risk_level"], "high")
         self.assertTrue(result["human_confirmation_required"])
 
-    def test_no_fire_low_risk(self) -> None:
-        text = "商场二楼进行日常消防巡查，暂未发现明火和烟雾。"
+    def test_negated_emergency_signals_low_risk(self) -> None:
+        text = (
+            "商场二楼进行日常消防巡查，暂未发现明火和烟雾，"
+            "未发现人员被困，未发现通道堵塞。"
+        )
 
         result = parse_incident(text)
 
-        # 当前 v1 parser 是关键词规则，看到“明火”和“烟雾”仍可能识别出风险。
-        # 这里主要保证 parser 不报错，并能抽出建筑和楼层。
         self.assertEqual(result["building"]["type"], "large_commercial_complex")
         self.assertEqual(result["building"]["floor"], "2F")
-        self.assertIn("risk_level", result)
 
+        self.assertEqual(result["scenario_type"], "unknown")
+        self.assertFalse(result["incident"]["fire_detected"])
+        self.assertIsNone(result["incident"]["fire_type"])
+        self.assertIsNone(result["incident"]["smoke_level"])
+        self.assertFalse(result["incident"]["people_status"]["possible_trapped_people"])
+        self.assertFalse(result["incident"]["people_status"]["injured_people"])
+
+        self.assertFalse(result["route_status"]["has_blocked_route"])
+        self.assertEqual(result["route_status"]["blocked_routes"], [])
+
+        self.assertEqual(result["risk_signals"], [])
+        self.assertEqual(result["risk_level"], "low")
+        self.assertEqual(result["tool_queries"], [])
+        self.assertFalse(result["human_confirmation_required"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -62,41 +62,143 @@ BUILDING_TYPE_KEYWORDS = {
 
 
 AREA_KEYWORDS = {
-    "electrical_room": ["电气间", "配电室", "配电房", "电房", "电气室", "电井", "电缆井"],
+    "electrical_room": [
+        "电气间",
+        "配电室",
+        "配电房",
+        "电房",
+        "电气室",
+        "电井",
+        "电缆井",
+    ],
     "kitchen": ["厨房", "后厨", "餐饮区"],
     "cold_storage": ["冷库", "冻库"],
     "basement": ["地下室", "地下一层", "地下空间", "人防工程"],
-    "staircase": ["楼梯间", "疏散楼梯", "楼梯"],
-    "corridor": ["走廊", "通道", "疏散通道"],
+    "staircase": ["楼梯间"],
+    "corridor": ["走廊"],
     "warehouse_area": ["仓库", "库房", "储物间"],
     "guest_room": ["客房", "病房", "教室"],
 }
 
 
 FIRE_TYPE_KEYWORDS = {
-    "electrical_fire": ["电气", "配电", "电线", "电缆", "短路", "电房", "电井", "电气间", "配电室"],
-    "gas_fire_or_explosion": ["燃气", "煤气", "液化气", "天然气", "气瓶", "爆炸", "烧烤"],
+    "electrical_fire": [
+        "电气",
+        "配电",
+        "电线",
+        "电缆",
+        "短路",
+        "电房",
+        "电井",
+        "电气间",
+        "配电室",
+    ],
+    "gas_fire_or_explosion": [
+        "燃气",
+        "煤气",
+        "液化气",
+        "天然气",
+        "气瓶",
+        "爆炸",
+        "烧烤",
+    ],
     "cold_storage_fire": ["冷库", "聚氨酯", "挤塑板", "保温材料"],
     "kitchen_fire": ["厨房", "后厨", "油锅", "餐饮"],
     "warehouse_fire": ["仓库", "库房", "可燃物", "堆垛"],
-    "construction_hot_work_fire": ["动火", "电焊", "气焊", "焊接", "明火作业"],
+    "construction_hot_work_fire": [
+        "动火",
+        "电焊",
+        "气焊",
+        "焊接",
+        "明火作业",
+    ],
 }
 
 
 RISK_SIGNAL_KEYWORDS = {
     "fire": ["起火", "着火", "火灾", "明火", "燃烧", "冒火"],
     "smoke": ["烟", "烟雾", "浓烟", "黑烟", "冒烟"],
-    "heavy_smoke": ["浓烟", "大量烟", "黑烟", "烟很大", "烟雾较大", "浓烟较大"],
-    "possible_trapped_people": ["有人被困", "疑似有人被困", "人员被困", "有人困住", "无法逃生"],
+    "heavy_smoke": [
+        "浓烟",
+        "大量烟",
+        "黑烟",
+        "烟很大",
+        "烟雾较大",
+        "浓烟较大",
+    ],
+    "possible_trapped_people": [
+        "有人被困",
+        "疑似有人被困",
+        "人员被困",
+        "有人困住",
+        "无法逃生",
+    ],
     "injured_people": ["受伤", "伤员", "人员伤亡"],
-    "blocked_evacuation_route": ["通道堵塞", "疏散通道堵塞", "出口堵塞", "安全出口堵塞", "被杂物堵塞", "占用疏散通道"],
-    "blocked_fire_lane": ["消防车通道堵塞", "消防通道堵塞", "消防车道堵塞"],
-    "locked_exit": ["出口锁闭", "安全出口锁闭", "门锁了", "无法打开"],
-    "obstructed_window": ["防盗网", "广告牌", "窗户被封", "外窗被遮挡"],
-    "gas_risk": ["燃气", "煤气", "液化气", "天然气", "气瓶", "泄漏"],
-    "electrical_risk": ["电气", "配电", "电线", "电缆", "短路", "电房", "电气间"],
-    "hazardous_material": ["易燃", "可燃", "危险品", "化学品", "聚氨酯", "挤塑板"],
+    "blocked_evacuation_route": [
+        "通道堵塞",
+        "疏散通道堵塞",
+        "出口堵塞",
+        "安全出口堵塞",
+        "被杂物堵塞",
+        "占用疏散通道",
+    ],
+    "blocked_fire_lane": [
+        "消防车通道堵塞",
+        "消防通道堵塞",
+        "消防车道堵塞",
+    ],
+    "locked_exit": [
+        "出口锁闭",
+        "安全出口锁闭",
+        "门锁了",
+        "无法打开",
+    ],
+    "obstructed_window": [
+        "防盗网",
+        "广告牌",
+        "窗户被封",
+        "外窗被遮挡",
+    ],
+    "gas_risk": [
+        "燃气",
+        "煤气",
+        "液化气",
+        "天然气",
+        "气瓶",
+        "泄漏",
+    ],
+    "electrical_risk": [
+        "电气",
+        "配电",
+        "电线",
+        "电缆",
+        "短路",
+        "电房",
+        "电气间",
+    ],
+    "hazardous_material": [
+        "易燃",
+        "可燃",
+        "危险品",
+        "化学品",
+        "聚氨酯",
+        "挤塑板",
+    ],
 }
+
+
+NEGATION_WORDS = [
+    "暂未发现",
+    "没有发现",
+    "未发现",
+    "未见",
+    "未出现",
+    "暂未",
+    "暂无",
+    "没有",
+    "无",
+    "未",
+]
 
 
 def normalize_text(text: str) -> str:
@@ -107,8 +209,52 @@ def normalize_text(text: str) -> str:
 
 
 def contains_any(text: str, keywords: list[str]) -> bool:
+    """Return True if any keyword appears in text, without checking negation."""
     lower_text = text.lower()
     return any(keyword.lower() in lower_text for keyword in keywords)
+
+
+def is_negated_occurrence(text: str, keyword: str, start_index: int) -> bool:
+    """
+    Detect simple negation before a keyword.
+
+    Examples:
+    - 暂未发现明火和烟雾
+    - 没有人员被困
+    - 未发现通道堵塞
+    """
+    del keyword
+
+    window_start = max(0, start_index - 12)
+    prefix = text[window_start:start_index]
+
+    return any(negation in prefix for negation in NEGATION_WORDS)
+
+
+def contains_any_affirmed(text: str, keywords: list[str]) -> bool:
+    """
+    Return True only if a keyword appears without nearby negation.
+
+    This is intentionally simple and deterministic. It is not a full NLP
+    negation detector, but it is enough for the first demo parser.
+    """
+    lower_text = text.lower()
+
+    for keyword in keywords:
+        lower_keyword = keyword.lower()
+        start = 0
+
+        while True:
+            index = lower_text.find(lower_keyword, start)
+            if index == -1:
+                break
+
+            if not is_negated_occurrence(text, keyword, index):
+                return True
+
+            start = index + len(lower_keyword)
+
+    return False
 
 
 def extract_building_type(text: str) -> str | None:
@@ -135,12 +281,13 @@ def extract_building_name(text: str) -> str | None:
         match = re.search(pattern, text)
         if match:
             name = match.group(1)
-            # Avoid extracting overly generic long fragments.
             if len(name) <= 20:
                 return name
 
-    # Common demo style: 购物中心A / 商场A
-    match = re.search(r"(购物中心|商场|医院|学校|宾馆|酒店|仓库|厂房)[A-Za-z0-9甲乙丙丁]?", text)
+    match = re.search(
+        r"(购物中心|商场|医院|学校|宾馆|酒店|仓库|厂房)[A-Za-z0-9甲乙丙丁]?",
+        text,
+    )
     if match:
         return match.group(0)
 
@@ -154,7 +301,6 @@ def cn_number_to_int(value: str) -> int | None:
     if value in CN_NUMBERS:
         return CN_NUMBERS[value]
 
-    # Handle 十一, 十二, 二十, 二十三 etc. Enough for floor parsing.
     if "十" in value:
         if value == "十":
             return 10
@@ -179,7 +325,6 @@ def cn_number_to_int(value: str) -> int | None:
 
 
 def extract_floor(text: str) -> str | None:
-    # B1 / B2 / 地下一层
     match = re.search(r"(?:地下|负)([一二两三四五六七八九十\d]+)(?:层|楼)?", text)
     if match:
         number = cn_number_to_int(match.group(1))
@@ -190,7 +335,6 @@ def extract_floor(text: str) -> str | None:
     if match:
         return f"B{int(match.group(1))}"
 
-    # 3F / 3楼 / 三楼 / 三层
     match = re.search(r"([一二两三四五六七八九十\d]+)(?:楼|层|F|f)", text)
     if match:
         number = cn_number_to_int(match.group(1))
@@ -218,29 +362,44 @@ def extract_area(text: str) -> dict[str, Any]:
 
 
 def extract_fire_type(text: str) -> str | None:
+    """
+    Detect the most likely fire type.
+
+    Specific fire type detection is checked first.
+    unknown_fire is only returned after all specific types fail.
+    """
     for fire_type, keywords in FIRE_TYPE_KEYWORDS.items():
-        if contains_any(text, keywords):
+        if contains_any_affirmed(text, keywords):
             return fire_type
 
-    if contains_any(text, RISK_SIGNAL_KEYWORDS["fire"]):
+    if contains_any_affirmed(text, RISK_SIGNAL_KEYWORDS["fire"]):
         return "unknown_fire"
 
     return None
 
 
 def extract_smoke_level(text: str) -> str | None:
-    if contains_any(text, ["浓烟", "大量烟", "黑烟", "烟很大", "烟雾较大", "浓烟较大"]):
+    if contains_any_affirmed(
+        text,
+        ["浓烟", "大量烟", "黑烟", "烟很大", "烟雾较大", "浓烟较大"],
+    ):
         return "high"
 
-    if contains_any(text, ["烟雾", "冒烟", "有烟", "烟"]):
+    if contains_any_affirmed(text, ["烟雾", "冒烟", "有烟", "烟"]):
         return "medium"
 
     return None
 
 
 def extract_people_status(text: str) -> dict[str, Any]:
-    possible_trapped = contains_any(text, RISK_SIGNAL_KEYWORDS["possible_trapped_people"])
-    injured = contains_any(text, RISK_SIGNAL_KEYWORDS["injured_people"])
+    possible_trapped = contains_any_affirmed(
+        text,
+        RISK_SIGNAL_KEYWORDS["possible_trapped_people"],
+    )
+    injured = contains_any_affirmed(
+        text,
+        RISK_SIGNAL_KEYWORDS["injured_people"],
+    )
 
     people_count = None
     count_match = re.search(r"(\d+)\s*(?:人|名)", text)
@@ -258,17 +417,28 @@ def extract_route_status(text: str) -> dict[str, Any]:
     blocked_routes: list[dict[str, Any]] = []
     blocked_reason = None
 
-    if contains_any(text, ["杂物堵塞", "被杂物堵塞", "堆放杂物"]):
+    if contains_any_affirmed(text, ["杂物堵塞", "被杂物堵塞", "堆放杂物"]):
         blocked_reason = "debris_or_storage_blockage"
-    elif contains_any(text, ["堵塞", "占用", "封闭", "锁闭", "遮挡"]):
+    elif contains_any_affirmed(text, ["堵塞", "占用", "封闭", "锁闭", "遮挡"]):
         blocked_reason = "blocked_or_obstructed"
 
-    route_keywords = ["疏散通道", "安全出口", "消防车通道", "消防通道", "出口", "通道", "楼梯间"]
+    route_keywords = [
+        "疏散通道",
+        "安全出口",
+        "消防车通道",
+        "消防通道",
+        "出口",
+        "通道",
+        "楼梯间",
+    ]
 
-    route_blocked = any(keyword in text for keyword in route_keywords) and contains_any(
+    has_route_mention = any(keyword in text for keyword in route_keywords)
+    has_blocked_signal = contains_any_affirmed(
         text,
         ["堵塞", "占用", "封闭", "锁闭", "遮挡", "杂物"],
     )
+
+    route_blocked = has_route_mention and has_blocked_signal
 
     if route_blocked:
         direction = extract_direction(text)
@@ -291,7 +461,6 @@ def extract_route_status(text: str) -> dict[str, Any]:
 
 
 def extract_direction(text: str) -> str | None:
-    # Match longer direction terms first.
     for cn_direction in sorted(DIRECTION_MAP.keys(), key=len, reverse=True):
         if cn_direction in text:
             return DIRECTION_MAP[cn_direction]
@@ -324,10 +493,16 @@ def build_route_id(direction: str | None, route_type: str) -> str:
 
 
 def extract_route_mention(text: str) -> str | None:
-    pattern = r"([\u4e00-\u9fff]{0,6}(?:疏散通道|安全出口|消防车通道|消防通道|出口|通道|楼梯间)[\u4e00-\u9fff]{0,8})"
+    pattern = (
+        r"([\u4e00-\u9fff]{0,6}"
+        r"(?:疏散通道|安全出口|消防车通道|消防通道|出口|通道|楼梯间)"
+        r"[\u4e00-\u9fff]{0,8})"
+    )
+
     match = re.search(pattern, text)
     if match:
         return match.group(1)
+
     return None
 
 
@@ -335,15 +510,16 @@ def extract_risk_signals(text: str) -> list[str]:
     signals: list[str] = []
 
     for signal, keywords in RISK_SIGNAL_KEYWORDS.items():
-        if contains_any(text, keywords):
+        if contains_any_affirmed(text, keywords):
             signals.append(signal)
 
-    # Infer blocked evacuation route from broader route status.
     route_status = extract_route_status(text)
-    if route_status["has_blocked_route"] and "blocked_evacuation_route" not in signals:
+    if (
+        route_status["has_blocked_route"]
+        and "blocked_evacuation_route" not in signals
+    ):
         signals.append("blocked_evacuation_route")
 
-    # Infer electrical room as a risk signal.
     area = extract_area(text)
     if area["type"] == "electrical_room" and "electrical_risk" not in signals:
         signals.append("electrical_risk")
@@ -351,19 +527,43 @@ def extract_risk_signals(text: str) -> list[str]:
     return sorted(set(signals))
 
 
-def infer_tool_queries(risk_signals: list[str], route_status: dict[str, Any]) -> list[str]:
+def infer_tool_queries(
+    risk_signals: list[str],
+    route_status: dict[str, Any],
+) -> list[str]:
     tools: list[str] = []
 
-    if any(signal in risk_signals for signal in ["fire", "smoke", "heavy_smoke", "gas_risk", "electrical_risk"]):
+    sensor_related_signals = {
+        "fire",
+        "smoke",
+        "heavy_smoke",
+        "gas_risk",
+        "electrical_risk",
+    }
+
+    route_related_signals = {
+        "blocked_evacuation_route",
+        "blocked_fire_lane",
+        "locked_exit",
+    }
+
+    resource_related_signals = {
+        "possible_trapped_people",
+        "injured_people",
+        "fire",
+        "heavy_smoke",
+    }
+
+    if any(signal in risk_signals for signal in sensor_related_signals):
         tools.append("get_sensor_status")
         tools.append("get_equipment_status")
 
     if route_status.get("has_blocked_route") or any(
-        signal in risk_signals for signal in ["blocked_evacuation_route", "blocked_fire_lane", "locked_exit"]
+        signal in risk_signals for signal in route_related_signals
     ):
         tools.append("get_route_status")
 
-    if any(signal in risk_signals for signal in ["possible_trapped_people", "injured_people", "fire", "heavy_smoke"]):
+    if any(signal in risk_signals for signal in resource_related_signals):
         tools.append("get_resource_status")
 
     return sorted(set(tools))
@@ -390,7 +590,10 @@ def infer_risk_level(risk_signals: list[str]) -> str:
     return "low"
 
 
-def infer_human_confirmation_required(risk_level: str, risk_signals: list[str]) -> bool:
+def infer_human_confirmation_required(
+    risk_level: str,
+    risk_signals: list[str],
+) -> bool:
     if risk_level == "high":
         return True
 
@@ -431,77 +634,43 @@ def build_query_terms(
         if route.get("blocked_reason"):
             terms.append(str(route["blocked_reason"]))
 
-    # Add bilingual retrieval hints for later evidence matching.
     bilingual_hints = {
-        "blocked_evacuation_route": ["疏散通道", "安全出口", "evacuation route", "exit"],
-        "heavy_smoke": ["浓烟", "smoke", "toxic smoke"],
-        "possible_trapped_people": ["人员被困", "trapped people", "rescue"],
-        "electrical_risk": ["电气火灾", "electrical fire", "electrical room"],
-        "gas_risk": ["燃气", "gas", "LPG"],
-        "large_commercial_complex": ["大型商业综合体", "shopping mall"],
+        "blocked_evacuation_route": [
+            "疏散通道",
+            "安全出口",
+            "evacuation route",
+            "exit",
+        ],
+        "heavy_smoke": [
+            "浓烟",
+            "smoke",
+            "toxic smoke",
+        ],
+        "possible_trapped_people": [
+            "人员被困",
+            "trapped people",
+            "rescue",
+        ],
+        "electrical_risk": [
+            "电气火灾",
+            "electrical fire",
+            "electrical room",
+        ],
+        "gas_risk": [
+            "燃气",
+            "gas",
+            "LPG",
+        ],
+        "large_commercial_complex": [
+            "大型商业综合体",
+            "shopping mall",
+        ],
     }
 
     for signal in list(terms):
         terms.extend(bilingual_hints.get(signal, []))
 
     return sorted(set(term for term in terms if term))
-
-
-def parse_incident(text: str) -> dict[str, Any]:
-    """
-    Parse a natural-language fire emergency description into a structured incident object.
-
-    This is intentionally deterministic and dependency-free.
-    Later modules can use the output for rule matching, evidence retrieval and mock tool calls.
-    """
-
-    normalized_text = normalize_text(text)
-
-    building_area = extract_area(normalized_text)
-    route_status = extract_route_status(normalized_text)
-    risk_signals = extract_risk_signals(normalized_text)
-    smoke_level = extract_smoke_level(normalized_text)
-    people_status = extract_people_status(normalized_text)
-
-    incident = {
-        "fire_detected": contains_any(normalized_text, RISK_SIGNAL_KEYWORDS["fire"]),
-        "fire_type": extract_fire_type(normalized_text),
-        "smoke_level": smoke_level,
-        "people_status": people_status,
-    }
-
-    building = {
-        "name": extract_building_name(normalized_text),
-        "type": extract_building_type(normalized_text),
-        "floor": extract_floor(normalized_text),
-        "area": building_area,
-    }
-
-    risk_level = infer_risk_level(risk_signals)
-    tool_queries = infer_tool_queries(risk_signals, route_status)
-
-    structured_incident = {
-        "parser_version": "incident_parser_v1",
-        "raw_text": text,
-        "normalized_text": normalized_text,
-        "scenario_type": "fire_emergency" if incident["fire_detected"] else "unknown",
-        "building": building,
-        "incident": incident,
-        "route_status": route_status,
-        "risk_signals": risk_signals,
-        "risk_level": risk_level,
-        "tool_queries": tool_queries,
-        "retrieval_query_terms": build_query_terms(
-            building=building,
-            incident=incident,
-            route_status=route_status,
-            risk_signals=risk_signals,
-        ),
-        "human_confirmation_required": infer_human_confirmation_required(risk_level, risk_signals),
-        "parser_notes": build_parser_notes(building, incident, route_status, risk_signals),
-    }
-
-    return structured_incident
 
 
 def build_parser_notes(
@@ -528,6 +697,71 @@ def build_parser_notes(
         notes.append("possible_trapped_people_requires_manual_confirmation")
 
     return notes
+
+
+def parse_incident(text: str) -> dict[str, Any]:
+    """
+    Parse a natural-language fire emergency description into a structured incident.
+
+    This parser is deterministic and dependency-free. Later modules can use the
+    output for rule matching, evidence retrieval and mock tool calls.
+    """
+    normalized_text = normalize_text(text)
+
+    building_area = extract_area(normalized_text)
+    route_status = extract_route_status(normalized_text)
+    risk_signals = extract_risk_signals(normalized_text)
+    smoke_level = extract_smoke_level(normalized_text)
+    people_status = extract_people_status(normalized_text)
+
+    incident = {
+        "fire_detected": contains_any_affirmed(
+            normalized_text,
+            RISK_SIGNAL_KEYWORDS["fire"],
+        ),
+        "fire_type": extract_fire_type(normalized_text),
+        "smoke_level": smoke_level,
+        "people_status": people_status,
+    }
+
+    building = {
+        "name": extract_building_name(normalized_text),
+        "type": extract_building_type(normalized_text),
+        "floor": extract_floor(normalized_text),
+        "area": building_area,
+    }
+
+    risk_level = infer_risk_level(risk_signals)
+    tool_queries = infer_tool_queries(risk_signals, route_status)
+
+    return {
+        "parser_version": "incident_parser_v1",
+        "raw_text": text,
+        "normalized_text": normalized_text,
+        "scenario_type": "fire_emergency" if incident["fire_detected"] else "unknown",
+        "building": building,
+        "incident": incident,
+        "route_status": route_status,
+        "risk_signals": risk_signals,
+        "risk_level": risk_level,
+        "tool_queries": tool_queries,
+        "retrieval_query_terms": build_query_terms(
+            building=building,
+            incident=incident,
+            route_status=route_status,
+            risk_signals=risk_signals,
+        ),
+        "human_confirmation_required": infer_human_confirmation_required(
+            risk_level,
+            risk_signals,
+        ),
+        "parser_notes": build_parser_notes(
+            building,
+            incident,
+            route_status,
+            risk_signals,
+        ),
+    }
 
 
 class ScenarioParser:
