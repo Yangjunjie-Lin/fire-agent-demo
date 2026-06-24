@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from collections import defaultdict
 
 from fire_agent_demo.rule_matcher import build_match_terms
 
@@ -16,6 +17,58 @@ EVIDENCE_FILE_CANDIDATES = (
     "kg_evidence_chunks.jsonl",
 )
 
+TRIPLE_FILE_CANDIDATES = (
+    "triples.jsonl",
+    "kg_triples.jsonl",
+)
+
+IMPORTANT_TERM_WEIGHTS = {
+    "疏散通道": 4,
+    "安全出口": 4,
+    "消防车通道": 4,
+    "堵塞": 3,
+    "占用": 3,
+    "封闭": 3,
+    "人员被困": 4,
+    "被困": 3,
+    "浓烟": 3,
+    "排烟": 2,
+    "电气火灾": 4,
+    "电气": 2,
+    "电气间": 3,
+    "大型商业综合体": 3,
+    "购物中心": 3,
+    "商场": 2,
+    "断电": 2,
+    "配电": 2,
+    "evacuation route": 4,
+    "exit": 2,
+    "blocked_evacuation_route": 4,
+    "electrical_fire": 4,
+    "electrical_risk": 3,
+    "heavy_smoke": 3,
+    "possible_trapped_people": 4,
+}
+
+GENERIC_TERMS = {
+    "fire",
+    "smoke",
+    "alarm",
+    "rescue",
+    "火灾",
+    "起火",
+    "烟",
+    "烟气",
+    "烟雾",
+    "报警",
+    "救援",
+    "灭火",
+    "疏散",
+    "通道",
+}
+
+MIN_EVIDENCE_SCORE = 2
+MAX_TRIPLES_PER_CHUNK = 3
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
@@ -35,12 +88,11 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 
 def find_evidence_file(evidence_dir: Path) -> Path | None:
-    for filename in EVIDENCE_FILE_CANDIDATES:
-        path = evidence_dir / filename
-        if path.exists():
-            return path
+    return find_first_existing_file(evidence_dir, EVIDENCE_FILE_CANDIDATES)
 
-    return None
+
+def find_triple_file(evidence_dir: Path) -> Path | None:
+    return find_first_existing_file(evidence_dir, TRIPLE_FILE_CANDIDATES)
 
 
 def get_chunk_id(record: dict[str, Any]) -> str:
@@ -119,13 +171,203 @@ def load_evidence_chunks(
     return loaded
 
 
-def score_evidence_chunk(
+def stringify_value(value: Any) -> str:
+    if value is None:
+        return ""
+
+    if isinstance(value, str):
+        return value.strip()
+
+    if isinstance(value, (int, float, bool)):
+        return str(value)
+
+    if isinstance(value, dict):
+        parts: list[str] = []
+        for key in (
+            "name",
+            "label",
+            "text",
+            "value",
+            "id",
+            "type",
+            "entity",
+            "entity_name",
+        ):
+            nested_value = value.get(key)
+            if isinstance(nested_value, str) and nested_value.strip():
+                parts.append(nested_value.strip())
+
+        return " ".join(parts).strip()
+
+    if isinstance(value, list):
+        parts = [stringify_value(item) for item in value]
+        return " ".join(part for part in parts if part).strip()
+
+    return str(value).strip()
+
+
+def get_triple_id(record: dict[str, Any]) -> str:
+    for key in ("triple_id", "id", "kg_triple_id"):
+        value = record.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+
+    return "UNKNOWN_TRIPLE"
+
+
+def get_triple_text(record: dict[str, Any]) -> str:
+    triple_fields = (
+        "subject",
+        "subject_name",
+        "head",
+        "head_entity",
+        "source_entity",
+        "predicate",
+        "relation",
+        "relation_type",
+        "edge",
+        "object",
+        "object_name",
+        "tail",
+        "tail_entity",
+        "target_entity",
+        "statement",
+        "triple_text",
+        "evidence_quote",
+        "text",
+        "description",
+        "title",
+    )
+
+    parts: list[str] = []
+
+    for key in triple_fields:
+        value = stringify_value(record.get(key))
+        if value:
+            parts.append(value)
+
+    return " ".join(parts).strip()
+
+
+def get_triple_chunk_ids(record: dict[str, Any]) -> list[str]:
+    chunk_ids: set[str] = set()
+
+    direct_keys = (
+        "source_chunk_id",
+        "chunk_id",
+        "evidence_chunk_id",
+        "evidence_id",
+        "supporting_chunk_id",
+    )
+
+    for key in direct_keys:
+        value = record.get(key)
+
+        if isinstance(value, str) and value.strip():
+            chunk_ids.add(value.strip())
+
+        elif isinstance(value, list):
+            for item in value:
+                item_text = stringify_value(item)
+                if item_text:
+                    chunk_ids.add(item_text)
+
+    nested_keys = (
+        "source_chunks",
+        "evidence_chunks",
+        "supporting_chunks",
+        "evidence",
+    )
+
+    for key in nested_keys:
+        value = record.get(key)
+
+        if isinstance(value, list):
+            for item in value:
+                if isinstance(item, dict):
+                    for chunk_key in ("chunk_id", "source_chunk_id", "id"):
+                        chunk_value = item.get(chunk_key)
+                        if isinstance(chunk_value, str) and chunk_value.strip():
+                            chunk_ids.add(chunk_value.strip())
+                elif isinstance(item, str) and item.strip():
+                    chunk_ids.add(item.strip())
+
+    return sorted(chunk_ids)
+
+
+def load_kg_triples(
+    evidence_dir: str | Path = DEFAULT_EVIDENCE_DIR,
+) -> list[dict[str, Any]]:
+    evidence_dir = Path(evidence_dir)
+    triple_file = find_triple_file(evidence_dir)
+
+    if triple_file is None:
+        return []
+
+    records = read_jsonl(triple_file)
+
+    loaded: list[dict[str, Any]] = []
+
+    for record in records:
+        triple_text = get_triple_text(record)
+
+        if not triple_text:
+            continue
+
+        item = dict(record)
+        item["_triple_id"] = get_triple_id(record)
+        item["_triple_text"] = triple_text
+        item["_linked_chunk_ids"] = get_triple_chunk_ids(record)
+        item["_source_file"] = triple_file.name
+
+        loaded.append(item)
+
+    return loaded
+
+
+def score_kg_triple(
+    triple_text: str,
+    match_terms: list[str],
+) -> tuple[int, list[str]]:
+    return score_text_against_terms(triple_text, match_terms)
+
+
+def get_term_weight(term: str) -> int:
+    term = term.strip()
+
+    if not term:
+        return 0
+
+    if term in IMPORTANT_TERM_WEIGHTS:
+        return IMPORTANT_TERM_WEIGHTS[term]
+
+    lowered = term.lower()
+
+    if lowered in IMPORTANT_TERM_WEIGHTS:
+        return IMPORTANT_TERM_WEIGHTS[lowered]
+
+    if lowered in GENERIC_TERMS:
+        return 1
+
+    # Very short Chinese terms such as "烟" are usually too broad.
+    if len(term) <= 1:
+        return 0
+
+    # Phrases and structured signals are usually more informative.
+    if "_" in term or " " in term or len(term) >= 4:
+        return 2
+
+    return 1
+
+
+def score_text_against_terms(
     search_text: str,
     match_terms: list[str],
 ) -> tuple[int, list[str]]:
     lowered_text = search_text.lower()
 
-    matched_terms: list[str] = []
+    matched_terms: set[str] = set()
+    score = 0
 
     for term in match_terms:
         term = term.strip()
@@ -133,11 +375,21 @@ def score_evidence_chunk(
             continue
 
         if term.lower() in lowered_text:
-            matched_terms.append(term)
+            weight = get_term_weight(term)
+            if weight <= 0:
+                continue
 
-    score = len(set(matched_terms))
+            matched_terms.add(term)
+            score += weight
 
-    return score, sorted(set(matched_terms))
+    return score, sorted(matched_terms)
+
+
+def score_evidence_chunk(
+    search_text: str,
+    match_terms: list[str],
+) -> tuple[int, list[str]]:
+    return score_text_against_terms(search_text, match_terms)
 
 
 def trim_text(text: str, max_chars: int = 700) -> str:
@@ -157,23 +409,91 @@ def retrieve_evidence(
 ) -> dict[str, Any]:
     match_terms = build_match_terms(structured_incident)
     chunks = load_evidence_chunks(evidence_dir)
+    triples = load_kg_triples(evidence_dir)
+
+    triple_matches: list[dict[str, Any]] = []
+    kg_score_by_chunk: dict[str, int] = defaultdict(int)
+    kg_terms_by_chunk: dict[str, set[str]] = defaultdict(set)
+    kg_triples_by_chunk: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    for triple in triples:
+        triple_score, matched_terms = score_kg_triple(
+            triple.get("_triple_text", ""),
+            match_terms,
+        )
+
+        if triple_score < MIN_EVIDENCE_SCORE:
+            continue
+
+        linked_chunk_ids = triple.get("_linked_chunk_ids", [])
+
+        triple_payload = {
+            "triple_id": triple.get("_triple_id"),
+            "score": triple_score,
+            "matched_terms": matched_terms,
+            "text": trim_text(triple.get("_triple_text", ""), max_chars=300),
+            "source_file": triple.get("_source_file"),
+            "source_id": triple.get("source_id"),
+            "source_chunk_id": triple.get("source_chunk_id")
+            or triple.get("chunk_id")
+            or triple.get("evidence_chunk_id"),
+            "linked_chunk_ids": linked_chunk_ids,
+            "subject": stringify_value(
+                triple.get("subject")
+                or triple.get("head")
+                or triple.get("head_entity")
+            ),
+            "relation": stringify_value(
+                triple.get("predicate")
+                or triple.get("relation")
+                or triple.get("relation_type")
+            ),
+            "object": stringify_value(
+                triple.get("object")
+                or triple.get("tail")
+                or triple.get("tail_entity")
+            ),
+        }
+
+        triple_matches.append(triple_payload)
+
+        for chunk_id in linked_chunk_ids:
+            kg_score_by_chunk[chunk_id] += min(triple_score, 8)
+            kg_terms_by_chunk[chunk_id].update(matched_terms)
+
+            if len(kg_triples_by_chunk[chunk_id]) < MAX_TRIPLES_PER_CHUNK:
+                kg_triples_by_chunk[chunk_id].append(triple_payload)
 
     matches: list[dict[str, Any]] = []
 
     for chunk in chunks:
-        score, matched_terms = score_evidence_chunk(
+        chunk_id = chunk.get("_chunk_id")
+
+        keyword_score, keyword_terms = score_evidence_chunk(
             chunk.get("_search_text", ""),
             match_terms,
         )
 
-        if score <= 0:
+        kg_score = kg_score_by_chunk.get(chunk_id, 0)
+        kg_terms = sorted(kg_terms_by_chunk.get(chunk_id, set()))
+
+        total_score = keyword_score + kg_score
+
+        if total_score < MIN_EVIDENCE_SCORE:
             continue
+
+        matched_terms = sorted(set(keyword_terms) | set(kg_terms))
 
         matches.append(
             {
-                "chunk_id": chunk.get("_chunk_id"),
-                "score": score,
+                "chunk_id": chunk_id,
+                "score": total_score,
+                "keyword_score": keyword_score,
+                "kg_score": kg_score,
                 "matched_terms": matched_terms,
+                "keyword_matched_terms": keyword_terms,
+                "kg_matched_terms": kg_terms,
+                "matched_triples": kg_triples_by_chunk.get(chunk_id, []),
                 "text": trim_text(chunk.get("_chunk_text", "")),
                 "source_file": chunk.get("_source_file"),
                 "source_id": chunk.get("source_id"),
@@ -189,20 +509,45 @@ def retrieve_evidence(
     matches.sort(
         key=lambda item: (
             item["score"],
+            item["kg_score"],
+            item["keyword_score"],
+            len(item["matched_terms"]),
+        ),
+        reverse=True,
+    )
+
+    triple_matches.sort(
+        key=lambda item: (
+            item["score"],
             len(item["matched_terms"]),
         ),
         reverse=True,
     )
 
     return {
-        "stage": "evidence_retriever_v1",
-        "retriever_type": "keyword",
+        "stage": "evidence_retriever_v2",
+        "retriever_type": "keyword_plus_triples",
         "match_terms": match_terms,
         "loaded_chunk_count": len(chunks),
+        "loaded_triple_count": len(triples),
         "match_count": len(matches),
+        "triple_match_count": len(triple_matches),
         "top_k": top_k,
         "matches": matches[:top_k],
+        "triple_matches": triple_matches[:top_k],
     }
+    
+    
+def find_first_existing_file(
+    directory: Path,
+    candidates: tuple[str, ...],
+) -> Path | None:
+    for filename in candidates:
+        path = directory / filename
+        if path.exists():
+            return path
+
+    return None
 
 
 class EvidenceRetriever:
