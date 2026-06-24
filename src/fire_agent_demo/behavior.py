@@ -9,8 +9,10 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 from enum import Enum
+from pathlib import Path
 
 from fire_agent_demo.scenario_parser import parse_incident
+from fire_agent_demo.rule_matcher import match_rules
 
 
 class RiskLevel(str, Enum):
@@ -155,7 +157,12 @@ class QueryRouter:
             missing_fields=missing,
         )
         
-def run_behavior_demo(raw_text: str) -> dict[str, object]:
+def run_behavior_demo(
+    raw_text: str,
+    *,
+    rule_dir: str | Path | None = None,
+    rule_top_k: int = 5,
+) -> dict[str, object]:
     structured_incident = parse_incident(raw_text)
     routing_decision = QueryRouter().decide(raw_text)
     routing_payload = routing_decision.to_dict()
@@ -165,21 +172,30 @@ def run_behavior_demo(raw_text: str) -> dict[str, object]:
     else:
         risk_level = structured_incident["risk_level"]
 
+    if rule_dir is None:
+        rule_matches = match_rules(structured_incident, top_k=rule_top_k)
+    else:
+        rule_matches = match_rules(
+            structured_incident,
+            rule_dir=Path(rule_dir),
+            top_k=rule_top_k,
+        )
+
     return {
-        "stage": "behavior_demo_v1",
+        "stage": "behavior_demo_v2",
         "raw_input": raw_text,
         "structured_incident": structured_incident,
         "routing_decision": routing_payload,
         "routes": routing_payload["routes"],
         "risk_level": risk_level,
         "tool_queries": structured_incident["tool_queries"],
+        "rule_matches": rule_matches,
         "requires_evidence": routing_payload["requires_evidence"],
         "human_confirmation_required": (
             structured_incident["human_confirmation_required"]
             or routing_payload["requires_human_confirmation"]
         ),
         "next_stages": [
-            "rule_matcher",
             "evidence_retriever",
             "tool_runner",
             "response_composer",
