@@ -83,8 +83,8 @@ class TestBehaviorEvidenceIntegration(unittest.TestCase):
 
             evidence_results = result["evidence_results"]
 
-            self.assertEqual(evidence_results["stage"], "evidence_retriever_v2")
-            self.assertEqual(evidence_results["retriever_type"], "keyword_plus_triples")
+            self.assertEqual(evidence_results["stage"], "evidence_retriever_v3")
+            self.assertEqual(evidence_results["retriever_type"], "hybrid_vector_graphrag")
             self.assertEqual(evidence_results["loaded_chunk_count"], 1)
             self.assertGreater(evidence_results["match_count"], 0)
             self.assertEqual(
