@@ -1,51 +1,191 @@
 # 消防应急 Agent Demo
 
-## 项目目标
-构建一个小型消防应急智能 Agent Demo，重点关注：
-1. 现场输入
-2. 信息抽取与结构化
-3. 查询路由与风险评估
-4. Fire KG / GraphRAG / Dynamic tools 检索
+本项目是一个面向消防应急场景的 **KG + GraphRAG + Agent** 原型系统。当前阶段采用 **data-first** 路线：先构建干净、可追溯、可被 Agent 调用的数据底座，再逐步实现 Query Router、GraphRAG retrieval、Safety Checker 和前端展示。
+---
 
-## 已实现基础（步骤 1-4）
+## 1. 项目目标
 
-当前仓库已经包含一套可复现的原始 PDF/HTML 文本抽取流程、
-带质量意识的证据切块流程、SQLite 文档 / Fire-KG 存储、
-带证据支撑的初始图谱，以及确定性的 Query Router + Risk Assessor。
-数据模型和安全边界请见 [`docs/05_data_foundation.md`](docs/05_data_foundation.md)。
+本项目希望构建一个小型消防应急智能体 demo，使系统能够根据现场输入，调用法规规则、事故案例、SOP 流程和模拟动态工具数据，输出带证据来源的风险判断和建议动作。
+
+当前重点关注：
+
+1. 现场输入理解；
+2. 信息抽取与结构化；
+3. Query Router 与风险评估；
+4. 4A 稳定规则库调用；
+5. 4B Fire KG / GraphRAG 证据检索；
+6. 4C Dynamic Tools mock 数据调用；
+7. 输出带证据来源和人工确认标记的结构化结果。
+
+---
+
+## 2. 当前状态
+
+当前仓库已完成 `processed_v2` 数据底座构建。
+
+已完成内容包括：
+
+* 消防法规、事故报告、SOP / ERP / CERT 文档采集；
+* PDF / HTML 文本抽取；
+* 扫描件 OCR；
+* 文档清洗与 chunk 切分；
+* 清洗语料完整性校验；
+* 4A CAG / Prefix Cache 规则数据生成；
+* 4B Fire KG + GraphRAG-ready 数据生成；
+* 4C Dynamic Tools mock 数据生成；
+* 初步 deterministic demo behavior。
+
+当前 `processed_v2` 统计结果：
+
+```text
+evidence_chunk_count: 1603
+stable_rule_count: 250
+safety_constraint_count: 120
+sop_template_count: 100
+entity_count: 90
+relation_count: 6
+triple_count: 359
+
+unknown_chunk_count: 0
+null_title_chunk_count: 0
+long_rule_count_over_350_chars: 0
+```
+
+这意味着当前项目已经从原始 PDF / HTML / OCR 数据，构建到了可被 demo 调用的 processed 数据资产。
+
+---
+
+## 3. 系统思路
+
+当前 demo 按照 4A / 4B / 4C 构建数据基础。
+
+```text
+现场输入
+  ↓
+Query Router / Risk Assessor
+  ↓
+调用 4A 稳定规则
+调用 4B Fire KG + GraphRAG evidence
+调用 4C Dynamic Tools mock data
+  ↓
+输出风险等级、命中规则、证据来源、建议动作、人工确认项
+```
+
+### 4A: CAG / Prefix Cache Rules
+
+4A 存放相对稳定、可复用的消防规则、禁止行为、安全约束和 SOP 模板。
+
+典型内容包括：
+
+* 消防安全职责；
+* 疏散通道、安全出口、消防车通道相关规则；
+* 禁止堵塞、占用、封闭消防通道；
+* 火灾时报警、疏散、初起火灾扑救等规则；
+* SOP / ERP 中可复用的响应流程。
+
+### 4B: Fire KG + GraphRAG
+
+4B 存放证据 chunks、候选实体、候选关系和候选三元组，用于支持基于证据的检索和推理。
+
+典型内容包括：
+
+* 法规 evidence chunks；
+* SOP evidence chunks；
+* 事故调查报告 evidence chunks；
+* Fire KG entities；
+* Fire KG relations；
+* Fire KG triples；
+* KG metadata 和质量报告。
+
+### 4C: Dynamic KG + Tools
+
+4C 存放模拟动态数据和工具注册表，用于模拟真实火场中的动态状态查询。
+
+当前 mock tools 包括：
+
+* 传感器状态；
+* 建筑布局；
+* 通道状态；
+* 应急资源状态；
+* 装备状态；
+* tool registry。
+
+---
+
+## 4. 快速开始
+
+### 4.1 安装依赖
 
 ```powershell
 python -m pip install -r requirements.txt
+```
+
+### 4.2 从原始数据重新构建
+
+如需从 `data/raw/` 重新构建数据底座，可以按顺序运行：
+
+```powershell
 python scripts/00_ocr_scanned_pdfs.py
 python scripts/run_data_pipeline.py
+python scripts/06_validate_clean_corpus.py
+python scripts/07_build_processed_data.py
+```
+
+其中：
+
+```text
+00_ocr_scanned_pdfs.py        对扫描 PDF 执行 OCR
+run_data_pipeline.py          执行文本抽取、清洗、chunk、数据库构建等流程
+06_validate_clean_corpus.py   校验清洗语料完整性
+07_build_processed_data.py    生成 4A / 4B / 4C processed_v2 数据资产
+```
+
+### 4.3 运行 demo
+
+```powershell
 python scripts/10_demo_behavior.py "商场三层起火，有人员被困且出口堵塞，请查询处置流程和当前通道"
+```
+
+示例输入：
+
+```text
+购物中心A三楼电气间起火，现场浓烟较大，疑似有人被困，东侧疏散通道被杂物堵塞。
+```
+
+期望输出包括：
+
+```text
+风险等级
+命中的 4A 规则
+相关 4B evidence chunks
+相关 KG triples
+调用的 4C mock tools
+建议动作
+需要人工确认的事项
+证据来源 ID
+```
+
+### 4.4 运行测试
+
+```powershell
 python -m unittest discover -s tests -v
 ```
 
-生成的数据会写入 `data/interim/` 和
-`data/processed/fire_agent.db`；这些产物会被 Git 有意忽略，
-因为它们可以从 `data/raw/` 重新构建。
+---
 
-## 项目结构
-
-本仓库采用 data-first 的项目结构。
-当前阶段重点是在开发完整 Agent 系统之前，先构建 **4A CAG / Prefix Cache**、**4B Fire KG + GraphRAG** 和 **4C Dynamic KG + Tools** 所需的数据基础。
+## 5. 项目结构
 
 ```text
 fire-agent-demo/
 │
+├── app.py
 ├── README.md
-├── .gitignore
 ├── requirements.txt
-├── .env.example
+├── .gitignore
 │
 ├── docs/
-│   ├── 00_project_goal.md
-│   ├── 01_4abc_data_plan.md
-│   ├── 02_kg_schema.md
-│   ├── 03_rule_schema.md
-│   ├── 04_tool_schema.md
-│   └── weekly_log.md
+│   ├── 05_data_foundation.md
+│   └── 06_multilingual_strategy.md
 │
 ├── data/
 │   ├── raw/
@@ -57,30 +197,33 @@ fire-agent-demo/
 │   ├── interim/
 │   │   ├── extracted_text/
 │   │   ├── cleaned_chunks/
+│   │   ├── cleaned_documents/
+│   │   ├── ocr_text/
 │   │   ├── entity_candidates/
 │   │   ├── relation_candidates/
 │   │   └── case_summaries/
 │   │
 │   ├── processed/
+│   │   ├── fire_agent.db
+│   │   │
 │   │   ├── 4A_cag_rules/
-│   │   │   ├── stable_rules.json
-│   │   │   ├── safety_constraints.json
-│   │   │   ├── sop_templates.json
-│   │   │   └── output_templates.json
+│   │   │   ├── stable_rules.jsonl
+│   │   │   ├── safety_constraints.jsonl
+│   │   │   └── sop_templates.jsonl
 │   │   │
 │   │   ├── 4B_fire_kg_graphrag/
-│   │   │   ├── entities.json
-│   │   │   ├── relations.json
-│   │   │   ├── triples.json
-│   │   │   ├── evidence_chunks.json
-│   │   │   ├── citation_edges.json
-│   │   │   └── kg_metadata.json
+│   │   │   ├── evidence_chunks.jsonl
+│   │   │   ├── entities.jsonl
+│   │   │   ├── relations.jsonl
+│   │   │   ├── triples.jsonl
+│   │   │   ├── kg_metadata.json
+│   │   │   └── processed_quality_report.json
 │   │   │
 │   │   └── 4C_dynamic_tools/
 │   │       ├── sensor_demo.json
 │   │       ├── building_layout_demo.json
-│   │       ├── resource_status_demo.json
 │   │       ├── route_status_demo.json
+│   │       ├── resource_status_demo.json
 │   │       ├── equipment_status_demo.json
 │   │       └── tool_registry.json
 │   │
@@ -89,270 +232,367 @@ fire-agent-demo/
 │   │   └── graph_index/
 │   │
 │   └── examples/
-│       ├── demo_inputs.json
-│       ├── expected_outputs.json
-│       └── mall_electrical_fire_scenario.json
 │
 ├── schemas/
-│   ├── rule.schema.json
+│   ├── chunk_translation.schema.json
 │   ├── entity.schema.json
-│   ├── relation.schema.json
-│   ├── triple.schema.json
 │   ├── evidence_chunk.schema.json
-│   ├── dynamic_state.schema.json
-│   └── tool.schema.json
+│   ├── incident_input.schema.json
+│   └── relation.schema.json
+│
+├── scrapers/
+│   └── fire_scraper/
+│       └── fire_scraper/
+│           └── spiders/
+│               ├── mem_policy_spider.py
+│               ├── mem_accident_spider.py
+│               └── scdf_spider.py
 │
 ├── scripts/
+│   ├── 00_ocr_scanned_pdfs.py
 │   ├── 01_extract_text.py
 │   ├── 02_clean_chunks.py
-│   ├── 03_build_stable_rules.py
-│   ├── 04_build_kg_entities.py
-│   ├── 05_build_kg_triples.py
-│   ├── 06_build_evidence_chunks.py
-│   ├── 07_build_mock_tools_data.py
-│   ├── 08_validate_data.py
-│   └── 09_build_indexes.py
+│   ├── 03_build_database.py
+│   ├── 04_build_candidate_kg.py
+│   ├── 05_export_clean_text.py
+│   ├── 06_validate_clean_corpus.py
+│   ├── 07_build_processed_data.py
+│   ├── 10_demo_behavior.py
+│   └── run_data_pipeline.py
 │
 ├── src/
 │   └── fire_agent_demo/
-│       ├── __init__.py
-│       ├── rule_matcher.py
-│       ├── kg_loader.py
-│       ├── graph_retriever.py
-│       ├── tool_runner.py
-│       └── demo_runner.py
+│       ├── behavior.py
+│       ├── database.py
+│       ├── data_pipeline.py
+│       ├── kg_builder.py
+│       ├── ocr_pipeline.py
+│       └── __init__.py
 │
 ├── tests/
-│   ├── test_rules.py
-│   ├── test_kg_schema.py
-│   ├── test_tools.py
-│   └── test_demo_runner.py
+│   └── test_data_foundation.py
 │
 └── notebooks/
-    ├── 01_data_exploration.ipynb
-    ├── 02_kg_prototype.ipynb
-    └── 03_demo_query_test.ipynb
 ```
 
 ---
 
-## 文件夹说明
+## 6. 数据目录说明
 
-### `docs/`
-
-`docs/` 文件夹用于存放项目设计文档和研究笔记。
-
-| 文件                   | 用途                                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `00_project_goal.md`   | 描述整体研究目标、当前范围，以及为什么第一个 Demo 聚焦于 4A / 4B / 4C。                            |
-| `01_4abc_data_plan.md` | 说明 4A、4B 和 4C 分别使用哪些数据集，以及哪些数据集推迟到后续阶段。                              |
-| `02_kg_schema.md`      | 定义 Fire KG schema，包括实体类型、关系类型和示例三元组。                                           |
-| `03_rule_schema.md`    | 定义 4A CAG / Prefix Cache 使用的稳定规则格式。                                                     |
-| `04_tool_schema.md`    | 定义 4C Dynamic KG + Tools 使用的 mock tools 和动态状态数据格式。                                  |
-| `weekly_log.md`        | 用于组会和导师沟通的每周研究进展记录。                                                             |
-
----
-
-### `data/`
-
-`data/` 文件夹采用数据生命周期结构：
+本项目采用数据生命周期结构：
 
 ```text
 raw → interim → processed → indexes / examples
 ```
 
-#### `data/raw/`
+### 6.1 `data/raw/`
 
-存放原始下载或收集的数据。
-原始数据不应被手动修改。
+`data/raw/` 存放原始下载或收集的数据，包括 PDF、HTML、TXT 等。
 
-| 子文件夹                 | 用途                                                                       |
-| ------------------------ | -------------------------------------------------------------------------- |
-| `regulations/`           | 原始消防法律、法规、规范和官方政策文件。                                   |
-| `sop/`                   | 原始应急响应预案、SOP、CERT 文件和处置流程。                               |
-| `cases/`                 | 原始事故调查报告和火灾 / 应急案例报告。                                    |
-| `structured_incidents/`  | 结构化事故数据集或小样本，例如 NFIRS samples。                             |
-
-#### `data/interim/`
-
-存放数据处理过程中生成的中间数据。
-
-| 子文件夹                 | 用途                                                                                           |
-| ------------------------ | ---------------------------------------------------------------------------------------------- |
-| `extracted_text/`        | 从 PDF、HTML、DOCX 或其他原始来源中抽取出的纯文本。                                            |
-| `cleaned_chunks/`        | 经过清洗和分段、可用于证据检索的文本块。                                                       |
-| `entity_candidates/`     | 从法规、SOP 和案例中抽取出的候选实体。                                                         |
-| `relation_candidates/`   | 最终验证前的候选知识图谱关系。                                                                 |
-| `case_summaries/`        | 事故报告的结构化摘要，包括原因、风险、问题和整改建议。                                         |
-
-#### `data/processed/`
-
-存放可以被 Demo 系统直接使用的最终数据资产。
-
-##### `data/processed/4A_cag_rules/`
-
-该文件夹存放 **4A CAG / Prefix Cache** 使用的稳定规则和可复用安全知识。
-
-| 文件                      | 用途                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| `stable_rules.json`       | 稳定消防安全规则、禁止行为、SOP 摘要和基于场景的约束。                                     |
-| `safety_constraints.json` | 高优先级安全约束，例如需要人工确认的规则。                                                 |
-| `sop_templates.json`      | 典型场景下可复用的应急响应模板。                                                           |
-| `output_templates.json`   | 基于证据回答时使用的标准输出格式。                                                         |
-
-##### `data/processed/4B_fire_kg_graphrag/`
-
-该文件夹存放 Fire KG 和 GraphRAG-ready 数据。
-
-| 文件                   | 用途                                                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| `entities.json`        | Fire KG 中的实体节点，例如火灾类型、危险源、设备、行动、地点、规则和案例。                              |
-| `relations.json`       | 关系 schema，定义允许的关系类型及其合法的头实体 / 尾实体类型。                                           |
-| `triples.json`         | 以 head-relation-tail 形式表示的知识图谱三元组。                                                         |
-| `evidence_chunks.json` | 来自法规、SOP 和案例的证据文本块，用于 GraphRAG 检索。                                                   |
-| `citation_edges.json`  | 证据块、法规和案例之间的引用或参考链接。                                                                 |
-| `kg_metadata.json`     | KG 元数据，包括版本、来源列表、实体数量、三元组数量和更新时间。                                          |
-
-##### `data/processed/4C_dynamic_tools/`
-
-该文件夹存放 **4C Dynamic KG + Tools** 使用的 mock 动态数据和工具定义。
-
-| 文件                         | 用途                                                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `sensor_demo.json`           | 模拟传感器数据，例如温度、烟雾浓度、CO 浓度、时间戳和 TTL。                                           |
-| `building_layout_demo.json`  | 模拟建筑结构，包括楼层、区域、楼梯、出口和防火分区。                                                   |
-| `resource_status_demo.json`  | 模拟应急资源，例如队伍、消防车、SCBA 装备和泡沫单元。                                                  |
-| `route_status_demo.json`     | 模拟通道状态，包括被堵塞路线、可用出口和未知通道。                                                     |
-| `equipment_status_demo.json` | 模拟消防设施状态，例如灭火器、消火栓、报警器和喷淋系统。                                               |
-| `tool_registry.json`         | 可用 mock tools 的注册表，包括工具名称、输入 schema、输出 schema、TTL 和数据来源。                     |
-
-#### `data/indexes/`
-
-存放生成的检索索引。
-
-| 子文件夹        | 用途                                                         |
-| --------------- | ------------------------------------------------------------ |
-| `vector_index/` | 面向 evidence chunks 语义检索的向量索引。                    |
-| `graph_index/`  | 面向 KG 路径检索的图索引或导出的图结构。                     |
-
-生成的索引通常不应提交到 GitHub，因为它们可以从 processed data 重新构建。
-
-#### `data/examples/`
-
-存放 Demo 输入和期望输出。
-
-| 文件                                 | 用途                                                                                                    |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `demo_inputs.json`                   | 用于测试的应急现场描述示例。                                                                           |
-| `expected_outputs.json`              | 期望匹配到的规则、KG 路径、工具调用和风险标记。                                                        |
-| `mall_electrical_fire_scenario.json` | 主 Demo 场景：商场电气火灾，伴随烟雾、可能有人员被困以及通道堵塞。                                      |
-
----
-
-### `schemas/`
-
-`schemas/` 文件夹定义用于数据校验的 JSON schemas。
-
-| 文件                         | 用途                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `rule.schema.json`           | `stable_rules.json` 的 schema。                                                       |
-| `entity.schema.json`         | `entities.json` 的 schema。                                                           |
-| `relation.schema.json`       | `relations.json` 的 schema。                                                          |
-| `triple.schema.json`         | `triples.json` 的 schema。                                                            |
-| `evidence_chunk.schema.json` | `evidence_chunks.json` 的 schema。                                                     |
-| `dynamic_state.schema.json`  | 动态状态文件的 schema，例如 sensor、route、resource 和 equipment 数据。                 |
-| `tool.schema.json`           | `tool_registry.json` 的 schema。                                                       |
-
-每个重要的 JSON 数据文件都应该有对应的 schema，以保持数据集一致、易于验证。
-
----
-
-### `scripts/`
-
-`scripts/` 文件夹包含数据处理脚本。
-脚本按照数据构建流程进行编号。
-
-| 文件                          | 用途                                                               |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `01_extract_text.py`          | 从原始 PDF、HTML、DOCX 或其他来源文件中抽取文本。                  |
-| `02_clean_chunks.py`          | 清洗并切分抽取文本，生成可用于检索的 chunks。                      |
-| `03_build_stable_rules.py`    | 从法规和 SOP 中构建 4A 稳定规则。                                  |
-| `04_build_kg_entities.py`     | 抽取并构建 KG 实体。                                                |
-| `05_build_kg_triples.py`      | 基于已验证实体和关系构建 KG 三元组。                               |
-| `06_build_evidence_chunks.py` | 构建带来源元数据的 GraphRAG evidence chunks。                       |
-| `07_build_mock_tools_data.py` | 构建或更新 4C 的 mock dynamic tool data。                           |
-| `08_validate_data.py`         | 根据 schemas 校验 JSON 文件，并检查跨文件一致性。                  |
-| `09_build_indexes.py`         | 构建用于检索的向量索引和图索引。                                   |
-
----
-
-### `src/fire_agent_demo/`
-
-`src/` 文件夹存放可复用的系统逻辑。
-与 `scripts/` 不同，这里的文件不是一次性数据处理脚本，而是 Demo 系统会使用的模块。
-
-| 文件                 | 用途                                                                            |
-| -------------------- | ------------------------------------------------------------------------------- |
-| `__init__.py`        | 使 `fire_agent_demo` 成为一个 Python package。                                  |
-| `rule_matcher.py`    | 根据场景关键词和结构化输入加载并匹配 4A 稳定规则。                              |
-| `kg_loader.py`       | 将 KG 实体、关系和三元组加载为图结构。                                          |
-| `graph_retriever.py` | 检索相关 KG 路径和 evidence chunks，用于 GraphRAG-style reasoning。             |
-| `tool_runner.py`     | 调用 `tool_registry.json` 中定义的 mock tools，并返回动态状态数据。             |
-| `demo_runner.py`     | 从输入场景运行最小化的 4A / 4B / 4C Demo pipeline。                             |
-
----
-
-### `tests/`
-
-`tests/` 文件夹存放单元测试和数据校验测试。
-
-| 文件                  | 用途                                                              |
-| --------------------- | ----------------------------------------------------------------- |
-| `test_rules.py`       | 测试 4A 稳定规则是否能够被正确匹配。                              |
-| `test_kg_schema.py`   | 测试 KG 实体、关系和三元组是否符合 schema。                       |
-| `test_tools.py`       | 测试 4C mock tools 是否返回预期输出。                             |
-| `test_demo_runner.py` | 测试完整的 4A / 4B / 4C Demo pipeline 是否按预期运行。            |
-
----
-
-### `notebooks/`
-
-`notebooks/` 文件夹存放探索性实验。
-
-| 文件                        | 用途                                                     |
-| --------------------------- | -------------------------------------------------------- |
-| `01_data_exploration.ipynb` | 探索原始法规、SOP 和事故报告。                           |
-| `02_kg_prototype.ipynb`     | 原型化 Fire KG 结构，并可视化小规模图谱。                 |
-| `03_demo_query_test.ipynb`  | 在转化为稳定代码前，测试示例查询。                       |
-
-Notebook 实验适合探索，但最终数据处理步骤应该迁移到 `scripts/` 中。
-
----
-
-## 当前阶段优先级
-
-当前阶段不以构建完整 Agent 系统或基于视频的火灾识别为目标。
-优先任务是为 4A / 4B / 4C 构建干净、可调用的数据资产。
-
-需要优先完成的最小文件集合：
+主要内容：
 
 ```text
-data/processed/4A_cag_rules/stable_rules.json
-data/processed/4A_cag_rules/safety_constraints.json
-
-data/processed/4B_fire_kg_graphrag/entities.json
-data/processed/4B_fire_kg_graphrag/triples.json
-data/processed/4B_fire_kg_graphrag/evidence_chunks.json
-
-data/processed/4C_dynamic_tools/sensor_demo.json
-data/processed/4C_dynamic_tools/building_layout_demo.json
-data/processed/4C_dynamic_tools/resource_status_demo.json
-data/processed/4C_dynamic_tools/route_status_demo.json
-data/processed/4C_dynamic_tools/tool_registry.json
-
-data/examples/mall_electrical_fire_scenario.json
-scripts/08_validate_data.py
-src/fire_agent_demo/demo_runner.py
+data/raw/regulations/   消防法律、法规、规范和官方政策文件
+data/raw/sop/           SCDF ERP / CERT / SOP 文件
+data/raw/cases/         火灾事故调查报告和整改评估报告
 ```
 
-这些文件准备好之后，项目就可以进入下一阶段：实现 Query Router、GraphRAG retrieval、FastAPI backend，以及可选的 frontend demo。
+原则：
+
+```text
+raw 数据只作为原始来源保存，不应手动修改。
+raw 数据通常不提交到 GitHub。
+```
+
+### 6.2 `data/interim/`
+
+`data/interim/` 存放处理中间产物。
+
+主要内容：
+
+```text
+data/interim/extracted_text/     documents.jsonl 和 pages.jsonl
+data/interim/cleaned_chunks/     chunks.jsonl 和 quality_report.json
+data/interim/cleaned_documents/  清洗后的全文导出和 audit_report.json
+data/interim/ocr_text/           OCR 结果
+```
+
+原则：
+
+```text
+interim 数据可以由 raw 和 scripts 重新生成。
+interim 数据通常不提交到 GitHub。
+```
+
+### 6.3 `data/processed/`
+
+`data/processed/` 存放当前 demo 可直接调用的数据资产。
+
+当前建议将以下目录提交到 GitHub：
+
+```text
+data/processed/4A_cag_rules/
+data/processed/4B_fire_kg_graphrag/
+data/processed/4C_dynamic_tools/
+```
+
+当前不建议提交：
+
+```text
+data/processed/fire_agent.db
+data/indexes/
+```
+
+原因是数据库和索引属于可重建产物，文件可能较大，也容易因环境不同产生差异。
+
+---
+
+## 7. Processed 数据资产
+
+### 7.1 4A CAG / Prefix Cache Rules
+
+路径：
+
+```text
+data/processed/4A_cag_rules/
+```
+
+文件说明：
+
+| 文件                         | 说明                       |
+| -------------------------- | ------------------------ |
+| `stable_rules.jsonl`       | 从法规和 SOP 中抽取的稳定规则候选      |
+| `safety_constraints.jsonl` | 高优先级安全约束候选，例如禁止、不得、不应类规则 |
+| `sop_templates.jsonl`      | SOP / ERP 中可复用的应急响应步骤模板  |
+
+当前数量：
+
+```text
+stable_rule_count: 250
+safety_constraint_count: 120
+sop_template_count: 100
+```
+
+注意：这些规则目前是候选规则，仍需要人工 review 后才能作为高可信规则使用。
+
+### 7.2 4B Fire KG + GraphRAG
+
+路径：
+
+```text
+data/processed/4B_fire_kg_graphrag/
+```
+
+文件说明：
+
+| 文件                              | 说明                  |
+| ------------------------------- | ------------------- |
+| `evidence_chunks.jsonl`         | GraphRAG 检索使用的证据文本块 |
+| `entities.jsonl`                | 候选实体节点              |
+| `relations.jsonl`               | 候选关系类型              |
+| `triples.jsonl`                 | 候选 KG 三元组           |
+| `kg_metadata.json`              | 数据版本、数量统计和生成时间      |
+| `processed_quality_report.json` | processed 阶段质量报告    |
+
+当前数量：
+
+```text
+evidence_chunk_count: 1603
+entity_count: 90
+relation_count: 6
+triple_count: 359
+```
+
+当前关系类型包括：
+
+```text
+has_recommendation
+has_problem
+requires_action
+requires_status
+has_cause
+has_responsibility
+```
+
+### 7.3 4C Dynamic Tools
+
+路径：
+
+```text
+data/processed/4C_dynamic_tools/
+```
+
+文件说明：
+
+| 文件                           | 说明                      |
+| ---------------------------- | ----------------------- |
+| `sensor_demo.json`           | 模拟传感器状态，例如温度、烟雾、CO、火焰检测 |
+| `building_layout_demo.json`  | 模拟建筑布局和高风险区域            |
+| `route_status_demo.json`     | 模拟通道、出口和堵塞状态            |
+| `resource_status_demo.json`  | 模拟消防、医疗、水源和通信资源状态       |
+| `equipment_status_demo.json` | 模拟装备和建筑消防系统状态           |
+| `tool_registry.json`         | mock tools 注册表          |
+
+---
+
+## 8. 数据构建流程
+
+完整数据构建流程如下：
+
+```text
+data/raw/
+  ↓
+00_ocr_scanned_pdfs.py
+  ↓
+01_extract_text.py
+  ↓
+02_clean_chunks.py
+  ↓
+03_build_database.py
+  ↓
+04_build_candidate_kg.py
+  ↓
+05_export_clean_text.py
+  ↓
+06_validate_clean_corpus.py
+  ↓
+07_build_processed_data.py
+  ↓
+data/processed/4A / 4B / 4C
+```
+
+常用命令：
+
+```powershell
+python scripts/00_ocr_scanned_pdfs.py
+python scripts/run_data_pipeline.py
+python scripts/06_validate_clean_corpus.py
+python scripts/07_build_processed_data.py
+```
+
+当前清洗语料校验结果摘要：
+
+```text
+integrity_check: ok
+foreign_key_errors: 0
+exported_documents: 37
+database_chunks: 1611
+missing_files: []
+hash_mismatches: []
+needs_ocr: 0
+needs_attachment: 0
+status: pass_with_review
+```
+
+---
+
+## 9. GitHub 提交策略
+
+本项目建议采用以下 GitHub 提交策略：
+
+### 建议提交
+
+```text
+README.md
+.gitignore
+requirements.txt
+app.py
+
+docs/
+schemas/
+scripts/
+src/
+tests/
+scrapers/
+
+data/processed/4A_cag_rules/
+data/processed/4B_fire_kg_graphrag/
+data/processed/4C_dynamic_tools/
+```
+
+### 不建议提交
+
+```text
+data/raw/
+data/interim/
+data/indexes/
+data/processed/fire_agent.db
+
+__pycache__/
+.scrapy/
+.pytest_cache/
+.venv/
+```
+
+原因：
+
+```text
+raw 文件通常较大，且可以重新下载或重新抽取；
+interim 文件是中间产物，可以重建；
+indexes 和数据库是生成产物，可以重建；
+processed_v2 是当前阶段核心数据资产，建议提交作为 milestone。
+```
+
+---
+
+## 10. 当前限制
+
+当前项目仍有以下限制：
+
+1. 当前 KG 和规则均为候选结果，尚未经过完整人工审核；
+2. 当前 GraphRAG 还未接入真正的向量索引或 LLM reasoning；
+3. 当前动态工具为 mock 数据，不连接真实传感器或真实建筑系统；
+4. 当前 demo 输出不能作为真实消防应急处置依据；
+5. 当前数据以中英文混合为主，后续需要加强中文输入到英文 evidence 的 query expansion；
+6. 当前规则抽取主要基于关键词和确定性逻辑，后续可以加入 LLM-assisted extraction 和 human review。
+
+---
+
+## 11. 下一步计划
+
+近期计划：
+
+1. 完善 `scripts/10_demo_behavior.py`；
+2. 让 demo 能够完成输入场景 → 规则匹配 → evidence 检索 → tools 调用 → 结构化输出；
+3. 增加 rule matcher；
+4. 增加 simple evidence retriever；
+5. 增加 tool runner；
+6. 增加 Safety Checker；
+7. 增加 demo case 和 expected output；
+8. 后续接入向量索引、GraphRAG 路径检索和 LLM。
+
+长期计划：
+
+1. 完善 Fire KG schema；
+2. 建立更稳定的实体和关系抽取流程；
+3. 增加人工 review 标注；
+4. 接入 Neo4j / NetworkX / vector database；
+5. 构建前端 demo；
+6. 支持更多消防法规、SOP 和事故案例；
+7. 探索 CAG / Prefix KV cache 在稳定知识调用中的作用。
+
+---
+
+## 12. 项目定位
+
+本项目当前定位是：
+
+```text
+消防应急 Agent 的数据底座与最小可运行 demo
+```
+
+而不是：
+
+```text
+完整真实消防指挥系统
+真实火场自动决策系统
+视频火灾识别系统
+生产级应急调度系统
+```
+
+当前最重要的成果是：
+
+```text
+已将法规、SOP 和事故报告从原始 PDF / HTML / OCR 数据，
+转化为可被 Agent 调用的 processed_v2 数据资产。
+```
