@@ -1,0 +1,483 @@
+from __future__ import annotations
+
+from typing import Any
+
+
+ACTION_TITLE_ZH = {
+    "ACT_ROUTE_AVOID_BLOCKED": "不要使用已确认堵塞的疏散通道",
+    "ACT_ROUTE_REFRESH_STALE": "重新确认过期的疏散路线状态",
+    "ACT_RESCUE_PREPARE": "准备搜救响应与医疗待命",
+    "ACT_SMOKE_PROTECTION_CHECK": "确认呼吸防护与排烟系统状态",
+    "ACT_ELECTRICAL_POWER_CHECK": "核查电气火灾断电条件",
+    "ACT_REFRESH_DYNAMIC_STATE": "刷新过期动态状态",
+}
+
+
+BLOCKED_TITLE_ZH = {
+    "BLOCK_USE_BLOCKED_ROUTE": "禁止使用已确认堵塞的疏散通道",
+    "BLOCK_RELY_ON_STALE_ROUTE": "禁止基于过期路线状态做最终疏散决策",
+    "BLOCK_UNVERIFIED_WATER_SUPPRESSION": "禁止在电气安全未确认前建议直接用水扑救",
+    "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION": "禁止在呼吸防护未确认前进入浓烟区域",
+}
+
+
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+
+    if isinstance(value, list):
+        return value
+
+    return [value]
+
+
+def _format_targets(targets: Any) -> str:
+    values = [str(item) for item in _as_list(targets) if item is not None]
+
+    if not values:
+        return "未指定"
+
+    return "、".join(values)
+
+
+def _extract_sections(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {
+        "response_composer": payload.get("response_composer", {})
+        if isinstance(payload.get("response_composer"), dict)
+        else {},
+        "safety_checker": payload.get("safety_checker", {})
+        if isinstance(payload.get("safety_checker"), dict)
+        else {},
+        "human_in_the_loop": payload.get("human_in_the_loop", {})
+        if isinstance(payload.get("human_in_the_loop"), dict)
+        else {},
+        "agent_brain": payload.get("agent_brain", {})
+        if isinstance(payload.get("agent_brain"), dict)
+        else {},
+    }
+
+
+def _get_briefing(sections: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    response = sections["response_composer"]
+    briefing = response.get("briefing", {})
+
+    if isinstance(briefing, dict):
+        return briefing
+
+    return {}
+
+
+def _get_situation(briefing: dict[str, Any]) -> dict[str, Any]:
+    situation = briefing.get("situation", {})
+
+    if isinstance(situation, dict):
+        return situation
+
+    return {}
+
+
+def _get_candidate_actions(
+    sections: dict[str, dict[str, Any]],
+    briefing: dict[str, Any],
+) -> list[dict[str, Any]]:
+    safety = sections["safety_checker"]
+
+    approved = safety.get("approved_candidate_actions")
+    if isinstance(approved, list):
+        return [item for item in approved if isinstance(item, dict)]
+
+    actions = briefing.get("candidate_actions")
+    if isinstance(actions, list):
+        return [item for item in actions if isinstance(item, dict)]
+
+    return []
+
+
+def _get_blocked_actions(
+    sections: dict[str, dict[str, Any]],
+    briefing: dict[str, Any],
+) -> list[dict[str, Any]]:
+    safety = sections["safety_checker"]
+
+    blocked = safety.get("blocked_actions_enforced")
+    if isinstance(blocked, list):
+        return [item for item in blocked if isinstance(item, dict)]
+
+    blocked = briefing.get("blocked_actions")
+    if isinstance(blocked, list):
+        return [item for item in blocked if isinstance(item, dict)]
+
+    return []
+
+
+def _get_required_confirmations(
+    sections: dict[str, dict[str, Any]],
+    briefing: dict[str, Any],
+) -> list[dict[str, Any]]:
+    hitl = sections["human_in_the_loop"]
+
+    tasks = hitl.get("confirmation_tasks")
+    if isinstance(tasks, list):
+        return [item for item in tasks if isinstance(item, dict)]
+
+    safety = sections["safety_checker"]
+    confirmations = safety.get("required_confirmations")
+    if isinstance(confirmations, list):
+        return [item for item in confirmations if isinstance(item, dict)]
+
+    confirmations = briefing.get("required_confirmations")
+    if isinstance(confirmations, list):
+        return [item for item in confirmations if isinstance(item, dict)]
+
+    return []
+
+
+def _get_evidence(briefing: dict[str, Any]) -> dict[str, Any]:
+    evidence = briefing.get("evidence", {})
+
+    if isinstance(evidence, dict):
+        return evidence
+
+    return {}
+
+
+def _get_dynamic_state(briefing: dict[str, Any]) -> dict[str, Any]:
+    dynamic_state = briefing.get("dynamic_state", {})
+
+    if isinstance(dynamic_state, dict):
+        return dynamic_state
+
+    return {}
+
+
+def determine_final_status(
+    safety_result: dict[str, Any],
+    hitl_result: dict[str, Any],
+) -> tuple[str, bool, str]:
+    safety_status = safety_result.get("status")
+    hitl_status = hitl_result.get("status")
+    operator_decision = hitl_result.get("operator_decision", {})
+
+    if safety_status == "requires_revision":
+        return (
+            "blocked_by_safety_checker",
+            False,
+            "Safety Checker 要求修改候选行动，不能生成最终辅助响应。",
+        )
+
+    if hitl_status in {"blocked_by_safety_checker", "rejected_or_needs_revision"}:
+        return (
+            "blocked_by_human_review",
+            False,
+            "人工确认阶段存在拒绝项或需要回退修改，不能生成最终辅助响应。",
+        )
+
+    final_allowed = False
+    if isinstance(operator_decision, dict):
+        final_allowed = bool(operator_decision.get("final_response_allowed"))
+
+    if not final_allowed:
+        return (
+            "awaiting_human_confirmation",
+            False,
+            "仍有人工确认项未完成，不能生成最终辅助响应。",
+        )
+
+    return (
+        "final_assistive_response_ready",
+        True,
+        "Safety Checker 已通过，Human-in-the-loop 已允许生成最终辅助响应。",
+    )
+
+
+def build_final_sections(
+    input_text: str | None,
+    situation: dict[str, Any],
+    candidate_actions: list[dict[str, Any]],
+    blocked_actions: list[dict[str, Any]],
+    required_confirmations: list[dict[str, Any]],
+    evidence: dict[str, Any],
+    dynamic_state: dict[str, Any],
+    final_response_allowed: bool,
+) -> dict[str, Any]:
+    approved_actions = []
+    for action in candidate_actions:
+        action_id = action.get("action_id") or action.get("id")
+        title = ACTION_TITLE_ZH.get(str(action_id), action.get("title", "未命名候选行动"))
+
+        approved_actions.append(
+            {
+                "id": action_id,
+                "priority": action.get("priority"),
+                "title": title,
+                "targets": _as_list(action.get("targets")),
+                "rationale": action.get("rationale"),
+                "supporting_rule_ids": _as_list(action.get("supporting_rule_ids")),
+                "supporting_evidence_chunk_ids": _as_list(
+                    action.get("supporting_evidence_chunk_ids")
+                ),
+            }
+        )
+
+    enforced_blocked_actions = []
+    for action in blocked_actions:
+        action_id = action.get("blocked_action_id") or action.get("id")
+        title = BLOCKED_TITLE_ZH.get(str(action_id), action.get("title", "未命名禁止行动"))
+
+        enforced_blocked_actions.append(
+            {
+                "id": action_id,
+                "severity": action.get("severity"),
+                "title": title,
+                "targets": _as_list(action.get("targets")),
+                "reason": action.get("reason"),
+            }
+        )
+
+    confirmation_status = []
+    for item in required_confirmations:
+        confirmation_id = item.get("confirmation_id") or item.get("id")
+        status = item.get("status", "unknown")
+
+        confirmation_status.append(
+            {
+                "id": confirmation_id,
+                "priority": item.get("priority"),
+                "status": status,
+                "question": item.get("question"),
+                "operator": item.get("operator"),
+                "operator_note": item.get("operator_note") or item.get("note"),
+            }
+        )
+
+    return {
+        "input": input_text,
+        "situation": situation,
+        "approved_assistive_actions": approved_actions,
+        "enforced_safety_boundaries": enforced_blocked_actions,
+        "human_confirmation_status": confirmation_status,
+        "evidence": {
+            "rules": _as_list(evidence.get("rules")),
+            "evidence_sources": _as_list(evidence.get("evidence_sources")),
+            "kg_triples": _as_list(evidence.get("kg_triples")),
+        },
+        "dynamic_state": {
+            "routes": _as_list(dynamic_state.get("routes")),
+            "stale_items": _as_list(dynamic_state.get("stale_items")),
+            "dynamic_risk_signals": _as_list(dynamic_state.get("dynamic_risk_signals")),
+            "dynamic_kg_summary": dynamic_state.get("dynamic_kg_summary", {}),
+        },
+        "safety_notice": {
+            "final_response_allowed": final_response_allowed,
+            "real_world_execution_allowed": False,
+            "notice": (
+                "本输出仅为消防应急决策辅助 demo 的结构化建议文本，"
+                "不授权任何真实世界自动执行。最终处置必须由现场指挥员、"
+                "消防专业人员或授权人员确认。"
+            ),
+        },
+    }
+
+
+def build_display_text(
+    final_status: str,
+    final_response_allowed: bool,
+    gate_reason: str,
+    sections: dict[str, Any],
+) -> str:
+    lines: list[str] = []
+
+    lines.append("消防应急智能体最终辅助响应")
+    lines.append("=" * 36)
+    lines.append(f"- final_status: {final_status}")
+    lines.append(f"- final_response_allowed: {final_response_allowed}")
+    lines.append("- real_world_execution_allowed: False")
+    lines.append(f"- gate_reason: {gate_reason}")
+
+    if not final_response_allowed:
+        lines.append("")
+        lines.append("当前不能生成最终处置建议。")
+        lines.append("需要先完成 Safety Checker 修改要求或 Human-in-the-loop 人工确认。")
+
+        confirmations = sections.get("human_confirmation_status", [])
+        pending_items = [
+            item
+            for item in confirmations
+            if isinstance(item, dict) and item.get("status") in {"pending", "unknown"}
+        ]
+
+        if pending_items:
+            lines.append("")
+            lines.append("仍待确认项：")
+            for index, item in enumerate(pending_items, start=1):
+                lines.append(
+                    f"{index}. [{item.get('priority')}] "
+                    f"{item.get('id')} - {item.get('question')}"
+                )
+
+        lines.append("")
+        lines.append("安全边界：本 demo 不授权真实世界自动执行。")
+        return "\n".join(lines)
+
+    situation = sections.get("situation", {})
+    if not isinstance(situation, dict):
+        situation = {}
+
+    lines.append("")
+    lines.append("一、最终态势判断")
+    lines.append(f"- 场景位置：{situation.get('location', '未识别')}")
+    lines.append(f"- 建筑类型：{situation.get('building_type', 'unknown')}")
+    lines.append(f"- 火灾类型：{situation.get('fire_type', 'unknown')}")
+    lines.append(f"- 烟雾等级：{situation.get('smoke_level', 'unknown')}")
+    lines.append(
+        f"- 人员风险：{'疑似有人被困' if situation.get('possible_trapped_people') else '未识别被困人员'}"
+    )
+    lines.append(
+        f"- 通道风险：{'存在疏散通道堵塞' if situation.get('has_blocked_route') else '未识别通道堵塞'}"
+    )
+    lines.append(f"- 风险等级：{situation.get('risk_level', 'unknown')}")
+
+    lines.append("")
+    lines.append("二、最终保留的辅助行动")
+    actions = sections.get("approved_assistive_actions", [])
+    if actions:
+        for index, action in enumerate(actions, start=1):
+            if not isinstance(action, dict):
+                continue
+
+            lines.append(
+                f"{index}. [{action.get('priority')}] {action.get('title')} "
+                f"→ targets: {_format_targets(action.get('targets'))}"
+            )
+    else:
+        lines.append("- 无可保留候选行动。")
+
+    lines.append("")
+    lines.append("三、强制保留的安全边界")
+    blocked_actions = sections.get("enforced_safety_boundaries", [])
+    if blocked_actions:
+        for index, action in enumerate(blocked_actions, start=1):
+            if not isinstance(action, dict):
+                continue
+
+            lines.append(
+                f"{index}. [{action.get('severity')}] {action.get('title')} "
+                f"→ targets: {_format_targets(action.get('targets'))}"
+            )
+    else:
+        lines.append("- 无强制安全边界。")
+
+    lines.append("")
+    lines.append("四、人工确认结果")
+    confirmations = sections.get("human_confirmation_status", [])
+    if confirmations:
+        for index, item in enumerate(confirmations, start=1):
+            if not isinstance(item, dict):
+                continue
+
+            lines.append(
+                f"{index}. [{item.get('status')}] {item.get('id')} "
+                f"({item.get('priority')})"
+            )
+            if item.get("operator_note"):
+                lines.append(f"   note: {item.get('operator_note')}")
+    else:
+        lines.append("- 无人工确认项。")
+
+    evidence = sections.get("evidence", {})
+    if not isinstance(evidence, dict):
+        evidence = {}
+
+    lines.append("")
+    lines.append("五、证据依据")
+    rules = evidence.get("rules", [])
+    if rules:
+        lines.append("- 命中规则：")
+        for rule in rules[:3]:
+            lines.append(f"  - {rule}")
+
+    kg_triples = evidence.get("kg_triples", [])
+    if kg_triples:
+        lines.append("- KG triples：")
+        for triple in kg_triples[:5]:
+            lines.append(f"  - {triple}")
+
+    dynamic_state = sections.get("dynamic_state", {})
+    if not isinstance(dynamic_state, dict):
+        dynamic_state = {}
+
+    lines.append("")
+    lines.append("六、动态状态与不确定性")
+    routes = dynamic_state.get("routes", [])
+    for route in routes:
+        if not isinstance(route, dict):
+            continue
+
+        stale_label = "stale" if route.get("is_stale") else "fresh"
+        lines.append(
+            f"- {route.get('route_id')}: {route.get('status')} / "
+            f"{stale_label} / confidence={route.get('confidence')}"
+        )
+
+    stale_items = dynamic_state.get("stale_items", [])
+    if stale_items:
+        lines.append("- 已被人工确认或刷新要求覆盖的 stale items：")
+        lines.append("  - " + "、".join(str(item) for item in stale_items))
+
+    lines.append("")
+    lines.append("七、安全声明")
+    lines.append(sections["safety_notice"]["notice"])
+
+    return "\n".join(lines)
+
+
+def compose_final_response(
+    payload: dict[str, Any],
+    input_text: str | None = None,
+) -> dict[str, Any]:
+    sections = _extract_sections(payload)
+    briefing = _get_briefing(sections)
+
+    safety_result = sections["safety_checker"]
+    hitl_result = sections["human_in_the_loop"]
+
+    final_status, final_response_allowed, gate_reason = determine_final_status(
+        safety_result=safety_result,
+        hitl_result=hitl_result,
+    )
+
+    final_sections = build_final_sections(
+        input_text=input_text or payload.get("input"),
+        situation=_get_situation(briefing),
+        candidate_actions=_get_candidate_actions(sections, briefing),
+        blocked_actions=_get_blocked_actions(sections, briefing),
+        required_confirmations=_get_required_confirmations(sections, briefing),
+        evidence=_get_evidence(briefing),
+        dynamic_state=_get_dynamic_state(briefing),
+        final_response_allowed=final_response_allowed,
+    )
+
+    return {
+        "stage": "final_response_composer_v1",
+        "mode": "final_assistive_response_after_safety_and_human_gate",
+        "final_status": final_status,
+        "final_response_allowed": final_response_allowed,
+        "real_world_execution_allowed": False,
+        "gate_reason": gate_reason,
+        "final_response": final_sections,
+        "display_text": build_display_text(
+            final_status=final_status,
+            final_response_allowed=final_response_allowed,
+            gate_reason=gate_reason,
+            sections=final_sections,
+        ),
+    }
+
+
+class FinalResponseComposer:
+    def compose(
+        self,
+        payload: dict[str, Any],
+        input_text: str | None = None,
+    ) -> dict[str, Any]:
+        return compose_final_response(payload, input_text=input_text)
