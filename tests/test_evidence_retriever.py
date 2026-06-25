@@ -86,8 +86,8 @@ class TestEvidenceRetriever(unittest.TestCase):
                 top_k=3,
             )
 
-            self.assertEqual(result["stage"], "evidence_retriever_v1")
-            self.assertEqual(result["retriever_type"], "keyword")
+            self.assertEqual(result["stage"], "evidence_retriever_v3")
+            self.assertEqual(result["retriever_type"], "hybrid_vector_graphrag")
             self.assertEqual(result["loaded_chunk_count"], 2)
             self.assertGreater(result["match_count"], 0)
 
@@ -127,6 +127,142 @@ class TestEvidenceRetriever(unittest.TestCase):
             self.assertEqual(result["loaded_chunk_count"], 1)
             self.assertEqual(result["match_count"], 0)
             self.assertEqual(result["matches"], [])
+            
+    def test_uses_triples_to_boost_linked_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            evidence_dir = Path(tmpdir)
+
+            write_jsonl(
+                evidence_dir / "evidence_chunks.jsonl",
+                [
+                    {
+                        "chunk_id": "CHK_TEST_KG_001",
+                        "text": "该条款说明了相关消防安全管理要求。",
+                        "source_id": "SRC_TEST",
+                        "title": "测试法规",
+                        "source_type": "regulation",
+                        "language": "zh",
+                    }
+                ],
+            )
+
+            write_jsonl(
+                evidence_dir / "triples.jsonl",
+                [
+                    {
+                        "triple_id": "TRIPLE_TEST_001",
+                        "subject": "疏散通道",
+                        "predicate": "应保持",
+                        "object": "畅通",
+                        "source_id": "SRC_TEST",
+                        "source_chunk_id": "CHK_TEST_KG_001",
+                    }
+                ],
+            )
+
+            structured_incident = {
+                "risk_signals": ["blocked_evacuation_route"],
+                "retrieval_query_terms": [
+                    "疏散通道",
+                    "安全出口",
+                    "堵塞",
+                ],
+            }
+
+            result = retrieve_evidence(
+                structured_incident,
+                evidence_dir=evidence_dir,
+                top_k=3,
+            )
+
+            self.assertEqual(result["stage"], "evidence_retriever_v3")
+            self.assertEqual(result["retriever_type"], "hybrid_vector_graphrag")
+            self.assertEqual(result["loaded_chunk_count"], 1)
+            self.assertEqual(result["loaded_triple_count"], 1)
+            self.assertEqual(result["triple_match_count"], 1)
+
+            top_match = result["matches"][0]
+
+            self.assertEqual(top_match["chunk_id"], "CHK_TEST_KG_001")
+            self.assertEqual(top_match["keyword_score"], 0)
+            self.assertGreater(top_match["kg_score"], 0)
+            self.assertGreater(len(top_match["matched_triples"]), 0)
+    
+    def test_v3_returns_vector_and_graph_scores(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            evidence_dir = Path(tmpdir)
+
+            write_jsonl(
+                evidence_dir / "evidence_chunks.jsonl",
+                [
+                    {
+                        "chunk_id": "CHK_TEST_V3_001",
+                        "text": "疏散通道和安全出口应保持畅通，不得堵塞。",
+                        "source_id": "SRC_TEST",
+                        "title": "测试法规",
+                        "source_type": "regulation",
+                        "language": "zh",
+                    },
+                    {
+                        "chunk_id": "CHK_TEST_V3_002",
+                        "text": "该条款说明相关消防设施的日常管理要求。",
+                        "source_id": "SRC_TEST",
+                        "title": "测试法规邻居",
+                        "source_type": "regulation",
+                        "language": "zh",
+                    },
+                ],
+            )
+
+            write_jsonl(
+                evidence_dir / "triples.jsonl",
+                [
+                    {
+                        "triple_id": "TRIPLE_TEST_V3_001",
+                        "subject": "疏散通道",
+                        "predicate": "requires_status",
+                        "object": "畅通",
+                        "source_chunk_id": "CHK_TEST_V3_001",
+                    },
+                    {
+                        "triple_id": "TRIPLE_TEST_V3_002",
+                        "subject": "疏散通道",
+                        "predicate": "related_to",
+                        "object": "消防设施",
+                        "source_chunk_id": "CHK_TEST_V3_002",
+                    },
+                ],
+            )
+
+            structured_incident = {
+                "raw_text": "商场疏散通道被堵塞",
+                "risk_signals": ["blocked_evacuation_route"],
+                "retrieval_query_terms": [
+                    "疏散通道",
+                    "安全出口",
+                    "堵塞",
+                ],
+            }
+
+            result = retrieve_evidence(
+                structured_incident,
+                evidence_dir=evidence_dir,
+                top_k=2,
+            )
+
+            self.assertEqual(result["stage"], "evidence_retriever_v3")
+            self.assertEqual(result["retriever_type"], "hybrid_vector_graphrag")
+            self.assertEqual(result["loaded_chunk_count"], 2)
+            self.assertEqual(result["loaded_triple_count"], 2)
+            self.assertGreater(result["match_count"], 0)
+
+            top_match = result["matches"][0]
+
+            self.assertIn("vector_score", top_match)
+            self.assertIn("kg_score", top_match)
+            self.assertIn("graph_score", top_match)
+            self.assertIn("graph_paths", top_match)
+            self.assertGreater(top_match["vector_score"], 0)
 
 
 if __name__ == "__main__":

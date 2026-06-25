@@ -1,146 +1,136 @@
-# 消防应急 Agent Demo
+# 消防应急智能体 Demo
 
-本项目是一个面向消防应急场景的 **KG + GraphRAG + Agent** 原型系统。当前阶段采用 **data-first** 路线：先构建干净、可追溯、可被 Agent 调用的数据底座，再逐步实现 Query Router、GraphRAG retrieval、Safety Checker 和前端展示。
----
+本项目是一个面向消防应急场景的 **KG + GraphRAG + Agent** 原型系统。当前开发重点是把现场文本输入结构化，并调用 4A 稳定规则、4B Fire KG / GraphRAG 证据和 4C 动态工具 mock 数据，输出可追溯、可审计、需要人工确认的结构化结果。
 
-## 1. 项目目标
+当前仓库定位是 **消防应急 Agent 的数据底座与最小可运行 demo**，不是生产级消防指挥系统，也不会自动下达真实现场处置命令。
 
-本项目希望构建一个小型消防应急智能体 demo，使系统能够根据现场输入，调用法规规则、事故案例、SOP 流程和模拟动态工具数据，输出带证据来源的风险判断和建议动作。
+## 当前进度
 
-当前重点关注：
-
-1. 现场输入理解；
-2. 信息抽取与结构化；
-3. Query Router 与风险评估；
-4. 4A 稳定规则库调用；
-5. 4B Fire KG / GraphRAG 证据检索；
-6. 4C Dynamic Tools mock 数据调用；
-7. 输出带证据来源和人工确认标记的结构化结果。
-
----
-
-## 2. 当前状态
-
-当前仓库已完成 `processed_v2` 数据底座构建。
-
-已完成内容包括：
-
-* 消防法规、事故报告、SOP / ERP / CERT 文档采集；
-* PDF / HTML 文本抽取；
-* 扫描件 OCR；
-* 文档清洗与 chunk 切分；
-* 清洗语料完整性校验；
-* 4A CAG / Prefix Cache 规则数据生成；
-* 4B Fire KG + GraphRAG-ready 数据生成；
-* 4C Dynamic Tools mock 数据生成；
-* 初步 deterministic demo behavior。
-
-当前 `processed_v2` 统计结果：
+已完成流程图中的 1-4 部分，并形成可运行 demo：
 
 ```text
-evidence_chunk_count: 1603
-stable_rule_count: 250
-safety_constraint_count: 120
-sop_template_count: 100
-entity_count: 90
-relation_count: 6
-triple_count: 359
-
-unknown_chunk_count: 0
-null_title_chunk_count: 0
-long_rule_count_over_350_chars: 0
+1. 现场输入 / 多源感知
+2. 信息抽取与结构化
+3. Query Router + Risk Assessor
+4A. CAG / Prefix Cache 稳定规则
+4B. Fire KG + GraphRAG-ready 证据数据
+4C. Dynamic KG + Tools mock 数据
 ```
 
-这意味着当前项目已经从原始 PDF / HTML / OCR 数据，构建到了可被 demo 调用的 processed 数据资产。
+当前可运行能力包括：
 
----
+- 解析现场文本，抽取建筑、楼层、区域、火情、烟雾、人员和通道状态。
+- 根据风险信号做 Query Router 与 Risk Assessor。
+- 匹配 4A 稳定规则、安全约束和 SOP 模板。
+- 检索 4B evidence chunks，并使用候选 KG triples 做轻量 GraphRAG 扩展。
+- 调用 4C mock tools 查询通道、传感器、装备和资源状态。
+- 对高风险、被困人员、通道堵塞、动态数据过期等情况标记人工确认。
 
-## 3. 系统思路
+## 技术栈
 
-当前 demo 按照 4A / 4B / 4C 构建数据基础。
+当前项目采用轻量、本地优先、可复现的技术栈，尽量避免在 1-4 阶段过早引入重型外部服务。
+
+| 模块 | 当前使用技术 | 用途 |
+| --- | --- | --- |
+| 主要语言 | Python 3.12 或接近版本 | 数据处理、规则匹配、检索、mock 工具调用和测试 |
+| 数据采集 | Scrapy、itemadapter | 消防法规、政策、SOP、案例页面采集 |
+| HTML 解析 | beautifulsoup4、lxml、Python `html.parser` fallback | 网页正文抽取、链接和附件识别 |
+| PDF 文本抽取 | pypdf | PDF 页级文本抽取、页码保留和来源追踪 |
+| OCR | rapidocr-onnxruntime、Poppler `pdftoppm` | 扫描 PDF 转图片并执行本地 OCR |
+| 数据存储 | JSON、JSONL、SQLite | processed 数据资产、构建中间产物和本地数据库 |
+| SQLite 检索 | SQLite FTS5 | 本地全文检索能力预留 |
+| Schema 约束 | JSON Schema 文件 | incident、entity、relation、evidence chunk 等结构约束 |
+| 规则系统 | 自定义 deterministic rule matcher | 4A 稳定规则、安全约束和 SOP 模板匹配 |
+| 证据检索 | 关键词匹配、中文 n-gram / 英文 token 轻量向量、余弦相似度 | 当前本地 hybrid evidence retrieval |
+| 图谱增强 | JSONL triples、entity-chunk index、graph path expansion | 4B Fire KG / GraphRAG-ready 证据扩展 |
+| 动态工具 | 本地 JSON mock state、TTL stale check | 4C 通道、传感器、装备、资源状态模拟 |
+| Agent 编排 | Query Router、Risk Assessor、behavior demo shell | 现场输入到规则、证据、工具调用的确定性流程 |
+| 测试 | Python 标准库 `unittest` | 单元测试和集成测试 |
+| 项目组织 | `src/` package layout、兼容 wrapper、分组 scripts | 保持源码分层和旧命令兼容 |
+
+当前尚未接入但已在规划中的技术：
+
+- LLM API：用于候选方案生成、证据总结和更复杂的推理，但必须受 Safety Checker 和人工确认约束。
+- 向量数据库：用于替换当前轻量本地向量检索。
+- Neo4j / NetworkX：用于更完整的 Fire KG 路径检索和图分析。
+- 前端框架：用于展示现场输入、证据链、工具调用和人工确认流程。
+- 真实外部系统接口：如传感器、BIM、GIS、调度系统，目前均以 mock 数据替代。
+
+## 项目结构
+
+整理后的目录按“数据资产、源码分层、脚本分组、文档说明”组织。
 
 ```text
-现场输入
-  ↓
-Query Router / Risk Assessor
-  ↓
-调用 4A 稳定规则
-调用 4B Fire KG + GraphRAG evidence
-调用 4C Dynamic Tools mock data
-  ↓
-输出风险等级、命中规则、证据来源、建议动作、人工确认项
+fire-agent-demo/
+├── README.md
+├── requirements.txt
+├── app.py
+├── docs/
+│   ├── 00_project_structure.md
+│   ├── 05_data_foundation.md
+│   └── 06_multilingual_strategy.md
+├── data/
+│   └── processed/
+│       ├── 4A_cag_rules/
+│       ├── 4B_fire_kg_graphrag/
+│       └── 4C_dynamic_tools/
+├── schemas/
+├── scrapers/
+├── scripts/
+│   ├── pipeline/
+│   ├── demo/
+│   └── *.py
+├── src/
+│   └── fire_agent_demo/
+│       ├── input/
+│       ├── agent/
+│       ├── knowledge/
+│       ├── tools/
+│       ├── foundation/
+│       └── *.py
+└── tests/
 ```
 
-### 4A: CAG / Prefix Cache Rules
+源码分层说明：
 
-4A 存放相对稳定、可复用的消防规则、禁止行为、安全约束和 SOP 模板。
+| 目录 | 职责 |
+| --- | --- |
+| `src/fire_agent_demo/input/` | 现场文本解析与 incident 结构化 |
+| `src/fire_agent_demo/agent/` | Query Router、风险评估与 demo 编排 |
+| `src/fire_agent_demo/knowledge/` | 4A 规则匹配、4B 证据检索和 KG/GraphRAG 扩展 |
+| `src/fire_agent_demo/tools/` | 4C mock 工具调用、动态 KG 更新和 TTL 检查 |
+| `src/fire_agent_demo/foundation/` | 原始数据抽取、清洗、OCR、数据库和候选 KG 构建 |
+| `src/fire_agent_demo/*.py` | 兼容旧 import 的薄 wrapper，新代码建议使用分层目录 |
 
-典型内容包括：
+脚本分组说明：
 
-* 消防安全职责；
-* 疏散通道、安全出口、消防车通道相关规则；
-* 禁止堵塞、占用、封闭消防通道；
-* 火灾时报警、疏散、初起火灾扑救等规则；
-* SOP / ERP 中可复用的响应流程。
+| 目录 | 职责 |
+| --- | --- |
+| `scripts/pipeline/` | 数据抽取、清洗、数据库、候选 KG 和 processed 资产构建 |
+| `scripts/demo/` | 行为 demo、规则匹配 demo、证据检索 demo、工具调用 demo |
+| `scripts/*.py` | 兼容旧命令的入口，例如 `python scripts/10_demo_behavior.py` |
 
-### 4B: Fire KG + GraphRAG
+更详细说明见 [docs/00_project_structure.md](docs/00_project_structure.md)。
 
-4B 存放证据 chunks、候选实体、候选关系和候选三元组，用于支持基于证据的检索和推理。
+## 安装依赖
 
-典型内容包括：
-
-* 法规 evidence chunks；
-* SOP evidence chunks；
-* 事故调查报告 evidence chunks；
-* Fire KG entities；
-* Fire KG relations；
-* Fire KG triples；
-* KG metadata 和质量报告。
-
-### 4C: Dynamic KG + Tools
-
-4C 存放模拟动态数据和工具注册表，用于模拟真实火场中的动态状态查询。
-
-当前 mock tools 包括：
-
-* 传感器状态；
-* 建筑布局；
-* 通道状态；
-* 应急资源状态；
-* 装备状态；
-* tool registry。
-
----
-
-## 4. 快速开始
-
-### 4.1 安装依赖
+建议使用 Python 3.12 或接近版本。
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-### 4.2 从原始数据重新构建
+依赖说明见上方“技术栈”。其中 OCR 页图像转换依赖系统工具 Poppler 的 `pdftoppm`，需要提前安装并加入 `PATH`。
 
-如需从 `data/raw/` 重新构建数据底座，可以按顺序运行：
+## 运行 Demo
+
+推荐使用新的分组脚本路径：
 
 ```powershell
-python scripts/00_ocr_scanned_pdfs.py
-python scripts/run_data_pipeline.py
-python scripts/06_validate_clean_corpus.py
-python scripts/07_build_processed_data.py
+python scripts/demo/10_demo_behavior.py "商场三层起火，有人员被困且出口堵塞，请查询处置流程和当前通道"
 ```
 
-其中：
-
-```text
-00_ocr_scanned_pdfs.py        对扫描 PDF 执行 OCR
-run_data_pipeline.py          执行文本抽取、清洗、chunk、数据库构建等流程
-06_validate_clean_corpus.py   校验清洗语料完整性
-07_build_processed_data.py    生成 4A / 4B / 4C processed_v2 数据资产
-```
-
-### 4.3 运行 demo
+兼容旧入口仍可使用：
 
 ```powershell
 python scripts/10_demo_behavior.py "商场三层起火，有人员被困且出口堵塞，请查询处置流程和当前通道"
@@ -152,316 +142,35 @@ python scripts/10_demo_behavior.py "商场三层起火，有人员被困且出�
 购物中心A三楼电气间起火，现场浓烟较大，疑似有人被困，东侧疏散通道被杂物堵塞。
 ```
 
-期望输出包括：
+输出中应包含：
 
-```text
-风险等级
-命中的 4A 规则
-相关 4B evidence chunks
-相关 KG triples
-调用的 4C mock tools
-建议动作
-需要人工确认的事项
-证据来源 ID
-```
+- 结构化 incident 信息。
+- Query Router 决策与风险等级。
+- 命中的 4A 规则、安全约束和 SOP。
+- 相关 4B evidence chunks、KG triples 和 graph paths。
+- 4C mock tools 的调用结果。
+- 动态风险信号、过期数据提醒和人工确认标记。
 
-### 4.4 运行测试
+其他 demo：
 
 ```powershell
-python -m unittest discover -s tests -v
+python scripts/demo/11_demo_rule_matcher.py
+python scripts/demo/12_demo_evidence_retriever.py
+python scripts/demo/13_demo_tool_runner.py
 ```
 
----
+## 重新构建数据资产
 
-## 5. 项目结构
+如需从 `data/raw/` 重新构建数据底座，推荐按以下顺序运行：
 
-```text
-fire-agent-demo/
-│
-├── app.py
-├── README.md
-├── requirements.txt
-├── .gitignore
-│
-├── docs/
-│   ├── 05_data_foundation.md
-│   └── 06_multilingual_strategy.md
-│
-├── data/
-│   ├── raw/
-│   │   ├── regulations/
-│   │   ├── sop/
-│   │   ├── cases/
-│   │   └── structured_incidents/
-│   │
-│   ├── interim/
-│   │   ├── extracted_text/
-│   │   ├── cleaned_chunks/
-│   │   ├── cleaned_documents/
-│   │   ├── ocr_text/
-│   │   ├── entity_candidates/
-│   │   ├── relation_candidates/
-│   │   └── case_summaries/
-│   │
-│   ├── processed/
-│   │   ├── fire_agent.db
-│   │   │
-│   │   ├── 4A_cag_rules/
-│   │   │   ├── stable_rules.jsonl
-│   │   │   ├── safety_constraints.jsonl
-│   │   │   └── sop_templates.jsonl
-│   │   │
-│   │   ├── 4B_fire_kg_graphrag/
-│   │   │   ├── evidence_chunks.jsonl
-│   │   │   ├── entities.jsonl
-│   │   │   ├── relations.jsonl
-│   │   │   ├── triples.jsonl
-│   │   │   ├── kg_metadata.json
-│   │   │   └── processed_quality_report.json
-│   │   │
-│   │   └── 4C_dynamic_tools/
-│   │       ├── sensor_demo.json
-│   │       ├── building_layout_demo.json
-│   │       ├── route_status_demo.json
-│   │       ├── resource_status_demo.json
-│   │       ├── equipment_status_demo.json
-│   │       └── tool_registry.json
-│   │
-│   ├── indexes/
-│   │   ├── vector_index/
-│   │   └── graph_index/
-│   │
-│   └── examples/
-│
-├── schemas/
-│   ├── chunk_translation.schema.json
-│   ├── entity.schema.json
-│   ├── evidence_chunk.schema.json
-│   ├── incident_input.schema.json
-│   └── relation.schema.json
-│
-├── scrapers/
-│   └── fire_scraper/
-│       └── fire_scraper/
-│           └── spiders/
-│               ├── mem_policy_spider.py
-│               ├── mem_accident_spider.py
-│               └── scdf_spider.py
-│
-├── scripts/
-│   ├── 00_ocr_scanned_pdfs.py
-│   ├── 01_extract_text.py
-│   ├── 02_clean_chunks.py
-│   ├── 03_build_database.py
-│   ├── 04_build_candidate_kg.py
-│   ├── 05_export_clean_text.py
-│   ├── 06_validate_clean_corpus.py
-│   ├── 07_build_processed_data.py
-│   ├── 10_demo_behavior.py
-│   └── run_data_pipeline.py
-│
-├── src/
-│   └── fire_agent_demo/
-│       ├── behavior.py
-│       ├── database.py
-│       ├── data_pipeline.py
-│       ├── kg_builder.py
-│       ├── ocr_pipeline.py
-│       └── __init__.py
-│
-├── tests/
-│   └── test_data_foundation.py
-│
-└── notebooks/
+```powershell
+python scripts/pipeline/00_ocr_scanned_pdfs.py
+python scripts/pipeline/run_data_pipeline.py
+python scripts/pipeline/06_validate_clean_corpus.py
+python scripts/pipeline/07_build_processed_data.py
 ```
 
----
-
-## 6. 数据目录说明
-
-本项目采用数据生命周期结构：
-
-```text
-raw → interim → processed → indexes / examples
-```
-
-### 6.1 `data/raw/`
-
-`data/raw/` 存放原始下载或收集的数据，包括 PDF、HTML、TXT 等。
-
-主要内容：
-
-```text
-data/raw/regulations/   消防法律、法规、规范和官方政策文件
-data/raw/sop/           SCDF ERP / CERT / SOP 文件
-data/raw/cases/         火灾事故调查报告和整改评估报告
-```
-
-原则：
-
-```text
-raw 数据只作为原始来源保存，不应手动修改。
-raw 数据通常不提交到 GitHub。
-```
-
-### 6.2 `data/interim/`
-
-`data/interim/` 存放处理中间产物。
-
-主要内容：
-
-```text
-data/interim/extracted_text/     documents.jsonl 和 pages.jsonl
-data/interim/cleaned_chunks/     chunks.jsonl 和 quality_report.json
-data/interim/cleaned_documents/  清洗后的全文导出和 audit_report.json
-data/interim/ocr_text/           OCR 结果
-```
-
-原则：
-
-```text
-interim 数据可以由 raw 和 scripts 重新生成。
-interim 数据通常不提交到 GitHub。
-```
-
-### 6.3 `data/processed/`
-
-`data/processed/` 存放当前 demo 可直接调用的数据资产。
-
-当前建议将以下目录提交到 GitHub：
-
-```text
-data/processed/4A_cag_rules/
-data/processed/4B_fire_kg_graphrag/
-data/processed/4C_dynamic_tools/
-```
-
-当前不建议提交：
-
-```text
-data/processed/fire_agent.db
-data/indexes/
-```
-
-原因是数据库和索引属于可重建产物，文件可能较大，也容易因环境不同产生差异。
-
----
-
-## 7. Processed 数据资产
-
-### 7.1 4A CAG / Prefix Cache Rules
-
-路径：
-
-```text
-data/processed/4A_cag_rules/
-```
-
-文件说明：
-
-| 文件                         | 说明                       |
-| -------------------------- | ------------------------ |
-| `stable_rules.jsonl`       | 从法规和 SOP 中抽取的稳定规则候选      |
-| `safety_constraints.jsonl` | 高优先级安全约束候选，例如禁止、不得、不应类规则 |
-| `sop_templates.jsonl`      | SOP / ERP 中可复用的应急响应步骤模板  |
-
-当前数量：
-
-```text
-stable_rule_count: 250
-safety_constraint_count: 120
-sop_template_count: 100
-```
-
-注意：这些规则目前是候选规则，仍需要人工 review 后才能作为高可信规则使用。
-
-### 7.2 4B Fire KG + GraphRAG
-
-路径：
-
-```text
-data/processed/4B_fire_kg_graphrag/
-```
-
-文件说明：
-
-| 文件                              | 说明                  |
-| ------------------------------- | ------------------- |
-| `evidence_chunks.jsonl`         | GraphRAG 检索使用的证据文本块 |
-| `entities.jsonl`                | 候选实体节点              |
-| `relations.jsonl`               | 候选关系类型              |
-| `triples.jsonl`                 | 候选 KG 三元组           |
-| `kg_metadata.json`              | 数据版本、数量统计和生成时间      |
-| `processed_quality_report.json` | processed 阶段质量报告    |
-
-当前数量：
-
-```text
-evidence_chunk_count: 1603
-entity_count: 90
-relation_count: 6
-triple_count: 359
-```
-
-当前关系类型包括：
-
-```text
-has_recommendation
-has_problem
-requires_action
-requires_status
-has_cause
-has_responsibility
-```
-
-### 7.3 4C Dynamic Tools
-
-路径：
-
-```text
-data/processed/4C_dynamic_tools/
-```
-
-文件说明：
-
-| 文件                           | 说明                      |
-| ---------------------------- | ----------------------- |
-| `sensor_demo.json`           | 模拟传感器状态，例如温度、烟雾、CO、火焰检测 |
-| `building_layout_demo.json`  | 模拟建筑布局和高风险区域            |
-| `route_status_demo.json`     | 模拟通道、出口和堵塞状态            |
-| `resource_status_demo.json`  | 模拟消防、医疗、水源和通信资源状态       |
-| `equipment_status_demo.json` | 模拟装备和建筑消防系统状态           |
-| `tool_registry.json`         | mock tools 注册表          |
-
----
-
-## 8. 数据构建流程
-
-完整数据构建流程如下：
-
-```text
-data/raw/
-  ↓
-00_ocr_scanned_pdfs.py
-  ↓
-01_extract_text.py
-  ↓
-02_clean_chunks.py
-  ↓
-03_build_database.py
-  ↓
-04_build_candidate_kg.py
-  ↓
-05_export_clean_text.py
-  ↓
-06_validate_clean_corpus.py
-  ↓
-07_build_processed_data.py
-  ↓
-data/processed/4A / 4B / 4C
-```
-
-常用命令：
+兼容旧入口也可继续使用：
 
 ```powershell
 python scripts/00_ocr_scanned_pdfs.py
@@ -470,129 +179,108 @@ python scripts/06_validate_clean_corpus.py
 python scripts/07_build_processed_data.py
 ```
 
-当前清洗语料校验结果摘要：
+完整 pipeline 拆分如下：
 
 ```text
-integrity_check: ok
-foreign_key_errors: 0
-exported_documents: 37
-database_chunks: 1611
-missing_files: []
-hash_mismatches: []
-needs_ocr: 0
-needs_attachment: 0
-status: pass_with_review
+00_ocr_scanned_pdfs.py      扫描 PDF OCR sidecar 生成
+01_extract_text.py          PDF / HTML 原文抽取
+02_clean_chunks.py          文档清洗与证据 chunk 切分
+03_build_database.py        SQLite 数据库构建
+04_build_candidate_kg.py    starter KG 候选图谱构建
+05_export_clean_text.py     清洗全文导出
+06_validate_clean_corpus.py 清洗语料完整性校验
+07_build_processed_data.py  生成 4A / 4B / 4C processed 资产
 ```
 
----
+## 数据资产说明
 
-## 9. GitHub 提交策略
-
-本项目建议采用以下 GitHub 提交策略：
-
-### 建议提交
+当前 demo 直接依赖以下 processed 数据：
 
 ```text
-README.md
-.gitignore
-requirements.txt
-app.py
-
-docs/
-schemas/
-scripts/
-src/
-tests/
-scrapers/
-
 data/processed/4A_cag_rules/
+├── stable_rules.jsonl
+├── safety_constraints.jsonl
+└── sop_templates.jsonl
+
 data/processed/4B_fire_kg_graphrag/
+├── evidence_chunks.jsonl
+├── entities.jsonl
+├── relations.jsonl
+├── triples.jsonl
+├── kg_metadata.json
+└── processed_quality_report.json
+
 data/processed/4C_dynamic_tools/
+├── mock_dynamic_state.json
+├── sensor_demo.json
+├── building_layout_demo.json
+├── route_status_demo.json
+├── resource_status_demo.json
+├── equipment_status_demo.json
+└── tool_registry.json
 ```
 
-### 不建议提交
+当前 processed 数据统计：
 
 ```text
-data/raw/
-data/interim/
-data/indexes/
-data/processed/fire_agent.db
-
-__pycache__/
-.scrapy/
-.pytest_cache/
-.venv/
+evidence_chunk_count: 1603
+stable_rule_count: 250
+safety_constraint_count: 120
+sop_template_count: 100
+entity_count: 90
+relation_count: 6
+triple_count: 359
 ```
 
-原因：
+`data/raw/`、`data/interim/`、`data/indexes/`、`data/processed/fire_agent.db` 属于原始数据或可重建产物，通常不提交到 Git。
 
-```text
-raw 文件通常较大，且可以重新下载或重新抽取；
-interim 文件是中间产物，可以重建；
-indexes 和数据库是生成产物，可以重建；
-processed_v2 是当前阶段核心数据资产，建议提交作为 milestone。
+## 运行测试
+
+```powershell
+python -m unittest discover -s tests -v
 ```
 
----
+当前测试覆盖：
 
-## 10. 当前限制
+- 现场输入解析。
+- Query Router 与风险门控。
+- 4A rule matcher。
+- 4B evidence retriever。
+- 4C tool runner 与 Dynamic KG update。
+- 数据底座抽取、清洗、数据库导入。
 
-当前项目仍有以下限制：
+## 开发约定
 
-1. 当前 KG 和规则均为候选结果，尚未经过完整人工审核；
-2. 当前 GraphRAG 还未接入真正的向量索引或 LLM reasoning；
-3. 当前动态工具为 mock 数据，不连接真实传感器或真实建筑系统；
-4. 当前 demo 输出不能作为真实消防应急处置依据；
-5. 当前数据以中英文混合为主，后续需要加强中文输入到英文 evidence 的 query expansion；
-6. 当前规则抽取主要基于关键词和确定性逻辑，后续可以加入 LLM-assisted extraction 和 human review。
+- 新业务代码优先放入分层目录，不再继续把实现堆到 `src/fire_agent_demo/` 根目录。
+- 根目录 wrapper 用于兼容旧 import，不建议在新代码中继续扩展。
+- 新脚本优先放入 `scripts/pipeline/` 或 `scripts/demo/`，根目录脚本只保留兼容入口。
+- 高风险输出必须保留证据来源、风险原因和人工确认标记。
+- 机器翻译可以辅助召回和展示，但不能替代原文证据。
+- 4A/4B/4C processed 数据是当前阶段的功能契约，移动或改名前需要同步修改默认路径和测试。
 
----
-
-## 11. 下一步计划
+## 后续开发规划
 
 近期计划：
 
-1. 完善 `scripts/10_demo_behavior.py`；
-2. 让 demo 能够完成输入场景 → 规则匹配 → evidence 检索 → tools 调用 → 结构化输出；
-3. 增加 rule matcher；
-4. 增加 simple evidence retriever；
-5. 增加 tool runner；
-6. 增加 Safety Checker；
-7. 增加 demo case 和 expected output；
-8. 后续接入向量索引、GraphRAG 路径检索和 LLM。
+1. 完善第 5 步 Agent Brain：任务拆解、证据融合、来源追踪、置信度和冲突处理。
+2. 增加第 6 步候选方案生成：把规则、证据和动态工具结果组织为可解释建议。
+3. 增加第 7 步 Safety Checker：校验禁忌操作、资源约束、时间约束和 KG 一致性。
+4. 增加第 8 步 Human-in-the-loop：对高风险疏散、调度、进入、灭火方式等强制人工确认。
+5. 增加第 9 步输出与执行层：生成面向指挥员的结构化输出、证据链和不确定性说明。
+6. 增加第 10 步反馈更新层：把执行反馈沉淀为新案例，并触发 Dynamic KG 更新。
+
+中期计划：
+
+1. 接入真正的向量索引和 GraphRAG 路径检索。
+2. 完善 Fire KG schema、实体归一化和关系抽取流程。
+3. 建立人工 review 标注流程，将候选规则和候选 KG 从 `candidate` 推进到 `validated`。
+4. 构建前端 demo，用于展示输入、路由、证据、工具调用和人工确认链路。
+5. 加强中文输入到英文 evidence 的 query expansion 与术语表管理。
 
 长期计划：
 
-1. 完善 Fire KG schema；
-2. 建立更稳定的实体和关系抽取流程；
-3. 增加人工 review 标注；
-4. 接入 Neo4j / NetworkX / vector database；
-5. 构建前端 demo；
-6. 支持更多消防法规、SOP 和事故案例；
-7. 探索 CAG / Prefix KV cache 在稳定知识调用中的作用。
-
----
-
-## 12. 项目定位
-
-本项目当前定位是：
-
-```text
-消防应急 Agent 的数据底座与最小可运行 demo
-```
-
-而不是：
-
-```text
-完整真实消防指挥系统
-真实火场自动决策系统
-视频火灾识别系统
-生产级应急调度系统
-```
-
-当前最重要的成果是：
-
-```text
-已将法规、SOP 和事故报告从原始 PDF / HTML / OCR 数据，
-转化为可被 Agent 调用的 processed_v2 数据资产。
-```
+1. 接入 Neo4j / NetworkX / vector database 等图谱与检索基础设施。
+2. 支持更多地区消防法规、SOP、ERP、CERT 和事故案例。
+3. 形成可复盘的审计日志与案例沉淀流程。
+4. 探索 CAG / Prefix KV cache 在稳定规则调用中的作用。
+5. 在安全边界清晰的前提下，评估与真实传感器、BIM、GIS 或调度系统的接口方式。

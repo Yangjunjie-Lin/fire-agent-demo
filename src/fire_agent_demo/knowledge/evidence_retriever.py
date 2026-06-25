@@ -1,0 +1,793 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+from collections import defaultdict, Counter
+import math
+import re
+
+from fire_agent_demo.knowledge.rule_matcher import build_match_terms
+from fire_agent_demo.paths import PROCESSED_DATA_DIR
+
+
+DEFAULT_EVIDENCE_DIR = PROCESSED_DATA_DIR / "4B_fire_kg_graphrag"
+
+EVIDENCE_FILE_CANDIDATES = (
+    "evidence_chunks.jsonl",
+    "chunks.jsonl",
+    "kg_evidence_chunks.jsonl",
+)
+
+TRIPLE_FILE_CANDIDATES = (
+    "triples.jsonl",
+    "kg_triples.jsonl",
+)
+
+IMPORTANT_TERM_WEIGHTS = {
+    "疏散通道": 4,
+    "安全出口": 4,
+    "消防车通道": 4,
+    "堵塞": 3,
+    "占用": 3,
+    "封闭": 3,
+    "人员被困": 4,
+    "被困": 3,
+    "浓烟": 3,
+    "排烟": 2,
+    "电气火灾": 4,
+    "电气": 2,
+    "电气间": 3,
+    "大型商业综合体": 3,
+    "购物中心": 3,
+    "商场": 2,
+    "断电": 2,
+    "配电": 2,
+    "evacuation route": 4,
+    "exit": 2,
+    "blocked_evacuation_route": 4,
+    "electrical_fire": 4,
+    "electrical_risk": 3,
+    "heavy_smoke": 3,
+    "possible_trapped_people": 4,
+}
+
+GENERIC_TERMS = {
+    "fire",
+    "smoke",
+    "alarm",
+    "rescue",
+    "火灾",
+    "起火",
+    "烟",
+    "烟气",
+    "烟雾",
+    "报警",
+    "救援",
+    "灭火",
+    "疏散",
+    "通道",
+}
+
+VECTOR_SCORE_SCALE = 20.0
+GRAPH_EXPANSION_SCORE = 0.5
+MAX_GRAPH_SCORE_PER_CHUNK = 4.0
+MAX_GRAPH_EXPANSION_PER_ENTITY = 8
+MAX_GRAPH_PATHS_PER_CHUNK = 3
+
+GENERIC_GRAPH_ENTITIES = {
+    "火灾",
+    "安全",
+    "管理",
+    "通道",
+    "出口",
+    "畅通",
+    "fire",
+    "smoke",
+    "safety",
+    "emergency response",
+    "emergency response and evacuation support",
+    "evacuation support",
+    "cert",
+}
+
+MIN_EVIDENCE_SCORE = 2
+MAX_TRIPLES_PER_CHUNK = 3
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+
+    records: list[dict[str, Any]] = []
+
+    with path.open("r", encoding="utf-8") as file:
+        for line in file:
+            line = line.strip()
+            if not line:
+                continue
+
+            records.append(json.loads(line))
+
+    return records
+
+
+def find_evidence_file(evidence_dir: Path) -> Path | None:
+    return find_first_existing_file(evidence_dir, EVIDENCE_FILE_CANDIDATES)
+
+
+def find_triple_file(evidence_dir: Path) -> Path | None:
+    return find_first_existing_file(evidence_dir, TRIPLE_FILE_CANDIDATES)
+
+
+def get_chunk_id(record: dict[str, Any]) -> str:
+    for key in ("chunk_id", "evidence_id", "id", "source_chunk_id"):
+        value = record.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+
+    return "UNKNOWN_CHUNK"
+
+
+def get_chunk_text(record: dict[str, Any]) -> str:
+    text_fields = (
+        "text",
+        "chunk_text",
+        "clean_text",
+        "content",
+        "evidence_text",
+        "evidence_quote",
+        "summary",
+        "sentence",
+        "original_text",
+    )
+
+    for key in text_fields:
+        value = record.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+
+    return ""
+
+
+def get_search_text(record: dict[str, Any]) -> str:
+    parts: list[str] = []
+
+    for key in ("title", "source_id", "source_group", "source_type", "language"):
+        value = record.get(key)
+        if isinstance(value, str) and value.strip():
+            parts.append(value.strip())
+
+    text = get_chunk_text(record)
+    if text:
+        parts.append(text)
+
+    return " ".join(parts).strip()
+
+
+def load_evidence_chunks(
+    evidence_dir: str | Path = DEFAULT_EVIDENCE_DIR,
+) -> list[dict[str, Any]]:
+    evidence_dir = Path(evidence_dir)
+    evidence_file = find_evidence_file(evidence_dir)
+
+    if evidence_file is None:
+        return []
+
+    records = read_jsonl(evidence_file)
+
+    loaded: list[dict[str, Any]] = []
+
+    for record in records:
+        chunk_text = get_chunk_text(record)
+        search_text = get_search_text(record)
+
+        if not chunk_text and not search_text:
+            continue
+
+        item = dict(record)
+        item["_chunk_id"] = get_chunk_id(record)
+        item["_chunk_text"] = chunk_text
+        item["_search_text"] = search_text
+        item["_source_file"] = evidence_file.name
+
+        loaded.append(item)
+
+    return loaded
+
+
+def stringify_value(value: Any) -> str:
+    if value is None:
+        return ""
+
+    if isinstance(value, str):
+        return value.strip()
+
+    if isinstance(value, (int, float, bool)):
+        return str(value)
+
+    if isinstance(value, dict):
+        parts: list[str] = []
+        for key in (
+            "name",
+            "label",
+            "text",
+            "value",
+            "id",
+            "type",
+            "entity",
+            "entity_name",
+        ):
+            nested_value = value.get(key)
+            if isinstance(nested_value, str) and nested_value.strip():
+                parts.append(nested_value.strip())
+
+        return " ".join(parts).strip()
+
+    if isinstance(value, list):
+        parts = [stringify_value(item) for item in value]
+        return " ".join(part for part in parts if part).strip()
+
+    return str(value).strip()
+
+
+def get_triple_id(record: dict[str, Any]) -> str:
+    for key in ("triple_id", "id", "kg_triple_id"):
+        value = record.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+
+    return "UNKNOWN_TRIPLE"
+
+
+def get_triple_text(record: dict[str, Any]) -> str:
+    triple_fields = (
+        "subject",
+        "subject_name",
+        "head",
+        "head_entity",
+        "source_entity",
+        "predicate",
+        "relation",
+        "relation_type",
+        "edge",
+        "object",
+        "object_name",
+        "tail",
+        "tail_entity",
+        "target_entity",
+        "statement",
+        "triple_text",
+        "evidence_quote",
+        "text",
+        "description",
+        "title",
+    )
+
+    parts: list[str] = []
+
+    for key in triple_fields:
+        value = stringify_value(record.get(key))
+        if value:
+            parts.append(value)
+
+    return " ".join(parts).strip()
+
+
+def get_triple_chunk_ids(record: dict[str, Any]) -> list[str]:
+    chunk_ids: set[str] = set()
+
+    direct_keys = (
+        "source_chunk_id",
+        "chunk_id",
+        "evidence_chunk_id",
+        "evidence_id",
+        "supporting_chunk_id",
+    )
+
+    for key in direct_keys:
+        value = record.get(key)
+
+        if isinstance(value, str) and value.strip():
+            chunk_ids.add(value.strip())
+
+        elif isinstance(value, list):
+            for item in value:
+                item_text = stringify_value(item)
+                if item_text:
+                    chunk_ids.add(item_text)
+
+    nested_keys = (
+        "source_chunks",
+        "evidence_chunks",
+        "supporting_chunks",
+        "evidence",
+    )
+
+    for key in nested_keys:
+        value = record.get(key)
+
+        if isinstance(value, list):
+            for item in value:
+                if isinstance(item, dict):
+                    for chunk_key in ("chunk_id", "source_chunk_id", "id"):
+                        chunk_value = item.get(chunk_key)
+                        if isinstance(chunk_value, str) and chunk_value.strip():
+                            chunk_ids.add(chunk_value.strip())
+                elif isinstance(item, str) and item.strip():
+                    chunk_ids.add(item.strip())
+
+    return sorted(chunk_ids)
+
+
+def load_kg_triples(
+    evidence_dir: str | Path = DEFAULT_EVIDENCE_DIR,
+) -> list[dict[str, Any]]:
+    evidence_dir = Path(evidence_dir)
+    triple_file = find_triple_file(evidence_dir)
+
+    if triple_file is None:
+        return []
+
+    records = read_jsonl(triple_file)
+
+    loaded: list[dict[str, Any]] = []
+
+    for record in records:
+        triple_text = get_triple_text(record)
+
+        if not triple_text:
+            continue
+
+        item = dict(record)
+        item["_triple_id"] = get_triple_id(record)
+        item["_triple_text"] = triple_text
+        item["_linked_chunk_ids"] = get_triple_chunk_ids(record)
+        item["_source_file"] = triple_file.name
+
+        loaded.append(item)
+
+    return loaded
+
+
+def score_kg_triple(
+    triple_text: str,
+    match_terms: list[str],
+) -> tuple[int, list[str]]:
+    return score_text_against_terms(triple_text, match_terms)
+
+
+def normalize_graph_entity(entity: str) -> str:
+    return " ".join(entity.strip().split())
+
+
+def is_expandable_graph_entity(entity: str) -> bool:
+    entity = normalize_graph_entity(entity)
+
+    if not entity:
+        return False
+
+    if entity.lower() in GENERIC_GRAPH_ENTITIES:
+        return False
+
+    if len(entity) <= 1:
+        return False
+
+    return True
+
+
+def entity_matches_terms(entity: str, matched_terms: list[str]) -> bool:
+    entity = normalize_graph_entity(entity)
+
+    if not is_expandable_graph_entity(entity):
+        return False
+
+    for term in matched_terms:
+        term = term.strip()
+        if not term:
+            continue
+
+        if entity in term or term in entity:
+            return True
+
+    return False
+
+
+def get_triple_entities(record: dict[str, Any]) -> list[str]:
+    entities: list[str] = []
+
+    for value in (
+        record.get("subject")
+        or record.get("head")
+        or record.get("head_entity"),
+        record.get("object")
+        or record.get("tail")
+        or record.get("tail_entity"),
+    ):
+        entity = normalize_graph_entity(stringify_value(value))
+        if is_expandable_graph_entity(entity):
+            entities.append(entity)
+
+    return sorted(set(entities))
+
+
+def build_entity_chunk_index(
+    triples: list[dict[str, Any]],
+) -> dict[str, set[str]]:
+    entity_to_chunk_ids: dict[str, set[str]] = defaultdict(set)
+
+    for triple in triples:
+        linked_chunk_ids = triple.get("_linked_chunk_ids", [])
+
+        if not linked_chunk_ids:
+            continue
+
+        for entity in get_triple_entities(triple):
+            entity_to_chunk_ids[entity].update(linked_chunk_ids)
+
+    return entity_to_chunk_ids
+
+
+def get_term_weight(term: str) -> int:
+    term = term.strip()
+
+    if not term:
+        return 0
+
+    if term in IMPORTANT_TERM_WEIGHTS:
+        return IMPORTANT_TERM_WEIGHTS[term]
+
+    lowered = term.lower()
+
+    if lowered in IMPORTANT_TERM_WEIGHTS:
+        return IMPORTANT_TERM_WEIGHTS[lowered]
+
+    if lowered in GENERIC_TERMS:
+        return 1
+
+    # Very short Chinese terms such as "烟" are usually too broad.
+    if len(term) <= 1:
+        return 0
+
+    # Phrases and structured signals are usually more informative.
+    if "_" in term or " " in term or len(term) >= 4:
+        return 2
+
+    return 1
+
+
+def score_text_against_terms(
+    search_text: str,
+    match_terms: list[str],
+) -> tuple[int, list[str]]:
+    lowered_text = search_text.lower()
+
+    matched_terms: set[str] = set()
+    score = 0
+
+    for term in match_terms:
+        term = term.strip()
+        if not term:
+            continue
+
+        if term.lower() in lowered_text:
+            weight = get_term_weight(term)
+            if weight <= 0:
+                continue
+
+            matched_terms.add(term)
+            score += weight
+
+    return score, sorted(matched_terms)
+
+
+def score_evidence_chunk(
+    search_text: str,
+    match_terms: list[str],
+) -> tuple[int, list[str]]:
+    return score_text_against_terms(search_text, match_terms)
+
+
+def extract_vector_tokens(text: str) -> list[str]:
+    text = text.lower()
+
+    tokens: list[str] = []
+
+    # English / structured tokens, e.g. electrical_fire, evacuation_route
+    tokens.extend(re.findall(r"[a-z][a-z0-9_]+", text))
+
+    # Chinese character n-grams.
+    # This gives a lightweight local vector representation without external models.
+    for segment in re.findall(r"[\u4e00-\u9fff]+", text):
+        if len(segment) == 1:
+            tokens.append(segment)
+            continue
+
+        for ngram_size in (2, 3, 4):
+            if len(segment) < ngram_size:
+                continue
+
+            for index in range(len(segment) - ngram_size + 1):
+                tokens.append(segment[index : index + ngram_size])
+
+    return tokens
+
+
+def build_text_vector(text: str) -> Counter[str]:
+    return Counter(extract_vector_tokens(text))
+
+
+def cosine_similarity(
+    left: Counter[str],
+    right: Counter[str],
+) -> float:
+    if not left or not right:
+        return 0.0
+
+    common_terms = set(left) & set(right)
+
+    dot_product = sum(left[term] * right[term] for term in common_terms)
+    left_norm = math.sqrt(sum(value * value for value in left.values()))
+    right_norm = math.sqrt(sum(value * value for value in right.values()))
+
+    if left_norm == 0 or right_norm == 0:
+        return 0.0
+
+    return dot_product / (left_norm * right_norm)
+
+
+def build_query_text(
+    structured_incident: dict[str, Any],
+    match_terms: list[str],
+) -> str:
+    parts: list[str] = []
+
+    for key in ("raw_text", "normalized_text"):
+        value = structured_incident.get(key)
+        if isinstance(value, str) and value.strip():
+            parts.append(value.strip())
+
+    for term in match_terms:
+        weight = max(1, min(get_term_weight(term), 4))
+        parts.extend([term] * weight)
+
+    return " ".join(parts)
+
+
+def score_vector_similarity(
+    search_text: str,
+    query_vector: Counter[str],
+) -> float:
+    text_vector = build_text_vector(search_text)
+    similarity = cosine_similarity(query_vector, text_vector)
+
+    return round(similarity * VECTOR_SCORE_SCALE, 3)
+
+
+def trim_text(text: str, max_chars: int = 700) -> str:
+    text = " ".join(text.split())
+
+    if len(text) <= max_chars:
+        return text
+
+    return text[:max_chars].rstrip() + "..."
+
+
+def retrieve_evidence(
+    structured_incident: dict[str, Any],
+    *,
+    evidence_dir: str | Path = DEFAULT_EVIDENCE_DIR,
+    top_k: int = 8,
+) -> dict[str, Any]:
+    match_terms = build_match_terms(structured_incident)
+    chunks = load_evidence_chunks(evidence_dir)
+    triples = load_kg_triples(evidence_dir)
+
+    query_text = build_query_text(structured_incident, match_terms)
+    query_vector = build_text_vector(query_text)
+
+    entity_to_chunk_ids = build_entity_chunk_index(triples)
+
+    triple_matches: list[dict[str, Any]] = []
+    kg_score_by_chunk: dict[str, int] = defaultdict(int)
+    kg_terms_by_chunk: dict[str, set[str]] = defaultdict(set)
+    kg_triples_by_chunk: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    graph_score_by_chunk: dict[str, int] = defaultdict(int)
+    graph_paths_by_chunk: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    for triple in triples:
+        triple_score, matched_terms = score_kg_triple(
+            triple.get("_triple_text", ""),
+            match_terms,
+        )
+
+        if triple_score < MIN_EVIDENCE_SCORE:
+            continue
+
+        linked_chunk_ids = triple.get("_linked_chunk_ids", [])
+
+        triple_payload = {
+            "triple_id": triple.get("_triple_id"),
+            "score": triple_score,
+            "matched_terms": matched_terms,
+            "text": trim_text(triple.get("_triple_text", ""), max_chars=300),
+            "source_file": triple.get("_source_file"),
+            "source_id": triple.get("source_id"),
+            "source_chunk_id": triple.get("source_chunk_id")
+            or triple.get("chunk_id")
+            or triple.get("evidence_chunk_id"),
+            "linked_chunk_ids": linked_chunk_ids,
+            "subject": stringify_value(
+                triple.get("subject")
+                or triple.get("head")
+                or triple.get("head_entity")
+            ),
+            "relation": stringify_value(
+                triple.get("predicate")
+                or triple.get("relation")
+                or triple.get("relation_type")
+            ),
+            "object": stringify_value(
+                triple.get("object")
+                or triple.get("tail")
+                or triple.get("tail_entity")
+            ),
+        }
+
+        triple_matches.append(triple_payload)
+
+        # Direct KG boost: matched triple points to supporting chunk.
+        for chunk_id in linked_chunk_ids:
+            kg_score_by_chunk[chunk_id] += min(triple_score, 8)
+            kg_terms_by_chunk[chunk_id].update(matched_terms)
+
+            if len(kg_triples_by_chunk[chunk_id]) < MAX_TRIPLES_PER_CHUNK:
+                kg_triples_by_chunk[chunk_id].append(triple_payload)
+
+        # GraphRAG-style expansion:
+        # if a matched triple contains a query-relevant entity,
+        # expand to neighboring chunks that mention the same KG entity.
+        for entity in get_triple_entities(triple):
+            if not entity_matches_terms(entity, matched_terms):
+                continue
+
+            neighbor_chunk_ids = sorted(entity_to_chunk_ids.get(entity, set()))
+
+            for neighbor_chunk_id in neighbor_chunk_ids[:MAX_GRAPH_EXPANSION_PER_ENTITY]:
+                if neighbor_chunk_id in linked_chunk_ids:
+                    continue
+
+                graph_score_by_chunk[neighbor_chunk_id] += GRAPH_EXPANSION_SCORE
+
+                if len(graph_paths_by_chunk[neighbor_chunk_id]) >= MAX_GRAPH_PATHS_PER_CHUNK:
+                    continue
+
+                graph_paths_by_chunk[neighbor_chunk_id].append(
+                    {
+                        "via_entity": entity,
+                        "from_triple_id": triple_payload["triple_id"],
+                        "relation": triple_payload["relation"],
+                        "source_chunk_id": triple_payload["source_chunk_id"],
+                        "reason": "shared_kg_entity",
+                    }
+                )
+
+    matches: list[dict[str, Any]] = []
+
+    for chunk in chunks:
+        chunk_id = chunk.get("_chunk_id")
+
+        keyword_score, keyword_terms = score_evidence_chunk(
+            chunk.get("_search_text", ""),
+            match_terms,
+        )
+
+        vector_score = score_vector_similarity(
+            chunk.get("_search_text", ""),
+            query_vector,
+        )
+
+        kg_score = kg_score_by_chunk.get(chunk_id, 0)
+        kg_terms = sorted(kg_terms_by_chunk.get(chunk_id, set()))
+        
+        raw_graph_score = graph_score_by_chunk.get(chunk_id, 0)
+        graph_score = min(raw_graph_score, MAX_GRAPH_SCORE_PER_CHUNK)
+        graph_paths = graph_paths_by_chunk.get(chunk_id, [])
+        
+        if keyword_score <= 0 and vector_score < 0.5 and kg_score <= 0:
+            graph_score = 0
+
+        total_score = keyword_score + kg_score + vector_score + graph_score
+
+        if total_score < MIN_EVIDENCE_SCORE:
+            continue
+
+        matched_terms = sorted(set(keyword_terms) | set(kg_terms))
+
+        matches.append(
+            {
+                "chunk_id": chunk_id,
+                "score": round(total_score, 3),
+                "keyword_score": keyword_score,
+                "vector_score": vector_score,
+                "kg_score": kg_score,
+                "graph_score": graph_score,
+                "matched_terms": matched_terms,
+                "keyword_matched_terms": keyword_terms,
+                "kg_matched_terms": kg_terms,
+                "matched_triples": kg_triples_by_chunk.get(chunk_id, []),
+                "graph_paths": graph_paths,
+                "text": trim_text(chunk.get("_chunk_text", "")),
+                "source_file": chunk.get("_source_file"),
+                "source_id": chunk.get("source_id"),
+                "source_group": chunk.get("source_group"),
+                "source_type": chunk.get("source_type") or chunk.get("category"),
+                "title": chunk.get("title"),
+                "language": chunk.get("language"),
+                "page_start": chunk.get("page_start"),
+                "page_end": chunk.get("page_end"),
+            }
+        )
+
+    matches.sort(
+        key=lambda item: (
+            item["score"],
+            item["kg_score"],
+            item["graph_score"],
+            item["vector_score"],
+            item["keyword_score"],
+            len(item["matched_terms"]),
+        ),
+        reverse=True,
+    )
+
+    triple_matches.sort(
+        key=lambda item: (
+            item["score"],
+            len(item["matched_terms"]),
+        ),
+        reverse=True,
+    )
+
+    return {
+        "stage": "evidence_retriever_v3",
+        "retriever_type": "hybrid_vector_graphrag",
+        "match_terms": match_terms,
+        "loaded_chunk_count": len(chunks),
+        "loaded_triple_count": len(triples),
+        "match_count": len(matches),
+        "triple_match_count": len(triple_matches),
+        "top_k": top_k,
+        "matches": matches[:top_k],
+        "triple_matches": triple_matches[:top_k],
+    }
+    
+    
+def find_first_existing_file(
+    directory: Path,
+    candidates: tuple[str, ...],
+) -> Path | None:
+    for filename in candidates:
+        path = directory / filename
+        if path.exists():
+            return path
+
+    return None
+
+
+class EvidenceRetriever:
+    def __init__(
+        self,
+        evidence_dir: str | Path = DEFAULT_EVIDENCE_DIR,
+        *,
+        top_k: int = 8,
+    ) -> None:
+        self.evidence_dir = Path(evidence_dir)
+        self.top_k = top_k
+
+    def retrieve(self, structured_incident: dict[str, Any]) -> dict[str, Any]:
+        return retrieve_evidence(
+            structured_incident,
+            evidence_dir=self.evidence_dir,
+            top_k=self.top_k,
+        )
