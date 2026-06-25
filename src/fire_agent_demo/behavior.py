@@ -10,10 +10,12 @@ import re
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 from fire_agent_demo.scenario_parser import parse_incident
 from fire_agent_demo.rule_matcher import match_rules
 from fire_agent_demo.evidence_retriever import retrieve_evidence
+from fire_agent_demo.tool_runner import run_tools
 
 
 class RiskLevel(str, Enum):
@@ -165,6 +167,8 @@ def run_behavior_demo(
     rule_top_k: int = 5,
     evidence_dir: str | Path | None = None,
     evidence_top_k: int = 5,
+    tool_state_dir: str | Path | None = None,
+    tool_dynamic_state: dict[str, Any] | None = None,
 ) -> dict[str, object]:
     structured_incident = parse_incident(raw_text)
     routing_decision = QueryRouter().decide(raw_text)
@@ -196,8 +200,21 @@ def run_behavior_demo(
             top_k=evidence_top_k,
         )
 
+    tool_kwargs: dict[str, Any] = {}
+
+    if tool_state_dir is not None:
+        tool_kwargs["state_dir"] = Path(tool_state_dir)
+
+    if tool_dynamic_state is not None:
+        tool_kwargs["dynamic_state"] = tool_dynamic_state
+
+    tool_results = run_tools(
+        structured_incident,
+        **tool_kwargs,
+    )
+
     return {
-        "stage": "behavior_demo_v3",
+        "stage": "behavior_demo_v4",
         "raw_input": raw_text,
         "structured_incident": structured_incident,
         "routing_decision": routing_payload,
@@ -206,13 +223,14 @@ def run_behavior_demo(
         "tool_queries": structured_incident["tool_queries"],
         "rule_matches": rule_matches,
         "evidence_results": evidence_results,
+        "tool_results": tool_results,
         "requires_evidence": routing_payload["requires_evidence"],
         "human_confirmation_required": (
             structured_incident["human_confirmation_required"]
             or routing_payload["requires_human_confirmation"]
+            or tool_results["requires_human_confirmation"]
         ),
         "next_stages": [
-            "tool_runner",
             "response_composer",
             "safety_checker",
         ],
