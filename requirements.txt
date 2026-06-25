@@ -13,3 +13,8 @@ pypdf>=6.0,<7
 rapidocr-onnxruntime>=1.4,<2
 
 # OCR rasterization also requires Poppler's pdftoppm executable on PATH.
+
+# =========================
+# Security
+# =========================
+crypotography

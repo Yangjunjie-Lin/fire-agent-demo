@@ -113,6 +113,13 @@ Thumbs.db
 .idea/
 
 # =========================
+# Security
+# =========================
+.demo_keys/
+*.pem
+*.key
+
+# =========================
 # Notebooks checkpoints
 # =========================
 .ipynb_checkpoints/
