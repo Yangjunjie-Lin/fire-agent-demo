@@ -20,8 +20,18 @@ class TestToolRunner(unittest.TestCase):
 
         result = run_tools(incident)
 
-        self.assertEqual(result["stage"], "tool_runner_v2")
-        self.assertEqual(result["tool_mode"], "mock_dynamic_tools_with_state_store")
+        self.assertEqual(result["stage"], "tool_runner_v3")
+        self.assertEqual(result["tool_mode"], "mock_dynamic_tools_with_state_store_and_dynamic_kg")
+        
+        self.assertIn("dynamic_kg_update", result)
+        self.assertEqual(
+            result["dynamic_kg_update"]["stage"],
+            "dynamic_kg_update_v1",
+        )
+        self.assertGreater(
+            result["dynamic_kg_update"]["summary"]["node_count"],
+            0,
+        )
 
         self.assertIn("get_route_status", result["executed_tools"])
         self.assertIn("get_sensor_status", result["executed_tools"])
@@ -156,7 +166,7 @@ class TestToolRunner(unittest.TestCase):
             dynamic_state=dynamic_state,
         )
 
-        self.assertEqual(result["stage"], "tool_runner_v2")
+        self.assertEqual(result["stage"], "tool_runner_v3")
         self.assertGreater(len(result["stale_data_warnings"]), 0)
 
         stale_item_ids = {
@@ -166,6 +176,8 @@ class TestToolRunner(unittest.TestCase):
 
         self.assertIn("west_evacuation_route", stale_item_ids)
         self.assertTrue(result["requires_human_confirmation"])
+        
+    
 
 
 if __name__ == "__main__":
