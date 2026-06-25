@@ -77,7 +77,7 @@ class TestBehaviorEvidenceIntegration(unittest.TestCase):
                 evidence_top_k=3,
             )
 
-            self.assertEqual(result["stage"], "behavior_demo_v3")
+            self.assertEqual(result["stage"], "behavior_demo_v4")
             self.assertIn("rule_matches", result)
             self.assertIn("evidence_results", result)
 
@@ -130,7 +130,7 @@ class TestBehaviorEvidenceIntegration(unittest.TestCase):
 
             evidence_results = result["evidence_results"]
 
-            self.assertEqual(result["stage"], "behavior_demo_v3")
+            self.assertEqual(result["stage"], "behavior_demo_v4")
             self.assertEqual(evidence_results["loaded_chunk_count"], 1)
             self.assertEqual(evidence_results["match_count"], 0)
             self.assertEqual(evidence_results["matches"], [])
