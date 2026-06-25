@@ -5,6 +5,10 @@ from .brain import AgentBrain, run_agent_brain
 from .response_composer import ResponseComposer, compose_response
 from .safety_checker import SafetyChecker, run_safety_checker
 from .human_in_the_loop import HumanInTheLoop, run_human_in_the_loop
+from fire_agent_demo.agent.final_response_composer import (
+    FinalResponseComposer,
+    compose_final_response,
+)
 
 __all__ = [
     "IncidentInput",
@@ -21,5 +25,7 @@ __all__ = [
     "run_safety_checker",
     "HumanInTheLoop",
     "run_human_in_the_loop",
+    "FinalResponseComposer",
+    "compose_final_response",
 ]
 
