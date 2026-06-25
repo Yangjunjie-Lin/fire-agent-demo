@@ -9,6 +9,10 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 
 # Virtual environments
 .venv/
@@ -37,6 +41,10 @@ scrapers/fire_scraper/.scrapy/
 # =========================
 *.log
 logs/
+outputs/
+reports/
+demo_output.json
+*_demo_output.json
 
 # Keep spider metadata if needed? Usually raw logs are not committed.
 data/raw/*_download_log.jsonl
@@ -53,6 +61,7 @@ data/text/
 # =========================
 data/indexes/
 data/processed/*.db
+data/processed/translation_cache/
 *.db
 *.sqlite
 *.sqlite3

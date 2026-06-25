@@ -1,27 +1,8 @@
-from __future__ import annotations
+"""Compatibility entrypoint for scripts/pipeline/04_build_candidate_kg.py."""
 
-import argparse
-import json
-import sys
-from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "src"))
-
-from fire_agent_demo.database import connect_database, initialize_database
-from fire_agent_demo.kg_builder import build_candidate_kg
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Build an evidence-backed candidate Fire KG.")
-    parser.add_argument("--database", type=Path, default=REPO_ROOT / "data" / "processed" / "fire_agent.db")
-    args = parser.parse_args()
-    connection = connect_database(args.database)
-    initialize_database(connection)
-    print(json.dumps(build_candidate_kg(connection), ensure_ascii=False, indent=2))
-    connection.close()
+from _compat import run_script
 
 
 if __name__ == "__main__":
-    main()
+    run_script("pipeline/04_build_candidate_kg.py")
 

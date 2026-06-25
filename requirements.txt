@@ -2,6 +2,7 @@
 # Web crawling
 # =========================
 Scrapy>=2.13,<3
+itemadapter>=0.9,<1
 beautifulsoup4>=4.12,<5
 lxml>=5.0,<6
 
@@ -9,11 +10,6 @@ lxml>=5.0,<6
 # PDF / OCR extraction
 # =========================
 pypdf>=6.0,<7
-pymupdf>=1.24,<2
 rapidocr-onnxruntime>=1.4,<2
 
-# =========================
-# Data validation / testing
-# =========================
-jsonschema>=4.0,<5
-pytest>=8.0,<9
+# OCR rasterization also requires Poppler's pdftoppm executable on PATH.
