@@ -1,0 +1,290 @@
+import sys
+from pathlib import Path
+import unittest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+
+from fire_agent_demo.agent.brain import run_agent_brain
+
+class TestAgentBrain(unittest.TestCase):
+    def sample_behavior_payload(self):
+        return {
+            "stage": "behavior_demo_v4",
+            "raw_input": "购物中心A三楼电气间起火，现场浓烟较大，疑似有人被困，东侧疏散通道被杂物堵塞。",
+            "risk_level": "high",
+            "human_confirmation_required": True,
+            "structured_incident": {
+                "scenario_type": "fire_emergency",
+                "building": {
+                    "name": "购物中心A",
+                    "type": "large_commercial_complex",
+                    "floor": "3F",
+                    "area": {
+                        "type": "electrical_room",
+                        "mentions": ["电气间"],
+                    },
+                },
+                "incident": {
+                    "fire_detected": True,
+                    "fire_type": "electrical_fire",
+                    "smoke_level": "high",
+                    "people_status": {
+                        "possible_trapped_people": True,
+                        "injured_people": False,
+                        "mentioned_people_count": None,
+                    },
+                },
+                "route_status": {
+                    "has_blocked_route": True,
+                    "blocked_routes": [
+                        {
+                            "route_id": "east_evacuation_route",
+                            "direction": "east",
+                            "route_type": "evacuation_route",
+                            "blocked_reason": "debris_or_storage_blockage",
+                        }
+                    ],
+                },
+                "risk_level": "high",
+                "human_confirmation_required": True,
+            },
+            "routing_decision": {
+                "routes": [
+                    "4C_dynamic_tools",
+                    "4A_cag_rules",
+                    "4B_kg_graphrag",
+                ],
+                "risk_level": "high",
+                "requires_human_confirmation": True,
+            },
+            "rule_matches": {
+                "stage": "rule_matcher_v1",
+                "matches": [
+                    {
+                        "id": "SAFETY_0086",
+                        "kind": "safety_constraint",
+                        "title": "中华人民共和国消防法",
+                        "priority": "high",
+                        "rule_type": "prohibition",
+                        "source_id": "SRC_REG_001",
+                        "source_chunk_id": "CHK_0D49422B1AAFBE02",
+                        "text": "任何单位、个人不得占用、堵塞、封闭疏散通道、安全出口、消防车通道",
+                    }
+                ],
+            },
+            "evidence_results": {
+                "stage": "evidence_retriever_v3",
+                "retriever_type": "hybrid_vector_graphrag",
+                "matches": [
+                    {
+                        "chunk_id": "CHK_07FA4AB257983876",
+                        "title": "大型商业综合体消防安全管理规则",
+                        "source_id": "SRC_REG_003",
+                        "source_type": "regulation",
+                        "page_start": 9,
+                        "page_end": 9,
+                        "score": 48.401,
+                        "matched_triples": [
+                            {
+                                "triple_id": "TRIPLE_00223",
+                                "text": "疏散通道 requires_status 畅通",
+                                "subject": "疏散通道",
+                                "relation": "requires_status",
+                                "object": "畅通",
+                                "source_chunk_id": "CHK_07FA4AB257983876",
+                            },
+                            {
+                                "triple_id": "TRIPLE_00224",
+                                "text": "安全出口 requires_status 畅通",
+                                "subject": "安全出口",
+                                "relation": "requires_status",
+                                "object": "畅通",
+                                "source_chunk_id": "CHK_07FA4AB257983876",
+                            },
+                        ],
+                        "graph_paths": [
+                            {
+                                "via_entity": "疏散通道",
+                                "relation": "requires_status",
+                                "source_chunk_id": "CHK_D87CD88F43FDE5C5",
+                                "reason": "shared_kg_entity",
+                            }
+                        ],
+                        "text": "大型商业综合体安全出口、疏散通道应保持畅通。",
+                    }
+                ],
+            },
+            "tool_results": {
+                "stage": "tool_runner_v3",
+                "tool_mode": "mock_dynamic_tools_with_state_store_and_dynamic_kg",
+                "tool_results": {
+                    "get_route_status": {
+                        "tool": "get_route_status",
+                        "status": "ok",
+                        "results": {
+                            "east_evacuation_route": {
+                                "route_id": "east_evacuation_route",
+                                "status": "blocked",
+                                "blocked_reason": "debris_or_storage_blockage",
+                                "source": "incident_parser",
+                                "confidence": 0.9,
+                                "is_stale": False,
+                            },
+                            "west_evacuation_route": {
+                                "route_id": "west_evacuation_route",
+                                "status": "available",
+                                "source": "mock_dynamic_state",
+                                "confidence": 0.65,
+                                "is_stale": True,
+                            },
+                        },
+                    },
+                    "get_sensor_status": {
+                        "tool": "get_sensor_status",
+                        "status": "ok",
+                        "results": {
+                            "3F_electrical_room": {
+                                "fire_detected": True,
+                                "fire_type": "electrical_fire",
+                                "smoke_level": "high",
+                                "source": "mock_sensor_state",
+                                "confidence": 0.78,
+                                "is_stale": True,
+                            }
+                        },
+                    },
+                    "get_equipment_status": {
+                        "tool": "get_equipment_status",
+                        "status": "ok",
+                        "results": {
+                            "power_cutoff": {
+                                "status": "recommended_check",
+                                "source": "incident_parser",
+                                "confidence": 0.75,
+                                "is_stale": False,
+                            },
+                            "respiratory_protection": {
+                                "status": "required_check",
+                                "source": "incident_parser",
+                                "confidence": 0.8,
+                                "is_stale": False,
+                            },
+                            "smoke_exhaust_system": {
+                                "status": "unknown",
+                                "source": "mock_dynamic_state",
+                                "confidence": 0.3,
+                                "is_stale": True,
+                            },
+                        },
+                    },
+                    "get_resource_status": {
+                        "tool": "get_resource_status",
+                        "status": "ok",
+                        "results": {
+                            "medical_team": {
+                                "status": "standby_required",
+                                "source": "mock_dispatch_state",
+                                "confidence": 0.75,
+                                "is_stale": False,
+                            },
+                            "evacuation_team": {
+                                "status": "dispatch_required",
+                                "source": "mock_dispatch_state",
+                                "confidence": 0.8,
+                                "is_stale": False,
+                            },
+                        },
+                    },
+                },
+                "dynamic_risk_signals": [
+                    "electrical_equipment_risk",
+                    "high_smoke_confirmed",
+                    "possible_rescue_required",
+                    "route_blocked_confirmed",
+                ],
+                "stale_data_warnings": [
+                    {
+                        "tool": "get_route_status",
+                        "item_id": "west_evacuation_route",
+                        "source": "mock_dynamic_state",
+                    },
+                    {
+                        "tool": "get_sensor_status",
+                        "item_id": "3F_electrical_room",
+                        "source": "mock_sensor_state",
+                    },
+                    {
+                        "tool": "get_equipment_status",
+                        "item_id": "smoke_exhaust_system",
+                        "source": "mock_dynamic_state",
+                    },
+                ],
+                "dynamic_kg_update": {
+                    "summary": {
+                        "node_count": 39,
+                        "edge_count": 39,
+                        "dynamic_risk_signal_count": 5,
+                        "stale_warning_count": 5,
+                        "stale_state_node_count": 5,
+                    }
+                },
+                "requires_human_confirmation": True,
+            },
+        }
+
+    def test_agent_brain_generates_structured_plan(self):
+        result = run_agent_brain(self.sample_behavior_payload())
+
+        self.assertEqual(result["stage"], "agent_brain_v1")
+        self.assertEqual(result["mode"], "deterministic_evidence_fusion")
+        self.assertTrue(result["requires_human_confirmation"])
+
+        self.assertEqual(result["situation_summary"]["risk_level"], "high")
+        self.assertEqual(result["situation_summary"]["fire_type"], "electrical_fire")
+        self.assertEqual(result["situation_summary"]["smoke_level"], "high")
+
+        self.assertGreater(len(result["critical_findings"]), 0)
+        self.assertGreater(len(result["candidate_actions"]), 0)
+        self.assertGreater(len(result["blocked_actions"]), 0)
+        self.assertGreater(len(result["missing_confirmations"]), 0)
+
+    def test_agent_brain_blocks_unsafe_actions(self):
+        result = run_agent_brain(self.sample_behavior_payload())
+
+        blocked_titles = " ".join(
+            item["title"] for item in result["blocked_actions"]
+        ).lower()
+
+        self.assertIn("blocked evacuation route", blocked_titles)
+        self.assertIn("water suppression", blocked_titles)
+        self.assertIn("respiratory protection", blocked_titles)
+
+    def test_agent_brain_uses_evidence_and_dynamic_state(self):
+        result = run_agent_brain(self.sample_behavior_payload())
+
+        top_rules = result["evidence_used"]["top_rules"]
+        top_evidence = result["evidence_used"]["top_evidence"]
+        dynamic_state = result["dynamic_state_used"]
+
+        self.assertEqual(top_rules[0]["id"], "SAFETY_0086")
+        self.assertEqual(top_evidence[0]["chunk_id"], "CHK_07FA4AB257983876")
+        self.assertIn("east_evacuation_route", dynamic_state["routes"])
+        self.assertIn("west_evacuation_route", dynamic_state["routes"])
+        self.assertEqual(dynamic_state["dynamic_kg_summary"]["node_count"], 39)
+
+    def test_agent_brain_handles_empty_payload(self):
+        result = run_agent_brain({})
+
+        self.assertEqual(result["stage"], "agent_brain_v1")
+        self.assertEqual(result["candidate_actions"], [])
+        self.assertEqual(result["blocked_actions"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

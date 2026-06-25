@@ -1,0 +1,576 @@
+from __future__ import annotations
+
+from typing import Any
+
+
+def _get(data: dict[str, Any], *keys: str, default: Any = None) -> Any:
+    current: Any = data
+
+    for key in keys:
+        if not isinstance(current, dict):
+            return default
+        current = current.get(key)
+
+    if current is None:
+        return default
+
+    return current
+
+
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+
+    if isinstance(value, list):
+        return value
+
+    return [value]
+
+
+def _short_text(text: str | None, max_len: int = 220) -> str:
+    if not text:
+        return ""
+
+    text = " ".join(str(text).split())
+
+    if len(text) <= max_len:
+        return text
+
+    return text[: max_len - 3] + "..."
+
+
+def extract_top_rules(rule_matches: dict[str, Any], limit: int = 3) -> list[dict[str, Any]]:
+    rules: list[dict[str, Any]] = []
+
+    for item in _as_list(rule_matches.get("matches"))[:limit]:
+        if not isinstance(item, dict):
+            continue
+
+        rules.append(
+            {
+                "id": item.get("id"),
+                "kind": item.get("kind"),
+                "title": item.get("title"),
+                "priority": item.get("priority"),
+                "rule_type": item.get("rule_type"),
+                "source_id": item.get("source_id"),
+                "source_chunk_id": item.get("source_chunk_id"),
+                "text": _short_text(item.get("text")),
+            }
+        )
+
+    return rules
+
+
+def extract_top_evidence(
+    evidence_results: dict[str, Any],
+    limit: int = 3,
+    triple_limit: int = 3,
+) -> list[dict[str, Any]]:
+    evidence: list[dict[str, Any]] = []
+
+    for item in _as_list(evidence_results.get("matches"))[:limit]:
+        if not isinstance(item, dict):
+            continue
+
+        triples = []
+        for triple in _as_list(item.get("matched_triples"))[:triple_limit]:
+            if not isinstance(triple, dict):
+                continue
+
+            triples.append(
+                {
+                    "triple_id": triple.get("triple_id"),
+                    "text": triple.get("text"),
+                    "subject": triple.get("subject"),
+                    "relation": triple.get("relation"),
+                    "object": triple.get("object"),
+                    "source_chunk_id": triple.get("source_chunk_id"),
+                }
+            )
+
+        graph_paths = []
+        for path in _as_list(item.get("graph_paths"))[:triple_limit]:
+            if not isinstance(path, dict):
+                continue
+
+            graph_paths.append(
+                {
+                    "via_entity": path.get("via_entity"),
+                    "relation": path.get("relation"),
+                    "source_chunk_id": path.get("source_chunk_id"),
+                    "reason": path.get("reason"),
+                }
+            )
+
+        evidence.append(
+            {
+                "chunk_id": item.get("chunk_id"),
+                "title": item.get("title"),
+                "source_id": item.get("source_id"),
+                "source_type": item.get("source_type"),
+                "page_start": item.get("page_start"),
+                "page_end": item.get("page_end"),
+                "score": item.get("score"),
+                "matched_triples": triples,
+                "graph_paths": graph_paths,
+                "text": _short_text(item.get("text")),
+            }
+        )
+
+    return evidence
+
+
+def extract_dynamic_state(tool_results: dict[str, Any]) -> dict[str, Any]:
+    tool_outputs = tool_results.get("tool_results", {})
+
+    if not isinstance(tool_outputs, dict):
+        tool_outputs = {}
+
+    routes = _get(tool_outputs, "get_route_status", "results", default={})
+    sensors = _get(tool_outputs, "get_sensor_status", "results", default={})
+    equipment = _get(tool_outputs, "get_equipment_status", "results", default={})
+    resources = _get(tool_outputs, "get_resource_status", "results", default={})
+
+    return {
+        "routes": routes if isinstance(routes, dict) else {},
+        "sensors": sensors if isinstance(sensors, dict) else {},
+        "equipment": equipment if isinstance(equipment, dict) else {},
+        "resources": resources if isinstance(resources, dict) else {},
+        "dynamic_risk_signals": _as_list(tool_results.get("dynamic_risk_signals")),
+        "stale_data_warnings": _as_list(tool_results.get("stale_data_warnings")),
+        "dynamic_kg_summary": _get(tool_results, "dynamic_kg_update", "summary", default={}),
+    }
+
+
+def build_situation_summary(behavior_payload: dict[str, Any]) -> dict[str, Any]:
+    incident = behavior_payload.get("structured_incident", {})
+
+    building = incident.get("building", {}) if isinstance(incident, dict) else {}
+    incident_info = incident.get("incident", {}) if isinstance(incident, dict) else {}
+    people_status = incident_info.get("people_status", {}) if isinstance(incident_info, dict) else {}
+    route_status = incident.get("route_status", {}) if isinstance(incident, dict) else {}
+
+    area = building.get("area", {}) if isinstance(building, dict) else {}
+
+    return {
+        "risk_level": behavior_payload.get("risk_level") or incident.get("risk_level"),
+        "scenario_type": incident.get("scenario_type"),
+        "building_name": building.get("name"),
+        "building_type": building.get("type"),
+        "floor": building.get("floor"),
+        "area_type": area.get("type") if isinstance(area, dict) else None,
+        "fire_detected": incident_info.get("fire_detected"),
+        "fire_type": incident_info.get("fire_type"),
+        "smoke_level": incident_info.get("smoke_level"),
+        "possible_trapped_people": people_status.get("possible_trapped_people"),
+        "injured_people": people_status.get("injured_people"),
+        "has_blocked_route": route_status.get("has_blocked_route"),
+        "blocked_routes": route_status.get("blocked_routes", []),
+        "human_confirmation_required": incident.get("human_confirmation_required")
+        or behavior_payload.get("human_confirmation_required"),
+    }
+
+
+def build_critical_findings(
+    summary: dict[str, Any],
+    dynamic_state: dict[str, Any],
+) -> list[dict[str, Any]]:
+    findings: list[dict[str, Any]] = []
+
+    if summary.get("risk_level") == "high":
+        findings.append(
+            {
+                "finding_id": "FINDING_HIGH_RISK",
+                "severity": "high",
+                "title": "High-risk fire emergency detected",
+                "detail": "The scenario contains high-risk signals and requires evidence-backed handling and human confirmation.",
+                "source": "risk_assessor",
+            }
+        )
+
+    if summary.get("fire_type") == "electrical_fire":
+        findings.append(
+            {
+                "finding_id": "FINDING_ELECTRICAL_FIRE",
+                "severity": "high",
+                "title": "Electrical fire risk detected",
+                "detail": "The incident is related to an electrical room or electrical fire, so power isolation and suppression method must be checked before action.",
+                "source": "structured_incident",
+            }
+        )
+
+    if summary.get("smoke_level") == "high":
+        findings.append(
+            {
+                "finding_id": "FINDING_HEAVY_SMOKE",
+                "severity": "high",
+                "title": "Heavy smoke detected",
+                "detail": "High smoke level requires respiratory protection and smoke control checks before entry.",
+                "source": "structured_incident",
+            }
+        )
+
+    if summary.get("possible_trapped_people"):
+        findings.append(
+            {
+                "finding_id": "FINDING_POSSIBLE_TRAPPED_PEOPLE",
+                "severity": "high",
+                "title": "Possible trapped people reported",
+                "detail": "The scenario mentions possible trapped people, so rescue preparation and medical standby are required.",
+                "source": "structured_incident",
+            }
+        )
+
+    for route_id, route in dynamic_state.get("routes", {}).items():
+        if not isinstance(route, dict):
+            continue
+
+        if route.get("status") == "blocked":
+            findings.append(
+                {
+                    "finding_id": f"FINDING_BLOCKED_ROUTE_{route_id}",
+                    "severity": "high",
+                    "title": f"Blocked evacuation route: {route_id}",
+                    "detail": f"{route_id} is reported as blocked and should not be used as the main evacuation route.",
+                    "source": route.get("source", "dynamic_tools"),
+                }
+            )
+
+    stale_warnings = dynamic_state.get("stale_data_warnings", [])
+    if stale_warnings:
+        findings.append(
+            {
+                "finding_id": "FINDING_STALE_DYNAMIC_STATE",
+                "severity": "medium",
+                "title": "Some dynamic state data is stale",
+                "detail": f"{len(stale_warnings)} dynamic state item(s) are stale and need human confirmation before final decision.",
+                "source": "4C_dynamic_tools",
+            }
+        )
+
+    unknown_equipment = [
+        equipment_id
+        for equipment_id, equipment in dynamic_state.get("equipment", {}).items()
+        if isinstance(equipment, dict) and equipment.get("status") == "unknown"
+    ]
+
+    if unknown_equipment:
+        findings.append(
+            {
+                "finding_id": "FINDING_UNKNOWN_EQUIPMENT_STATUS",
+                "severity": "medium",
+                "title": "Some equipment states are unknown",
+                "detail": "Unknown equipment state: " + ", ".join(unknown_equipment),
+                "source": "4C_dynamic_tools",
+            }
+        )
+
+    return findings
+
+
+def build_candidate_actions(
+    summary: dict[str, Any],
+    dynamic_state: dict[str, Any],
+    top_rules: list[dict[str, Any]],
+    top_evidence: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    actions: list[dict[str, Any]] = []
+
+    supporting_rule_ids = [rule["id"] for rule in top_rules if rule.get("id")]
+    supporting_evidence_chunk_ids = [
+        item["chunk_id"] for item in top_evidence if item.get("chunk_id")
+    ]
+
+    blocked_routes = [
+        route_id
+        for route_id, route in dynamic_state.get("routes", {}).items()
+        if isinstance(route, dict) and route.get("status") == "blocked"
+    ]
+
+    if blocked_routes:
+        actions.append(
+            {
+                "action_id": "ACT_ROUTE_AVOID_BLOCKED",
+                "action_type": "route_management",
+                "priority": "immediate",
+                "title": "Avoid using confirmed blocked evacuation route",
+                "description": "Do not use the confirmed blocked route as the main evacuation path. Confirm alternative evacuation routes on site.",
+                "rationale": "A blocked evacuation route was detected, and matched rules require evacuation routes and safety exits to remain clear.",
+                "targets": blocked_routes,
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": True,
+            }
+        )
+
+    stale_route_ids = [
+        route_id
+        for route_id, route in dynamic_state.get("routes", {}).items()
+        if isinstance(route, dict) and route.get("is_stale")
+    ]
+
+    if stale_route_ids:
+        actions.append(
+            {
+                "action_id": "ACT_ROUTE_REFRESH_STALE",
+                "action_type": "route_verification",
+                "priority": "immediate",
+                "title": "Refresh stale evacuation route status",
+                "description": "Verify stale route status before relying on it for evacuation planning.",
+                "rationale": "At least one route status is stale and cannot be treated as reliable without human confirmation.",
+                "targets": stale_route_ids,
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": True,
+            }
+        )
+
+    if summary.get("possible_trapped_people"):
+        actions.append(
+            {
+                "action_id": "ACT_RESCUE_PREPARE",
+                "action_type": "rescue_preparation",
+                "priority": "immediate",
+                "title": "Prepare rescue and medical standby",
+                "description": "Prepare rescue response and keep medical support on standby while confirming trapped people location and count.",
+                "rationale": "The incident mentions possible trapped people.",
+                "targets": ["fire_response_team", "medical_team"],
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": True,
+            }
+        )
+
+    if summary.get("smoke_level") == "high":
+        actions.append(
+            {
+                "action_id": "ACT_SMOKE_PROTECTION_CHECK",
+                "action_type": "smoke_control_and_ppe",
+                "priority": "high",
+                "title": "Check respiratory protection and smoke control",
+                "description": "Confirm respiratory protection and smoke exhaust status before personnel enter the high-smoke area.",
+                "rationale": "High smoke level was detected or reported.",
+                "targets": ["respiratory_protection", "smoke_exhaust_system"],
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": True,
+            }
+        )
+
+    if summary.get("fire_type") == "electrical_fire":
+        actions.append(
+            {
+                "action_id": "ACT_ELECTRICAL_POWER_CHECK",
+                "action_type": "electrical_safety",
+                "priority": "high",
+                "title": "Check power isolation conditions",
+                "description": "Check whether power can be safely isolated and confirm suitable suppression method before firefighting action.",
+                "rationale": "The incident is classified as an electrical fire.",
+                "targets": ["power_cutoff"],
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": True,
+            }
+        )
+
+    stale_items = [
+        warning.get("item_id")
+        for warning in dynamic_state.get("stale_data_warnings", [])
+        if isinstance(warning, dict) and warning.get("item_id")
+    ]
+
+    if stale_items:
+        actions.append(
+            {
+                "action_id": "ACT_REFRESH_DYNAMIC_STATE",
+                "action_type": "state_refresh",
+                "priority": "high",
+                "title": "Refresh stale dynamic state",
+                "description": "Refresh stale sensor, route, equipment, or resource state before using it for final decision-making.",
+                "rationale": "Stale dynamic state warnings were generated by the tool layer.",
+                "targets": stale_items,
+                "supporting_rule_ids": [],
+                "supporting_evidence_chunk_ids": [],
+                "requires_human_confirmation": True,
+            }
+        )
+
+    return actions
+
+
+def build_blocked_actions(
+    summary: dict[str, Any],
+    dynamic_state: dict[str, Any],
+) -> list[dict[str, Any]]:
+    blocked_actions: list[dict[str, Any]] = []
+
+    blocked_routes = [
+        route_id
+        for route_id, route in dynamic_state.get("routes", {}).items()
+        if isinstance(route, dict) and route.get("status") == "blocked"
+    ]
+
+    if blocked_routes:
+        blocked_actions.append(
+            {
+                "blocked_action_id": "BLOCK_USE_BLOCKED_ROUTE",
+                "severity": "critical",
+                "title": "Do not use confirmed blocked evacuation route",
+                "reason": "The route is confirmed blocked in the current incident context.",
+                "targets": blocked_routes,
+            }
+        )
+
+    stale_routes = [
+        route_id
+        for route_id, route in dynamic_state.get("routes", {}).items()
+        if isinstance(route, dict) and route.get("is_stale")
+    ]
+
+    if stale_routes:
+        blocked_actions.append(
+            {
+                "blocked_action_id": "BLOCK_RELY_ON_STALE_ROUTE",
+                "severity": "high",
+                "title": "Do not rely on stale route state for final evacuation decision",
+                "reason": "At least one route state is stale and requires field confirmation.",
+                "targets": stale_routes,
+            }
+        )
+
+    if summary.get("fire_type") == "electrical_fire":
+        blocked_actions.append(
+            {
+                "blocked_action_id": "BLOCK_UNVERIFIED_WATER_SUPPRESSION",
+                "severity": "critical",
+                "title": "Do not recommend direct water suppression before electrical safety is confirmed",
+                "reason": "Electrical fire requires power isolation and suppression method confirmation.",
+                "targets": ["electrical_fire"],
+            }
+        )
+
+    if summary.get("smoke_level") == "high":
+        blocked_actions.append(
+            {
+                "blocked_action_id": "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION",
+                "severity": "critical",
+                "title": "Do not enter high-smoke area without respiratory protection confirmation",
+                "reason": "High smoke level creates immediate life-safety risk.",
+                "targets": ["high_smoke_area"],
+            }
+        )
+
+    return blocked_actions
+
+
+def build_missing_confirmations(
+    summary: dict[str, Any],
+    dynamic_state: dict[str, Any],
+) -> list[dict[str, Any]]:
+    confirmations: list[dict[str, Any]] = []
+
+    if summary.get("possible_trapped_people"):
+        confirmations.append(
+            {
+                "confirmation_id": "CONFIRM_TRAPPED_PEOPLE",
+                "priority": "immediate",
+                "question": "Are there trapped people? What are their location and count?",
+                "reason": "The input only says possible trapped people, so exact rescue target information is missing.",
+            }
+        )
+
+    if summary.get("fire_type") == "electrical_fire":
+        confirmations.append(
+            {
+                "confirmation_id": "CONFIRM_POWER_ISOLATION",
+                "priority": "high",
+                "question": "Has power been isolated, or can it be safely isolated?",
+                "reason": "Electrical fire response depends on power isolation status.",
+            }
+        )
+
+    stale_warnings = dynamic_state.get("stale_data_warnings", [])
+    for warning in stale_warnings:
+        if not isinstance(warning, dict):
+            continue
+
+        item_id = warning.get("item_id")
+        tool_name = warning.get("tool")
+
+        confirmations.append(
+            {
+                "confirmation_id": f"CONFIRM_STALE_{item_id}",
+                "priority": "high",
+                "question": f"Refresh or manually confirm stale state: {item_id}",
+                "reason": f"{item_id} from {tool_name} is stale and should not be used directly for final decisions.",
+            }
+        )
+
+    return confirmations
+
+
+def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
+    rule_matches = behavior_payload.get("rule_matches", {})
+    evidence_results = behavior_payload.get("evidence_results", {})
+    tool_results = behavior_payload.get("tool_results", {})
+
+    if not isinstance(rule_matches, dict):
+        rule_matches = {}
+
+    if not isinstance(evidence_results, dict):
+        evidence_results = {}
+
+    if not isinstance(tool_results, dict):
+        tool_results = {}
+
+    summary = build_situation_summary(behavior_payload)
+    top_rules = extract_top_rules(rule_matches)
+    top_evidence = extract_top_evidence(evidence_results)
+    dynamic_state = extract_dynamic_state(tool_results)
+
+    critical_findings = build_critical_findings(summary, dynamic_state)
+    candidate_actions = build_candidate_actions(
+        summary=summary,
+        dynamic_state=dynamic_state,
+        top_rules=top_rules,
+        top_evidence=top_evidence,
+    )
+    blocked_actions = build_blocked_actions(summary, dynamic_state)
+    missing_confirmations = build_missing_confirmations(summary, dynamic_state)
+
+    requires_human_confirmation = bool(
+        behavior_payload.get("human_confirmation_required")
+        or _get(behavior_payload, "routing_decision", "requires_human_confirmation")
+        or _get(tool_results, "requires_human_confirmation")
+        or blocked_actions
+        or missing_confirmations
+    )
+
+    return {
+        "stage": "agent_brain_v1",
+        "mode": "deterministic_evidence_fusion",
+        "situation_summary": summary,
+        "critical_findings": critical_findings,
+        "candidate_actions": candidate_actions,
+        "blocked_actions": blocked_actions,
+        "missing_confirmations": missing_confirmations,
+        "evidence_used": {
+            "top_rules": top_rules,
+            "top_evidence": top_evidence,
+        },
+        "dynamic_state_used": {
+            "routes": dynamic_state.get("routes", {}),
+            "resources": dynamic_state.get("resources", {}),
+            "dynamic_risk_signals": dynamic_state.get("dynamic_risk_signals", []),
+            "stale_data_warnings": dynamic_state.get("stale_data_warnings", []),
+            "dynamic_kg_summary": dynamic_state.get("dynamic_kg_summary", {}),
+        },
+        "requires_human_confirmation": requires_human_confirmation,
+        "next_stage": "safety_checker",
+    }
+
+
+class AgentBrain:
+    def plan(self, behavior_payload: dict[str, Any]) -> dict[str, Any]:
+        return run_agent_brain(behavior_payload)
