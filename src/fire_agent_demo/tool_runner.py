@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
+from fire_agent_demo.dynamic_kg import build_dynamic_kg_update
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -521,6 +522,15 @@ def run_tools(
     )
 
     stale_data_warnings = collect_stale_warnings_from_results(tool_outputs)
+    
+    dynamic_kg_update = build_dynamic_kg_update(
+        structured_incident,
+        tool_outputs,
+        dynamic_risk_signals=dynamic_risk_signals,
+        stale_data_warnings=stale_data_warnings,
+        snapshot_id=state.get("snapshot_id"),
+        state_source=state.get("_source_file"),
+    )
 
     requires_human_confirmation = bool(
         structured_incident.get("human_confirmation_required")
@@ -532,8 +542,8 @@ def run_tools(
     )
 
     return {
-        "stage": "tool_runner_v2",
-        "tool_mode": "mock_dynamic_tools_with_state_store",
+        "stage": "tool_runner_v3",
+        "tool_mode": "mock_dynamic_tools_with_state_store_and_dynamic_kg",
         "state_source": state.get("_source_file"),
         "snapshot_id": state.get("snapshot_id"),
         "requested_tools": requested_tools,
@@ -542,6 +552,7 @@ def run_tools(
         "tool_results": tool_outputs,
         "dynamic_risk_signals": dynamic_risk_signals,
         "stale_data_warnings": stale_data_warnings,
+        "dynamic_kg_update": dynamic_kg_update,
         "requires_human_confirmation": requires_human_confirmation,
     }
 

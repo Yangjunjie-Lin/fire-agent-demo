@@ -85,10 +85,10 @@ class TestBehaviorToolIntegration(unittest.TestCase):
 
             tool_results = result["tool_results"]
 
-            self.assertEqual(tool_results["stage"], "tool_runner_v2")
+            self.assertEqual(tool_results["stage"], "tool_runner_v3")
             self.assertEqual(
                 tool_results["tool_mode"],
-                "mock_dynamic_tools_with_state_store",
+                "mock_dynamic_tools_with_state_store_and_dynamic_kg",
             )
 
             self.assertIn("get_route_status", tool_results["executed_tools"])
@@ -181,7 +181,7 @@ class TestBehaviorToolIntegration(unittest.TestCase):
             tool_results = result["tool_results"]
 
             self.assertEqual(result["stage"], "behavior_demo_v4")
-            self.assertEqual(tool_results["stage"], "tool_runner_v2")
+            self.assertEqual(tool_results["stage"], "tool_runner_v3")
             self.assertGreater(len(tool_results["stale_data_warnings"]), 0)
             self.assertTrue(result["human_confirmation_required"])
 
