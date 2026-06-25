@@ -20,8 +20,8 @@ class TestToolRunner(unittest.TestCase):
 
         result = run_tools(incident)
 
-        self.assertEqual(result["stage"], "tool_runner_v1")
-        self.assertEqual(result["tool_mode"], "mock_dynamic_tools")
+        self.assertEqual(result["stage"], "tool_runner_v2")
+        self.assertEqual(result["tool_mode"], "mock_dynamic_tools_with_state_store")
 
         self.assertIn("get_route_status", result["executed_tools"])
         self.assertIn("get_sensor_status", result["executed_tools"])
@@ -83,7 +83,17 @@ class TestToolRunner(unittest.TestCase):
             "human_confirmation_required": False,
         }
 
-        result = run_tools(incident)
+        result = run_tools(
+            incident,
+            dynamic_state={
+                "snapshot_id": "unit_test_empty_state",
+                "routes": {},
+                "sensors": {},
+                "equipment": {},
+                "resources": {},
+                "_source_file": "unit_test",
+            },
+        )
 
         self.assertIn("get_route_status", result["executed_tools"])
         self.assertIn("unknown_tool", result["missing_tools"])
@@ -114,6 +124,48 @@ class TestToolRunner(unittest.TestCase):
         self.assertEqual(result["tool_results"], {})
         self.assertEqual(result["dynamic_risk_signals"], [])
         self.assertFalse(result["requires_human_confirmation"])
+        
+    def test_detects_stale_dynamic_state(self) -> None:
+        incident = parse_incident(
+            "购物中心A三楼电气间起火，现场浓烟较大，"
+            "疑似有人被困，东侧疏散通道被杂物堵塞。"
+        )
+
+        dynamic_state = {
+            "snapshot_id": "stale_test_state",
+            "routes": {
+                "west_evacuation_route": {
+                    "route_id": "west_evacuation_route",
+                    "route_type": "evacuation_route",
+                    "direction": "west",
+                    "status": "available",
+                    "source": "unit_test_state",
+                    "confidence": 0.6,
+                    "updated_at": "2026-01-01T00:00:00+00:00",
+                    "ttl_seconds": 60,
+                }
+            },
+            "sensors": {},
+            "equipment": {},
+            "resources": {},
+            "_source_file": "unit_test",
+        }
+
+        result = run_tools(
+            incident,
+            dynamic_state=dynamic_state,
+        )
+
+        self.assertEqual(result["stage"], "tool_runner_v2")
+        self.assertGreater(len(result["stale_data_warnings"]), 0)
+
+        stale_item_ids = {
+            warning["item_id"]
+            for warning in result["stale_data_warnings"]
+        }
+
+        self.assertIn("west_evacuation_route", stale_item_ids)
+        self.assertTrue(result["requires_human_confirmation"])
 
 
 if __name__ == "__main__":

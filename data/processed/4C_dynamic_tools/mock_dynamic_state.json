@@ -1,0 +1,104 @@
+{
+  "snapshot_id": "mock_fire_site_state_v1",
+  "site_id": "shopping_mall_a",
+  "description": "Mock dynamic state for 4C tool runner demo.",
+  "routes": {
+    "east_evacuation_route": {
+      "route_id": "east_evacuation_route",
+      "route_type": "evacuation_route",
+      "direction": "east",
+      "status": "blocked",
+      "blocked_reason": "debris_or_storage_blockage",
+      "source": "mock_dynamic_state",
+      "confidence": 0.85,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 300
+    },
+    "west_evacuation_route": {
+      "route_id": "west_evacuation_route",
+      "route_type": "evacuation_route",
+      "direction": "west",
+      "status": "available",
+      "blocked_reason": null,
+      "source": "mock_dynamic_state",
+      "confidence": 0.65,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 300
+    }
+  },
+  "sensors": {
+    "3F_electrical_room": {
+      "fire_detected": true,
+      "fire_type": "electrical_fire",
+      "smoke_level": "high",
+      "smoke_density": "high",
+      "temperature_c": 68,
+      "fire_alarm_triggered": true,
+      "sensor_status": "mocked",
+      "source": "mock_sensor_state",
+      "confidence": 0.78,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 120
+    }
+  },
+  "equipment": {
+    "sprinkler_system": {
+      "status": "unknown",
+      "reason": "not_connected_to_real_bms",
+      "source": "mock_dynamic_state",
+      "confidence": 0.3,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 600
+    },
+    "smoke_exhaust_system": {
+      "status": "unknown",
+      "reason": "not_connected_to_real_bms",
+      "source": "mock_dynamic_state",
+      "confidence": 0.3,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 600
+    },
+    "fire_extinguishers": {
+      "status": "available",
+      "reason": "mock_inventory_available",
+      "source": "mock_dynamic_state",
+      "confidence": 0.65,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 600
+    }
+  },
+  "resources": {
+    "fire_response_team": {
+      "status": "notify_required",
+      "reason": "active_fire_detected",
+      "source": "mock_dispatch_state",
+      "confidence": 0.75,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 300
+    },
+    "medical_team": {
+      "status": "standby_required",
+      "reason": "possible_trapped_people",
+      "source": "mock_dispatch_state",
+      "confidence": 0.75,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 300
+    },
+    "evacuation_team": {
+      "status": "dispatch_required",
+      "reason": "blocked_evacuation_route",
+      "source": "mock_dispatch_state",
+      "confidence": 0.8,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 300
+    },
+    "smoke_control_team": {
+      "status": "check_required",
+      "reason": "high_smoke_detected",
+      "source": "mock_dispatch_state",
+      "confidence": 0.7,
+      "updated_at": "2026-06-25T01:40:00+00:00",
+      "ttl_seconds": 300
+    }
+  }
+}
