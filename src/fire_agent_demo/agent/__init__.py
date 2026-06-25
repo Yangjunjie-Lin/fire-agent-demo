@@ -1,6 +1,7 @@
 """Agent orchestration layer."""
 
 from .behavior import IncidentInput, QueryDecision, QueryRouter, RiskLevel, Route, run_behavior_demo
+from .brain import AgentBrain, run_agent_brain
 
 __all__ = [
     "IncidentInput",
@@ -9,5 +10,7 @@ __all__ = [
     "RiskLevel",
     "Route",
     "run_behavior_demo",
+    "AgentBrain",
+    "run_agent_brain",
 ]
 
