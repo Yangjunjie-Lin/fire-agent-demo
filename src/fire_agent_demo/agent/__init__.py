@@ -2,7 +2,17 @@
 
 from .behavior import IncidentInput, QueryDecision, QueryRouter, RiskLevel, Route, run_behavior_demo
 from .brain import AgentBrain, run_agent_brain
-from fire_agent_demo.agent.response_composer import ResponseComposer, compose_response
+from .response_composer import ResponseComposer, compose_response
+from .safety_checker import SafetyChecker, run_safety_checker
+from .human_in_the_loop import HumanInTheLoop, run_human_in_the_loop
+from fire_agent_demo.agent.final_response_composer import (
+    FinalResponseComposer,
+    compose_final_response,
+)
+from fire_agent_demo.agent.secure_orchestrator import (
+    SecureOrchestrator,
+    run_secure_full_pipeline_demo,
+)
 
 __all__ = [
     "IncidentInput",
@@ -13,9 +23,15 @@ __all__ = [
     "run_behavior_demo",
     "AgentBrain",
     "run_agent_brain",
-    "AgentBrain",
-    "run_agent_brain",
     "ResponseComposer",
     "compose_response",
+    "SafetyChecker",
+    "run_safety_checker",
+    "HumanInTheLoop",
+    "run_human_in_the_loop",
+    "FinalResponseComposer",
+    "compose_final_response",
+    "SecureOrchestrator",
+    "run_secure_full_pipeline_demo",
 ]
 

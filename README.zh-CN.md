@@ -1,0 +1,204 @@
+# 消防应急智能体 Demo
+
+[English](README.md) | 中文说明
+
+本项目是一个面向消防应急场景的 **KG + GraphRAG + Agent** 原型系统，当前已经完成从现场文本输入到安全辅助响应输出的 demo 级闭环，并加入端到端认证加密、hash-chain 审计日志和 demo key 管理。
+
+> 本项目仅用于研究演示，不授权任何真实世界应急执行。
+
+## 项目定位
+
+当前仓库定位是 **消防应急 Agent 的数据底座与安全闭环 demo**。它不是生产级消防指挥系统，也不会自动下达真实现场处置命令。
+
+## 当前进度
+
+已完成模块包括：
+
+```text
+1. 现场输入 / 多源感知
+2. 信息抽取与结构化
+3. Query Router + Risk Assessor
+4A. CAG / Prefix Cache 稳定规则
+4B. Fire KG + GraphRAG-ready 证据数据
+4C. Dynamic KG + Tools mock 数据
+5. Agent Brain
+6. Response Composer
+7. Safety Checker
+8. Human-in-the-loop
+9. Final Response Composer
+10. Crypto Auth v1.1
+11. Audit Layer v1
+12. Secure Full Pipeline Orchestrator
+13. Key Management v1
+```
+
+## 核心能力
+
+- 解析消防现场文本，抽取建筑、楼层、区域、火情、烟雾、人员和通道状态。
+- 根据风险信号执行 Query Router 与 Risk Assessor。
+- 匹配 4A 稳定规则、安全约束和 SOP 模板。
+- 检索 4B evidence chunks，并使用候选 KG triples 做轻量 GraphRAG 扩展。
+- 调用 4C mock tools 查询通道、传感器、装备和资源状态。
+- 由 Agent Brain 生成候选行动、禁止行动和待人工确认项。
+- 通过 Safety Checker 检查候选行动是否违反安全边界。
+- 通过 Human-in-the-loop 控制最终响应是否允许生成。
+- 通过 Final Response Composer 输出最终辅助响应。
+- 通过 Crypto Auth v1.1 对请求和响应进行签名、验签、加密和解密。
+- 通过 Audit Layer v1 记录 hash-chain 审计日志。
+- 通过 Key Management v1 使用 `.demo_keys/` 管理 demo key pair 和 public key registry。
+
+## 一键展示
+
+```powershell
+python scripts/showcase_secure_pipeline.py
+```
+
+这条命令会使用 `.demo_keys/` 中的持久化 demo keys，并模拟全部人工确认通过。
+
+## Streamlit UI Demo
+
+运行双语 Web UI：
+
+```powershell
+streamlit run app.py
+```
+
+UI 支持：
+
+- 中文 / English 切换
+- 现场场景输入
+- 持久化 demo keys
+- 模拟人工确认通过
+- 选择拒绝的人工确认项
+- 请求 / 响应加密认证状态
+- 审计链验证状态
+- 最终辅助响应预览
+
+## 安全完整链路 Demo
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+```
+
+期望输出中应包含：
+
+```text
+request_valid: True
+response_valid: True
+audit_valid: True
+final_status: final_assistive_response_ready
+real_world_execution_allowed: False
+```
+
+`real_world_execution_allowed: False` 表示该项目只生成辅助决策响应，不授权真实世界应急执行。
+
+## Demo 模式
+
+不模拟人工审批：
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py
+```
+
+期望输出：
+
+```text
+hitl_status: awaiting_human_confirmation
+final_response_allowed: False
+```
+
+模拟人工确认通过：
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all
+```
+
+使用持久化 demo keys。如果 `.demo_keys/` 不存在，建议加上 `--init-demo-keys`：
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+```
+
+模拟某个人工确认项被拒绝：
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
+```
+
+期望输出：
+
+```text
+hitl_status: rejected_or_needs_revision
+final_status: blocked_by_human_review
+final_response_allowed: False
+```
+
+## 项目结构
+
+```text
+fire-agent-demo/
+├── README.md
+├── README.zh-CN.md
+├── SECURITY.md
+├── CONTRIBUTING.md
+├── CHANGELOG.md
+├── ROADMAP.md
+├── app.py
+├── docs/
+│   ├── README.md
+│   ├── en/
+│   ├── zh-CN/
+│   └── assets/
+├── data/
+│   └── processed/
+├── scripts/
+│   ├── demo/
+│   └── pipeline/
+├── src/
+│   └── fire_agent_demo/
+│       ├── input/
+│       ├── agent/
+│       ├── knowledge/
+│       ├── tools/
+│       ├── security/
+│       └── foundation/
+└── tests/
+```
+
+## 文档导航
+
+文档入口见 [docs/README.md](docs/README.md)。
+
+常用中文文档：
+
+- [项目概览](docs/zh-CN/00-项目概览.md)
+- [系统架构](docs/zh-CN/01-系统架构.md)
+- [数据底座](docs/zh-CN/02-数据底座.md)
+- [Agent流程](docs/zh-CN/03-Agent流程.md)
+- [安全链路](docs/zh-CN/04-安全链路.md)
+- [Demo运行指南](docs/zh-CN/05-Demo运行指南.md)
+- [开发指南](docs/zh-CN/06-开发指南.md)
+
+## 安全边界
+
+本项目不连接真实消防调度、传感器、BIM、GIS 或现场执行系统。最终处置必须由授权消防专业人员、现场指挥员或相关负责人确认。
+
+`.demo_keys/` 包含私钥，不能提交到 Git。`data/processed/audit/*.jsonl` 是运行时审计日志，也不应提交。详见 [SECURITY.md](SECURITY.md)。
+
+## 开发与测试
+
+安装依赖：
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+运行测试：
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+## 后续计划
+
+后续计划见 [ROADMAP.md](ROADMAP.md)。

@@ -1,0 +1,405 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+try:
+    from fire_agent_demo.agent.behavior import run_behavior_demo
+except ImportError:
+    from fire_agent_demo.behavior import run_behavior_demo
+
+from fire_agent_demo.agent.brain import run_agent_brain
+from fire_agent_demo.agent.response_composer import compose_response
+from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
+from fire_agent_demo.agent.final_response_composer import compose_final_response
+from fire_agent_demo.security.audit_log import AuditLogger
+from fire_agent_demo.security.crypto_auth import (
+    create_encrypted_signed_message,
+    decrypt_and_verify_message,
+    generate_key_pair_pem,
+)
+
+
+DEFAULT_SCENARIO = (
+    "购物中心A三楼电气间起火，现场浓烟较大，疑似有人被困，"
+    "东侧疏散通道被杂物堵塞。"
+)
+
+
+def build_approve_all_responses(safety_result: dict[str, Any]) -> dict[str, Any]:
+    responses: dict[str, Any] = {}
+
+    for item in safety_result.get("required_confirmations", []):
+        if not isinstance(item, dict):
+            continue
+
+        confirmation_id = item.get("confirmation_id")
+        if confirmation_id:
+            responses[str(confirmation_id)] = {
+                "status": "approved",
+                "operator": "demo_operator",
+                "note": "Approved in secure pipeline demo mode.",
+            }
+
+    return responses
+
+
+def build_operator_request_payload(
+    scenario: str,
+    *,
+    client_app: str = "secure_demo_console",
+) -> dict[str, Any]:
+    return {
+        "request_type": "fire_emergency_scenario",
+        "scenario": scenario,
+        "client_app": client_app,
+        "real_world_execution_requested": False,
+    }
+
+
+def run_agent_pipeline_from_verified_request(
+    scenario: str,
+    *,
+    human_responses: dict[str, Any] | None = None,
+    audit_logger: AuditLogger | None = None,
+) -> dict[str, Any]:
+    behavior_payload = run_behavior_demo(scenario)
+
+    if audit_logger:
+        audit_logger.append(
+            stage="behavior_pipeline",
+            actor="fire_agent_system",
+            action="run_input_to_4c_pipeline",
+            input_payload={"scenario": scenario},
+            output_payload={
+                "stage": behavior_payload.get("stage"),
+                "risk_level": behavior_payload.get("structured_incident", {}).get(
+                    "risk_level"
+                ),
+                "routes": behavior_payload.get("routing_decision", {}).get("routes"),
+            },
+        )
+
+    agent_brain_result = run_agent_brain(behavior_payload)
+
+    if audit_logger:
+        audit_logger.append(
+            stage="agent_brain",
+            actor="fire_agent_system",
+            action="generate_candidate_and_blocked_actions",
+            input_payload={
+                "behavior_stage": behavior_payload.get("stage"),
+                "risk_level": behavior_payload.get("structured_incident", {}).get(
+                    "risk_level"
+                ),
+            },
+            output_payload={
+                "stage": agent_brain_result.get("stage"),
+                "critical_finding_count": len(
+                    agent_brain_result.get("critical_findings", [])
+                ),
+                "candidate_action_count": len(
+                    agent_brain_result.get("candidate_actions", [])
+                ),
+                "blocked_action_count": len(
+                    agent_brain_result.get("blocked_actions", [])
+                ),
+                "missing_confirmation_count": len(
+                    agent_brain_result.get("missing_confirmations", [])
+                ),
+            },
+        )
+
+    response = compose_response(agent_brain_result, input_text=scenario)
+
+    if audit_logger:
+        audit_logger.append(
+            stage="response_composer",
+            actor="fire_agent_system",
+            action="compose_intermediate_briefing",
+            input_payload={"agent_brain_stage": agent_brain_result.get("stage")},
+            output_payload={
+                "stage": response.get("stage"),
+                "mode": response.get("mode"),
+            },
+        )
+
+    safety_result = run_safety_checker(agent_brain_result)
+
+    if audit_logger:
+        audit_logger.append(
+            stage="safety_checker",
+            actor="fire_agent_system",
+            action="validate_candidate_actions",
+            input_payload={
+                "candidate_action_count": len(
+                    agent_brain_result.get("candidate_actions", [])
+                ),
+                "blocked_action_count": len(
+                    agent_brain_result.get("blocked_actions", [])
+                ),
+            },
+            output_payload={
+                "status": safety_result.get("status"),
+                "requires_human_confirmation": safety_result.get(
+                    "requires_human_confirmation"
+                ),
+                "approved_candidate_action_count": len(
+                    safety_result.get("approved_candidate_actions", [])
+                ),
+                "required_confirmation_count": len(
+                    safety_result.get("required_confirmations", [])
+                ),
+            },
+        )
+
+    hitl_result = run_human_in_the_loop(
+        safety_result,
+        human_responses=human_responses,
+    )
+
+    if audit_logger:
+        audit_logger.append(
+            stage="human_in_the_loop",
+            actor="demo_operator",
+            action="review_required_confirmations",
+            input_payload={
+                "safety_status": safety_result.get("status"),
+                "provided_response_count": len(human_responses or {}),
+            },
+            output_payload={
+                "status": hitl_result.get("status"),
+                "summary": hitl_result.get("summary"),
+                "operator_decision": hitl_result.get("operator_decision"),
+            },
+        )
+
+    full_payload = {
+        "input": scenario,
+        "behavior": behavior_payload,
+        "agent_brain": agent_brain_result,
+        "response_composer": response,
+        "safety_checker": safety_result,
+        "human_in_the_loop": hitl_result,
+    }
+
+    final_response = compose_final_response(full_payload, input_text=scenario)
+    full_payload["final_response_composer"] = final_response
+
+    if audit_logger:
+        audit_logger.append(
+            stage="final_response_composer",
+            actor="fire_agent_system",
+            action="compose_final_assistive_response",
+            input_payload={
+                "hitl_status": hitl_result.get("status"),
+                "final_response_allowed": hitl_result.get(
+                    "operator_decision", {}
+                ).get("final_response_allowed"),
+            },
+            output_payload={
+                "final_status": final_response.get("final_status"),
+                "final_response_allowed": final_response.get(
+                    "final_response_allowed"
+                ),
+                "real_world_execution_allowed": final_response.get(
+                    "real_world_execution_allowed"
+                ),
+            },
+        )
+
+    return full_payload
+
+
+def run_secure_full_pipeline_demo(
+    scenario: str = DEFAULT_SCENARIO,
+    *,
+    approve_all: bool = False,
+    reject_confirmation_ids: list[str] | None = None,
+    audit_path: str | Path | None = None,
+    operator_keys: dict[str, str] | None = None,
+    system_keys: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    operator_keys = operator_keys or generate_key_pair_pem()
+    system_keys = system_keys or generate_key_pair_pem()
+
+    audit_logger = AuditLogger(audit_path) if audit_path else None
+
+    request_payload = build_operator_request_payload(scenario)
+
+    encrypted_operator_request = create_encrypted_signed_message(
+        payload=request_payload,
+        signer_id="operator_demo",
+        signer_private_key_pem=operator_keys["private_key_pem"],
+        recipient_id="fire_agent_system",
+        recipient_public_key_pem=system_keys["public_key_pem"],
+    )
+
+    request_verification = decrypt_and_verify_message(
+        encrypted_envelope=encrypted_operator_request,
+        recipient_private_key_pem=system_keys["private_key_pem"],
+        sender_public_key_pem=operator_keys["public_key_pem"],
+        expected_sender_id="operator_demo",
+        expected_recipient_id="fire_agent_system",
+    )
+
+    if audit_logger:
+        audit_logger.append(
+            stage="crypto_auth_request",
+            actor="fire_agent_system",
+            action="decrypt_and_verify_operator_request",
+            input_payload={
+                "encrypted_message_id": encrypted_operator_request.get("message_id"),
+                "sender_id": encrypted_operator_request.get("sender_id"),
+                "recipient_id": encrypted_operator_request.get("recipient_id"),
+                "encryption_alg": encrypted_operator_request.get("encryption_alg"),
+            },
+            output_payload={
+                "valid": request_verification.get("valid"),
+                "decrypted": request_verification.get("decrypted"),
+                "signature_valid": request_verification.get("signature_valid"),
+                "reason": request_verification.get("reason"),
+            },
+        )
+
+    if not request_verification.get("valid"):
+        response_payload = {
+            "response_type": "secure_pipeline_rejected",
+            "accepted": False,
+            "reason": request_verification.get("reason"),
+            "real_world_execution_allowed": False,
+        }
+
+        encrypted_system_response = create_encrypted_signed_message(
+            payload=response_payload,
+            signer_id="fire_agent_system",
+            signer_private_key_pem=system_keys["private_key_pem"],
+            recipient_id="operator_demo",
+            recipient_public_key_pem=operator_keys["public_key_pem"],
+        )
+
+        operator_response_verification = decrypt_and_verify_message(
+            encrypted_envelope=encrypted_system_response,
+            recipient_private_key_pem=operator_keys["private_key_pem"],
+            sender_public_key_pem=system_keys["public_key_pem"],
+            expected_sender_id="fire_agent_system",
+            expected_recipient_id="operator_demo",
+        )
+
+        return {
+            "stage": "secure_full_pipeline_demo_v1",
+            "status": "request_rejected",
+            "operator_request": encrypted_operator_request,
+            "request_verification": request_verification,
+            "encrypted_system_response": encrypted_system_response,
+            "operator_response_verification": operator_response_verification,
+            "audit": audit_logger.verify() if audit_logger else None,
+        }
+
+    verified_payload = request_verification["payload"]
+    verified_scenario = verified_payload["scenario"]
+
+    human_responses: dict[str, Any] = {}
+
+    if approve_all:
+        preview_behavior = run_behavior_demo(verified_scenario)
+        preview_brain = run_agent_brain(preview_behavior)
+        preview_safety = run_safety_checker(preview_brain)
+        human_responses.update(build_approve_all_responses(preview_safety))
+
+    for confirmation_id in reject_confirmation_ids or []:
+        human_responses[confirmation_id] = {
+            "status": "rejected",
+            "operator": "demo_operator",
+            "note": "Rejected in secure pipeline demo mode.",
+        }
+
+    pipeline_result = run_agent_pipeline_from_verified_request(
+        verified_scenario,
+        human_responses=human_responses,
+        audit_logger=audit_logger,
+    )
+
+    final_response = pipeline_result["final_response_composer"]
+
+    response_payload = {
+        "response_type": "secure_pipeline_final_response",
+        "request_message_id": encrypted_operator_request.get("message_id"),
+        "request_payload_hash": request_verification.get("payload_hash"),
+        "final_status": final_response.get("final_status"),
+        "final_response_allowed": final_response.get("final_response_allowed"),
+        "real_world_execution_allowed": final_response.get(
+            "real_world_execution_allowed"
+        ),
+        "display_text": final_response.get("display_text"),
+    }
+
+    encrypted_system_response = create_encrypted_signed_message(
+        payload=response_payload,
+        signer_id="fire_agent_system",
+        signer_private_key_pem=system_keys["private_key_pem"],
+        recipient_id="operator_demo",
+        recipient_public_key_pem=operator_keys["public_key_pem"],
+    )
+
+    operator_response_verification = decrypt_and_verify_message(
+        encrypted_envelope=encrypted_system_response,
+        recipient_private_key_pem=operator_keys["private_key_pem"],
+        sender_public_key_pem=system_keys["public_key_pem"],
+        expected_sender_id="fire_agent_system",
+        expected_recipient_id="operator_demo",
+    )
+
+    if audit_logger:
+        audit_logger.append(
+            stage="crypto_auth_response",
+            actor="operator_demo",
+            action="decrypt_and_verify_system_response",
+            input_payload={
+                "encrypted_message_id": encrypted_system_response.get("message_id"),
+                "sender_id": encrypted_system_response.get("sender_id"),
+                "recipient_id": encrypted_system_response.get("recipient_id"),
+                "encryption_alg": encrypted_system_response.get("encryption_alg"),
+            },
+            output_payload={
+                "valid": operator_response_verification.get("valid"),
+                "decrypted": operator_response_verification.get("decrypted"),
+                "signature_valid": operator_response_verification.get(
+                    "signature_valid"
+                ),
+                "reason": operator_response_verification.get("reason"),
+            },
+        )
+
+    audit_result = audit_logger.verify() if audit_logger else None
+
+    return {
+        "stage": "secure_full_pipeline_demo_v1",
+        "mode": "crypto_auth_v1_1_plus_audit_v1_plus_agent_pipeline",
+        "status": "completed",
+        "operator_request": encrypted_operator_request,
+        "request_verification": request_verification,
+        "agent_pipeline": pipeline_result,
+        "encrypted_system_response": encrypted_system_response,
+        "operator_response_verification": operator_response_verification,
+        "audit": audit_result,
+        "audit_path": str(audit_logger.path) if audit_logger else None,
+    }
+
+
+class SecureOrchestrator:
+    def run(
+        self,
+        scenario: str = DEFAULT_SCENARIO,
+        *,
+        approve_all: bool = False,
+        reject_confirmation_ids: list[str] | None = None,
+        audit_path: str | Path | None = None,
+    ) -> dict[str, Any]:
+        return run_secure_full_pipeline_demo(
+            scenario=scenario,
+            approve_all=approve_all,
+            reject_confirmation_ids=reject_confirmation_ids,
+            audit_path=audit_path,
+        )
