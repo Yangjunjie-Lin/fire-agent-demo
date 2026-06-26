@@ -55,6 +55,25 @@ python scripts/showcase_secure_pipeline.py
 
 这条命令会使用 `.demo_keys/` 中的持久化 demo keys，并模拟全部人工确认通过。
 
+## Streamlit UI Demo
+
+运行双语 Web UI：
+
+```powershell
+streamlit run app.py
+```
+
+UI 支持：
+
+- 中文 / English 切换
+- 现场场景输入
+- 持久化 demo keys
+- 模拟人工确认通过
+- 选择拒绝的人工确认项
+- 请求 / 响应加密认证状态
+- 审计链验证状态
+- 最终辅助响应预览
+
 ## 安全完整链路 Demo
 
 ```powershell
@@ -124,6 +143,7 @@ fire-agent-demo/
 ├── CONTRIBUTING.md
 ├── CHANGELOG.md
 ├── ROADMAP.md
+├── app.py
 ├── docs/
 │   ├── README.md
 │   ├── en/

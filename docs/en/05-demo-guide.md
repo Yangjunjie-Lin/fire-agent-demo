@@ -1,5 +1,40 @@
 # Demo Guide
 
+## Streamlit UI Demo
+
+Run the bilingual web UI:
+
+```powershell
+streamlit run app.py
+```
+
+The UI supports:
+
+- Chinese / English language switch
+- scenario input
+- persisted demo keys
+- simulated human approval
+- rejected confirmation selection
+- request / response crypto status
+- audit verification status
+- final assistive response preview
+
+Suggested manual acceptance checks:
+
+```text
+1. Chinese + approve_all=True + use_demo_keys=True
+   Expected: final_status = final_assistive_response_ready
+
+2. English + approve_all=True + use_demo_keys=True
+   Expected: English UI shell and unchanged pipeline result
+
+3. approve_all=False
+   Expected: hitl_status = awaiting_human_confirmation
+
+4. approve_all=True + reject CONFIRM_POWER_ISOLATION
+   Expected: final_status = blocked_by_human_review
+```
+
 ## Basic Behavior Demo
 
 ```powershell

@@ -75,11 +75,36 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-Run the one-command secure showcase:
+Run the command-line showcase:
 
 ```powershell
 python scripts/showcase_secure_pipeline.py
 ```
+
+Run the bilingual Streamlit UI:
+
+```powershell
+streamlit run app.py
+```
+
+## Streamlit UI Demo
+
+Run the bilingual web UI:
+
+```powershell
+streamlit run app.py
+```
+
+The UI supports:
+
+- Chinese / English language switch
+- scenario input
+- persisted demo keys
+- simulated human approval
+- rejected confirmation selection
+- request / response crypto status
+- audit verification status
+- final assistive response preview
 
 ## Secure Full Pipeline Demo
 
@@ -152,6 +177,7 @@ fire-agent-demo/
 ├── CONTRIBUTING.md
 ├── CHANGELOG.md
 ├── ROADMAP.md
+├── app.py
 ├── docs/
 │   ├── README.md
 │   ├── en/
