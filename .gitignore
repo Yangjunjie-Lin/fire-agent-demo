@@ -118,13 +118,9 @@ Thumbs.db
 .demo_keys/
 *.pem
 *.key
+data/processed/audit/*.jsonl
 
 # =========================
 # Notebooks checkpoints
 # =========================
 .ipynb_checkpoints/
-
-# =========================
-# Logs
-# =========================
-data/processed/audit/*.jsonl

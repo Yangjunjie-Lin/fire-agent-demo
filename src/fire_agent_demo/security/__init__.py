@@ -19,6 +19,15 @@ from fire_agent_demo.security.crypto_auth import (
     tamper_payload_for_demo,
     verify_signed_message,
 )
+from fire_agent_demo.security.key_manager import (
+    KeyManager,
+    build_public_key_registry,
+    ensure_demo_key_material,
+    load_demo_identities,
+    load_identity_key_pair,
+    load_public_key_registry,
+    public_key_fingerprint,
+)
 
 __all__ = [
     "AuditLogger",
@@ -37,4 +46,11 @@ __all__ = [
     "tamper_ciphertext_for_demo",
     "tamper_payload_for_demo",
     "verify_signed_message",
+    "KeyManager",
+    "build_public_key_registry",
+    "ensure_demo_key_material",
+    "load_demo_identities",
+    "load_identity_key_pair",
+    "load_public_key_registry",
+    "public_key_fingerprint",
 ]
