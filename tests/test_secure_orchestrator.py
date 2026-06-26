@@ -17,6 +17,12 @@ from fire_agent_demo.agent.secure_orchestrator import (
 )
 
 
+from fire_agent_demo.security.key_manager import (
+    ensure_demo_key_material,
+    load_demo_identities,
+)
+
+
 class TestSecureOrchestrator(unittest.TestCase):
     def test_secure_pipeline_waits_for_human_confirmation(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -135,6 +141,34 @@ class TestSecureOrchestrator(unittest.TestCase):
             self.assertTrue(result["audit"]["valid"])
             self.assertEqual(result["audit"]["reason"], "ok")
             self.assertGreaterEqual(result["audit"]["event_count"], 8)
+            
+    def test_secure_pipeline_can_use_persisted_demo_keys(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            key_dir = Path(tmpdir) / ".demo_keys"
+            audit_path = Path(tmpdir) / "secure_pipeline_with_keys.jsonl"
+
+            ensure_demo_key_material(
+                key_dir,
+                key_size=2048,
+                overwrite=True,
+            )
+            identities = load_demo_identities(key_dir)
+
+            result = run_secure_full_pipeline_demo(
+                scenario=DEFAULT_SCENARIO,
+                approve_all=True,
+                audit_path=audit_path,
+                operator_keys=identities["operator_demo"],
+                system_keys=identities["fire_agent_system"],
+            )
+
+            self.assertTrue(result["request_verification"]["valid"])
+            self.assertTrue(result["operator_response_verification"]["valid"])
+            self.assertEqual(
+                result["agent_pipeline"]["final_response_composer"]["final_status"],
+                "final_assistive_response_ready",
+            )
+            self.assertTrue(result["audit"]["valid"])
 
 
 if __name__ == "__main__":

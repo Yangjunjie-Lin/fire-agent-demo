@@ -14,14 +14,21 @@ if str(SRC_DIR) not in sys.path:
 
 
 from fire_agent_demo.agent.secure_orchestrator import (
-    DEFAULT_SCENARIO,
+    DEFAULT_SCENARIO,   
     run_secure_full_pipeline_demo,
+)
+
+from fire_agent_demo.security.key_manager import (
+    ensure_demo_key_material,
+    load_demo_identities,
 )
 
 
 DEFAULT_AUDIT_PATH = (
     REPO_ROOT / "data" / "processed" / "audit" / "secure_pipeline_demo.jsonl"
 )
+
+DEFAULT_KEY_DIR = REPO_ROOT / ".demo_keys"
 
 
 def reset_file(path: Path) -> None:
@@ -33,6 +40,7 @@ def build_display_text(output: dict) -> str:
     request_verification = output.get("request_verification", {})
     response_verification = output.get("operator_response_verification", {})
     audit_result = output.get("audit") or {}
+    key_management = output.get("key_management", {})
 
     agent_pipeline = output.get("agent_pipeline", {})
     final_response = agent_pipeline.get("final_response_composer", {})
@@ -43,6 +51,12 @@ def build_display_text(output: dict) -> str:
 
     lines.append("Secure Full Pipeline Demo v1")
     lines.append("=" * 36)
+    lines.append("")
+    lines.append("0. Key Management")
+    lines.append(f"- key_source: {key_management.get('key_source', 'in_memory_generated_keys')}")
+    lines.append(f"- use_demo_keys: {key_management.get('use_demo_keys', False)}")
+    if key_management.get("key_dir"):
+        lines.append(f"- key_dir: {key_management.get('key_dir')}")
 
     lines.append("")
     lines.append("1. Crypto Auth request gate")
@@ -129,6 +143,22 @@ def main() -> None:
         action="store_true",
         help="Append to existing audit log instead of resetting demo file.",
     )
+    
+    parser.add_argument(
+        "--use-demo-keys",
+        action="store_true",
+        help="Use persisted demo keys from .demo_keys instead of generating keys in memory.",
+    )
+    parser.add_argument(
+        "--init-demo-keys",
+        action="store_true",
+        help="Create .demo_keys if missing before running the secure pipeline.",
+    )
+    parser.add_argument(
+        "--key-dir",
+        default=str(DEFAULT_KEY_DIR),
+        help="Directory for persisted demo keys. Defaults to .demo_keys.",
+    )
 
     args = parser.parse_args()
 
@@ -137,12 +167,35 @@ def main() -> None:
     if not args.keep_existing_audit:
         reset_file(DEFAULT_AUDIT_PATH)
 
+    operator_keys = None
+    system_keys = None
+    key_dir = Path(args.key_dir)
+
+    if args.init_demo_keys:
+        ensure_demo_key_material(
+            key_dir,
+            overwrite=False,
+        )
+
+    if args.use_demo_keys:
+        identities = load_demo_identities(key_dir)
+        operator_keys = identities["operator_demo"]
+        system_keys = identities["fire_agent_system"]
+
     output = run_secure_full_pipeline_demo(
         scenario=scenario,
         approve_all=args.approve_all,
         reject_confirmation_ids=args.reject,
         audit_path=DEFAULT_AUDIT_PATH,
+        operator_keys=operator_keys,
+        system_keys=system_keys,
     )
+
+    output["key_management"] = {
+        "use_demo_keys": args.use_demo_keys,
+        "key_dir": str(key_dir) if args.use_demo_keys else None,
+        "key_source": "persisted_demo_keys" if args.use_demo_keys else "in_memory_generated_keys",
+    }
 
     if args.json:
         print(json.dumps(output, ensure_ascii=False, indent=2))
