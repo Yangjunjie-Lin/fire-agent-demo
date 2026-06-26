@@ -123,3 +123,8 @@ Thumbs.db
 # Notebooks checkpoints
 # =========================
 .ipynb_checkpoints/
+
+# =========================
+# Logs
+# =========================
+data/processed/audit/*.jsonl
