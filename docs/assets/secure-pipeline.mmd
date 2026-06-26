@@ -1,0 +1,7 @@
+flowchart LR
+    O[Operator] -->|Sign + Encrypt Request| S[Secure Orchestrator]
+    S -->|Decrypt + Verify| P[Agent Pipeline]
+    P --> A[Audit Layer]
+    P --> R[Final Assistive Response]
+    R --> S
+    S -->|Sign + Encrypt Response| O

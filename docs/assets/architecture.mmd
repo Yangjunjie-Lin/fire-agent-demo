@@ -1,0 +1,13 @@
+flowchart TD
+    A[Scenario Input] --> B[Scenario Parser]
+    B --> C[Query Router + Risk Assessor]
+    C --> D1[4A Stable Rules]
+    C --> D2[4B KG / GraphRAG Evidence]
+    C --> D3[4C Dynamic Tools]
+    D1 --> E[Agent Brain]
+    D2 --> E
+    D3 --> E
+    E --> F[Response Composer]
+    F --> G[Safety Checker]
+    G --> H[Human-in-the-loop]
+    H --> I[Final Response Composer]
