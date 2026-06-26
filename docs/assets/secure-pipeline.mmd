@@ -1,0 +1,5 @@
+flowchart LR
+    O[Operator] -->|Sign + Encrypt| S[System]
+    S -->|Decrypt + Verify| P[Agent Pipeline]
+    P --> A[Audit Layer]
+    P -->|Sign + Encrypt| O

@@ -1,5 +1,7 @@
 # Secure Fire Emergency Agent Pipeline
 
+> Migration note: the new secure pipeline documents are [docs/en/04-secure-pipeline.md](en/04-secure-pipeline.md) and [docs/zh-CN/04-安全链路.md](zh-CN/04-安全链路.md). This file is kept as the original secure pipeline note.
+
 ## 1. Purpose
 
 This document describes the secure pipeline layer of the fire emergency agent demo.
