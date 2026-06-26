@@ -75,10 +75,16 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-Run the one-command secure showcase:
+Run the command-line showcase:
 
 ```powershell
 python scripts/showcase_secure_pipeline.py
+```
+
+Run the bilingual Streamlit UI:
+
+```powershell
+streamlit run app.py
 ```
 
 ## Streamlit UI Demo
