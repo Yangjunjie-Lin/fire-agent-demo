@@ -59,10 +59,12 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    O[Operator] -->|Sign + Encrypt| S[System]
+    O[Operator] -->|Sign + Encrypt Request| S[Secure Orchestrator]
     S -->|Decrypt + Verify| P[Agent Pipeline]
     P --> A[Audit Layer]
-    P -->|Sign + Encrypt| O
+    P --> R[Final Assistive Response]
+    R --> S
+    S -->|Sign + Encrypt Response| O
 ```
 
 ## Quick Start
@@ -120,10 +122,10 @@ Run with in-memory demo keys and simulated approval:
 python scripts/23_demo_secure_full_pipeline.py --approve-all
 ```
 
-Run with persisted demo keys:
+Run with persisted demo keys. If `.demo_keys/` does not exist, add `--init-demo-keys`:
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys
+python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 Simulate a rejected human confirmation:

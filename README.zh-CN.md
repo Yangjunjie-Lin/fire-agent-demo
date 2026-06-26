@@ -94,10 +94,10 @@ final_response_allowed: False
 python scripts/23_demo_secure_full_pipeline.py --approve-all
 ```
 
-使用已存在的持久化 demo keys：
+使用持久化 demo keys。如果 `.demo_keys/` 不存在，建议加上 `--init-demo-keys`：
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys
+python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 模拟某个人工确认项被拒绝：

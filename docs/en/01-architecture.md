@@ -24,10 +24,12 @@ The same diagram is also stored as [docs/assets/architecture.mmd](../assets/arch
 
 ```mermaid
 flowchart LR
-    O[Operator] -->|Sign + Encrypt| S[System]
+    O[Operator] -->|Sign + Encrypt Request| S[Secure Orchestrator]
     S -->|Decrypt + Verify| P[Agent Pipeline]
     P --> A[Audit Layer]
-    P -->|Sign + Encrypt| O
+    P --> R[Final Assistive Response]
+    R --> S
+    S -->|Sign + Encrypt Response| O
 ```
 
 The same diagram is also stored as [docs/assets/secure-pipeline.mmd](../assets/secure-pipeline.mmd).

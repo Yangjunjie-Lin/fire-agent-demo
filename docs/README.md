@@ -24,9 +24,9 @@
 | [Demo运行指南](zh-CN/05-Demo运行指南.md) | 运行命令与预期输出 |
 | [开发指南](zh-CN/06-开发指南.md) | 测试、脚本、分支流程 |
 
-## Legacy Documents
+## Historical Notes
 
-The following earlier notes are kept for traceability while the bilingual documentation structure evolves:
+The following earlier notes are kept for traceability during the documentation migration:
 
 - [00_project_structure.md](00_project_structure.md)
 - [05_data_foundation.md](05_data_foundation.md)
