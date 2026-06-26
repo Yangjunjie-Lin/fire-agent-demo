@@ -81,6 +81,25 @@ Run the one-command secure showcase:
 python scripts/showcase_secure_pipeline.py
 ```
 
+## Streamlit UI Demo
+
+Run the bilingual web UI:
+
+```powershell
+streamlit run app.py
+```
+
+The UI supports:
+
+- Chinese / English language switch
+- scenario input
+- persisted demo keys
+- simulated human approval
+- rejected confirmation selection
+- request / response crypto status
+- audit verification status
+- final assistive response preview
+
 ## Secure Full Pipeline Demo
 
 Main secure demo command:
@@ -152,6 +171,7 @@ fire-agent-demo/
 ├── CONTRIBUTING.md
 ├── CHANGELOG.md
 ├── ROADMAP.md
+├── app.py
 ├── docs/
 │   ├── README.md
 │   ├── en/

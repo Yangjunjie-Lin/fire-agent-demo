@@ -17,9 +17,9 @@ rapidocr-onnxruntime>=1.4,<2
 # =========================
 # Security
 # =========================
-cryptography
+cryptography>=42,<46
 
 # =========================
 # UI
 # =========================
-streamlit
+streamlit>=1.36,<2

@@ -1,5 +1,40 @@
 # Demo 运行指南
 
+## Streamlit UI Demo
+
+运行双语 Web UI：
+
+```powershell
+streamlit run app.py
+```
+
+UI 支持：
+
+- 中文 / English 切换
+- 现场场景输入
+- 持久化 demo keys
+- 模拟人工确认通过
+- 选择拒绝的人工确认项
+- 请求 / 响应加密认证状态
+- 审计链验证状态
+- 最终辅助响应预览
+
+建议手动验收 4 种情况：
+
+```text
+1. 中文 + approve_all=True + use_demo_keys=True
+   预期 final_status = final_assistive_response_ready
+
+2. English + approve_all=True + use_demo_keys=True
+   预期 UI 外壳变英文，pipeline 结果不变
+
+3. approve_all=False
+   预期 hitl_status = awaiting_human_confirmation
+
+4. approve_all=True + reject CONFIRM_POWER_ISOLATION
+   预期 final_status = blocked_by_human_review
+```
+
 ## 基础行为 Demo
 
 ```powershell
