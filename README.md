@@ -6,7 +6,9 @@
 
 ## 当前进度
 
-已完成流程图中的 1-4 部分，并形成可运行 demo：
+当前项目已经完成从消防现场文本输入到安全辅助响应输出的 demo 级闭环，并额外加入了端到端认证加密、审计链和 demo key 管理。
+
+已完成模块包括：
 
 ```text
 1. 现场输入 / 多源感知
@@ -15,20 +17,35 @@
 4A. CAG / Prefix Cache 稳定规则
 4B. Fire KG + GraphRAG-ready 证据数据
 4C. Dynamic KG + Tools mock 数据
+5. Agent Brain
+6. Response Composer
+7. Safety Checker
+8. Human-in-the-loop
+9. Final Response Composer
+10. Crypto Auth v1.1
+11. Audit Layer v1
+12. Secure Full Pipeline Orchestrator
+13. Key Management v1
 ```
 
 当前可运行能力包括：
 
-- 解析现场文本，抽取建筑、楼层、区域、火情、烟雾、人员和通道状态。
-- 根据风险信号做 Query Router 与 Risk Assessor。
+- 解析消防现场文本，抽取建筑、楼层、区域、火情、烟雾、人员和通道状态。
+- 根据风险信号执行 Query Router 与 Risk Assessor。
 - 匹配 4A 稳定规则、安全约束和 SOP 模板。
 - 检索 4B evidence chunks，并使用候选 KG triples 做轻量 GraphRAG 扩展。
 - 调用 4C mock tools 查询通道、传感器、装备和资源状态。
-- 对高风险、被困人员、通道堵塞、动态数据过期等情况标记人工确认。
+- 由 Agent Brain 生成候选行动、禁止行动和待人工确认项。
+- 通过 Safety Checker 检查候选行动是否违反安全边界。
+- 通过 Human-in-the-loop 控制最终响应是否允许生成。
+- 通过 Final Response Composer 输出最终辅助响应。
+- 通过 Crypto Auth v1.1 对请求和响应进行签名、验签、加密和解密。
+- 通过 Audit Layer v1 记录 hash-chain 审计日志。
+- 通过 Key Management v1 使用 `.demo_keys/` 管理 demo key pair 和 public key registry。
 
 ## 技术栈
 
-当前项目采用轻量、本地优先、可复现的技术栈，尽量避免在 1-4 阶段过早引入重型外部服务。
+当前项目采用轻量、本地优先、可复现的技术栈，尽量避免在 demo 阶段过早引入重型外部服务。
 
 | 模块 | 当前使用技术 | 用途 |
 | --- | --- | --- |
@@ -87,6 +104,7 @@ fire-agent-demo/
 │       ├── agent/
 │       ├── knowledge/
 │       ├── tools/
+│       ├── security/
 │       ├── foundation/
 │       └── *.py
 └── tests/
@@ -100,6 +118,7 @@ fire-agent-demo/
 | `src/fire_agent_demo/agent/` | Query Router、风险评估与 demo 编排 |
 | `src/fire_agent_demo/knowledge/` | 4A 规则匹配、4B 证据检索和 KG/GraphRAG 扩展 |
 | `src/fire_agent_demo/tools/` | 4C mock 工具调用、动态 KG 更新和 TTL 检查 |
+| `src/fire_agent_demo/security/` | Crypto Auth、Audit Layer、Key Management 和安全 pipeline 支撑模块 |
 | `src/fire_agent_demo/foundation/` | 原始数据抽取、清洗、OCR、数据库和候选 KG 构建 |
 | `src/fire_agent_demo/*.py` | 兼容旧 import 的薄 wrapper，新代码建议使用分层目录 |
 
