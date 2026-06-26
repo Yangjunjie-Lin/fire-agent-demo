@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0 - Secure Pipeline Prototype
+
 - Added secure full pipeline showcase.
 - Added bilingual documentation structure.
 - Added one-command showcase entry.

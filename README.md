@@ -175,6 +175,8 @@ fire-agent-demo/
 
 Start from [docs/README.md](docs/README.md).
 
+Chinese documentation is available in [README.zh-CN.md](README.zh-CN.md) and [docs/zh-CN/](docs/zh-CN/).
+
 Key documents:
 
 - [Overview](docs/en/00-overview.md)
