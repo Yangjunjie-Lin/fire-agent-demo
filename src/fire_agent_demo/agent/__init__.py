@@ -9,6 +9,10 @@ from fire_agent_demo.agent.final_response_composer import (
     FinalResponseComposer,
     compose_final_response,
 )
+from fire_agent_demo.agent.secure_orchestrator import (
+    SecureOrchestrator,
+    run_secure_full_pipeline_demo,
+)
 
 __all__ = [
     "IncidentInput",
@@ -27,5 +31,7 @@ __all__ = [
     "run_human_in_the_loop",
     "FinalResponseComposer",
     "compose_final_response",
+    "SecureOrchestrator",
+    "run_secure_full_pipeline_demo",
 ]
 
