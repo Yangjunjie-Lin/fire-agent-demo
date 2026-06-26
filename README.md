@@ -68,7 +68,8 @@ fire-agent-demo/
 ├── docs/
 │   ├── 00_project_structure.md
 │   ├── 05_data_foundation.md
-│   └── 06_multilingual_strategy.md
+│   ├── 06_multilingual_strategy.md
+│   └── 07_secure_pipeline.md
 ├── data/
 │   └── processed/
 │       ├── 4A_cag_rules/
@@ -121,6 +122,93 @@ python -m pip install -r requirements.txt
 ```
 
 依赖说明见上方“技术栈”。其中 OCR 页图像转换依赖系统工具 Poppler 的 `pdftoppm`，需要提前安装并加入 `PATH`。
+
+## Secure Full Pipeline Demo
+
+### 主展示入口
+
+推荐使用一键展示命令：
+
+```powershell
+python scripts/showcase_secure_pipeline.py
+```
+
+这会使用 `.demo_keys/` 中的持久化 demo keys，并模拟全部人工确认通过。
+
+### 主安全演示
+
+也可以直接运行完整安全消防应急 Agent pipeline：
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+```
+
+这条命令会串起：
+
+1. Key Management v1
+2. Crypto Auth v1.1
+3. Agent pipeline
+4. Safety Checker
+5. Human-in-the-loop
+6. Final Response Composer
+7. Audit Layer v1
+
+期望输出中应包含：
+
+```text
+request_valid: True
+response_valid: True
+audit_valid: True
+final_status: final_assistive_response_ready
+real_world_execution_allowed: False
+```
+
+`real_world_execution_allowed: False` 表示该项目只生成辅助决策响应，不授权真实世界应急执行。
+
+### Demo 模式
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py
+```
+
+不模拟人工审批，期望输出：
+
+```text
+hitl_status: awaiting_human_confirmation
+final_response_allowed: False
+```
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all
+```
+
+使用内存 demo keys，并模拟人工确认通过。
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys
+```
+
+使用 `.demo_keys/` 中已存在的持久化 demo keys。
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
+```
+
+模拟某个人工确认项被拒绝，期望输出：
+
+```text
+hitl_status: rejected_or_needs_revision
+final_status: blocked_by_human_review
+final_response_allowed: False
+```
+
+### 密钥与日志安全提示
+
+`.demo_keys/` 包含私钥，不能提交到 Git。
+
+`data/processed/audit/*.jsonl` 是运行时生成的审计日志，也不应提交。
+
+更详细的安全链路说明见 [docs/07_secure_pipeline.md](docs/07_secure_pipeline.md)。
 
 ## 运行 Demo
 
