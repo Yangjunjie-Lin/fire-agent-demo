@@ -16,6 +16,7 @@ The UI supports:
 - simulated human approval
 - rejected confirmation selection
 - selectable Agent Brain mode: `rule_based` or `hybrid_llm`
+- selectable Dynamic State Backend: `mock` or `sqlite`
 - request / response crypto status
 - audit verification status
 - final assistive response preview

@@ -18,6 +18,7 @@ from fire_agent_demo.agent.secure_orchestrator import (
     DEFAULT_SCENARIO,
     run_secure_full_pipeline_demo,
 )
+from fire_agent_demo.dynamic_state.schema import DEFAULT_DYNAMIC_STATE_DB_PATH
 from fire_agent_demo.security.key_manager import (
     ensure_demo_key_material,
     load_demo_identities,
@@ -77,6 +78,10 @@ UI_TEXT = {
         "use_demo_keys": "使用 .demo_keys/ 中的持久化 demo keys",
         "init_demo_keys": "如果缺少 demo keys，则自动初始化",
         "agent_brain_mode": "Agent Brain Mode",
+        "dynamic_state_backend": "Dynamic State Backend",
+        "dynamic_state_backend_help": "mock uses fixed demo state; sqlite reads dynamic state from SQLite.",
+        "dynamic_state_db_path": "Dynamic State DB Path",
+        "dynamic_state_db_path_help": "SQLite demo DB path for route, equipment, resource, and occupancy state.",
         "agent_brain_mode_help": (
             "rule_based 使用确定性 Agent Brain；hybrid_llm 会在确定性 baseline "
             "上附加 LLM Agent Brain v2 分析。"
@@ -125,6 +130,7 @@ UI_TEXT = {
         "agent_brain_stage": "Brain 阶段",
         "agent_brain_llm_status": "Brain LLM 状态",
         "agent_brain_fallback": "Brain fallback",
+        "dynamic_state_details": "Dynamic State",
         "llm_analysis": "LLM Agent Brain 分析",
         "final_response": "最终辅助响应",
         "llm_briefing": "LLM 辅助 Briefing",
@@ -163,6 +169,10 @@ UI_TEXT = {
         "use_demo_keys": "Use persisted demo keys from .demo_keys/",
         "init_demo_keys": "Initialize demo keys if missing",
         "agent_brain_mode": "Agent Brain Mode",
+        "dynamic_state_backend": "Dynamic State Backend",
+        "dynamic_state_backend_help": "mock uses fixed demo state; sqlite reads dynamic state from SQLite.",
+        "dynamic_state_db_path": "Dynamic State DB Path",
+        "dynamic_state_db_path_help": "SQLite demo DB path for route, equipment, resource, and occupancy state.",
         "agent_brain_mode_help": (
             "rule_based uses the deterministic Agent Brain; hybrid_llm attaches "
             "LLM Agent Brain v2 analysis on top of the deterministic baseline."
@@ -214,6 +224,7 @@ UI_TEXT = {
         "agent_brain_stage": "Brain stage",
         "agent_brain_llm_status": "Brain LLM status",
         "agent_brain_fallback": "Brain fallback",
+        "dynamic_state_details": "Dynamic State",
         "llm_analysis": "LLM Agent Brain analysis",
         "final_response": "Final assistive response",
         "llm_briefing": "LLM-assisted Briefing",
@@ -523,11 +534,13 @@ def render_llm_output_safety(llm_briefing: dict[str, Any], lang: str) -> None:
 def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
     agent_pipeline = result.get("agent_pipeline", {})
 
+    behavior = agent_pipeline.get("behavior", {})
     agent_brain = agent_pipeline.get("agent_brain", {})
     safety = agent_pipeline.get("safety_checker", {})
     hitl = agent_pipeline.get("human_in_the_loop", {})
     final_response = agent_pipeline.get("final_response_composer", {})
     llm_briefing = agent_pipeline.get("llm_briefing", {})
+    tool_results = behavior.get("tool_results", {})
 
     st.subheader(t(lang, "agent_brain"))
     st.json(
@@ -551,6 +564,26 @@ def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
     if agent_brain.get("llm_analysis"):
         st.subheader(t(lang, "llm_analysis"))
         st.json(agent_brain.get("llm_analysis"))
+
+    tool_outputs = tool_results.get("tool_results", {})
+    occupancy_results = (
+        tool_outputs.get("get_occupancy_status", {}).get("results", {})
+        if isinstance(tool_outputs, dict)
+        else {}
+    )
+
+    st.subheader(t(lang, "dynamic_state_details"))
+    st.json(
+        {
+            "dynamic_state_backend": tool_results.get("dynamic_state_backend"),
+            "state_source": tool_results.get("state_source"),
+            "snapshot_id": tool_results.get("snapshot_id"),
+            "executed_tools": tool_results.get("executed_tools"),
+            "dynamic_risk_signals": tool_results.get("dynamic_risk_signals"),
+            "stale_data_warnings": tool_results.get("stale_data_warnings"),
+            "occupancy": occupancy_results,
+        }
+    )
 
     st.subheader(t(lang, "human_in_loop"))
     st.json(
@@ -682,6 +715,20 @@ def main() -> None:
             help=t(lang, "agent_brain_mode_help"),
         )
 
+        dynamic_state_backend = st.selectbox(
+            t(lang, "dynamic_state_backend"),
+            options=["mock", "sqlite"],
+            index=0,
+            help=t(lang, "dynamic_state_backend_help"),
+        )
+
+        dynamic_state_db_path_text = st.text_input(
+            t(lang, "dynamic_state_db_path"),
+            value=str(DEFAULT_DYNAMIC_STATE_DB_PATH),
+            disabled=dynamic_state_backend != "sqlite",
+            help=t(lang, "dynamic_state_db_path_help"),
+        )
+
         enable_llm_briefing = st.checkbox(
             t(lang, "enable_llm_briefing"),
             value=True,
@@ -723,6 +770,12 @@ def main() -> None:
             lang=lang,
         )
 
+        dynamic_state_db_path = None
+        if dynamic_state_backend == "sqlite" and dynamic_state_db_path_text.strip():
+            dynamic_state_db_path = Path(dynamic_state_db_path_text.strip())
+            if not dynamic_state_db_path.is_absolute():
+                dynamic_state_db_path = REPO_ROOT / dynamic_state_db_path
+
         result = run_secure_full_pipeline_demo(
             scenario=scenario,
             approve_all=approve_all,
@@ -734,6 +787,8 @@ def main() -> None:
             llm_briefing_output_language=lang,
             agent_brain_mode=agent_brain_mode,
             enable_llm_agent_brain=(agent_brain_mode == "hybrid_llm"),
+            dynamic_state_backend=dynamic_state_backend,
+            dynamic_state_db_path=dynamic_state_db_path,
         )
 
         result["key_management"] = key_info

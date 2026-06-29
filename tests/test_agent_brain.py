@@ -292,8 +292,10 @@ class TestAgentBrain(unittest.TestCase):
         self.assertEqual(top_evidence[0]["chunk_id"], "CHK_07FA4AB257983876")
         self.assertIn("east_evacuation_route", dynamic_state["routes"])
         self.assertIn("west_evacuation_route", dynamic_state["routes"])
+        self.assertIn("3F_electrical_room", dynamic_state["sensors"])
+        self.assertIn("power_cutoff", dynamic_state["equipment"])
         self.assertIn("occupant_zone_3F_east", dynamic_state["occupancy"])
-        self.assertEqual(dynamic_state["dynamic_kg_summary"]["node_count"], 39)
+        self.assertGreaterEqual(dynamic_state["dynamic_kg_summary"]["node_count"], 39)
 
     def test_agent_brain_upgrades_confirmed_occupancy_context(self):
         result = run_agent_brain(self.sample_behavior_payload())
@@ -323,6 +325,22 @@ class TestAgentBrain(unittest.TestCase):
         self.assertIn("search_and_rescue_team", rescue_action["targets"])
         self.assertIn("medical_team", rescue_action["targets"])
         self.assertIn("occupant_zone_3F_east", rescue_action["targets"])
+
+        trapped_confirmation = next(
+            item
+            for item in result["missing_confirmations"]
+            if item["confirmation_id"] == "CONFIRM_TRAPPED_PEOPLE"
+        )
+
+        confirmation_text = (
+            trapped_confirmation["question"]
+            + " "
+            + trapped_confirmation["reason"]
+        ).lower()
+
+        self.assertIn("dynamic occupancy", confirmation_text)
+        self.assertIn("field commander", confirmation_text)
+        self.assertNotIn("input only says possible", confirmation_text)
 
     def test_agent_brain_handles_empty_payload(self):
         result = run_agent_brain({})

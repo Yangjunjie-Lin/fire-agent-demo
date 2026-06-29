@@ -575,13 +575,34 @@ def build_missing_confirmations(
 ) -> list[dict[str, Any]]:
     confirmations: list[dict[str, Any]] = []
 
-    if summary.get("possible_trapped_people"):
+    confirmed_occupancy = get_confirmed_occupancy_context(dynamic_state)
+    if summary.get("possible_trapped_people") or confirmed_occupancy["zones"]:
+        if confirmed_occupancy["zones"]:
+            zone_text = ", ".join(confirmed_occupancy["zone_ids"])
+            count = confirmed_occupancy["total_trapped_people"]
+            count_text = f" Count: {count}." if count is not None else ""
+            question = (
+                "Can the field commander verify the confirmed trapped occupants' "
+                "location and count before action?"
+            )
+            reason = (
+                "Dynamic occupancy state reports confirmed trapped occupants in "
+                f"{zone_text}.{count_text} Field commander verification is still "
+                "required before rescue action."
+            )
+        else:
+            question = "Are there trapped people? What are their location and count?"
+            reason = (
+                "The input only says possible trapped people, so exact rescue "
+                "target information is missing."
+            )
+
         confirmations.append(
             {
                 "confirmation_id": "CONFIRM_TRAPPED_PEOPLE",
                 "priority": "immediate",
-                "question": "Are there trapped people? What are their location and count?",
-                "reason": "The input only says possible trapped people, so exact rescue target information is missing.",
+                "question": question,
+                "reason": reason,
             }
         )
 
@@ -666,6 +687,8 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         },
         "dynamic_state_used": {
             "routes": dynamic_state.get("routes", {}),
+            "sensors": dynamic_state.get("sensors", {}),
+            "equipment": dynamic_state.get("equipment", {}),
             "resources": dynamic_state.get("resources", {}),
             "occupancy": dynamic_state.get("occupancy", {}),
             "dynamic_risk_signals": dynamic_state.get("dynamic_risk_signals", []),

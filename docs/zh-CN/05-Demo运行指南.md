@@ -16,6 +16,7 @@ UI 支持：
 - 模拟人工确认通过
 - 选择拒绝的人工确认项
 - 可选择 Agent Brain mode：`rule_based` 或 `hybrid_llm`
+- 可选择 Dynamic State Backend：`mock` 或 `sqlite`
 - 请求 / 响应加密认证状态
 - 审计链验证状态
 - 最终辅助响应预览
