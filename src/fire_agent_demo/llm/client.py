@@ -2,10 +2,23 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import httpx
 from openai import OpenAI
+
+
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = None
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+if load_dotenv is not None:
+    load_dotenv(REPO_ROOT / ".env", override=False)
 
 
 DEFAULT_SILICONFLOW_BASE_URL = "https://api.siliconflow.cn/v1"
@@ -18,9 +31,9 @@ class LLMConfig:
     base_url: str = DEFAULT_SILICONFLOW_BASE_URL
     model: str = DEFAULT_SILICONFLOW_MODEL
     temperature: float = 0.2
-    max_tokens: int = 900
+    max_tokens: int = 1200
     connect_timeout: float = 10.0
-    read_timeout: float = 45.0
+    read_timeout: float = 120.0
     write_timeout: float = 20.0
     stream: bool = False
     enable_thinking: bool | None = None
@@ -29,12 +42,14 @@ class LLMConfig:
 
 def _get_bool_env(name: str) -> bool | None:
     value = os.getenv(name)
-    if value is None:
+    if value is None or value.strip() == "":
         return None
 
     value = value.strip().lower()
+
     if value in {"1", "true", "yes", "y", "on"}:
         return True
+
     if value in {"0", "false", "no", "n", "off"}:
         return False
 
@@ -68,9 +83,9 @@ def load_llm_config_from_env() -> LLMConfig | None:
         base_url=os.getenv("SILICONFLOW_BASE_URL", DEFAULT_SILICONFLOW_BASE_URL),
         model=os.getenv("SILICONFLOW_MODEL", DEFAULT_SILICONFLOW_MODEL),
         temperature=float(os.getenv("LLM_TEMPERATURE", "0.2")),
-        max_tokens=int(os.getenv("LLM_MAX_TOKENS", "900")),
+        max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1200")),
         connect_timeout=float(os.getenv("LLM_CONNECT_TIMEOUT_SECONDS", "10")),
-        read_timeout=float(os.getenv("LLM_READ_TIMEOUT_SECONDS", "45")),
+        read_timeout=float(os.getenv("LLM_READ_TIMEOUT_SECONDS", "120")),
         write_timeout=float(os.getenv("LLM_WRITE_TIMEOUT_SECONDS", "20")),
         stream=bool(int(os.getenv("LLM_STREAM", "0"))),
         enable_thinking=_get_bool_env("LLM_ENABLE_THINKING"),
@@ -81,12 +96,14 @@ def load_llm_config_from_env() -> LLMConfig | None:
 class SiliconFlowLLMClient:
     def __init__(self, config: LLMConfig) -> None:
         self.config = config
+
         timeout = httpx.Timeout(
             connect=config.connect_timeout,
             read=config.read_timeout,
             write=config.write_timeout,
             pool=config.connect_timeout,
         )
+
         self.client = OpenAI(
             api_key=config.api_key,
             base_url=config.base_url,
@@ -110,6 +127,7 @@ class SiliconFlowLLMClient:
 
         if self.config.stream:
             chunks: list[str] = []
+
             stream = self.client.chat.completions.create(
                 model=self.config.model,
                 messages=messages,
