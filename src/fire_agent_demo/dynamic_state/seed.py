@@ -62,6 +62,48 @@ DEFAULT_ENTITIES = [
         "location": "Shopping mall A / 3F east",
         "criticality": "critical",
     },
+    {
+        "entity_id": "fire_response_team",
+        "entity_type": "resource",
+        "label": "Fire response team",
+        "location": "Shopping mall A / command post",
+        "criticality": "critical",
+    },
+    {
+        "entity_id": "medical_team",
+        "entity_type": "resource",
+        "label": "Medical response team",
+        "location": "Shopping mall A / 1F lobby",
+        "criticality": "high",
+    },
+    {
+        "entity_id": "evacuation_team",
+        "entity_type": "resource",
+        "label": "Evacuation support team",
+        "location": "Shopping mall A / 2F-3F stairwell",
+        "criticality": "high",
+    },
+    {
+        "entity_id": "smoke_control_team",
+        "entity_type": "resource",
+        "label": "Smoke control team",
+        "location": "Shopping mall A / mechanical room",
+        "criticality": "high",
+    },
+    {
+        "entity_id": "search_and_rescue_team",
+        "entity_type": "resource",
+        "label": "Search and rescue team",
+        "location": "Shopping mall A / staging area",
+        "criticality": "critical",
+    },
+    {
+        "entity_id": "incident_commander",
+        "entity_type": "resource",
+        "label": "Incident commander",
+        "location": "Shopping mall A / command post",
+        "criticality": "critical",
+    },
 ]
 
 
@@ -153,6 +195,112 @@ def seed_dynamic_state_demo_db(
             0.6,
             stale_observed_at,
             "Initial sensor state intentionally stale.",
+        ),
+        _state(
+            "fire_response_team",
+            "notified",
+            {
+                "team_type": "fire_response",
+                "personnel_count": 8,
+                "eta_minutes": 4,
+                "equipment": [
+                    "hose_line",
+                    "extinguishers",
+                    "breathing_apparatus",
+                ],
+            },
+            0.82,
+            now,
+            "Fire response team has been notified.",
+        ),
+        _state(
+            "medical_team",
+            "standby",
+            {
+                "team_type": "medical",
+                "personnel_count": 4,
+                "eta_minutes": 3,
+                "current_location": "1F lobby",
+                "capabilities": [
+                    "triage",
+                    "first_aid",
+                    "oxygen_support",
+                ],
+            },
+            0.8,
+            now,
+            "Medical team is on standby near the lobby.",
+        ),
+        _state(
+            "evacuation_team",
+            "standby",
+            {
+                "team_type": "evacuation",
+                "personnel_count": 5,
+                "assigned_area": "3F west",
+                "capabilities": [
+                    "crowd_control",
+                    "route_guidance",
+                ],
+            },
+            0.78,
+            now,
+            "Evacuation support team is staged near the affected floors.",
+        ),
+        _state(
+            "smoke_control_team",
+            "standby",
+            {
+                "team_type": "smoke_control",
+                "personnel_count": 3,
+                "assigned_systems": [
+                    "smoke_exhaust_system",
+                    "stairwell_pressurization",
+                ],
+                "capabilities": [
+                    "fan_control",
+                    "smoke_zone_isolation",
+                ],
+            },
+            0.72,
+            stale_observed_at,
+            "Smoke control team status needs refresh.",
+        ),
+        _state(
+            "search_and_rescue_team",
+            "awaiting_scba_check",
+            {
+                "team_type": "search_and_rescue",
+                "personnel_count": 6,
+                "eta_minutes": 5,
+                "scba_ready": False,
+                "thermal_camera_ready": True,
+                "capabilities": [
+                    "search",
+                    "rescue",
+                    "smoke_entry",
+                ],
+            },
+            0.75,
+            stale_observed_at,
+            "Search and rescue readiness requires SCBA confirmation.",
+        ),
+        _state(
+            "incident_commander",
+            "active",
+            {
+                "role": "incident_command",
+                "command_post": "1F command post",
+                "radio_channel": "demo-command-channel",
+                "capabilities": [
+                    "coordination",
+                    "resource_assignment",
+                    "human_authorization",
+                ],
+            },
+            0.9,
+            now,
+            "Incident commander is active in the demo command post.",
         ),
     ]
 

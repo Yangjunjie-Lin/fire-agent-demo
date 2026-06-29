@@ -507,49 +507,57 @@ def get_resource_status(
             if isinstance(resource_state, dict):
                 results[resource_id] = annotate_freshness(resource_state, now=now)
 
-    results["fire_response_team"] = {
-        **results.get("fire_response_team", {}),
-        "status": "notify_required" if fire_detected else "standby",
-        "reason": "active_fire_detected" if fire_detected else "no_active_fire_signal",
-        "source": "mock_dispatch_state",
-        "confidence": 0.75,
-        "updated_at": current_timestamp(),
-        "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
-        "is_stale": False,
-    }
+    db_backed_resources = (
+        dynamic_state.get("_source_backend") == SQLITE_DYNAMIC_STATE_BACKEND
+    )
 
-    results["medical_team"] = {
-        **results.get("medical_team", {}),
-        "status": "standby_required" if possible_trapped_people else "not_required_by_mock",
-        "reason": "possible_trapped_people" if possible_trapped_people else "no_trapped_people_signal",
-        "source": "mock_dispatch_state",
-        "confidence": 0.75 if possible_trapped_people else 0.5,
-        "updated_at": current_timestamp(),
-        "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
-        "is_stale": False,
-    }
+    if not (db_backed_resources and "fire_response_team" in results):
+        results["fire_response_team"] = {
+            **results.get("fire_response_team", {}),
+            "status": "notify_required" if fire_detected else "standby",
+            "reason": "active_fire_detected" if fire_detected else "no_active_fire_signal",
+            "source": "mock_dispatch_state",
+            "confidence": 0.75,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
+            "is_stale": False,
+        }
 
-    results["evacuation_team"] = {
-        **results.get("evacuation_team", {}),
-        "status": "dispatch_required" if has_blocked_route else "standby",
-        "reason": "blocked_evacuation_route" if has_blocked_route else "no_blocked_route_signal",
-        "source": "mock_dispatch_state",
-        "confidence": 0.8 if has_blocked_route else 0.5,
-        "updated_at": current_timestamp(),
-        "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
-        "is_stale": False,
-    }
+    if not (db_backed_resources and "medical_team" in results):
+        results["medical_team"] = {
+            **results.get("medical_team", {}),
+            "status": "standby_required" if possible_trapped_people else "not_required_by_mock",
+            "reason": "possible_trapped_people" if possible_trapped_people else "no_trapped_people_signal",
+            "source": "mock_dispatch_state",
+            "confidence": 0.75 if possible_trapped_people else 0.5,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
+            "is_stale": False,
+        }
 
-    results["smoke_control_team"] = {
-        **results.get("smoke_control_team", {}),
-        "status": "check_required" if smoke_level == "high" else "standby",
-        "reason": "high_smoke_detected" if smoke_level == "high" else "no_high_smoke_signal",
-        "source": "mock_dispatch_state",
-        "confidence": 0.7 if smoke_level == "high" else 0.5,
-        "updated_at": current_timestamp(),
-        "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
-        "is_stale": False,
-    }
+    if not (db_backed_resources and "evacuation_team" in results):
+        results["evacuation_team"] = {
+            **results.get("evacuation_team", {}),
+            "status": "dispatch_required" if has_blocked_route else "standby",
+            "reason": "blocked_evacuation_route" if has_blocked_route else "no_blocked_route_signal",
+            "source": "mock_dispatch_state",
+            "confidence": 0.8 if has_blocked_route else 0.5,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
+            "is_stale": False,
+        }
+
+    if not (db_backed_resources and "smoke_control_team" in results):
+        results["smoke_control_team"] = {
+            **results.get("smoke_control_team", {}),
+            "status": "check_required" if smoke_level == "high" else "standby",
+            "reason": "high_smoke_detected" if smoke_level == "high" else "no_high_smoke_signal",
+            "source": "mock_dispatch_state",
+            "confidence": 0.7 if smoke_level == "high" else 0.5,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
+            "is_stale": False,
+        }
 
     return {
         "tool": "get_resource_status",

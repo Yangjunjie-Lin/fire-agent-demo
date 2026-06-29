@@ -20,6 +20,7 @@
 - LLM Output Safety Checker visibility
 - Dynamic State Database demo
 - DB-backed dynamic tools in the behavior and secure pipeline
+- DB-backed resource and team state
 
 ## Next
 
