@@ -77,6 +77,18 @@ class TestScenarioParser(unittest.TestCase):
         self.assertTrue(result["human_confirmation_required"])
         self.assertIn("get_occupancy_status", result["tool_queries"])
 
+    def test_chinese_people_count_is_extracted(self) -> None:
+        text = "商场三楼电气间起火，现场浓烟较大，两名人员被困。"
+
+        result = parse_incident(text)
+
+        self.assertTrue(result["incident"]["people_status"]["possible_trapped_people"])
+        self.assertEqual(
+            result["incident"]["people_status"]["mentioned_people_count"],
+            2,
+        )
+        self.assertIn("get_occupancy_status", result["tool_queries"])
+
     def test_negated_emergency_signals_low_risk(self) -> None:
         text = (
             "商场二楼进行日常消防巡查，暂未发现明火和烟雾，"

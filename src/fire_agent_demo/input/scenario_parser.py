@@ -402,9 +402,12 @@ def extract_people_status(text: str) -> dict[str, Any]:
     )
 
     people_count = None
-    count_match = re.search(r"(\d+)\s*(?:人|名)", text)
+    count_match = re.search(
+        r"([\d一二两三四五六七八九十]+)\s*(?:人|名)",
+        text,
+    )
     if count_match:
-        people_count = int(count_match.group(1))
+        people_count = cn_number_to_int(count_match.group(1))
 
     return {
         "possible_trapped_people": possible_trapped,

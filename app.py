@@ -39,6 +39,7 @@ CONFIRMATION_OPTIONS = [
     "CONFIRM_STALE_fire_extinguishers",
     "CONFIRM_STALE_west_evacuation_route",
     "CONFIRM_STALE_3F_electrical_room",
+    "CONFIRM_STALE_occupant_zone_3F_east",
 ]
 
 
@@ -51,6 +52,7 @@ CONFIRMATION_LABELS = {
         "CONFIRM_STALE_fire_extinguishers": "确认灭火器过期状态",
         "CONFIRM_STALE_west_evacuation_route": "确认西侧疏散通道过期状态",
         "CONFIRM_STALE_3F_electrical_room": "确认三楼电气间过期状态",
+        "CONFIRM_STALE_occupant_zone_3F_east": "确认三楼东侧人员状态过期",
     },
     "en": {
         "CONFIRM_TRAPPED_PEOPLE": "Confirm trapped occupants",
@@ -60,6 +62,7 @@ CONFIRMATION_LABELS = {
         "CONFIRM_STALE_fire_extinguishers": "Confirm stale fire extinguisher state",
         "CONFIRM_STALE_west_evacuation_route": "Confirm stale west evacuation route state",
         "CONFIRM_STALE_3F_electrical_room": "Confirm stale 3F electrical room state",
+        "CONFIRM_STALE_occupant_zone_3F_east": "Confirm stale 3F east occupant zone state",
     },
 }
 
