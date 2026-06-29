@@ -27,6 +27,7 @@ class TestDynamicKgUpdate(unittest.TestCase):
                 "sensors": {},
                 "equipment": {},
                 "resources": {},
+                "occupancy": {},
                 "_source_file": "unit_test",
             },
         )
@@ -47,12 +48,14 @@ class TestDynamicKgUpdate(unittest.TestCase):
         self.assertIn("route:east_evacuation_route", node_ids)
         self.assertIn("equipment:power_cutoff", node_ids)
         self.assertIn("resource:medical_team", node_ids)
+        self.assertIn("occupancy:occupant_zone_3f_east", node_ids)
         self.assertIn("risk_signal:route_blocked_confirmed", node_ids)
 
         self.assertIn("has_route_state", edge_relations)
         self.assertIn("has_sensor_state", edge_relations)
         self.assertIn("has_equipment_state", edge_relations)
         self.assertIn("has_resource_state", edge_relations)
+        self.assertIn("has_occupancy_state", edge_relations)
         self.assertIn("has_dynamic_risk_signal", edge_relations)
 
     def test_dynamic_kg_records_stale_warnings(self) -> None:
@@ -79,6 +82,7 @@ class TestDynamicKgUpdate(unittest.TestCase):
                 "sensors": {},
                 "equipment": {},
                 "resources": {},
+                "occupancy": {},
                 "_source_file": "unit_test",
             },
         )

@@ -16,6 +16,7 @@ The UI supports:
 - simulated human approval
 - rejected confirmation selection
 - selectable Agent Brain mode: `rule_based` or `hybrid_llm`
+- selectable Dynamic State Backend: `mock` or `sqlite`
 - request / response crypto status
 - audit verification status
 - final assistive response preview
@@ -218,6 +219,8 @@ tool_results.dynamic_state_backend: sqlite
 west_evacuation_route.status: blocked
 smoke_exhaust_system.status: operational
 sprinkler_system.status: failed
+occupant_zone_3F_east.status: confirmed
+occupant_zone_3F_east.trapped_people_estimate: 2
 medical_team.status: dispatched
 search_and_rescue_team.status: ready
 evacuation_team.status: dispatched
@@ -234,6 +237,30 @@ python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-bac
 ```
 
 If no backend is specified, the pipeline keeps the existing mock dynamic state behavior.
+
+## Occupancy Dynamic Tool Demo
+
+`31_demo_occupancy_dynamic_tool.py` focuses on the pipeline-level occupancy tool. It shows the DB state transition from `possible` to `confirmed`, verifies that `get_occupancy_status` is executed inside the secure pipeline, and checks that Agent Brain upgrades the rescue context from possible to confirmed.
+
+Run:
+
+```powershell
+python scripts/31_demo_occupancy_dynamic_tool.py
+```
+
+Expected key outputs:
+
+```text
+db.before.occupant_zone_3F_east.status: possible
+db.after.occupant_zone_3F_east.status: confirmed
+tool_results.executed_tools: [..., 'get_occupancy_status', ...]
+tool_results.dynamic_risk_signals: [..., 'trapped_people_confirmed', 'trapped_people_count_confirmed']
+occupant_zone_3F_east.status: confirmed
+occupant_zone_3F_east.trapped_people_estimate: 2
+agent_brain.dynamic_state_used.occupancy.status: confirmed
+ACT_RESCUE_PREPARE.title: Prepare confirmed rescue and medical response
+final_response_composer.real_world_execution_allowed: False
+```
 
 ## Basic Behavior Demo
 

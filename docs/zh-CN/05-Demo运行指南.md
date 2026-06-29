@@ -16,6 +16,7 @@ UI 支持：
 - 模拟人工确认通过
 - 选择拒绝的人工确认项
 - 可选择 Agent Brain mode：`rule_based` 或 `hybrid_llm`
+- 可选择 Dynamic State Backend：`mock` 或 `sqlite`
 - 请求 / 响应加密认证状态
 - 审计链验证状态
 - 最终辅助响应预览
@@ -335,6 +336,8 @@ tool_results.dynamic_state_backend: sqlite
 west_evacuation_route.status: blocked
 smoke_exhaust_system.status: operational
 sprinkler_system.status: failed
+occupant_zone_3F_east.status: confirmed
+occupant_zone_3F_east.trapped_people_estimate: 2
 medical_team.status: dispatched
 search_and_rescue_team.status: ready
 evacuation_team.status: dispatched
@@ -351,3 +354,27 @@ python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-bac
 ```
 
 如果不指定 backend，pipeline 会继续使用现有 mock dynamic state 行为。
+
+## Occupancy Dynamic Tool Demo
+
+`31_demo_occupancy_dynamic_tool.py` 专门展示 pipeline-level occupancy tool。它会展示 DB 中 `occupant_zone_3F_east` 从 `possible` 更新为 `confirmed`，验证 `get_occupancy_status` 已经进入 secure pipeline，并确认 Agent Brain 会把 possible rescue context 升级为 confirmed rescue context。
+
+运行：
+
+```powershell
+python scripts/31_demo_occupancy_dynamic_tool.py
+```
+
+期望关键输出：
+
+```text
+db.before.occupant_zone_3F_east.status: possible
+db.after.occupant_zone_3F_east.status: confirmed
+tool_results.executed_tools: [..., 'get_occupancy_status', ...]
+tool_results.dynamic_risk_signals: [..., 'trapped_people_confirmed', 'trapped_people_count_confirmed']
+occupant_zone_3F_east.status: confirmed
+occupant_zone_3F_east.trapped_people_estimate: 2
+agent_brain.dynamic_state_used.occupancy.status: confirmed
+ACT_RESCUE_PREPARE.title: Prepare confirmed rescue and medical response
+final_response_composer.real_world_execution_allowed: False
+```

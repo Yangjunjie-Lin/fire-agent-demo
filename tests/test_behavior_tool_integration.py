@@ -74,6 +74,7 @@ class TestBehaviorToolIntegration(unittest.TestCase):
                     "sensors": {},
                     "equipment": {},
                     "resources": {},
+                    "occupancy": {},
                     "_source_file": "unit_test",
                 },
             )
@@ -95,6 +96,7 @@ class TestBehaviorToolIntegration(unittest.TestCase):
             self.assertIn("get_sensor_status", tool_results["executed_tools"])
             self.assertIn("get_equipment_status", tool_results["executed_tools"])
             self.assertIn("get_resource_status", tool_results["executed_tools"])
+            self.assertIn("get_occupancy_status", tool_results["executed_tools"])
 
             route_results = tool_results["tool_results"]["get_route_status"]["results"]
 
@@ -114,6 +116,15 @@ class TestBehaviorToolIntegration(unittest.TestCase):
             self.assertEqual(
                 equipment_results["power_cutoff"]["status"],
                 "recommended_check",
+            )
+
+            occupancy_results = tool_results["tool_results"]["get_occupancy_status"][
+                "results"
+            ]
+
+            self.assertEqual(
+                occupancy_results["occupant_zone_3F_east"]["status"],
+                "possible",
             )
 
             self.assertIn(
@@ -174,6 +185,7 @@ class TestBehaviorToolIntegration(unittest.TestCase):
                     "sensors": {},
                     "equipment": {},
                     "resources": {},
+                    "occupancy": {},
                     "_source_file": "unit_test",
                 },
             )

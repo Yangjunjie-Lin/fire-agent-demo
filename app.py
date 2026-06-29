@@ -18,6 +18,7 @@ from fire_agent_demo.agent.secure_orchestrator import (
     DEFAULT_SCENARIO,
     run_secure_full_pipeline_demo,
 )
+from fire_agent_demo.dynamic_state.schema import DEFAULT_DYNAMIC_STATE_DB_PATH
 from fire_agent_demo.security.key_manager import (
     ensure_demo_key_material,
     load_demo_identities,
@@ -38,6 +39,7 @@ CONFIRMATION_OPTIONS = [
     "CONFIRM_STALE_fire_extinguishers",
     "CONFIRM_STALE_west_evacuation_route",
     "CONFIRM_STALE_3F_electrical_room",
+    "CONFIRM_STALE_occupant_zone_3F_east",
 ]
 
 
@@ -50,6 +52,7 @@ CONFIRMATION_LABELS = {
         "CONFIRM_STALE_fire_extinguishers": "确认灭火器过期状态",
         "CONFIRM_STALE_west_evacuation_route": "确认西侧疏散通道过期状态",
         "CONFIRM_STALE_3F_electrical_room": "确认三楼电气间过期状态",
+        "CONFIRM_STALE_occupant_zone_3F_east": "确认三楼东侧人员状态过期",
     },
     "en": {
         "CONFIRM_TRAPPED_PEOPLE": "Confirm trapped occupants",
@@ -59,6 +62,7 @@ CONFIRMATION_LABELS = {
         "CONFIRM_STALE_fire_extinguishers": "Confirm stale fire extinguisher state",
         "CONFIRM_STALE_west_evacuation_route": "Confirm stale west evacuation route state",
         "CONFIRM_STALE_3F_electrical_room": "Confirm stale 3F electrical room state",
+        "CONFIRM_STALE_occupant_zone_3F_east": "Confirm stale 3F east occupant zone state",
     },
 }
 
@@ -77,6 +81,10 @@ UI_TEXT = {
         "use_demo_keys": "使用 .demo_keys/ 中的持久化 demo keys",
         "init_demo_keys": "如果缺少 demo keys，则自动初始化",
         "agent_brain_mode": "Agent Brain Mode",
+        "dynamic_state_backend": "Dynamic State Backend",
+        "dynamic_state_backend_help": "mock uses fixed demo state; sqlite reads dynamic state from SQLite.",
+        "dynamic_state_db_path": "Dynamic State DB Path",
+        "dynamic_state_db_path_help": "SQLite demo DB path for route, equipment, resource, and occupancy state.",
         "agent_brain_mode_help": (
             "rule_based 使用确定性 Agent Brain；hybrid_llm 会在确定性 baseline "
             "上附加 LLM Agent Brain v2 分析。"
@@ -125,6 +133,7 @@ UI_TEXT = {
         "agent_brain_stage": "Brain 阶段",
         "agent_brain_llm_status": "Brain LLM 状态",
         "agent_brain_fallback": "Brain fallback",
+        "dynamic_state_details": "Dynamic State",
         "llm_analysis": "LLM Agent Brain 分析",
         "final_response": "最终辅助响应",
         "llm_briefing": "LLM 辅助 Briefing",
@@ -163,6 +172,10 @@ UI_TEXT = {
         "use_demo_keys": "Use persisted demo keys from .demo_keys/",
         "init_demo_keys": "Initialize demo keys if missing",
         "agent_brain_mode": "Agent Brain Mode",
+        "dynamic_state_backend": "Dynamic State Backend",
+        "dynamic_state_backend_help": "mock uses fixed demo state; sqlite reads dynamic state from SQLite.",
+        "dynamic_state_db_path": "Dynamic State DB Path",
+        "dynamic_state_db_path_help": "SQLite demo DB path for route, equipment, resource, and occupancy state.",
         "agent_brain_mode_help": (
             "rule_based uses the deterministic Agent Brain; hybrid_llm attaches "
             "LLM Agent Brain v2 analysis on top of the deterministic baseline."
@@ -214,6 +227,7 @@ UI_TEXT = {
         "agent_brain_stage": "Brain stage",
         "agent_brain_llm_status": "Brain LLM status",
         "agent_brain_fallback": "Brain fallback",
+        "dynamic_state_details": "Dynamic State",
         "llm_analysis": "LLM Agent Brain analysis",
         "final_response": "Final assistive response",
         "llm_briefing": "LLM-assisted Briefing",
@@ -297,6 +311,42 @@ def render_pipeline_flow(result: dict[str, Any]) -> None:
 def render_evidence_summary(result: dict[str, Any]) -> None:
     st.subheader("Evidence Summary")
     brain = result.get("agent_pipeline", {}).get("agent_brain", {})
+    evidence_used = brain.get("evidence_used", {})
+
+    rules = evidence_used.get("top_rules", [])
+    evidence = evidence_used.get("top_evidence", [])
+
+    if rules:
+        st.write("Rules:")
+        for rule in rules:
+            st.write(f"- {rule.get('id')} | {rule.get('title')}")
+
+    if evidence:
+        st.write("Evidence:")
+        for item in evidence:
+            st.write(f"- {item.get('chunk_id')} | {item.get('title')}")
+
+    if not rules and not evidence:
+        st.info("No evidence summary is available.")
+
+
+def build_demo_keys(
+    *,
+    use_demo_keys: bool,
+    init_demo_keys: bool,
+    lang: str,
+) -> tuple[dict[str, str] | None, dict[str, str] | None, dict[str, Any]]:
+    if not use_demo_keys:
+        return (
+            None,
+            None,
+            {
+                "key_source": "in_memory_generated_keys",
+                "key_source_label": t(lang, "key_source_in_memory"),
+                "use_demo_keys": False,
+                "key_dir": None,
+            },
+        )
 
     if init_demo_keys:
         ensure_demo_key_material(
@@ -368,19 +418,6 @@ def safe_json(data: Any) -> str:
         default=str,
     )
 
-    if rules:
-        st.write("Rules:")
-        for r in rules:
-            st.write(f"- {r.get('id')} | {r.get('title')}")
-
-    if evidence:
-        st.write("Evidence:")
-        for e in evidence:
-            st.write(f"- {e.get('chunk_id')} | {e.get('title')}")
-
-
-# existing functions unchanged (kept minimal placeholder)
-
 def render_status_metrics(summary: dict[str, Any], lang: str) -> None:
     col1, col2, col3, col4 = st.columns(4)
     col1.metric(t(lang, "request_valid"), str(summary.get("request_valid")))
@@ -423,13 +460,6 @@ def render_status_metrics(summary: dict[str, Any], lang: str) -> None:
         str(summary.get("llm_output_safety_finding_count")),
     )
 
-
-# main unchanged except UI additions
-
-def main() -> None:
-    st.set_page_config(page_title="Fire Demo", layout="wide")
-
-    lang = "zh-CN"
 
 def render_llm_briefing(result: dict[str, Any], lang: str) -> None:
     llm_briefing = result.get("agent_pipeline", {}).get("llm_briefing", {})
@@ -523,11 +553,13 @@ def render_llm_output_safety(llm_briefing: dict[str, Any], lang: str) -> None:
 def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
     agent_pipeline = result.get("agent_pipeline", {})
 
+    behavior = agent_pipeline.get("behavior", {})
     agent_brain = agent_pipeline.get("agent_brain", {})
     safety = agent_pipeline.get("safety_checker", {})
     hitl = agent_pipeline.get("human_in_the_loop", {})
     final_response = agent_pipeline.get("final_response_composer", {})
     llm_briefing = agent_pipeline.get("llm_briefing", {})
+    tool_results = behavior.get("tool_results", {})
 
     st.subheader(t(lang, "agent_brain"))
     st.json(
@@ -552,16 +584,23 @@ def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
         st.subheader(t(lang, "llm_analysis"))
         st.json(agent_brain.get("llm_analysis"))
 
-    if st.button("Run"):
-        result = run_secure_full_pipeline_demo(scenario)
-        summary = {
-            "request_valid": True,
-            "response_valid": True,
-            "audit_valid": True,
-            "real_world_execution_allowed": False,
-            "safety_status": "ok",
-            "hitl_status": "done",
-            "final_status": "ready",
+    tool_outputs = tool_results.get("tool_results", {})
+    occupancy_results = (
+        tool_outputs.get("get_occupancy_status", {}).get("results", {})
+        if isinstance(tool_outputs, dict)
+        else {}
+    )
+
+    st.subheader(t(lang, "dynamic_state_details"))
+    st.json(
+        {
+            "dynamic_state_backend": tool_results.get("dynamic_state_backend"),
+            "state_source": tool_results.get("state_source"),
+            "snapshot_id": tool_results.get("snapshot_id"),
+            "executed_tools": tool_results.get("executed_tools"),
+            "dynamic_risk_signals": tool_results.get("dynamic_risk_signals"),
+            "stale_data_warnings": tool_results.get("stale_data_warnings"),
+            "occupancy": occupancy_results,
         }
     )
 
@@ -651,8 +690,6 @@ def render_crypto_and_audit(result: dict[str, Any], key_info: dict[str, Any], la
         }
     )
 
-        st.success("Done")
-
 def main() -> None:
     st.set_page_config(
         page_title="Fire Emergency Agent Demo",
@@ -697,6 +734,20 @@ def main() -> None:
             help=t(lang, "agent_brain_mode_help"),
         )
 
+        dynamic_state_backend = st.selectbox(
+            t(lang, "dynamic_state_backend"),
+            options=["mock", "sqlite"],
+            index=0,
+            help=t(lang, "dynamic_state_backend_help"),
+        )
+
+        dynamic_state_db_path_text = st.text_input(
+            t(lang, "dynamic_state_db_path"),
+            value=str(DEFAULT_DYNAMIC_STATE_DB_PATH),
+            disabled=dynamic_state_backend != "sqlite",
+            help=t(lang, "dynamic_state_db_path_help"),
+        )
+
         enable_llm_briefing = st.checkbox(
             t(lang, "enable_llm_briefing"),
             value=True,
@@ -738,6 +789,12 @@ def main() -> None:
             lang=lang,
         )
 
+        dynamic_state_db_path = None
+        if dynamic_state_backend == "sqlite" and dynamic_state_db_path_text.strip():
+            dynamic_state_db_path = Path(dynamic_state_db_path_text.strip())
+            if not dynamic_state_db_path.is_absolute():
+                dynamic_state_db_path = REPO_ROOT / dynamic_state_db_path
+
         result = run_secure_full_pipeline_demo(
             scenario=scenario,
             approve_all=approve_all,
@@ -749,6 +806,8 @@ def main() -> None:
             llm_briefing_output_language=lang,
             agent_brain_mode=agent_brain_mode,
             enable_llm_agent_brain=(agent_brain_mode == "hybrid_llm"),
+            dynamic_state_backend=dynamic_state_backend,
+            dynamic_state_db_path=dynamic_state_db_path,
         )
 
         result["key_management"] = key_info

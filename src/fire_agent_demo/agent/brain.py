@@ -131,12 +131,14 @@ def extract_dynamic_state(tool_results: dict[str, Any]) -> dict[str, Any]:
     sensors = _get(tool_outputs, "get_sensor_status", "results", default={})
     equipment = _get(tool_outputs, "get_equipment_status", "results", default={})
     resources = _get(tool_outputs, "get_resource_status", "results", default={})
+    occupancy = _get(tool_outputs, "get_occupancy_status", "results", default={})
 
     return {
         "routes": routes if isinstance(routes, dict) else {},
         "sensors": sensors if isinstance(sensors, dict) else {},
         "equipment": equipment if isinstance(equipment, dict) else {},
         "resources": resources if isinstance(resources, dict) else {},
+        "occupancy": occupancy if isinstance(occupancy, dict) else {},
         "dynamic_risk_signals": _as_list(tool_results.get("dynamic_risk_signals")),
         "stale_data_warnings": _as_list(tool_results.get("stale_data_warnings")),
         "dynamic_kg_summary": _get(tool_results, "dynamic_kg_update", "summary", default={}),
@@ -170,6 +172,76 @@ def build_situation_summary(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         "human_confirmation_required": incident.get("human_confirmation_required")
         or behavior_payload.get("human_confirmation_required"),
     }
+
+
+def _build_confirmed_occupancy_context(
+    dynamic_state: dict[str, Any],
+    *,
+    stale_required: bool | None,
+) -> dict[str, Any]:
+    zones: list[dict[str, Any]] = []
+    total_trapped_people = 0
+    has_confirmed_count = False
+
+    occupancy = dynamic_state.get("occupancy", {})
+    if not isinstance(occupancy, dict):
+        occupancy = {}
+
+    for zone_id, occupancy_state in occupancy.items():
+        if not isinstance(occupancy_state, dict):
+            continue
+
+        if occupancy_state.get("status") != "confirmed":
+            continue
+
+        is_stale = occupancy_state.get("is_stale") is True
+        if stale_required is not None and is_stale != stale_required:
+            continue
+
+        trapped_people_estimate = occupancy_state.get("trapped_people_estimate")
+        if (
+            isinstance(trapped_people_estimate, int | float)
+            and not isinstance(trapped_people_estimate, bool)
+        ):
+            total_trapped_people += int(trapped_people_estimate)
+            has_confirmed_count = True
+
+        zones.append(
+            {
+                "zone_id": zone_id,
+                "status": occupancy_state.get("status"),
+                "trapped_people_estimate": trapped_people_estimate,
+                "source": occupancy_state.get("source"),
+                "confidence": occupancy_state.get("confidence"),
+                "is_stale": is_stale,
+            }
+        )
+
+    return {
+        "zones": zones,
+        "zone_ids": [zone["zone_id"] for zone in zones],
+        "total_trapped_people": (
+            total_trapped_people if has_confirmed_count else None
+        ),
+    }
+
+
+def get_confirmed_occupancy_context(
+    dynamic_state: dict[str, Any],
+) -> dict[str, Any]:
+    return _build_confirmed_occupancy_context(
+        dynamic_state,
+        stale_required=False,
+    )
+
+
+def get_stale_confirmed_occupancy_context(
+    dynamic_state: dict[str, Any],
+) -> dict[str, Any]:
+    return _build_confirmed_occupancy_context(
+        dynamic_state,
+        stale_required=True,
+    )
 
 
 def build_critical_findings(
@@ -219,6 +291,29 @@ def build_critical_findings(
                 "title": "Possible trapped people reported",
                 "detail": "The scenario mentions possible trapped people, so rescue preparation and medical standby are required.",
                 "source": "structured_incident",
+            }
+        )
+
+    confirmed_occupancy = get_confirmed_occupancy_context(dynamic_state)
+    if confirmed_occupancy["zones"]:
+        count = confirmed_occupancy["total_trapped_people"]
+        zone_ids = ", ".join(confirmed_occupancy["zone_ids"])
+        count_text = (
+            f" Estimated trapped people: {count}."
+            if count is not None
+            else ""
+        )
+
+        findings.append(
+            {
+                "finding_id": "FINDING_CONFIRMED_TRAPPED_PEOPLE",
+                "severity": "critical",
+                "title": "Confirmed trapped people from dynamic occupancy state",
+                "detail": (
+                    "Dynamic occupancy state confirms trapped people in "
+                    f"{zone_ids}.{count_text}"
+                ),
+                "source": "4C_dynamic_tools",
             }
         )
 
@@ -326,16 +421,50 @@ def build_candidate_actions(
             }
         )
 
-    if summary.get("possible_trapped_people"):
+    confirmed_occupancy = get_confirmed_occupancy_context(dynamic_state)
+    if summary.get("possible_trapped_people") or confirmed_occupancy["zones"]:
+        if confirmed_occupancy["zones"]:
+            zone_ids = confirmed_occupancy["zone_ids"]
+            count = confirmed_occupancy["total_trapped_people"]
+            zone_text = ", ".join(zone_ids)
+            count_text = (
+                f" Estimated trapped people: {count}."
+                if count is not None
+                else ""
+            )
+            action_title = "Prepare confirmed rescue and medical response"
+            action_description = (
+                "Prepare search-and-rescue and medical response for confirmed "
+                f"trapped occupants in {zone_text}.{count_text}"
+            )
+            action_rationale = (
+                "Dynamic occupancy status confirms trapped people, upgrading "
+                "the rescue context from possible to confirmed."
+            )
+            action_targets = [
+                "search_and_rescue_team",
+                "medical_team",
+                "fire_response_team",
+                *zone_ids,
+            ]
+        else:
+            action_title = "Prepare rescue and medical standby"
+            action_description = (
+                "Prepare rescue response and keep medical support on standby "
+                "while confirming trapped people location and count."
+            )
+            action_rationale = "The incident mentions possible trapped people."
+            action_targets = ["fire_response_team", "medical_team"]
+
         actions.append(
             {
                 "action_id": "ACT_RESCUE_PREPARE",
                 "action_type": "rescue_preparation",
                 "priority": "immediate",
-                "title": "Prepare rescue and medical standby",
-                "description": "Prepare rescue response and keep medical support on standby while confirming trapped people location and count.",
-                "rationale": "The incident mentions possible trapped people.",
-                "targets": ["fire_response_team", "medical_team"],
+                "title": action_title,
+                "description": action_description,
+                "rationale": action_rationale,
+                "targets": action_targets,
                 "supporting_rule_ids": supporting_rule_ids,
                 "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
                 "requires_human_confirmation": True,
@@ -470,13 +599,53 @@ def build_missing_confirmations(
 ) -> list[dict[str, Any]]:
     confirmations: list[dict[str, Any]] = []
 
-    if summary.get("possible_trapped_people"):
+    confirmed_occupancy = get_confirmed_occupancy_context(dynamic_state)
+    stale_confirmed_occupancy = get_stale_confirmed_occupancy_context(dynamic_state)
+    if (
+        summary.get("possible_trapped_people")
+        or confirmed_occupancy["zones"]
+        or stale_confirmed_occupancy["zones"]
+    ):
+        if confirmed_occupancy["zones"]:
+            zone_text = ", ".join(confirmed_occupancy["zone_ids"])
+            count = confirmed_occupancy["total_trapped_people"]
+            count_text = f" Count: {count}." if count is not None else ""
+            question = (
+                "Can the field commander verify the confirmed trapped occupants' "
+                "location and count before action?"
+            )
+            reason = (
+                "Dynamic occupancy state reports confirmed trapped occupants in "
+                f"{zone_text}.{count_text} Field commander verification is still "
+                "required before rescue action."
+            )
+        elif stale_confirmed_occupancy["zones"]:
+            zone_text = ", ".join(stale_confirmed_occupancy["zone_ids"])
+            count = stale_confirmed_occupancy["total_trapped_people"]
+            count_text = f" Count: {count}." if count is not None else ""
+            question = (
+                "Can the field commander refresh and verify the stale confirmed "
+                "occupancy report before action?"
+            )
+            reason = (
+                "Dynamic occupancy state previously reported confirmed trapped "
+                f"occupants in {zone_text}, but that state is stale.{count_text} "
+                "It must be refreshed or manually verified before being treated "
+                "as current confirmed rescue context."
+            )
+        else:
+            question = "Are there trapped people? What are their location and count?"
+            reason = (
+                "The input only says possible trapped people, so exact rescue "
+                "target information is missing."
+            )
+
         confirmations.append(
             {
                 "confirmation_id": "CONFIRM_TRAPPED_PEOPLE",
                 "priority": "immediate",
-                "question": "Are there trapped people? What are their location and count?",
-                "reason": "The input only says possible trapped people, so exact rescue target information is missing.",
+                "question": question,
+                "reason": reason,
             }
         )
 
@@ -561,7 +730,10 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         },
         "dynamic_state_used": {
             "routes": dynamic_state.get("routes", {}),
+            "sensors": dynamic_state.get("sensors", {}),
+            "equipment": dynamic_state.get("equipment", {}),
             "resources": dynamic_state.get("resources", {}),
+            "occupancy": dynamic_state.get("occupancy", {}),
             "dynamic_risk_signals": dynamic_state.get("dynamic_risk_signals", []),
             "stale_data_warnings": dynamic_state.get("stale_data_warnings", []),
             "dynamic_kg_summary": dynamic_state.get("dynamic_kg_summary", {}),
