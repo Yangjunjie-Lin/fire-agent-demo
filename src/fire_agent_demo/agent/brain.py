@@ -174,8 +174,10 @@ def build_situation_summary(behavior_payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def get_confirmed_occupancy_context(
+def _build_confirmed_occupancy_context(
     dynamic_state: dict[str, Any],
+    *,
+    stale_required: bool | None,
 ) -> dict[str, Any]:
     zones: list[dict[str, Any]] = []
     total_trapped_people = 0
@@ -190,6 +192,10 @@ def get_confirmed_occupancy_context(
             continue
 
         if occupancy_state.get("status") != "confirmed":
+            continue
+
+        is_stale = occupancy_state.get("is_stale") is True
+        if stale_required is not None and is_stale != stale_required:
             continue
 
         trapped_people_estimate = occupancy_state.get("trapped_people_estimate")
@@ -207,7 +213,7 @@ def get_confirmed_occupancy_context(
                 "trapped_people_estimate": trapped_people_estimate,
                 "source": occupancy_state.get("source"),
                 "confidence": occupancy_state.get("confidence"),
-                "is_stale": occupancy_state.get("is_stale"),
+                "is_stale": is_stale,
             }
         )
 
@@ -218,6 +224,24 @@ def get_confirmed_occupancy_context(
             total_trapped_people if has_confirmed_count else None
         ),
     }
+
+
+def get_confirmed_occupancy_context(
+    dynamic_state: dict[str, Any],
+) -> dict[str, Any]:
+    return _build_confirmed_occupancy_context(
+        dynamic_state,
+        stale_required=False,
+    )
+
+
+def get_stale_confirmed_occupancy_context(
+    dynamic_state: dict[str, Any],
+) -> dict[str, Any]:
+    return _build_confirmed_occupancy_context(
+        dynamic_state,
+        stale_required=True,
+    )
 
 
 def build_critical_findings(
@@ -576,7 +600,12 @@ def build_missing_confirmations(
     confirmations: list[dict[str, Any]] = []
 
     confirmed_occupancy = get_confirmed_occupancy_context(dynamic_state)
-    if summary.get("possible_trapped_people") or confirmed_occupancy["zones"]:
+    stale_confirmed_occupancy = get_stale_confirmed_occupancy_context(dynamic_state)
+    if (
+        summary.get("possible_trapped_people")
+        or confirmed_occupancy["zones"]
+        or stale_confirmed_occupancy["zones"]
+    ):
         if confirmed_occupancy["zones"]:
             zone_text = ", ".join(confirmed_occupancy["zone_ids"])
             count = confirmed_occupancy["total_trapped_people"]
@@ -589,6 +618,20 @@ def build_missing_confirmations(
                 "Dynamic occupancy state reports confirmed trapped occupants in "
                 f"{zone_text}.{count_text} Field commander verification is still "
                 "required before rescue action."
+            )
+        elif stale_confirmed_occupancy["zones"]:
+            zone_text = ", ".join(stale_confirmed_occupancy["zone_ids"])
+            count = stale_confirmed_occupancy["total_trapped_people"]
+            count_text = f" Count: {count}." if count is not None else ""
+            question = (
+                "Can the field commander refresh and verify the stale confirmed "
+                "occupancy report before action?"
+            )
+            reason = (
+                "Dynamic occupancy state previously reported confirmed trapped "
+                f"occupants in {zone_text}, but that state is stale.{count_text} "
+                "It must be refreshed or manually verified before being treated "
+                "as current confirmed rescue context."
             )
         else:
             question = "Are there trapped people? What are their location and count?"

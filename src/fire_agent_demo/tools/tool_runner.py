@@ -769,10 +769,17 @@ def collect_dynamic_risk_signals(
             if not isinstance(occupancy_state, dict):
                 continue
 
-            if occupancy_state.get("is_stale"):
+            is_stale = occupancy_state.get("is_stale") is True
+            status = occupancy_state.get("status")
+
+            if is_stale:
                 signals.add("occupancy_status_stale")
 
-            if occupancy_state.get("status") == "confirmed":
+            if status == "confirmed" and is_stale:
+                signals.add("stale_confirmed_occupancy_requires_verification")
+                continue
+
+            if status == "confirmed":
                 signals.add("trapped_people_confirmed")
 
                 trapped_people_estimate = occupancy_state.get("trapped_people_estimate")
@@ -852,6 +859,7 @@ def run_tools(
         or "route_blocked_confirmed" in dynamic_risk_signals
         or "possible_rescue_required" in dynamic_risk_signals
         or "trapped_people_confirmed" in dynamic_risk_signals
+        or "stale_confirmed_occupancy_requires_verification" in dynamic_risk_signals
         or "electrical_equipment_risk" in dynamic_risk_signals
         or "high_smoke_confirmed" in dynamic_risk_signals
     )

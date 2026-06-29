@@ -308,6 +308,42 @@ def render_pipeline_flow(result: dict[str, Any]) -> None:
 def render_evidence_summary(result: dict[str, Any]) -> None:
     st.subheader("Evidence Summary")
     brain = result.get("agent_pipeline", {}).get("agent_brain", {})
+    evidence_used = brain.get("evidence_used", {})
+
+    rules = evidence_used.get("top_rules", [])
+    evidence = evidence_used.get("top_evidence", [])
+
+    if rules:
+        st.write("Rules:")
+        for rule in rules:
+            st.write(f"- {rule.get('id')} | {rule.get('title')}")
+
+    if evidence:
+        st.write("Evidence:")
+        for item in evidence:
+            st.write(f"- {item.get('chunk_id')} | {item.get('title')}")
+
+    if not rules and not evidence:
+        st.info("No evidence summary is available.")
+
+
+def build_demo_keys(
+    *,
+    use_demo_keys: bool,
+    init_demo_keys: bool,
+    lang: str,
+) -> tuple[dict[str, str] | None, dict[str, str] | None, dict[str, Any]]:
+    if not use_demo_keys:
+        return (
+            None,
+            None,
+            {
+                "key_source": "in_memory_generated_keys",
+                "key_source_label": t(lang, "key_source_in_memory"),
+                "use_demo_keys": False,
+                "key_dir": None,
+            },
+        )
 
     if init_demo_keys:
         ensure_demo_key_material(
@@ -379,19 +415,6 @@ def safe_json(data: Any) -> str:
         default=str,
     )
 
-    if rules:
-        st.write("Rules:")
-        for r in rules:
-            st.write(f"- {r.get('id')} | {r.get('title')}")
-
-    if evidence:
-        st.write("Evidence:")
-        for e in evidence:
-            st.write(f"- {e.get('chunk_id')} | {e.get('title')}")
-
-
-# existing functions unchanged (kept minimal placeholder)
-
 def render_status_metrics(summary: dict[str, Any], lang: str) -> None:
     col1, col2, col3, col4 = st.columns(4)
     col1.metric(t(lang, "request_valid"), str(summary.get("request_valid")))
@@ -434,13 +457,6 @@ def render_status_metrics(summary: dict[str, Any], lang: str) -> None:
         str(summary.get("llm_output_safety_finding_count")),
     )
 
-
-# main unchanged except UI additions
-
-def main() -> None:
-    st.set_page_config(page_title="Fire Demo", layout="wide")
-
-    lang = "zh-CN"
 
 def render_llm_briefing(result: dict[str, Any], lang: str) -> None:
     llm_briefing = result.get("agent_pipeline", {}).get("llm_briefing", {})

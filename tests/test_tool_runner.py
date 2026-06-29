@@ -239,7 +239,15 @@ class TestToolRunner(unittest.TestCase):
         )
 
         self.assertIn("occupancy_status_stale", result["dynamic_risk_signals"])
-        self.assertIn("trapped_people_confirmed", result["dynamic_risk_signals"])
+        self.assertIn(
+            "stale_confirmed_occupancy_requires_verification",
+            result["dynamic_risk_signals"],
+        )
+        self.assertNotIn("trapped_people_confirmed", result["dynamic_risk_signals"])
+        self.assertNotIn(
+            "trapped_people_count_confirmed",
+            result["dynamic_risk_signals"],
+        )
 
         stale_item_ids = {
             warning["item_id"]

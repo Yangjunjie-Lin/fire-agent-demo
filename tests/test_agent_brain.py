@@ -342,6 +342,50 @@ class TestAgentBrain(unittest.TestCase):
         self.assertIn("field commander", confirmation_text)
         self.assertNotIn("input only says possible", confirmation_text)
 
+    def test_agent_brain_does_not_upgrade_stale_confirmed_occupancy(self):
+        payload = self.sample_behavior_payload()
+        occupancy_state = (
+            payload["tool_results"]["tool_results"]["get_occupancy_status"][
+                "results"
+            ]["occupant_zone_3F_east"]
+        )
+        occupancy_state["is_stale"] = True
+
+        result = run_agent_brain(payload)
+
+        finding_ids = {
+            finding["finding_id"]
+            for finding in result["critical_findings"]
+        }
+
+        self.assertNotIn("FINDING_CONFIRMED_TRAPPED_PEOPLE", finding_ids)
+
+        rescue_action = next(
+            action
+            for action in result["candidate_actions"]
+            if action["action_id"] == "ACT_RESCUE_PREPARE"
+        )
+
+        self.assertEqual(rescue_action["title"], "Prepare rescue and medical standby")
+        self.assertNotIn("occupant_zone_3F_east", rescue_action["targets"])
+        self.assertNotIn("search_and_rescue_team", rescue_action["targets"])
+
+        trapped_confirmation = next(
+            item
+            for item in result["missing_confirmations"]
+            if item["confirmation_id"] == "CONFIRM_TRAPPED_PEOPLE"
+        )
+
+        confirmation_text = (
+            trapped_confirmation["question"]
+            + " "
+            + trapped_confirmation["reason"]
+        ).lower()
+
+        self.assertIn("stale", confirmation_text)
+        self.assertIn("refresh", confirmation_text)
+        self.assertIn("field commander", confirmation_text)
+
     def test_agent_brain_handles_empty_payload(self):
         result = run_agent_brain({})
 
