@@ -25,7 +25,7 @@ UI 支持：
 - 通过 `.env` 配置 SiliconFlow / DeepSeek API
 - LLM skipped / timeout / failed 时自动 fallback 到 deterministic final response
 
-建议手动验收 5 种情况：
+建议手动验收以下情况：
 
 ```text
 1. 中文 + approve_all=True + use_demo_keys=True + enable_llm_briefing=False
