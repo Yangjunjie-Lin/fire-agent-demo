@@ -5,11 +5,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from fire_agent_demo.dynamic_state.database import list_latest_states
+from fire_agent_demo.dynamic_state.schema import DEFAULT_DYNAMIC_STATE_DB_PATH
 from fire_agent_demo.paths import PROCESSED_DATA_DIR
 from fire_agent_demo.tools.dynamic_kg import build_dynamic_kg_update
 
 
 DEFAULT_DYNAMIC_STATE_DIR = PROCESSED_DATA_DIR / "4C_dynamic_tools"
+DEFAULT_DYNAMIC_STATE_BACKEND = "mock"
+SQLITE_DYNAMIC_STATE_BACKEND = "sqlite"
 
 DYNAMIC_STATE_FILE_CANDIDATES = (
     "mock_dynamic_state.json",
@@ -22,6 +26,15 @@ DEFAULT_TTL_SECONDS = {
     "sensor": 120,
     "equipment": 600,
     "resource": 300,
+    "occupancy": 300,
+}
+
+ENTITY_TYPE_TO_STATE_SECTION = {
+    "route": "routes",
+    "sensor": "sensors",
+    "equipment": "equipment",
+    "resource": "resources",
+    "occupancy": "occupancy",
 }
 
 
@@ -85,6 +98,119 @@ def load_dynamic_state(
             state[section] = {}
 
     return state
+
+
+def _db_state_to_tool_state(state: dict[str, Any]) -> dict[str, Any]:
+    value = state.get("value")
+    if not isinstance(value, dict):
+        value = {}
+
+    entity_id = str(state.get("entity_id") or "unknown_entity")
+    entity_type = state.get("entity_type")
+    item = dict(value)
+
+    item.setdefault("entity_id", entity_id)
+
+    if entity_type == "route":
+        item.setdefault("route_id", entity_id)
+        item.setdefault("route_type", "evacuation_route")
+        if state.get("status") != "blocked":
+            item.setdefault("blocked_reason", None)
+    elif entity_type == "sensor":
+        item.setdefault("sensor_id", entity_id)
+        item.setdefault("sensor_status", "reported")
+    elif entity_type == "equipment":
+        item.setdefault("equipment_id", entity_id)
+    elif entity_type == "resource":
+        item.setdefault("resource_id", entity_id)
+    elif entity_type == "occupancy":
+        item.setdefault("zone_id", entity_id)
+
+    item.update(
+        {
+            "status": state.get("status", "unknown"),
+            "label": state.get("label"),
+            "location": state.get("location"),
+            "criticality": state.get("criticality"),
+            "source": "sqlite_dynamic_state",
+            "state_source": state.get("source"),
+            "confidence": state.get("confidence", 0.0),
+            "observed_at": state.get("observed_at"),
+            "updated_at": state.get("observed_at") or state.get("updated_at"),
+            "db_updated_at": state.get("updated_at"),
+            "ttl_seconds": state.get("max_age_seconds"),
+            "age_seconds": state.get("age_seconds"),
+            "freshness": state.get("freshness"),
+            "is_stale": state.get("is_stale", True),
+            "notes": state.get("notes"),
+        }
+    )
+
+    return item
+
+
+def load_dynamic_state_from_db(
+    db_path: str | Path | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    path = Path(db_path) if db_path is not None else DEFAULT_DYNAMIC_STATE_DB_PATH
+    state: dict[str, Any] = {
+        "snapshot_id": f"sqlite_dynamic_state:{path.name}",
+        "routes": {},
+        "sensors": {},
+        "equipment": {},
+        "resources": {},
+        "occupancy": {},
+        "_source_file": str(path),
+        "_source_backend": SQLITE_DYNAMIC_STATE_BACKEND,
+    }
+
+    for entity_type, section in ENTITY_TYPE_TO_STATE_SECTION.items():
+        max_age_seconds = DEFAULT_TTL_SECONDS.get(entity_type, DEFAULT_TTL_SECONDS["route"])
+        latest_states = list_latest_states(
+            path,
+            max_age_seconds=max_age_seconds,
+            entity_type=entity_type,
+            now=now,
+        )
+
+        section_payload = state[section]
+        if not isinstance(section_payload, dict):
+            continue
+
+        for latest_state in latest_states:
+            entity_id = latest_state.get("entity_id")
+            if entity_id:
+                section_payload[str(entity_id)] = _db_state_to_tool_state(latest_state)
+
+    return state
+
+
+def load_dynamic_state_with_backend(
+    *,
+    backend: str = DEFAULT_DYNAMIC_STATE_BACKEND,
+    state_dir: str | Path = DEFAULT_DYNAMIC_STATE_DIR,
+    db_path: str | Path | None = None,
+    dynamic_state: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    if dynamic_state is not None:
+        state = dict(dynamic_state)
+        state.setdefault("_source_backend", "in_memory")
+        return state
+
+    normalized_backend = backend.lower().strip()
+
+    if normalized_backend in {"mock", "json", "file"}:
+        state = load_dynamic_state(state_dir)
+        state.setdefault("_source_backend", "mock")
+        return state
+
+    if normalized_backend in {"sqlite", "db"}:
+        return load_dynamic_state_from_db(db_path, now=now)
+
+    raise ValueError(f"Unsupported dynamic state backend: {backend}")
 
 
 def is_state_item_stale(
@@ -485,6 +611,8 @@ def run_tools(
     *,
     state_dir: str | Path = DEFAULT_DYNAMIC_STATE_DIR,
     dynamic_state: dict[str, Any] | None = None,
+    dynamic_state_backend: str = DEFAULT_DYNAMIC_STATE_BACKEND,
+    dynamic_state_db_path: str | Path | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
@@ -494,7 +622,13 @@ def run_tools(
     if not isinstance(requested_tools, list):
         requested_tools = []
 
-    state = dynamic_state if dynamic_state is not None else load_dynamic_state(state_dir)
+    state = load_dynamic_state_with_backend(
+        backend=dynamic_state_backend,
+        state_dir=state_dir,
+        db_path=dynamic_state_db_path,
+        dynamic_state=dynamic_state,
+        now=now,
+    )
 
     tool_outputs: dict[str, Any] = {}
     executed_tools: list[str] = []
@@ -523,7 +657,7 @@ def run_tools(
     )
 
     stale_data_warnings = collect_stale_warnings_from_results(tool_outputs)
-    
+
     dynamic_kg_update = build_dynamic_kg_update(
         structured_incident,
         tool_outputs,
@@ -544,7 +678,12 @@ def run_tools(
 
     return {
         "stage": "tool_runner_v3",
-        "tool_mode": "mock_dynamic_tools_with_state_store_and_dynamic_kg",
+        "tool_mode": (
+            "sqlite_dynamic_tools_with_state_store_and_dynamic_kg"
+            if state.get("_source_backend") == SQLITE_DYNAMIC_STATE_BACKEND
+            else "mock_dynamic_tools_with_state_store_and_dynamic_kg"
+        ),
+        "dynamic_state_backend": state.get("_source_backend"),
         "state_source": state.get("_source_file"),
         "snapshot_id": state.get("snapshot_id"),
         "requested_tools": requested_tools,
@@ -563,11 +702,17 @@ class ToolRunner:
         self,
         *,
         state_dir: str | Path = DEFAULT_DYNAMIC_STATE_DIR,
+        dynamic_state_backend: str = DEFAULT_DYNAMIC_STATE_BACKEND,
+        dynamic_state_db_path: str | Path | None = None,
     ) -> None:
         self.state_dir = Path(state_dir)
+        self.dynamic_state_backend = dynamic_state_backend
+        self.dynamic_state_db_path = dynamic_state_db_path
 
     def run(self, structured_incident: dict[str, Any]) -> dict[str, Any]:
         return run_tools(
             structured_incident,
             state_dir=self.state_dir,
+            dynamic_state_backend=self.dynamic_state_backend,
+            dynamic_state_db_path=self.dynamic_state_db_path,
         )

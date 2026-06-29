@@ -311,3 +311,35 @@ hitl_status: rejected_or_needs_revision
 final_status: blocked_by_human_review
 final_response_allowed: False
 ```
+
+## DB-backed Dynamic Tools Pipeline Demo
+
+4C tool runner çŽ°åœ¨å¯ä»¥é€šè¿‡ `dynamic_state_backend="sqlite"` ä»Ž SQLite Dynamic State DB è¯»å–çŠ¶æ€ï¼Œè€Œä¸åªæ˜¯ä½¿ç”¨å›ºå®š JSON mock stateã€‚è¿™æ¡è·¯å¾„ä¿ç•™çŽ°æœ‰ tool result schemaã€Dynamic KG updateã€Safety Checkerã€Human-in-the-loop å’Œ Final Response Composerã€‚
+
+è¿è¡Œï¼š
+
+```powershell
+python scripts/30_demo_db_backed_dynamic_tools.py
+```
+
+æœŸæœ›å…³é”®è¾“å‡ºï¼š
+
+```text
+tool_results.stage: tool_runner_v3
+tool_results.tool_mode: sqlite_dynamic_tools_with_state_store_and_dynamic_kg
+tool_results.dynamic_state_backend: sqlite
+west_evacuation_route.status: blocked
+smoke_exhaust_system.status: operational
+sprinkler_system.status: failed
+safety_checker.status: pass_with_human_confirmation
+final_response_composer.final_status: final_assistive_response_ready
+final_response_composer.real_world_execution_allowed: False
+```
+
+åœ¨å·²ç»é€šè¿‡ `29_demo_dynamic_state_db.py` æˆ– `30_demo_db_backed_dynamic_tools.py` seed demo DB ä¹‹åŽï¼Œsecure pipeline ä¹Ÿå¯ä»¥ç›´æŽ¥é€šè¿‡ CLI æŒ‡å®š DB åŽç«¯ï¼š
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-backend sqlite --dynamic-state-db-path data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite
+```
+
+å¦‚æžœä¸æŒ‡å®š backendï¼Œpipeline ä¼šç»§ç»­ä½¿ç”¨çŽ°æœ‰ mock dynamic state è¡Œä¸ºã€‚

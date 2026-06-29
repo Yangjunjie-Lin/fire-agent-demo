@@ -195,6 +195,38 @@ The demo shows state transitions such as:
 
 Freshness is computed from `observed_at` at query time. The generated SQLite file is a runtime demo artifact under `data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite` and is not intended to be committed.
 
+## DB-backed Dynamic Tools Pipeline Demo
+
+The 4C tool runner can now read dynamic state from the SQLite state database instead of only using the fixed JSON mock state. This keeps the existing tool result schema, Dynamic KG update, Safety Checker, HITL, and Final Response Composer path intact while changing the dynamic state backend.
+
+Run:
+
+```powershell
+python scripts/30_demo_db_backed_dynamic_tools.py
+```
+
+Expected key outputs:
+
+```text
+tool_results.stage: tool_runner_v3
+tool_results.tool_mode: sqlite_dynamic_tools_with_state_store_and_dynamic_kg
+tool_results.dynamic_state_backend: sqlite
+west_evacuation_route.status: blocked
+smoke_exhaust_system.status: operational
+sprinkler_system.status: failed
+safety_checker.status: pass_with_human_confirmation
+final_response_composer.final_status: final_assistive_response_ready
+final_response_composer.real_world_execution_allowed: False
+```
+
+After the demo DB has been seeded by `29_demo_dynamic_state_db.py` or `30_demo_db_backed_dynamic_tools.py`, the secure pipeline also accepts the backend directly:
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-backend sqlite --dynamic-state-db-path data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite
+```
+
+If no backend is specified, the pipeline keeps the existing mock dynamic state behavior.
+
 ## Basic Behavior Demo
 
 ```powershell

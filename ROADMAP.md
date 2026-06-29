@@ -19,10 +19,10 @@
 - Secure Pipeline selectable Agent Brain mode
 - LLM Output Safety Checker visibility
 - Dynamic State Database demo
+- DB-backed dynamic tools in the behavior and secure pipeline
 
 ## Next
 
-- Connect DB-backed dynamic tools to the full agent pipeline.
 - Better evidence-action binding in Agent Brain and Final Response Composer.
 - Real vector index for evidence retrieval.
 - Neo4j or NetworkX graph backend for richer KG path expansion.

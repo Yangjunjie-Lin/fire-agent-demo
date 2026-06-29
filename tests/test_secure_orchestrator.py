@@ -16,6 +16,9 @@ from fire_agent_demo.agent.secure_orchestrator import (
     run_secure_full_pipeline_demo,
 )
 
+from fire_agent_demo.dynamic_state.seed import seed_dynamic_state_demo_db
+from fire_agent_demo.dynamic_state.simulator import apply_fireground_update_scenario
+
 
 from fire_agent_demo.security.key_manager import (
     ensure_demo_key_material,
@@ -168,6 +171,59 @@ class TestSecureOrchestrator(unittest.TestCase):
                 result["agent_pipeline"]["final_response_composer"]["final_status"],
                 "final_assistive_response_ready",
             )
+            self.assertTrue(result["audit"]["valid"])
+
+    def test_secure_pipeline_can_use_sqlite_dynamic_state_backend(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "dynamic_state.sqlite"
+            audit_path = Path(tmpdir) / "secure_pipeline_sqlite_state.jsonl"
+
+            seed_dynamic_state_demo_db(db_path)
+            apply_fireground_update_scenario(db_path)
+
+            result = run_secure_full_pipeline_demo(
+                scenario=DEFAULT_SCENARIO,
+                approve_all=True,
+                audit_path=audit_path,
+                dynamic_state_backend="sqlite",
+                dynamic_state_db_path=db_path,
+            )
+
+            agent_pipeline = result["agent_pipeline"]
+            tool_results = agent_pipeline["behavior"]["tool_results"]
+
+            self.assertEqual(tool_results["dynamic_state_backend"], "sqlite")
+            self.assertEqual(tool_results["state_source"], str(db_path))
+            self.assertEqual(
+                tool_results["tool_mode"],
+                "sqlite_dynamic_tools_with_state_store_and_dynamic_kg",
+            )
+
+            equipment_results = tool_results["tool_results"]["get_equipment_status"][
+                "results"
+            ]
+            self.assertEqual(
+                equipment_results["smoke_exhaust_system"]["status"],
+                "operational",
+            )
+            self.assertEqual(
+                equipment_results["sprinkler_system"]["status"],
+                "failed",
+            )
+
+            self.assertEqual(
+                agent_pipeline["final_response_composer"]["final_status"],
+                "final_assistive_response_ready",
+            )
+            self.assertFalse(
+                agent_pipeline["final_response_composer"][
+                    "real_world_execution_allowed"
+                ]
+            )
+
+            response_payload = result["operator_response_verification"]["payload"]
+            self.assertEqual(response_payload["dynamic_state_backend"], "sqlite")
+            self.assertEqual(response_payload["dynamic_state_source"], str(db_path))
             self.assertTrue(result["audit"]["valid"])
 
     def test_secure_pipeline_supports_hybrid_agent_brain_fallback(self):
