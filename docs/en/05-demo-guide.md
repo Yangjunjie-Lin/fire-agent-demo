@@ -165,6 +165,36 @@ agent_pipeline.final_response_composer.real_world_execution_allowed: False
 
 If the LLM Agent Brain is skipped, unavailable, or times out, the secure pipeline should still preserve the deterministic Agent Brain schema and continue through Safety Checker, Human-in-the-loop, and Final Response Composer. The LLM Agent Brain must not rewrite `candidate_actions`, `blocked_actions`, or `missing_confirmations`.
 
+## Dynamic State DB Demo
+
+The dynamic state database is a demo-level SQLite state store for simulated fireground updates. It is not a real-time system and does not connect to IoT, MQTT, WebSocket, Redis, BIM, GIS, dispatch, or real emergency infrastructure.
+
+Run:
+
+```powershell
+python scripts/29_demo_dynamic_state_db.py
+```
+
+Expected output includes:
+
+```text
+=== Initial Dynamic State ===
+=== Tool Query Before Update ===
+=== Apply Simulated Updates ===
+=== Tool Query After Update ===
+=== Event Log ===
+```
+
+The demo shows state transitions such as:
+
+- `west_evacuation_route`: `available` / stale -> `blocked` / fresh
+- `smoke_exhaust_system`: `unknown` / stale -> `operational` / fresh
+- `sprinkler_system`: `unknown` / stale -> `failed` / fresh
+- `occupant_zone_3F_east`: `possible` -> `confirmed` with `trapped_people_estimate = 2`
+- `3F_electrical_room`: smoke and temperature increase
+
+Freshness is computed from `observed_at` at query time. The generated SQLite file is a runtime demo artifact under `data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite` and is not intended to be committed.
+
 ## Basic Behavior Demo
 
 ```powershell

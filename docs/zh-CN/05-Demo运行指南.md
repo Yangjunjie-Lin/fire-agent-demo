@@ -166,6 +166,36 @@ agent_pipeline.final_response_composer.real_world_execution_allowed: False
 
 如果 LLM Agent Brain 被跳过、不可用或超时，secure pipeline 仍应保留 deterministic Agent Brain schema，并继续经过 Safety Checker、Human-in-the-loop 和 Final Response Composer。LLM Agent Brain 不得改写 `candidate_actions`、`blocked_actions` 或 `missing_confirmations`。
 
+## Dynamic State DB Demo
+
+Dynamic State DB 是一个 demo 级 SQLite 动态状态库，用来模拟火场状态更新。它不是实时系统，也不连接 IoT、MQTT、WebSocket、Redis、BIM、GIS、调度系统或真实应急基础设施。
+
+运行：
+
+```powershell
+python scripts/29_demo_dynamic_state_db.py
+```
+
+期望输出包含：
+
+```text
+=== Initial Dynamic State ===
+=== Tool Query Before Update ===
+=== Apply Simulated Updates ===
+=== Tool Query After Update ===
+=== Event Log ===
+```
+
+该 demo 会展示这些状态变化：
+
+- `west_evacuation_route`: `available` / stale -> `blocked` / fresh
+- `smoke_exhaust_system`: `unknown` / stale -> `operational` / fresh
+- `sprinkler_system`: `unknown` / stale -> `failed` / fresh
+- `occupant_zone_3F_east`: `possible` -> `confirmed`，并带有 `trapped_people_estimate = 2`
+- `3F_electrical_room`: 烟雾和温度升高
+
+freshness 会在查询时根据 `observed_at` 动态计算。生成的 SQLite 文件位于 `data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite`，属于运行时 demo artifact，不应提交到 Git。
+
 ## 基础行为 Demo
 
 ```powershell
