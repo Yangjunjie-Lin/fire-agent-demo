@@ -21,7 +21,15 @@ from fire_agent_demo.agent.secure_orchestrator import (  # noqa: E402
 )
 
 
+def _configure_utf8_stdout() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+
 def main() -> None:
+    _configure_utf8_stdout()
+
     result = run_secure_full_pipeline_demo(
         scenario=DEFAULT_SCENARIO,
         approve_all=True,
@@ -37,6 +45,13 @@ def main() -> None:
     print(final_response.get("display_text"))
 
     print("\n=== LLM-assisted Briefing ===\n")
+    status = llm_briefing.get("status")
+    print(f"LLM status: {status}")
+
+    reason = llm_briefing.get("reason")
+    if reason:
+        print(f"reason: {reason}")
+
     if llm_briefing.get("status") == "ok":
         print(llm_briefing.get("content"))
     else:
