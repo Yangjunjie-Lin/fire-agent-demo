@@ -112,6 +112,16 @@ UI_TEXT = {
         "hitl_status": "人工确认状态",
         "final_status": "最终状态",
         "llm_status": "LLM 状态",
+        "llm_output_safety": "LLM Output Safety Checker",
+        "llm_output_safety_status": "输出安全状态",
+        "llm_output_safety_passed": "输出安全通过",
+        "llm_output_safety_findings": "输出安全 findings",
+        "llm_output_safety_missing": "缺失安全声明",
+        "llm_output_safety_unavailable": (
+            "当前没有 output_safety 结果。只有成功生成的 LLM briefing "
+            "会进入文本输出安全检查。"
+        ),
+        "blocked_by_output_safety": "LLM briefing 已被文本输出安全门阻断",
         "agent_brain": "Agent Brain",
         "agent_brain_stage": "Brain 阶段",
         "agent_brain_llm_status": "Brain LLM 状态",
@@ -191,6 +201,16 @@ UI_TEXT = {
         "hitl_status": "HITL status",
         "final_status": "Final status",
         "llm_status": "LLM status",
+        "llm_output_safety": "LLM Output Safety Checker",
+        "llm_output_safety_status": "Output safety status",
+        "llm_output_safety_passed": "Output safety passed",
+        "llm_output_safety_findings": "Output safety findings",
+        "llm_output_safety_missing": "Missing safety requirements",
+        "llm_output_safety_unavailable": (
+            "No output_safety result is available. Only successfully generated "
+            "LLM briefings are checked by the text output safety gate."
+        ),
+        "blocked_by_output_safety": "LLM briefing was blocked by the output safety gate",
         "agent_brain": "Agent Brain",
         "agent_brain_stage": "Brain stage",
         "agent_brain_llm_status": "Brain LLM status",
@@ -283,6 +303,7 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
     final_response = agent_pipeline.get("final_response_composer", {})
     agent_brain = agent_pipeline.get("agent_brain", {})
     llm_briefing = agent_pipeline.get("llm_briefing", {})
+    output_safety = llm_briefing.get("output_safety", {})
 
     request_verification = result.get("request_verification", {})
     response_verification = result.get("operator_response_verification", {})
@@ -309,6 +330,11 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
             "real_world_execution_allowed"
         ),
         "llm_status": llm_briefing.get("status"),
+        "llm_output_safety_status": output_safety.get("status"),
+        "llm_output_safety_passed": output_safety.get("passed"),
+        "llm_output_safety_finding_count": len(
+            output_safety.get("findings", [])
+        ),
     }
 
 
@@ -352,6 +378,21 @@ def render_status_metrics(summary: dict[str, Any], lang: str) -> None:
         bool_text(lang, summary.get("agent_brain_fallback_used")),
     )
 
+    col13, col14, col15, _ = st.columns(4)
+
+    col13.metric(
+        t(lang, "llm_output_safety_status"),
+        str(summary.get("llm_output_safety_status")),
+    )
+    col14.metric(
+        t(lang, "llm_output_safety_passed"),
+        bool_text(lang, summary.get("llm_output_safety_passed")),
+    )
+    col15.metric(
+        t(lang, "llm_output_safety_findings"),
+        str(summary.get("llm_output_safety_finding_count")),
+    )
+
 
 def render_final_response(result: dict[str, Any], lang: str) -> None:
     final_response = result.get("agent_pipeline", {}).get("final_response_composer", {})
@@ -376,15 +417,34 @@ def render_llm_briefing(result: dict[str, Any], lang: str) -> None:
         return
 
     status = llm_briefing.get("status")
+    output_safety = llm_briefing.get("output_safety", {})
 
-    col1, col2 = st.columns(2)
+    col1, col2, col3, col4 = st.columns(4)
     col1.metric(t(lang, "llm_status"), str(status))
     col2.metric("model", str(llm_briefing.get("model") or "-"))
+    col3.metric(
+        t(lang, "llm_output_safety_status"),
+        str(output_safety.get("status")),
+    )
+    col4.metric(
+        t(lang, "llm_output_safety_passed"),
+        bool_text(lang, output_safety.get("passed")),
+    )
 
     st.caption(t(lang, "llm_safety_note"))
 
+    if status == "blocked_by_output_safety":
+        st.error(t(lang, "blocked_by_output_safety"))
+        render_llm_output_safety(llm_briefing, lang)
+
+        fallback = llm_briefing.get("fallback")
+        if fallback:
+            st.info(str(fallback))
+        return
+
     content = llm_briefing.get("content")
     if status == "ok" and content:
+        render_llm_output_safety(llm_briefing, lang)
         st.markdown(content)
         return
 
@@ -392,6 +452,8 @@ def render_llm_briefing(result: dict[str, Any], lang: str) -> None:
     fallback = llm_briefing.get("fallback")
     if fallback:
         st.info(str(fallback))
+
+    render_llm_output_safety(llm_briefing, lang)
 
     st.subheader(t(lang, "llm_briefing_details"))
     st.json(
@@ -402,8 +464,38 @@ def render_llm_briefing(result: dict[str, Any], lang: str) -> None:
             "reason": llm_briefing.get("reason"),
             "fallback": llm_briefing.get("fallback"),
             "safety_note": llm_briefing.get("safety_note"),
+            "output_safety": llm_briefing.get("output_safety"),
         }
     )
+
+
+def render_llm_output_safety(llm_briefing: dict[str, Any], lang: str) -> None:
+    output_safety = llm_briefing.get("output_safety")
+
+    st.subheader(t(lang, "llm_output_safety"))
+
+    if not isinstance(output_safety, dict) or not output_safety:
+        st.info(t(lang, "llm_output_safety_unavailable"))
+        return
+
+    st.json(
+        {
+            "status": output_safety.get("status"),
+            "passed": output_safety.get("passed"),
+            "findings": output_safety.get("findings", []),
+            "missing_requirements": output_safety.get("missing_requirements", []),
+        }
+    )
+
+    findings = output_safety.get("findings", [])
+    if findings:
+        st.subheader(t(lang, "llm_output_safety_findings"))
+        st.json(findings)
+
+    missing_requirements = output_safety.get("missing_requirements", [])
+    if missing_requirements:
+        st.subheader(t(lang, "llm_output_safety_missing"))
+        st.json(missing_requirements)
 
 
 def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
@@ -482,8 +574,11 @@ def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
             "usage": llm_briefing.get("usage"),
             "reason": llm_briefing.get("reason"),
             "fallback": llm_briefing.get("fallback"),
+            "output_safety": llm_briefing.get("output_safety"),
         }
     )
+
+    render_llm_output_safety(llm_briefing, lang)
 
 
 def render_crypto_and_audit(result: dict[str, Any], key_info: dict[str, Any], lang: str) -> None:

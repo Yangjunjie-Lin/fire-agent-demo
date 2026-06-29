@@ -21,6 +21,7 @@ UI 支持：
 - 最终辅助响应预览
 - 可选启用 LLM-assisted Briefing
 - 单独的 LLM Briefing tab
+- LLM Output Safety Checker 状态、passed、findings 和 fallback
 - 通过 `.env` 配置 SiliconFlow / DeepSeek API
 - LLM skipped / timeout / failed 时自动 fallback 到 deterministic final response
 
@@ -42,17 +43,23 @@ UI 支持：
    预期 reason = Missing SILICONFLOW_API_KEY or LLM_API_KEY.
    预期 deterministic final response 仍然可用
 
-4. approve_all=False
+4. unsafe LLM briefing 文本进入 LLM Output Safety Checker
+   预期 LLM briefing status = blocked_by_output_safety
+   预期 output_safety.status = blocked
+   预期 output_safety.passed = False
+   预期 findings 解释文本越界原因
+
+5. approve_all=False
    预期 hitl_status = awaiting_human_confirmation
    预期 final_response_allowed = False
 
-5. 中文 + approve_all=True + use_demo_keys=True + agent_brain_mode=hybrid_llm
+6. 中文 + approve_all=True + use_demo_keys=True + agent_brain_mode=hybrid_llm
    预期 agent_brain.stage = agent_brain_v2
    预期 agent_brain.mode = hybrid_llm_analysis
    预期 Safety Checker 仍在 LLM Agent Brain 层之后运行
    预期 real_world_execution_allowed = False
 
-6. approve_all=True + reject CONFIRM_POWER_ISOLATION
+7. approve_all=True + reject CONFIRM_POWER_ISOLATION
    预期 final_status = blocked_by_human_review
    预期 final_response_allowed = False
    预期 LLM 不得覆盖 blocked final status
@@ -95,6 +102,38 @@ reason: Missing SILICONFLOW_API_KEY or LLM_API_KEY.
 当 LLM 调用超时或失败时，deterministic final response 仍应正常输出。
 
 LLM-assisted Briefing 只是辅助解释层，不授权真实世界执行，也不会覆盖 Safety Checker、Human-in-the-loop 或 deterministic final response。
+
+## LLM Output Safety Checker Demo
+
+LLM Output Safety Checker 是一个文本输出安全门。它检查的是 LLM 已经生成的自然语言文本，并且发生在 deterministic pipeline 已经完成之后。
+
+它不替代：
+
+- Safety Checker
+- Human-in-the-loop
+- `final_response_allowed`
+- `real_world_execution_allowed`
+- deterministic final response text
+
+它的作用是阻断越过 demo 安全边界的 LLM 文本，例如声称无需进一步确认、暗示真实现场事实均已确认、授权真实世界执行，或给出不安全的灭火表述。
+
+运行 unsafe output demo：
+
+```powershell
+python scripts/28_demo_llm_output_safety.py
+```
+
+期望关键输出：
+
+```text
+llm_briefing.status: blocked_by_output_safety
+llm_briefing.content: None
+llm_briefing.fallback: Use deterministic final_response_composer.display_text.
+llm_briefing.output_safety.status: blocked
+llm_briefing.output_safety.passed: False
+```
+
+UI 会在 LLM Briefing tab 和 Pipeline Details tab 展示 `llm_briefing.output_safety.status`、`passed`、`findings` 和 `missing_requirements`。如果 LLM briefing 被阻断，deterministic final response 仍然可用。
 
 ## LLM Agent Brain Secure Pipeline Demo
 

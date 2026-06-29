@@ -17,6 +17,7 @@
 - Secure Full Pipeline Orchestrator
 - LLM-assisted Briefing v1
 - Secure Pipeline selectable Agent Brain mode
+- LLM Output Safety Checker visibility
 
 ## Next
 
