@@ -42,6 +42,7 @@ class TestBehaviorParserIntegration(unittest.TestCase):
         self.assertIn("get_sensor_status", result["tool_queries"])
         self.assertIn("get_route_status", result["tool_queries"])
         self.assertIn("get_resource_status", result["tool_queries"])
+        self.assertIn("get_occupancy_status", result["tool_queries"])
         self.assertIn("get_equipment_status", result["tool_queries"])
 
     def test_behavior_demo_preserves_prohibited_auto_gate(self) -> None:

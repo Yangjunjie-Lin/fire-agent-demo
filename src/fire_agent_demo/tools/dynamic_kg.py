@@ -449,6 +449,69 @@ def add_resource_state(
         )
 
 
+def add_occupancy_state(
+    *,
+    nodes: dict[str, dict[str, Any]],
+    edges: dict[str, dict[str, Any]],
+    tool_outputs: dict[str, Any],
+) -> None:
+    occupancy_results = get_tool_results(tool_outputs, "get_occupancy_status")
+
+    for zone_id, occupancy_state in occupancy_results.items():
+        if not isinstance(occupancy_state, dict):
+            continue
+
+        occupancy_node_id = stable_id("occupancy", zone_id)
+        status = occupancy_state.get("status", "unknown")
+        status_node_id = stable_id("occupancy_status", status)
+
+        add_node(
+            nodes,
+            occupancy_node_id,
+            node_type="OccupancyZone",
+            label=str(zone_id),
+            properties={
+                "status": status,
+                "trapped_people_estimate": occupancy_state.get(
+                    "trapped_people_estimate",
+                ),
+                "injured_people_reported": occupancy_state.get(
+                    "injured_people_reported",
+                ),
+                "reason": occupancy_state.get("reason"),
+                "confidence": occupancy_state.get("confidence"),
+                "source": occupancy_state.get("source"),
+                "updated_at": occupancy_state.get("updated_at"),
+                "ttl_seconds": occupancy_state.get("ttl_seconds"),
+                "is_stale": occupancy_state.get("is_stale"),
+            },
+        )
+
+        add_node(
+            nodes,
+            status_node_id,
+            node_type="OccupancyStatus",
+            label=str(status),
+        )
+
+        add_edge(
+            edges,
+            INCIDENT_NODE_ID,
+            "has_occupancy_state",
+            occupancy_node_id,
+        )
+
+        add_edge(
+            edges,
+            occupancy_node_id,
+            "has_status",
+            status_node_id,
+            properties={
+                "is_stale": occupancy_state.get("is_stale"),
+            },
+        )
+
+
 def add_dynamic_risk_signals(
     *,
     nodes: dict[str, dict[str, Any]],
@@ -547,6 +610,12 @@ def build_dynamic_kg_update(
     )
 
     add_resource_state(
+        nodes=nodes,
+        edges=edges,
+        tool_outputs=tool_outputs,
+    )
+
+    add_occupancy_state(
         nodes=nodes,
         edges=edges,
         tool_outputs=tool_outputs,

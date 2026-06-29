@@ -201,12 +201,28 @@ class TestAgentBrain(unittest.TestCase):
                             },
                         },
                     },
+                    "get_occupancy_status": {
+                        "tool": "get_occupancy_status",
+                        "status": "ok",
+                        "results": {
+                            "occupant_zone_3F_east": {
+                                "zone_id": "occupant_zone_3F_east",
+                                "status": "confirmed",
+                                "trapped_people_estimate": 2,
+                                "source": "sqlite_dynamic_state",
+                                "confidence": 0.9,
+                                "is_stale": False,
+                            },
+                        },
+                    },
                 },
                 "dynamic_risk_signals": [
                     "electrical_equipment_risk",
                     "high_smoke_confirmed",
                     "possible_rescue_required",
                     "route_blocked_confirmed",
+                    "trapped_people_confirmed",
+                    "trapped_people_count_confirmed",
                 ],
                 "stale_data_warnings": [
                     {
@@ -276,7 +292,37 @@ class TestAgentBrain(unittest.TestCase):
         self.assertEqual(top_evidence[0]["chunk_id"], "CHK_07FA4AB257983876")
         self.assertIn("east_evacuation_route", dynamic_state["routes"])
         self.assertIn("west_evacuation_route", dynamic_state["routes"])
+        self.assertIn("occupant_zone_3F_east", dynamic_state["occupancy"])
         self.assertEqual(dynamic_state["dynamic_kg_summary"]["node_count"], 39)
+
+    def test_agent_brain_upgrades_confirmed_occupancy_context(self):
+        result = run_agent_brain(self.sample_behavior_payload())
+
+        finding_ids = {
+            finding["finding_id"]
+            for finding in result["critical_findings"]
+        }
+
+        self.assertIn("FINDING_CONFIRMED_TRAPPED_PEOPLE", finding_ids)
+
+        rescue_action = next(
+            action
+            for action in result["candidate_actions"]
+            if action["action_id"] == "ACT_RESCUE_PREPARE"
+        )
+
+        action_text = (
+            rescue_action["title"]
+            + " "
+            + rescue_action["description"]
+            + " "
+            + rescue_action["rationale"]
+        ).lower()
+
+        self.assertIn("confirmed", action_text)
+        self.assertIn("search_and_rescue_team", rescue_action["targets"])
+        self.assertIn("medical_team", rescue_action["targets"])
+        self.assertIn("occupant_zone_3F_east", rescue_action["targets"])
 
     def test_agent_brain_handles_empty_payload(self):
         result = run_agent_brain({})

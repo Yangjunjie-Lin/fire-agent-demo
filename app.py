@@ -552,19 +552,6 @@ def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
         st.subheader(t(lang, "llm_analysis"))
         st.json(agent_brain.get("llm_analysis"))
 
-    if st.button("Run"):
-        result = run_secure_full_pipeline_demo(scenario)
-        summary = {
-            "request_valid": True,
-            "response_valid": True,
-            "audit_valid": True,
-            "real_world_execution_allowed": False,
-            "safety_status": "ok",
-            "hitl_status": "done",
-            "final_status": "ready",
-        }
-    )
-
     st.subheader(t(lang, "human_in_loop"))
     st.json(
         {
@@ -650,8 +637,6 @@ def render_crypto_and_audit(result: dict[str, Any], key_info: dict[str, Any], la
             "last_event_hash": audit.get("last_event_hash"),
         }
     )
-
-        st.success("Done")
 
 def main() -> None:
     st.set_page_config(

@@ -101,6 +101,11 @@ def main() -> None:
         "smoke_exhaust_system",
     )
     sprinkler = _get_result(tool_results, "get_equipment_status", "sprinkler_system")
+    occupant_zone = _get_result(
+        tool_results,
+        "get_occupancy_status",
+        "occupant_zone_3F_east",
+    )
     medical_team = _get_result(tool_results, "get_resource_status", "medical_team")
     search_and_rescue_team = _get_result(
         tool_results,
@@ -129,6 +134,11 @@ def main() -> None:
     print(f"west_evacuation_route.status: {west_route.get('status')}")
     print(f"smoke_exhaust_system.status: {smoke_exhaust.get('status')}")
     print(f"sprinkler_system.status: {sprinkler.get('status')}")
+    print(f"occupant_zone_3F_east.status: {occupant_zone.get('status')}")
+    print(
+        "occupant_zone_3F_east.trapped_people_estimate: "
+        f"{occupant_zone.get('trapped_people_estimate')}"
+    )
     print(f"medical_team.status: {medical_team.get('status')}")
     print(f"search_and_rescue_team.status: {search_and_rescue_team.get('status')}")
     print(f"evacuation_team.status: {evacuation_team.get('status')}")
@@ -142,6 +152,7 @@ def main() -> None:
     print("west_evacuation_route: " + safe_json(west_route))
     print("smoke_exhaust_system: " + safe_json(smoke_exhaust))
     print("sprinkler_system: " + safe_json(sprinkler))
+    print("occupant_zone_3F_east: " + safe_json(occupant_zone))
     print("medical_team: " + safe_json(medical_team))
     print("search_and_rescue_team: " + safe_json(search_and_rescue_team))
     print("evacuation_team: " + safe_json(evacuation_team))

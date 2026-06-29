@@ -554,6 +554,11 @@ def infer_tool_queries(
         "heavy_smoke",
     }
 
+    occupancy_related_signals = {
+        "possible_trapped_people",
+        "injured_people",
+    }
+
     if any(signal in risk_signals for signal in sensor_related_signals):
         tools.append("get_sensor_status")
         tools.append("get_equipment_status")
@@ -565,6 +570,9 @@ def infer_tool_queries(
 
     if any(signal in risk_signals for signal in resource_related_signals):
         tools.append("get_resource_status")
+
+    if any(signal in risk_signals for signal in occupancy_related_signals):
+        tools.append("get_occupancy_status")
 
     return sorted(set(tools))
 

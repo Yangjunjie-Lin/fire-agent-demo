@@ -41,6 +41,7 @@ class TestToolRunner(unittest.TestCase):
         self.assertIn("get_sensor_status", result["executed_tools"])
         self.assertIn("get_equipment_status", result["executed_tools"])
         self.assertIn("get_resource_status", result["executed_tools"])
+        self.assertIn("get_occupancy_status", result["executed_tools"])
 
         route_results = result["tool_results"]["get_route_status"]["results"]
         self.assertEqual(
@@ -68,6 +69,12 @@ class TestToolRunner(unittest.TestCase):
         self.assertEqual(
             resource_results["evacuation_team"]["status"],
             "dispatch_required",
+        )
+
+        occupancy_results = result["tool_results"]["get_occupancy_status"]["results"]
+        self.assertEqual(
+            occupancy_results["occupant_zone_3F_east"]["status"],
+            "possible",
         )
 
         self.assertIn("route_blocked_confirmed", result["dynamic_risk_signals"])
@@ -105,6 +112,7 @@ class TestToolRunner(unittest.TestCase):
                 "sensors": {},
                 "equipment": {},
                 "resources": {},
+                "occupancy": {},
                 "_source_file": "unit_test",
             },
         )
@@ -162,6 +170,7 @@ class TestToolRunner(unittest.TestCase):
             "sensors": {},
             "equipment": {},
             "resources": {},
+            "occupancy": {},
             "_source_file": "unit_test",
         }
 
@@ -181,6 +190,63 @@ class TestToolRunner(unittest.TestCase):
         self.assertIn("west_evacuation_route", stale_item_ids)
         self.assertTrue(result["requires_human_confirmation"])
 
+    def test_collects_stale_occupancy_signal(self) -> None:
+        incident = {
+            "tool_queries": ["get_occupancy_status"],
+            "route_status": {
+                "has_blocked_route": False,
+                "blocked_routes": [],
+            },
+            "building": {
+                "floor": "3F",
+                "area": {
+                    "type": "east",
+                },
+            },
+            "incident": {
+                "fire_detected": True,
+                "smoke_level": "high",
+                "fire_type": "electrical_fire",
+                "people_status": {
+                    "possible_trapped_people": True,
+                },
+            },
+            "human_confirmation_required": True,
+        }
+        dynamic_state = {
+            "snapshot_id": "stale_occupancy_state",
+            "routes": {},
+            "sensors": {},
+            "equipment": {},
+            "resources": {},
+            "occupancy": {
+                "occupant_zone_3F_east": {
+                    "zone_id": "occupant_zone_3F_east",
+                    "status": "confirmed",
+                    "trapped_people_estimate": 2,
+                    "source": "unit_test_state",
+                    "confidence": 0.7,
+                    "updated_at": "2026-01-01T00:00:00+00:00",
+                    "ttl_seconds": 60,
+                }
+            },
+            "_source_file": "unit_test",
+        }
+
+        result = run_tools(
+            incident,
+            dynamic_state=dynamic_state,
+        )
+
+        self.assertIn("occupancy_status_stale", result["dynamic_risk_signals"])
+        self.assertIn("trapped_people_confirmed", result["dynamic_risk_signals"])
+
+        stale_item_ids = {
+            warning["item_id"]
+            for warning in result["stale_data_warnings"]
+        }
+        self.assertIn("occupant_zone_3F_east", stale_item_ids)
+
     def test_run_tools_can_read_sqlite_dynamic_state(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "dynamic_state.sqlite"
@@ -195,6 +261,7 @@ class TestToolRunner(unittest.TestCase):
                     "get_sensor_status",
                     "get_equipment_status",
                     "get_resource_status",
+                    "get_occupancy_status",
                 ],
                 "route_status": {
                     "has_blocked_route": True,
@@ -287,6 +354,24 @@ class TestToolRunner(unittest.TestCase):
                 "medical",
             )
 
+            occupancy_results = result["tool_results"]["get_occupancy_status"][
+                "results"
+            ]
+            self.assertEqual(
+                occupancy_results["occupant_zone_3F_east"]["status"],
+                "confirmed",
+            )
+            self.assertEqual(
+                occupancy_results["occupant_zone_3F_east"][
+                    "trapped_people_estimate"
+                ],
+                2,
+            )
+            self.assertEqual(
+                occupancy_results["occupant_zone_3F_east"]["source"],
+                "sqlite_dynamic_state",
+            )
+
             self.assertIn(
                 "medical_team_dispatched",
                 result["dynamic_risk_signals"],
@@ -301,6 +386,14 @@ class TestToolRunner(unittest.TestCase):
             )
             self.assertIn(
                 "evacuation_team_dispatched",
+                result["dynamic_risk_signals"],
+            )
+            self.assertIn(
+                "trapped_people_confirmed",
+                result["dynamic_risk_signals"],
+            )
+            self.assertIn(
+                "trapped_people_count_confirmed",
                 result["dynamic_risk_signals"],
             )
         

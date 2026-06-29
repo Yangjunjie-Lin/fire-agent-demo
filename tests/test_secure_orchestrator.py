@@ -227,6 +227,28 @@ class TestSecureOrchestrator(unittest.TestCase):
                 "sqlite_dynamic_state",
             )
 
+            occupancy_results = tool_results["tool_results"]["get_occupancy_status"][
+                "results"
+            ]
+            self.assertEqual(
+                occupancy_results["occupant_zone_3F_east"]["status"],
+                "confirmed",
+            )
+            self.assertEqual(
+                occupancy_results["occupant_zone_3F_east"][
+                    "trapped_people_estimate"
+                ],
+                2,
+            )
+            self.assertEqual(
+                occupancy_results["occupant_zone_3F_east"]["source"],
+                "sqlite_dynamic_state",
+            )
+
+            dynamic_signals = tool_results["dynamic_risk_signals"]
+            self.assertIn("trapped_people_confirmed", dynamic_signals)
+            self.assertIn("trapped_people_count_confirmed", dynamic_signals)
+
             self.assertEqual(
                 agent_pipeline["final_response_composer"]["final_status"],
                 "final_assistive_response_ready",

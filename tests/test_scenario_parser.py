@@ -55,6 +55,7 @@ class TestScenarioParser(unittest.TestCase):
         self.assertIn("get_sensor_status", result["tool_queries"])
         self.assertIn("get_route_status", result["tool_queries"])
         self.assertIn("get_resource_status", result["tool_queries"])
+        self.assertIn("get_occupancy_status", result["tool_queries"])
         self.assertIn("get_equipment_status", result["tool_queries"])
 
     def test_restaurant_gas_fire(self) -> None:
@@ -74,6 +75,7 @@ class TestScenarioParser(unittest.TestCase):
         self.assertIn("injured_people", result["risk_signals"])
         self.assertEqual(result["risk_level"], "high")
         self.assertTrue(result["human_confirmation_required"])
+        self.assertIn("get_occupancy_status", result["tool_queries"])
 
     def test_negated_emergency_signals_low_risk(self) -> None:
         text = (

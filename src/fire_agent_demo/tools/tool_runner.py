@@ -109,6 +109,7 @@ def load_dynamic_state(
             "sensors": {},
             "equipment": {},
             "resources": {},
+            "occupancy": {},
             "_source_file": None,
         }
 
@@ -122,12 +123,13 @@ def load_dynamic_state(
             "sensors": {},
             "equipment": {},
             "resources": {},
+            "occupancy": {},
             "_source_file": str(state_file),
         }
 
     state["_source_file"] = str(state_file)
 
-    for section in ("routes", "sensors", "equipment", "resources"):
+    for section in ("routes", "sensors", "equipment", "resources", "occupancy"):
         if not isinstance(state.get(section), dict):
             state[section] = {}
 
@@ -315,6 +317,28 @@ def get_building_location_key(structured_incident: dict[str, Any]) -> str:
     area_type = area.get("type") or "unknown_area"
 
     return f"{floor}_{area_type}"
+
+
+def get_occupancy_zone_key(structured_incident: dict[str, Any]) -> str:
+    building = structured_incident.get("building", {})
+    route_status = structured_incident.get("route_status", {})
+
+    floor = building.get("floor") or "unknown_floor"
+    blocked_routes = route_status.get("blocked_routes", [])
+
+    if isinstance(blocked_routes, list):
+        for route in blocked_routes:
+            if not isinstance(route, dict):
+                continue
+
+            direction = route.get("direction")
+            if direction:
+                return f"occupant_zone_{floor}_{direction}"
+
+    area = building.get("area", {})
+    area_type = area.get("type") if isinstance(area, dict) else None
+
+    return f"occupant_zone_{floor}_{area_type or 'general'}"
 
 
 def get_route_status(
@@ -599,6 +623,79 @@ def get_resource_status(
         "results": results,
     }
 
+
+def get_occupancy_status(
+    structured_incident: dict[str, Any],
+    dynamic_state: dict[str, Any] | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    dynamic_state = dynamic_state or {}
+
+    incident = structured_incident.get("incident", {})
+    people_status = (
+        incident.get("people_status", {})
+        if isinstance(incident, dict)
+        else {}
+    )
+
+    possible_trapped_people = bool(people_status.get("possible_trapped_people"))
+    injured_people = bool(people_status.get("injured_people"))
+    mentioned_people_count = people_status.get("mentioned_people_count")
+    zone_id = get_occupancy_zone_key(structured_incident)
+
+    results: dict[str, Any] = {}
+
+    state_occupancy = dynamic_state.get("occupancy", {})
+    if isinstance(state_occupancy, dict):
+        for occupancy_id, occupancy_state in state_occupancy.items():
+            if isinstance(occupancy_state, dict):
+                results[occupancy_id] = annotate_freshness(occupancy_state, now=now)
+
+    if zone_id not in results:
+        if possible_trapped_people or injured_people:
+            if possible_trapped_people:
+                status = "possible"
+                reason = "possible_trapped_people"
+            else:
+                status = "injured_reported"
+                reason = "injured_people_reported"
+
+            results[zone_id] = {
+                **results.get(zone_id, {}),
+                "zone_id": zone_id,
+                "status": status,
+                "trapped_people_estimate": mentioned_people_count,
+                "injured_people_reported": injured_people,
+                "reason": reason,
+                "source": "incident_parser",
+                "confidence": 0.75 if possible_trapped_people else 0.65,
+                "updated_at": current_timestamp(),
+                "ttl_seconds": DEFAULT_TTL_SECONDS["occupancy"],
+                "is_stale": False,
+            }
+
+    if not results:
+        results[zone_id] = {
+            "zone_id": zone_id,
+            "status": "unknown",
+            "trapped_people_estimate": None,
+            "injured_people_reported": False,
+            "reason": "no_occupancy_signal",
+            "source": "mock_occupancy_state",
+            "confidence": 0.3,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["occupancy"],
+            "is_stale": False,
+        }
+
+    return {
+        "tool": "get_occupancy_status",
+        "status": "ok",
+        "results": results,
+    }
+
+
 TOOL_REGISTRY: dict[
     str,
     Callable[
@@ -610,6 +707,7 @@ TOOL_REGISTRY: dict[
     "get_sensor_status": get_sensor_status,
     "get_equipment_status": get_equipment_status,
     "get_resource_status": get_resource_status,
+    "get_occupancy_status": get_occupancy_status,
 }
 
 
@@ -660,6 +758,29 @@ def collect_dynamic_risk_signals(
 
             if signal:
                 signals.add(signal)
+
+    occupancy_results = (
+        tool_outputs.get("get_occupancy_status", {})
+        .get("results", {})
+    )
+
+    if isinstance(occupancy_results, dict):
+        for occupancy_state in occupancy_results.values():
+            if not isinstance(occupancy_state, dict):
+                continue
+
+            if occupancy_state.get("is_stale"):
+                signals.add("occupancy_status_stale")
+
+            if occupancy_state.get("status") == "confirmed":
+                signals.add("trapped_people_confirmed")
+
+                trapped_people_estimate = occupancy_state.get("trapped_people_estimate")
+                if (
+                    isinstance(trapped_people_estimate, int | float)
+                    and trapped_people_estimate > 0
+                ):
+                    signals.add("trapped_people_count_confirmed")
 
     return sorted(signals)
 
@@ -730,6 +851,7 @@ def run_tools(
         or stale_data_warnings
         or "route_blocked_confirmed" in dynamic_risk_signals
         or "possible_rescue_required" in dynamic_risk_signals
+        or "trapped_people_confirmed" in dynamic_risk_signals
         or "electrical_equipment_risk" in dynamic_risk_signals
         or "high_smoke_confirmed" in dynamic_risk_signals
     )
