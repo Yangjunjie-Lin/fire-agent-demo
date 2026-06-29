@@ -2,7 +2,7 @@
 
 [中文说明](README.zh-CN.md) | English
 
-A secure, auditable, human-gated fire emergency agent demo built with KG, GraphRAG-ready evidence retrieval, deterministic safety gates, end-to-end crypto authentication, and hash-chain audit logging.
+A secure, auditable, human-gated fire emergency agent demo built with KG, GraphRAG-ready evidence retrieval, deterministic safety gates, optional LLM-assisted briefing, end-to-end crypto authentication, and hash-chain audit logging.
 
 > Research demo only. This project does not authorize real-world emergency execution.
 
@@ -11,6 +11,7 @@ A secure, auditable, human-gated fire emergency agent demo built with KG, GraphR
 - Structures fire emergency scenario text into incident facts.
 - Retrieves stable rules, safety constraints, SOP templates, evidence chunks, and KG triples.
 - Runs a deterministic agent pipeline with Agent Brain, Safety Checker, Human-in-the-loop, and Final Response Composer.
+- Generates optional LLM-assisted briefings through a SiliconFlow / DeepSeek-compatible chat completion API, with deterministic fallback when the LLM is unavailable.
 - Uses Crypto Auth v1.1 for sign-then-encrypt request and response protection.
 - Records secure pipeline events through Audit Layer v1 hash-chain logs.
 - Supports persisted demo key pairs and public key registry through Key Management v1.
@@ -37,6 +38,7 @@ Completed modules:
 11. Audit Layer v1
 12. Secure Full Pipeline Orchestrator
 13. Key Management v1
+14. LLM-assisted Briefing v1
 ```
 
 ## Architecture
@@ -55,6 +57,7 @@ flowchart TD
     F --> G[Safety Checker]
     G --> H[Human-in-the-loop]
     H --> I[Final Response Composer]
+    I --> J[Optional LLM-assisted Briefing]
 ```
 
 ```mermaid
@@ -75,10 +78,40 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
+Create a local `.env` file for optional LLM briefing:
+
+```powershell
+copy .env.example .env
+```
+
+Then edit `.env` and set your local SiliconFlow API key:
+
+```env
+SILICONFLOW_API_KEY=your_api_key_here
+SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
+SILICONFLOW_MODEL=deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+
+LLM_TEMPERATURE=0.2
+LLM_MAX_TOKENS=1200
+LLM_CONNECT_TIMEOUT_SECONDS=10
+LLM_READ_TIMEOUT_SECONDS=120
+LLM_WRITE_TIMEOUT_SECONDS=20
+LLM_STREAM=0
+LLM_ENABLE_THINKING=false
+```
+
+Do not commit `.env`. Commit `.env.example` only.
+
 Run the command-line showcase:
 
 ```powershell
 python scripts/showcase_secure_pipeline.py
+```
+
+Run the LLM-assisted briefing CLI demo:
+
+```powershell
+python scripts/25_demo_llm_briefing.py
 ```
 
 Run the bilingual Streamlit UI:
@@ -105,6 +138,44 @@ The UI supports:
 - request / response crypto status
 - audit verification status
 - final assistive response preview
+- optional LLM-assisted Briefing tab
+- `.env`-based SiliconFlow / DeepSeek API configuration
+- deterministic fallback when the LLM is skipped, unavailable, or timed out
+
+## LLM-assisted Briefing
+
+The LLM-assisted briefing layer is optional. It reads the safety-gated pipeline result and generates a more natural, human-readable briefing.
+
+The LLM does not replace the deterministic pipeline. It does not override:
+
+- Safety Checker
+- Human-in-the-loop
+- `final_response_allowed`
+- `real_world_execution_allowed`
+- deterministic final response text
+
+If the LLM API key is missing, the model is unavailable, or the request times out, the system falls back to `final_response_composer.display_text`.
+
+Run the CLI demo:
+
+```powershell
+python scripts/25_demo_llm_briefing.py
+```
+
+Run the Streamlit UI and enable LLM-assisted Briefing from the sidebar:
+
+```powershell
+streamlit run app.py
+```
+
+Expected LLM status examples:
+
+```text
+ok       -> LLM briefing generated successfully
+skipped  -> API key missing or LLM disabled
+timeout  -> LLM request timed out; deterministic fallback remains available
+failed   -> LLM call failed; deterministic fallback remains available
+```
 
 ## Secure Full Pipeline Demo
 
@@ -171,6 +242,7 @@ final_response_allowed: False
 
 ```text
 fire-agent-demo/
+├── .env.example
 ├── README.md
 ├── README.zh-CN.md
 ├── SECURITY.md
@@ -186,12 +258,14 @@ fire-agent-demo/
 ├── data/
 │   └── processed/
 ├── scripts/
+│   ├── 25_demo_llm_briefing.py
 │   ├── demo/
 │   └── pipeline/
 ├── src/
 │   └── fire_agent_demo/
-│       ├── input/
 │       ├── agent/
+│       ├── llm/
+│       ├── input/
 │       ├── knowledge/
 │       ├── tools/
 │       ├── security/
@@ -219,7 +293,7 @@ Key documents:
 
 This repository is a research prototype. It does not connect to real emergency systems, does not issue real-world commands, and does not replace authorized fire responders or incident commanders.
 
-Do not commit private keys, demo key material, or generated audit logs. See [SECURITY.md](SECURITY.md).
+Do not commit `.env`, private keys, demo key material, API keys, or generated audit logs. See [SECURITY.md](SECURITY.md).
 
 ## Development
 

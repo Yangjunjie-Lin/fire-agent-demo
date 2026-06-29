@@ -9,10 +9,12 @@ except ImportError:
     from fire_agent_demo.behavior import run_behavior_demo
 
 from fire_agent_demo.agent.brain import run_agent_brain
+from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
 from fire_agent_demo.agent.response_composer import compose_response
 from fire_agent_demo.agent.safety_checker import run_safety_checker
 from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
 from fire_agent_demo.agent.final_response_composer import compose_final_response
+from fire_agent_demo.llm.output_safety import guard_llm_briefing_result
 from fire_agent_demo.security.audit_log import AuditLogger
 from fire_agent_demo.security.crypto_auth import (
     create_encrypted_signed_message,
@@ -58,11 +60,94 @@ def build_operator_request_payload(
     }
 
 
+def build_unavailable_llm_briefing(
+    reason: str,
+    *,
+    output_language: str = "zh-CN",
+) -> dict[str, Any]:
+    return {
+        "status": "skipped",
+        "reason": reason,
+        "content": None,
+        "output_language": output_language,
+        "safety_note": (
+            "LLM briefing is optional. The deterministic final response remains "
+            "the source of truth for safety-gated demo output."
+        ),
+    }
+
+
+def maybe_generate_llm_briefing(
+    pipeline_payload: dict[str, Any],
+    *,
+    enabled: bool,
+    output_language: str = "zh-CN",
+) -> dict[str, Any]:
+    """Generate an optional LLM-assisted briefing without breaking the pipeline.
+
+    The LLM layer is auxiliary only. It must not override Safety Checker,
+    Human-in-the-loop, final_response_allowed, or real_world_execution_allowed.
+    """
+    if not enabled:
+        return build_unavailable_llm_briefing(
+            "LLM briefing disabled.",
+            output_language=output_language,
+        )
+
+    final_response = pipeline_payload.get("final_response_composer", {})
+    if isinstance(final_response, dict) and final_response.get(
+        "real_world_execution_allowed"
+    ) is True:
+        return {
+            "status": "blocked",
+            "reason": "Unexpected real_world_execution_allowed=True.",
+            "content": None,
+            "output_language": output_language,
+            "safety_note": (
+                "LLM briefing was blocked because this demo must never authorize "
+                "real-world emergency execution."
+            ),
+        }
+
+    try:
+        from fire_agent_demo.llm.briefing_generator import generate_llm_briefing
+    except ImportError as exc:
+        return build_unavailable_llm_briefing(
+            f"LLM module is not available yet: {exc}",
+            output_language=output_language,
+        )
+
+    try:
+        llm_briefing = generate_llm_briefing(
+            pipeline_payload,
+            enabled=True,
+            output_language=output_language,
+        )
+
+        return guard_llm_briefing_result(llm_briefing)
+    except Exception as exc:
+        return {
+            "status": "failed",
+            "reason": str(exc),
+            "content": None,
+            "output_language": output_language,
+            "fallback": "Use deterministic final_response_composer.display_text.",
+            "safety_note": (
+                "LLM briefing failed. The deterministic final response remains "
+                "available and safety-gated."
+            ),
+        }
+
+
 def run_agent_pipeline_from_verified_request(
     scenario: str,
     *,
     human_responses: dict[str, Any] | None = None,
     audit_logger: AuditLogger | None = None,
+    enable_llm_briefing: bool = False,
+    llm_briefing_output_language: str = "zh-CN",
+    agent_brain_mode: str = "rule_based",
+    enable_llm_agent_brain: bool = True,
 ) -> dict[str, Any]:
     behavior_payload = run_behavior_demo(scenario)
 
@@ -81,7 +166,11 @@ def run_agent_pipeline_from_verified_request(
             },
         )
 
-    agent_brain_result = run_agent_brain(behavior_payload)
+    agent_brain_result = run_agent_brain_with_mode(
+        behavior_payload,
+        mode=agent_brain_mode,
+        enable_llm=enable_llm_agent_brain,
+    )
 
     if audit_logger:
         audit_logger.append(
@@ -96,6 +185,10 @@ def run_agent_pipeline_from_verified_request(
             },
             output_payload={
                 "stage": agent_brain_result.get("stage"),
+                "mode": agent_brain_result.get("mode"),
+                "llm_status": agent_brain_result.get("llm_status"),
+                "fallback_used": agent_brain_result.get("fallback_used"),
+                "llm_error_reason": agent_brain_result.get("llm_error_reason"),
                 "critical_finding_count": len(
                     agent_brain_result.get("critical_findings", [])
                 ),
@@ -209,6 +302,40 @@ def run_agent_pipeline_from_verified_request(
             },
         )
 
+    llm_briefing = maybe_generate_llm_briefing(
+        full_payload,
+        enabled=enable_llm_briefing,
+        output_language=llm_briefing_output_language,
+    )
+    full_payload["llm_briefing"] = llm_briefing
+
+    if audit_logger:
+        audit_logger.append(
+            stage="llm_briefing",
+            actor="fire_agent_system",
+            action="generate_optional_llm_assisted_briefing",
+            input_payload={
+                "enabled": enable_llm_briefing,
+                "output_language": llm_briefing_output_language,
+                "final_status": final_response.get("final_status"),
+                "final_response_allowed": final_response.get(
+                    "final_response_allowed"
+                ),
+                "real_world_execution_allowed": final_response.get(
+                    "real_world_execution_allowed"
+                ),
+            },
+            output_payload={
+                "status": llm_briefing.get("status"),
+                "provider": llm_briefing.get("provider"),
+                "model": llm_briefing.get("model"),
+                "output_language": llm_briefing.get("output_language"),
+                "reason": llm_briefing.get("reason"),
+                "output_safety_status": llm_briefing.get("output_safety", {}).get("status"),
+                "output_safety_passed": llm_briefing.get("output_safety", {}).get("passed"),
+            },
+        )
+
     return full_payload
 
 
@@ -220,6 +347,10 @@ def run_secure_full_pipeline_demo(
     audit_path: str | Path | None = None,
     operator_keys: dict[str, str] | None = None,
     system_keys: dict[str, str] | None = None,
+    enable_llm_briefing: bool = False,
+    llm_briefing_output_language: str = "zh-CN",
+    agent_brain_mode: str = "rule_based",
+    enable_llm_agent_brain: bool = True,
 ) -> dict[str, Any]:
     operator_keys = operator_keys or generate_key_pair_pem()
     system_keys = system_keys or generate_key_pair_pem()
@@ -319,20 +450,32 @@ def run_secure_full_pipeline_demo(
         verified_scenario,
         human_responses=human_responses,
         audit_logger=audit_logger,
+        enable_llm_briefing=enable_llm_briefing,
+        llm_briefing_output_language=llm_briefing_output_language,
+        agent_brain_mode=agent_brain_mode,
+        enable_llm_agent_brain=enable_llm_agent_brain,
     )
 
     final_response = pipeline_result["final_response_composer"]
+    agent_brain = pipeline_result.get("agent_brain", {})
 
     response_payload = {
         "response_type": "secure_pipeline_final_response",
         "request_message_id": encrypted_operator_request.get("message_id"),
         "request_payload_hash": request_verification.get("payload_hash"),
+        "agent_brain_mode": agent_brain.get("mode"),
+        "agent_brain_llm_status": agent_brain.get("llm_status"),
+        "agent_brain_fallback_used": agent_brain.get("fallback_used"),
         "final_status": final_response.get("final_status"),
         "final_response_allowed": final_response.get("final_response_allowed"),
         "real_world_execution_allowed": final_response.get(
             "real_world_execution_allowed"
         ),
         "display_text": final_response.get("display_text"),
+        "llm_briefing_status": pipeline_result.get("llm_briefing", {}).get("status"),
+        "llm_briefing_output_language": pipeline_result.get("llm_briefing", {}).get(
+            "output_language"
+        ),
     }
 
     encrypted_system_response = create_encrypted_signed_message(
@@ -396,10 +539,18 @@ class SecureOrchestrator:
         approve_all: bool = False,
         reject_confirmation_ids: list[str] | None = None,
         audit_path: str | Path | None = None,
+        enable_llm_briefing: bool = False,
+        llm_briefing_output_language: str = "zh-CN",
+        agent_brain_mode: str = "rule_based",
+        enable_llm_agent_brain: bool = True,
     ) -> dict[str, Any]:
         return run_secure_full_pipeline_demo(
             scenario=scenario,
             approve_all=approve_all,
             reject_confirmation_ids=reject_confirmation_ids,
             audit_path=audit_path,
+            enable_llm_briefing=enable_llm_briefing,
+            llm_briefing_output_language=llm_briefing_output_language,
+            agent_brain_mode=agent_brain_mode,
+            enable_llm_agent_brain=enable_llm_agent_brain,
         )

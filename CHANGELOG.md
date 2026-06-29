@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Exposed LLM Output Safety Checker status, findings, and deterministic fallback in the Streamlit UI.
+- Added an unsafe LLM briefing demo for `blocked_by_output_safety`.
+- Added selectable Agent Brain mode to the secure pipeline: `rule_based` and `hybrid_llm`.
+- Added secure pipeline demo for hybrid LLM Agent Brain v2.
+- Added Streamlit controls and diagnostics for Agent Brain mode, LLM status, fallback, and `llm_analysis`.
+- Added optional LLM-assisted Briefing through a SiliconFlow / DeepSeek-compatible chat completion API.
+- Added Streamlit LLM Briefing tab and deterministic fallback for skipped, failed, or timed-out LLM calls.
+- Added `.env.example` for local LLM API configuration.
+
 ## 0.1.0 - Secure Pipeline Prototype
 
 - Added secure full pipeline showcase.

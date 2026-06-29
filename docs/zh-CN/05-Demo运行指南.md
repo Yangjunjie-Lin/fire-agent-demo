@@ -15,25 +15,156 @@ UI 支持：
 - 持久化 demo keys
 - 模拟人工确认通过
 - 选择拒绝的人工确认项
+- 可选择 Agent Brain mode：`rule_based` 或 `hybrid_llm`
 - 请求 / 响应加密认证状态
 - 审计链验证状态
 - 最终辅助响应预览
+- 可选启用 LLM-assisted Briefing
+- 单独的 LLM Briefing tab
+- LLM Output Safety Checker 状态、passed、findings 和 fallback
+- 通过 `.env` 配置 SiliconFlow / DeepSeek API
+- LLM skipped / timeout / failed 时自动 fallback 到 deterministic final response
 
-建议手动验收 4 种情况：
+建议手动验收以下情况：
 
 ```text
-1. 中文 + approve_all=True + use_demo_keys=True
+1. 中文 + approve_all=True + use_demo_keys=True + enable_llm_briefing=False
    预期 final_status = final_assistive_response_ready
+   预期 real_world_execution_allowed = False
+   预期 deterministic final response 正常显示
 
-2. English + approve_all=True + use_demo_keys=True
-   预期 UI 外壳变英文，pipeline 结果不变
+2. 中文 + approve_all=True + use_demo_keys=True + enable_llm_briefing=True + 有效 .env
+   预期 LLM status = ok
+   预期 LLM Briefing tab 显示生成的 briefing 文本
+   预期 deterministic final response 仍然可用
 
-3. approve_all=False
+3. enable_llm_briefing=True + 缺少 SILICONFLOW_API_KEY
+   预期 LLM status = skipped
+   预期 reason = Missing SILICONFLOW_API_KEY or LLM_API_KEY.
+   预期 deterministic final response 仍然可用
+
+4. unsafe LLM briefing 文本进入 LLM Output Safety Checker
+   预期 LLM briefing status = blocked_by_output_safety
+   预期 output_safety.status = blocked
+   预期 output_safety.passed = False
+   预期 findings 解释文本越界原因
+
+5. approve_all=False
    预期 hitl_status = awaiting_human_confirmation
+   预期 final_response_allowed = False
 
-4. approve_all=True + reject CONFIRM_POWER_ISOLATION
+6. 中文 + approve_all=True + use_demo_keys=True + agent_brain_mode=hybrid_llm
+   预期 agent_brain.stage = agent_brain_v2
+   预期 agent_brain.mode = hybrid_llm_analysis
+   预期 Safety Checker 仍在 LLM Agent Brain 层之后运行
+   预期 real_world_execution_allowed = False
+
+7. approve_all=True + reject CONFIRM_POWER_ISOLATION
    预期 final_status = blocked_by_human_review
+   预期 final_response_allowed = False
+   预期 LLM 不得覆盖 blocked final status
 ```
+
+## LLM-assisted Briefing CLI Demo
+
+运行 LLM demo 前，先从 `.env.example` 复制本地配置文件，并设置 `SILICONFLOW_API_KEY`：
+
+```powershell
+copy .env.example .env
+```
+
+运行：
+
+```powershell
+python scripts/25_demo_llm_briefing.py
+```
+
+期望输出包含两个部分：
+
+```text
+=== Deterministic Final Response ===
+=== LLM-assisted Briefing ===
+```
+
+当 LLM 调用成功时：
+
+```text
+LLM status: ok
+```
+
+当缺少 API key 时：
+
+```text
+LLM status: skipped
+reason: Missing SILICONFLOW_API_KEY or LLM_API_KEY.
+```
+
+当 LLM 调用超时或失败时，deterministic final response 仍应正常输出。
+
+LLM-assisted Briefing 只是辅助解释层，不授权真实世界执行，也不会覆盖 Safety Checker、Human-in-the-loop 或 deterministic final response。
+
+## LLM Output Safety Checker Demo
+
+LLM Output Safety Checker 是一个文本输出安全门。它检查的是 LLM 已经生成的自然语言文本，并且发生在 deterministic pipeline 已经完成之后。
+
+它不替代：
+
+- Safety Checker
+- Human-in-the-loop
+- `final_response_allowed`
+- `real_world_execution_allowed`
+- deterministic final response text
+
+它的作用是阻断越过 demo 安全边界的 LLM 文本，例如声称无需进一步确认、暗示真实现场事实均已确认、授权真实世界执行，或给出不安全的灭火表述。
+
+运行 unsafe output demo：
+
+```powershell
+python scripts/28_demo_llm_output_safety.py
+```
+
+期望关键输出：
+
+```text
+llm_briefing.status: blocked_by_output_safety
+llm_briefing.content: None
+llm_briefing.fallback: Use deterministic final_response_composer.display_text.
+llm_briefing.output_safety.status: blocked
+llm_briefing.output_safety.passed: False
+```
+
+UI 会在 LLM Briefing tab 和 Pipeline Details tab 展示 `llm_briefing.output_safety.status`、`passed`、`findings` 和 `missing_requirements`。如果 LLM briefing 被阻断，deterministic final response 仍然可用。
+
+## LLM Agent Brain Secure Pipeline Demo
+
+`26_demo_llm_agent_brain.py` 单独运行 hybrid Agent Brain v2。`27_demo_secure_pipeline_llm_agent_brain.py` 用于验证同一个 brain mode 已经接入完整 secure pipeline。
+
+运行单独的 LLM Agent Brain demo：
+
+```powershell
+python scripts/26_demo_llm_agent_brain.py
+```
+
+运行包含 hybrid LLM Agent Brain 和 LLM-assisted final briefing 的完整 secure pipeline demo：
+
+```powershell
+python scripts/27_demo_secure_pipeline_llm_agent_brain.py
+```
+
+当 LLM 调用成功时，期望关键输出包括：
+
+```text
+agent_pipeline.agent_brain.stage: agent_brain_v2
+agent_pipeline.agent_brain.mode: hybrid_llm_analysis
+agent_pipeline.agent_brain.llm_status: ok
+agent_pipeline.agent_brain.fallback_used: False
+agent_pipeline.safety_checker.status: pass_with_human_confirmation
+agent_pipeline.final_response_composer.final_status: final_assistive_response_ready
+agent_pipeline.llm_briefing.status: ok
+agent_pipeline.final_response_composer.real_world_execution_allowed: False
+```
+
+如果 LLM Agent Brain 被跳过、不可用或超时，secure pipeline 仍应保留 deterministic Agent Brain schema，并继续经过 Safety Checker、Human-in-the-loop 和 Final Response Composer。LLM Agent Brain 不得改写 `candidate_actions`、`blocked_actions` 或 `missing_confirmations`。
 
 ## 基础行为 Demo
 
