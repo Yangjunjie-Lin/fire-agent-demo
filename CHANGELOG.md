@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added demo-level SQLite dynamic state database for simulated fireground updates.
+- Added DB-backed dynamic state query wrappers and `29_demo_dynamic_state_db.py`.
 - Exposed LLM Output Safety Checker status, findings, and deterministic fallback in the Streamlit UI.
 - Added an unsafe LLM briefing demo for `blocked_by_output_safety`.
 - Added selectable Agent Brain mode to the secure pipeline: `rule_based` and `hybrid_llm`.
