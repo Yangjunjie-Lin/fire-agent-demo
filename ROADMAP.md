@@ -16,10 +16,10 @@
 - Key Management v1
 - Secure Full Pipeline Orchestrator
 - LLM-assisted Briefing v1
+- Secure Pipeline selectable Agent Brain mode
 
 ## Next
 
-- Implement LLM Agent Brain v2 as the main analysis layer while keeping Safety Checker and HITL as deterministic gates.
 - Better evidence-action binding in Agent Brain and Final Response Composer.
 - Real vector index for evidence retrieval.
 - Neo4j or NetworkX graph backend for richer KG path expansion.

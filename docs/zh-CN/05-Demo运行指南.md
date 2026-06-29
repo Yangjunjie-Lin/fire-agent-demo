@@ -15,6 +15,7 @@ UI 支持：
 - 持久化 demo keys
 - 模拟人工确认通过
 - 选择拒绝的人工确认项
+- 可选择 Agent Brain mode：`rule_based` 或 `hybrid_llm`
 - 请求 / 响应加密认证状态
 - 审计链验证状态
 - 最终辅助响应预览
@@ -45,7 +46,13 @@ UI 支持：
    预期 hitl_status = awaiting_human_confirmation
    预期 final_response_allowed = False
 
-5. approve_all=True + reject CONFIRM_POWER_ISOLATION
+5. 中文 + approve_all=True + use_demo_keys=True + agent_brain_mode=hybrid_llm
+   预期 agent_brain.stage = agent_brain_v2
+   预期 agent_brain.mode = hybrid_llm_analysis
+   预期 Safety Checker 仍在 LLM Agent Brain 层之后运行
+   预期 real_world_execution_allowed = False
+
+6. approve_all=True + reject CONFIRM_POWER_ISOLATION
    预期 final_status = blocked_by_human_review
    预期 final_response_allowed = False
    预期 LLM 不得覆盖 blocked final status
@@ -88,6 +95,37 @@ reason: Missing SILICONFLOW_API_KEY or LLM_API_KEY.
 当 LLM 调用超时或失败时，deterministic final response 仍应正常输出。
 
 LLM-assisted Briefing 只是辅助解释层，不授权真实世界执行，也不会覆盖 Safety Checker、Human-in-the-loop 或 deterministic final response。
+
+## LLM Agent Brain Secure Pipeline Demo
+
+`26_demo_llm_agent_brain.py` 单独运行 hybrid Agent Brain v2。`27_demo_secure_pipeline_llm_agent_brain.py` 用于验证同一个 brain mode 已经接入完整 secure pipeline。
+
+运行单独的 LLM Agent Brain demo：
+
+```powershell
+python scripts/26_demo_llm_agent_brain.py
+```
+
+运行包含 hybrid LLM Agent Brain 和 LLM-assisted final briefing 的完整 secure pipeline demo：
+
+```powershell
+python scripts/27_demo_secure_pipeline_llm_agent_brain.py
+```
+
+当 LLM 调用成功时，期望关键输出包括：
+
+```text
+agent_pipeline.agent_brain.stage: agent_brain_v2
+agent_pipeline.agent_brain.mode: hybrid_llm_analysis
+agent_pipeline.agent_brain.llm_status: ok
+agent_pipeline.agent_brain.fallback_used: False
+agent_pipeline.safety_checker.status: pass_with_human_confirmation
+agent_pipeline.final_response_composer.final_status: final_assistive_response_ready
+agent_pipeline.llm_briefing.status: ok
+agent_pipeline.final_response_composer.real_world_execution_allowed: False
+```
+
+如果 LLM Agent Brain 被跳过、不可用或超时，secure pipeline 仍应保留 deterministic Agent Brain schema，并继续经过 Safety Checker、Human-in-the-loop 和 Final Response Composer。LLM Agent Brain 不得改写 `candidate_actions`、`blocked_actions` 或 `missing_confirmations`。
 
 ## 基础行为 Demo
 

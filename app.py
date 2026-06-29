@@ -77,6 +77,11 @@ UI_TEXT = {
         "approve_all": "模拟全部人工确认通过",
         "use_demo_keys": "使用 .demo_keys/ 中的持久化 demo keys",
         "init_demo_keys": "如果缺少 demo keys，则自动初始化",
+        "agent_brain_mode": "Agent Brain Mode",
+        "agent_brain_mode_help": (
+            "rule_based 使用确定性 Agent Brain；hybrid_llm 会在确定性 baseline "
+            "上附加 LLM Agent Brain v2 分析。"
+        ),
         "enable_llm_briefing": "启用 LLM-assisted Briefing",
         "llm_briefing_help": (
             "启用后会调用 SiliconFlow / DeepSeek API 生成自然语言 briefing。"
@@ -107,6 +112,11 @@ UI_TEXT = {
         "hitl_status": "人工确认状态",
         "final_status": "最终状态",
         "llm_status": "LLM 状态",
+        "agent_brain": "Agent Brain",
+        "agent_brain_stage": "Brain 阶段",
+        "agent_brain_llm_status": "Brain LLM 状态",
+        "agent_brain_fallback": "Brain fallback",
+        "llm_analysis": "LLM Agent Brain 分析",
         "final_response": "最终辅助响应",
         "llm_briefing": "LLM 辅助 Briefing",
         "no_final_response": "没有生成最终响应文本。",
@@ -143,6 +153,11 @@ UI_TEXT = {
         "approve_all": "Simulate all human confirmations approved",
         "use_demo_keys": "Use persisted demo keys from .demo_keys/",
         "init_demo_keys": "Initialize demo keys if missing",
+        "agent_brain_mode": "Agent Brain Mode",
+        "agent_brain_mode_help": (
+            "rule_based uses the deterministic Agent Brain; hybrid_llm attaches "
+            "LLM Agent Brain v2 analysis on top of the deterministic baseline."
+        ),
         "enable_llm_briefing": "Enable LLM-assisted Briefing",
         "llm_briefing_help": (
             "When enabled, the app calls the SiliconFlow / DeepSeek API to generate "
@@ -176,6 +191,11 @@ UI_TEXT = {
         "hitl_status": "HITL status",
         "final_status": "Final status",
         "llm_status": "LLM status",
+        "agent_brain": "Agent Brain",
+        "agent_brain_stage": "Brain stage",
+        "agent_brain_llm_status": "Brain LLM status",
+        "agent_brain_fallback": "Brain fallback",
+        "llm_analysis": "LLM Agent Brain analysis",
         "final_response": "Final assistive response",
         "llm_briefing": "LLM-assisted Briefing",
         "no_final_response": "No final response text was generated.",
@@ -261,6 +281,7 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
     safety = agent_pipeline.get("safety_checker", {})
     hitl = agent_pipeline.get("human_in_the_loop", {})
     final_response = agent_pipeline.get("final_response_composer", {})
+    agent_brain = agent_pipeline.get("agent_brain", {})
     llm_briefing = agent_pipeline.get("llm_briefing", {})
 
     request_verification = result.get("request_verification", {})
@@ -279,6 +300,10 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
         "safety_status": safety.get("status"),
         "hitl_status": hitl.get("status"),
         "final_status": final_response.get("final_status"),
+        "agent_brain_stage": agent_brain.get("stage"),
+        "agent_brain_mode": agent_brain.get("mode"),
+        "agent_brain_llm_status": agent_brain.get("llm_status"),
+        "agent_brain_fallback_used": agent_brain.get("fallback_used"),
         "final_response_allowed": final_response.get("final_response_allowed"),
         "real_world_execution_allowed": final_response.get(
             "real_world_execution_allowed"
@@ -313,6 +338,19 @@ def render_status_metrics(summary: dict[str, Any], lang: str) -> None:
     col6.metric(t(lang, "hitl_status"), str(summary.get("hitl_status")))
     col7.metric(t(lang, "final_status"), str(summary.get("final_status")))
     col8.metric(t(lang, "llm_status"), str(summary.get("llm_status")))
+
+    col9, col10, col11, col12 = st.columns(4)
+
+    col9.metric(t(lang, "agent_brain_stage"), str(summary.get("agent_brain_stage")))
+    col10.metric(t(lang, "agent_brain_mode"), str(summary.get("agent_brain_mode")))
+    col11.metric(
+        t(lang, "agent_brain_llm_status"),
+        str(summary.get("agent_brain_llm_status")),
+    )
+    col12.metric(
+        t(lang, "agent_brain_fallback"),
+        bool_text(lang, summary.get("agent_brain_fallback_used")),
+    )
 
 
 def render_final_response(result: dict[str, Any], lang: str) -> None:
@@ -371,10 +409,34 @@ def render_llm_briefing(result: dict[str, Any], lang: str) -> None:
 def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
     agent_pipeline = result.get("agent_pipeline", {})
 
+    agent_brain = agent_pipeline.get("agent_brain", {})
     safety = agent_pipeline.get("safety_checker", {})
     hitl = agent_pipeline.get("human_in_the_loop", {})
     final_response = agent_pipeline.get("final_response_composer", {})
     llm_briefing = agent_pipeline.get("llm_briefing", {})
+
+    st.subheader(t(lang, "agent_brain"))
+    st.json(
+        {
+            "stage": agent_brain.get("stage"),
+            "mode": agent_brain.get("mode"),
+            "baseline_stage": agent_brain.get("baseline_stage"),
+            "llm_status": agent_brain.get("llm_status"),
+            "fallback_used": agent_brain.get("fallback_used"),
+            "llm_error_reason": agent_brain.get("llm_error_reason"),
+            "llm_provider": agent_brain.get("llm_provider"),
+            "llm_model": agent_brain.get("llm_model"),
+            "candidate_action_count": len(agent_brain.get("candidate_actions", [])),
+            "blocked_action_count": len(agent_brain.get("blocked_actions", [])),
+            "missing_confirmation_count": len(
+                agent_brain.get("missing_confirmations", [])
+            ),
+        }
+    )
+
+    if agent_brain.get("llm_analysis"):
+        st.subheader(t(lang, "llm_analysis"))
+        st.json(agent_brain.get("llm_analysis"))
 
     st.subheader(t(lang, "safety_checker"))
     st.json(
@@ -511,6 +573,13 @@ def main() -> None:
             disabled=not use_demo_keys,
         )
 
+        agent_brain_mode = st.selectbox(
+            t(lang, "agent_brain_mode"),
+            options=["rule_based", "hybrid_llm"],
+            index=0,
+            help=t(lang, "agent_brain_mode_help"),
+        )
+
         enable_llm_briefing = st.checkbox(
             t(lang, "enable_llm_briefing"),
             value=True,
@@ -561,6 +630,8 @@ def main() -> None:
             system_keys=system_keys,
             enable_llm_briefing=enable_llm_briefing,
             llm_briefing_output_language=lang,
+            agent_brain_mode=agent_brain_mode,
+            enable_llm_agent_brain=(agent_brain_mode == "hybrid_llm"),
         )
 
         result["key_management"] = key_info

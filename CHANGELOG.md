@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added selectable Agent Brain mode to the secure pipeline: `rule_based` and `hybrid_llm`.
+- Added secure pipeline demo for hybrid LLM Agent Brain v2.
+- Added Streamlit controls and diagnostics for Agent Brain mode, LLM status, fallback, and `llm_analysis`.
 - Added optional LLM-assisted Briefing through a SiliconFlow / DeepSeek-compatible chat completion API.
 - Added Streamlit LLM Briefing tab and deterministic fallback for skipped, failed, or timed-out LLM calls.
 - Added `.env.example` for local LLM API configuration.

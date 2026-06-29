@@ -9,6 +9,7 @@ except ImportError:
     from fire_agent_demo.behavior import run_behavior_demo
 
 from fire_agent_demo.agent.brain import run_agent_brain
+from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
 from fire_agent_demo.agent.response_composer import compose_response
 from fire_agent_demo.agent.safety_checker import run_safety_checker
 from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
@@ -142,6 +143,8 @@ def run_agent_pipeline_from_verified_request(
     audit_logger: AuditLogger | None = None,
     enable_llm_briefing: bool = False,
     llm_briefing_output_language: str = "zh-CN",
+    agent_brain_mode: str = "rule_based",
+    enable_llm_agent_brain: bool = True,
 ) -> dict[str, Any]:
     behavior_payload = run_behavior_demo(scenario)
 
@@ -160,7 +163,11 @@ def run_agent_pipeline_from_verified_request(
             },
         )
 
-    agent_brain_result = run_agent_brain(behavior_payload)
+    agent_brain_result = run_agent_brain_with_mode(
+        behavior_payload,
+        mode=agent_brain_mode,
+        enable_llm=enable_llm_agent_brain,
+    )
 
     if audit_logger:
         audit_logger.append(
@@ -175,6 +182,10 @@ def run_agent_pipeline_from_verified_request(
             },
             output_payload={
                 "stage": agent_brain_result.get("stage"),
+                "mode": agent_brain_result.get("mode"),
+                "llm_status": agent_brain_result.get("llm_status"),
+                "fallback_used": agent_brain_result.get("fallback_used"),
+                "llm_error_reason": agent_brain_result.get("llm_error_reason"),
                 "critical_finding_count": len(
                     agent_brain_result.get("critical_findings", [])
                 ),
@@ -333,6 +344,8 @@ def run_secure_full_pipeline_demo(
     system_keys: dict[str, str] | None = None,
     enable_llm_briefing: bool = False,
     llm_briefing_output_language: str = "zh-CN",
+    agent_brain_mode: str = "rule_based",
+    enable_llm_agent_brain: bool = True,
 ) -> dict[str, Any]:
     operator_keys = operator_keys or generate_key_pair_pem()
     system_keys = system_keys or generate_key_pair_pem()
@@ -434,14 +447,20 @@ def run_secure_full_pipeline_demo(
         audit_logger=audit_logger,
         enable_llm_briefing=enable_llm_briefing,
         llm_briefing_output_language=llm_briefing_output_language,
+        agent_brain_mode=agent_brain_mode,
+        enable_llm_agent_brain=enable_llm_agent_brain,
     )
 
     final_response = pipeline_result["final_response_composer"]
+    agent_brain = pipeline_result.get("agent_brain", {})
 
     response_payload = {
         "response_type": "secure_pipeline_final_response",
         "request_message_id": encrypted_operator_request.get("message_id"),
         "request_payload_hash": request_verification.get("payload_hash"),
+        "agent_brain_mode": agent_brain.get("mode"),
+        "agent_brain_llm_status": agent_brain.get("llm_status"),
+        "agent_brain_fallback_used": agent_brain.get("fallback_used"),
         "final_status": final_response.get("final_status"),
         "final_response_allowed": final_response.get("final_response_allowed"),
         "real_world_execution_allowed": final_response.get(
@@ -517,6 +536,8 @@ class SecureOrchestrator:
         audit_path: str | Path | None = None,
         enable_llm_briefing: bool = False,
         llm_briefing_output_language: str = "zh-CN",
+        agent_brain_mode: str = "rule_based",
+        enable_llm_agent_brain: bool = True,
     ) -> dict[str, Any]:
         return run_secure_full_pipeline_demo(
             scenario=scenario,
@@ -525,4 +546,6 @@ class SecureOrchestrator:
             audit_path=audit_path,
             enable_llm_briefing=enable_llm_briefing,
             llm_briefing_output_language=llm_briefing_output_language,
+            agent_brain_mode=agent_brain_mode,
+            enable_llm_agent_brain=enable_llm_agent_brain,
         )
