@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -8,6 +10,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from fire_agent_demo.scenario_parser import parse_incident
+from fire_agent_demo.dynamic_state.seed import seed_dynamic_state_demo_db
+from fire_agent_demo.dynamic_state.simulator import apply_fireground_update_scenario
 from fire_agent_demo.tool_runner import run_tools
 
 
@@ -176,6 +180,85 @@ class TestToolRunner(unittest.TestCase):
 
         self.assertIn("west_evacuation_route", stale_item_ids)
         self.assertTrue(result["requires_human_confirmation"])
+
+    def test_run_tools_can_read_sqlite_dynamic_state(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "dynamic_state.sqlite"
+            now = datetime(2026, 6, 29, 6, 0, tzinfo=timezone.utc)
+
+            seed_dynamic_state_demo_db(db_path, now=now)
+            apply_fireground_update_scenario(db_path, now=now)
+
+            incident = {
+                "tool_queries": [
+                    "get_route_status",
+                    "get_sensor_status",
+                    "get_equipment_status",
+                    "get_resource_status",
+                ],
+                "route_status": {
+                    "has_blocked_route": True,
+                    "blocked_routes": [
+                        {
+                            "route_id": "east_evacuation_route",
+                            "route_type": "evacuation_route",
+                            "direction": "east",
+                            "blocked_reason": "debris",
+                            "raw_mention": "east route blocked",
+                        }
+                    ],
+                },
+                "building": {
+                    "floor": "3F",
+                    "area": {
+                        "type": "electrical_room",
+                    },
+                },
+                "incident": {
+                    "fire_detected": True,
+                    "smoke_level": "high",
+                    "fire_type": "electrical_fire",
+                    "people_status": {
+                        "possible_trapped_people": True,
+                    },
+                },
+                "human_confirmation_required": True,
+            }
+
+            result = run_tools(
+                incident,
+                dynamic_state_backend="sqlite",
+                dynamic_state_db_path=db_path,
+                now=now,
+            )
+
+            self.assertEqual(result["stage"], "tool_runner_v3")
+            self.assertEqual(result["dynamic_state_backend"], "sqlite")
+            self.assertEqual(
+                result["tool_mode"],
+                "sqlite_dynamic_tools_with_state_store_and_dynamic_kg",
+            )
+            self.assertEqual(result["state_source"], str(db_path))
+
+            route_results = result["tool_results"]["get_route_status"]["results"]
+            west_route = route_results["west_evacuation_route"]
+            self.assertEqual(west_route["status"], "blocked")
+            self.assertEqual(west_route["source"], "sqlite_dynamic_state")
+            self.assertFalse(west_route["is_stale"])
+
+            equipment_results = result["tool_results"]["get_equipment_status"]["results"]
+            self.assertEqual(
+                equipment_results["smoke_exhaust_system"]["status"],
+                "operational",
+            )
+            self.assertEqual(
+                equipment_results["sprinkler_system"]["status"],
+                "failed",
+            )
+            self.assertEqual(
+                equipment_results["sprinkler_system"]["source"],
+                "sqlite_dynamic_state",
+            )
         
     
 

@@ -50,6 +50,8 @@ def build_display_text(output: dict) -> str:
     key_management = output.get("key_management", {})
 
     agent_pipeline = output.get("agent_pipeline", {})
+    behavior = agent_pipeline.get("behavior", {})
+    tool_results = behavior.get("tool_results", {})
     agent_brain = agent_pipeline.get("agent_brain", {})
     final_response = agent_pipeline.get("final_response_composer", {})
     hitl = agent_pipeline.get("human_in_the_loop", {})
@@ -77,6 +79,9 @@ def build_display_text(output: dict) -> str:
 
     lines.append("")
     lines.append("2. Agent safety pipeline")
+    lines.append(f"- dynamic_state_backend: {tool_results.get('dynamic_state_backend')}")
+    lines.append(f"- dynamic_state_source: {tool_results.get('state_source')}")
+    lines.append(f"- tool_mode: {tool_results.get('tool_mode')}")
     lines.append(f"- agent_brain_stage: {agent_brain.get('stage')}")
     lines.append(f"- agent_brain_mode: {agent_brain.get('mode')}")
     lines.append(f"- agent_brain_llm_status: {agent_brain.get('llm_status')}")
@@ -182,6 +187,17 @@ def main() -> None:
         action="store_true",
         help="Disable the LLM call when --agent-brain-mode hybrid_llm is selected.",
     )
+    parser.add_argument(
+        "--dynamic-state-backend",
+        choices=["mock", "sqlite"],
+        default="mock",
+        help="Dynamic state backend for 4C tools.",
+    )
+    parser.add_argument(
+        "--dynamic-state-db-path",
+        default=None,
+        help="SQLite dynamic state DB path when --dynamic-state-backend sqlite is used.",
+    )
 
     args = parser.parse_args()
 
@@ -214,6 +230,8 @@ def main() -> None:
         system_keys=system_keys,
         agent_brain_mode=args.agent_brain_mode,
         enable_llm_agent_brain=not args.disable_llm_agent_brain,
+        dynamic_state_backend=args.dynamic_state_backend,
+        dynamic_state_db_path=args.dynamic_state_db_path,
     )
 
     output["key_management"] = {

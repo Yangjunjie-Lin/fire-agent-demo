@@ -169,6 +169,8 @@ def run_behavior_demo(
     evidence_top_k: int = 5,
     tool_state_dir: str | Path | None = None,
     tool_dynamic_state: dict[str, Any] | None = None,
+    tool_dynamic_state_backend: str = "mock",
+    tool_dynamic_state_db_path: str | Path | None = None,
 ) -> dict[str, object]:
     structured_incident = parse_incident(raw_text)
     routing_decision = QueryRouter().decide(raw_text)
@@ -207,6 +209,11 @@ def run_behavior_demo(
 
     if tool_dynamic_state is not None:
         tool_kwargs["dynamic_state"] = tool_dynamic_state
+
+    tool_kwargs["dynamic_state_backend"] = tool_dynamic_state_backend
+
+    if tool_dynamic_state_db_path is not None:
+        tool_kwargs["dynamic_state_db_path"] = Path(tool_dynamic_state_db_path)
 
     tool_results = run_tools(
         structured_incident,
