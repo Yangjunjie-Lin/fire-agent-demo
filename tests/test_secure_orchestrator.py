@@ -210,6 +210,22 @@ class TestSecureOrchestrator(unittest.TestCase):
                 equipment_results["sprinkler_system"]["status"],
                 "failed",
             )
+            resource_results = tool_results["tool_results"]["get_resource_status"][
+                "results"
+            ]
+            self.assertEqual(resource_results["medical_team"]["status"], "dispatched")
+            self.assertEqual(
+                resource_results["search_and_rescue_team"]["status"],
+                "ready",
+            )
+            self.assertEqual(
+                resource_results["fire_response_team"]["status"],
+                "on_scene",
+            )
+            self.assertEqual(
+                resource_results["medical_team"]["source"],
+                "sqlite_dynamic_state",
+            )
 
             self.assertEqual(
                 agent_pipeline["final_response_composer"]["final_status"],

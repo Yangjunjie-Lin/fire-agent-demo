@@ -193,6 +193,10 @@ python scripts/29_demo_dynamic_state_db.py
 - `sprinkler_system`: `unknown` / stale -> `failed` / fresh
 - `occupant_zone_3F_east`: `possible` -> `confirmed`，并带有 `trapped_people_estimate = 2`
 - `3F_electrical_room`: 烟雾和温度升高
+- `medical_team`: `standby` -> `dispatched`
+- `search_and_rescue_team`: `awaiting_scba_check` / stale -> `ready` / fresh
+- `fire_response_team`: `notified` -> `on_scene`
+- `evacuation_team`: `standby` -> `dispatched`
 
 freshness 会在查询时根据 `observed_at` 动态计算。生成的 SQLite 文件位于 `data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite`，属于运行时 demo artifact，不应提交到 Git。
 
@@ -314,15 +318,15 @@ final_response_allowed: False
 
 ## DB-backed Dynamic Tools Pipeline Demo
 
-4C tool runner çŽ°åœ¨å¯ä»¥é€šè¿‡ `dynamic_state_backend="sqlite"` ä»Ž SQLite Dynamic State DB è¯»å–çŠ¶æ€ï¼Œè€Œä¸åªæ˜¯ä½¿ç”¨å›ºå®š JSON mock stateã€‚è¿™æ¡è·¯å¾„ä¿ç•™çŽ°æœ‰ tool result schemaã€Dynamic KG updateã€Safety Checkerã€Human-in-the-loop å’Œ Final Response Composerã€‚
+4C tool runner 现在可以通过 `dynamic_state_backend="sqlite"` 从 SQLite Dynamic State DB 读取状态，而不只是使用固定 JSON mock state。这条路径保留现有 tool result schema、Dynamic KG update、Safety Checker、Human-in-the-loop 和 Final Response Composer。
 
-è¿è¡Œï¼š
+运行：
 
 ```powershell
 python scripts/30_demo_db_backed_dynamic_tools.py
 ```
 
-æœŸæœ›å…³é”®è¾“å‡ºï¼š
+期望关键输出：
 
 ```text
 tool_results.stage: tool_runner_v3
@@ -331,15 +335,19 @@ tool_results.dynamic_state_backend: sqlite
 west_evacuation_route.status: blocked
 smoke_exhaust_system.status: operational
 sprinkler_system.status: failed
+medical_team.status: dispatched
+search_and_rescue_team.status: ready
+evacuation_team.status: dispatched
+fire_response_team.status: on_scene
 safety_checker.status: pass_with_human_confirmation
 final_response_composer.final_status: final_assistive_response_ready
 final_response_composer.real_world_execution_allowed: False
 ```
 
-åœ¨å·²ç»é€šè¿‡ `29_demo_dynamic_state_db.py` æˆ– `30_demo_db_backed_dynamic_tools.py` seed demo DB ä¹‹åŽï¼Œsecure pipeline ä¹Ÿå¯ä»¥ç›´æŽ¥é€šè¿‡ CLI æŒ‡å®š DB åŽç«¯ï¼š
+在已经通过 `29_demo_dynamic_state_db.py` 或 `30_demo_db_backed_dynamic_tools.py` seed demo DB 之后，secure pipeline 也可以直接通过 CLI 指定 DB 后端：
 
 ```powershell
 python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-backend sqlite --dynamic-state-db-path data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite
 ```
 
-å¦‚æžœä¸æŒ‡å®š backendï¼Œpipeline ä¼šç»§ç»­ä½¿ç”¨çŽ°æœ‰ mock dynamic state è¡Œä¸ºã€‚
+如果不指定 backend，pipeline 会继续使用现有 mock dynamic state 行为。

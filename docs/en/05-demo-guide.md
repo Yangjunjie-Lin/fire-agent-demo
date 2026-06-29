@@ -192,6 +192,10 @@ The demo shows state transitions such as:
 - `sprinkler_system`: `unknown` / stale -> `failed` / fresh
 - `occupant_zone_3F_east`: `possible` -> `confirmed` with `trapped_people_estimate = 2`
 - `3F_electrical_room`: smoke and temperature increase
+- `medical_team`: `standby` -> `dispatched`
+- `search_and_rescue_team`: `awaiting_scba_check` / stale -> `ready` / fresh
+- `fire_response_team`: `notified` -> `on_scene`
+- `evacuation_team`: `standby` -> `dispatched`
 
 Freshness is computed from `observed_at` at query time. The generated SQLite file is a runtime demo artifact under `data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite` and is not intended to be committed.
 
@@ -214,6 +218,10 @@ tool_results.dynamic_state_backend: sqlite
 west_evacuation_route.status: blocked
 smoke_exhaust_system.status: operational
 sprinkler_system.status: failed
+medical_team.status: dispatched
+search_and_rescue_team.status: ready
+evacuation_team.status: dispatched
+fire_response_team.status: on_scene
 safety_checker.status: pass_with_human_confirmation
 final_response_composer.final_status: final_assistive_response_ready
 final_response_composer.real_world_execution_allowed: False

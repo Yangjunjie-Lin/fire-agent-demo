@@ -29,6 +29,7 @@ from fire_agent_demo.dynamic_state.simulator import (  # noqa: E402
 from fire_agent_demo.dynamic_state.tools import (  # noqa: E402
     get_equipment_status,
     get_occupancy_status,
+    get_resource_status,
     get_route_status,
     get_sensor_status,
 )
@@ -105,7 +106,7 @@ class TestDynamicStateDb(unittest.TestCase):
             seed_dynamic_state_demo_db(db_path, now=now)
 
             initial_states = list_latest_states(db_path, now=now)
-            self.assertGreaterEqual(len(initial_states), 7)
+            self.assertGreaterEqual(len(initial_states), 13)
 
             west_before = get_route_status(
                 "west_evacuation_route",
@@ -122,6 +123,16 @@ class TestDynamicStateDb(unittest.TestCase):
                 db_path=db_path,
                 now=now,
             )["result"]
+            medical_before = get_resource_status(
+                "medical_team",
+                db_path=db_path,
+                now=now,
+            )["result"]
+            sar_before = get_resource_status(
+                "search_and_rescue_team",
+                db_path=db_path,
+                now=now,
+            )["result"]
 
             self.assertEqual(west_before["status"], "available")
             self.assertEqual(west_before["freshness"], "stale")
@@ -129,9 +140,13 @@ class TestDynamicStateDb(unittest.TestCase):
             self.assertEqual(smoke_before["freshness"], "stale")
             self.assertEqual(occupants_before["status"], "possible")
             self.assertEqual(occupants_before["freshness"], "fresh")
+            self.assertEqual(medical_before["status"], "standby")
+            self.assertEqual(medical_before["value"]["team_type"], "medical")
+            self.assertEqual(sar_before["status"], "awaiting_scba_check")
+            self.assertEqual(sar_before["freshness"], "stale")
 
             updates = apply_fireground_update_scenario(db_path, now=now)
-            self.assertEqual(len(updates), 5)
+            self.assertEqual(len(updates), 11)
 
             west_after = get_route_status(
                 "west_evacuation_route",
@@ -158,6 +173,26 @@ class TestDynamicStateDb(unittest.TestCase):
                 db_path=db_path,
                 now=now,
             )["result"]
+            medical_after = get_resource_status(
+                "medical_team",
+                db_path=db_path,
+                now=now,
+            )["result"]
+            sar_after = get_resource_status(
+                "search_and_rescue_team",
+                db_path=db_path,
+                now=now,
+            )["result"]
+            evacuation_after = get_resource_status(
+                "evacuation_team",
+                db_path=db_path,
+                now=now,
+            )["result"]
+            fire_response_after = get_resource_status(
+                "fire_response_team",
+                db_path=db_path,
+                now=now,
+            )["result"]
 
             self.assertEqual(west_after["status"], "blocked")
             self.assertEqual(west_after["freshness"], "fresh")
@@ -166,9 +201,15 @@ class TestDynamicStateDb(unittest.TestCase):
             self.assertEqual(occupants_after["status"], "confirmed")
             self.assertEqual(occupants_after["value"]["trapped_people_estimate"], 2)
             self.assertEqual(sensor_after["value"]["temperature_c"], 82)
+            self.assertEqual(medical_after["status"], "dispatched")
+            self.assertEqual(medical_after["value"]["eta_minutes"], 1)
+            self.assertEqual(sar_after["status"], "ready")
+            self.assertTrue(sar_after["value"]["scba_ready"])
+            self.assertEqual(evacuation_after["status"], "dispatched")
+            self.assertEqual(fire_response_after["status"], "on_scene")
 
             events = list_state_events(db_path, limit=20)
-            self.assertGreaterEqual(len(events), 12)
+            self.assertGreaterEqual(len(events), 20)
 
     def test_tool_wrapper_reports_type_mismatch(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

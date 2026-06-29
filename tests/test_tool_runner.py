@@ -259,6 +259,33 @@ class TestToolRunner(unittest.TestCase):
                 equipment_results["sprinkler_system"]["source"],
                 "sqlite_dynamic_state",
             )
+
+            resource_results = result["tool_results"]["get_resource_status"]["results"]
+            self.assertEqual(resource_results["medical_team"]["status"], "dispatched")
+            self.assertEqual(
+                resource_results["search_and_rescue_team"]["status"],
+                "ready",
+            )
+            self.assertEqual(
+                resource_results["evacuation_team"]["status"],
+                "dispatched",
+            )
+            self.assertEqual(
+                resource_results["fire_response_team"]["status"],
+                "on_scene",
+            )
+            self.assertEqual(
+                resource_results["medical_team"]["source"],
+                "sqlite_dynamic_state",
+            )
+            self.assertEqual(
+                resource_results["search_and_rescue_team"]["source"],
+                "sqlite_dynamic_state",
+            )
+            self.assertEqual(
+                resource_results["medical_team"]["team_type"],
+                "medical",
+            )
         
     
 

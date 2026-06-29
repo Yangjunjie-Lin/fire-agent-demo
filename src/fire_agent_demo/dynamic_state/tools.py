@@ -12,6 +12,7 @@ DEFAULT_TTL_SECONDS = {
     "equipment": 600,
     "route": 300,
     "sensor": 120,
+    "resource": 300,
     "occupancy": 300,
 }
 
@@ -114,6 +115,23 @@ def get_occupancy_status(
         db_path=db_path,
         entity_id=zone_id,
         entity_type="occupancy",
+        max_age_seconds=max_age_seconds,
+        now=now,
+    )
+
+
+def get_resource_status(
+    resource_id: str,
+    *,
+    db_path: str | Path | None = None,
+    max_age_seconds: int = DEFAULT_TTL_SECONDS["resource"],
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    return _state_response(
+        tool="get_resource_status",
+        db_path=db_path,
+        entity_id=resource_id,
+        entity_type="resource",
         max_age_seconds=max_age_seconds,
         now=now,
     )

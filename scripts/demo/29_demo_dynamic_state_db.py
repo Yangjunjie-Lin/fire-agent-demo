@@ -28,6 +28,7 @@ from fire_agent_demo.dynamic_state.simulator import (  # noqa: E402
 from fire_agent_demo.dynamic_state.tools import (  # noqa: E402
     get_equipment_status,
     get_occupancy_status,
+    get_resource_status,
     get_route_status,
     get_sensor_status,
 )
@@ -93,6 +94,14 @@ def main() -> None:
         "Occupant zone",
         get_occupancy_status("occupant_zone_3F_east", db_path=db_path),
     )
+    print_tool_query(
+        "Medical team",
+        get_resource_status("medical_team", db_path=db_path),
+    )
+    print_tool_query(
+        "Search and rescue team",
+        get_resource_status("search_and_rescue_team", db_path=db_path),
+    )
 
     print("\n=== Apply Simulated Updates ===\n")
     for update in apply_fireground_update_scenario(db_path):
@@ -122,11 +131,27 @@ def main() -> None:
         "Electrical room sensor",
         get_sensor_status("3F_electrical_room", db_path=db_path),
     )
+    print_tool_query(
+        "Medical team",
+        get_resource_status("medical_team", db_path=db_path),
+    )
+    print_tool_query(
+        "Search and rescue team",
+        get_resource_status("search_and_rescue_team", db_path=db_path),
+    )
+    print_tool_query(
+        "Evacuation team",
+        get_resource_status("evacuation_team", db_path=db_path),
+    )
+    print_tool_query(
+        "Fire response team",
+        get_resource_status("fire_response_team", db_path=db_path),
+    )
 
     print_states("Latest Dynamic State After Update", db_path)
 
     print("\n=== Event Log ===\n")
-    for event in reversed(list_state_events(db_path, limit=20)):
+    for event in reversed(list_state_events(db_path, limit=40)):
         print(
             f"#{event['event_id']} {event['entity_id']}: "
             f"{event['previous_status']} -> {event['new_status']} "

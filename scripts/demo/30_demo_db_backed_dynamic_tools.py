@@ -100,12 +100,40 @@ def main() -> None:
         "smoke_exhaust_system",
     )
     sprinkler = _get_result(tool_results, "get_equipment_status", "sprinkler_system")
+    medical_team = _get_result(tool_results, "get_resource_status", "medical_team")
+    search_and_rescue_team = _get_result(
+        tool_results,
+        "get_resource_status",
+        "search_and_rescue_team",
+    )
+    evacuation_team = _get_result(tool_results, "get_resource_status", "evacuation_team")
+    fire_response_team = _get_result(
+        tool_results,
+        "get_resource_status",
+        "fire_response_team",
+    )
+    smoke_control_team = _get_result(
+        tool_results,
+        "get_resource_status",
+        "smoke_control_team",
+    )
+    incident_commander = _get_result(
+        tool_results,
+        "get_resource_status",
+        "incident_commander",
+    )
 
     print("Selected status summary")
     print("-" * 48)
     print(f"west_evacuation_route.status: {west_route.get('status')}")
     print(f"smoke_exhaust_system.status: {smoke_exhaust.get('status')}")
     print(f"sprinkler_system.status: {sprinkler.get('status')}")
+    print(f"medical_team.status: {medical_team.get('status')}")
+    print(f"search_and_rescue_team.status: {search_and_rescue_team.get('status')}")
+    print(f"evacuation_team.status: {evacuation_team.get('status')}")
+    print(f"fire_response_team.status: {fire_response_team.get('status')}")
+    print(f"smoke_control_team.status: {smoke_control_team.get('status')}")
+    print(f"incident_commander.status: {incident_commander.get('status')}")
     print("")
 
     print("Selected DB-backed states")
@@ -113,6 +141,10 @@ def main() -> None:
     print("west_evacuation_route: " + safe_json(west_route))
     print("smoke_exhaust_system: " + safe_json(smoke_exhaust))
     print("sprinkler_system: " + safe_json(sprinkler))
+    print("medical_team: " + safe_json(medical_team))
+    print("search_and_rescue_team: " + safe_json(search_and_rescue_team))
+    print("evacuation_team: " + safe_json(evacuation_team))
+    print("fire_response_team: " + safe_json(fire_response_team))
     print("")
     print("Pipeline gates")
     print("-" * 48)

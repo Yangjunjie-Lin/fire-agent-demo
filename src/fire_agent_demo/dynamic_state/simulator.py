@@ -54,6 +54,120 @@ def apply_fireground_update_scenario(
             "confidence": 0.87,
             "notes": "Simulated update: smoke and temperature increased.",
         },
+        {
+            "entity_id": "medical_team",
+            "previous_hint": "standby",
+            "status": "dispatched",
+            "value": {
+                "team_type": "medical",
+                "personnel_count": 4,
+                "eta_minutes": 1,
+                "current_location": "3F west stairwell",
+                "capabilities": [
+                    "triage",
+                    "first_aid",
+                    "oxygen_support",
+                ],
+            },
+            "confidence": 0.9,
+            "notes": "Simulated update: medical team dispatched closer to 3F.",
+        },
+        {
+            "entity_id": "search_and_rescue_team",
+            "previous_hint": "awaiting_scba_check",
+            "status": "ready",
+            "value": {
+                "team_type": "search_and_rescue",
+                "personnel_count": 6,
+                "eta_minutes": 2,
+                "scba_ready": True,
+                "thermal_camera_ready": True,
+                "capabilities": [
+                    "search",
+                    "rescue",
+                    "smoke_entry",
+                ],
+            },
+            "confidence": 0.9,
+            "notes": "Simulated update: SAR team readiness confirmed.",
+        },
+        {
+            "entity_id": "evacuation_team",
+            "previous_hint": "standby",
+            "status": "dispatched",
+            "value": {
+                "team_type": "evacuation",
+                "personnel_count": 5,
+                "assigned_area": "3F west",
+                "current_location": "3F west stairwell",
+                "capabilities": [
+                    "crowd_control",
+                    "route_guidance",
+                ],
+            },
+            "confidence": 0.88,
+            "notes": "Simulated update: evacuation team dispatched for blocked routes.",
+        },
+        {
+            "entity_id": "fire_response_team",
+            "previous_hint": "notified",
+            "status": "on_scene",
+            "value": {
+                "team_type": "fire_response",
+                "personnel_count": 8,
+                "eta_minutes": 0,
+                "current_location": "3F electrical room staging point",
+                "equipment": [
+                    "hose_line",
+                    "extinguishers",
+                    "breathing_apparatus",
+                ],
+            },
+            "confidence": 0.92,
+            "notes": "Simulated update: fire response team is on scene.",
+        },
+        {
+            "entity_id": "smoke_control_team",
+            "previous_hint": "standby",
+            "status": "dispatched",
+            "value": {
+                "team_type": "smoke_control",
+                "personnel_count": 3,
+                "current_location": "3F mechanical control panel",
+                "assigned_systems": [
+                    "smoke_exhaust_system",
+                    "stairwell_pressurization",
+                ],
+                "capabilities": [
+                    "fan_control",
+                    "smoke_zone_isolation",
+                ],
+            },
+            "confidence": 0.84,
+            "notes": "Simulated update: smoke control team dispatched to panel.",
+        },
+        {
+            "entity_id": "incident_commander",
+            "previous_hint": "active",
+            "status": "coordinating",
+            "value": {
+                "role": "incident_command",
+                "command_post": "1F command post",
+                "radio_channel": "demo-command-channel",
+                "active_assignments": [
+                    "medical_team",
+                    "search_and_rescue_team",
+                    "evacuation_team",
+                ],
+                "capabilities": [
+                    "coordination",
+                    "resource_assignment",
+                    "human_authorization",
+                ],
+            },
+            "confidence": 0.92,
+            "notes": "Simulated update: incident commander is coordinating resource assignments.",
+        },
     ]
 
     applied: list[dict[str, str]] = []
