@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文说明
 
-本项目是一个面向消防应急场景的 **KG + GraphRAG + Agent** 原型系统，当前已经完成从现场文本输入到安全辅助响应输出的 demo 级闭环，并加入端到端认证加密、hash-chain 审计日志和 demo key 管理。
+本项目是一个面向消防应急场景的 KG + GraphRAG + Agent + LLM-assisted Briefing 原型系统，当前已经完成从现场文本输入到安全辅助响应输出的 demo 级闭环，并加入端到端认证加密、hash-chain 审计日志、demo key 管理和可选的大语言模型辅助 briefing 生成。
 
 > 本项目仅用于研究演示，不授权任何真实世界应急执行。
 
@@ -30,6 +30,7 @@
 11. Audit Layer v1
 12. Secure Full Pipeline Orchestrator
 13. Key Management v1
+14. LLM-assisted Briefing v1
 ```
 
 ## 核心能力
@@ -43,6 +44,8 @@
 - 通过 Safety Checker 检查候选行动是否违反安全边界。
 - 通过 Human-in-the-loop 控制最终响应是否允许生成。
 - 通过 Final Response Composer 输出最终辅助响应。
+- 可选调用 SiliconFlow / DeepSeek 兼容 Chat Completion API，根据安全门控后的 pipeline 结果生成自然语言 LLM-assisted Briefing。
+- 当 LLM API key 缺失、模型不可用或请求超时时，系统自动回退到 deterministic final response，不影响主流程运行。
 - 通过 Crypto Auth v1.1 对请求和响应进行签名、验签、加密和解密。
 - 通过 Audit Layer v1 记录 hash-chain 审计日志。
 - 通过 Key Management v1 使用 `.demo_keys/` 管理 demo key pair 和 public key registry。
@@ -54,6 +57,26 @@ python scripts/showcase_secure_pipeline.py
 ```
 
 这条命令会使用 `.demo_keys/` 中的持久化 demo keys，并模拟全部人工确认通过。
+
+## LLM-assisted Briefing Demo
+
+LLM-assisted Briefing 是一个可选增强层。它读取已经经过 Safety Checker 和 Human-in-the-loop 的 pipeline 结果，生成更自然、适合展示的中文 briefing。
+
+LLM 不替代确定性安全链路，也不会覆盖：
+
+- Safety Checker
+- Human-in-the-loop
+- `final_response_allowed`
+- `real_world_execution_allowed`
+- deterministic final response
+
+如果 LLM API key 缺失、模型不可用或请求超时，系统会自动 fallback 到 `final_response_composer.display_text`。
+
+运行 CLI demo：
+
+```powershell
+python scripts/25_demo_llm_briefing.py
+```
 
 ## Streamlit UI Demo
 
@@ -73,6 +96,10 @@ UI 支持：
 - 请求 / 响应加密认证状态
 - 审计链验证状态
 - 最终辅助响应预览
+- 可选启用 LLM-assisted Briefing
+- 单独的 LLM Briefing tab
+- `.env` 本地配置 SiliconFlow / DeepSeek API
+- LLM skipped / timeout / failed 时自动 fallback 到 deterministic final response
 
 ## 安全完整链路 Demo
 
@@ -137,6 +164,7 @@ final_response_allowed: False
 
 ```text
 fire-agent-demo/
+├── .env.example
 ├── README.md
 ├── README.zh-CN.md
 ├── SECURITY.md
@@ -152,12 +180,14 @@ fire-agent-demo/
 ├── data/
 │   └── processed/
 ├── scripts/
+│   ├── 25_demo_llm_briefing.py
 │   ├── demo/
 │   └── pipeline/
 ├── src/
 │   └── fire_agent_demo/
-│       ├── input/
 │       ├── agent/
+│       ├── llm/
+│       ├── input/
 │       ├── knowledge/
 │       ├── tools/
 │       ├── security/
@@ -183,7 +213,7 @@ fire-agent-demo/
 
 本项目不连接真实消防调度、传感器、BIM、GIS 或现场执行系统。最终处置必须由授权消防专业人员、现场指挥员或相关负责人确认。
 
-`.demo_keys/` 包含私钥，不能提交到 Git。`data/processed/audit/*.jsonl` 是运行时审计日志，也不应提交。详见 [SECURITY.md](SECURITY.md)。
+`.env`、`.demo_keys/`、API key、私钥和 `data/processed/audit/*.jsonl` 运行时日志都不能提交到 Git。详见 [SECURITY.md](SECURITY.md)。
 
 ## 开发与测试
 
@@ -192,6 +222,30 @@ fire-agent-demo/
 ```powershell
 python -m pip install -r requirements.txt
 ```
+
+复制本地环境变量模板：
+
+```powershell
+copy .env.example .env
+```
+
+然后编辑 `.env`：
+
+```env
+SILICONFLOW_API_KEY=your_api_key_here
+SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
+SILICONFLOW_MODEL=deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+
+LLM_TEMPERATURE=0.2
+LLM_MAX_TOKENS=1200
+LLM_CONNECT_TIMEOUT_SECONDS=10
+LLM_READ_TIMEOUT_SECONDS=120
+LLM_WRITE_TIMEOUT_SECONDS=20
+LLM_STREAM=0
+LLM_ENABLE_THINKING=false
+```
+
+`.env` 只用于本地运行，不能提交到 Git。仓库中只保留 `.env.example`。
 
 运行测试：
 

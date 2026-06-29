@@ -6,12 +6,14 @@ This repository is a research demo.
 
 Do not commit:
 
+- `.env`
 - `.demo_keys/`
+- API keys
 - `*.pem`
 - `*.key`
 - `data/processed/audit/*.jsonl`
 
-The `.demo_keys/` directory contains demo private keys when persisted key mode is used. Generated audit logs are runtime artifacts.
+The `.env` file may contain local LLM API keys. The `.demo_keys/` directory contains demo private keys when persisted key mode is used. Generated audit logs are runtime artifacts.
 
 ## Safety Boundary
 

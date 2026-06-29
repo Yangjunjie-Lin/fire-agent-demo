@@ -77,9 +77,14 @@ UI_TEXT = {
         "approve_all": "模拟全部人工确认通过",
         "use_demo_keys": "使用 .demo_keys/ 中的持久化 demo keys",
         "init_demo_keys": "如果缺少 demo keys，则自动初始化",
+        "enable_llm_briefing": "启用 LLM-assisted Briefing",
+        "llm_briefing_help": (
+            "启用后会调用 SiliconFlow / DeepSeek API 生成自然语言 briefing。"
+            "如果 API 超时或失败，系统会回退到确定性最终响应。"
+        ),
         "reject_confirmation_ids": "拒绝的人工确认项",
         "sidebar_warning": (
-            ".demo_keys/ 中的私钥和运行时生成的 audit logs 不能提交到 Git。"
+            ".demo_keys/ 中的私钥、API key 和运行时生成的 audit logs 不能提交到 Git。"
         ),
         "scenario_input": "现场场景输入",
         "scenario_help": (
@@ -90,6 +95,7 @@ UI_TEXT = {
         "success": "安全 Pipeline 运行完成。",
         "failed": "安全 Pipeline 运行失败",
         "tab_final": "最终响应",
+        "tab_llm": "LLM Briefing",
         "tab_details": "流程细节",
         "tab_security": "加密与审计",
         "tab_raw": "原始 JSON",
@@ -100,11 +106,20 @@ UI_TEXT = {
         "safety_status": "安全状态",
         "hitl_status": "人工确认状态",
         "final_status": "最终状态",
+        "llm_status": "LLM 状态",
         "final_response": "最终辅助响应",
+        "llm_briefing": "LLM 辅助 Briefing",
         "no_final_response": "没有生成最终响应文本。",
+        "no_llm_briefing": "没有生成 LLM briefing。",
+        "llm_unavailable": "LLM briefing 当前不可用",
+        "llm_safety_note": (
+            "LLM 输出只作为辅助解释文本，不覆盖 Safety Checker、"
+            "Human-in-the-loop 或 deterministic final response。"
+        ),
         "safety_checker": "Safety Checker 安全检查",
         "human_in_loop": "Human-in-the-loop 人工确认",
         "final_response_composer": "Final Response Composer 最终响应生成器",
+        "llm_briefing_details": "LLM Briefing 生成状态",
         "key_management": "Key Management 密钥管理",
         "crypto_request": "Crypto Auth 请求门控",
         "crypto_response": "Crypto Auth 响应门控",
@@ -128,10 +143,16 @@ UI_TEXT = {
         "approve_all": "Simulate all human confirmations approved",
         "use_demo_keys": "Use persisted demo keys from .demo_keys/",
         "init_demo_keys": "Initialize demo keys if missing",
+        "enable_llm_briefing": "Enable LLM-assisted Briefing",
+        "llm_briefing_help": (
+            "When enabled, the app calls the SiliconFlow / DeepSeek API to generate "
+            "a natural-language briefing. If the API times out or fails, the app "
+            "falls back to the deterministic final response."
+        ),
         "reject_confirmation_ids": "Reject confirmation IDs",
         "sidebar_warning": (
-            "Private keys under .demo_keys/ and generated audit logs must not be "
-            "committed to Git."
+            "Private keys under .demo_keys/, API keys, and generated audit logs "
+            "must not be committed to Git."
         ),
         "scenario_input": "Scenario input",
         "scenario_help": (
@@ -143,6 +164,7 @@ UI_TEXT = {
         "success": "Secure pipeline completed.",
         "failed": "Secure pipeline failed",
         "tab_final": "Final Response",
+        "tab_llm": "LLM Briefing",
         "tab_details": "Pipeline Details",
         "tab_security": "Crypto & Audit",
         "tab_raw": "Raw JSON",
@@ -153,11 +175,20 @@ UI_TEXT = {
         "safety_status": "Safety status",
         "hitl_status": "HITL status",
         "final_status": "Final status",
+        "llm_status": "LLM status",
         "final_response": "Final assistive response",
+        "llm_briefing": "LLM-assisted Briefing",
         "no_final_response": "No final response text was generated.",
+        "no_llm_briefing": "No LLM briefing was generated.",
+        "llm_unavailable": "LLM briefing unavailable",
+        "llm_safety_note": (
+            "LLM output is auxiliary explanation text only. It does not override "
+            "Safety Checker, Human-in-the-loop, or deterministic final response."
+        ),
         "safety_checker": "Safety Checker",
         "human_in_loop": "Human-in-the-loop",
         "final_response_composer": "Final Response Composer",
+        "llm_briefing_details": "LLM Briefing generation status",
         "key_management": "Key Management",
         "crypto_request": "Crypto Auth request gate",
         "crypto_response": "Crypto Auth response gate",
@@ -230,6 +261,7 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
     safety = agent_pipeline.get("safety_checker", {})
     hitl = agent_pipeline.get("human_in_the_loop", {})
     final_response = agent_pipeline.get("final_response_composer", {})
+    llm_briefing = agent_pipeline.get("llm_briefing", {})
 
     request_verification = result.get("request_verification", {})
     response_verification = result.get("operator_response_verification", {})
@@ -251,6 +283,7 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
         "real_world_execution_allowed": final_response.get(
             "real_world_execution_allowed"
         ),
+        "llm_status": llm_briefing.get("status"),
     }
 
 
@@ -274,11 +307,12 @@ def render_status_metrics(summary: dict[str, Any], lang: str) -> None:
         bool_text(lang, summary.get("real_world_execution_allowed")),
     )
 
-    col5, col6, col7 = st.columns(3)
+    col5, col6, col7, col8 = st.columns(4)
 
     col5.metric(t(lang, "safety_status"), str(summary.get("safety_status")))
     col6.metric(t(lang, "hitl_status"), str(summary.get("hitl_status")))
     col7.metric(t(lang, "final_status"), str(summary.get("final_status")))
+    col8.metric(t(lang, "llm_status"), str(summary.get("llm_status")))
 
 
 def render_final_response(result: dict[str, Any], lang: str) -> None:
@@ -296,12 +330,51 @@ def render_final_response(result: dict[str, Any], lang: str) -> None:
         st.info(t(lang, "no_final_response"))
 
 
+def render_llm_briefing(result: dict[str, Any], lang: str) -> None:
+    llm_briefing = result.get("agent_pipeline", {}).get("llm_briefing", {})
+
+    if not isinstance(llm_briefing, dict) or not llm_briefing:
+        st.info(t(lang, "no_llm_briefing"))
+        return
+
+    status = llm_briefing.get("status")
+
+    col1, col2 = st.columns(2)
+    col1.metric(t(lang, "llm_status"), str(status))
+    col2.metric("model", str(llm_briefing.get("model") or "-"))
+
+    st.caption(t(lang, "llm_safety_note"))
+
+    content = llm_briefing.get("content")
+    if status == "ok" and content:
+        st.markdown(content)
+        return
+
+    st.warning(f"{t(lang, 'llm_unavailable')}: {llm_briefing.get('reason')}")
+    fallback = llm_briefing.get("fallback")
+    if fallback:
+        st.info(str(fallback))
+
+    st.subheader(t(lang, "llm_briefing_details"))
+    st.json(
+        {
+            "status": llm_briefing.get("status"),
+            "provider": llm_briefing.get("provider"),
+            "model": llm_briefing.get("model"),
+            "reason": llm_briefing.get("reason"),
+            "fallback": llm_briefing.get("fallback"),
+            "safety_note": llm_briefing.get("safety_note"),
+        }
+    )
+
+
 def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
     agent_pipeline = result.get("agent_pipeline", {})
 
     safety = agent_pipeline.get("safety_checker", {})
     hitl = agent_pipeline.get("human_in_the_loop", {})
     final_response = agent_pipeline.get("final_response_composer", {})
+    llm_briefing = agent_pipeline.get("llm_briefing", {})
 
     st.subheader(t(lang, "safety_checker"))
     st.json(
@@ -335,6 +408,18 @@ def render_pipeline_details(result: dict[str, Any], lang: str) -> None:
                 "real_world_execution_allowed"
             ),
             "gate_reason": final_response.get("gate_reason"),
+        }
+    )
+
+    st.subheader(t(lang, "llm_briefing_details"))
+    st.json(
+        {
+            "status": llm_briefing.get("status"),
+            "provider": llm_briefing.get("provider"),
+            "model": llm_briefing.get("model"),
+            "usage": llm_briefing.get("usage"),
+            "reason": llm_briefing.get("reason"),
+            "fallback": llm_briefing.get("fallback"),
         }
     )
 
@@ -426,6 +511,12 @@ def main() -> None:
             disabled=not use_demo_keys,
         )
 
+        enable_llm_briefing = st.checkbox(
+            t(lang, "enable_llm_briefing"),
+            value=True,
+            help=t(lang, "llm_briefing_help"),
+        )
+
         reject_confirmation_ids = st.multiselect(
             t(lang, "reject_confirmation_ids"),
             options=CONFIRMATION_OPTIONS,
@@ -468,6 +559,7 @@ def main() -> None:
             audit_path=DEFAULT_AUDIT_PATH,
             operator_keys=operator_keys,
             system_keys=system_keys,
+            enable_llm_briefing=enable_llm_briefing,
         )
 
         result["key_management"] = key_info
@@ -482,9 +574,10 @@ def main() -> None:
     st.success(t(lang, "success"))
     render_status_metrics(summary, lang)
 
-    tab_final, tab_details, tab_security, tab_raw = st.tabs(
+    tab_final, tab_llm, tab_details, tab_security, tab_raw = st.tabs(
         [
             t(lang, "tab_final"),
+            t(lang, "tab_llm"),
             t(lang, "tab_details"),
             t(lang, "tab_security"),
             t(lang, "tab_raw"),
@@ -493,6 +586,9 @@ def main() -> None:
 
     with tab_final:
         render_final_response(result, lang)
+
+    with tab_llm:
+        render_llm_briefing(result, lang)
 
     with tab_details:
         render_pipeline_details(result, lang)

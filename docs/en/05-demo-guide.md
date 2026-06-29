@@ -18,22 +18,75 @@ The UI supports:
 - request / response crypto status
 - audit verification status
 - final assistive response preview
+- optional LLM-assisted Briefing tab
+- `.env`-based SiliconFlow / DeepSeek API configuration
+- deterministic fallback when the LLM is unavailable, skipped, failed, or timed out
 
 Suggested manual acceptance checks:
 
 ```text
-1. Chinese + approve_all=True + use_demo_keys=True
+1. Chinese + approve_all=True + use_demo_keys=True + enable_llm_briefing=False
    Expected: final_status = final_assistive_response_ready
+   Expected: real_world_execution_allowed = False
+   Expected: deterministic final response is available
 
-2. English + approve_all=True + use_demo_keys=True
-   Expected: English UI shell and unchanged pipeline result
+2. Chinese + approve_all=True + use_demo_keys=True + enable_llm_briefing=True + valid .env
+   Expected: LLM status = ok
+   Expected: LLM Briefing tab shows generated briefing text
+   Expected: deterministic final response remains available
 
-3. approve_all=False
+3. enable_llm_briefing=True + missing SILICONFLOW_API_KEY
+   Expected: LLM status = skipped
+   Expected: reason = Missing SILICONFLOW_API_KEY or LLM_API_KEY.
+   Expected: deterministic final response remains available
+
+4. approve_all=False
    Expected: hitl_status = awaiting_human_confirmation
+   Expected: final_response_allowed = False
 
-4. approve_all=True + reject CONFIRM_POWER_ISOLATION
+5. approve_all=True + reject CONFIRM_POWER_ISOLATION
    Expected: final_status = blocked_by_human_review
+   Expected: final_response_allowed = False
+   Expected: LLM must not override the blocked final status
 ```
+
+## LLM-assisted Briefing CLI Demo
+
+Before running the LLM demo, create a local `.env` file from `.env.example` and set `SILICONFLOW_API_KEY`.
+
+```powershell
+copy .env.example .env
+```
+
+Run:
+
+```powershell
+python scripts/25_demo_llm_briefing.py
+```
+
+Expected output includes two sections:
+
+```text
+=== Deterministic Final Response ===
+=== LLM-assisted Briefing ===
+```
+
+When the LLM call succeeds:
+
+```text
+LLM status: ok
+```
+
+When the API key is missing:
+
+```text
+LLM status: skipped
+reason: Missing SILICONFLOW_API_KEY or LLM_API_KEY.
+```
+
+When the LLM call times out or fails, the deterministic final response should still be printed.
+
+The LLM-assisted briefing is an auxiliary explanation layer only. It does not authorize real-world execution and does not override Safety Checker, Human-in-the-loop, or deterministic final response.
 
 ## Basic Behavior Demo
 
