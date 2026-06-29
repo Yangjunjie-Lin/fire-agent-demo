@@ -14,6 +14,7 @@ from fire_agent_demo.agent.response_composer import compose_response
 from fire_agent_demo.agent.safety_checker import run_safety_checker
 from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
 from fire_agent_demo.agent.final_response_composer import compose_final_response
+from fire_agent_demo.llm.output_safety import guard_llm_briefing_result
 from fire_agent_demo.security.audit_log import AuditLogger
 from fire_agent_demo.security.crypto_auth import (
     create_encrypted_signed_message,
@@ -117,11 +118,13 @@ def maybe_generate_llm_briefing(
         )
 
     try:
-        return generate_llm_briefing(
+        llm_briefing = generate_llm_briefing(
             pipeline_payload,
             enabled=True,
             output_language=output_language,
         )
+
+        return guard_llm_briefing_result(llm_briefing)
     except Exception as exc:
         return {
             "status": "failed",
@@ -328,6 +331,8 @@ def run_agent_pipeline_from_verified_request(
                 "model": llm_briefing.get("model"),
                 "output_language": llm_briefing.get("output_language"),
                 "reason": llm_briefing.get("reason"),
+                "output_safety_status": llm_briefing.get("output_safety", {}).get("status"),
+                "output_safety_passed": llm_briefing.get("output_safety", {}).get("passed"),
             },
         )
 
