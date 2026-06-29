@@ -58,11 +58,16 @@ def build_operator_request_payload(
     }
 
 
-def build_unavailable_llm_briefing(reason: str) -> dict[str, Any]:
+def build_unavailable_llm_briefing(
+    reason: str,
+    *,
+    output_language: str = "zh-CN",
+) -> dict[str, Any]:
     return {
         "status": "skipped",
         "reason": reason,
         "content": None,
+        "output_language": output_language,
         "safety_note": (
             "LLM briefing is optional. The deterministic final response remains "
             "the source of truth for safety-gated demo output."
@@ -74,6 +79,7 @@ def maybe_generate_llm_briefing(
     pipeline_payload: dict[str, Any],
     *,
     enabled: bool,
+    output_language: str = "zh-CN",
 ) -> dict[str, Any]:
     """Generate an optional LLM-assisted briefing without breaking the pipeline.
 
@@ -81,7 +87,10 @@ def maybe_generate_llm_briefing(
     Human-in-the-loop, final_response_allowed, or real_world_execution_allowed.
     """
     if not enabled:
-        return build_unavailable_llm_briefing("LLM briefing disabled.")
+        return build_unavailable_llm_briefing(
+            "LLM briefing disabled.",
+            output_language=output_language,
+        )
 
     final_response = pipeline_payload.get("final_response_composer", {})
     if isinstance(final_response, dict) and final_response.get(
@@ -91,6 +100,7 @@ def maybe_generate_llm_briefing(
             "status": "blocked",
             "reason": "Unexpected real_world_execution_allowed=True.",
             "content": None,
+            "output_language": output_language,
             "safety_note": (
                 "LLM briefing was blocked because this demo must never authorize "
                 "real-world emergency execution."
@@ -101,19 +111,22 @@ def maybe_generate_llm_briefing(
         from fire_agent_demo.llm.briefing_generator import generate_llm_briefing
     except ImportError as exc:
         return build_unavailable_llm_briefing(
-            f"LLM module is not available yet: {exc}"
+            f"LLM module is not available yet: {exc}",
+            output_language=output_language,
         )
 
     try:
         return generate_llm_briefing(
             pipeline_payload,
             enabled=True,
+            output_language=output_language,
         )
     except Exception as exc:
         return {
             "status": "failed",
             "reason": str(exc),
             "content": None,
+            "output_language": output_language,
             "fallback": "Use deterministic final_response_composer.display_text.",
             "safety_note": (
                 "LLM briefing failed. The deterministic final response remains "
@@ -128,6 +141,7 @@ def run_agent_pipeline_from_verified_request(
     human_responses: dict[str, Any] | None = None,
     audit_logger: AuditLogger | None = None,
     enable_llm_briefing: bool = False,
+    llm_briefing_output_language: str = "zh-CN",
 ) -> dict[str, Any]:
     behavior_payload = run_behavior_demo(scenario)
 
@@ -277,6 +291,7 @@ def run_agent_pipeline_from_verified_request(
     llm_briefing = maybe_generate_llm_briefing(
         full_payload,
         enabled=enable_llm_briefing,
+        output_language=llm_briefing_output_language,
     )
     full_payload["llm_briefing"] = llm_briefing
 
@@ -287,6 +302,7 @@ def run_agent_pipeline_from_verified_request(
             action="generate_optional_llm_assisted_briefing",
             input_payload={
                 "enabled": enable_llm_briefing,
+                "output_language": llm_briefing_output_language,
                 "final_status": final_response.get("final_status"),
                 "final_response_allowed": final_response.get(
                     "final_response_allowed"
@@ -299,6 +315,7 @@ def run_agent_pipeline_from_verified_request(
                 "status": llm_briefing.get("status"),
                 "provider": llm_briefing.get("provider"),
                 "model": llm_briefing.get("model"),
+                "output_language": llm_briefing.get("output_language"),
                 "reason": llm_briefing.get("reason"),
             },
         )
@@ -315,6 +332,7 @@ def run_secure_full_pipeline_demo(
     operator_keys: dict[str, str] | None = None,
     system_keys: dict[str, str] | None = None,
     enable_llm_briefing: bool = False,
+    llm_briefing_output_language: str = "zh-CN",
 ) -> dict[str, Any]:
     operator_keys = operator_keys or generate_key_pair_pem()
     system_keys = system_keys or generate_key_pair_pem()
@@ -415,6 +433,7 @@ def run_secure_full_pipeline_demo(
         human_responses=human_responses,
         audit_logger=audit_logger,
         enable_llm_briefing=enable_llm_briefing,
+        llm_briefing_output_language=llm_briefing_output_language,
     )
 
     final_response = pipeline_result["final_response_composer"]
@@ -430,6 +449,9 @@ def run_secure_full_pipeline_demo(
         ),
         "display_text": final_response.get("display_text"),
         "llm_briefing_status": pipeline_result.get("llm_briefing", {}).get("status"),
+        "llm_briefing_output_language": pipeline_result.get("llm_briefing", {}).get(
+            "output_language"
+        ),
     }
 
     encrypted_system_response = create_encrypted_signed_message(
@@ -494,6 +516,7 @@ class SecureOrchestrator:
         reject_confirmation_ids: list[str] | None = None,
         audit_path: str | Path | None = None,
         enable_llm_briefing: bool = False,
+        llm_briefing_output_language: str = "zh-CN",
     ) -> dict[str, Any]:
         return run_secure_full_pipeline_demo(
             scenario=scenario,
@@ -501,4 +524,5 @@ class SecureOrchestrator:
             reject_confirmation_ids=reject_confirmation_ids,
             audit_path=audit_path,
             enable_llm_briefing=enable_llm_briefing,
+            llm_briefing_output_language=llm_briefing_output_language,
         )
