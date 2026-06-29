@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Exposed LLM Output Safety Checker status, findings, and deterministic fallback in the Streamlit UI.
+- Added an unsafe LLM briefing demo for `blocked_by_output_safety`.
 - Added selectable Agent Brain mode to the secure pipeline: `rule_based` and `hybrid_llm`.
 - Added secure pipeline demo for hybrid LLM Agent Brain v2.
 - Added Streamlit controls and diagnostics for Agent Brain mode, LLM status, fallback, and `llm_analysis`.
