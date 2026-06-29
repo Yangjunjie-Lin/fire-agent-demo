@@ -560,6 +560,7 @@ def main() -> None:
             operator_keys=operator_keys,
             system_keys=system_keys,
             enable_llm_briefing=enable_llm_briefing,
+            llm_briefing_output_language=lang,
         )
 
         result["key_management"] = key_info

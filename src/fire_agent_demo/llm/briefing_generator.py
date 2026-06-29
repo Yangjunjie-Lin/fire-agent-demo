@@ -5,19 +5,30 @@ from typing import Any
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAIError
 
 from fire_agent_demo.llm.client import SiliconFlowLLMClient, load_llm_config_from_env
-from fire_agent_demo.llm.prompts import build_llm_briefing_messages
+from fire_agent_demo.llm.prompts import (
+    build_llm_briefing_messages,
+    normalize_output_language,
+)
+
+
+def _fallback_message() -> str:
+    return "Use deterministic final_response_composer.display_text."
 
 
 def generate_llm_briefing(
     pipeline_result: dict[str, Any],
     *,
     enabled: bool = True,
+    output_language: str = "zh-CN",
 ) -> dict[str, Any]:
+    normalized_language = normalize_output_language(output_language)
+
     if not enabled:
         return {
             "status": "skipped",
             "reason": "LLM briefing disabled.",
             "content": None,
+            "output_language": normalized_language,
         }
 
     try:
@@ -27,7 +38,8 @@ def generate_llm_briefing(
             "status": "failed",
             "reason": f"Invalid LLM environment config: {exc}",
             "content": None,
-            "fallback": "Use deterministic final_response_composer.display_text.",
+            "output_language": normalized_language,
+            "fallback": _fallback_message(),
         }
 
     if config is None:
@@ -35,6 +47,7 @@ def generate_llm_briefing(
             "status": "skipped",
             "reason": "Missing SILICONFLOW_API_KEY or LLM_API_KEY.",
             "content": None,
+            "output_language": normalized_language,
         }
 
     final_response = pipeline_result.get("final_response_composer", {})
@@ -45,11 +58,15 @@ def generate_llm_briefing(
                 "status": "blocked",
                 "reason": "Unexpected real_world_execution_allowed=True.",
                 "content": None,
+                "output_language": normalized_language,
             }
 
     try:
         client = SiliconFlowLLMClient(config)
-        messages = build_llm_briefing_messages(pipeline_result)
+        messages = build_llm_briefing_messages(
+            pipeline_result,
+            output_language=normalized_language,
+        )
         response = client.chat(messages)
 
         return {
@@ -59,6 +76,7 @@ def generate_llm_briefing(
             "content": response["content"],
             "usage": response.get("usage"),
             "stream": response.get("stream", False),
+            "output_language": normalized_language,
             "safety_note": (
                 "LLM output is an auxiliary briefing only. It does not authorize "
                 "real-world emergency execution."
@@ -70,7 +88,8 @@ def generate_llm_briefing(
             "status": "timeout",
             "reason": str(exc),
             "content": None,
-            "fallback": "Use deterministic final_response_composer.display_text.",
+            "output_language": normalized_language,
+            "fallback": _fallback_message(),
         }
 
     except APIConnectionError as exc:
@@ -78,7 +97,8 @@ def generate_llm_briefing(
             "status": "connection_error",
             "reason": str(exc),
             "content": None,
-            "fallback": "Use deterministic final_response_composer.display_text.",
+            "output_language": normalized_language,
+            "fallback": _fallback_message(),
         }
 
     except APIStatusError as exc:
@@ -86,7 +106,8 @@ def generate_llm_briefing(
             "status": "api_status_error",
             "reason": f"HTTP {exc.status_code}: {exc.response.text}",
             "content": None,
-            "fallback": "Use deterministic final_response_composer.display_text.",
+            "output_language": normalized_language,
+            "fallback": _fallback_message(),
         }
 
     except OpenAIError as exc:
@@ -94,7 +115,8 @@ def generate_llm_briefing(
             "status": "openai_sdk_error",
             "reason": str(exc),
             "content": None,
-            "fallback": "Use deterministic final_response_composer.display_text.",
+            "output_language": normalized_language,
+            "fallback": _fallback_message(),
         }
 
     except Exception as exc:
@@ -102,5 +124,6 @@ def generate_llm_briefing(
             "status": "failed",
             "reason": str(exc),
             "content": None,
-            "fallback": "Use deterministic final_response_composer.display_text.",
+            "output_language": normalized_language,
+            "fallback": _fallback_message(),
         }
