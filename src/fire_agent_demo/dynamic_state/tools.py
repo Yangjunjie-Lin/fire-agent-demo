@@ -32,10 +32,20 @@ def _state_response(
         now=now,
     )
 
+    actual_entity_type = state.get("entity_type")
+    response_status = "ok"
+
+    if state.get("reason") == "state_not_found":
+        response_status = "not_found"
+    elif actual_entity_type != entity_type:
+        response_status = "type_mismatch"
+
     return {
         "tool": tool,
-        "status": "ok" if state.get("status") != "unknown" else "not_found",
-        "entity_type": entity_type,
+        "status": response_status,
+        "entity_type": actual_entity_type or entity_type,
+        "expected_entity_type": entity_type,
+        "actual_entity_type": actual_entity_type,
         "entity_id": entity_id,
         "result": state,
     }

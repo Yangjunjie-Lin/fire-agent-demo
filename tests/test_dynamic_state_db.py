@@ -170,6 +170,25 @@ class TestDynamicStateDb(unittest.TestCase):
             events = list_state_events(db_path, limit=20)
             self.assertGreaterEqual(len(events), 12)
 
+    def test_tool_wrapper_reports_type_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "dynamic_state.sqlite"
+            now = datetime(2026, 6, 29, 6, 0, tzinfo=timezone.utc)
+
+            seed_dynamic_state_demo_db(db_path, now=now)
+
+            response = get_route_status(
+                "smoke_exhaust_system",
+                db_path=db_path,
+                now=now,
+            )
+
+            self.assertEqual(response["status"], "type_mismatch")
+            self.assertEqual(response["expected_entity_type"], "route")
+            self.assertEqual(response["actual_entity_type"], "equipment")
+            self.assertEqual(response["entity_type"], "equipment")
+            self.assertEqual(response["result"]["entity_type"], "equipment")
+
 
 if __name__ == "__main__":
     unittest.main()
