@@ -170,6 +170,47 @@ class TestSecureOrchestrator(unittest.TestCase):
             )
             self.assertTrue(result["audit"]["valid"])
 
+    def test_secure_pipeline_supports_hybrid_agent_brain_fallback(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            audit_path = Path(tmpdir) / "secure_pipeline_hybrid_brain.jsonl"
+
+            result = run_secure_full_pipeline_demo(
+                scenario=DEFAULT_SCENARIO,
+                approve_all=True,
+                audit_path=audit_path,
+                agent_brain_mode="hybrid_llm",
+                enable_llm_agent_brain=False,
+            )
+
+            agent_pipeline = result["agent_pipeline"]
+            agent_brain = agent_pipeline["agent_brain"]
+
+            self.assertEqual(agent_brain["stage"], "agent_brain_v2")
+            self.assertEqual(agent_brain["mode"], "hybrid_llm_analysis")
+            self.assertEqual(agent_brain["llm_status"], "skipped")
+            self.assertTrue(agent_brain["fallback_used"])
+
+            self.assertEqual(
+                agent_pipeline["safety_checker"]["status"],
+                "pass_with_human_confirmation",
+            )
+            self.assertEqual(
+                agent_pipeline["final_response_composer"]["final_status"],
+                "final_assistive_response_ready",
+            )
+            self.assertFalse(
+                agent_pipeline["final_response_composer"][
+                    "real_world_execution_allowed"
+                ]
+            )
+
+            response_payload = result["operator_response_verification"]["payload"]
+            self.assertEqual(response_payload["agent_brain_mode"], "hybrid_llm_analysis")
+            self.assertEqual(response_payload["agent_brain_llm_status"], "skipped")
+            self.assertTrue(response_payload["agent_brain_fallback_used"])
+
+            self.assertTrue(result["audit"]["valid"])
+
 
 if __name__ == "__main__":
     unittest.main()

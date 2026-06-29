@@ -50,6 +50,7 @@ def build_display_text(output: dict) -> str:
     key_management = output.get("key_management", {})
 
     agent_pipeline = output.get("agent_pipeline", {})
+    agent_brain = agent_pipeline.get("agent_brain", {})
     final_response = agent_pipeline.get("final_response_composer", {})
     hitl = agent_pipeline.get("human_in_the_loop", {})
     safety = agent_pipeline.get("safety_checker", {})
@@ -76,6 +77,10 @@ def build_display_text(output: dict) -> str:
 
     lines.append("")
     lines.append("2. Agent safety pipeline")
+    lines.append(f"- agent_brain_stage: {agent_brain.get('stage')}")
+    lines.append(f"- agent_brain_mode: {agent_brain.get('mode')}")
+    lines.append(f"- agent_brain_llm_status: {agent_brain.get('llm_status')}")
+    lines.append(f"- agent_brain_fallback_used: {agent_brain.get('fallback_used')}")
     lines.append(f"- safety_status: {safety.get('status')}")
     lines.append(f"- hitl_status: {hitl.get('status')}")
     lines.append(f"- final_status: {final_response.get('final_status')}")
@@ -166,6 +171,17 @@ def main() -> None:
         default=str(DEFAULT_KEY_DIR),
         help="Directory for persisted demo keys. Defaults to .demo_keys.",
     )
+    parser.add_argument(
+        "--agent-brain-mode",
+        choices=["rule_based", "hybrid_llm"],
+        default="rule_based",
+        help="Agent Brain mode for the secure pipeline.",
+    )
+    parser.add_argument(
+        "--disable-llm-agent-brain",
+        action="store_true",
+        help="Disable the LLM call when --agent-brain-mode hybrid_llm is selected.",
+    )
 
     args = parser.parse_args()
 
@@ -196,6 +212,8 @@ def main() -> None:
         audit_path=DEFAULT_AUDIT_PATH,
         operator_keys=operator_keys,
         system_keys=system_keys,
+        agent_brain_mode=args.agent_brain_mode,
+        enable_llm_agent_brain=not args.disable_llm_agent_brain,
     )
 
     output["key_management"] = {

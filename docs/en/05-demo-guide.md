@@ -15,6 +15,7 @@ The UI supports:
 - persisted demo keys
 - simulated human approval
 - rejected confirmation selection
+- selectable Agent Brain mode: `rule_based` or `hybrid_llm`
 - request / response crypto status
 - audit verification status
 - final assistive response preview
@@ -44,7 +45,13 @@ Suggested manual acceptance checks:
    Expected: hitl_status = awaiting_human_confirmation
    Expected: final_response_allowed = False
 
-5. approve_all=True + reject CONFIRM_POWER_ISOLATION
+5. Chinese + approve_all=True + use_demo_keys=True + agent_brain_mode=hybrid_llm
+   Expected: agent_brain.stage = agent_brain_v2
+   Expected: agent_brain.mode = hybrid_llm_analysis
+   Expected: Safety Checker still runs after the LLM Agent Brain layer
+   Expected: real_world_execution_allowed = False
+
+6. approve_all=True + reject CONFIRM_POWER_ISOLATION
    Expected: final_status = blocked_by_human_review
    Expected: final_response_allowed = False
    Expected: LLM must not override the blocked final status
@@ -87,6 +94,37 @@ reason: Missing SILICONFLOW_API_KEY or LLM_API_KEY.
 When the LLM call times out or fails, the deterministic final response should still be printed.
 
 The LLM-assisted briefing is an auxiliary explanation layer only. It does not authorize real-world execution and does not override Safety Checker, Human-in-the-loop, or deterministic final response.
+
+## LLM Agent Brain Secure Pipeline Demo
+
+`26_demo_llm_agent_brain.py` runs the hybrid Agent Brain v2 in isolation. `27_demo_secure_pipeline_llm_agent_brain.py` verifies the same brain mode inside the complete secure pipeline.
+
+Run the isolated LLM Agent Brain demo:
+
+```powershell
+python scripts/26_demo_llm_agent_brain.py
+```
+
+Run the complete secure pipeline demo with hybrid LLM Agent Brain and LLM-assisted final briefing:
+
+```powershell
+python scripts/27_demo_secure_pipeline_llm_agent_brain.py
+```
+
+Expected key outputs when the LLM calls succeed:
+
+```text
+agent_pipeline.agent_brain.stage: agent_brain_v2
+agent_pipeline.agent_brain.mode: hybrid_llm_analysis
+agent_pipeline.agent_brain.llm_status: ok
+agent_pipeline.agent_brain.fallback_used: False
+agent_pipeline.safety_checker.status: pass_with_human_confirmation
+agent_pipeline.final_response_composer.final_status: final_assistive_response_ready
+agent_pipeline.llm_briefing.status: ok
+agent_pipeline.final_response_composer.real_world_execution_allowed: False
+```
+
+If the LLM Agent Brain is skipped, unavailable, or times out, the secure pipeline should still preserve the deterministic Agent Brain schema and continue through Safety Checker, Human-in-the-loop, and Final Response Composer. The LLM Agent Brain must not rewrite `candidate_actions`, `blocked_actions`, or `missing_confirmations`.
 
 ## Basic Behavior Demo
 
