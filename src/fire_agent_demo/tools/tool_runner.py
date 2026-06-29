@@ -37,6 +37,40 @@ ENTITY_TYPE_TO_STATE_SECTION = {
     "occupancy": "occupancy",
 }
 
+RESOURCE_STATUS_SIGNALS = {
+    "fire_response_team": {
+        "notified": "fire_response_notified",
+        "dispatched": "fire_response_dispatched",
+        "on_scene": "fire_response_on_scene",
+    },
+    "medical_team": {
+        "standby": "medical_team_standby",
+        "standby_required": "medical_team_standby_required",
+        "dispatched": "medical_team_dispatched",
+        "on_scene": "medical_team_on_scene",
+        "unavailable": "medical_team_unavailable",
+    },
+    "evacuation_team": {
+        "dispatch_required": "evacuation_team_dispatch_required",
+        "dispatched": "evacuation_team_dispatched",
+        "blocked_route_support_required": "evacuation_team_blocked_route_support_required",
+    },
+    "search_and_rescue_team": {
+        "awaiting_scba_check": "sar_team_awaiting_scba_check",
+        "ready": "sar_team_ready",
+        "dispatched": "sar_team_dispatched",
+        "unavailable": "sar_team_unavailable",
+    },
+    "smoke_control_team": {
+        "check_required": "smoke_control_check_required",
+        "dispatched": "smoke_control_team_dispatched",
+    },
+    "incident_commander": {
+        "active": "incident_commander_active",
+        "coordinating": "incident_commander_coordinating",
+    },
+}
+
 
 def current_timestamp() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -610,6 +644,22 @@ def collect_dynamic_risk_signals(
         for equipment_state in equipment_results.values():
             if equipment_state.get("status") == "unknown":
                 signals.add("equipment_status_unknown")
+
+    resource_results = (
+        tool_outputs.get("get_resource_status", {})
+        .get("results", {})
+    )
+
+    if isinstance(resource_results, dict):
+        for resource_id, resource_state in resource_results.items():
+            if not isinstance(resource_state, dict):
+                continue
+
+            status = resource_state.get("status")
+            signal = RESOURCE_STATUS_SIGNALS.get(resource_id, {}).get(status)
+
+            if signal:
+                signals.add(signal)
 
     return sorted(signals)
 

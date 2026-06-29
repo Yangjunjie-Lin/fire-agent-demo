@@ -286,6 +286,23 @@ class TestToolRunner(unittest.TestCase):
                 resource_results["medical_team"]["team_type"],
                 "medical",
             )
+
+            self.assertIn(
+                "medical_team_dispatched",
+                result["dynamic_risk_signals"],
+            )
+            self.assertIn(
+                "sar_team_ready",
+                result["dynamic_risk_signals"],
+            )
+            self.assertIn(
+                "fire_response_on_scene",
+                result["dynamic_risk_signals"],
+            )
+            self.assertIn(
+                "evacuation_team_dispatched",
+                result["dynamic_risk_signals"],
+            )
         
     
 

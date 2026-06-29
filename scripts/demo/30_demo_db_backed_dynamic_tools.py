@@ -91,6 +91,7 @@ def main() -> None:
     print(f"tool_results.snapshot_id: {tool_results.get('snapshot_id')}")
     print(f"tool_results.executed_tools: {tool_results.get('executed_tools')}")
     print(f"tool_results.stale_warning_count: {len(tool_results.get('stale_data_warnings', []))}")
+    print(f"tool_results.dynamic_risk_signals: {tool_results.get('dynamic_risk_signals')}")
     print("")
 
     west_route = _get_result(tool_results, "get_route_status", "west_evacuation_route")
