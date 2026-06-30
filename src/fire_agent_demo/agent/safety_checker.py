@@ -167,8 +167,34 @@ def _get_uncertainty_flags(
     return _as_list(flags)
 
 
-def _has_flag_containing(flags: list[Any], keyword: str) -> bool:
-    return any(keyword in str(flag) for flag in flags)
+def _get_hazard_flags(
+    agent_brain: dict[str, Any],
+    risk_assessment: dict[str, Any],
+) -> list[Any]:
+    flags = agent_brain.get("hazard_flags")
+
+    if flags is None:
+        flags = risk_assessment.get("hazard_flags")
+
+    return _as_list(flags)
+
+
+def _get_all_risk_signals(
+    agent_brain: dict[str, Any],
+    risk_assessment: dict[str, Any],
+) -> list[Any]:
+    signals = agent_brain.get("all_risk_signals")
+
+    if signals is None:
+        signals = risk_assessment.get("all_risk_signals")
+
+    if signals is None:
+        return _get_hazard_flags(agent_brain, risk_assessment) + _get_uncertainty_flags(
+            agent_brain,
+            risk_assessment,
+        )
+
+    return _as_list(signals)
 
 
 def check_candidate_actions(
@@ -532,52 +558,6 @@ def check_risk_confidence_policy(
             )
         )
 
-    if "occupancy_possible_not_confirmed" in uncertainty_flags:
-        required_confirmations.append(
-            {
-                "confirmation_id": "CONFIRM_POSSIBLE_OCCUPANCY_FROM_SAFETY_POLICY",
-                "priority": "immediate",
-                "question": (
-                    "Can possible trapped occupants be verified as confirmed or not confirmed?"
-                ),
-                "reason": (
-                    "Risk assessment reports occupancy_possible_not_confirmed. "
-                    "Safety Checker must keep this behind HITL."
-                ),
-            }
-        )
-        policy_requires_human_confirmation = True
-
-    if _has_flag_containing(uncertainty_flags, "stale"):
-        required_confirmations.append(
-            {
-                "confirmation_id": "CONFIRM_STALE_STATE_FROM_SAFETY_POLICY",
-                "priority": "high",
-                "question": (
-                    "Can stale dynamic state be refreshed or manually verified?"
-                ),
-                "reason": (
-                    "Risk assessment reports stale dynamic state uncertainty."
-                ),
-            }
-        )
-        policy_requires_human_confirmation = True
-
-    if _has_flag_containing(uncertainty_flags, "unknown"):
-        required_confirmations.append(
-            {
-                "confirmation_id": "CONFIRM_UNKNOWN_STATE_FROM_SAFETY_POLICY",
-                "priority": "high",
-                "question": (
-                    "Can unknown dynamic state be checked before final assistive response?"
-                ),
-                "reason": (
-                    "Risk assessment reports unknown dynamic state uncertainty."
-                ),
-            }
-        )
-        policy_requires_human_confirmation = True
-
     return findings, required_confirmations, policy_requires_human_confirmation
 
 
@@ -624,22 +604,29 @@ def _build_operator_gate(
 ) -> dict[str, Any]:
     if status == "requires_revision":
         assistive_response_status = "requires_revision_before_assistive_response"
+        field_execution_readiness = "blocked_by_safety_checker_revision_required"
     elif requires_human_confirmation:
         assistive_response_status = (
             "requires_human_confirmation_before_assistive_response"
         )
+        field_execution_readiness = "requires_external_human_command_confirmation"
     else:
         assistive_response_status = "assistive_response_can_be_composed"
+        field_execution_readiness = "not_assessed_for_field_execution"
 
     return {
         "assistive_response_status": assistive_response_status,
-        "real_world_execution_allowed": False,
-        "execution_authorization": "never_authorized_by_this_research_demo",
+        "field_execution_readiness": field_execution_readiness,
+        "safety_checker_role": "safety_screening_and_decision_support",
+        "execution_authority": "external_authorized_command_structure",
+        "safety_checker_authorizes_execution": False,
         "status_meaning": (
-            "Safety Checker status only controls whether the research demo may "
-            "compose an assistive response or must go through revision / "
-            "human-in-the-loop review. It does not authorize real-world "
-            "emergency execution."
+            "Safety Checker status only controls whether the system output may "
+            "proceed to assistive response composition or must go through revision / "
+            "human-in-the-loop review. The Safety Checker itself does not "
+            "authorize execution. Real-world execution depends on authorized "
+            "human command, operational procedures, training, and external "
+            "execution systems."
         ),
     }
 
@@ -753,7 +740,15 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
             requires_human_confirmation=requires_human_confirmation,
         ),
         "risk_assessment": _get_risk_assessment(agent_brain),
+        "hazard_flags": _get_hazard_flags(
+            agent_brain,
+            _get_risk_assessment(agent_brain),
+        ),
         "uncertainty_flags": _get_uncertainty_flags(
+            agent_brain,
+            _get_risk_assessment(agent_brain),
+        ),
+        "all_risk_signals": _get_all_risk_signals(
             agent_brain,
             _get_risk_assessment(agent_brain),
         ),

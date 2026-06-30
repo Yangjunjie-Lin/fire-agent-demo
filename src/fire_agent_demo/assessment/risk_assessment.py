@@ -211,8 +211,9 @@ def _extract_structured_incident(payload: dict[str, Any]) -> dict[str, Any]:
     return {}
 
 
-def _collect_uncertainty_flags(payload: dict[str, Any]) -> list[str]:
-    flags: set[str] = set()
+def _collect_risk_signal_flags(payload: dict[str, Any]) -> tuple[list[str], list[str]]:
+    hazard_flags: set[str] = set()
+    uncertainty_flags: set[str] = set()
 
     tool_payload = _as_dict(payload.get("tool_results"))
     stale_warnings = _as_list(tool_payload.get("stale_data_warnings"))
@@ -225,60 +226,71 @@ def _collect_uncertainty_flags(payload: dict[str, Any]) -> list[str]:
         tool_name = str(warning.get("tool") or "")
 
         if "route" in tool_name or "route" in item_id:
-            flags.add("route_status_stale")
+            uncertainty_flags.add("route_status_stale")
         elif "sensor" in tool_name or "sensor" in item_id:
-            flags.add("sensor_status_stale")
+            uncertainty_flags.add("sensor_status_stale")
         elif "equipment" in tool_name or "equipment" in item_id:
-            flags.add("equipment_status_stale")
+            uncertainty_flags.add("equipment_status_stale")
         elif "resource" in tool_name or "resource" in item_id:
-            flags.add("resource_status_stale")
+            uncertainty_flags.add("resource_status_stale")
         elif "occupancy" in tool_name or "occupant" in item_id:
-            flags.add("occupancy_status_stale")
+            uncertainty_flags.add("occupancy_status_stale")
         else:
-            flags.add("dynamic_state_stale")
+            uncertainty_flags.add("dynamic_state_stale")
 
     for tool_name, item_id, item in _iter_tool_items(payload):
         status = str(item.get("status") or "").lower()
 
         if item.get("is_stale") is True:
             if "route" in tool_name:
-                flags.add("route_status_stale")
+                uncertainty_flags.add("route_status_stale")
             elif "sensor" in tool_name:
-                flags.add("sensor_status_stale")
+                uncertainty_flags.add("sensor_status_stale")
             elif "equipment" in tool_name:
-                flags.add("equipment_status_stale")
+                uncertainty_flags.add("equipment_status_stale")
             elif "resource" in tool_name:
-                flags.add("resource_status_stale")
+                uncertainty_flags.add("resource_status_stale")
             elif "occupancy" in tool_name:
-                flags.add("occupancy_status_stale")
+                uncertainty_flags.add("occupancy_status_stale")
             else:
-                flags.add(f"{item_id}_stale")
+                uncertainty_flags.add(f"{item_id}_stale")
 
         if status in UNKNOWN_STATUSES:
             if "equipment" in tool_name:
-                flags.add("equipment_status_unknown")
+                uncertainty_flags.add("equipment_status_unknown")
             elif "resource" in tool_name:
-                flags.add("resource_status_unknown")
+                uncertainty_flags.add("resource_status_unknown")
             elif "route" in tool_name:
-                flags.add("route_status_unknown")
+                uncertainty_flags.add("route_status_unknown")
             elif "sensor" in tool_name:
-                flags.add("sensor_status_unknown")
+                uncertainty_flags.add("sensor_status_unknown")
             elif "occupancy" in tool_name:
-                flags.add("occupancy_status_unknown")
+                uncertainty_flags.add("occupancy_status_unknown")
 
         if "occupancy" in tool_name and status == "possible":
-            flags.add("occupancy_possible_not_confirmed")
+            uncertainty_flags.add("occupancy_possible_not_confirmed")
 
         if "occupancy" in tool_name and status == "confirmed" and item.get(
             "is_stale"
         ):
-            flags.add("confirmed_occupancy_stale_requires_verification")
+            uncertainty_flags.add("confirmed_occupancy_stale_requires_verification")
 
         if status in FAILED_STATUSES and "equipment" in tool_name:
-            flags.add("equipment_status_failed")
+            hazard_flags.add("equipment_status_failed")
 
         if status == "blocked" and "route" in tool_name:
-            flags.add("route_status_blocked")
+            hazard_flags.add("route_status_blocked")
+
+        if "sensor" in tool_name:
+            smoke_level = str(item.get("smoke_level") or "").lower()
+            smoke_density = str(item.get("smoke_density") or "").lower()
+            sensor_status = str(item.get("status") or "").lower()
+
+            if smoke_level == "high" or smoke_density == "high":
+                hazard_flags.add("high_smoke_detected")
+
+            if sensor_status in HIGH_HAZARD_STATUSES:
+                hazard_flags.add("sensor_high_hazard_detected")
 
     incident = _extract_structured_incident(payload)
     people_status = _get(incident, "incident", "people_status", default={})
@@ -292,9 +304,15 @@ def _collect_uncertainty_flags(payload: dict[str, Any]) -> list[str]:
         )
 
         if not has_fresh_confirmed_occupancy:
-            flags.add("occupancy_possible_not_confirmed")
+            uncertainty_flags.add("occupancy_possible_not_confirmed")
 
-    return sorted(flags)
+    if _get(incident, "incident", "smoke_level") == "high":
+        hazard_flags.add("high_smoke_detected")
+
+    if _get(incident, "route_status", "has_blocked_route"):
+        hazard_flags.add("route_status_blocked")
+
+    return sorted(hazard_flags), sorted(uncertainty_flags)
 
 
 def _score_life_safety(payload: dict[str, Any]) -> tuple[float, str]:
@@ -693,7 +711,8 @@ def run_risk_confidence_assessment(
     risk_score = _weighted_score(risk_factors)
     confidence_score = _weighted_score(confidence_factors)
 
-    uncertainty_flags = _collect_uncertainty_flags(payload)
+    hazard_flags, uncertainty_flags = _collect_risk_signal_flags(payload)
+    all_risk_signals = hazard_flags + uncertainty_flags
 
     return {
         "stage": "risk_confidence_assessment_v1",
@@ -707,7 +726,9 @@ def run_risk_confidence_assessment(
         ),
         "risk_factors": risk_factors,
         "confidence_factors": confidence_factors,
+        "hazard_flags": hazard_flags,
         "uncertainty_flags": uncertainty_flags,
+        "all_risk_signals": all_risk_signals,
         "decision_gate": determine_decision_gate(
             risk_score,
             confidence_score,

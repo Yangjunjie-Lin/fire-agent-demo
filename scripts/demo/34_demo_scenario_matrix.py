@@ -134,7 +134,10 @@ def _evaluate_uncertainty_detection(
     }
     actual_flags = {
         str(flag)
-        for flag in _as_list(agent_brain.get("uncertainty_flags"))
+        for flag in _as_list(
+            agent_brain.get("all_risk_signals")
+            or agent_brain.get("uncertainty_flags")
+        )
     }
 
     matched_flags = sorted(expected_flags & actual_flags)
@@ -283,7 +286,9 @@ def evaluate_scenario(scenario: dict[str, Any]) -> dict[str, Any]:
                 "confidence_level"
             ),
             "decision_gate": agent_brain.get("decision_gate"),
+            "hazard_flags": agent_brain.get("hazard_flags", []),
             "uncertainty_flags": agent_brain.get("uncertainty_flags", []),
+            "all_risk_signals": agent_brain.get("all_risk_signals", []),
             "candidate_action_count": len(
                 _as_list(agent_brain.get("candidate_actions"))
             ),
