@@ -559,6 +559,42 @@ class TestAgentBrain(unittest.TestCase):
             result["uncertainty_flags"],
         )
 
+    def test_agent_brain_adds_item_level_unknown_confirmations(self):
+        payload = self.sample_behavior_payload()
+        tool_outputs = payload["tool_results"]["tool_results"]
+        tool_outputs["get_route_status"]["results"]["west_evacuation_route"][
+            "status"
+        ] = "unknown"
+        tool_outputs["get_sensor_status"]["results"]["3F_electrical_room"][
+            "status"
+        ] = "unknown"
+        tool_outputs["get_equipment_status"]["results"]["power_cutoff"][
+            "status"
+        ] = "unknown"
+
+        result = run_agent_brain(payload)
+
+        confirmations = {
+            item["confirmation_id"]: item
+            for item in result["missing_confirmations"]
+        }
+
+        self.assertIn("CONFIRM_UNKNOWN_west_evacuation_route", confirmations)
+        self.assertIn("CONFIRM_UNKNOWN_3F_electrical_room", confirmations)
+        self.assertIn("CONFIRM_UNKNOWN_power_cutoff", confirmations)
+        self.assertIn("CONFIRM_UNKNOWN_smoke_exhaust_system", confirmations)
+
+        power_confirmation = confirmations["CONFIRM_UNKNOWN_power_cutoff"]
+        power_text = (
+            power_confirmation["question"]
+            + " "
+            + power_confirmation["reason"]
+        )
+
+        self.assertIn("unknown equipment 'power_cutoff'", power_text)
+        self.assertIn("dynamic equipment state", power_text)
+        self.assertIn("not be treated as reliable until verified", power_text)
+
 
 if __name__ == "__main__":
     unittest.main()

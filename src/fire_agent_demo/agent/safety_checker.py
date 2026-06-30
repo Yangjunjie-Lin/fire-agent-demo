@@ -621,8 +621,8 @@ def _build_operator_gate(
         "execution_authority": "external_authorized_command_structure",
         "safety_checker_authorizes_execution": False,
         "status_meaning": (
-            "Safety Checker status only controls whether the research demo may "
-            "compose an assistive response or must go through revision / "
+            "Safety Checker status only controls whether the system output may "
+            "proceed to assistive response composition or must go through revision / "
             "human-in-the-loop review. The Safety Checker itself does not "
             "authorize execution. Real-world execution depends on authorized "
             "human command, operational procedures, training, and external "

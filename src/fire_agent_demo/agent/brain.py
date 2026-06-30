@@ -685,11 +685,14 @@ def append_unknown_state_confirmations(
                 {
                     "confirmation_id": f"CONFIRM_UNKNOWN_{item_id}",
                     "priority": "high",
-                    "question": f"Check or manually confirm unknown state: {item_id}",
+                    "question": (
+                        f"Can the current state of unknown {state_type} "
+                        f"'{item_id}' be checked or manually verified?"
+                    ),
                     "reason": (
-                        f"{item_id} is an unknown {state_type} state. Unknown "
-                        "dynamic state should be checked before relying on it "
-                        "for final decision-making."
+                        f"{item_id} is reported as unknown in dynamic "
+                        f"{state_type} state. It should not be treated as "
+                        "reliable until verified."
                     ),
                 },
             )
