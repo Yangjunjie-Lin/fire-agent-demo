@@ -78,6 +78,10 @@ class TestScenarioMatrix(unittest.TestCase):
         result = evaluate_scenario_matrix(matrix)
 
         self.assertEqual(result["stage"], "scenario_matrix_evaluation_v1")
+        self.assertEqual(
+            result["mode"],
+            "deterministic_scenario_matrix_evaluation",
+        )
         self.assertEqual(result["summary"]["scenario_count"], 5)
 
         for metric_name in [
