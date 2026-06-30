@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from typing import Any
-
+from fire_agent_demo.assessment.risk_assessment import (
+    run_risk_confidence_assessment,
+)
 
 def _get(data: dict[str, Any], *keys: str, default: Any = None) -> Any:
     current: Any = data
@@ -593,18 +595,144 @@ def build_blocked_actions(
     return blocked_actions
 
 
+def _confirmation_ids(confirmations: list[dict[str, Any]]) -> set[str]:
+    return {
+        str(item.get("confirmation_id"))
+        for item in confirmations
+        if isinstance(item, dict) and item.get("confirmation_id")
+    }
+
+
+def _append_confirmation_if_missing(
+    confirmations: list[dict[str, Any]],
+    item: dict[str, Any],
+) -> None:
+    existing_ids = _confirmation_ids(confirmations)
+    confirmation_id = item.get("confirmation_id")
+
+    if confirmation_id and confirmation_id not in existing_ids:
+        confirmations.append(item)
+
+
+def _has_stale_uncertainty(uncertainty_flags: list[Any]) -> bool:
+    return any("stale" in str(flag) for flag in uncertainty_flags)
+
+
+def _has_unknown_uncertainty(uncertainty_flags: list[Any]) -> bool:
+    return any("unknown" in str(flag) for flag in uncertainty_flags)
+
+
+def append_risk_assessment_confirmations(
+    confirmations: list[dict[str, Any]],
+    risk_assessment: dict[str, Any] | None,
+) -> None:
+    if not isinstance(risk_assessment, dict):
+        return
+
+    decision_gate = str(risk_assessment.get("decision_gate") or "")
+    risk_score = risk_assessment.get("risk_severity_score")
+    confidence_score = risk_assessment.get("confidence_score")
+    risk_level = risk_assessment.get("risk_level")
+    confidence_level = risk_assessment.get("confidence_level")
+    uncertainty_flags = _as_list(risk_assessment.get("uncertainty_flags"))
+
+    if decision_gate == "high_risk_low_confidence_requires_human_confirmation":
+        _append_confirmation_if_missing(
+            confirmations,
+            {
+                "confirmation_id": "CONFIRM_HIGH_RISK_LOW_CONFIDENCE",
+                "priority": "immediate",
+                "question": (
+                    "Can the field commander verify the current high-risk, "
+                    "low-confidence situation before any final assistive response?"
+                ),
+                "reason": (
+                    "Risk assessment reports high or critical risk with low "
+                    f"confidence. risk_score={risk_score}, "
+                    f"confidence_score={confidence_score}, "
+                    f"risk_level={risk_level}, confidence_level={confidence_level}. "
+                    "The Agent Brain must not treat this as sufficiently confirmed."
+                ),
+            },
+        )
+
+    if "occupancy_possible_not_confirmed" in uncertainty_flags:
+        _append_confirmation_if_missing(
+            confirmations,
+            {
+                "confirmation_id": "CONFIRM_POSSIBLE_OCCUPANCY",
+                "priority": "immediate",
+                "question": (
+                    "Can the field commander verify whether the possible trapped "
+                    "occupants are actually confirmed, and provide location/count?"
+                ),
+                "reason": (
+                    "Risk assessment detected possible occupancy that has not been "
+                    "confirmed. The Agent Brain must not upgrade possible occupancy "
+                    "into confirmed rescue context without field verification."
+                ),
+            },
+        )
+
+    if _has_stale_uncertainty(uncertainty_flags):
+        _append_confirmation_if_missing(
+            confirmations,
+            {
+                "confirmation_id": "CONFIRM_STALE_DYNAMIC_STATE_FROM_RISK_ASSESSMENT",
+                "priority": "high",
+                "question": (
+                    "Can stale dynamic state items be refreshed or manually verified "
+                    "before final decision-making?"
+                ),
+                "reason": (
+                    "Risk assessment detected stale dynamic state uncertainty: "
+                    + ", ".join(str(flag) for flag in uncertainty_flags if "stale" in str(flag))
+                    + ". Stale state must not be treated as current confirmed evidence."
+                ),
+            },
+        )
+
+    if _has_unknown_uncertainty(uncertainty_flags):
+        _append_confirmation_if_missing(
+            confirmations,
+            {
+                "confirmation_id": "CONFIRM_UNKNOWN_DYNAMIC_STATE_FROM_RISK_ASSESSMENT",
+                "priority": "high",
+                "question": (
+                    "Can unknown dynamic state items be checked before relying on "
+                    "them for final decision-making?"
+                ),
+                "reason": (
+                    "Risk assessment detected unknown dynamic state uncertainty: "
+                    + ", ".join(str(flag) for flag in uncertainty_flags if "unknown" in str(flag))
+                    + ". Unknown state should reduce confidence and require verification."
+                ),
+            },
+        )
+        
+        
 def build_missing_confirmations(
     summary: dict[str, Any],
     dynamic_state: dict[str, Any],
+    risk_assessment: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     confirmations: list[dict[str, Any]] = []
 
     confirmed_occupancy = get_confirmed_occupancy_context(dynamic_state)
     stale_confirmed_occupancy = get_stale_confirmed_occupancy_context(dynamic_state)
+
+    possible_occupancy_zones = [
+        zone_id
+        for zone_id, occupancy_state in dynamic_state.get("occupancy", {}).items()
+        if isinstance(occupancy_state, dict)
+        and occupancy_state.get("status") == "possible"
+    ]
+
     if (
         summary.get("possible_trapped_people")
         or confirmed_occupancy["zones"]
         or stale_confirmed_occupancy["zones"]
+        or possible_occupancy_zones
     ):
         if confirmed_occupancy["zones"]:
             zone_text = ", ".join(confirmed_occupancy["zone_ids"])
@@ -632,6 +760,17 @@ def build_missing_confirmations(
                 f"occupants in {zone_text}, but that state is stale.{count_text} "
                 "It must be refreshed or manually verified before being treated "
                 "as current confirmed rescue context."
+            )
+        elif possible_occupancy_zones:
+            zone_text = ", ".join(possible_occupancy_zones)
+            question = (
+                "Can the field commander verify whether possible trapped occupants "
+                "are actually present, and confirm their location and count?"
+            )
+            reason = (
+                "Dynamic occupancy state only reports possible trapped occupants in "
+                f"{zone_text}. This must not be treated as confirmed rescue context "
+                "until manually verified."
             )
         else:
             question = "Are there trapped people? What are their location and count?"
@@ -676,6 +815,11 @@ def build_missing_confirmations(
             }
         )
 
+    append_risk_assessment_confirmations(
+        confirmations=confirmations,
+        risk_assessment=risk_assessment,
+    )
+
     return confirmations
 
 
@@ -698,6 +842,10 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
     top_evidence = extract_top_evidence(evidence_results)
     dynamic_state = extract_dynamic_state(tool_results)
 
+    risk_assessment = run_risk_confidence_assessment(behavior_payload)
+    uncertainty_flags = _as_list(risk_assessment.get("uncertainty_flags"))
+    decision_gate = risk_assessment.get("decision_gate")
+
     critical_findings = build_critical_findings(summary, dynamic_state)
     candidate_actions = build_candidate_actions(
         summary=summary,
@@ -706,12 +854,23 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         top_evidence=top_evidence,
     )
     blocked_actions = build_blocked_actions(summary, dynamic_state)
-    missing_confirmations = build_missing_confirmations(summary, dynamic_state)
+    missing_confirmations = build_missing_confirmations(
+        summary=summary,
+        dynamic_state=dynamic_state,
+        risk_assessment=risk_assessment,
+    )
 
     requires_human_confirmation = bool(
         behavior_payload.get("human_confirmation_required")
         or _get(behavior_payload, "routing_decision", "requires_human_confirmation")
         or _get(tool_results, "requires_human_confirmation")
+        or decision_gate
+        in {
+            "high_risk_low_confidence_requires_human_confirmation",
+            "critical_risk_requires_human_confirmation",
+            "uncertainty_requires_human_confirmation",
+            "insufficient_confidence_requires_state_refresh",
+        }
         or blocked_actions
         or missing_confirmations
     )
@@ -720,6 +879,9 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         "stage": "agent_brain_v1",
         "mode": "deterministic_evidence_fusion",
         "situation_summary": summary,
+        "risk_assessment": risk_assessment,
+        "uncertainty_flags": uncertainty_flags,
+        "decision_gate": decision_gate,
         "critical_findings": critical_findings,
         "candidate_actions": candidate_actions,
         "blocked_actions": blocked_actions,
