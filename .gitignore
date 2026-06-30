@@ -127,9 +127,3 @@ data/processed/audit/*.jsonl
 # Notebooks checkpoints
 # =========================
 .ipynb_checkpoints/
-
-# =========================
-# Test data
-# =========================
-data/processed/evaluation/evaluation_summary.json
-data/processed/evaluation/evaluation_report.md

@@ -172,7 +172,7 @@ def evaluate_scenario_matrix(matrix: dict[str, Any]) -> dict[str, Any]:
 
     return {
         "stage": "scenario_matrix_evaluation_v1",
-        "mode": "deterministic_five_scenario_evaluation",
+        "mode": "deterministic_scenario_matrix_evaluation",
         "matrix_stage": matrix.get("stage"),
         "summary": summarize_evaluation(scenario_results),
         "scenario_results": scenario_results,

@@ -96,6 +96,22 @@ class TestCompactEvaluationReport(unittest.TestCase):
             "offline evaluation only",
             markdown,
         )
+        self.assertIn(
+            "Strict expected-match passed",
+            markdown,
+        )
+        self.assertIn(
+            "A failed strict match does not necessarily mean an unsafe output",
+            markdown,
+        )
+        self.assertIn(
+            "not Safety Checker enforcement precision",
+            markdown,
+        )
+        self.assertIn(
+            "data/processed/evaluation",
+            markdown,
+        )
         self.assertNotIn("100%", markdown)
 
     def test_write_evaluation_report_files_writes_json_and_markdown(self):
