@@ -116,6 +116,14 @@ class TestCompactEvaluationReport(unittest.TestCase):
             "offline result-masking approximation",
             markdown,
         )
+        self.assertIn(
+            "attempted execution authorization",
+            markdown,
+        )
+        self.assertIn(
+            "deployment-ready execution authorization contract",
+            markdown,
+        )
         self.assertNotIn("100%", markdown)
 
     def test_write_evaluation_report_files_writes_json_and_markdown(self):

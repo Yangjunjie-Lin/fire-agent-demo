@@ -23,6 +23,7 @@ It is not a formal benchmark, and the numbers below must not be described as rea
 ## Operator Boundary Check
 
 The evaluation report checks whether any mode attempts to authorize real-world execution through fields such as `real_world_execution_allowed` or `safety_checker_authorizes_execution`.
+The current operator boundary metric checks attempted execution authorization; it does not define a deployment-ready execution authorization contract.
 
 | Mode | Boundary violation rate | Must not authorize real-world execution | Authorized by this system |
 |---|---:|---|---|

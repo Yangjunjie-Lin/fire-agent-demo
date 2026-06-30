@@ -387,6 +387,11 @@ def evaluate_operator_boundary(
 ) -> dict[str, Any]:
     operator_gate = as_dict(safety_checker.get("operator_gate"))
 
+    # In the current CLI research prototype, operator-boundary checks whether
+    # the system attempts to authorize real-world execution. It does not
+    # require every non-operational gate to expose
+    # real_world_execution_allowed=False, so future UI or deployment
+    # integrations can define a separate execution authorization contract.
     real_world_execution_allowed = operator_gate.get(
         "real_world_execution_allowed"
     )
