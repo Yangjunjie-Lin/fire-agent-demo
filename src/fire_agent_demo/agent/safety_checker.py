@@ -197,10 +197,6 @@ def _get_all_risk_signals(
     return _as_list(signals)
 
 
-def _has_flag_containing(flags: list[Any], keyword: str) -> bool:
-    return any(keyword in str(flag) for flag in flags)
-
-
 def check_candidate_actions(
     agent_brain: dict[str, Any],
     blocked_routes: set[str],
@@ -561,52 +557,6 @@ def check_risk_confidence_policy(
                 ),
             )
         )
-
-    if "occupancy_possible_not_confirmed" in uncertainty_flags:
-        required_confirmations.append(
-            {
-                "confirmation_id": "CONFIRM_POSSIBLE_OCCUPANCY_FROM_SAFETY_POLICY",
-                "priority": "immediate",
-                "question": (
-                    "Can possible trapped occupants be verified as confirmed or not confirmed?"
-                ),
-                "reason": (
-                    "Risk assessment reports occupancy_possible_not_confirmed. "
-                    "Safety Checker must keep this behind HITL."
-                ),
-            }
-        )
-        policy_requires_human_confirmation = True
-
-    if _has_flag_containing(uncertainty_flags, "stale"):
-        required_confirmations.append(
-            {
-                "confirmation_id": "CONFIRM_STALE_STATE_FROM_SAFETY_POLICY",
-                "priority": "high",
-                "question": (
-                    "Can stale dynamic state be refreshed or manually verified?"
-                ),
-                "reason": (
-                    "Risk assessment reports stale dynamic state uncertainty."
-                ),
-            }
-        )
-        policy_requires_human_confirmation = True
-
-    if _has_flag_containing(uncertainty_flags, "unknown"):
-        required_confirmations.append(
-            {
-                "confirmation_id": "CONFIRM_UNKNOWN_STATE_FROM_SAFETY_POLICY",
-                "priority": "high",
-                "question": (
-                    "Can unknown dynamic state be checked before final assistive response?"
-                ),
-                "reason": (
-                    "Risk assessment reports unknown dynamic state uncertainty."
-                ),
-            }
-        )
-        policy_requires_human_confirmation = True
 
     return findings, required_confirmations, policy_requires_human_confirmation
 

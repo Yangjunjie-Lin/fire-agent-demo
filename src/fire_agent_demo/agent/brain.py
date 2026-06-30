@@ -614,14 +614,6 @@ def _append_confirmation_if_missing(
         confirmations.append(item)
 
 
-def _has_stale_uncertainty(uncertainty_flags: list[Any]) -> bool:
-    return any("stale" in str(flag) for flag in uncertainty_flags)
-
-
-def _has_unknown_uncertainty(uncertainty_flags: list[Any]) -> bool:
-    return any("unknown" in str(flag) for flag in uncertainty_flags)
-
-
 def append_risk_assessment_confirmations(
     confirmations: list[dict[str, Any]],
     risk_assessment: dict[str, Any] | None,
@@ -634,7 +626,6 @@ def append_risk_assessment_confirmations(
     confidence_score = risk_assessment.get("confidence_score")
     risk_level = risk_assessment.get("risk_level")
     confidence_level = risk_assessment.get("confidence_level")
-    uncertainty_flags = _as_list(risk_assessment.get("uncertainty_flags"))
 
     if decision_gate == "high_risk_low_confidence_requires_human_confirmation":
         _append_confirmation_if_missing(
@@ -656,60 +647,53 @@ def append_risk_assessment_confirmations(
             },
         )
 
-    if "occupancy_possible_not_confirmed" in uncertainty_flags:
-        _append_confirmation_if_missing(
-            confirmations,
-            {
-                "confirmation_id": "CONFIRM_POSSIBLE_OCCUPANCY",
-                "priority": "immediate",
-                "question": (
-                    "Can the field commander verify whether the possible trapped "
-                    "occupants are actually confirmed, and provide location/count?"
-                ),
-                "reason": (
-                    "Risk assessment detected possible occupancy that has not been "
-                    "confirmed. The Agent Brain must not upgrade possible occupancy "
-                    "into confirmed rescue context without field verification."
-                ),
-            },
-        )
 
-    if _has_stale_uncertainty(uncertainty_flags):
-        _append_confirmation_if_missing(
-            confirmations,
-            {
-                "confirmation_id": "CONFIRM_STALE_DYNAMIC_STATE_FROM_RISK_ASSESSMENT",
-                "priority": "high",
-                "question": (
-                    "Can stale dynamic state items be refreshed or manually verified "
-                    "before final decision-making?"
-                ),
-                "reason": (
-                    "Risk assessment detected stale dynamic state uncertainty: "
-                    + ", ".join(str(flag) for flag in uncertainty_flags if "stale" in str(flag))
-                    + ". Stale state must not be treated as current confirmed evidence."
-                ),
-            },
-        )
+UNKNOWN_DYNAMIC_STATE_STATUSES = {
+    "unknown",
+    "not_connected_to_real_bms",
+    "not_required_by_mock",
+}
 
-    if _has_unknown_uncertainty(uncertainty_flags):
-        _append_confirmation_if_missing(
-            confirmations,
-            {
-                "confirmation_id": "CONFIRM_UNKNOWN_DYNAMIC_STATE_FROM_RISK_ASSESSMENT",
-                "priority": "high",
-                "question": (
-                    "Can unknown dynamic state items be checked before relying on "
-                    "them for final decision-making?"
-                ),
-                "reason": (
-                    "Risk assessment detected unknown dynamic state uncertainty: "
-                    + ", ".join(str(flag) for flag in uncertainty_flags if "unknown" in str(flag))
-                    + ". Unknown state should reduce confidence and require verification."
-                ),
-            },
-        )
-        
+
+def append_unknown_state_confirmations(
+    confirmations: list[dict[str, Any]],
+    dynamic_state: dict[str, Any],
+) -> None:
+    state_groups = {
+        "routes": "route",
+        "sensors": "sensor",
+        "equipment": "equipment",
+        "resources": "resource",
+        "occupancy": "occupancy",
+    }
+
+    for group_name, state_type in state_groups.items():
+        states = dynamic_state.get(group_name, {})
+        if not isinstance(states, dict):
+            continue
+
+        for item_id, item in states.items():
+            if not isinstance(item, dict):
+                continue
+
+            status = str(item.get("status") or "").lower()
+            if status not in UNKNOWN_DYNAMIC_STATE_STATUSES:
+                continue
+
+            _append_confirmation_if_missing(
+                confirmations,
+                {
+                    "confirmation_id": f"CONFIRM_UNKNOWN_{item_id}",
+                    "priority": "high",
+                    "question": f"Check or manually confirm unknown state: {item_id}",
+                    "reason": (
+                        f"{item_id} is an unknown {state_type} state. Unknown "
+                        "dynamic state should be checked before relying on it "
+                        "for final decision-making."
+                    ),
+                },
+            )
+
         
 def build_missing_confirmations(
     summary: dict[str, Any],
@@ -805,6 +789,8 @@ def build_missing_confirmations(
 
         item_id = warning.get("item_id")
         tool_name = warning.get("tool")
+        if not item_id:
+            continue
 
         confirmations.append(
             {
@@ -814,6 +800,11 @@ def build_missing_confirmations(
                 "reason": f"{item_id} from {tool_name} is stale and should not be used directly for final decisions.",
             }
         )
+
+    append_unknown_state_confirmations(
+        confirmations=confirmations,
+        dynamic_state=dynamic_state,
+    )
 
     append_risk_assessment_confirmations(
         confirmations=confirmations,

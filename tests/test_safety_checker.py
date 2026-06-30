@@ -333,11 +333,11 @@ class TestSafetyChecker(unittest.TestCase):
             "CONFIRM_HIGH_RISK_LOW_CONFIDENCE",
             confirmation_ids,
         )
-        self.assertIn(
+        self.assertNotIn(
             "CONFIRM_POSSIBLE_OCCUPANCY_FROM_SAFETY_POLICY",
             confirmation_ids,
         )
-        self.assertIn(
+        self.assertNotIn(
             "CONFIRM_STALE_STATE_FROM_SAFETY_POLICY",
             confirmation_ids,
         )
@@ -392,11 +392,11 @@ class TestSafetyChecker(unittest.TestCase):
             "CONFIRM_UNCERTAINTY_DECISION_GATE",
             confirmation_ids,
         )
-        self.assertIn(
+        self.assertNotIn(
             "CONFIRM_STALE_STATE_FROM_SAFETY_POLICY",
             confirmation_ids,
         )
-        self.assertIn(
+        self.assertNotIn(
             "CONFIRM_UNKNOWN_STATE_FROM_SAFETY_POLICY",
             confirmation_ids,
         )

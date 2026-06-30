@@ -501,7 +501,19 @@ class TestAgentBrain(unittest.TestCase):
             confirmation_ids,
         )
         self.assertIn(
+            "CONFIRM_STALE_east_evacuation_route",
+            confirmation_ids,
+        )
+        self.assertIn(
+            "CONFIRM_UNKNOWN_smoke_exhaust_system",
+            confirmation_ids,
+        )
+        self.assertNotIn(
             "CONFIRM_STALE_DYNAMIC_STATE_FROM_RISK_ASSESSMENT",
+            confirmation_ids,
+        )
+        self.assertNotIn(
+            "CONFIRM_UNKNOWN_DYNAMIC_STATE_FROM_RISK_ASSESSMENT",
             confirmation_ids,
         )
 
@@ -541,6 +553,7 @@ class TestAgentBrain(unittest.TestCase):
         }
 
         self.assertIn("CONFIRM_TRAPPED_PEOPLE", confirmation_ids)
+        self.assertNotIn("CONFIRM_POSSIBLE_OCCUPANCY", confirmation_ids)
         self.assertIn(
             "occupancy_possible_not_confirmed",
             result["uncertainty_flags"],
