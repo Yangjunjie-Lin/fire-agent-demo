@@ -363,7 +363,10 @@ def check_human_confirmation_gate(agent_brain: dict[str, Any]) -> list[dict[str,
                 category="human_confirmation",
                 title="Pending human confirmations exist",
                 detail=f"{len(agent_brain.get('missing_confirmations', []))} item(s) require human confirmation.",
-                recommendation="Resolve or present these confirmations before final execution.",
+                recommendation=(
+                    "Present these confirmations to the operator before generating any "
+                    "final assistive response. This does not authorize real-world emergency execution."
+                ),
             )
         )
 
@@ -702,6 +705,20 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
                 agent_brain.get("decision_gate")
                 or _get_risk_assessment(agent_brain).get("decision_gate")
                 or ""
+            ),
+        },
+        "operator_gate": {
+            "assistive_response_status": (
+                "requires_human_confirmation_before_assistive_response"
+                if requires_human_confirmation
+                else "assistive_response_can_be_composed"
+            ),
+            "real_world_execution_allowed": False,
+            "execution_authorization": "never_authorized_by_this_research_demo",
+            "status_meaning": (
+                "pass_with_human_confirmation means the output may proceed to "
+                "human-in-the-loop review for an assistive response. It does not "
+                "authorize real-world emergency execution."
             ),
         },
         "risk_assessment": _get_risk_assessment(agent_brain),

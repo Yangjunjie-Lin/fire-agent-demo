@@ -348,6 +348,18 @@ class TestSafetyChecker(unittest.TestCase):
             "CHECK_RISK_ASSESSMENT_UNCERTAINTY_FLAGS",
             finding_ids,
         )
+        
+        self.assertEqual(result["status"], "pass_with_human_confirmation")
+        self.assertEqual(result["next_stage"], "human_in_the_loop")
+        self.assertFalse(result["operator_gate"]["real_world_execution_allowed"])
+        self.assertEqual(
+            result["operator_gate"]["execution_authorization"],
+            "never_authorized_by_this_research_demo",
+        )
+        self.assertIn(
+            "does not authorize real-world emergency execution",
+            result["operator_gate"]["status_meaning"],
+        )
 
 
 if __name__ == "__main__":
