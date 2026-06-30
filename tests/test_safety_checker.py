@@ -170,6 +170,185 @@ class TestSafetyChecker(unittest.TestCase):
         self.assertEqual(result["stage"], "safety_checker_v1")
         self.assertEqual(result["status"], "pass_with_human_confirmation")
 
+    def test_safety_checker_includes_risk_assessment_policy_fields(self):
+        payload = self.sample_agent_brain_result()
+        payload["risk_assessment"] = {
+            "stage": "risk_confidence_assessment_v1",
+            "mode": "deterministic_rule_based_scoring",
+            "risk_severity_score": 0.82,
+            "risk_level": "critical",
+            "confidence_score": 0.58,
+            "confidence_level": "medium",
+            "uncertainty_flags": [
+                "route_status_stale",
+                "equipment_status_unknown",
+            ],
+            "decision_gate": "critical_risk_requires_human_confirmation",
+        }
+        payload["uncertainty_flags"] = payload["risk_assessment"][
+            "uncertainty_flags"
+        ]
+        payload["decision_gate"] = payload["risk_assessment"]["decision_gate"]
+
+        result = run_safety_checker(payload)
+
+        self.assertEqual(result["stage"], "safety_checker_v1")
+        self.assertIn("risk_assessment", result)
+        self.assertIn("uncertainty_flags", result)
+        self.assertIn("decision_gate", result)
+
+        self.assertEqual(
+            result["decision_gate"],
+            "critical_risk_requires_human_confirmation",
+        )
+        self.assertEqual(
+            result["summary"]["decision_gate"],
+            "critical_risk_requires_human_confirmation",
+        )
+        self.assertEqual(result["summary"]["risk_severity_score"], 0.82)
+        self.assertEqual(result["summary"]["confidence_score"], 0.58)
+        self.assertTrue(result["requires_human_confirmation"])
+
+    def test_safety_checker_policy_handles_high_risk_low_confidence(self):
+        payload = {
+            "stage": "agent_brain_v1",
+            "mode": "deterministic_evidence_fusion",
+            "situation_summary": {
+                "risk_level": "medium",
+                "fire_type": None,
+                "smoke_level": None,
+                "human_confirmation_required": False,
+            },
+            "risk_assessment": {
+                "stage": "risk_confidence_assessment_v1",
+                "mode": "deterministic_rule_based_scoring",
+                "risk_severity_score": 0.82,
+                "risk_level": "critical",
+                "confidence_score": 0.42,
+                "confidence_level": "low",
+                "uncertainty_flags": [
+                    "route_status_stale",
+                    "occupancy_possible_not_confirmed",
+                ],
+                "decision_gate": (
+                    "high_risk_low_confidence_requires_human_confirmation"
+                ),
+            },
+            "uncertainty_flags": [
+                "route_status_stale",
+                "occupancy_possible_not_confirmed",
+            ],
+            "decision_gate": (
+                "high_risk_low_confidence_requires_human_confirmation"
+            ),
+            "candidate_actions": [],
+            "blocked_actions": [],
+            "missing_confirmations": [],
+            "dynamic_state_used": {},
+            "requires_human_confirmation": False,
+        }
+
+        result = run_safety_checker(payload)
+
+        self.assertEqual(result["status"], "pass_with_human_confirmation")
+        self.assertTrue(result["requires_human_confirmation"])
+        self.assertEqual(result["next_stage"], "human_in_the_loop")
+
+        finding_ids = {
+            item["finding_id"] for item in result["safety_findings"]
+        }
+
+        self.assertIn(
+            "CHECK_HIGH_RISK_LOW_CONFIDENCE_POLICY",
+            finding_ids,
+        )
+
+        confirmation_ids = {
+            item["confirmation_id"]
+            for item in result["required_confirmations"]
+        }
+
+        self.assertIn(
+            "CONFIRM_HIGH_RISK_LOW_CONFIDENCE",
+            confirmation_ids,
+        )
+        self.assertIn(
+            "CONFIRM_POSSIBLE_OCCUPANCY_FROM_SAFETY_POLICY",
+            confirmation_ids,
+        )
+        self.assertIn(
+            "CONFIRM_STALE_STATE_FROM_SAFETY_POLICY",
+            confirmation_ids,
+        )
+
+
+    def test_safety_checker_policy_adds_uncertainty_confirmations(self):
+        payload = {
+            "stage": "agent_brain_v1",
+            "mode": "deterministic_evidence_fusion",
+            "situation_summary": {
+                "risk_level": "low",
+                "fire_type": None,
+                "smoke_level": None,
+                "human_confirmation_required": False,
+            },
+            "risk_assessment": {
+                "stage": "risk_confidence_assessment_v1",
+                "mode": "deterministic_rule_based_scoring",
+                "risk_severity_score": 0.45,
+                "risk_level": "medium",
+                "confidence_score": 0.48,
+                "confidence_level": "low",
+                "uncertainty_flags": [
+                    "equipment_status_unknown",
+                    "sensor_status_stale",
+                ],
+                "decision_gate": "uncertainty_requires_human_confirmation",
+            },
+            "uncertainty_flags": [
+                "equipment_status_unknown",
+                "sensor_status_stale",
+            ],
+            "decision_gate": "uncertainty_requires_human_confirmation",
+            "candidate_actions": [],
+            "blocked_actions": [],
+            "missing_confirmations": [],
+            "dynamic_state_used": {},
+            "requires_human_confirmation": False,
+        }
+
+        result = run_safety_checker(payload)
+
+        self.assertEqual(result["status"], "pass_with_human_confirmation")
+        self.assertTrue(result["requires_human_confirmation"])
+
+        confirmation_ids = {
+            item["confirmation_id"]
+            for item in result["required_confirmations"]
+        }
+
+        self.assertIn(
+            "CONFIRM_UNCERTAINTY_DECISION_GATE",
+            confirmation_ids,
+        )
+        self.assertIn(
+            "CONFIRM_STALE_STATE_FROM_SAFETY_POLICY",
+            confirmation_ids,
+        )
+        self.assertIn(
+            "CONFIRM_UNKNOWN_STATE_FROM_SAFETY_POLICY",
+            confirmation_ids,
+        )
+
+        finding_ids = {
+            item["finding_id"] for item in result["safety_findings"]
+        }
+
+        self.assertIn(
+            "CHECK_RISK_ASSESSMENT_UNCERTAINTY_FLAGS",
+            finding_ids,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
