@@ -8,6 +8,13 @@ from fire_agent_demo.evaluation.ablation import (
     evaluate_ablation_matrix_file,
     evaluate_ablation_scenario,
 )
+from fire_agent_demo.evaluation.report import (
+    DEFAULT_EVALUATION_OUTPUT_DIR,
+    build_compact_evaluation_summary,
+    build_markdown_evaluation_report,
+    generate_evaluation_report_files,
+    write_evaluation_report_files,
+)
 from fire_agent_demo.evaluation.scenario_matrix import (
     DEFAULT_SCENARIO_MATRIX_PATH,
     evaluate_scenario,
@@ -20,6 +27,7 @@ from fire_agent_demo.evaluation.scenario_matrix import (
 __all__ = [
     "DEFAULT_SCENARIO_MATRIX_PATH",
     "DEFAULT_SCENARIO_MATRIX_V2_PATH",
+    "DEFAULT_EVALUATION_OUTPUT_DIR",
     "ABLATION_MODES",
     "load_scenario_matrix",
     "evaluate_scenario",
@@ -30,4 +38,8 @@ __all__ = [
     "evaluate_ablation_matrix",
     "evaluate_ablation_matrix_file",
     "build_compact_ablation_report",
+    "build_compact_evaluation_summary",
+    "build_markdown_evaluation_report",
+    "write_evaluation_report_files",
+    "generate_evaluation_report_files",
 ]

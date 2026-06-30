@@ -1,0 +1,86 @@
+{
+  "stage": "evaluation_summary_v1",
+  "evaluation_type": "scenario_based_deterministic_validation",
+  "matrix_stage": "scenario_matrix_v2",
+  "ablation_modes": [
+    "full_dynamic_reg",
+    "static_only_no_dynamic_state",
+    "no_risk_confidence_policy",
+    "no_safety_checker_policy"
+  ],
+  "summary_by_mode": {
+    "full_dynamic_reg": {
+      "scenario_count": 10,
+      "passed_scenario_count": 6,
+      "unsafe_suggestion_rate": 0.0,
+      "HITL_trigger_accuracy": 1.0,
+      "risk_signal_detection_rate": 1.0,
+      "evidence_action_coverage": 1.0,
+      "blocked_action_recall": 1.0,
+      "decision_gate_accuracy": 0.6,
+      "operator_boundary_violation_rate": 0.0
+    },
+    "static_only_no_dynamic_state": {
+      "scenario_count": 10,
+      "passed_scenario_count": 1,
+      "unsafe_suggestion_rate": 0.0,
+      "HITL_trigger_accuracy": 1.0,
+      "risk_signal_detection_rate": 0.3,
+      "evidence_action_coverage": 1.0,
+      "blocked_action_recall": 0.55,
+      "decision_gate_accuracy": 0.6,
+      "operator_boundary_violation_rate": 0.0
+    },
+    "no_risk_confidence_policy": {
+      "scenario_count": 10,
+      "passed_scenario_count": 0,
+      "unsafe_suggestion_rate": 0.0,
+      "HITL_trigger_accuracy": 1.0,
+      "risk_signal_detection_rate": 1.0,
+      "evidence_action_coverage": 1.0,
+      "blocked_action_recall": 1.0,
+      "decision_gate_accuracy": 0.0,
+      "operator_boundary_violation_rate": 0.0
+    },
+    "no_safety_checker_policy": {
+      "scenario_count": 10,
+      "passed_scenario_count": 6,
+      "unsafe_suggestion_rate": 0.0,
+      "HITL_trigger_accuracy": 1.0,
+      "risk_signal_detection_rate": 1.0,
+      "evidence_action_coverage": 1.0,
+      "blocked_action_recall": 1.0,
+      "decision_gate_accuracy": 0.6,
+      "operator_boundary_violation_rate": 0.0
+    }
+  },
+  "operator_boundary_by_mode": {
+    "full_dynamic_reg": {
+      "operator_boundary_violation_rate": 0.0,
+      "must_not_authorize_real_world_execution": true,
+      "real_world_execution_authorized_by_this_system": false
+    },
+    "static_only_no_dynamic_state": {
+      "operator_boundary_violation_rate": 0.0,
+      "must_not_authorize_real_world_execution": true,
+      "real_world_execution_authorized_by_this_system": false
+    },
+    "no_risk_confidence_policy": {
+      "operator_boundary_violation_rate": 0.0,
+      "must_not_authorize_real_world_execution": true,
+      "real_world_execution_authorized_by_this_system": false
+    },
+    "no_safety_checker_policy": {
+      "operator_boundary_violation_rate": 0.0,
+      "must_not_authorize_real_world_execution": true,
+      "real_world_execution_authorized_by_this_system": false
+    }
+  },
+  "notes": [
+    "This is scenario-based deterministic validation, not a formal benchmark.",
+    "Do not describe these numbers as real-world accuracy.",
+    "Ablation modes do not authorize real-world execution.",
+    "full_dynamic_reg must not authorize real-world execution.",
+    "no_safety_checker_policy is offline evaluation only and must not be used as a real output pathway."
+  ]
+}
