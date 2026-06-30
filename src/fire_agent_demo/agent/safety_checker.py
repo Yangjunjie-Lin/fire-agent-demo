@@ -441,7 +441,7 @@ def check_risk_confidence_policy(
                     f"risk_score={risk_score}, confidence_score={confidence_score}."
                 ),
                 recommendation=(
-                    "Require field commander confirmation before final response."
+                    "Require field commander confirmation before final assistive response."
                 ),
             )
         )
@@ -471,7 +471,7 @@ def check_risk_confidence_policy(
                     f"risk_score={risk_score}, confidence_score={confidence_score}."
                 ),
                 recommendation=(
-                    "Refresh stale or low-confidence dynamic state before final response."
+                    "Refresh stale or low-confidence dynamic state before final assistive response."
                 ),
             )
         )
@@ -510,7 +510,7 @@ def check_risk_confidence_policy(
                 "confirmation_id": "CONFIRM_UNCERTAINTY_DECISION_GATE",
                 "priority": "high",
                 "question": (
-                    "Can the unresolved uncertainty flags be verified before final response?"
+                    "Can the unresolved uncertainty flags be verified before final assistive response?"
                 ),
                 "reason": (
                     "Risk assessment produced uncertainty_requires_human_confirmation."
@@ -569,7 +569,7 @@ def check_risk_confidence_policy(
                 "confirmation_id": "CONFIRM_UNKNOWN_STATE_FROM_SAFETY_POLICY",
                 "priority": "high",
                 "question": (
-                    "Can unknown dynamic state be checked before final response?"
+                    "Can unknown dynamic state be checked before final assistive response?"
                 ),
                 "reason": (
                     "Risk assessment reports unknown dynamic state uncertainty."
@@ -615,6 +615,47 @@ def determine_status(
         return "pass_with_warnings"
 
     return "pass"
+
+
+def _build_operator_gate(
+    *,
+    status: str,
+    requires_human_confirmation: bool,
+) -> dict[str, Any]:
+    if status == "requires_revision":
+        assistive_response_status = "requires_revision_before_assistive_response"
+    elif requires_human_confirmation:
+        assistive_response_status = (
+            "requires_human_confirmation_before_assistive_response"
+        )
+    else:
+        assistive_response_status = "assistive_response_can_be_composed"
+
+    return {
+        "assistive_response_status": assistive_response_status,
+        "real_world_execution_allowed": False,
+        "execution_authorization": "never_authorized_by_this_research_demo",
+        "status_meaning": (
+            "Safety Checker status only controls whether the research demo may "
+            "compose an assistive response or must go through revision / "
+            "human-in-the-loop review. It does not authorize real-world "
+            "emergency execution."
+        ),
+    }
+
+
+def _determine_next_stage(
+    *,
+    status: str,
+    requires_human_confirmation: bool,
+) -> str:
+    if status == "requires_revision":
+        return "agent_brain_revision"
+
+    if requires_human_confirmation:
+        return "human_in_the_loop"
+
+    return "response_composer"
 
 
 def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
@@ -707,20 +748,10 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
                 or ""
             ),
         },
-        "operator_gate": {
-            "assistive_response_status": (
-                "requires_human_confirmation_before_assistive_response"
-                if requires_human_confirmation
-                else "assistive_response_can_be_composed"
-            ),
-            "real_world_execution_allowed": False,
-            "execution_authorization": "never_authorized_by_this_research_demo",
-            "status_meaning": (
-                "pass_with_human_confirmation means the output may proceed to "
-                "human-in-the-loop review for an assistive response. It does not "
-                "authorize real-world emergency execution."
-            ),
-        },
+        "operator_gate": _build_operator_gate(
+            status=status,
+            requires_human_confirmation=requires_human_confirmation,
+        ),
         "risk_assessment": _get_risk_assessment(agent_brain),
         "uncertainty_flags": _get_uncertainty_flags(
             agent_brain,
@@ -737,9 +768,10 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
         "blocked_actions_enforced": blocked_actions,
         "required_confirmations": required_confirmations,
         "requires_human_confirmation": requires_human_confirmation,
-        "next_stage": "human_in_the_loop"
-        if requires_human_confirmation
-        else "response_composer",
+        "next_stage": _determine_next_stage(
+            status=status,
+            requires_human_confirmation=requires_human_confirmation,
+        ),
     }
 
 

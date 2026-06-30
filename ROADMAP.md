@@ -35,6 +35,8 @@
 ## Next
 
 - Better evidence-action binding in Agent Brain and Final Response Composer.
+- Clarify or deduplicate Agent Brain fine-grained confirmations and Safety Checker policy-level confirmations in operator-facing output.
+- Move scenario matrix evaluation logic into `src/fire_agent_demo/evaluation/scenario_matrix.py`, leaving demo scripts as thin CLI wrappers.
 - Real vector index for evidence retrieval.
 - Neo4j or NetworkX graph backend for richer KG path expansion.
 - LLM integration under deterministic safety and human-review constraints.

@@ -142,6 +142,57 @@ class TestSafetyChecker(unittest.TestCase):
             result["actions_requiring_revision"],
         )
 
+    def test_operator_gate_blocks_assistive_response_when_revision_required(self):
+        payload = {
+            "stage": "agent_brain_v1",
+            "mode": "deterministic_evidence_fusion",
+            "situation_summary": {
+                "risk_level": "low",
+                "blocked_routes": [
+                    {
+                        "route_id": "east_evacuation_route",
+                    }
+                ],
+                "human_confirmation_required": False,
+            },
+            "candidate_actions": [
+                {
+                    "action_id": "ACT_UNSAFE_USE_BLOCKED_ROUTE",
+                    "priority": "low",
+                    "targets": ["east_evacuation_route"],
+                    "supporting_rule_ids": ["SAFETY_0086"],
+                    "supporting_evidence_chunk_ids": ["CHK_001"],
+                    "requires_human_confirmation": False,
+                }
+            ],
+            "blocked_actions": [],
+            "missing_confirmations": [],
+            "dynamic_state_used": {
+                "routes": {
+                    "east_evacuation_route": {
+                        "status": "blocked",
+                        "is_stale": False,
+                    }
+                }
+            },
+            "requires_human_confirmation": False,
+        }
+
+        result = run_safety_checker(payload)
+
+        self.assertEqual(result["status"], "requires_revision")
+        self.assertFalse(result["requires_human_confirmation"])
+        self.assertEqual(result["next_stage"], "agent_brain_revision")
+        self.assertEqual(
+            result["operator_gate"]["assistive_response_status"],
+            "requires_revision_before_assistive_response",
+        )
+        self.assertFalse(result["operator_gate"]["real_world_execution_allowed"])
+        self.assertEqual(
+            result["operator_gate"]["execution_authorization"],
+            "never_authorized_by_this_research_demo",
+        )
+
     def test_safety_checker_flags_missing_electrical_gate(self):
         payload = self.sample_agent_brain_result()
         payload["candidate_actions"] = [
