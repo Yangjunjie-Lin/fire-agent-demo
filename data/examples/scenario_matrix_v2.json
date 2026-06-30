@@ -538,7 +538,7 @@
     },
     {
       "scenario_id": "low_risk_fresh_state",
-      "description": "Fresh low-risk monitoring state with no detected fire, no blocked route, no unknown equipment, and no occupancy concern. fire_type is set to general_fire only to avoid the current demo fallback to electrical_fire."
+      "description": "Fresh low-risk monitoring state with no detected fire, no blocked route, no unknown equipment, and no occupancy concern. fire_type is set to general_fire only to avoid the current demo fallback to electrical_fire.",
       "expected": {
         "requires_human_confirmation": false,
         "expected_hazard_flags": [],
