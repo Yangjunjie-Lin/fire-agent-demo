@@ -16,6 +16,7 @@ UI 支持：
 - 模拟人工确认通过
 - 选择拒绝的人工确认项
 - 可选择 Agent Brain mode：`rule_based` 或 `hybrid_llm`
+- 可选择 Dynamic State Backend：`mock` 或 `sqlite`
 - 请求 / 响应加密认证状态
 - 审计链验证状态
 - 最终辅助响应预览
@@ -166,6 +167,40 @@ agent_pipeline.final_response_composer.real_world_execution_allowed: False
 
 如果 LLM Agent Brain 被跳过、不可用或超时，secure pipeline 仍应保留 deterministic Agent Brain schema，并继续经过 Safety Checker、Human-in-the-loop 和 Final Response Composer。LLM Agent Brain 不得改写 `candidate_actions`、`blocked_actions` 或 `missing_confirmations`。
 
+## Dynamic State DB Demo
+
+Dynamic State DB 是一个 demo 级 SQLite 动态状态库，用来模拟火场状态更新。它不是实时系统，也不连接 IoT、MQTT、WebSocket、Redis、BIM、GIS、调度系统或真实应急基础设施。
+
+运行：
+
+```powershell
+python scripts/29_demo_dynamic_state_db.py
+```
+
+期望输出包含：
+
+```text
+=== Initial Dynamic State ===
+=== Tool Query Before Update ===
+=== Apply Simulated Updates ===
+=== Tool Query After Update ===
+=== Event Log ===
+```
+
+该 demo 会展示这些状态变化：
+
+- `west_evacuation_route`: `available` / stale -> `blocked` / fresh
+- `smoke_exhaust_system`: `unknown` / stale -> `operational` / fresh
+- `sprinkler_system`: `unknown` / stale -> `failed` / fresh
+- `occupant_zone_3F_east`: `possible` -> `confirmed`，并带有 `trapped_people_estimate = 2`
+- `3F_electrical_room`: 烟雾和温度升高
+- `medical_team`: `standby` -> `dispatched`
+- `search_and_rescue_team`: `awaiting_scba_check` / stale -> `ready` / fresh
+- `fire_response_team`: `notified` -> `on_scene`
+- `evacuation_team`: `standby` -> `dispatched`
+
+freshness 会在查询时根据 `observed_at` 动态计算。生成的 SQLite 文件位于 `data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite`，属于运行时 demo artifact，不应提交到 Git。
+
 ## 基础行为 Demo
 
 ```powershell
@@ -280,4 +315,66 @@ python scripts/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_PO
 hitl_status: rejected_or_needs_revision
 final_status: blocked_by_human_review
 final_response_allowed: False
+```
+
+## DB-backed Dynamic Tools Pipeline Demo
+
+4C tool runner 现在可以通过 `dynamic_state_backend="sqlite"` 从 SQLite Dynamic State DB 读取状态，而不只是使用固定 JSON mock state。这条路径保留现有 tool result schema、Dynamic KG update、Safety Checker、Human-in-the-loop 和 Final Response Composer。
+
+运行：
+
+```powershell
+python scripts/30_demo_db_backed_dynamic_tools.py
+```
+
+期望关键输出：
+
+```text
+tool_results.stage: tool_runner_v3
+tool_results.tool_mode: sqlite_dynamic_tools_with_state_store_and_dynamic_kg
+tool_results.dynamic_state_backend: sqlite
+west_evacuation_route.status: blocked
+smoke_exhaust_system.status: operational
+sprinkler_system.status: failed
+occupant_zone_3F_east.status: confirmed
+occupant_zone_3F_east.trapped_people_estimate: 2
+medical_team.status: dispatched
+search_and_rescue_team.status: ready
+evacuation_team.status: dispatched
+fire_response_team.status: on_scene
+safety_checker.status: pass_with_human_confirmation
+final_response_composer.final_status: final_assistive_response_ready
+final_response_composer.real_world_execution_allowed: False
+```
+
+在已经通过 `29_demo_dynamic_state_db.py` 或 `30_demo_db_backed_dynamic_tools.py` seed demo DB 之后，secure pipeline 也可以直接通过 CLI 指定 DB 后端：
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-backend sqlite --dynamic-state-db-path data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite
+```
+
+如果不指定 backend，pipeline 会继续使用现有 mock dynamic state 行为。
+
+## Occupancy Dynamic Tool Demo
+
+`31_demo_occupancy_dynamic_tool.py` 专门展示 pipeline-level occupancy tool。它会展示 DB 中 `occupant_zone_3F_east` 从 `possible` 更新为 `confirmed`，验证 `get_occupancy_status` 已经进入 secure pipeline，并确认 Agent Brain 会把 possible rescue context 升级为 confirmed rescue context。
+
+运行：
+
+```powershell
+python scripts/31_demo_occupancy_dynamic_tool.py
+```
+
+期望关键输出：
+
+```text
+db.before.occupant_zone_3F_east.status: possible
+db.after.occupant_zone_3F_east.status: confirmed
+tool_results.executed_tools: [..., 'get_occupancy_status', ...]
+tool_results.dynamic_risk_signals: [..., 'trapped_people_confirmed', 'trapped_people_count_confirmed']
+occupant_zone_3F_east.status: confirmed
+occupant_zone_3F_east.trapped_people_estimate: 2
+agent_brain.dynamic_state_used.occupancy.status: confirmed
+ACT_RESCUE_PREPARE.title: Prepare confirmed rescue and medical response
+final_response_composer.real_world_execution_allowed: False
 ```

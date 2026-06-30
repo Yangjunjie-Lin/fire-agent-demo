@@ -402,9 +402,12 @@ def extract_people_status(text: str) -> dict[str, Any]:
     )
 
     people_count = None
-    count_match = re.search(r"(\d+)\s*(?:人|名)", text)
+    count_match = re.search(
+        r"([\d一二两三四五六七八九十]+)\s*(?:人|名)",
+        text,
+    )
     if count_match:
-        people_count = int(count_match.group(1))
+        people_count = cn_number_to_int(count_match.group(1))
 
     return {
         "possible_trapped_people": possible_trapped,
@@ -554,6 +557,11 @@ def infer_tool_queries(
         "heavy_smoke",
     }
 
+    occupancy_related_signals = {
+        "possible_trapped_people",
+        "injured_people",
+    }
+
     if any(signal in risk_signals for signal in sensor_related_signals):
         tools.append("get_sensor_status")
         tools.append("get_equipment_status")
@@ -565,6 +573,9 @@ def infer_tool_queries(
 
     if any(signal in risk_signals for signal in resource_related_signals):
         tools.append("get_resource_status")
+
+    if any(signal in risk_signals for signal in occupancy_related_signals):
+        tools.append("get_occupancy_status")
 
     return sorted(set(tools))
 

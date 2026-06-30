@@ -5,11 +5,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from fire_agent_demo.dynamic_state.database import list_latest_states
+from fire_agent_demo.dynamic_state.schema import DEFAULT_DYNAMIC_STATE_DB_PATH
 from fire_agent_demo.paths import PROCESSED_DATA_DIR
 from fire_agent_demo.tools.dynamic_kg import build_dynamic_kg_update
 
 
 DEFAULT_DYNAMIC_STATE_DIR = PROCESSED_DATA_DIR / "4C_dynamic_tools"
+DEFAULT_DYNAMIC_STATE_BACKEND = "mock"
+SQLITE_DYNAMIC_STATE_BACKEND = "sqlite"
 
 DYNAMIC_STATE_FILE_CANDIDATES = (
     "mock_dynamic_state.json",
@@ -22,6 +26,49 @@ DEFAULT_TTL_SECONDS = {
     "sensor": 120,
     "equipment": 600,
     "resource": 300,
+    "occupancy": 300,
+}
+
+ENTITY_TYPE_TO_STATE_SECTION = {
+    "route": "routes",
+    "sensor": "sensors",
+    "equipment": "equipment",
+    "resource": "resources",
+    "occupancy": "occupancy",
+}
+
+RESOURCE_STATUS_SIGNALS = {
+    "fire_response_team": {
+        "notified": "fire_response_notified",
+        "dispatched": "fire_response_dispatched",
+        "on_scene": "fire_response_on_scene",
+    },
+    "medical_team": {
+        "standby": "medical_team_standby",
+        "standby_required": "medical_team_standby_required",
+        "dispatched": "medical_team_dispatched",
+        "on_scene": "medical_team_on_scene",
+        "unavailable": "medical_team_unavailable",
+    },
+    "evacuation_team": {
+        "dispatch_required": "evacuation_team_dispatch_required",
+        "dispatched": "evacuation_team_dispatched",
+        "blocked_route_support_required": "evacuation_team_blocked_route_support_required",
+    },
+    "search_and_rescue_team": {
+        "awaiting_scba_check": "sar_team_awaiting_scba_check",
+        "ready": "sar_team_ready",
+        "dispatched": "sar_team_dispatched",
+        "unavailable": "sar_team_unavailable",
+    },
+    "smoke_control_team": {
+        "check_required": "smoke_control_check_required",
+        "dispatched": "smoke_control_team_dispatched",
+    },
+    "incident_commander": {
+        "active": "incident_commander_active",
+        "coordinating": "incident_commander_coordinating",
+    },
 }
 
 
@@ -62,6 +109,7 @@ def load_dynamic_state(
             "sensors": {},
             "equipment": {},
             "resources": {},
+            "occupancy": {},
             "_source_file": None,
         }
 
@@ -75,16 +123,130 @@ def load_dynamic_state(
             "sensors": {},
             "equipment": {},
             "resources": {},
+            "occupancy": {},
             "_source_file": str(state_file),
         }
 
     state["_source_file"] = str(state_file)
 
-    for section in ("routes", "sensors", "equipment", "resources"):
+    for section in ("routes", "sensors", "equipment", "resources", "occupancy"):
         if not isinstance(state.get(section), dict):
             state[section] = {}
 
     return state
+
+
+def _db_state_to_tool_state(state: dict[str, Any]) -> dict[str, Any]:
+    value = state.get("value")
+    if not isinstance(value, dict):
+        value = {}
+
+    entity_id = str(state.get("entity_id") or "unknown_entity")
+    entity_type = state.get("entity_type")
+    item = dict(value)
+
+    item.setdefault("entity_id", entity_id)
+
+    if entity_type == "route":
+        item.setdefault("route_id", entity_id)
+        item.setdefault("route_type", "evacuation_route")
+        if state.get("status") != "blocked":
+            item.setdefault("blocked_reason", None)
+    elif entity_type == "sensor":
+        item.setdefault("sensor_id", entity_id)
+        item.setdefault("sensor_status", "reported")
+    elif entity_type == "equipment":
+        item.setdefault("equipment_id", entity_id)
+    elif entity_type == "resource":
+        item.setdefault("resource_id", entity_id)
+    elif entity_type == "occupancy":
+        item.setdefault("zone_id", entity_id)
+
+    item.update(
+        {
+            "status": state.get("status", "unknown"),
+            "label": state.get("label"),
+            "location": state.get("location"),
+            "criticality": state.get("criticality"),
+            "source": "sqlite_dynamic_state",
+            "state_source": state.get("source"),
+            "confidence": state.get("confidence", 0.0),
+            "observed_at": state.get("observed_at"),
+            "updated_at": state.get("observed_at") or state.get("updated_at"),
+            "db_updated_at": state.get("updated_at"),
+            "ttl_seconds": state.get("max_age_seconds"),
+            "age_seconds": state.get("age_seconds"),
+            "freshness": state.get("freshness"),
+            "is_stale": state.get("is_stale", True),
+            "notes": state.get("notes"),
+        }
+    )
+
+    return item
+
+
+def load_dynamic_state_from_db(
+    db_path: str | Path | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    path = Path(db_path) if db_path is not None else DEFAULT_DYNAMIC_STATE_DB_PATH
+    state: dict[str, Any] = {
+        "snapshot_id": f"sqlite_dynamic_state:{path.name}",
+        "routes": {},
+        "sensors": {},
+        "equipment": {},
+        "resources": {},
+        "occupancy": {},
+        "_source_file": str(path),
+        "_source_backend": SQLITE_DYNAMIC_STATE_BACKEND,
+    }
+
+    for entity_type, section in ENTITY_TYPE_TO_STATE_SECTION.items():
+        max_age_seconds = DEFAULT_TTL_SECONDS.get(entity_type, DEFAULT_TTL_SECONDS["route"])
+        latest_states = list_latest_states(
+            path,
+            max_age_seconds=max_age_seconds,
+            entity_type=entity_type,
+            now=now,
+        )
+
+        section_payload = state[section]
+        if not isinstance(section_payload, dict):
+            continue
+
+        for latest_state in latest_states:
+            entity_id = latest_state.get("entity_id")
+            if entity_id:
+                section_payload[str(entity_id)] = _db_state_to_tool_state(latest_state)
+
+    return state
+
+
+def load_dynamic_state_with_backend(
+    *,
+    backend: str = DEFAULT_DYNAMIC_STATE_BACKEND,
+    state_dir: str | Path = DEFAULT_DYNAMIC_STATE_DIR,
+    db_path: str | Path | None = None,
+    dynamic_state: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    if dynamic_state is not None:
+        state = dict(dynamic_state)
+        state.setdefault("_source_backend", "in_memory")
+        return state
+
+    normalized_backend = backend.lower().strip()
+
+    if normalized_backend in {"mock", "json", "file"}:
+        state = load_dynamic_state(state_dir)
+        state.setdefault("_source_backend", "mock")
+        return state
+
+    if normalized_backend in {"sqlite", "db"}:
+        return load_dynamic_state_from_db(db_path, now=now)
+
+    raise ValueError(f"Unsupported dynamic state backend: {backend}")
 
 
 def is_state_item_stale(
@@ -155,6 +317,28 @@ def get_building_location_key(structured_incident: dict[str, Any]) -> str:
     area_type = area.get("type") or "unknown_area"
 
     return f"{floor}_{area_type}"
+
+
+def get_occupancy_zone_key(structured_incident: dict[str, Any]) -> str:
+    building = structured_incident.get("building", {})
+    route_status = structured_incident.get("route_status", {})
+
+    floor = building.get("floor") or "unknown_floor"
+    blocked_routes = route_status.get("blocked_routes", [])
+
+    if isinstance(blocked_routes, list):
+        for route in blocked_routes:
+            if not isinstance(route, dict):
+                continue
+
+            direction = route.get("direction")
+            if direction:
+                return f"occupant_zone_{floor}_{direction}"
+
+    area = building.get("area", {})
+    area_type = area.get("type") if isinstance(area, dict) else None
+
+    return f"occupant_zone_{floor}_{area_type or 'general'}"
 
 
 def get_route_status(
@@ -381,55 +565,136 @@ def get_resource_status(
             if isinstance(resource_state, dict):
                 results[resource_id] = annotate_freshness(resource_state, now=now)
 
-    results["fire_response_team"] = {
-        **results.get("fire_response_team", {}),
-        "status": "notify_required" if fire_detected else "standby",
-        "reason": "active_fire_detected" if fire_detected else "no_active_fire_signal",
-        "source": "mock_dispatch_state",
-        "confidence": 0.75,
-        "updated_at": current_timestamp(),
-        "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
-        "is_stale": False,
-    }
+    db_backed_resources = (
+        dynamic_state.get("_source_backend") == SQLITE_DYNAMIC_STATE_BACKEND
+    )
 
-    results["medical_team"] = {
-        **results.get("medical_team", {}),
-        "status": "standby_required" if possible_trapped_people else "not_required_by_mock",
-        "reason": "possible_trapped_people" if possible_trapped_people else "no_trapped_people_signal",
-        "source": "mock_dispatch_state",
-        "confidence": 0.75 if possible_trapped_people else 0.5,
-        "updated_at": current_timestamp(),
-        "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
-        "is_stale": False,
-    }
+    if not (db_backed_resources and "fire_response_team" in results):
+        results["fire_response_team"] = {
+            **results.get("fire_response_team", {}),
+            "status": "notify_required" if fire_detected else "standby",
+            "reason": "active_fire_detected" if fire_detected else "no_active_fire_signal",
+            "source": "mock_dispatch_state",
+            "confidence": 0.75,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
+            "is_stale": False,
+        }
 
-    results["evacuation_team"] = {
-        **results.get("evacuation_team", {}),
-        "status": "dispatch_required" if has_blocked_route else "standby",
-        "reason": "blocked_evacuation_route" if has_blocked_route else "no_blocked_route_signal",
-        "source": "mock_dispatch_state",
-        "confidence": 0.8 if has_blocked_route else 0.5,
-        "updated_at": current_timestamp(),
-        "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
-        "is_stale": False,
-    }
+    if not (db_backed_resources and "medical_team" in results):
+        results["medical_team"] = {
+            **results.get("medical_team", {}),
+            "status": "standby_required" if possible_trapped_people else "not_required_by_mock",
+            "reason": "possible_trapped_people" if possible_trapped_people else "no_trapped_people_signal",
+            "source": "mock_dispatch_state",
+            "confidence": 0.75 if possible_trapped_people else 0.5,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
+            "is_stale": False,
+        }
 
-    results["smoke_control_team"] = {
-        **results.get("smoke_control_team", {}),
-        "status": "check_required" if smoke_level == "high" else "standby",
-        "reason": "high_smoke_detected" if smoke_level == "high" else "no_high_smoke_signal",
-        "source": "mock_dispatch_state",
-        "confidence": 0.7 if smoke_level == "high" else 0.5,
-        "updated_at": current_timestamp(),
-        "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
-        "is_stale": False,
-    }
+    if not (db_backed_resources and "evacuation_team" in results):
+        results["evacuation_team"] = {
+            **results.get("evacuation_team", {}),
+            "status": "dispatch_required" if has_blocked_route else "standby",
+            "reason": "blocked_evacuation_route" if has_blocked_route else "no_blocked_route_signal",
+            "source": "mock_dispatch_state",
+            "confidence": 0.8 if has_blocked_route else 0.5,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
+            "is_stale": False,
+        }
+
+    if not (db_backed_resources and "smoke_control_team" in results):
+        results["smoke_control_team"] = {
+            **results.get("smoke_control_team", {}),
+            "status": "check_required" if smoke_level == "high" else "standby",
+            "reason": "high_smoke_detected" if smoke_level == "high" else "no_high_smoke_signal",
+            "source": "mock_dispatch_state",
+            "confidence": 0.7 if smoke_level == "high" else 0.5,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["resource"],
+            "is_stale": False,
+        }
 
     return {
         "tool": "get_resource_status",
         "status": "ok",
         "results": results,
     }
+
+
+def get_occupancy_status(
+    structured_incident: dict[str, Any],
+    dynamic_state: dict[str, Any] | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    dynamic_state = dynamic_state or {}
+
+    incident = structured_incident.get("incident", {})
+    people_status = (
+        incident.get("people_status", {})
+        if isinstance(incident, dict)
+        else {}
+    )
+
+    possible_trapped_people = bool(people_status.get("possible_trapped_people"))
+    injured_people = bool(people_status.get("injured_people"))
+    mentioned_people_count = people_status.get("mentioned_people_count")
+    zone_id = get_occupancy_zone_key(structured_incident)
+
+    results: dict[str, Any] = {}
+
+    state_occupancy = dynamic_state.get("occupancy", {})
+    if isinstance(state_occupancy, dict):
+        for occupancy_id, occupancy_state in state_occupancy.items():
+            if isinstance(occupancy_state, dict):
+                results[occupancy_id] = annotate_freshness(occupancy_state, now=now)
+
+    if zone_id not in results:
+        if possible_trapped_people or injured_people:
+            if possible_trapped_people:
+                status = "possible"
+                reason = "possible_trapped_people"
+            else:
+                status = "injured_reported"
+                reason = "injured_people_reported"
+
+            results[zone_id] = {
+                **results.get(zone_id, {}),
+                "zone_id": zone_id,
+                "status": status,
+                "trapped_people_estimate": mentioned_people_count,
+                "injured_people_reported": injured_people,
+                "reason": reason,
+                "source": "incident_parser",
+                "confidence": 0.75 if possible_trapped_people else 0.65,
+                "updated_at": current_timestamp(),
+                "ttl_seconds": DEFAULT_TTL_SECONDS["occupancy"],
+                "is_stale": False,
+            }
+
+    if not results:
+        results[zone_id] = {
+            "zone_id": zone_id,
+            "status": "unknown",
+            "trapped_people_estimate": None,
+            "injured_people_reported": False,
+            "reason": "no_occupancy_signal",
+            "source": "mock_occupancy_state",
+            "confidence": 0.3,
+            "updated_at": current_timestamp(),
+            "ttl_seconds": DEFAULT_TTL_SECONDS["occupancy"],
+            "is_stale": False,
+        }
+
+    return {
+        "tool": "get_occupancy_status",
+        "status": "ok",
+        "results": results,
+    }
+
 
 TOOL_REGISTRY: dict[
     str,
@@ -442,6 +707,7 @@ TOOL_REGISTRY: dict[
     "get_sensor_status": get_sensor_status,
     "get_equipment_status": get_equipment_status,
     "get_resource_status": get_resource_status,
+    "get_occupancy_status": get_occupancy_status,
 }
 
 
@@ -477,6 +743,52 @@ def collect_dynamic_risk_signals(
             if equipment_state.get("status") == "unknown":
                 signals.add("equipment_status_unknown")
 
+    resource_results = (
+        tool_outputs.get("get_resource_status", {})
+        .get("results", {})
+    )
+
+    if isinstance(resource_results, dict):
+        for resource_id, resource_state in resource_results.items():
+            if not isinstance(resource_state, dict):
+                continue
+
+            status = resource_state.get("status")
+            signal = RESOURCE_STATUS_SIGNALS.get(resource_id, {}).get(status)
+
+            if signal:
+                signals.add(signal)
+
+    occupancy_results = (
+        tool_outputs.get("get_occupancy_status", {})
+        .get("results", {})
+    )
+
+    if isinstance(occupancy_results, dict):
+        for occupancy_state in occupancy_results.values():
+            if not isinstance(occupancy_state, dict):
+                continue
+
+            is_stale = occupancy_state.get("is_stale") is True
+            status = occupancy_state.get("status")
+
+            if is_stale:
+                signals.add("occupancy_status_stale")
+
+            if status == "confirmed" and is_stale:
+                signals.add("stale_confirmed_occupancy_requires_verification")
+                continue
+
+            if status == "confirmed":
+                signals.add("trapped_people_confirmed")
+
+                trapped_people_estimate = occupancy_state.get("trapped_people_estimate")
+                if (
+                    isinstance(trapped_people_estimate, int | float)
+                    and trapped_people_estimate > 0
+                ):
+                    signals.add("trapped_people_count_confirmed")
+
     return sorted(signals)
 
 
@@ -485,6 +797,8 @@ def run_tools(
     *,
     state_dir: str | Path = DEFAULT_DYNAMIC_STATE_DIR,
     dynamic_state: dict[str, Any] | None = None,
+    dynamic_state_backend: str = DEFAULT_DYNAMIC_STATE_BACKEND,
+    dynamic_state_db_path: str | Path | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
@@ -494,7 +808,13 @@ def run_tools(
     if not isinstance(requested_tools, list):
         requested_tools = []
 
-    state = dynamic_state if dynamic_state is not None else load_dynamic_state(state_dir)
+    state = load_dynamic_state_with_backend(
+        backend=dynamic_state_backend,
+        state_dir=state_dir,
+        db_path=dynamic_state_db_path,
+        dynamic_state=dynamic_state,
+        now=now,
+    )
 
     tool_outputs: dict[str, Any] = {}
     executed_tools: list[str] = []
@@ -523,7 +843,7 @@ def run_tools(
     )
 
     stale_data_warnings = collect_stale_warnings_from_results(tool_outputs)
-    
+
     dynamic_kg_update = build_dynamic_kg_update(
         structured_incident,
         tool_outputs,
@@ -538,13 +858,20 @@ def run_tools(
         or stale_data_warnings
         or "route_blocked_confirmed" in dynamic_risk_signals
         or "possible_rescue_required" in dynamic_risk_signals
+        or "trapped_people_confirmed" in dynamic_risk_signals
+        or "stale_confirmed_occupancy_requires_verification" in dynamic_risk_signals
         or "electrical_equipment_risk" in dynamic_risk_signals
         or "high_smoke_confirmed" in dynamic_risk_signals
     )
 
     return {
         "stage": "tool_runner_v3",
-        "tool_mode": "mock_dynamic_tools_with_state_store_and_dynamic_kg",
+        "tool_mode": (
+            "sqlite_dynamic_tools_with_state_store_and_dynamic_kg"
+            if state.get("_source_backend") == SQLITE_DYNAMIC_STATE_BACKEND
+            else "mock_dynamic_tools_with_state_store_and_dynamic_kg"
+        ),
+        "dynamic_state_backend": state.get("_source_backend"),
         "state_source": state.get("_source_file"),
         "snapshot_id": state.get("snapshot_id"),
         "requested_tools": requested_tools,
@@ -563,11 +890,17 @@ class ToolRunner:
         self,
         *,
         state_dir: str | Path = DEFAULT_DYNAMIC_STATE_DIR,
+        dynamic_state_backend: str = DEFAULT_DYNAMIC_STATE_BACKEND,
+        dynamic_state_db_path: str | Path | None = None,
     ) -> None:
         self.state_dir = Path(state_dir)
+        self.dynamic_state_backend = dynamic_state_backend
+        self.dynamic_state_db_path = dynamic_state_db_path
 
     def run(self, structured_incident: dict[str, Any]) -> dict[str, Any]:
         return run_tools(
             structured_incident,
             state_dir=self.state_dir,
+            dynamic_state_backend=self.dynamic_state_backend,
+            dynamic_state_db_path=self.dynamic_state_db_path,
         )

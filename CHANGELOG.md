@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added demo-level SQLite dynamic state database for simulated fireground updates.
+- Added DB-backed dynamic state query wrappers and `29_demo_dynamic_state_db.py`.
+- Connected SQLite-backed dynamic state to the 4C behavior and secure pipeline tools.
+- Added `30_demo_db_backed_dynamic_tools.py` for the secure pipeline DB-backed tools path.
+- Added DB-backed resource/team state for fire, medical, evacuation, smoke control, search-and-rescue, and incident command resources.
 - Exposed LLM Output Safety Checker status, findings, and deterministic fallback in the Streamlit UI.
 - Added an unsafe LLM briefing demo for `blocked_by_output_safety`.
 - Added selectable Agent Brain mode to the secure pipeline: `rule_based` and `hybrid_llm`.

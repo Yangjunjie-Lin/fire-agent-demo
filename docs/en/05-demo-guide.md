@@ -16,6 +16,7 @@ The UI supports:
 - simulated human approval
 - rejected confirmation selection
 - selectable Agent Brain mode: `rule_based` or `hybrid_llm`
+- selectable Dynamic State Backend: `mock` or `sqlite`
 - request / response crypto status
 - audit verification status
 - final assistive response preview
@@ -164,6 +165,102 @@ agent_pipeline.final_response_composer.real_world_execution_allowed: False
 ```
 
 If the LLM Agent Brain is skipped, unavailable, or times out, the secure pipeline should still preserve the deterministic Agent Brain schema and continue through Safety Checker, Human-in-the-loop, and Final Response Composer. The LLM Agent Brain must not rewrite `candidate_actions`, `blocked_actions`, or `missing_confirmations`.
+
+## Dynamic State DB Demo
+
+The dynamic state database is a demo-level SQLite state store for simulated fireground updates. It is not a real-time system and does not connect to IoT, MQTT, WebSocket, Redis, BIM, GIS, dispatch, or real emergency infrastructure.
+
+Run:
+
+```powershell
+python scripts/29_demo_dynamic_state_db.py
+```
+
+Expected output includes:
+
+```text
+=== Initial Dynamic State ===
+=== Tool Query Before Update ===
+=== Apply Simulated Updates ===
+=== Tool Query After Update ===
+=== Event Log ===
+```
+
+The demo shows state transitions such as:
+
+- `west_evacuation_route`: `available` / stale -> `blocked` / fresh
+- `smoke_exhaust_system`: `unknown` / stale -> `operational` / fresh
+- `sprinkler_system`: `unknown` / stale -> `failed` / fresh
+- `occupant_zone_3F_east`: `possible` -> `confirmed` with `trapped_people_estimate = 2`
+- `3F_electrical_room`: smoke and temperature increase
+- `medical_team`: `standby` -> `dispatched`
+- `search_and_rescue_team`: `awaiting_scba_check` / stale -> `ready` / fresh
+- `fire_response_team`: `notified` -> `on_scene`
+- `evacuation_team`: `standby` -> `dispatched`
+
+Freshness is computed from `observed_at` at query time. The generated SQLite file is a runtime demo artifact under `data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite` and is not intended to be committed.
+
+## DB-backed Dynamic Tools Pipeline Demo
+
+The 4C tool runner can now read dynamic state from the SQLite state database instead of only using the fixed JSON mock state. This keeps the existing tool result schema, Dynamic KG update, Safety Checker, HITL, and Final Response Composer path intact while changing the dynamic state backend.
+
+Run:
+
+```powershell
+python scripts/30_demo_db_backed_dynamic_tools.py
+```
+
+Expected key outputs:
+
+```text
+tool_results.stage: tool_runner_v3
+tool_results.tool_mode: sqlite_dynamic_tools_with_state_store_and_dynamic_kg
+tool_results.dynamic_state_backend: sqlite
+west_evacuation_route.status: blocked
+smoke_exhaust_system.status: operational
+sprinkler_system.status: failed
+occupant_zone_3F_east.status: confirmed
+occupant_zone_3F_east.trapped_people_estimate: 2
+medical_team.status: dispatched
+search_and_rescue_team.status: ready
+evacuation_team.status: dispatched
+fire_response_team.status: on_scene
+safety_checker.status: pass_with_human_confirmation
+final_response_composer.final_status: final_assistive_response_ready
+final_response_composer.real_world_execution_allowed: False
+```
+
+After the demo DB has been seeded by `29_demo_dynamic_state_db.py` or `30_demo_db_backed_dynamic_tools.py`, the secure pipeline also accepts the backend directly:
+
+```powershell
+python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-backend sqlite --dynamic-state-db-path data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite
+```
+
+If no backend is specified, the pipeline keeps the existing mock dynamic state behavior.
+
+## Occupancy Dynamic Tool Demo
+
+`31_demo_occupancy_dynamic_tool.py` focuses on the pipeline-level occupancy tool. It shows the DB state transition from `possible` to `confirmed`, verifies that `get_occupancy_status` is executed inside the secure pipeline, and checks that Agent Brain upgrades the rescue context from possible to confirmed.
+
+Run:
+
+```powershell
+python scripts/31_demo_occupancy_dynamic_tool.py
+```
+
+Expected key outputs:
+
+```text
+db.before.occupant_zone_3F_east.status: possible
+db.after.occupant_zone_3F_east.status: confirmed
+tool_results.executed_tools: [..., 'get_occupancy_status', ...]
+tool_results.dynamic_risk_signals: [..., 'trapped_people_confirmed', 'trapped_people_count_confirmed']
+occupant_zone_3F_east.status: confirmed
+occupant_zone_3F_east.trapped_people_estimate: 2
+agent_brain.dynamic_state_used.occupancy.status: confirmed
+ACT_RESCUE_PREPARE.title: Prepare confirmed rescue and medical response
+final_response_composer.real_world_execution_allowed: False
+```
 
 ## Basic Behavior Demo
 

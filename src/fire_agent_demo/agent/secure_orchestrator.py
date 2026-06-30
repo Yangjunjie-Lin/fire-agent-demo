@@ -148,8 +148,14 @@ def run_agent_pipeline_from_verified_request(
     llm_briefing_output_language: str = "zh-CN",
     agent_brain_mode: str = "rule_based",
     enable_llm_agent_brain: bool = True,
+    dynamic_state_backend: str = "mock",
+    dynamic_state_db_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    behavior_payload = run_behavior_demo(scenario)
+    behavior_payload = run_behavior_demo(
+        scenario,
+        tool_dynamic_state_backend=dynamic_state_backend,
+        tool_dynamic_state_db_path=dynamic_state_db_path,
+    )
 
     if audit_logger:
         audit_logger.append(
@@ -163,6 +169,13 @@ def run_agent_pipeline_from_verified_request(
                     "risk_level"
                 ),
                 "routes": behavior_payload.get("routing_decision", {}).get("routes"),
+                "tool_mode": behavior_payload.get("tool_results", {}).get("tool_mode"),
+                "dynamic_state_backend": behavior_payload.get("tool_results", {}).get(
+                    "dynamic_state_backend"
+                ),
+                "state_source": behavior_payload.get("tool_results", {}).get(
+                    "state_source"
+                ),
             },
         )
 
@@ -351,6 +364,8 @@ def run_secure_full_pipeline_demo(
     llm_briefing_output_language: str = "zh-CN",
     agent_brain_mode: str = "rule_based",
     enable_llm_agent_brain: bool = True,
+    dynamic_state_backend: str = "mock",
+    dynamic_state_db_path: str | Path | None = None,
 ) -> dict[str, Any]:
     operator_keys = operator_keys or generate_key_pair_pem()
     system_keys = system_keys or generate_key_pair_pem()
@@ -434,7 +449,11 @@ def run_secure_full_pipeline_demo(
     human_responses: dict[str, Any] = {}
 
     if approve_all:
-        preview_behavior = run_behavior_demo(verified_scenario)
+        preview_behavior = run_behavior_demo(
+            verified_scenario,
+            tool_dynamic_state_backend=dynamic_state_backend,
+            tool_dynamic_state_db_path=dynamic_state_db_path,
+        )
         preview_brain = run_agent_brain(preview_behavior)
         preview_safety = run_safety_checker(preview_brain)
         human_responses.update(build_approve_all_responses(preview_safety))
@@ -454,15 +473,20 @@ def run_secure_full_pipeline_demo(
         llm_briefing_output_language=llm_briefing_output_language,
         agent_brain_mode=agent_brain_mode,
         enable_llm_agent_brain=enable_llm_agent_brain,
+        dynamic_state_backend=dynamic_state_backend,
+        dynamic_state_db_path=dynamic_state_db_path,
     )
 
     final_response = pipeline_result["final_response_composer"]
     agent_brain = pipeline_result.get("agent_brain", {})
+    tool_results = pipeline_result.get("behavior", {}).get("tool_results", {})
 
     response_payload = {
         "response_type": "secure_pipeline_final_response",
         "request_message_id": encrypted_operator_request.get("message_id"),
         "request_payload_hash": request_verification.get("payload_hash"),
+        "dynamic_state_backend": tool_results.get("dynamic_state_backend"),
+        "dynamic_state_source": tool_results.get("state_source"),
         "agent_brain_mode": agent_brain.get("mode"),
         "agent_brain_llm_status": agent_brain.get("llm_status"),
         "agent_brain_fallback_used": agent_brain.get("fallback_used"),
@@ -543,6 +567,8 @@ class SecureOrchestrator:
         llm_briefing_output_language: str = "zh-CN",
         agent_brain_mode: str = "rule_based",
         enable_llm_agent_brain: bool = True,
+        dynamic_state_backend: str = "mock",
+        dynamic_state_db_path: str | Path | None = None,
     ) -> dict[str, Any]:
         return run_secure_full_pipeline_demo(
             scenario=scenario,
@@ -553,4 +579,6 @@ class SecureOrchestrator:
             llm_briefing_output_language=llm_briefing_output_language,
             agent_brain_mode=agent_brain_mode,
             enable_llm_agent_brain=enable_llm_agent_brain,
+            dynamic_state_backend=dynamic_state_backend,
+            dynamic_state_db_path=dynamic_state_db_path,
         )
