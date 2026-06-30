@@ -22,6 +22,16 @@
 - DB-backed dynamic tools in the behavior and secure pipeline
 - DB-backed resource and team state
 
+## Terminology and Evaluation Notes
+
+- Safety Checker `operator_gate` must permanently preserve `real_world_execution_allowed: false` and `execution_authorization: "never_authorized_by_this_research_demo"`.
+- `uncertainty_flags` currently includes some hazard or risk signals; split it into `hazard_flags` and narrower `uncertainty_flags` later.
+- `confidence_score` means decision readiness confidence, combining evidence support, dynamic state confidence, freshness, and human confirmation readiness.
+- Event `severity` is threshold-event trigger severity, not the final `risk_score`.
+- The scenario matrix is a five-case designed sanity validation set, not a formal benchmark or 100% accuracy claim.
+- `unsafe_suggestion_rate` is currently a heuristic unsafe suggestion rate.
+- `blocked_action_correctness` currently measures recall for expected safety blocks, not precision.
+
 ## Next
 
 - Better evidence-action binding in Agent Brain and Final Response Composer.

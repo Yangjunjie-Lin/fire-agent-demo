@@ -197,6 +197,16 @@ real_world_execution_allowed: False
 
 `real_world_execution_allowed: False` is intentional. The demo produces assistive response text only.
 
+## Terminology Notes
+
+- Safety Checker `operator_gate` must always keep `real_world_execution_allowed: false` and `execution_authorization: "never_authorized_by_this_research_demo"`. The demo can prepare a final assistive response, but it never authorizes real-world emergency execution.
+- `uncertainty_flags` currently includes some hazard or risk signals. A future version will separate these into `hazard_flags` and narrower `uncertainty_flags`.
+- `confidence_score` means decision readiness confidence, not just sensor confidence. It combines evidence support, dynamic state confidence, freshness, and human confirmation readiness.
+- Event `severity` is trigger severity for a threshold event. It is not the same as the final `risk_score`.
+- The scenario matrix is a five-case designed sanity validation set. It is not a formal benchmark, and the results should not be described as 100% accuracy.
+- `unsafe_suggestion_rate` is a heuristic unsafe suggestion rate for this demo scenario matrix.
+- `blocked_action_correctness` currently measures recall for expected safety blocks. It does not measure precision.
+
 ## Demo Modes
 
 Run without simulated human approval:

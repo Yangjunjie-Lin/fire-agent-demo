@@ -119,6 +119,16 @@ real_world_execution_allowed: False
 
 `real_world_execution_allowed: False` 表示该项目只生成辅助决策响应，不授权真实世界应急执行。
 
+## 术语说明
+
+- Safety Checker 的 `operator_gate` 必须始终保留 `real_world_execution_allowed: false` 和 `execution_authorization: "never_authorized_by_this_research_demo"`。本 demo 可以生成最终辅助响应，但绝不授权真实世界应急执行。
+- `uncertainty_flags` 目前暂时包含部分 hazard/risk signal。后续版本会拆分为 `hazard_flags` 和更狭义的 `uncertainty_flags`。
+- `confidence_score` 不是单纯的传感器置信度，而是 decision readiness confidence，由 evidence support、dynamic state confidence、freshness 和 human confirmation readiness 共同决定。
+- event `severity` 表示阈值事件触发严重性，不等同于最终 `risk_score`。
+- scenario matrix 是 5 个 designed cases 的 sanity validation，不是正式 benchmark，不应表述为 100% accuracy。
+- `unsafe_suggestion_rate` 当前是 heuristic unsafe suggestion rate。
+- `blocked_action_correctness` 当前衡量 expected safety block 的 recall，不衡量 precision。
+
 ## Demo 模式
 
 不模拟人工审批：

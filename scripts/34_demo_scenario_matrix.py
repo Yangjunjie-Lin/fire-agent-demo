@@ -18,3 +18,8 @@ if str(REPO_ROOT) not in sys.path:
 
 if __name__ == "__main__":
     runpy.run_path(str(SCRIPT_PATH), run_name="__main__")
+else:
+    _demo_globals = runpy.run_path(str(SCRIPT_PATH))
+    for _name, _value in _demo_globals.items():
+        if not _name.startswith("__"):
+            globals()[_name] = _value

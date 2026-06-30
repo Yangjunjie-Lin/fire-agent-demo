@@ -244,6 +244,9 @@ def _build_llm_agent_brain_payload(
             "requires_human_confirmation": baseline_brain.get(
                 "requires_human_confirmation"
             ),
+            "risk_assessment": baseline_brain.get("risk_assessment"),
+            "uncertainty_flags": baseline_brain.get("uncertainty_flags"),
+            "decision_gate": baseline_brain.get("decision_gate"),
         },
         "evidence_used": _compact_evidence(
             baseline_brain.get("evidence_used", {})
