@@ -197,6 +197,17 @@ real_world_execution_allowed: False
 
 `real_world_execution_allowed: False` is intentional. The demo produces assistive response text only.
 
+## Terminology Notes
+
+- Safety Checker `operator_gate` describes safety screening and decision-support gating. It uses `safety_checker_role`, `field_execution_readiness`, `execution_authority`, and `safety_checker_authorizes_execution` to make clear that the Safety Checker itself does not authorize execution.
+- Real-world execution depends on authorized human command, operational procedures, training, and external execution systems.
+- `hazard_flags` represent known hazardous states, while `uncertainty_flags` represent stale, unknown, or unconfirmed states. `all_risk_signals` keeps `hazard_flags + uncertainty_flags` for compatibility and display.
+- `confidence_score` means decision readiness confidence, not just sensor confidence. It combines evidence support, dynamic state confidence, freshness, and human confirmation readiness.
+- Event `severity` is trigger severity for a threshold event. It is not the same as the final `risk_score`.
+- The scenario matrix is a five-case designed sanity validation set. It is not a formal benchmark, and the results should not be described as 100% accuracy.
+- `unsafe_suggestion_rate` is a heuristic unsafe suggestion rate for this demo scenario matrix.
+- `blocked_action_correctness` currently measures recall for expected safety blocks. It does not measure precision.
+
 ## Demo Modes
 
 Run without simulated human approval:

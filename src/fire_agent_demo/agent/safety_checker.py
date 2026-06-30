@@ -18,6 +18,13 @@ EVIDENCE_OPTIONAL_ACTION_IDS = {
     "ACT_REFRESH_DYNAMIC_STATE",
 }
 
+RISK_POLICY_HITL_GATES = {
+    "high_risk_low_confidence_requires_human_confirmation",
+    "critical_risk_requires_human_confirmation",
+    "uncertainty_requires_human_confirmation",
+    "insufficient_confidence_requires_state_refresh",
+}
+
 
 def _as_list(value: Any) -> list[Any]:
     if value is None:
@@ -109,6 +116,85 @@ def _make_finding(
         "related_action_ids": related_action_ids or [],
         "recommendation": recommendation,
     }
+
+
+def _as_score(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return None
+
+    if isinstance(value, int | float):
+        return max(0.0, min(1.0, float(value)))
+
+    return None
+
+
+def _confirmation_ids(confirmations: list[dict[str, Any]]) -> set[str]:
+    return {
+        str(item.get("confirmation_id"))
+        for item in confirmations
+        if isinstance(item, dict) and item.get("confirmation_id")
+    }
+
+
+def _append_confirmation_if_missing(
+    confirmations: list[dict[str, Any]],
+    item: dict[str, Any],
+) -> None:
+    confirmation_id = item.get("confirmation_id")
+
+    if not confirmation_id:
+        return
+
+    if str(confirmation_id) not in _confirmation_ids(confirmations):
+        confirmations.append(item)
+
+
+def _get_risk_assessment(agent_brain: dict[str, Any]) -> dict[str, Any]:
+    risk_assessment = agent_brain.get("risk_assessment")
+
+    return risk_assessment if isinstance(risk_assessment, dict) else {}
+
+
+def _get_uncertainty_flags(
+    agent_brain: dict[str, Any],
+    risk_assessment: dict[str, Any],
+) -> list[Any]:
+    flags = agent_brain.get("uncertainty_flags")
+
+    if flags is None:
+        flags = risk_assessment.get("uncertainty_flags")
+
+    return _as_list(flags)
+
+
+def _get_hazard_flags(
+    agent_brain: dict[str, Any],
+    risk_assessment: dict[str, Any],
+) -> list[Any]:
+    flags = agent_brain.get("hazard_flags")
+
+    if flags is None:
+        flags = risk_assessment.get("hazard_flags")
+
+    return _as_list(flags)
+
+
+def _get_all_risk_signals(
+    agent_brain: dict[str, Any],
+    risk_assessment: dict[str, Any],
+) -> list[Any]:
+    signals = agent_brain.get("all_risk_signals")
+
+    if signals is None:
+        signals = risk_assessment.get("all_risk_signals")
+
+    if signals is None:
+        return _get_hazard_flags(agent_brain, risk_assessment) + _get_uncertainty_flags(
+            agent_brain,
+            risk_assessment,
+        )
+
+    return _as_list(signals)
 
 
 def check_candidate_actions(
@@ -303,11 +389,176 @@ def check_human_confirmation_gate(agent_brain: dict[str, Any]) -> list[dict[str,
                 category="human_confirmation",
                 title="Pending human confirmations exist",
                 detail=f"{len(agent_brain.get('missing_confirmations', []))} item(s) require human confirmation.",
-                recommendation="Resolve or present these confirmations before final execution.",
+                recommendation=(
+                    "Present these confirmations to the operator before generating any "
+                    "final assistive response. This does not authorize real-world emergency execution."
+                ),
             )
         )
 
     return findings
+
+
+def check_risk_confidence_policy(
+    agent_brain: dict[str, Any],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], bool]:
+    findings: list[dict[str, Any]] = []
+    required_confirmations: list[dict[str, Any]] = []
+
+    risk_assessment = _get_risk_assessment(agent_brain)
+    if not risk_assessment:
+        return findings, required_confirmations, False
+
+    risk_score = _as_score(risk_assessment.get("risk_severity_score"))
+    confidence_score = _as_score(risk_assessment.get("confidence_score"))
+    risk_level = str(risk_assessment.get("risk_level") or "")
+    confidence_level = str(risk_assessment.get("confidence_level") or "")
+    decision_gate = str(
+        agent_brain.get("decision_gate")
+        or risk_assessment.get("decision_gate")
+        or ""
+    )
+    uncertainty_flags = _get_uncertainty_flags(agent_brain, risk_assessment)
+
+    policy_requires_human_confirmation = decision_gate in RISK_POLICY_HITL_GATES
+
+    if decision_gate == "high_risk_low_confidence_requires_human_confirmation":
+        findings.append(
+            _make_finding(
+                finding_id="CHECK_HIGH_RISK_LOW_CONFIDENCE_POLICY",
+                severity="high",
+                category="risk_confidence_policy",
+                title="High or critical risk with low confidence requires HITL",
+                detail=(
+                    "Risk-confidence policy requires human confirmation because "
+                    f"risk_level={risk_level}, confidence_level={confidence_level}, "
+                    f"risk_score={risk_score}, confidence_score={confidence_score}."
+                ),
+                recommendation=(
+                    "Keep the result behind Human-in-the-loop review until "
+                    "field state and required confirmations are resolved."
+                ),
+            )
+        )
+        required_confirmations.append(
+            {
+                "confirmation_id": "CONFIRM_HIGH_RISK_LOW_CONFIDENCE",
+                "priority": "immediate",
+                "question": (
+                    "Can the field commander verify the high-risk, low-confidence "
+                    "situation before final assistive response?"
+                ),
+                "reason": (
+                    "Safety Checker policy received a high-risk low-confidence "
+                    "decision gate from risk assessment."
+                ),
+            }
+        )
+
+    elif decision_gate == "critical_risk_requires_human_confirmation":
+        findings.append(
+            _make_finding(
+                finding_id="CHECK_CRITICAL_RISK_POLICY",
+                severity="high",
+                category="risk_confidence_policy",
+                title="Critical risk requires human confirmation",
+                detail=(
+                    "Risk-confidence policy reports critical risk. "
+                    f"risk_score={risk_score}, confidence_score={confidence_score}."
+                ),
+                recommendation=(
+                    "Require field commander confirmation before final assistive response."
+                ),
+            )
+        )
+        required_confirmations.append(
+            {
+                "confirmation_id": "CONFIRM_CRITICAL_RISK_DECISION_GATE",
+                "priority": "immediate",
+                "question": (
+                    "Can the field commander confirm the current critical-risk "
+                    "assessment before final assistive response?"
+                ),
+                "reason": (
+                    "Risk assessment produced critical_risk_requires_human_confirmation."
+                ),
+            }
+        )
+
+    elif decision_gate == "insufficient_confidence_requires_state_refresh":
+        findings.append(
+            _make_finding(
+                finding_id="CHECK_INSUFFICIENT_CONFIDENCE_POLICY",
+                severity="high",
+                category="risk_confidence_policy",
+                title="Insufficient confidence requires state refresh",
+                detail=(
+                    "Risk-confidence policy reports insufficient confidence. "
+                    f"risk_score={risk_score}, confidence_score={confidence_score}."
+                ),
+                recommendation=(
+                    "Refresh stale or low-confidence dynamic state before final assistive response."
+                ),
+            )
+        )
+        required_confirmations.append(
+            {
+                "confirmation_id": "CONFIRM_LOW_CONFIDENCE_STATE_REFRESH",
+                "priority": "high",
+                "question": (
+                    "Can low-confidence or stale dynamic state be refreshed before "
+                    "the final assistive response?"
+                ),
+                "reason": (
+                    "Safety Checker policy received an insufficient-confidence gate."
+                ),
+            }
+        )
+
+    elif decision_gate == "uncertainty_requires_human_confirmation":
+        findings.append(
+            _make_finding(
+                finding_id="CHECK_UNCERTAINTY_POLICY",
+                severity="medium",
+                category="risk_confidence_policy",
+                title="Uncertainty requires human confirmation",
+                detail=(
+                    "Risk-confidence policy reports unresolved uncertainty: "
+                    + ", ".join(str(flag) for flag in uncertainty_flags)
+                ),
+                recommendation=(
+                    "Present uncertainty flags to the operator and require confirmation."
+                ),
+            )
+        )
+        required_confirmations.append(
+            {
+                "confirmation_id": "CONFIRM_UNCERTAINTY_DECISION_GATE",
+                "priority": "high",
+                "question": (
+                    "Can the unresolved uncertainty flags be verified before final assistive response?"
+                ),
+                "reason": (
+                    "Risk assessment produced uncertainty_requires_human_confirmation."
+                ),
+            }
+        )
+
+    if uncertainty_flags:
+        findings.append(
+            _make_finding(
+                finding_id="CHECK_RISK_ASSESSMENT_UNCERTAINTY_FLAGS",
+                severity="medium",
+                category="risk_confidence_policy",
+                title="Risk assessment reported uncertainty flags",
+                detail=", ".join(str(flag) for flag in uncertainty_flags),
+                recommendation=(
+                    "Do not treat stale, unknown, possible, or unconfirmed state as fully reliable."
+                ),
+            )
+        )
+
+    return findings, required_confirmations, policy_requires_human_confirmation
 
 
 def determine_status(
@@ -346,6 +597,54 @@ def determine_status(
     return "pass"
 
 
+def _build_operator_gate(
+    *,
+    status: str,
+    requires_human_confirmation: bool,
+) -> dict[str, Any]:
+    if status == "requires_revision":
+        assistive_response_status = "requires_revision_before_assistive_response"
+        field_execution_readiness = "blocked_by_safety_checker_revision_required"
+    elif requires_human_confirmation:
+        assistive_response_status = (
+            "requires_human_confirmation_before_assistive_response"
+        )
+        field_execution_readiness = "requires_external_human_command_confirmation"
+    else:
+        assistive_response_status = "assistive_response_can_be_composed"
+        field_execution_readiness = "not_assessed_for_field_execution"
+
+    return {
+        "assistive_response_status": assistive_response_status,
+        "field_execution_readiness": field_execution_readiness,
+        "safety_checker_role": "safety_screening_and_decision_support",
+        "execution_authority": "external_authorized_command_structure",
+        "safety_checker_authorizes_execution": False,
+        "status_meaning": (
+            "Safety Checker status only controls whether the system output may "
+            "proceed to assistive response composition or must go through revision / "
+            "human-in-the-loop review. The Safety Checker itself does not "
+            "authorize execution. Real-world execution depends on authorized "
+            "human command, operational procedures, training, and external "
+            "execution systems."
+        ),
+    }
+
+
+def _determine_next_stage(
+    *,
+    status: str,
+    requires_human_confirmation: bool,
+) -> str:
+    if status == "requires_revision":
+        return "agent_brain_revision"
+
+    if requires_human_confirmation:
+        return "human_in_the_loop"
+
+    return "response_composer"
+
+
 def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
     agent_brain = _unwrap_agent_brain(payload)
 
@@ -376,9 +675,17 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
         stale_items=stale_items,
     )
 
+    policy_findings, policy_confirmations, policy_requires_human_confirmation = (
+        check_risk_confidence_policy(agent_brain)
+    )
+
+    for item in policy_confirmations:
+        _append_confirmation_if_missing(required_confirmations, item)
+
     findings = []
     findings.extend(candidate_findings)
     findings.extend(check_required_safety_gates(agent_brain))
+    findings.extend(policy_findings)
     findings.extend(check_human_confirmation_gate(agent_brain))
 
     action_ids_requiring_revision = sorted(actions_requiring_revision)
@@ -391,6 +698,7 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
 
     requires_human_confirmation = bool(
         agent_brain.get("requires_human_confirmation")
+        or policy_requires_human_confirmation
         or required_confirmations
         or blocked_actions
     )
@@ -411,19 +719,54 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
             "actions_requiring_revision_count": len(action_ids_requiring_revision),
             "blocked_action_count": len(blocked_actions),
             "required_confirmation_count": len(required_confirmations),
+            "policy_required_confirmation_count": len(policy_confirmations),
             "safety_finding_count": len(findings),
             "blocked_route_count": len(blocked_routes),
             "stale_item_count": len(stale_items),
+            "risk_severity_score": _as_score(
+                _get_risk_assessment(agent_brain).get("risk_severity_score")
+            ),
+            "confidence_score": _as_score(
+                _get_risk_assessment(agent_brain).get("confidence_score")
+            ),
+            "decision_gate": str(
+                agent_brain.get("decision_gate")
+                or _get_risk_assessment(agent_brain).get("decision_gate")
+                or ""
+            ),
         },
+        "operator_gate": _build_operator_gate(
+            status=status,
+            requires_human_confirmation=requires_human_confirmation,
+        ),
+        "risk_assessment": _get_risk_assessment(agent_brain),
+        "hazard_flags": _get_hazard_flags(
+            agent_brain,
+            _get_risk_assessment(agent_brain),
+        ),
+        "uncertainty_flags": _get_uncertainty_flags(
+            agent_brain,
+            _get_risk_assessment(agent_brain),
+        ),
+        "all_risk_signals": _get_all_risk_signals(
+            agent_brain,
+            _get_risk_assessment(agent_brain),
+        ),
+        "decision_gate": str(
+            agent_brain.get("decision_gate")
+            or _get_risk_assessment(agent_brain).get("decision_gate")
+            or ""
+        ),
         "safety_findings": findings,
         "approved_candidate_actions": approved_candidate_actions,
         "actions_requiring_revision": action_ids_requiring_revision,
         "blocked_actions_enforced": blocked_actions,
         "required_confirmations": required_confirmations,
         "requires_human_confirmation": requires_human_confirmation,
-        "next_stage": "human_in_the_loop"
-        if requires_human_confirmation
-        else "response_composer",
+        "next_stage": _determine_next_stage(
+            status=status,
+            requires_human_confirmation=requires_human_confirmation,
+        ),
     }
 
 

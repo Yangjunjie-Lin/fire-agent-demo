@@ -21,10 +21,22 @@
 - Dynamic State Database demo
 - DB-backed dynamic tools in the behavior and secure pipeline
 - DB-backed resource and team state
+- Confirmation layering between Agent Brain fine-grained missing confirmations and Safety Checker policy-level required confirmations
+
+## Terminology and Evaluation Notes
+
+- Safety Checker `operator_gate` represents safety screening and decision-support gating. It does not authorize execution; execution authority belongs to an external authorized command structure.
+- Risk signal metadata is split into `hazard_flags`, `uncertainty_flags`, and compatibility/display `all_risk_signals`.
+- `confidence_score` means decision readiness confidence, combining evidence support, dynamic state confidence, freshness, and human confirmation readiness.
+- Event `severity` is threshold-event trigger severity, not the final `risk_score`.
+- The scenario matrix is a five-case designed sanity validation set, not a formal benchmark or 100% accuracy claim.
+- `unsafe_suggestion_rate` is currently a heuristic unsafe suggestion rate.
+- `blocked_action_correctness` currently measures recall for expected safety blocks, not precision.
 
 ## Next
 
 - Better evidence-action binding in Agent Brain and Final Response Composer.
+- Move scenario matrix evaluation logic into `src/fire_agent_demo/evaluation/scenario_matrix.py`, leaving demo scripts as thin CLI wrappers.
 - Real vector index for evidence retrieval.
 - Neo4j or NetworkX graph backend for richer KG path expansion.
 - LLM integration under deterministic safety and human-review constraints.

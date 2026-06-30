@@ -393,6 +393,208 @@ class TestAgentBrain(unittest.TestCase):
         self.assertEqual(result["candidate_actions"], [])
         self.assertEqual(result["blocked_actions"], [])
 
+    def test_agent_brain_includes_risk_assessment_fields(self):
+        result = run_agent_brain(self.sample_behavior_payload())
+
+        self.assertIn("risk_assessment", result)
+        self.assertIn("hazard_flags", result)
+        self.assertIn("uncertainty_flags", result)
+        self.assertIn("all_risk_signals", result)
+        self.assertIn("decision_gate", result)
+
+        risk_assessment = result["risk_assessment"]
+
+        self.assertEqual(
+            risk_assessment["stage"],
+            "risk_confidence_assessment_v1",
+        )
+        self.assertEqual(
+            risk_assessment["mode"],
+            "deterministic_rule_based_scoring",
+        )
+        self.assertGreaterEqual(
+            risk_assessment["risk_severity_score"],
+            0.0,
+        )
+        self.assertLessEqual(
+            risk_assessment["risk_severity_score"],
+            1.0,
+        )
+        self.assertGreaterEqual(
+            risk_assessment["confidence_score"],
+            0.0,
+        )
+        self.assertLessEqual(
+            risk_assessment["confidence_score"],
+            1.0,
+        )
+
+        self.assertEqual(
+            result["hazard_flags"],
+            risk_assessment["hazard_flags"],
+        )
+        self.assertEqual(
+            result["uncertainty_flags"],
+            risk_assessment["uncertainty_flags"],
+        )
+        self.assertEqual(
+            result["all_risk_signals"],
+            risk_assessment["all_risk_signals"],
+        )
+        self.assertEqual(
+            result["decision_gate"],
+            risk_assessment["decision_gate"],
+        )
+
+        self.assertIn("route_status_blocked", result["hazard_flags"])
+        self.assertIn("high_smoke_detected", result["hazard_flags"])
+        self.assertIn("route_status_stale", result["uncertainty_flags"])
+        self.assertIn("sensor_status_stale", result["uncertainty_flags"])
+        self.assertIn("equipment_status_unknown", result["uncertainty_flags"])
+
+    def test_agent_brain_adds_confirmation_for_high_risk_low_confidence(self):
+        payload = self.sample_behavior_payload()
+
+        tool_outputs = payload["tool_results"]["tool_results"]
+        for tool_output in tool_outputs.values():
+            for item in tool_output["results"].values():
+                item["confidence"] = 0.2
+                item["is_stale"] = True
+
+        payload["tool_results"]["stale_data_warnings"] = [
+            {
+                "tool": "get_route_status",
+                "item_id": "east_evacuation_route",
+                "source": "mock_dynamic_state",
+            },
+            {
+                "tool": "get_sensor_status",
+                "item_id": "3F_electrical_room",
+                "source": "mock_sensor_state",
+            },
+            {
+                "tool": "get_equipment_status",
+                "item_id": "smoke_exhaust_system",
+                "source": "mock_dynamic_state",
+            },
+            {
+                "tool": "get_occupancy_status",
+                "item_id": "occupant_zone_3F_east",
+                "source": "mock_dynamic_state",
+            },
+        ]
+
+        result = run_agent_brain(payload)
+
+        self.assertEqual(
+            result["decision_gate"],
+            "high_risk_low_confidence_requires_human_confirmation",
+        )
+
+        confirmation_ids = {
+            item["confirmation_id"]
+            for item in result["missing_confirmations"]
+        }
+
+        self.assertIn(
+            "CONFIRM_HIGH_RISK_LOW_CONFIDENCE",
+            confirmation_ids,
+        )
+        self.assertIn(
+            "CONFIRM_STALE_east_evacuation_route",
+            confirmation_ids,
+        )
+        self.assertIn(
+            "CONFIRM_UNKNOWN_smoke_exhaust_system",
+            confirmation_ids,
+        )
+        self.assertNotIn(
+            "CONFIRM_STALE_DYNAMIC_STATE_FROM_RISK_ASSESSMENT",
+            confirmation_ids,
+        )
+        self.assertNotIn(
+            "CONFIRM_UNKNOWN_DYNAMIC_STATE_FROM_RISK_ASSESSMENT",
+            confirmation_ids,
+        )
+
+    def test_agent_brain_does_not_generate_confirmed_rescue_for_possible_occupancy(self):
+        payload = self.sample_behavior_payload()
+        occupancy_state = (
+            payload["tool_results"]["tool_results"]["get_occupancy_status"][
+                "results"
+            ]["occupant_zone_3F_east"]
+        )
+        occupancy_state["status"] = "possible"
+        occupancy_state["is_stale"] = False
+
+        result = run_agent_brain(payload)
+
+        rescue_action = next(
+            action
+            for action in result["candidate_actions"]
+            if action["action_id"] == "ACT_RESCUE_PREPARE"
+        )
+
+        rescue_text = (
+            rescue_action["title"]
+            + " "
+            + rescue_action["description"]
+            + " "
+            + rescue_action["rationale"]
+        ).lower()
+
+        self.assertNotIn("confirmed rescue", rescue_text)
+        self.assertNotIn("confirmed trapped occupants", rescue_text)
+        self.assertNotIn("dynamic occupancy status confirms", rescue_text)
+
+        confirmation_ids = {
+            item["confirmation_id"]
+            for item in result["missing_confirmations"]
+        }
+
+        self.assertIn("CONFIRM_TRAPPED_PEOPLE", confirmation_ids)
+        self.assertNotIn("CONFIRM_POSSIBLE_OCCUPANCY", confirmation_ids)
+        self.assertIn(
+            "occupancy_possible_not_confirmed",
+            result["uncertainty_flags"],
+        )
+
+    def test_agent_brain_adds_item_level_unknown_confirmations(self):
+        payload = self.sample_behavior_payload()
+        tool_outputs = payload["tool_results"]["tool_results"]
+        tool_outputs["get_route_status"]["results"]["west_evacuation_route"][
+            "status"
+        ] = "unknown"
+        tool_outputs["get_sensor_status"]["results"]["3F_electrical_room"][
+            "status"
+        ] = "unknown"
+        tool_outputs["get_equipment_status"]["results"]["power_cutoff"][
+            "status"
+        ] = "unknown"
+
+        result = run_agent_brain(payload)
+
+        confirmations = {
+            item["confirmation_id"]: item
+            for item in result["missing_confirmations"]
+        }
+
+        self.assertIn("CONFIRM_UNKNOWN_west_evacuation_route", confirmations)
+        self.assertIn("CONFIRM_UNKNOWN_3F_electrical_room", confirmations)
+        self.assertIn("CONFIRM_UNKNOWN_power_cutoff", confirmations)
+        self.assertIn("CONFIRM_UNKNOWN_smoke_exhaust_system", confirmations)
+
+        power_confirmation = confirmations["CONFIRM_UNKNOWN_power_cutoff"]
+        power_text = (
+            power_confirmation["question"]
+            + " "
+            + power_confirmation["reason"]
+        )
+
+        self.assertIn("unknown equipment 'power_cutoff'", power_text)
+        self.assertIn("dynamic equipment state", power_text)
+        self.assertIn("not be treated as reliable until verified", power_text)
+
 
 if __name__ == "__main__":
     unittest.main()
