@@ -843,7 +843,9 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
     dynamic_state = extract_dynamic_state(tool_results)
 
     risk_assessment = run_risk_confidence_assessment(behavior_payload)
+    hazard_flags = _as_list(risk_assessment.get("hazard_flags"))
     uncertainty_flags = _as_list(risk_assessment.get("uncertainty_flags"))
+    all_risk_signals = _as_list(risk_assessment.get("all_risk_signals"))
     decision_gate = risk_assessment.get("decision_gate")
 
     critical_findings = build_critical_findings(summary, dynamic_state)
@@ -880,7 +882,9 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         "mode": "deterministic_evidence_fusion",
         "situation_summary": summary,
         "risk_assessment": risk_assessment,
+        "hazard_flags": hazard_flags,
         "uncertainty_flags": uncertainty_flags,
+        "all_risk_signals": all_risk_signals,
         "decision_gate": decision_gate,
         "critical_findings": critical_findings,
         "candidate_actions": candidate_actions,

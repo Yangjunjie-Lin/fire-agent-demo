@@ -397,7 +397,9 @@ class TestAgentBrain(unittest.TestCase):
         result = run_agent_brain(self.sample_behavior_payload())
 
         self.assertIn("risk_assessment", result)
+        self.assertIn("hazard_flags", result)
         self.assertIn("uncertainty_flags", result)
+        self.assertIn("all_risk_signals", result)
         self.assertIn("decision_gate", result)
 
         risk_assessment = result["risk_assessment"]
@@ -428,14 +430,24 @@ class TestAgentBrain(unittest.TestCase):
         )
 
         self.assertEqual(
+            result["hazard_flags"],
+            risk_assessment["hazard_flags"],
+        )
+        self.assertEqual(
             result["uncertainty_flags"],
             risk_assessment["uncertainty_flags"],
+        )
+        self.assertEqual(
+            result["all_risk_signals"],
+            risk_assessment["all_risk_signals"],
         )
         self.assertEqual(
             result["decision_gate"],
             risk_assessment["decision_gate"],
         )
 
+        self.assertIn("route_status_blocked", result["hazard_flags"])
+        self.assertIn("high_smoke_detected", result["hazard_flags"])
         self.assertIn("route_status_stale", result["uncertainty_flags"])
         self.assertIn("sensor_status_stale", result["uncertainty_flags"])
         self.assertIn("equipment_status_unknown", result["uncertainty_flags"])

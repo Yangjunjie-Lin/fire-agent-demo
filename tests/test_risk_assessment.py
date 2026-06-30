@@ -168,6 +168,27 @@ class TestRiskConfidenceAssessment(unittest.TestCase):
         self.assertIn("failed equipment", dynamic_reason)
         self.assertIn("high smoke", dynamic_reason)
 
+    def test_risk_assessment_splits_hazard_and_uncertainty_flags(self):
+        result = run_risk_confidence_assessment(self.sample_payload())
+
+        self.assertIn("hazard_flags", result)
+        self.assertIn("uncertainty_flags", result)
+        self.assertIn("all_risk_signals", result)
+
+        self.assertIn("route_status_blocked", result["hazard_flags"])
+        self.assertIn("equipment_status_failed", result["hazard_flags"])
+        self.assertIn("high_smoke_detected", result["hazard_flags"])
+
+        self.assertIn("equipment_status_unknown", result["uncertainty_flags"])
+
+        self.assertNotIn("route_status_blocked", result["uncertainty_flags"])
+        self.assertNotIn("equipment_status_failed", result["uncertainty_flags"])
+
+        self.assertEqual(
+            result["all_risk_signals"],
+            result["hazard_flags"] + result["uncertainty_flags"],
+        )
+
     def test_stale_state_lowers_confidence_and_adds_uncertainty_flag(self):
         payload = self.sample_payload()
         payload["tool_results"]["tool_results"]["get_route_status"]["results"][

@@ -187,10 +187,20 @@ class TestSafetyChecker(unittest.TestCase):
             result["operator_gate"]["assistive_response_status"],
             "requires_revision_before_assistive_response",
         )
-        self.assertFalse(result["operator_gate"]["real_world_execution_allowed"])
         self.assertEqual(
-            result["operator_gate"]["execution_authorization"],
-            "never_authorized_by_this_research_demo",
+            result["operator_gate"]["field_execution_readiness"],
+            "blocked_by_safety_checker_revision_required",
+        )
+        self.assertEqual(
+            result["operator_gate"]["safety_checker_role"],
+            "safety_screening_and_decision_support",
+        )
+        self.assertEqual(
+            result["operator_gate"]["execution_authority"],
+            "external_authorized_command_structure",
+        )
+        self.assertFalse(
+            result["operator_gate"]["safety_checker_authorizes_execution"]
         )
 
     def test_safety_checker_flags_missing_electrical_gate(self):
@@ -402,13 +412,19 @@ class TestSafetyChecker(unittest.TestCase):
         
         self.assertEqual(result["status"], "pass_with_human_confirmation")
         self.assertEqual(result["next_stage"], "human_in_the_loop")
-        self.assertFalse(result["operator_gate"]["real_world_execution_allowed"])
         self.assertEqual(
-            result["operator_gate"]["execution_authorization"],
-            "never_authorized_by_this_research_demo",
+            result["operator_gate"]["safety_checker_role"],
+            "safety_screening_and_decision_support",
+        )
+        self.assertEqual(
+            result["operator_gate"]["execution_authority"],
+            "external_authorized_command_structure",
+        )
+        self.assertFalse(
+            result["operator_gate"]["safety_checker_authorizes_execution"]
         )
         self.assertIn(
-            "does not authorize real-world emergency execution",
+            "Real-world execution depends on authorized human command",
             result["operator_gate"]["status_meaning"],
         )
 

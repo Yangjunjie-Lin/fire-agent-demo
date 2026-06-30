@@ -163,6 +163,21 @@ class TestScenarioMatrix(unittest.TestCase):
             uncertainty_eval["matched_flags"],
         )
 
+    def test_scenario_matrix_result_includes_hazard_flags(self):
+        matrix = demo_scenario_matrix.load_scenario_matrix()
+        scenario = next(
+            item
+            for item in matrix["scenarios"]
+            if item["scenario_id"] == "heavy_smoke_route_blocked"
+        )
+
+        result = demo_scenario_matrix.evaluate_scenario(scenario)
+        summary = result["agent_brain_summary"]
+
+        self.assertIn("hazard_flags", summary)
+        self.assertIn("route_status_blocked", summary["hazard_flags"])
+        self.assertIn("high_smoke_detected", summary["hazard_flags"])
+
 
 if __name__ == "__main__":
     unittest.main()

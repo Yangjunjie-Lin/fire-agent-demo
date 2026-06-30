@@ -167,6 +167,36 @@ def _get_uncertainty_flags(
     return _as_list(flags)
 
 
+def _get_hazard_flags(
+    agent_brain: dict[str, Any],
+    risk_assessment: dict[str, Any],
+) -> list[Any]:
+    flags = agent_brain.get("hazard_flags")
+
+    if flags is None:
+        flags = risk_assessment.get("hazard_flags")
+
+    return _as_list(flags)
+
+
+def _get_all_risk_signals(
+    agent_brain: dict[str, Any],
+    risk_assessment: dict[str, Any],
+) -> list[Any]:
+    signals = agent_brain.get("all_risk_signals")
+
+    if signals is None:
+        signals = risk_assessment.get("all_risk_signals")
+
+    if signals is None:
+        return _get_hazard_flags(agent_brain, risk_assessment) + _get_uncertainty_flags(
+            agent_brain,
+            risk_assessment,
+        )
+
+    return _as_list(signals)
+
+
 def _has_flag_containing(flags: list[Any], keyword: str) -> bool:
     return any(keyword in str(flag) for flag in flags)
 
@@ -624,22 +654,29 @@ def _build_operator_gate(
 ) -> dict[str, Any]:
     if status == "requires_revision":
         assistive_response_status = "requires_revision_before_assistive_response"
+        field_execution_readiness = "blocked_by_safety_checker_revision_required"
     elif requires_human_confirmation:
         assistive_response_status = (
             "requires_human_confirmation_before_assistive_response"
         )
+        field_execution_readiness = "requires_external_human_command_confirmation"
     else:
         assistive_response_status = "assistive_response_can_be_composed"
+        field_execution_readiness = "not_assessed_for_field_execution"
 
     return {
         "assistive_response_status": assistive_response_status,
-        "real_world_execution_allowed": False,
-        "execution_authorization": "never_authorized_by_this_research_demo",
+        "field_execution_readiness": field_execution_readiness,
+        "safety_checker_role": "safety_screening_and_decision_support",
+        "execution_authority": "external_authorized_command_structure",
+        "safety_checker_authorizes_execution": False,
         "status_meaning": (
             "Safety Checker status only controls whether the research demo may "
             "compose an assistive response or must go through revision / "
-            "human-in-the-loop review. It does not authorize real-world "
-            "emergency execution."
+            "human-in-the-loop review. The Safety Checker itself does not "
+            "authorize execution. Real-world execution depends on authorized "
+            "human command, operational procedures, training, and external "
+            "execution systems."
         ),
     }
 
@@ -753,7 +790,15 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
             requires_human_confirmation=requires_human_confirmation,
         ),
         "risk_assessment": _get_risk_assessment(agent_brain),
+        "hazard_flags": _get_hazard_flags(
+            agent_brain,
+            _get_risk_assessment(agent_brain),
+        ),
         "uncertainty_flags": _get_uncertainty_flags(
+            agent_brain,
+            _get_risk_assessment(agent_brain),
+        ),
+        "all_risk_signals": _get_all_risk_signals(
             agent_brain,
             _get_risk_assessment(agent_brain),
         ),

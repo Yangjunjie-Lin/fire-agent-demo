@@ -24,8 +24,8 @@
 
 ## Terminology and Evaluation Notes
 
-- Safety Checker `operator_gate` must permanently preserve `real_world_execution_allowed: false` and `execution_authorization: "never_authorized_by_this_research_demo"`.
-- `uncertainty_flags` currently includes some hazard or risk signals; split it into `hazard_flags` and narrower `uncertainty_flags` later.
+- Safety Checker `operator_gate` represents safety screening and decision-support gating. It does not authorize execution; execution authority belongs to an external authorized command structure.
+- Risk signal metadata is split into `hazard_flags`, `uncertainty_flags`, and compatibility/display `all_risk_signals`.
 - `confidence_score` means decision readiness confidence, combining evidence support, dynamic state confidence, freshness, and human confirmation readiness.
 - Event `severity` is threshold-event trigger severity, not the final `risk_score`.
 - The scenario matrix is a five-case designed sanity validation set, not a formal benchmark or 100% accuracy claim.

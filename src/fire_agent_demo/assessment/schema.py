@@ -51,7 +51,9 @@ class RiskConfidenceAssessment(TypedDict):
     confidence_level: str
     risk_factors: list[AssessmentFactor]
     confidence_factors: list[AssessmentFactor]
+    hazard_flags: list[str]
     uncertainty_flags: list[str]
+    all_risk_signals: list[str]
     decision_gate: str
 
 
