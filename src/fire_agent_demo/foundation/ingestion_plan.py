@@ -10,7 +10,6 @@ from fire_agent_demo.foundation.review_queue import (
 )
 from fire_agent_demo.foundation.static_update import (
     DEFAULT_STATIC_UPDATE_DIR,
-    PROTECTED_PROCESSED_ASSET_PATHS,
     write_json,
 )
 
@@ -34,8 +33,13 @@ FUTURE_DATABASE_ASSET_PATHS = [
     "data/processed/fire_agent.db",
 ]
 
-FUTURE_PROCESSED_ASSET_PATHS = [
-    *PROTECTED_PROCESSED_ASSET_PATHS,
+FUTURE_STATIC_PROCESSED_ASSET_PATHS = [
+    "data/processed/4A_cag_rules",
+    "data/processed/4B_fire_kg_graphrag",
+]
+
+PROTECTED_NOT_UPDATED_ASSET_PATHS = [
+    "data/processed/4C_dynamic_tools",
 ]
 
 
@@ -118,11 +122,15 @@ def build_plan_item(
             ],
             "candidate_future_interim_assets": FUTURE_INTERIM_ASSET_PATHS,
             "candidate_future_database_assets": FUTURE_DATABASE_ASSET_PATHS,
-            "candidate_future_processed_assets": FUTURE_PROCESSED_ASSET_PATHS,
+            "candidate_future_static_processed_assets": (
+                FUTURE_STATIC_PROCESSED_ASSET_PATHS
+            ),
+            "protected_not_updated_assets": PROTECTED_NOT_UPDATED_ASSET_PATHS,
         },
         "operator_notes": [
             "This is a dry-run plan item only.",
-            "No 4A/4B/4C processed assets are written by this step.",
+            "No 4A/4B static processed assets are written by this step.",
+            "4C dynamic tools are protected and not updated by static refresh.",
             "No SQLite database update is performed by this step.",
             "No KG or GraphRAG index update is performed by this step.",
             "Actual ingestion must be implemented as a separate manual step.",
@@ -156,7 +164,10 @@ def summarize_plan_items(
         "auto_ingestion_allowed": False,
         "processed_asset_update_allowed": False,
         "processed_asset_paths_touched": [],
-        "protected_processed_asset_paths": FUTURE_PROCESSED_ASSET_PATHS,
+        "future_static_processed_asset_paths": (
+            FUTURE_STATIC_PROCESSED_ASSET_PATHS
+        ),
+        "protected_not_updated_asset_paths": PROTECTED_NOT_UPDATED_ASSET_PATHS,
         "database_update_allowed": False,
         "kg_update_allowed": False,
         "graphrag_index_update_allowed": False,
@@ -187,7 +198,8 @@ def build_approved_ingestion_plan(
             "This plan is generated from human-approved static update review items.",
             "It previews future ingestion impact but does not perform ingestion.",
             "It does not write fire_agent.db.",
-            "It does not write 4A/4B/4C processed assets.",
+            "Future static ingestion may affect 4A/4B static processed assets.",
+            "4C dynamic tools are protected and not updated by static refresh.",
             "It does not rebuild KG or GraphRAG indexes.",
             "AI review cannot approve ingestion; only human-approved review items are included.",
         ],
@@ -205,7 +217,11 @@ def build_markdown_ingestion_plan_report(
         "",
         "This report is a dry-run preview for human-approved static knowledge update candidates.",
         "",
-        "It does not perform ingestion, does not update `fire_agent.db`, and does not write 4A / 4B / 4C processed assets.",
+        (
+            "It does not perform ingestion, does not update `fire_agent.db`, "
+            "and does not write 4A / 4B static processed assets. 4C dynamic "
+            "tools are protected and not updated by static refresh."
+        ),
         "",
         "## Summary",
         "",
@@ -253,7 +269,11 @@ def build_markdown_ingestion_plan_report(
             "",
             "## Future Impact Preview",
             "",
-            "If these items are later ingested by a separate manual ingestion step, the future step may update:",
+            (
+                "If these items are later ingested by a separate manual "
+                "ingestion step, the possible future updates are listed "
+                "below. Protected assets are listed separately."
+            ),
             "",
             "### Interim assets",
             "",
@@ -277,12 +297,23 @@ def build_markdown_ingestion_plan_report(
     lines.extend(
         [
             "",
-            "### Processed assets",
+            "### Future static processed assets",
             "",
         ]
     )
 
-    for path in FUTURE_PROCESSED_ASSET_PATHS:
+    for path in FUTURE_STATIC_PROCESSED_ASSET_PATHS:
+        lines.append(f"- `{path}`")
+
+    lines.extend(
+        [
+            "",
+            "### Protected / not updated by static refresh",
+            "",
+        ]
+    )
+
+    for path in PROTECTED_NOT_UPDATED_ASSET_PATHS:
         lines.append(f"- `{path}`")
 
     lines.extend(
@@ -294,7 +325,7 @@ def build_markdown_ingestion_plan_report(
             "- It does not call the KG builder.",
             "- It does not rebuild GraphRAG indexes.",
             "- It does not update CAG rules.",
-            "- It does not write dynamic tools.",
+            "- It does not write dynamic tools; 4C assets remain protected.",
             "- It does not authorize automatic ingestion.",
             "- Actual ingestion requires a separate manual implementation and operator confirmation.",
             "",

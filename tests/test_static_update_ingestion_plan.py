@@ -131,6 +131,14 @@ class TestStaticUpdateIngestionPlan(unittest.TestCase):
         self.assertFalse(plan["summary"]["kg_update_allowed"])
         self.assertFalse(plan["summary"]["graphrag_index_update_allowed"])
         self.assertEqual(plan["summary"]["processed_asset_paths_touched"], [])
+        self.assertIn(
+            "data/processed/4A_cag_rules",
+            plan["summary"]["future_static_processed_asset_paths"],
+        )
+        self.assertIn(
+            "data/processed/4C_dynamic_tools",
+            plan["summary"]["protected_not_updated_asset_paths"],
+        )
 
     def test_plan_item_preview_lists_future_assets_without_writing_them(self):
         items = [
@@ -158,15 +166,19 @@ class TestStaticUpdateIngestionPlan(unittest.TestCase):
         )
         self.assertIn(
             "data/processed/4A_cag_rules",
-            preview["candidate_future_processed_assets"],
+            preview["candidate_future_static_processed_assets"],
         )
         self.assertIn(
             "data/processed/4B_fire_kg_graphrag",
-            preview["candidate_future_processed_assets"],
+            preview["candidate_future_static_processed_assets"],
+        )
+        self.assertNotIn(
+            "data/processed/4C_dynamic_tools",
+            preview["candidate_future_static_processed_assets"],
         )
         self.assertIn(
             "data/processed/4C_dynamic_tools",
-            preview["candidate_future_processed_assets"],
+            preview["protected_not_updated_assets"],
         )
 
     def test_markdown_report_states_no_ingestion(self):
@@ -183,7 +195,10 @@ class TestStaticUpdateIngestionPlan(unittest.TestCase):
         self.assertIn("dry-run preview", markdown)
         self.assertIn("does not perform ingestion", markdown)
         self.assertIn("does not update `fire_agent.db`", markdown)
-        self.assertIn("does not write 4A / 4B / 4C", markdown)
+        self.assertIn("does not write 4A / 4B static processed assets", markdown)
+        self.assertIn("4C dynamic tools are protected", markdown)
+        self.assertIn("Future static processed assets", markdown)
+        self.assertIn("Protected / not updated by static refresh", markdown)
         self.assertIn("does not call the KG builder", markdown)
 
     def test_generate_plan_writes_only_interim_plan_files(self):
