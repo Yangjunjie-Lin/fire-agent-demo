@@ -215,6 +215,64 @@ class TestStaticUpdate(unittest.TestCase):
                     "unchanged",
                 )
 
+    def test_sampling_error_preserves_previous_source_state(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            watchlist_path = root / "static_watchlist.json"
+            state_path = root / "source_state.json"
+            candidates_path = root / "update_candidates.jsonl"
+
+            watchlist_path.write_text(
+                json.dumps(
+                    {
+                        "stage": "static_watchlist_v1",
+                        "sources": make_watchlist(),
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            previous_state = make_previous_state(
+                raw_hash="raw-previous",
+                clean_text_hash="clean-previous",
+            )
+            error_sample = {
+                "source_id": "SRC_TEST_001",
+                "sample_status": "error",
+                "error_type": "raw_file_not_found",
+                "sampled_at": "2026-06-30T01:00:00+00:00",
+            }
+
+            summary = run_static_update_sampling(
+                watchlist_path=watchlist_path,
+                state_path=state_path,
+                candidates_path=candidates_path,
+                previous_state=previous_state,
+                current_samples=[error_sample],
+                persist=True,
+            )
+
+            persisted_state = json.loads(
+                state_path.read_text(encoding="utf-8")
+            )
+            source_state = persisted_state["sources"]["SRC_TEST_001"]
+
+            self.assertEqual(summary["error_source_count"], 1)
+            self.assertEqual(source_state["raw_hash"], "raw-previous")
+            self.assertEqual(
+                source_state["clean_text_hash"],
+                "clean-previous",
+            )
+            self.assertEqual(
+                source_state["last_sample_error"]["error_type"],
+                "raw_file_not_found",
+            )
+            self.assertEqual(
+                source_state["last_sample_error"]["sample_status"],
+                "error",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -533,30 +533,52 @@ def build_update_candidates(
 def build_source_state(
     samples: list[dict[str, Any]],
     *,
+    previous_state: dict[str, Any] | None = None,
     updated_at: str | None = None,
 ) -> dict[str, Any]:
+    previous_sources = as_dict((previous_state or {}).get("sources"))
+    sources: dict[str, dict[str, Any]] = {}
+
+    for sample in samples:
+        source_id = str(sample.get("source_id") or "")
+
+        if not source_id:
+            continue
+
+        if sample.get("sample_status") == "error":
+            previous = as_dict(previous_sources.get(source_id))
+
+            if previous:
+                preserved = dict(previous)
+                preserved["last_sample_error"] = {
+                    "sampled_at": sample.get("sampled_at"),
+                    "error_type": sample.get("error_type"),
+                    "sample_status": sample.get("sample_status"),
+                }
+                sources[source_id] = preserved
+
+            continue
+
+        sources[source_id] = {
+            "source_id": sample.get("source_id"),
+            "title": sample.get("title"),
+            "category": sample.get("category"),
+            "source_url": sample.get("source_url"),
+            "raw_path": sample.get("raw_path"),
+            "raw_hash": sample.get("raw_hash"),
+            "clean_text_hash": sample.get("clean_text_hash"),
+            "clean_text_char_count": sample.get(
+                "clean_text_char_count",
+                0,
+            ),
+            "sampled_at": sample.get("sampled_at"),
+            "sample_status": sample.get("sample_status"),
+        }
+
     return {
         "stage": "static_source_state_v1",
         "updated_at": updated_at or utc_now_iso(),
-        "sources": {
-            str(sample.get("source_id")): {
-                "source_id": sample.get("source_id"),
-                "title": sample.get("title"),
-                "category": sample.get("category"),
-                "source_url": sample.get("source_url"),
-                "raw_path": sample.get("raw_path"),
-                "raw_hash": sample.get("raw_hash"),
-                "clean_text_hash": sample.get("clean_text_hash"),
-                "clean_text_char_count": sample.get(
-                    "clean_text_char_count",
-                    0,
-                ),
-                "sampled_at": sample.get("sampled_at"),
-                "sample_status": sample.get("sample_status"),
-            }
-            for sample in samples
-            if sample.get("source_id") and sample.get("sample_status") != "error"
-        },
+        "sources": sources,
     }
 
 
@@ -634,7 +656,10 @@ def run_static_update_sampling(
     if persist:
         write_json(
             state_path,
-            build_source_state(current_samples),
+            build_source_state(
+                current_samples,
+                previous_state=previous_state,
+            ),
         )
         write_jsonl(candidates_path, candidates)
 
