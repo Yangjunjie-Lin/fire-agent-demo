@@ -130,15 +130,42 @@ class TestEvidenceTrace(unittest.TestCase):
             self.assertEqual(result["loaded_relation_count"], 1)
             self.assertEqual(result["loaded_triple_count"], 1)
             self.assertGreaterEqual(result["trace_count"], 1)
+            self.assertFalse(result["llm_used"])
+            self.assertIn("safety_boundary", result)
+            self.assertTrue(
+                result["safety_boundary"][
+                    "evidence_bundle_is_assistive_explanation_only"
+                ]
+            )
+            self.assertTrue(
+                result["safety_boundary"][
+                    "not_real_world_execution_authorization"
+                ]
+            )
+            self.assertTrue(
+                result["safety_boundary"][
+                    "missing_evidence_means_local_kb_gap_only"
+                ]
+            )
+            self.assertTrue(
+                result["safety_boundary"][
+                    "conflicting_evidence_requires_human_review"
+                ]
+            )
 
             first_trace = result["traces"][0]
 
             self.assertIn("TRACE_", first_trace["trace_id"])
+            self.assertIn(first_trace["record_kind"], {"triple", "relation"})
+            self.assertTrue(first_trace["record_id"])
             self.assertTrue(first_trace["chunk_id"])
             self.assertTrue(first_trace["source_entity"])
             self.assertTrue(first_trace["target_entity"])
             self.assertTrue(first_trace["relation_type"])
-            self.assertFalse(result["llm_used"])
+            self.assertEqual(
+                first_trace["generation_method"],
+                "deterministic_local_kg_trace",
+            )
 
     def test_no_triples_or_relations_produces_no_fake_trace(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -163,6 +190,27 @@ class TestEvidenceTrace(unittest.TestCase):
             self.assertEqual(result["trace_count"], 0)
             self.assertEqual(result["traces"], [])
             self.assertFalse(result["llm_used"])
+            self.assertIn("safety_boundary", result)
+            self.assertTrue(
+                result["safety_boundary"][
+                    "evidence_bundle_is_assistive_explanation_only"
+                ]
+            )
+            self.assertTrue(
+                result["safety_boundary"][
+                    "not_real_world_execution_authorization"
+                ]
+            )
+            self.assertTrue(
+                result["safety_boundary"][
+                    "missing_evidence_means_local_kb_gap_only"
+                ]
+            )
+            self.assertTrue(
+                result["safety_boundary"][
+                    "conflicting_evidence_requires_human_review"
+                ]
+            )
 
     def test_sqlite_candidate_table_names_can_be_read(self):
         with tempfile.TemporaryDirectory() as temp_dir:
