@@ -79,3 +79,17 @@ python scripts/demo/38_demo_graphrag_evidence_trace.py
 ```powershell
 python scripts/demo/38_demo_graphrag_evidence_trace.py --rule-dir data/processed/4A_cag_rules --evidence-dir data/processed/4B_fire_kg_graphrag
 ```
+
+## 测试命令
+
+运行本阶段相关测试：
+
+```powershell
+python -m pytest tests/test_evidence_trace.py tests/test_evidence_bundle.py
+```
+
+运行完整测试集：
+
+```powershell
+python -m pytest
+```
