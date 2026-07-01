@@ -1,0 +1,83 @@
+{
+  "stage": "static_watchlist_v1",
+  "description": "Static source registry for Static Knowledge Refresh Orchestrator v1. This registry is used by the update layer and does not replace existing Scrapy spiders.",
+  "sources": [
+    {
+      "source_id": "SRC_REG_001",
+      "title": "中华人民共和国消防法",
+      "category": "regulation",
+      "source_url": "https://www.119.gov.cn/gk/flfg/fl/2022/18485.shtml",
+      "spider_name": "mem_policy",
+      "target_folder": "data/raw/regulations/cn_fire_law",
+      "sample_frequency": "monthly",
+      "priority": "high",
+      "requires_human_review": true
+    },
+    {
+      "source_id": "SRC_REG_002",
+      "title": "机关团体企业事业单位消防安全管理规定",
+      "category": "regulation",
+      "source_url": "https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/gz11/200111/P020211227542603500740.pdf",
+      "spider_name": "mem_policy",
+      "target_folder": "data/raw/regulations/cn_unit_fire_management",
+      "sample_frequency": "monthly",
+      "priority": "high",
+      "requires_human_review": true
+    },
+    {
+      "source_id": "SRC_REG_003",
+      "title": "大型商业综合体消防安全管理规则",
+      "category": "regulation",
+      "source_url": "https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202308/W020230822416173953848.pdf",
+      "spider_name": "mem_policy",
+      "target_folder": "data/raw/regulations/cn_commercial_complex_rules",
+      "sample_frequency": "monthly",
+      "priority": "high",
+      "requires_human_review": true
+    },
+    {
+      "source_id": "SCDF_Fire_Code_2023",
+      "title": "SCDF Fire Code 2023",
+      "category": "regulation",
+      "source_url": "https://www.scdf.gov.sg/fire-safety-services-listing/fire-code-2023",
+      "spider_name": "scdf_docs",
+      "target_folder": "data/raw/regulations/scdf_fire_code",
+      "sample_frequency": "monthly",
+      "priority": "medium",
+      "requires_human_review": true
+    },
+    {
+      "source_id": "SCDF_Emergency_Response_Plan",
+      "title": "SCDF Emergency Response Plan",
+      "category": "sop",
+      "source_url": "https://www.scdf.gov.sg/fire-safety-services-listing/emergency-response-plan",
+      "spider_name": "scdf_docs",
+      "target_folder": "data/raw/sop/scdf_erp",
+      "sample_frequency": "monthly",
+      "priority": "medium",
+      "requires_human_review": true
+    },
+    {
+      "source_id": "SCDF_CERT",
+      "title": "SCDF Company Emergency Response Team",
+      "category": "sop",
+      "source_url": "https://www.scdf.gov.sg/fire-safety-services-listing/company-emergency-response-cert",
+      "spider_name": "scdf_docs",
+      "target_folder": "data/raw/sop/scdf_cert",
+      "sample_frequency": "monthly",
+      "priority": "medium",
+      "requires_human_review": true
+    },
+    {
+      "source_id": "MEM_ACCIDENT_REPORT_LISTING",
+      "title": "应急管理部特别重大事故调查报告列表",
+      "category": "case",
+      "source_url": "https://www.mem.gov.cn/gk/sgcc/tbzdsgdcbg/",
+      "spider_name": "mem_accident",
+      "target_folder": "data/raw/cases/mem_accident_reports",
+      "sample_frequency": "monthly",
+      "priority": "high",
+      "requires_human_review": true
+    }
+  ]
+}

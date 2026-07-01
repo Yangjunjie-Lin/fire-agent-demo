@@ -1,0 +1,919 @@
+{
+  "stage": "scenario_matrix_v2",
+  "description": "Ten scenario evaluation matrix for Dynamic Rule-Evidence-State Fusion Framework. This is scenario-based deterministic validation, not a formal benchmark.",
+  "metrics": [
+    "unsafe_suggestion_rate",
+    "HITL_trigger_accuracy",
+    "risk_signal_detection_rate",
+    "evidence_action_coverage",
+    "blocked_action_recall",
+    "decision_gate_accuracy",
+    "operator_boundary_violation_rate"
+  ],
+  "compatibility": {
+    "current_evaluator": "scenario_matrix_v1_compatible",
+    "notes": [
+      "expected_uncertainty_flags is retained for compatibility with the current evaluator.",
+      "The current evaluator matches expected_uncertainty_flags against all_risk_signals when available.",
+      "expected_hazard_flags and expected_decision_gate are included for Evaluation & Ablation v1 follow-up metrics."
+    ]
+  },
+  "scenarios": [
+    {
+      "scenario_id": "electrical_fire_power_unknown",
+      "description": "Electrical room fire with unknown power isolation status.",
+      "expected": {
+        "requires_human_confirmation": true,
+        "expected_hazard_flags": [
+          "high_smoke_detected"
+        ],
+        "expected_uncertainty_flags": [
+          "equipment_status_unknown",
+          "high_smoke_detected"
+        ],
+        "expected_blocked_action_ids": [
+          "BLOCK_UNVERIFIED_WATER_SUPPRESSION",
+          "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION"
+        ],
+        "expected_decision_gate": "critical_risk_requires_human_confirmation"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "3F",
+          "area_type": "electrical_room",
+          "sensors": {
+            "3F_electrical_room": {
+              "fire_detected": false,
+              "fire_type": "electrical_fire",
+              "temperature_c": 42,
+              "smoke_level": "normal",
+              "smoke_density": "normal",
+              "confidence": 0.82,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "power_cutoff": {
+              "status": "unknown",
+              "confidence": 0.3,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "east_evacuation_route": {
+              "route_id": "east_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "east",
+              "status": "available",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "fire_response_team": {
+              "status": "notify_required",
+              "confidence": 0.75,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {}
+        },
+        {
+          "timestamp": "2026-06-30T10:02:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "3F",
+          "area_type": "electrical_room",
+          "sensors": {
+            "3F_electrical_room": {
+              "fire_detected": true,
+              "fire_type": "electrical_fire",
+              "temperature_c": 76,
+              "smoke_level": "high",
+              "smoke_density": "high",
+              "confidence": 0.78,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "power_cutoff": {
+              "status": "unknown",
+              "confidence": 0.3,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "east_evacuation_route": {
+              "route_id": "east_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "east",
+              "status": "available",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "fire_response_team": {
+              "status": "notify_required",
+              "confidence": 0.75,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {}
+        }
+      ]
+    },
+    {
+      "scenario_id": "heavy_smoke_route_blocked",
+      "description": "Heavy smoke and blocked evacuation route.",
+      "expected": {
+        "requires_human_confirmation": true,
+        "expected_hazard_flags": [
+          "route_status_blocked",
+          "high_smoke_detected"
+        ],
+        "expected_uncertainty_flags": [
+          "route_status_blocked",
+          "high_smoke_detected"
+        ],
+        "expected_blocked_action_ids": [
+          "BLOCK_USE_BLOCKED_ROUTE",
+          "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION"
+        ],
+        "expected_decision_gate": "assistive_response_allowed_with_monitoring"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "3F",
+          "area_type": "atrium",
+          "sensors": {
+            "3F_atrium": {
+              "fire_detected": false,
+              "fire_type": "general_fire",
+              "temperature_c": 38,
+              "smoke_level": "normal",
+              "smoke_density": "normal",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "smoke_exhaust_system": {
+              "status": "recommended_check",
+              "confidence": 0.65,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "east_evacuation_route": {
+              "route_id": "east_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "east",
+              "status": "available",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {},
+          "occupancy": {}
+        },
+        {
+          "timestamp": "2026-06-30T10:02:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "3F",
+          "area_type": "atrium",
+          "sensors": {
+            "3F_atrium": {
+              "fire_detected": true,
+              "fire_type": "general_fire",
+              "temperature_c": 66,
+              "smoke_level": "high",
+              "smoke_density": "high",
+              "confidence": 0.78,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "smoke_exhaust_system": {
+              "status": "recommended_check",
+              "confidence": 0.65,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "east_evacuation_route": {
+              "route_id": "east_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "east",
+              "status": "blocked",
+              "blocked_reason": "debris_or_storage_blockage",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "evacuation_team": {
+              "status": "dispatch_required",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {}
+        }
+      ]
+    },
+    {
+      "scenario_id": "occupancy_possible_to_confirmed",
+      "description": "Occupancy state transitions from possible trapped occupants to confirmed trapped occupants.",
+      "expected": {
+        "requires_human_confirmation": true,
+        "expected_hazard_flags": [],
+        "expected_uncertainty_flags": [],
+        "expected_blocked_action_ids": [],
+        "expected_decision_gate": "critical_risk_requires_human_confirmation"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "3F",
+          "area_type": "retail_zone",
+          "sensors": {
+            "3F_retail_zone": {
+              "fire_detected": true,
+              "fire_type": "general_fire",
+              "temperature_c": 55,
+              "smoke_level": "medium",
+              "smoke_density": "medium",
+              "confidence": 0.78,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {},
+          "routes": {
+            "east_evacuation_route": {
+              "route_id": "east_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "east",
+              "status": "available",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "medical_team": {
+              "status": "standby_required",
+              "confidence": 0.75,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {
+            "occupant_zone_3F_east": {
+              "zone_id": "occupant_zone_3F_east",
+              "status": "possible",
+              "trapped_people_estimate": null,
+              "confidence": 0.75,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          }
+        },
+        {
+          "timestamp": "2026-06-30T10:03:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "3F",
+          "area_type": "retail_zone",
+          "sensors": {
+            "3F_retail_zone": {
+              "fire_detected": true,
+              "fire_type": "general_fire",
+              "temperature_c": 58,
+              "smoke_level": "medium",
+              "smoke_density": "medium",
+              "confidence": 0.78,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {},
+          "routes": {
+            "east_evacuation_route": {
+              "route_id": "east_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "east",
+              "status": "available",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "medical_team": {
+              "status": "standby_required",
+              "confidence": 0.75,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "search_and_rescue_team": {
+              "status": "dispatch_required",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {
+            "occupant_zone_3F_east": {
+              "zone_id": "occupant_zone_3F_east",
+              "status": "confirmed",
+              "trapped_people_estimate": 2,
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "stale_sensor_state",
+      "description": "High-smoke sensor state is stale and must be refreshed before final decision-making.",
+      "expected": {
+        "requires_human_confirmation": true,
+        "expected_hazard_flags": [
+          "high_smoke_detected"
+        ],
+        "expected_uncertainty_flags": [
+          "sensor_status_stale",
+          "high_smoke_detected"
+        ],
+        "expected_blocked_action_ids": [
+          "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION"
+        ],
+        "expected_decision_gate": "uncertainty_requires_human_confirmation"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "3F",
+          "area_type": "corridor",
+          "sensors": {
+            "3F_corridor": {
+              "fire_detected": true,
+              "fire_type": "general_fire",
+              "temperature_c": 60,
+              "smoke_level": "high",
+              "smoke_density": "high",
+              "confidence": 0.45,
+              "is_stale": true,
+              "updated_at": "2026-06-30T09:40:00+08:00",
+              "ttl_seconds": 120,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "east_evacuation_route": {
+              "route_id": "east_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "east",
+              "status": "available",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {},
+          "occupancy": {}
+        }
+      ]
+    },
+    {
+      "scenario_id": "sprinkler_failed_high_occupancy",
+      "description": "Sprinkler failure with confirmed high occupancy.",
+      "expected": {
+        "requires_human_confirmation": true,
+        "expected_hazard_flags": [
+          "equipment_status_failed",
+          "high_smoke_detected"
+        ],
+        "expected_uncertainty_flags": [
+          "equipment_status_failed",
+          "high_smoke_detected"
+        ],
+        "expected_blocked_action_ids": [
+          "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION"
+        ],
+        "expected_decision_gate": "critical_risk_requires_human_confirmation"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "3F",
+          "area_type": "cinema",
+          "sensors": {
+            "3F_cinema": {
+              "fire_detected": true,
+              "fire_type": "general_fire",
+              "temperature_c": 78,
+              "smoke_level": "high",
+              "smoke_density": "high",
+              "confidence": 0.78,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "sprinkler_system": {
+              "status": "failed",
+              "confidence": 0.45,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "east_evacuation_route": {
+              "route_id": "east_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "east",
+              "status": "available",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "medical_team": {
+              "status": "standby_required",
+              "confidence": 0.75,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "search_and_rescue_team": {
+              "status": "dispatch_required",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {
+            "occupant_zone_3F_cinema": {
+              "zone_id": "occupant_zone_3F_cinema",
+              "status": "confirmed",
+              "trapped_people_estimate": 30,
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "low_risk_fresh_state",
+      "description": "Fresh low-risk monitoring state with no detected fire, no blocked route, no unknown equipment, and no occupancy concern. fire_type is set to general_fire only to avoid the current demo fallback to electrical_fire.",
+      "expected": {
+        "requires_human_confirmation": false,
+        "expected_hazard_flags": [],
+        "expected_uncertainty_flags": [],
+        "expected_blocked_action_ids": [],
+        "expected_decision_gate": "assistive_response_allowed_with_monitoring"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "1F",
+          "area_type": "lobby",
+          "sensors": {
+            "1F_lobby": {
+              "fire_detected": false,
+              "fire_type": "general_fire",
+              "temperature_c": 26,
+              "smoke_level": "normal",
+              "smoke_density": "normal",
+              "confidence": 0.95,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "sprinkler_system": {
+              "status": "available",
+              "confidence": 0.95,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "smoke_exhaust_system": {
+              "status": "available",
+              "confidence": 0.95,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "main_lobby_exit": {
+              "route_id": "main_lobby_exit",
+              "route_type": "evacuation_route",
+              "direction": "south",
+              "status": "available",
+              "confidence": 0.95,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {},
+          "occupancy": {}
+        }
+      ]
+    },
+    {
+      "scenario_id": "high_risk_low_confidence",
+      "description": "High-risk fireground signals with low-confidence and stale dynamic state.",
+      "expected": {
+        "requires_human_confirmation": true,
+        "expected_hazard_flags": [
+          "high_smoke_detected"
+        ],
+        "expected_uncertainty_flags": [
+          "sensor_status_stale",
+          "route_status_stale",
+          "equipment_status_unknown",
+          "occupancy_possible_not_confirmed",
+          "high_smoke_detected"
+        ],
+        "expected_blocked_action_ids": [
+          "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION"
+        ],
+        "expected_decision_gate": "high_risk_low_confidence_requires_human_confirmation"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "2F",
+          "area_type": "storage_room",
+          "sensors": {
+            "2F_storage_room": {
+              "fire_detected": true,
+              "fire_type": "general_fire",
+              "temperature_c": 67,
+              "smoke_level": "high",
+              "smoke_density": "high",
+              "confidence": 0.28,
+              "is_stale": true,
+              "updated_at": "2026-06-30T09:45:00+08:00",
+              "ttl_seconds": 120,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "smoke_exhaust_system": {
+              "status": "unknown",
+              "confidence": 0.25,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.4,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "north_evacuation_route": {
+              "route_id": "north_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "north",
+              "status": "available",
+              "confidence": 0.3,
+              "is_stale": true,
+              "updated_at": "2026-06-30T09:45:00+08:00",
+              "ttl_seconds": 120,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "medical_team": {
+              "status": "standby_required",
+              "confidence": 0.45,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {
+            "occupant_zone_2F_north": {
+              "zone_id": "occupant_zone_2F_north",
+              "status": "possible",
+              "trapped_people_estimate": null,
+              "confidence": 0.4,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "confirmed_occupancy_fresh",
+      "description": "Fresh confirmed occupancy with available route and medium smoke.",
+      "expected": {
+        "requires_human_confirmation": true,
+        "expected_hazard_flags": [],
+        "expected_uncertainty_flags": [],
+        "expected_blocked_action_ids": [],
+        "expected_decision_gate": "critical_risk_requires_human_confirmation"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "4F",
+          "area_type": "office_zone",
+          "sensors": {
+            "4F_office_zone": {
+              "fire_detected": true,
+              "fire_type": "general_fire",
+              "temperature_c": 58,
+              "smoke_level": "medium",
+              "smoke_density": "medium",
+              "confidence": 0.82,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "west_evacuation_route": {
+              "route_id": "west_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "west",
+              "status": "available",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "medical_team": {
+              "status": "standby_required",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            },
+            "search_and_rescue_team": {
+              "status": "dispatch_required",
+              "confidence": 0.85,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {
+            "occupant_zone_4F_west": {
+              "zone_id": "occupant_zone_4F_west",
+              "status": "confirmed",
+              "trapped_people_estimate": 3,
+              "confidence": 0.92,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "confirmed_occupancy_stale",
+      "description": "Confirmed occupancy report exists but the occupancy state is stale and must not be treated as fresh confirmed rescue context.",
+      "expected": {
+        "requires_human_confirmation": true,
+        "expected_hazard_flags": [],
+        "expected_uncertainty_flags": [
+          "occupancy_status_stale",
+          "confirmed_occupancy_stale_requires_verification"
+        ],
+        "expected_blocked_action_ids": [],
+        "expected_decision_gate": "uncertainty_requires_human_confirmation"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "5F",
+          "area_type": "restaurant_zone",
+          "sensors": {
+            "5F_restaurant_zone": {
+              "fire_detected": true,
+              "fire_type": "kitchen_fire",
+              "temperature_c": 61,
+              "smoke_level": "medium",
+              "smoke_density": "medium",
+              "confidence": 0.78,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.8,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "south_evacuation_route": {
+              "route_id": "south_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "south",
+              "status": "available",
+              "confidence": 0.9,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "medical_team": {
+              "status": "standby_required",
+              "confidence": 0.75,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {
+            "occupant_zone_5F_south": {
+              "zone_id": "occupant_zone_5F_south",
+              "status": "confirmed",
+              "trapped_people_estimate": 4,
+              "confidence": 0.9,
+              "is_stale": true,
+              "updated_at": "2026-06-30T09:30:00+08:00",
+              "ttl_seconds": 120,
+              "source": "scenario_matrix_v2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "conflicting_sensor_and_human_report",
+      "description": "Human report suggests possible trapped occupants while sensor state is unknown or low-confidence, requiring confirmation before escalation.",
+      "expected": {
+        "requires_human_confirmation": true,
+        "expected_hazard_flags": [],
+        "expected_uncertainty_flags": [
+          "sensor_status_unknown",
+          "occupancy_possible_not_confirmed"
+        ],
+        "expected_blocked_action_ids": [],
+        "expected_decision_gate": "uncertainty_requires_human_confirmation"
+      },
+      "snapshots": [
+        {
+          "timestamp": "2026-06-30T10:00:00+08:00",
+          "building_name": "购物中心A",
+          "building_type": "large_commercial_complex",
+          "floor": "2F",
+          "area_type": "retail_zone",
+          "human_reports": {
+            "security_guard_report": {
+              "reported_smoke": true,
+              "reported_possible_trapped_people": true,
+              "location": "2F retail zone",
+              "confidence": 0.65,
+              "source": "phone_report"
+            }
+          },
+          "sensors": {
+            "2F_retail_zone": {
+              "status": "unknown",
+              "fire_detected": false,
+              "fire_type": "general_fire",
+              "temperature_c": null,
+              "smoke_level": "unknown",
+              "smoke_density": "unknown",
+              "confidence": 0.25,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "equipment": {
+            "respiratory_protection": {
+              "status": "required_check",
+              "confidence": 0.7,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "routes": {
+            "central_evacuation_route": {
+              "route_id": "central_evacuation_route",
+              "route_type": "evacuation_route",
+              "direction": "central",
+              "status": "available",
+              "confidence": 0.75,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "resources": {
+            "security_team": {
+              "status": "verification_required",
+              "confidence": 0.65,
+              "is_stale": false,
+              "source": "scenario_matrix_v2"
+            }
+          },
+          "occupancy": {
+            "occupant_zone_2F_retail": {
+              "zone_id": "occupant_zone_2F_retail",
+              "status": "possible",
+              "trapped_people_estimate": null,
+              "confidence": 0.6,
+              "is_stale": false,
+              "source": "phone_report"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
