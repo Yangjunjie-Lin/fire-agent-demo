@@ -23,11 +23,7 @@ python scripts/showcase_prototype.py --run full
 python scripts/showcase_prototype.py --list
 ```
 
-Internal control panel entrypoint:
-
-```powershell
-python scripts/demo/prototype_control_panel.py --run full
-```
+Control panel implementation: `scripts/demo/39_demo_prototype_control_panel.py`.
 
 Module-level demos:
 

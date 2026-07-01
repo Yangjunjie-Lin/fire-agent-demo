@@ -13,8 +13,7 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 DEMO_DIR = SCRIPTS_DIR / "demo"
 PIPELINE_DIR = SCRIPTS_DIR / "pipeline"
 SHOWCASE_PROTOTYPE_PATH = SCRIPTS_DIR / "showcase_prototype.py"
-CONTROL_PANEL_PATH = DEMO_DIR / "prototype_control_panel.py"
-CONTROL_PANEL_COMPAT_PATH = DEMO_DIR / "39_demo_prototype_control_panel.py"
+CONTROL_PANEL_PATH = DEMO_DIR / "39_demo_prototype_control_panel.py"
 
 
 RECOMMENDED_DEMO_FILES = [
@@ -25,7 +24,7 @@ RECOMMENDED_DEMO_FILES = [
     DEMO_DIR / "36_demo_evaluation_ablation.py",
     DEMO_DIR / "37_demo_compact_evaluation_report.py",
     DEMO_DIR / "38_demo_graphrag_evidence_trace.py",
-    DEMO_DIR / "prototype_control_panel.py",
+    DEMO_DIR / "39_demo_prototype_control_panel.py",
 ]
 
 RECOMMENDED_PIPELINE_FILES = [
@@ -103,7 +102,6 @@ class TestScriptEntrypoints(unittest.TestCase):
         for path in (
             SHOWCASE_PROTOTYPE_PATH,
             CONTROL_PANEL_PATH,
-            CONTROL_PANEL_COMPAT_PATH,
         ):
             with self.subTest(path=path):
                 py_compile.compile(str(path), doraise=True)
@@ -140,16 +138,9 @@ class TestScriptEntrypoints(unittest.TestCase):
         text = SHOWCASE_PROTOTYPE_PATH.read_text(encoding="utf-8")
 
         self.assertIn("runpy.run_path", text)
-        self.assertIn("prototype_control_panel.py", text)
+        self.assertIn("39_demo_prototype_control_panel.py", text)
         self.assertNotIn("build_demo_registry", text)
         self.assertNotIn("DemoEntry", text)
-
-    def test_control_panel_compatibility_wrapper_points_to_real_logic(self):
-        text = CONTROL_PANEL_COMPAT_PATH.read_text(encoding="utf-8")
-
-        self.assertIn("Deprecated compatibility wrapper", text)
-        self.assertIn("prototype_control_panel.py", text)
-        self.assertIn("scripts/showcase_prototype.py", text)
 
     def test_root_compatibility_wrappers_are_thin_and_compile(self):
         for path in ROOT_COMPATIBILITY_WRAPPERS:

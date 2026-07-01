@@ -290,7 +290,7 @@ fire-agent-demo/
 │   ├── showcase_prototype.py        # recommended top-level prototype showcase
 │   ├── showcase_secure_pipeline.py
 │   ├── demo/                       # recommended demo entrypoints
-│   │   └── prototype_control_panel.py
+│   │   └── 39_demo_prototype_control_panel.py
 │   ├── pipeline/                   # recommended pipeline entrypoints
 │   └── *_demo_*.py                 # deprecated compatibility wrappers
 ├── src/

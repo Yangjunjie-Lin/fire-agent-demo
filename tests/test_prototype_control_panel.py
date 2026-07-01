@@ -8,7 +8,7 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONTROL_PANEL_PATH = (
-    REPO_ROOT / "scripts" / "demo" / "prototype_control_panel.py"
+    REPO_ROOT / "scripts" / "demo" / "39_demo_prototype_control_panel.py"
 )
 
 
@@ -189,7 +189,7 @@ class TestPrototypeControlPanel(unittest.TestCase):
         )
         self.assertEqual(
             result["internal_control_panel_entrypoint"],
-            "python scripts/demo/prototype_control_panel.py --run full",
+            "python scripts/demo/39_demo_prototype_control_panel.py --run full",
         )
 
     def test_full_walkthrough_recommends_only_enabled_demos(self):
