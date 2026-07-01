@@ -82,7 +82,14 @@ python scripts/demo/38_demo_graphrag_evidence_trace.py --rule-dir data/processed
 
 ## 测试命令
 
-运行本阶段相关测试：
+推荐使用标准库 `unittest` 运行本阶段相关测试：
+
+```powershell
+python -m unittest tests/test_evidence_trace.py
+python -m unittest tests/test_evidence_bundle.py
+```
+
+如果本地安装了 `pytest`，也可以运行：
 
 ```powershell
 python -m pytest tests/test_evidence_trace.py tests/test_evidence_bundle.py
