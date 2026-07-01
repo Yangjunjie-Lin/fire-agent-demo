@@ -2,20 +2,22 @@
 
 ## Purpose
 
-The data foundation turns fire regulations, policies, SOPs, cases, and mock dynamic state into local, traceable assets that can be called by the agent.
+The data foundation turns fire regulations, SOPs, cases, and demo dynamic state into local, traceable assets for the **Rule-Evidence-State Fusion + Safety-Constrained Agent** research prototype.
+
+It supports evidence-backed decision support. It does not authorize real-world execution.
 
 ## Data Lifecycle
 
 ```text
 data/raw/
-  -> OCR sidecar
-  -> data/interim/extracted_text/
-  -> data/interim/cleaned_chunks/
-  -> data/interim/cleaned_documents/
-  -> data/processed/fire_agent.db
-  -> data/processed/4A_cag_rules/
-  -> data/processed/4B_fire_kg_graphrag/
-  -> data/processed/4C_dynamic_tools/
+-> OCR sidecar
+-> data/interim/extracted_text/
+-> data/interim/cleaned_chunks/
+-> data/interim/cleaned_documents/
+-> data/processed/fire_agent.db
+-> data/processed/4A_cag_rules/
+-> data/processed/4B_fire_kg_graphrag/
+-> data/processed/4C_dynamic_tools/
 ```
 
 ## Processed Assets
@@ -29,15 +31,9 @@ data/processed/4A_cag_rules/
 └── sop_templates.jsonl
 ```
 
-Current counts:
+4A provides stable rules, safety constraints, and SOP templates for rule matching, Agent Brain, and Safety Checker.
 
-```text
-stable_rule_count: 250
-safety_constraint_count: 120
-sop_template_count: 100
-```
-
-### 4B Fire KG + GraphRAG-ready Evidence
+### 4B KG / GraphRAG-ready Evidence
 
 ```text
 data/processed/4B_fire_kg_graphrag/
@@ -49,30 +45,7 @@ data/processed/4B_fire_kg_graphrag/
 └── processed_quality_report.json
 ```
 
-Current counts:
-
-```text
-evidence_chunk_count: 1603
-entity_count: 90
-relation_count: 6
-triple_count: 359
-```
-
-Source type counts:
-
-```text
-case: 221
-regulation: 1126
-sop: 256
-```
-
-Language counts:
-
-```text
-zh: 292
-mixed: 2
-en: 1309
-```
+4B provides GraphRAG-ready evidence, evidence chunks, KG triples, graph traces, and citation audit inputs.
 
 ### 4C Dynamic Tools
 
@@ -87,9 +60,31 @@ data/processed/4C_dynamic_tools/
 └── tool_registry.json
 ```
 
-Dynamic data is local mock state. Each dynamic fact should preserve snapshot, confidence, and freshness information so stale data can trigger safety warnings and human confirmation.
+4C is demo dynamic state. Each dynamic fact should preserve status, confidence, observed time, freshness, and source information so stale or uncertain state can trigger Safety Checker / HITL behavior.
+
+## Static Knowledge Refresh
+
+Static Knowledge Refresh is a static knowledge maintenance workflow for source sampling, hash diff, update candidates, review queues, and approved ingestion plan previews.
+
+Use dry-run / no-persist style commands for demos:
+
+```powershell
+python scripts/pipeline/08_static_update_sampling.py --no-persist
+python scripts/pipeline/09_static_update_review_queue.py --no-llm --no-persist
+python scripts/pipeline/10_static_update_ingestion_plan.py --no-persist
+```
+
+Safety boundary:
+
+- no automatic ingestion
+- no automatic writes to 4A / 4B / 4C processed assets
+- AI review is only a review recommendation
+- approved ingestion plan is a preview / dry-run
+- formal ingestion must remain a separate human-confirmed step
 
 ## Build Commands
+
+Use grouped pipeline paths:
 
 ```powershell
 python scripts/pipeline/00_ocr_scanned_pdfs.py
@@ -98,14 +93,10 @@ python scripts/pipeline/06_validate_clean_corpus.py
 python scripts/pipeline/07_build_processed_data.py
 ```
 
-Compatible legacy entrypoints are also kept under `scripts/*.py`.
+Root-level pipeline scripts are deprecated compatibility wrappers.
 
-## Multilingual Strategy
+## Evidence Boundary
 
-The project uses one unified evidence database and one Fire KG. Original chunks keep language labels. Machine translation, if added, should be treated as cache or display support, not as new evidence.
+High-risk assistive suggestions should trace back to source chunks, matched rules, graph traces, and source metadata.
 
-High-risk recommendations must trace back to original evidence chunks and page/source metadata.
-
-## Data Limits
-
-Rules, constraints, SOP templates, entities, relations, and triples are demo assets and may still require human review before they can be treated as validated operational knowledge.
+`missing evidence` means the local processed assets did not bind evidence to an action. It does not mean no relevant regulation, SOP, or safety constraint exists in the real world.

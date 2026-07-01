@@ -36,9 +36,9 @@ python scripts/demo/34_demo_scenario_matrix.py
 Pipeline scripts:
 
 ```powershell
-python scripts/pipeline/08_static_update_sampling.py
-python scripts/pipeline/09_static_update_review_queue.py
-python scripts/pipeline/10_static_update_ingestion_plan.py
+python scripts/pipeline/08_static_update_sampling.py --no-persist
+python scripts/pipeline/09_static_update_review_queue.py --no-llm --no-persist
+python scripts/pipeline/10_static_update_ingestion_plan.py --no-persist
 ```
 
 ## Compatibility Wrappers

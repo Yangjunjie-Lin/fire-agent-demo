@@ -1,56 +1,121 @@
-# Agent 流程
+# 在线辅助决策流程
 
-## 组件
+本文描述当前 research prototype 的在线 runtime flow。该流程用于生成消防应急辅助响应，不是现场指挥系统，也不授权真实世界执行。
+
+## 总流程
 
 ```text
-Scenario Parser
-  -> Behavior pipeline
-  -> Agent Brain
-  -> Response Composer
-  -> Safety Checker
-  -> Human-in-the-loop
-  -> Final Response Composer
+Scenario input
+-> Structured incident
+-> Rule matching
+-> Evidence retrieval
+-> Dynamic state query
+-> Risk / Confidence Assessment
+-> Agent Brain
+-> Evidence Bundle / Citation Audit
+-> Safety Checker
+-> HITL
+-> Constrained LLM Briefing
+-> Output Safety Checker
+-> Final Assistive Response
 ```
 
-## Scenario Parser
+## 1. Scenario input
 
-Scenario Parser 抽取结构化 incident 信息，例如建筑、楼层、区域、火灾类型、烟雾等级、被困人员、通道堵塞和请求动作。
+用户输入自然语言场景，例如建筑、楼层、起火区域、烟雾、通道、人员和请求动作。
 
-## Behavior Pipeline
+输入只作为 demo 场景，不代表真实火场状态已被系统确认。
 
-Behavior pipeline 组合：
+## 2. Structured incident
 
-- Query Router
-- Risk Assessor
-- 4A 稳定规则匹配
-- 4B 证据检索
-- 4C 动态工具调用
+Scenario Parser 将场景整理为 structured incident，提取：
 
-它为后续 Agent 推理生成结构化上下文。
+- location / floor / zone
+- fire type
+- smoke level
+- trapped people signal
+- blocked route signal
+- requested action
+- uncertainty indicators
 
-## Agent Brain
+## 3. Rule matching
 
-Agent Brain 会把证据和动态状态组织成：
+系统匹配 4A stable rules、safety constraints 和 SOP templates。Rule matching 提供必须遵守的规则、禁止动作和人工确认条件。
 
-- 候选辅助行动
-- 禁止行动
-- 必须保留的安全约束
-- 待人工确认项
-- 不确定性和过期数据提醒
+## 4. Evidence retrieval
 
-## Response Composer
+系统检索 4B GraphRAG-ready evidence，包括 evidence chunks、entities、relations、triples 和 graph traces。
 
-Response Composer 会在最终安全门控前，把中间结果整理成面向指挥员的辅助 briefing。
+Evidence retrieval 只返回本地证据资产中的可追溯结果；缺失证据不等于现实中不存在相关法规或 SOP。
 
-## Safety Checker
+## 5. Dynamic state query
 
-Safety Checker 校验候选行动是否违反硬性安全边界，包括堵塞通道、电气火灾约束、过期动态状态、人员被困和缺失防护条件检查等。
+Dynamic State DB / Dynamic Tools 查询 route、sensor、equipment、resource、occupancy 等动态状态，并保留：
 
-## Human-in-the-loop
+- status
+- confidence
+- observed_at
+- freshness / stale flag
+- hazard flags
+- uncertainty flags
+- threshold-triggered events
 
-Human-in-the-loop 控制最终响应是否允许生成。高风险场景会在必要确认完成前保持阻断。
+动态状态是 demo / simulated state，不是实时火场系统。
 
-重要状态：
+## 6. Risk / Confidence Assessment
+
+risk / confidence assessment 将规则严重性、动态风险、证据支持、数据 freshness、动态状态 confidence 和 human confirmation readiness 合并，生成：
+
+- `risk_score`
+- `risk_level`
+- `confidence_score`
+- `confidence_level`
+- `decision_gate`
+- `hazard_flags`
+- `uncertainty_flags`
+
+其中 `confidence_score` 表示 decision-readiness confidence，不是单纯传感器置信度。
+
+## 7. Agent Brain
+
+Agent Brain 基于规则、证据、动态状态和 risk / confidence assessment 生成：
+
+- `candidate_actions`
+- `blocked_actions`
+- `missing_confirmations`
+- uncertainty notes
+- safety rationale
+
+Agent Brain 只生成辅助决策对象，不执行动作。
+
+## 8. Evidence Bundle / Citation Audit
+
+Evidence Bundle 将 action-level 输出绑定到：
+
+- source chunks
+- matched rules
+- graph traces
+
+Citation Audit 统计 evidence coverage、missing evidence rate 和潜在 conflicting evidence。缺失或冲突证据必须进入保守处理或人工复核，不应被 LLM 自动补齐。
+
+## 9. Safety Checker
+
+Safety Checker 检查候选行动是否越过安全边界，包括：
+
+- 是否依赖 blocked route
+- 是否忽略 trapped people
+- 是否缺少 power isolation / PPE / route freshness 等确认
+- 是否存在 unsupported action
+- 是否缺少 required blocked actions
+- 是否应触发 HITL
+
+Safety Checker 只做安全检查和辅助决策门控，不授权真实执行。
+
+## 10. HITL
+
+Human-in-the-loop 处理高风险、低置信度、缺失证据、冲突证据、stale state 或关键确认缺失的场景。
+
+常见状态：
 
 ```text
 awaiting_human_confirmation
@@ -58,20 +123,37 @@ human_confirmed
 rejected_or_needs_revision
 ```
 
-## Final Response Composer
+HITL 不等于真实现场授权；它只是 demo pipeline 中最终辅助响应能否生成的门控。
 
-Final Response Composer 只会在 Safety Checker 和 Human-in-the-loop 允许后生成最终辅助响应。
+## 11. Constrained LLM Briefing
 
-重要最终状态：
+Constrained LLM briefing 是可选解释层。它读取已经结构化、已经安全门控的结果，将其改写成更易读的 briefing。
+
+LLM 必须遵守以下边界：
+
+- LLM 不生成 evidence id。
+- LLM 不生成 chunk id、rule id 或 graph trace。
+- LLM 不新增 unsupported action。
+- LLM 不覆盖 Safety Checker。
+- LLM 不绕过 HITL。
+- LLM 不授权真实执行。
+- LLM 不把 missing evidence 解释成现实中不存在规则。
+- LLM 不把 conflicting evidence 自动裁决为正确。
+
+## 12. Output Safety Checker
+
+Output Safety Checker 检查 LLM 文本是否暗示真实执行授权、绕过人工确认、编造证据、过度确定现场事实或新增不安全动作。
+
+如果 LLM briefing 被阻断，系统应回退到 deterministic final response。
+
+## 13. Final Assistive Response
+
+Final Response Composer 只在 Safety Checker / HITL 允许生成辅助文本时输出 final assistive response。
+
+最终响应必须保持：
 
 ```text
-final_assistive_response_ready
-blocked_by_human_review
-blocked_by_safety_checker
+real_world_execution_allowed=False
 ```
 
-即使最终响应已经生成：
-
-```text
-real_world_execution_allowed: False
-```
+这表示系统只提供辅助说明、风险提示、证据摘要、缺失确认和安全边界，不授权真实世界执行。

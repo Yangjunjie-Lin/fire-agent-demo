@@ -4,6 +4,8 @@
 
 The secure pipeline demonstrates an authenticated, encrypted, audited, and human-gated emergency decision-support workflow.
 
+It is supporting infrastructure for the research prototype. It is not GraphRAG evidence, not Agent reasoning, and not real-world execution authority.
+
 It combines:
 
 - Crypto Auth v1.1
@@ -128,6 +130,12 @@ One-command showcase:
 
 ```powershell
 python scripts/showcase_secure_pipeline.py
+```
+
+This is the secure pipeline showcase only. The full research prototype showcase is:
+
+```powershell
+python scripts/showcase_prototype.py --run full
 ```
 
 Expected key outputs:

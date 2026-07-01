@@ -1,5 +1,7 @@
 # GraphRAG 证据追踪与证据融合
 
+Note: This document is kept as the dedicated GraphRAG-ready evidence traceability note. For evaluation / ablation, see [08-评估与消融说明.md](08-评估与消融说明.md).
+
 ## 阶段目标
 
 本阶段不重新实现 GraphRAG，不引入 Neo4j，也不新增向量数据库。它是在现有 GraphRAG-ready evidence、KG triples、rule matcher、evidence retriever 和 Agent Brain 输出之上，增加 deterministic evidence trace 和 evidence bundle。

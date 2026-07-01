@@ -1,5 +1,44 @@
 # Demo 运行指南
 
+## Prototype Showcase
+
+当前 research prototype 的推荐顶层展示入口是：
+
+```powershell
+python scripts/showcase_prototype.py --run full
+python scripts/showcase_prototype.py --list
+```
+
+`scripts/showcase_prototype.py` 是 safe-by-default showcase launcher。它委托 `scripts/demo/39_demo_prototype_control_panel.py` 这个 control panel implementation 输出推荐展示路线。默认情况下，它不自动入库、不修改 processed assets、不自动调用 LLM，也不授权真实世界执行。
+
+推荐展示路线：
+
+```text
+Static Knowledge Refresh dry-run
+-> Dynamic State / Threshold Event
+-> Risk / Confidence Assessment
+-> Agent Brain / Evidence Bundle
+-> Safety Checker / HITL
+-> Optional LLM Briefing + Output Safety
+-> Scenario Matrix / Ablation
+```
+
+常用模块级 demo：
+
+```powershell
+python scripts/demo/32_demo_risk_assessment.py
+python scripts/demo/38_demo_graphrag_evidence_trace.py
+python scripts/demo/34_demo_scenario_matrix.py
+```
+
+Static Refresh 展示优先使用 dry-run / no-persist 风格：
+
+```powershell
+python scripts/pipeline/08_static_update_sampling.py --no-persist
+python scripts/pipeline/09_static_update_review_queue.py --no-llm --no-persist
+python scripts/pipeline/10_static_update_ingestion_plan.py --no-persist
+```
+
 ## Streamlit UI Demo
 
 运行双语 Web UI：
@@ -295,13 +334,13 @@ final_status: final_assistive_response_ready
 real_world_execution_allowed: False
 ```
 
-## 一键展示
+## 安全链路专项展示
 
 ```powershell
 python scripts/showcase_secure_pipeline.py
 ```
 
-这会使用持久化 demo keys，并模拟人工确认通过。
+这会使用持久化 demo keys，并模拟人工确认通过。它是 secure pipeline top-level showcase，用于展示 Crypto Auth / Audit / Key Management supporting infrastructure，不是完整 research prototype 的总入口。
 
 ## 人工确认拒绝模式
 

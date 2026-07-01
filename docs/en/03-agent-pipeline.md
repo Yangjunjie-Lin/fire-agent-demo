@@ -1,77 +1,85 @@
-# Agent Pipeline
+# Agent / Runtime Pipeline
 
-## Components
+The online runtime pipeline is an assistive decision-support flow. It is not a real-world command system and does not authorize execution.
+
+## Current Flow
 
 ```text
-Scenario Parser
-  -> Behavior pipeline
-  -> Agent Brain
-  -> Response Composer
-  -> Safety Checker
-  -> Human-in-the-loop
-  -> Final Response Composer
+Scenario input
+-> Structured incident
+-> Rule matching
+-> Evidence retrieval
+-> Dynamic state query
+-> Risk / Confidence Assessment
+-> Agent Brain
+-> Evidence Bundle / Citation Audit
+-> Safety Checker
+-> HITL
+-> Constrained LLM Briefing
+-> Output Safety Checker
+-> Final Assistive Response
 ```
 
-## Scenario Parser
+## Structured Incident
 
-The parser extracts structured incident facts such as building, floor, area, fire type, smoke level, trapped people, blocked exits, and requested actions.
+The parser extracts location, floor, area, fire type, smoke level, trapped-people signals, blocked-route signals, requested actions, and uncertainty indicators.
 
-## Behavior Pipeline
+## Rule Matching And Evidence Retrieval
 
-The behavior pipeline combines:
+The pipeline matches 4A stable rules and retrieves 4B GraphRAG-ready evidence. Retrieved evidence can later be bound into action-level evidence bundles and citation audit results.
 
-- Query Router
-- Risk Assessor
-- 4A stable rule matcher
-- 4B evidence retriever
-- 4C dynamic tool runner
+The LLM does not create evidence IDs, chunk IDs, rule IDs, or graph traces.
 
-It produces structured context for downstream agent reasoning.
+## Dynamic State Query
+
+Dynamic State DB / Dynamic Tools provide demo-level route, sensor, equipment, resource, and occupancy state. State carries confidence and freshness metadata so stale, unknown, possible, confirmed, failed, or blocked conditions can affect risk and HITL behavior.
+
+## Risk / Confidence Assessment
+
+Risk / confidence assessment combines rule severity, dynamic hazards, evidence support, freshness, dynamic state confidence, and human confirmation readiness.
+
+`confidence_score` means decision-readiness confidence, not only sensor confidence.
 
 ## Agent Brain
 
-Agent Brain turns retrieved evidence and dynamic state into:
+Agent Brain generates:
 
 - candidate assistive actions
-- prohibited actions
-- required safety constraints
-- human confirmation tasks
-- uncertainty and stale-data warnings
+- blocked actions
+- missing confirmations
+- uncertainty notes
+- safety rationale
 
-## Response Composer
+It does not execute actions.
 
-Response Composer organizes the intermediate agent output into a commander-facing briefing before final safety gates are applied.
+## Evidence Bundle / Citation Audit
 
-## Safety Checker
+Evidence bundle binds action-level output to source chunks, matched rules, and graph traces. Citation audit records coverage, missing evidence, and potential conflicts.
 
-Safety Checker validates candidate actions against hard safety boundaries, including blocked routes, electrical fire constraints, stale dynamic state, trapped occupants, and missing protective-condition checks.
+Missing or conflicting evidence should trigger conservative handling or human review.
 
-## Human-in-the-loop
+## Safety Checker / HITL
 
-Human-in-the-loop controls whether final response generation is allowed. High-risk scenarios can remain blocked until required confirmations are supplied.
+Safety Checker screens for unsafe, unsupported, or over-authorized actions. HITL handles high-risk, low-confidence, stale, missing-evidence, conflicting-evidence, or confirmation-required cases.
 
-Important statuses:
+Safety Checker does not authorize real-world execution.
 
-```text
-awaiting_human_confirmation
-human_confirmed
-rejected_or_needs_revision
-```
+## Constrained LLM Briefing
 
-## Final Response Composer
+The optional LLM layer rewrites already gated structured results into a more readable briefing. It must not:
 
-Final Response Composer generates the final assistive response only when safety and human gates allow it.
+- add unsupported actions;
+- create evidence IDs;
+- override Safety Checker;
+- bypass HITL;
+- authorize real-world execution.
 
-Important final states:
+Output Safety Checker blocks LLM text that crosses the safety boundary. The deterministic final response remains available as fallback.
 
-```text
-final_assistive_response_ready
-blocked_by_human_review
-blocked_by_safety_checker
-```
+## Final Response
 
-Even when the final response is ready:
+The final response is assistive only:
 
 ```text
-real_world_execution_allowed: False
+real_world_execution_allowed=False
 ```
