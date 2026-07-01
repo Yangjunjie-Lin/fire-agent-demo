@@ -482,7 +482,6 @@ def build_update_candidate(change: dict[str, Any]) -> dict[str, Any]:
             source_id,
             str(change.get("current_raw_hash") or ""),
             str(change.get("current_clean_text_hash") or ""),
-            str(change.get("sampled_at") or ""),
         ]
     )
 

@@ -15,6 +15,7 @@ if str(SRC_DIR) not in sys.path:
 
 
 from fire_agent_demo.foundation.static_update import (  # noqa: E402
+    build_update_candidate,
     build_update_candidates,
     detect_source_changes,
     find_raw_file_from_watch_item,
@@ -166,6 +167,27 @@ class TestStaticUpdate(unittest.TestCase):
         self.assertFalse(candidate["approved_for_ingestion"])
         self.assertFalse(candidate["auto_ingestion_allowed"])
         self.assertEqual(candidate["ingestion_target"], "manual_review_only")
+
+    def test_candidate_id_is_stable_across_sample_times(self):
+        change_a = {
+            "source_id": "SRC_TEST_001",
+            "change_status": "changed",
+            "current_raw_hash": "raw-b",
+            "current_clean_text_hash": "clean-b",
+            "sampled_at": "2026-06-30T00:00:00+00:00",
+        }
+        change_b = {
+            **change_a,
+            "sampled_at": "2026-07-01T00:00:00+00:00",
+        }
+
+        candidate_a = build_update_candidate(change_a)
+        candidate_b = build_update_candidate(change_b)
+
+        self.assertEqual(
+            candidate_a["candidate_id"],
+            candidate_b["candidate_id"],
+        )
 
     def test_mem_accident_listing_watch_source_can_match_listing_raw_file(self):
         with tempfile.TemporaryDirectory() as temp_dir:
