@@ -20,6 +20,8 @@ A secure, auditable, human-gated fire emergency agent demo built with KG, GraphR
 
 The project now provides a demo-level closed loop from scenario input to secure assistive response output.
 
+The current prototype has converged into a **Rule-Evidence-State Fusion + Safety-Constrained Agent research prototype** for fire emergency decision support. It is a research prototype, not a real-world emergency command or automatic execution system. It produces evidence-backed assistive briefings, blocked actions, missing confirmations, citation audits, and human-review requirements under explicit safety boundaries.
+
 Completed modules:
 
 ```text
@@ -39,6 +41,10 @@ Completed modules:
 12. Secure Full Pipeline Orchestrator
 13. Key Management v1
 14. LLM-assisted Briefing v1
+15. Static Knowledge Refresh Orchestrator v1
+16. Dynamic REG / Dynamic State DB / Dynamic Tools
+17. Scenario Matrix + Ablation Evaluation
+18. GraphRAG-ready Evidence Traceability & Evidence Fusion v1
 ```
 
 ## Architecture
@@ -48,7 +54,7 @@ flowchart TD
     A[Scenario Input] --> B[Scenario Parser]
     B --> C[Query Router + Risk Assessor]
     C --> D1[4A Stable Rules]
-    C --> D2[4B KG / GraphRAG Evidence]
+    C --> D2[4B KG / GraphRAG-ready Evidence]
     C --> D3[4C Dynamic Tools]
     D1 --> E[Agent Brain]
     D2 --> E

@@ -1,4 +1,4 @@
-"""SQLite persistence for documents, GraphRAG evidence and the Fire KG."""
+"""SQLite persistence for documents, GraphRAG-ready evidence and the Fire KG."""
 
 from __future__ import annotations
 

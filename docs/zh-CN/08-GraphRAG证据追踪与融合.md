@@ -98,5 +98,11 @@ python -m pytest tests/test_evidence_trace.py tests/test_evidence_bundle.py
 运行完整测试集：
 
 ```powershell
+python -m unittest discover -s tests -v
+```
+
+`pytest` 也可以作为可选测试入口：
+
+```powershell
 python -m pytest
 ```

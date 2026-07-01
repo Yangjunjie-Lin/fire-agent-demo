@@ -115,7 +115,7 @@ def build_demo_output(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Demo GraphRAG evidence traceability and evidence bundle fusion."
+        description="Demo GraphRAG-ready evidence traceability and evidence bundle fusion."
     )
     parser.add_argument(
         "--scenario",
