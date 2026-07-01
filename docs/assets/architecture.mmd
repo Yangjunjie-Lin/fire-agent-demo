@@ -10,9 +10,10 @@ flowchart TD
     G --> H["Evidence bundle / citation audit"]
     H --> I["Safety Checker / HITL"]
     I --> L["Deterministic final response"]
+    L --> P["Final display / fallback"]
     L -. "optional briefing layer" .-> J["Constrained LLM briefing"]
     J --> K["Output Safety Checker"]
-    K --> P["Final display / fallback"]
+    K --> P
 
     M["Static Knowledge Refresh dry-run"] -. "candidate / review only; no auto ingestion" .-> C
     N["Crypto Auth / Audit / Key Management"] -. "supporting infrastructure" .-> I
