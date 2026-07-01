@@ -1,4 +1,5 @@
 import re
+import hashlib
 from pathlib import Path
 from datetime import datetime
 from urllib.parse import urljoin, urlparse
@@ -24,6 +25,29 @@ def safe_name(text: str) -> str:
     text = re.sub(r"[\\/:*?\"<>|]", "_", text)
     text = re.sub(r"\s+", "_", text)
     return text[:120]
+
+
+def response_metadata(response, *, sampled_at: str | None = None) -> dict:
+    sampled_at = sampled_at or datetime.now().isoformat()
+    content_type = response.headers.get(
+        "Content-Type",
+        b"",
+    ).decode("utf-8", errors="ignore").lower()
+
+    return {
+        "http_status": response.status,
+        "content_type": content_type,
+        "etag": response.headers.get(
+            "ETag",
+            b"",
+        ).decode("utf-8", errors="ignore") or None,
+        "last_modified": response.headers.get(
+            "Last-Modified",
+            b"",
+        ).decode("utf-8", errors="ignore") or None,
+        "raw_body_sha256": hashlib.sha256(response.body).hexdigest(),
+        "sampled_at": sampled_at,
+    }
 
 
 class ScdfSpider(scrapy.Spider):
@@ -80,6 +104,7 @@ class ScdfSpider(scrapy.Spider):
         target_folder.mkdir(parents=True, exist_ok=True)
 
         access_date = datetime.now().isoformat()
+        http_metadata = response_metadata(response, sampled_at=access_date)
 
         # 保存页面本身
         page_id = safe_name(source_group)
@@ -121,6 +146,7 @@ class ScdfSpider(scrapy.Spider):
             "raw_path": str(html_path),
             "text_path": str(txt_path),
             "status": "downloaded",
+            **http_metadata,
         }
 
         # 抓 PDF 链接
@@ -159,10 +185,9 @@ class ScdfSpider(scrapy.Spider):
         )
         target_folder.mkdir(parents=True, exist_ok=True)
 
-        content_type = response.headers.get(
-            "Content-Type",
-            b"",
-        ).decode("utf-8", errors="ignore").lower()
+        access_date = datetime.now().isoformat()
+        http_metadata = response_metadata(response, sampled_at=access_date)
+        content_type = str(http_metadata["content_type"])
 
         is_pdf = (
             ".pdf" in urlparse(response.url).path.lower()
@@ -171,7 +196,6 @@ class ScdfSpider(scrapy.Spider):
         )
 
         source_id = safe_name(f"{source_group}_{title}")
-        access_date = datetime.now().isoformat()
 
         if not is_pdf:
             self.logger.warning(
@@ -196,4 +220,5 @@ class ScdfSpider(scrapy.Spider):
             "file_type": "pdf",
             "raw_path": str(pdf_path),
             "status": "downloaded",
+            **http_metadata,
         }
