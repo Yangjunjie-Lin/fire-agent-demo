@@ -43,14 +43,7 @@ python scripts/pipeline/10_static_update_ingestion_plan.py
 
 ## Compatibility Wrappers
 
-Numbered root-level demo and pipeline scripts are kept as thin wrappers for older commands, for example:
-
-```powershell
-python scripts/32_demo_risk_assessment.py
-python scripts/run_data_pipeline.py
-```
-
-These wrappers delegate to the grouped entrypoints and should not contain business logic.
+Numbered root-level demo and pipeline scripts are kept as thin wrappers for older commands only. They delegate to the grouped entrypoints and should not contain business logic. Do not use root-level compatibility wrappers in README or docs examples.
 
 ## Top-Level Showcase
 
