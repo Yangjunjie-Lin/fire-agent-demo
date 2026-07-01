@@ -47,6 +47,17 @@ Completed modules:
 18. GraphRAG-ready Evidence Traceability & Evidence Fusion v1
 ```
 
+### Prototype Demo Control Panel
+
+A safe-by-default showcase launcher is available for the current research prototype:
+
+```powershell
+python scripts/demo/39_demo_prototype_control_panel.py --run full
+python scripts/demo/39_demo_prototype_control_panel.py --list
+```
+
+This control panel is a demo launcher / showcase panel. It does not modify processed assets, does not perform automatic ingestion, does not call LLM demos unless `--allow-llm` is explicitly provided, and does not authorize real-world execution.
+
 ## Architecture
 
 ```mermaid
