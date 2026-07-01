@@ -47,16 +47,16 @@ Completed modules:
 18. GraphRAG-ready Evidence Traceability & Evidence Fusion v1
 ```
 
-### Prototype Demo Control Panel
+### Prototype Showcase Entrypoint
 
 A safe-by-default showcase launcher is available for the current research prototype:
 
 ```powershell
-python scripts/demo/39_demo_prototype_control_panel.py --run full
-python scripts/demo/39_demo_prototype_control_panel.py --list
+python scripts/showcase_prototype.py --run full
+python scripts/showcase_prototype.py --list
 ```
 
-This control panel is a demo launcher / showcase panel. It does not modify processed assets, does not perform automatic ingestion, does not call LLM demos unless `--allow-llm` is explicitly provided, and does not authorize real-world execution.
+This top-level launcher delegates to the prototype control panel. It does not modify processed assets, does not perform automatic ingestion, does not call LLM demos unless `--allow-llm` is explicitly provided, and does not authorize real-world execution.
 
 ## Architecture
 
@@ -119,7 +119,7 @@ LLM_ENABLE_THINKING=false
 
 Do not commit `.env`. Commit `.env.example` only.
 
-Run the command-line showcase:
+Run the secure-pipeline showcase:
 
 ```powershell
 python scripts/showcase_secure_pipeline.py
@@ -287,8 +287,10 @@ fire-agent-demo/
 │   └── processed/
 ├── scripts/
 │   ├── _compat.py
+│   ├── showcase_prototype.py        # recommended top-level prototype showcase
 │   ├── showcase_secure_pipeline.py
 │   ├── demo/                       # recommended demo entrypoints
+│   │   └── prototype_control_panel.py
 │   ├── pipeline/                   # recommended pipeline entrypoints
 │   └── *_demo_*.py                 # deprecated compatibility wrappers
 ├── src/

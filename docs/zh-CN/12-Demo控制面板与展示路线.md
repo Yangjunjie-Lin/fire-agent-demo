@@ -56,7 +56,7 @@
 推荐运行：
 
 ```powershell
-python scripts/demo/39_demo_prototype_control_panel.py --run full
+python scripts/showcase_prototype.py --run full
 ```
 
 该命令会输出：
@@ -86,31 +86,31 @@ Static Knowledge Refresh dry-run
 列出所有 demo：
 
 ```powershell
-python scripts/demo/39_demo_prototype_control_panel.py --list
+python scripts/showcase_prototype.py --list
 ```
 
 运行 Full Prototype Walkthrough：
 
 ```powershell
-python scripts/demo/39_demo_prototype_control_panel.py --run full
+python scripts/showcase_prototype.py --run full
 ```
 
 运行某个具体 demo：
 
 ```powershell
-python scripts/demo/39_demo_prototype_control_panel.py --run 3.3
+python scripts/showcase_prototype.py --run 3.3
 ```
 
 列出某一类 demo：
 
 ```powershell
-python scripts/demo/39_demo_prototype_control_panel.py --category 5
+python scripts/showcase_prototype.py --category 5
 ```
 
 运行 LLM 类 demo 时必须显式允许：
 
 ```powershell
-python scripts/demo/39_demo_prototype_control_panel.py --run 4.3 --allow-llm
+python scripts/showcase_prototype.py --run 4.3 --allow-llm
 ```
 
 如果没有 `--allow-llm`，requires_llm=True 的 demo 会被 skipped。

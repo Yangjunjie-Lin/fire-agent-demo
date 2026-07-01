@@ -12,7 +12,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 DEMO_DIR = SCRIPTS_DIR / "demo"
 PIPELINE_DIR = SCRIPTS_DIR / "pipeline"
-CONTROL_PANEL_PATH = DEMO_DIR / "39_demo_prototype_control_panel.py"
+SHOWCASE_PROTOTYPE_PATH = SCRIPTS_DIR / "showcase_prototype.py"
+CONTROL_PANEL_PATH = DEMO_DIR / "prototype_control_panel.py"
+CONTROL_PANEL_COMPAT_PATH = DEMO_DIR / "39_demo_prototype_control_panel.py"
 
 
 RECOMMENDED_DEMO_FILES = [
@@ -23,7 +25,7 @@ RECOMMENDED_DEMO_FILES = [
     DEMO_DIR / "36_demo_evaluation_ablation.py",
     DEMO_DIR / "37_demo_compact_evaluation_report.py",
     DEMO_DIR / "38_demo_graphrag_evidence_trace.py",
-    DEMO_DIR / "39_demo_prototype_control_panel.py",
+    DEMO_DIR / "prototype_control_panel.py",
 ]
 
 RECOMMENDED_PIPELINE_FILES = [
@@ -73,7 +75,8 @@ ROOT_COMPATIBILITY_WRAPPERS = [
 
 
 OLD_ROOT_ENTRYPOINT_PATTERN = re.compile(
-    r"python\s+scripts/(?!demo/|pipeline/|showcase_secure_pipeline\.py)"
+    r"python\s+scripts/"
+    r"(?!(?:demo/|pipeline/|showcase_secure_pipeline\.py|showcase_prototype\.py))"
     r"(?:\d{2}_[A-Za-z0-9_]+\.py|run_data_pipeline\.py)"
 )
 
@@ -92,8 +95,18 @@ def load_control_panel_module():
 
 class TestScriptEntrypoints(unittest.TestCase):
     def test_demo_and_pipeline_directories_exist(self):
+        self.assertTrue(SHOWCASE_PROTOTYPE_PATH.is_file())
         self.assertTrue(DEMO_DIR.is_dir())
         self.assertTrue(PIPELINE_DIR.is_dir())
+
+    def test_showcase_and_control_panel_entrypoints_compile(self):
+        for path in (
+            SHOWCASE_PROTOTYPE_PATH,
+            CONTROL_PANEL_PATH,
+            CONTROL_PANEL_COMPAT_PATH,
+        ):
+            with self.subTest(path=path):
+                py_compile.compile(str(path), doraise=True)
 
     def test_recommended_demo_files_exist(self):
         for path in RECOMMENDED_DEMO_FILES:
@@ -117,10 +130,26 @@ class TestScriptEntrypoints(unittest.TestCase):
     def test_scripts_readme_documents_entrypoint_rules(self):
         text = (SCRIPTS_DIR / "README.md").read_text(encoding="utf-8")
 
+        self.assertIn("scripts/showcase_prototype.py", text)
         self.assertIn("scripts/demo/", text)
         self.assertIn("scripts/pipeline/", text)
         self.assertIn("deprecated compatibility wrappers", text)
         self.assertIn("top-level showcase entrypoints", text)
+
+    def test_showcase_prototype_is_thin_launcher(self):
+        text = SHOWCASE_PROTOTYPE_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("runpy.run_path", text)
+        self.assertIn("prototype_control_panel.py", text)
+        self.assertNotIn("build_demo_registry", text)
+        self.assertNotIn("DemoEntry", text)
+
+    def test_control_panel_compatibility_wrapper_points_to_real_logic(self):
+        text = CONTROL_PANEL_COMPAT_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("Deprecated compatibility wrapper", text)
+        self.assertIn("prototype_control_panel.py", text)
+        self.assertIn("scripts/showcase_prototype.py", text)
 
     def test_root_compatibility_wrappers_are_thin_and_compile(self):
         for path in ROOT_COMPATIBILITY_WRAPPERS:

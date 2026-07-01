@@ -53,10 +53,11 @@
 ## 一键展示
 
 ```powershell
-python scripts/showcase_secure_pipeline.py
+python scripts/showcase_prototype.py --run full
+python scripts/showcase_prototype.py --list
 ```
 
-这条命令会使用 `.demo_keys/` 中的持久化 demo keys，并模拟全部人工确认通过。
+这是当前 research prototype 的推荐总入口。它会调用 demo control panel 输出安全的展示路线，不会默认调用 LLM、不会自动入库、不会修改 processed assets，也不会授权真实执行。
 
 ## LLM-assisted Briefing Demo
 
@@ -192,8 +193,10 @@ fire-agent-demo/
 │   └── processed/
 ├── scripts/
 │   ├── _compat.py                  # legacy wrapper helper
+│   ├── showcase_prototype.py       # recommended top-level prototype showcase
 │   ├── showcase_secure_pipeline.py # explicit top-level showcase
 │   ├── demo/                       # recommended demo entrypoints
+│   │   └── prototype_control_panel.py
 │   ├── pipeline/                   # recommended pipeline entrypoints
 │   └── *_demo_*.py                 # deprecated compatibility wrappers
 ├── src/
