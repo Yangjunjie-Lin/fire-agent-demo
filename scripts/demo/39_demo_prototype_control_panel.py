@@ -5,7 +5,7 @@ import json
 import subprocess
 import sys
 import textwrap
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -412,7 +412,6 @@ def run_full_walkthrough() -> dict[str, Any]:
             "4.3",
             "4.5",
             "5.1",
-            "5.2",
         ],
         "safety_boundary": {
             "no_real_world_execution_authorization": True,

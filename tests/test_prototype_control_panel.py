@@ -184,6 +184,15 @@ class TestPrototypeControlPanel(unittest.TestCase):
         self.assertEqual(result["stage"], "prototype_demo_control_panel_v1")
         self.assertEqual(result["mode"], "full_prototype_walkthrough")
 
+    def test_full_walkthrough_recommends_only_enabled_demos(self):
+        registry = self.module.build_demo_registry()
+        result = self.module.run_full_walkthrough()
+
+        for demo_id in result["recommended_demo_ids"]:
+            with self.subTest(demo_id=demo_id):
+                self.assertIn(demo_id, registry)
+                self.assertTrue(registry[demo_id].enabled)
+
     def test_full_walkthrough_safety_boundary(self):
         result = self.module.run_full_walkthrough()
         safety_boundary = result["safety_boundary"]
