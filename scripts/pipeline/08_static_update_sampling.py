@@ -89,6 +89,8 @@ def run_scrapy_spiders(spider_names: list[str]) -> list[dict[str, object]]:
             "scrapy",
             "crawl",
             spider_name,
+            "-s",
+            "DISABLE_METADATA_PIPELINE=1",
             "-O",
             str(metadata_path),
         ]

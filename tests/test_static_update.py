@@ -15,6 +15,8 @@ if str(SRC_DIR) not in sys.path:
 
 
 from fire_agent_demo.foundation.static_update import (  # noqa: E402
+    build_current_source_samples,
+    build_source_state,
     build_update_candidate,
     build_update_candidates,
     detect_source_changes,
@@ -255,6 +257,79 @@ class TestStaticUpdate(unittest.TestCase):
         self.assertFalse(merged[0]["approved_for_ingestion"])
         self.assertEqual(merged[0]["current_raw_hash"], "new-hash")
         self.assertEqual(merged[0]["old_field"], "keep")
+
+    def test_http_metadata_flows_to_state_and_candidate(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            raw_root = root / "data" / "raw"
+            target_folder = raw_root / "test"
+            target_folder.mkdir(parents=True)
+            raw_file = target_folder / "SRC_TEST_001.html"
+            raw_file.write_text(
+                "<html><body>updated source</body></html>",
+                encoding="utf-8",
+            )
+
+            watchlist = make_watchlist()
+            watchlist[0]["target_folder"] = str(target_folder)
+
+            metadata = {
+                "source_id": "SRC_TEST_001",
+                "raw_path": str(raw_file),
+                "http_status": 200,
+                "content_type": "text/html; charset=utf-8",
+                "etag": '"etag-new"',
+                "last_modified": "Wed, 01 Jul 2026 00:00:00 GMT",
+                "raw_body_sha256": "crawler-body-sha",
+            }
+
+            samples = build_current_source_samples(
+                watchlist,
+                raw_root=raw_root,
+                extracted_index={},
+                metadata_records=[metadata],
+                sampled_at="2026-07-01T00:00:00+00:00",
+            )
+
+            previous_state = {
+                "stage": "static_source_state_v1",
+                "sources": {
+                    "SRC_TEST_001": {
+                        "source_id": "SRC_TEST_001",
+                        "raw_hash": "raw-previous",
+                        "clean_text_hash": "clean-previous",
+                        "etag": '"etag-old"',
+                        "last_modified": "Tue, 30 Jun 2026 00:00:00 GMT",
+                    }
+                },
+            }
+            changes = detect_source_changes(
+                watchlist,
+                samples,
+                previous_state,
+            )
+            candidates = build_update_candidates(changes)
+            source_state = build_source_state(
+                samples,
+                previous_state=previous_state,
+            )
+
+            self.assertEqual(samples[0]["http_status"], 200)
+            self.assertEqual(samples[0]["etag"], '"etag-new"')
+            self.assertEqual(changes[0]["previous_etag"], '"etag-old"')
+            self.assertEqual(changes[0]["current_etag"], '"etag-new"')
+
+            candidate = candidates[0]
+            self.assertEqual(candidate["http_status"], 200)
+            self.assertEqual(candidate["content_type"], "text/html; charset=utf-8")
+            self.assertEqual(candidate["raw_body_sha256"], "crawler-body-sha")
+            self.assertEqual(candidate["previous_etag"], '"etag-old"')
+            self.assertEqual(candidate["current_last_modified"], metadata["last_modified"])
+
+            persisted = source_state["sources"]["SRC_TEST_001"]
+            self.assertEqual(persisted["etag"], '"etag-new"')
+            self.assertEqual(persisted["last_modified"], metadata["last_modified"])
+            self.assertEqual(persisted["raw_body_sha256"], "crawler-body-sha")
 
     def test_sampling_does_not_modify_processed_assets(self):
         with tempfile.TemporaryDirectory() as temp_dir:

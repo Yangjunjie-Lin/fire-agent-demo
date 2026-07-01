@@ -43,6 +43,14 @@ WATCHLIST_REQUIRED_FIELDS = {
     "requires_human_review",
 }
 
+HTTP_METADATA_FIELDS = (
+    "http_status",
+    "content_type",
+    "etag",
+    "last_modified",
+    "raw_body_sha256",
+)
+
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -208,6 +216,13 @@ def metadata_by_source_id(
     return output
 
 
+def select_http_metadata(record: dict[str, Any]) -> dict[str, Any]:
+    return {
+        field: record.get(field)
+        for field in HTTP_METADATA_FIELDS
+    }
+
+
 def build_extracted_source_index(
     raw_root: Path | str = DEFAULT_RAW_ROOT,
 ) -> dict[str, dict[str, Any]]:
@@ -367,6 +382,8 @@ def build_current_source_samples(
             "sampled_at": sampled_at,
         }
 
+        metadata = metadata_index.get(source_id, {})
+        http_metadata = select_http_metadata(metadata)
         extracted = extracted_index.get(source_id)
 
         if extracted:
@@ -374,12 +391,12 @@ def build_current_source_samples(
                 {
                     **base,
                     **extracted,
+                    **http_metadata,
                     "sample_status": "sampled",
                 }
             )
             continue
 
-        metadata = metadata_index.get(source_id, {})
         raw_path = (
             resolve_repo_path(metadata.get("raw_path"))
             or find_raw_file_from_watch_item(watch_item)
@@ -414,6 +431,7 @@ def build_current_source_samples(
                 "clean_text_hash": clean_text_hash,
                 "clean_text_char_count": clean_text_char_count,
                 "extraction_status": "fallback_metadata_sample",
+                **http_metadata,
             }
         )
 
@@ -468,6 +486,10 @@ def detect_source_changes(
                 "previous_clean_text_hash": previous.get("clean_text_hash"),
                 "current_raw_hash": sample.get("raw_hash"),
                 "current_clean_text_hash": sample.get("clean_text_hash"),
+                "previous_etag": previous.get("etag"),
+                "previous_last_modified": previous.get("last_modified"),
+                "current_etag": sample.get("etag"),
+                "current_last_modified": sample.get("last_modified"),
             }
         )
 
@@ -504,6 +526,15 @@ def build_update_candidate(change: dict[str, Any]) -> dict[str, Any]:
         "current_raw_hash": change.get("current_raw_hash"),
         "previous_clean_text_hash": change.get("previous_clean_text_hash"),
         "current_clean_text_hash": change.get("current_clean_text_hash"),
+        "http_status": change.get("http_status"),
+        "content_type": change.get("content_type"),
+        "etag": change.get("etag"),
+        "last_modified": change.get("last_modified"),
+        "raw_body_sha256": change.get("raw_body_sha256"),
+        "previous_etag": change.get("previous_etag"),
+        "previous_last_modified": change.get("previous_last_modified"),
+        "current_etag": change.get("current_etag"),
+        "current_last_modified": change.get("current_last_modified"),
         "clean_text_char_count": change.get("clean_text_char_count", 0),
         "sampled_at": change.get("sampled_at"),
         "requires_human_review": True,
@@ -634,6 +665,11 @@ def build_source_state(
             ),
             "sampled_at": sample.get("sampled_at"),
             "sample_status": sample.get("sample_status"),
+            "http_status": sample.get("http_status"),
+            "content_type": sample.get("content_type"),
+            "etag": sample.get("etag"),
+            "last_modified": sample.get("last_modified"),
+            "raw_body_sha256": sample.get("raw_body_sha256"),
         }
 
     return {
