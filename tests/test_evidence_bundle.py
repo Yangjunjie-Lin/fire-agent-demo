@@ -324,6 +324,54 @@ class TestEvidenceBundle(unittest.TestCase):
         self.assertEqual(bundle["conflicting_evidence"], [])
         self.assertEqual(result["conflicting_evidence_summary"], [])
 
+    def test_evidence_bundle_safety_boundary_is_explicit(self):
+        result = build_evidence_bundles(
+            agent_brain=make_agent_brain(),
+            structured_incident={
+                "risk_signals": ["blocked_evacuation_route", "electrical_risk"],
+                "retrieval_query_terms": ["evacuation route", "electrical"],
+            },
+            rule_matches=make_rule_matches(),
+            evidence_results=make_evidence_results(),
+            graph_traces=make_graph_traces(),
+        )
+
+        self.assertFalse(result["llm_used"])
+        self.assertIn("safety_boundary", result)
+        self.assertTrue(
+            result["safety_boundary"][
+                "evidence_bundle_is_assistive_explanation_only"
+            ]
+        )
+        self.assertTrue(
+            result["safety_boundary"][
+                "not_real_world_execution_authorization"
+            ]
+        )
+        self.assertTrue(
+            result["safety_boundary"][
+                "missing_evidence_means_local_kb_gap_only"
+            ]
+        )
+        self.assertTrue(
+            result["safety_boundary"][
+                "conflicting_evidence_requires_human_review"
+            ]
+        )
+
+        for bundle in result["bundles"]:
+            self.assertFalse(bundle["llm_used"])
+            self.assertEqual(
+                bundle["generation_method"],
+                "deterministic_action_evidence_binding_v1",
+            )
+            self.assertTrue(
+                any(
+                    "not field execution authorization" in note
+                    for note in bundle["notes"]
+                )
+            )
+
     def test_demo_output_contains_stage_bundle_count_and_coverage(self):
         demo_path = (
             REPO_ROOT
@@ -394,9 +442,28 @@ class TestEvidenceBundle(unittest.TestCase):
             )
 
             self.assertEqual(output["stage"], "graphrag_evidence_trace_v1")
+            self.assertIn("candidate_action_count", output)
+            self.assertIn("blocked_action_count", output)
+            self.assertIn("missing_confirmation_count", output)
             self.assertIn("evidence_bundle_count", output)
             self.assertIn("citation_coverage", output)
+            self.assertIn("graph_trace_count", output)
+            self.assertIn("citation_audit", output)
+            self.assertIn("safety_boundary", output)
+            self.assertTrue(
+                output["safety_boundary"][
+                    "evidence_bundle_is_assistive_explanation_only"
+                ]
+            )
+            self.assertTrue(
+                output["safety_boundary"][
+                    "not_real_world_execution_authorization"
+                ]
+            )
+            self.assertGreaterEqual(output["citation_coverage"], 0.0)
+            self.assertLessEqual(output["citation_coverage"], 1.0)
             self.assertGreaterEqual(output["evidence_bundle_count"], 0)
+            self.assertGreaterEqual(output["graph_trace_count"], 0)
 
 
 if __name__ == "__main__":
