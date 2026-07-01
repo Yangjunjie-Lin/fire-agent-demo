@@ -412,6 +412,67 @@ def classify_rule_polarity(rule: dict[str, Any]) -> str:
     return "neutral"
 
 
+def clean_conflict_term(term: Any) -> str:
+    text = safe_text(term).strip().lower()
+
+    if len(text) < 2:
+        return ""
+
+    generic_terms = {
+        "and",
+        "the",
+        "for",
+        "with",
+        "must",
+        "should",
+        "shall",
+        "need",
+        "needs",
+        "requires",
+        "required",
+        "confirm",
+        "check",
+        "prepare",
+        "maintain",
+        "do not",
+        "must not",
+        "prohibited",
+        "forbidden",
+    }
+
+    if text in generic_terms:
+        return ""
+
+    return text
+
+
+def rule_context_terms(
+    rule: dict[str, Any],
+    action_terms: list[str],
+) -> set[str]:
+    text = " ".join(
+        [
+            safe_text(rule.get("text")),
+            safe_text(rule.get("rule_type")),
+            safe_text(rule.get("source_chunk_id")),
+        ]
+    ).lower()
+
+    terms: set[str] = set()
+
+    for term in as_list(rule.get("matched_terms")):
+        clean_term = clean_conflict_term(term)
+        if clean_term:
+            terms.add(clean_term)
+
+    for term in action_terms:
+        clean_term = clean_conflict_term(term)
+        if clean_term and clean_term in text:
+            terms.add(clean_term)
+
+    return terms
+
+
 def detect_conflicting_rules(
     matched_rules: list[dict[str, Any]],
     terms: list[str],
@@ -431,10 +492,25 @@ def detect_conflicting_rules(
     if not support_rules or not prohibit_rules:
         return []
 
+    overlap_terms: set[str] = set()
+
+    for support_rule in support_rules:
+        support_terms = rule_context_terms(support_rule, terms)
+
+        if not support_terms:
+            continue
+
+        for prohibit_rule in prohibit_rules:
+            prohibit_terms = rule_context_terms(prohibit_rule, terms)
+            overlap_terms.update(support_terms & prohibit_terms)
+
+    if not overlap_terms:
+        return []
+
     return [
         {
             "conflict_type": "support_and_prohibit_rules_for_same_action_context",
-            "subject_terms": terms[:8],
+            "subject_terms": sorted(overlap_terms)[:8],
             "support_rule_ids": [
                 rule.get("id")
                 for rule in support_rules

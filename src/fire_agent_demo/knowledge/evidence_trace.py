@@ -41,6 +41,28 @@ KG_METADATA_FILE_CANDIDATES = (
     "metadata.json",
 )
 
+SQLITE_EVIDENCE_CHUNK_TABLE_CANDIDATES = (
+    "evidence_chunks",
+    "kg_evidence_chunks",
+    "candidate_evidence_chunks",
+    "chunks",
+)
+SQLITE_ENTITY_TABLE_CANDIDATES = (
+    "entities",
+    "kg_entities",
+    "candidate_entities",
+)
+SQLITE_RELATION_TABLE_CANDIDATES = (
+    "relations",
+    "kg_relations",
+    "candidate_relations",
+)
+SQLITE_TRIPLE_TABLE_CANDIDATES = (
+    "triples",
+    "kg_triples",
+    "candidate_triples",
+)
+
 TRACE_TEXT_FIELDS = (
     "evidence_quote",
     "supporting_quote",
@@ -133,29 +155,40 @@ def find_first_existing_file(
 
 def read_sqlite_table(
     db_path: Path,
-    table_name: str,
+    table_names: str | tuple[str, ...],
 ) -> list[dict[str, Any]]:
     if not db_path.exists():
         return []
 
-    try:
-        with sqlite3.connect(db_path) as connection:
-            connection.row_factory = sqlite3.Row
+    candidates = (table_names,) if isinstance(table_names, str) else table_names
 
+    connection = None
+
+    try:
+        connection = sqlite3.connect(db_path)
+        connection.row_factory = sqlite3.Row
+
+        for table_name in candidates:
             table_exists = connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
                 (table_name,),
             ).fetchone()
 
             if table_exists is None:
-                return []
+                continue
 
-            rows = connection.execute(f"SELECT * FROM {table_name}").fetchall()
+            rows = connection.execute(f'SELECT * FROM "{table_name}"').fetchall()
 
             return [dict(row) for row in rows]
 
+        return []
+
     except sqlite3.Error:
         return []
+
+    finally:
+        if connection is not None:
+            connection.close()
 
 
 def _record_text(
@@ -242,17 +275,29 @@ def load_evidence_trace_assets(
 
     if db_path and db_path.exists():
         if not chunks:
-            chunks = read_sqlite_table(db_path, "evidence_chunks")
+            chunks = read_sqlite_table(
+                db_path,
+                SQLITE_EVIDENCE_CHUNK_TABLE_CANDIDATES,
+            )
             sqlite_loaded = bool(chunks)
 
         if not entities:
-            entities = read_sqlite_table(db_path, "entities")
+            entities = read_sqlite_table(
+                db_path,
+                SQLITE_ENTITY_TABLE_CANDIDATES,
+            )
 
         if not relations:
-            relations = read_sqlite_table(db_path, "relations")
+            relations = read_sqlite_table(
+                db_path,
+                SQLITE_RELATION_TABLE_CANDIDATES,
+            )
 
         if not triples:
-            triples = read_sqlite_table(db_path, "triples")
+            triples = read_sqlite_table(
+                db_path,
+                SQLITE_TRIPLE_TABLE_CANDIDATES,
+            )
 
     return {
         "stage": "evidence_trace_assets_v1",

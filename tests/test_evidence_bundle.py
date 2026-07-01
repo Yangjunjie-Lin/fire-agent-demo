@@ -282,6 +282,48 @@ class TestEvidenceBundle(unittest.TestCase):
         self.assertTrue(bundle["needs_human_review"])
         self.assertEqual(len(result["conflicting_evidence_summary"]), 1)
 
+    def test_unrelated_support_and_prohibit_rules_do_not_conflict(self):
+        result = build_evidence_bundles(
+            agent_brain={
+                "candidate_actions": [
+                    {
+                        "action_id": "ACT_ROUTE_AND_ELECTRICAL_TEST",
+                        "title": "Route decision with unrelated electrical note",
+                        "description": "Use clear evacuation route context.",
+                        "supporting_rule_ids": ["RULE_ROUTE_SUPPORT", "RULE_WATER_PROHIBIT"],
+                    }
+                ],
+                "blocked_actions": [],
+                "missing_confirmations": [],
+            },
+            structured_incident={
+                "risk_signals": ["blocked_evacuation_route"],
+                "retrieval_query_terms": ["evacuation route"],
+            },
+            rule_matches={
+                "matches": [
+                    {
+                        "id": "RULE_ROUTE_SUPPORT",
+                        "text": "Evacuation routes should remain clear for occupants.",
+                        "matched_terms": ["evacuation route"],
+                    },
+                    {
+                        "id": "RULE_WATER_PROHIBIT",
+                        "text": "Water suppression must not be used before power isolation.",
+                        "matched_terms": ["water", "power isolation"],
+                    },
+                ]
+            },
+            evidence_results={"matches": []},
+            graph_traces=[],
+        )
+
+        bundle = result["bundles"][0]
+
+        self.assertNotEqual(bundle["evidence_status"], "conflicting")
+        self.assertEqual(bundle["conflicting_evidence"], [])
+        self.assertEqual(result["conflicting_evidence_summary"], [])
+
     def test_demo_output_contains_stage_bundle_count_and_coverage(self):
         demo_path = (
             REPO_ROOT

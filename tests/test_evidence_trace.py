@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import sys
 import tempfile
 from pathlib import Path
@@ -162,6 +163,52 @@ class TestEvidenceTrace(unittest.TestCase):
             self.assertEqual(result["trace_count"], 0)
             self.assertEqual(result["traces"], [])
             self.assertFalse(result["llm_used"])
+
+    def test_sqlite_candidate_table_names_can_be_read(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            evidence_dir = root / "evidence"
+            evidence_dir.mkdir()
+            db_path = root / "candidate_kg.db"
+
+            connection = sqlite3.connect(db_path)
+            try:
+                connection.execute(
+                    """
+                    CREATE TABLE candidate_triples (
+                        triple_id TEXT,
+                        subject TEXT,
+                        predicate TEXT,
+                        object TEXT,
+                        evidence_quote TEXT
+                    )
+                    """
+                )
+                connection.execute(
+                    """
+                    INSERT INTO candidate_triples
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        "TRI_ALIAS_001",
+                        "evacuation route",
+                        "must remain",
+                        "clear",
+                        "Evacuation routes must remain clear.",
+                    ),
+                )
+                connection.commit()
+            finally:
+                connection.close()
+
+            result = build_graph_traces(
+                evidence_dir,
+                candidate_kg_db_path=db_path,
+            )
+
+            self.assertEqual(result["loaded_triple_count"], 1)
+            self.assertEqual(result["trace_count"], 1)
+            self.assertEqual(result["traces"][0]["record_id"], "TRI_ALIAS_001")
 
 
 if __name__ == "__main__":
