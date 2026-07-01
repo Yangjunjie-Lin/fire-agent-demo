@@ -128,7 +128,7 @@ python scripts/showcase_secure_pipeline.py
 Run the LLM-assisted briefing CLI demo:
 
 ```powershell
-python scripts/25_demo_llm_briefing.py
+python scripts/demo/25_demo_llm_briefing.py
 ```
 
 Run the bilingual Streamlit UI:
@@ -176,7 +176,7 @@ If the LLM API key is missing, the model is unavailable, or the request times ou
 Run the CLI demo:
 
 ```powershell
-python scripts/25_demo_llm_briefing.py
+python scripts/demo/25_demo_llm_briefing.py
 ```
 
 Run the Streamlit UI and enable LLM-assisted Briefing from the sidebar:
@@ -199,7 +199,7 @@ failed   -> LLM call failed; deterministic fallback remains available
 Main secure demo command:
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 Expected key outputs:
@@ -230,7 +230,7 @@ real_world_execution_allowed: False
 Run without simulated human approval:
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py
+python scripts/demo/23_demo_secure_full_pipeline.py
 ```
 
 Expected:
@@ -243,19 +243,19 @@ final_response_allowed: False
 Run with in-memory demo keys and simulated approval:
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all
 ```
 
 Run with persisted demo keys. If `.demo_keys/` does not exist, add `--init-demo-keys`:
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 Simulate a rejected human confirmation:
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
 ```
 
 Expected:

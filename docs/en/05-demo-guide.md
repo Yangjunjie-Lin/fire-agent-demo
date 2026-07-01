@@ -76,7 +76,7 @@ copy .env.example .env
 Run:
 
 ```powershell
-python scripts/25_demo_llm_briefing.py
+python scripts/demo/25_demo_llm_briefing.py
 ```
 
 Expected output includes two sections:
@@ -120,7 +120,7 @@ Instead, it blocks LLM text that appears to cross the demo safety boundary, such
 Run the unsafe output demo:
 
 ```powershell
-python scripts/28_demo_llm_output_safety.py
+python scripts/demo/28_demo_llm_output_safety.py
 ```
 
 Expected key outputs:
@@ -142,13 +142,13 @@ The UI exposes `llm_briefing.output_safety.status`, `passed`, `findings`, and `m
 Run the isolated LLM Agent Brain demo:
 
 ```powershell
-python scripts/26_demo_llm_agent_brain.py
+python scripts/demo/26_demo_llm_agent_brain.py
 ```
 
 Run the complete secure pipeline demo with hybrid LLM Agent Brain and LLM-assisted final briefing:
 
 ```powershell
-python scripts/27_demo_secure_pipeline_llm_agent_brain.py
+python scripts/demo/27_demo_secure_pipeline_llm_agent_brain.py
 ```
 
 Expected key outputs when the LLM calls succeed:
@@ -173,7 +173,7 @@ The dynamic state database is a demo-level SQLite state store for simulated fire
 Run:
 
 ```powershell
-python scripts/29_demo_dynamic_state_db.py
+python scripts/demo/29_demo_dynamic_state_db.py
 ```
 
 Expected output includes:
@@ -207,7 +207,7 @@ The 4C tool runner can now read dynamic state from the SQLite state database ins
 Run:
 
 ```powershell
-python scripts/30_demo_db_backed_dynamic_tools.py
+python scripts/demo/30_demo_db_backed_dynamic_tools.py
 ```
 
 Expected key outputs:
@@ -233,7 +233,7 @@ final_response_composer.real_world_execution_allowed: False
 After the demo DB has been seeded by `29_demo_dynamic_state_db.py` or `30_demo_db_backed_dynamic_tools.py`, the secure pipeline also accepts the backend directly:
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-backend sqlite --dynamic-state-db-path data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-backend sqlite --dynamic-state-db-path data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite
 ```
 
 If no backend is specified, the pipeline keeps the existing mock dynamic state behavior.
@@ -245,7 +245,7 @@ If no backend is specified, the pipeline keeps the existing mock dynamic state b
 Run:
 
 ```powershell
-python scripts/31_demo_occupancy_dynamic_tool.py
+python scripts/demo/31_demo_occupancy_dynamic_tool.py
 ```
 
 Expected key outputs:
@@ -265,7 +265,7 @@ final_response_composer.real_world_execution_allowed: False
 ## Basic Behavior Demo
 
 ```powershell
-python scripts/10_demo_behavior.py "Shopping mall A third-floor electrical room fire, heavy smoke, possible trapped occupants, east evacuation route blocked."
+python scripts/demo/10_demo_behavior.py "Shopping mall A third-floor electrical room fire, heavy smoke, possible trapped occupants, east evacuation route blocked."
 ```
 
 Expected output includes structured incident facts, router decision, risk level, matched rules, evidence chunks, tool results, stale warnings, and human confirmation flags.
@@ -273,7 +273,7 @@ Expected output includes structured incident facts, router decision, risk level,
 ## Agent Brain Demo
 
 ```powershell
-python scripts/14_demo_agent_brain.py
+python scripts/demo/14_demo_agent_brain.py
 ```
 
 Expected output includes candidate actions, prohibited actions, evidence references, dynamic state, and confirmation tasks.
@@ -281,7 +281,7 @@ Expected output includes candidate actions, prohibited actions, evidence referen
 ## Response Composer Demo
 
 ```powershell
-python scripts/15_demo_response_composer.py
+python scripts/demo/15_demo_response_composer.py
 ```
 
 Expected output includes a structured assistive briefing before final safety gating.
@@ -289,7 +289,7 @@ Expected output includes a structured assistive briefing before final safety gat
 ## Safety Checker Demo
 
 ```powershell
-python scripts/16_demo_safety_checker.py
+python scripts/demo/16_demo_safety_checker.py
 ```
 
 Expected output includes safety status and required human confirmations.
@@ -297,7 +297,7 @@ Expected output includes safety status and required human confirmations.
 ## Human-in-the-loop Demo
 
 ```powershell
-python scripts/17_demo_human_in_the_loop.py
+python scripts/demo/17_demo_human_in_the_loop.py
 ```
 
 Expected output includes HITL status such as `awaiting_human_confirmation`, `human_confirmed`, or `rejected_or_needs_revision`.
@@ -305,7 +305,7 @@ Expected output includes HITL status such as `awaiting_human_confirmation`, `hum
 ## Final Response Demo
 
 ```powershell
-python scripts/18_demo_final_response.py --approve-all
+python scripts/demo/18_demo_final_response.py --approve-all
 ```
 
 Expected output includes:
@@ -318,8 +318,8 @@ real_world_execution_allowed: False
 ## Crypto Auth Demo
 
 ```powershell
-python scripts/20_demo_crypto_auth.py
-python scripts/21_demo_crypto_auth_v1_1.py
+python scripts/demo/20_demo_crypto_auth.py
+python scripts/demo/21_demo_crypto_auth_v1_1.py
 ```
 
 Expected output includes valid signatures, successful decrypt/verify paths, and tamper-detection examples.
@@ -327,7 +327,7 @@ Expected output includes valid signatures, successful decrypt/verify paths, and 
 ## Audit Demo
 
 ```powershell
-python scripts/22_demo_audit_log.py
+python scripts/demo/22_demo_audit_log.py
 ```
 
 Expected output includes an audit chain verification result and tamper-evident failure examples.
@@ -335,7 +335,7 @@ Expected output includes an audit chain verification result and tamper-evident f
 ## Key Management Demo
 
 ```powershell
-python scripts/24_demo_key_manager.py
+python scripts/demo/24_demo_key_manager.py
 ```
 
 Expected output includes demo identity material and public key registry information.
@@ -343,7 +343,7 @@ Expected output includes demo identity material and public key registry informat
 ## Secure Full Pipeline
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 Expected key outputs:
@@ -367,7 +367,7 @@ This runs the secure pipeline with persisted demo keys and simulated human appro
 ## Rejected Human Confirmation Mode
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
 ```
 
 Expected key outputs:

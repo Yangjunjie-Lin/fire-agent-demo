@@ -121,7 +121,7 @@ The secure orchestrator connects key management, request crypto verification, th
 Main command:
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 One-command showcase:

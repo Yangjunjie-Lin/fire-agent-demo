@@ -151,8 +151,8 @@ python scripts/pipeline/05_export_clean_text.py
 兼容旧入口：
 
 ```powershell
-python scripts/run_data_pipeline.py
-python scripts/07_build_processed_data.py
+python scripts/pipeline/run_data_pipeline.py
+python scripts/pipeline/07_build_processed_data.py
 ```
 
 ## 质量门槛

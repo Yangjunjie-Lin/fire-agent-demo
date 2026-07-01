@@ -75,7 +75,7 @@ LLM 不替代确定性安全链路，也不会覆盖：
 运行 CLI demo：
 
 ```powershell
-python scripts/25_demo_llm_briefing.py
+python scripts/demo/25_demo_llm_briefing.py
 ```
 
 ## Streamlit UI Demo
@@ -104,7 +104,7 @@ UI 支持：
 ## 安全完整链路 Demo
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 期望输出中应包含：
@@ -135,7 +135,7 @@ real_world_execution_allowed: False
 不模拟人工审批：
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py
+python scripts/demo/23_demo_secure_full_pipeline.py
 ```
 
 期望输出：
@@ -148,19 +148,19 @@ final_response_allowed: False
 模拟人工确认通过：
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all
 ```
 
 使用持久化 demo keys。如果 `.demo_keys/` 不存在，建议加上 `--init-demo-keys`：
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 模拟某个人工确认项被拒绝：
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
 ```
 
 期望输出：

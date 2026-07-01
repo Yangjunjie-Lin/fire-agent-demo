@@ -1,3 +1,5 @@
+"""Top-level showcase entrypoint for the secure pipeline walkthrough."""
+
 from __future__ import annotations
 
 import runpy

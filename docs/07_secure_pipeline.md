@@ -138,7 +138,7 @@ The audit chain is tamper-evident. If any event is modified, verification fails.
 ## 7. Main demo command
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 Expected key outputs:
