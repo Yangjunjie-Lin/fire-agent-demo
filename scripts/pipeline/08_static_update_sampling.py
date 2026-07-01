@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -18,8 +19,12 @@ from fire_agent_demo.foundation.static_update import (  # noqa: E402
     DEFAULT_STATE_PATH,
     DEFAULT_UPDATE_CANDIDATES_PATH,
     DEFAULT_WATCHLIST_PATH,
+    load_static_watchlist,
     run_static_update_sampling,
 )
+
+
+SCRAPY_PROJECT_DIR = PROJECT_ROOT / "scrapers" / "fire_scraper"
 
 
 def configure_utf8_stdout() -> None:
@@ -57,12 +62,80 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Run detection without writing state or candidates.",
     )
+    parser.add_argument(
+        "--run-crawler",
+        action="store_true",
+        help="Run Scrapy spiders before hash-based change detection.",
+    )
+    parser.add_argument(
+        "--spiders",
+        nargs="*",
+        default=None,
+        help="Optional spider names to run. Defaults to spiders in watchlist.",
+    )
     return parser.parse_args()
+
+
+def run_scrapy_spiders(spider_names: list[str]) -> list[dict[str, object]]:
+    results: list[dict[str, object]] = []
+
+    for spider_name in spider_names:
+        metadata_path = (
+            PROJECT_ROOT / "data" / "raw" / f"{spider_name}_metadata.jsonl"
+        )
+        command = [
+            sys.executable,
+            "-m",
+            "scrapy",
+            "crawl",
+            spider_name,
+            "-O",
+            str(metadata_path),
+        ]
+
+        completed = subprocess.run(
+            command,
+            cwd=SCRAPY_PROJECT_DIR,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+        results.append(
+            {
+                "spider_name": spider_name,
+                "returncode": completed.returncode,
+                "metadata_path": str(metadata_path),
+                "success": completed.returncode == 0,
+                "stdout_tail": completed.stdout[-1000:],
+                "stderr_tail": completed.stderr[-1000:],
+            }
+        )
+
+    return results
 
 
 def main() -> None:
     configure_utf8_stdout()
     args = parse_args()
+
+    crawler_results: list[dict[str, object]] = []
+
+    if args.run_crawler:
+        watchlist = load_static_watchlist(args.watchlist)
+
+        if args.spiders:
+            spider_names = sorted(set(args.spiders))
+        else:
+            spider_names = sorted(
+                {
+                    str(item["spider_name"])
+                    for item in watchlist
+                    if item.get("spider_name")
+                }
+            )
+
+        crawler_results = run_scrapy_spiders(spider_names)
 
     summary = run_static_update_sampling(
         watchlist_path=args.watchlist,
@@ -82,6 +155,9 @@ def main() -> None:
         "unchanged_source_count": summary["unchanged_source_count"],
         "error_source_count": summary["error_source_count"],
         "candidate_count": summary["candidate_count"],
+        "merged_candidate_count": summary["merged_candidate_count"],
+        "crawler_run_requested": args.run_crawler,
+        "crawler_results": crawler_results,
         "auto_ingestion_allowed": summary["auto_ingestion_allowed"],
         "processed_asset_update_allowed": summary[
             "processed_asset_update_allowed"

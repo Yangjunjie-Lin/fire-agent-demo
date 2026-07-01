@@ -19,6 +19,7 @@ from fire_agent_demo.foundation.review_queue import (  # noqa: E402
     deterministic_fallback_review,
     generate_review_queue,
     load_review_queue,
+    merge_review_queue,
 )
 from fire_agent_demo.foundation.static_update import write_jsonl  # noqa: E402
 
@@ -90,6 +91,37 @@ class TestStaticUpdateReviewQueue(unittest.TestCase):
             self.assertEqual(len(queue), 1)
             self.assertEqual(queue[0]["status"], "pending")
             self.assertFalse(queue[0]["approved_for_ingestion"])
+
+    def test_merge_review_queue_preserves_human_approval(self):
+        existing = [
+            {
+                "candidate_id": "UPD_TEST_001",
+                "status": "approved",
+                "human_review": {
+                    "reviewer": "human_reviewer",
+                    "decision": "approved",
+                    "reviewed_at": "2026-06-30T00:00:00+00:00",
+                },
+                "approved_for_ingestion": True,
+                "ai_review": {"confidence_level": "medium"},
+            }
+        ]
+        new = [
+            {
+                "candidate_id": "UPD_TEST_001",
+                "status": "pending",
+                "human_review": None,
+                "approved_for_ingestion": False,
+                "ai_review": {"confidence_level": "low"},
+            }
+        ]
+
+        merged = merge_review_queue(existing, new)
+
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0]["status"], "approved")
+        self.assertTrue(merged[0]["approved_for_ingestion"])
+        self.assertEqual(merged[0]["human_review"]["decision"], "approved")
 
     def test_human_approved_sets_approved_for_ingestion_true(self):
         candidate = make_candidate()

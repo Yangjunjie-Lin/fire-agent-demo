@@ -530,6 +530,68 @@ def build_update_candidates(
     ]
 
 
+def merge_update_candidates(
+    existing_candidates: list[dict[str, Any]],
+    new_candidates: list[dict[str, Any]],
+    *,
+    merged_at: str | None = None,
+) -> list[dict[str, Any]]:
+    merged_at = merged_at or utc_now_iso()
+
+    existing_by_id = {
+        str(candidate.get("candidate_id")): dict(candidate)
+        for candidate in existing_candidates
+        if candidate.get("candidate_id")
+    }
+
+    new_ids = {
+        str(candidate.get("candidate_id"))
+        for candidate in new_candidates
+        if candidate.get("candidate_id")
+    }
+
+    for candidate in new_candidates:
+        candidate_id = str(candidate.get("candidate_id") or "")
+
+        if not candidate_id:
+            continue
+
+        if candidate_id in existing_by_id:
+            existing = existing_by_id[candidate_id]
+            preserved_review_fields = {
+                "review_status": existing.get("review_status"),
+                "approved_for_ingestion": existing.get(
+                    "approved_for_ingestion",
+                    False,
+                ),
+            }
+
+            existing_by_id[candidate_id] = {
+                **existing,
+                **candidate,
+                **preserved_review_fields,
+                "latest_seen_at": merged_at,
+                "stale_in_latest_run": False,
+            }
+        else:
+            existing_by_id[candidate_id] = {
+                **candidate,
+                "first_seen_at": candidate.get("sampled_at") or merged_at,
+                "latest_seen_at": merged_at,
+                "stale_in_latest_run": False,
+            }
+
+    for candidate_id, candidate in existing_by_id.items():
+        if candidate_id not in new_ids:
+            candidate["stale_in_latest_run"] = True
+            candidate["last_missing_at"] = merged_at
+
+    return sorted(
+        existing_by_id.values(),
+        key=lambda item: str(item.get("candidate_id")),
+    )
+
+
 def build_source_state(
     samples: list[dict[str, Any]],
     *,
@@ -652,6 +714,7 @@ def run_static_update_sampling(
         previous_state,
     )
     candidates = build_update_candidates(changes)
+    merged_candidates = candidates
 
     if persist:
         write_json(
@@ -661,7 +724,12 @@ def run_static_update_sampling(
                 previous_state=previous_state,
             ),
         )
-        write_jsonl(candidates_path, candidates)
+        existing_candidates = read_jsonl(candidates_path)
+        merged_candidates = merge_update_candidates(
+            existing_candidates,
+            candidates,
+        )
+        write_jsonl(candidates_path, merged_candidates)
 
     summary = summarize_static_update(
         watchlist=watchlist,
@@ -682,4 +750,5 @@ def run_static_update_sampling(
             }
             for change in changes
         ],
+        "merged_candidate_count": len(merged_candidates),
     }

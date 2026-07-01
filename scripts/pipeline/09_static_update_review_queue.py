@@ -71,6 +71,8 @@ def main() -> None:
         "mode": summary["mode"],
         "candidate_count": summary["candidate_count"],
         "review_item_count": summary["review_item_count"],
+        "generated_review_item_count": summary["generated_review_item_count"],
+        "merged_review_item_count": summary["merged_review_item_count"],
         "pending_count": summary["pending_count"],
         "approved_count": summary["approved_count"],
         "rejected_count": summary["rejected_count"],

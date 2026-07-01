@@ -17,6 +17,8 @@ if str(SRC_DIR) not in sys.path:
 from fire_agent_demo.foundation.static_update import (  # noqa: E402
     build_update_candidates,
     detect_source_changes,
+    find_raw_file_from_watch_item,
+    merge_update_candidates,
     run_static_update_sampling,
 )
 
@@ -164,6 +166,73 @@ class TestStaticUpdate(unittest.TestCase):
         self.assertFalse(candidate["approved_for_ingestion"])
         self.assertFalse(candidate["auto_ingestion_allowed"])
         self.assertEqual(candidate["ingestion_target"], "manual_review_only")
+
+    def test_mem_accident_listing_watch_source_can_match_listing_raw_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            target_folder = (
+                root / "data" / "raw" / "cases" / "mem_accident_reports"
+            )
+            target_folder.mkdir(parents=True)
+
+            raw_file = (
+                target_folder
+                / "MEM_ACCIDENT_REPORT_LISTING_应急管理部特别重大事故调查报告列表.html"
+            )
+            raw_file.write_text(
+                "<html><body>事故调查报告列表</body></html>",
+                encoding="utf-8",
+            )
+
+            watch_item = {
+                "source_id": "MEM_ACCIDENT_REPORT_LISTING",
+                "title": "应急管理部特别重大事故调查报告列表",
+                "category": "case",
+                "source_url": "https://www.mem.gov.cn/gk/sgcc/tbzdsgdcbg/",
+                "spider_name": "mem_accident",
+                "target_folder": str(target_folder),
+                "sample_frequency": "monthly",
+                "priority": "high",
+                "requires_human_review": True,
+            }
+
+            path = find_raw_file_from_watch_item(watch_item)
+
+            self.assertIsNotNone(path)
+            self.assertEqual(path.name, raw_file.name)
+
+    def test_merge_update_candidates_preserves_existing_pending_candidate(self):
+        existing = [
+            {
+                "candidate_id": "UPD_001",
+                "source_id": "SRC_TEST_001",
+                "review_status": "pending",
+                "approved_for_ingestion": False,
+                "old_field": "keep",
+            }
+        ]
+        new = [
+            {
+                "candidate_id": "UPD_001",
+                "source_id": "SRC_TEST_001",
+                "review_status": "pending",
+                "approved_for_ingestion": False,
+                "current_raw_hash": "new-hash",
+            }
+        ]
+
+        merged = merge_update_candidates(
+            existing,
+            new,
+            merged_at="2026-06-30T00:00:00+00:00",
+        )
+
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0]["candidate_id"], "UPD_001")
+        self.assertEqual(merged[0]["review_status"], "pending")
+        self.assertFalse(merged[0]["approved_for_ingestion"])
+        self.assertEqual(merged[0]["current_raw_hash"], "new-hash")
+        self.assertEqual(merged[0]["old_field"], "keep")
 
     def test_sampling_does_not_modify_processed_assets(self):
         with tempfile.TemporaryDirectory() as temp_dir:

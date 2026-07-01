@@ -263,6 +263,71 @@ def build_review_queue(
     return review_items
 
 
+def merge_review_queue(
+    existing_items: list[dict[str, Any]],
+    new_items: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    existing_by_candidate_id = {
+        str(item.get("candidate_id")): dict(item)
+        for item in existing_items
+        if item.get("candidate_id")
+    }
+
+    new_candidate_ids = {
+        str(item.get("candidate_id"))
+        for item in new_items
+        if item.get("candidate_id")
+    }
+
+    for item in new_items:
+        candidate_id = str(item.get("candidate_id") or "")
+
+        if not candidate_id:
+            continue
+
+        existing = existing_by_candidate_id.get(candidate_id)
+
+        if not existing:
+            existing_by_candidate_id[candidate_id] = {
+                **item,
+                "stale_in_latest_run": False,
+            }
+            continue
+
+        human_review = existing.get("human_review")
+        status = existing.get("status")
+
+        if human_review or status in {"approved", "rejected", "needs_revision"}:
+            existing_by_candidate_id[candidate_id] = {
+                **item,
+                "status": status,
+                "human_review": human_review,
+                "approved_for_ingestion": existing.get(
+                    "approved_for_ingestion",
+                    False,
+                ),
+                "ai_review": existing.get("ai_review") or item.get("ai_review"),
+                "stale_in_latest_run": False,
+            }
+        else:
+            existing_by_candidate_id[candidate_id] = {
+                **existing,
+                **item,
+                "status": "pending",
+                "approved_for_ingestion": False,
+                "stale_in_latest_run": False,
+            }
+
+    for candidate_id, item in existing_by_candidate_id.items():
+        if candidate_id not in new_candidate_ids:
+            item["stale_in_latest_run"] = True
+
+    return sorted(
+        existing_by_candidate_id.values(),
+        key=lambda item: str(item.get("candidate_id")),
+    )
+
+
 def summarize_review_queue(
     review_items: list[dict[str, Any]],
     *,
@@ -304,9 +369,12 @@ def generate_review_queue(
     persist: bool = True,
 ) -> dict[str, Any]:
     candidates = load_update_candidates(candidates_path)
-    review_items = build_review_queue(candidates, use_llm=use_llm)
+    new_review_items = build_review_queue(candidates, use_llm=use_llm)
+    review_items = new_review_items
 
     if persist:
+        existing_items = load_review_queue(review_queue_path)
+        review_items = merge_review_queue(existing_items, new_review_items)
         write_review_queue(review_queue_path, review_items)
 
     return {
@@ -314,6 +382,8 @@ def generate_review_queue(
             review_items,
             review_queue_path=review_queue_path,
         ),
+        "generated_review_item_count": len(new_review_items),
+        "merged_review_item_count": len(review_items),
         "review_items": [
             {
                 "candidate_id": item.get("candidate_id"),

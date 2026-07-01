@@ -27,6 +27,29 @@ def safe_name(text: str) -> str:
     return text[:120]
 
 
+def response_metadata(response, *, sampled_at: str | None = None) -> dict:
+    sampled_at = sampled_at or datetime.now().isoformat()
+    content_type = response.headers.get(
+        "Content-Type",
+        b"",
+    ).decode("utf-8", errors="ignore").lower()
+
+    return {
+        "http_status": response.status,
+        "content_type": content_type,
+        "etag": response.headers.get(
+            "ETag",
+            b"",
+        ).decode("utf-8", errors="ignore") or None,
+        "last_modified": response.headers.get(
+            "Last-Modified",
+            b"",
+        ).decode("utf-8", errors="ignore") or None,
+        "raw_body_sha256": hashlib.sha256(response.body).hexdigest(),
+        "sampled_at": sampled_at,
+    }
+
+
 class MemAccidentSpider(scrapy.Spider):
     name = "mem_accident"
 
@@ -64,6 +87,59 @@ class MemAccidentSpider(scrapy.Spider):
 
     def parse_listing(self, response):
         self.logger.info(f"Received listing response {response.status} for {response.url}")
+
+        source_id = "MEM_ACCIDENT_REPORT_LISTING"
+        title = "应急管理部特别重大事故调查报告列表"
+        category = response.meta["category"]
+        target_folder = resolve_project_path(
+            self.settings,
+            response.meta["target_folder"],
+        )
+        target_folder.mkdir(parents=True, exist_ok=True)
+
+        access_date = datetime.now().isoformat()
+        http_metadata = response_metadata(response, sampled_at=access_date)
+        html_path = target_folder / f"{source_id}_{safe_name(title)}.html"
+        txt_path = target_folder / f"{source_id}_{safe_name(title)}.txt"
+
+        try:
+            html_path.write_bytes(response.body)
+            self.logger.info(f"Wrote listing HTML to {html_path}")
+        except Exception:
+            self.logger.exception(f"Failed to write listing HTML to {html_path}")
+
+        soup = BeautifulSoup(response.text, "html.parser")
+        for tag in soup(["script", "style", "nav", "footer"]):
+            tag.decompose()
+
+        text = soup.get_text("\n", strip=True)
+
+        txt_header = (
+            f"source_id: {source_id}\n"
+            f"title: {title}\n"
+            f"source_url: {response.url}\n"
+            f"access_date: {access_date}\n"
+            f"file_type: html\n\n"
+        )
+
+        try:
+            txt_path.write_text(txt_header + text, encoding="utf-8")
+            self.logger.info(f"Wrote listing text to {txt_path}")
+        except Exception:
+            self.logger.exception(f"Failed to write listing text to {txt_path}")
+
+        yield {
+            "source_id": source_id,
+            "title": title,
+            "category": category,
+            "source_url": response.url,
+            "access_date": access_date,
+            "file_type": "html",
+            "raw_path": str(html_path),
+            "text_path": str(txt_path),
+            "status": "downloaded",
+            **http_metadata,
+        }
 
         for a in response.css("a"):
             title = "".join(a.css("::text").getall()).strip()
@@ -106,11 +182,9 @@ class MemAccidentSpider(scrapy.Spider):
         target_folder.mkdir(parents=True, exist_ok=True)
 
         url_path = urlparse(response.url).path.lower()
-        content_type = response.headers.get(
-            "Content-Type",
-            b"",
-        ).decode("utf-8", errors="ignore").lower()
         access_date = datetime.now().isoformat()
+        http_metadata = response_metadata(response, sampled_at=access_date)
+        content_type = str(http_metadata["content_type"])
 
         metadata = {
             "source_id": source_id,
@@ -119,6 +193,7 @@ class MemAccidentSpider(scrapy.Spider):
             "source_url": response.url,
             "access_date": access_date,
             "status": "downloaded",
+            **http_metadata,
         }
 
         is_pdf = (
@@ -217,12 +292,14 @@ class MemAccidentSpider(scrapy.Spider):
         target_folder.mkdir(parents=True, exist_ok=True)
         pdf_path = target_folder / f"{source_id}_{safe_name(title)}.pdf"
 
-        content_type = response.headers.get("Content-Type", b"").decode("utf-8", errors="ignore").lower()
+        access_date = datetime.now().isoformat()
+        http_metadata = response_metadata(response, sampled_at=access_date)
+        content_type = str(http_metadata["content_type"])
         if "application/pdf" not in content_type and not response.body.startswith(b"%PDF"):
             self.logger.warning("Attachment is not a PDF: %s", response.url)
             return
 
-        content_hash = hashlib.sha256(response.body).hexdigest()
+        content_hash = str(http_metadata["raw_body_sha256"])
         seen_hashes = self._attachment_hashes_by_parent.setdefault(parent_source_id, set())
         if content_hash in seen_hashes:
             self.logger.info(
@@ -241,8 +318,9 @@ class MemAccidentSpider(scrapy.Spider):
             "category": response.meta["category"],
             "source_url": response.url,
             "source_page_url": response.meta["source_page_url"],
-            "access_date": datetime.now().isoformat(),
+            "access_date": access_date,
             "file_type": "pdf",
             "raw_path": str(pdf_path),
             "status": "downloaded",
+            **http_metadata,
         }
