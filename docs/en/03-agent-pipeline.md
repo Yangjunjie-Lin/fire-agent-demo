@@ -15,9 +15,10 @@ Scenario input
 -> Evidence Bundle / Citation Audit
 -> Safety Checker
 -> HITL
--> Constrained LLM Briefing
+-> Deterministic Final Response
+-> Optional Constrained LLM Briefing
 -> Output Safety Checker
--> Final Assistive Response
+-> Final Display / Fallback
 ```
 
 ## Structured Incident
@@ -64,7 +65,13 @@ Safety Checker screens for unsafe, unsupported, or over-authorized actions. HITL
 
 Safety Checker does not authorize real-world execution.
 
-## Constrained LLM Briefing
+## Deterministic Final Response
+
+The deterministic final response is produced after Safety Checker / HITL gates. It is the base assistive response and does not depend on the LLM layer.
+
+If the optional LLM briefing is skipped, fails, times out, or is blocked by Output Safety Checker, the system falls back to this deterministic result.
+
+## Optional Constrained LLM Briefing
 
 The optional LLM layer rewrites already gated structured results into a more readable briefing. It must not:
 
@@ -76,9 +83,11 @@ The optional LLM layer rewrites already gated structured results into a more rea
 
 Output Safety Checker blocks LLM text that crosses the safety boundary. The deterministic final response remains available as fallback.
 
-## Final Response
+## Final Display / Fallback
 
-The final response is assistive only:
+The final display may use a safe LLM briefing when explicitly enabled and passed by Output Safety Checker. Otherwise it falls back to the deterministic final response.
+
+The response remains assistive only:
 
 ```text
 real_world_execution_allowed=False

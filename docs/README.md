@@ -90,4 +90,4 @@ The following earlier notes are kept for traceability and should not be treated 
 - [06_multilingual_strategy.md](06_multilingual_strategy.md)
 - [07_secure_pipeline.md](07_secure_pipeline.md)
 
-For the current methodology, use the Chinese `00` to `12` documents above.
+For the current methodology, use the Chinese `00` to `12` documents plus the dedicated `13` evidence traceability note.

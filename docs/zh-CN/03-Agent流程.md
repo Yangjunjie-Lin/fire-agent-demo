@@ -15,9 +15,10 @@ Scenario input
 -> Evidence Bundle / Citation Audit
 -> Safety Checker
 -> HITL
--> Constrained LLM Briefing
+-> Deterministic Final Response
+-> Optional Constrained LLM Briefing
 -> Output Safety Checker
--> Final Assistive Response
+-> Final Display / Fallback
 ```
 
 ## 1. Scenario input
@@ -125,7 +126,13 @@ rejected_or_needs_revision
 
 HITL 不等于真实现场授权；它只是 demo pipeline 中最终辅助响应能否生成的门控。
 
-## 11. Constrained LLM Briefing
+## 11. Deterministic Final Response
+
+Deterministic Final Response 是 Safety Checker / HITL 之后的确定性辅助响应。它是最终展示的基础结果，并不依赖 LLM。
+
+即使不启用 LLM，系统仍可输出 deterministic final response；如果 LLM briefing 被 Output Safety Checker 阻断，也应回退到该确定性结果。
+
+## 12. Optional Constrained LLM Briefing
 
 Constrained LLM briefing 是可选解释层。它读取已经结构化、已经安全门控的结果，将其改写成更易读的 briefing。
 
@@ -140,15 +147,15 @@ LLM 必须遵守以下边界：
 - LLM 不把 missing evidence 解释成现实中不存在规则。
 - LLM 不把 conflicting evidence 自动裁决为正确。
 
-## 12. Output Safety Checker
+## 13. Output Safety Checker
 
 Output Safety Checker 检查 LLM 文本是否暗示真实执行授权、绕过人工确认、编造证据、过度确定现场事实或新增不安全动作。
 
 如果 LLM briefing 被阻断，系统应回退到 deterministic final response。
 
-## 13. Final Assistive Response
+## 14. Final Display / Fallback
 
-Final Response Composer 只在 Safety Checker / HITL 允许生成辅助文本时输出 final assistive response。
+Final display 优先展示通过 Output Safety Checker 的 LLM briefing；如果 LLM 未启用、失败、超时或被阻断，则回退到 deterministic final response。
 
 最终响应必须保持：
 

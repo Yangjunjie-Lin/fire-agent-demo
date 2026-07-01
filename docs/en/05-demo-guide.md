@@ -55,6 +55,12 @@ python scripts/demo/26_demo_llm_agent_brain.py
 python scripts/demo/28_demo_llm_output_safety.py
 ```
 
+For showcase runs, prefer the control panel so LLM usage is explicit:
+
+```powershell
+python scripts/showcase_prototype.py --run 4.3 --allow-llm
+```
+
 ## Static Refresh / Pipeline
 
 Use dry-run / no-persist style commands for showcase and review:
