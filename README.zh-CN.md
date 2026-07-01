@@ -191,9 +191,11 @@ fire-agent-demo/
 ├── data/
 │   └── processed/
 ├── scripts/
-│   ├── 25_demo_llm_briefing.py
-│   ├── demo/
-│   └── pipeline/
+│   ├── _compat.py                  # legacy wrapper helper
+│   ├── showcase_secure_pipeline.py # explicit top-level showcase
+│   ├── demo/                       # recommended demo entrypoints
+│   ├── pipeline/                   # recommended pipeline entrypoints
+│   └── *_demo_*.py                 # deprecated compatibility wrappers
 ├── src/
 │   └── fire_agent_demo/
 │       ├── agent/
