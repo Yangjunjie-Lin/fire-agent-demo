@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 import textwrap
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -31,11 +32,19 @@ class DemoEntry:
 
 
 CATEGORY_LABELS = {
+    "0": "Integrated Prototype Walkthrough",
     "1": "Offline Knowledge Foundation",
     "2": "Static Knowledge Refresh",
     "3": "Online Rule-Evidence-State Fusion",
     "4": "Safety + HITL + LLM Boundary",
     "5": "Evaluation + Ablation",
+}
+
+RUN_ALIASES = {
+    "integrated": "0.1",
+    "e2e": "0.1",
+    "end-to-end": "0.1",
+    "end_to_end": "0.1",
 }
 
 
@@ -51,6 +60,23 @@ def python_command(script_path: str, *args: str) -> list[str]:
 
 def build_demo_registry() -> dict[str, DemoEntry]:
     entries = [
+        DemoEntry(
+            demo_id="0.1",
+            category_id="0",
+            category=CATEGORY_LABELS["0"],
+            title="Integrated End-to-End Prototype Walkthrough",
+            description=(
+                "Run one safe-by-default integrated trace over scenario parsing, "
+                "rules, evidence, dynamic state, risk/confidence, Agent Brain, "
+                "evidence bundle, Safety Checker, HITL, deterministic final response, "
+                "optional LLM briefing, output safety, and final fallback."
+            ),
+            command=python_command("scripts/demo/40_demo_integrated_prototype_walkthrough.py"),
+            default_args=[],
+            safe_by_default=True,
+            writes_processed_assets=False,
+            requires_llm=False,
+        ),
         DemoEntry(
             demo_id="1.1",
             category_id="1",
@@ -76,9 +102,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category_id="1",
             category=CATEGORY_LABELS["1"],
             title="KG / GraphRAG-ready Evidence Asset Summary",
-            description=(
-                "Placeholder for evidence_chunks / entities / relations / triples summary."
-            ),
+            description="Placeholder for evidence_chunks / entities / relations / triples summary.",
             command=[],
             default_args=[],
             safe_by_default=True,
@@ -95,9 +119,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category_id="2",
             category=CATEGORY_LABELS["2"],
             title="Static Knowledge Refresh Sampling Dry-run",
-            description=(
-                "Run static source sampling / hash-diff orchestration without persisting outputs."
-            ),
+            description="Run static source sampling / hash-diff orchestration without persisting outputs.",
             command=python_command("scripts/pipeline/08_static_update_sampling.py"),
             default_args=["--no-persist"],
             safe_by_default=True,
@@ -109,9 +131,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category_id="2",
             category=CATEGORY_LABELS["2"],
             title="Static Update Review Queue Dry-run",
-            description=(
-                "Generate review queue in no-LLM and no-persist mode."
-            ),
+            description="Generate review queue in no-LLM and no-persist mode.",
             command=python_command("scripts/pipeline/09_static_update_review_queue.py"),
             default_args=["--no-llm", "--no-persist"],
             safe_by_default=True,
@@ -123,9 +143,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category_id="2",
             category=CATEGORY_LABELS["2"],
             title="Approved Ingestion Plan Preview Dry-run",
-            description=(
-                "Preview approved static update ingestion plan without writing processed assets."
-            ),
+            description="Preview approved static update ingestion plan without writing processed assets.",
             command=python_command("scripts/pipeline/10_static_update_ingestion_plan.py"),
             default_args=["--no-persist"],
             safe_by_default=True,
@@ -236,9 +254,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category_id="4",
             category=CATEGORY_LABELS["4"],
             title="LLM Briefing",
-            description=(
-                "Optional LLM briefing demo. Skipped unless --allow-llm is provided."
-            ),
+            description="Optional LLM briefing demo. Skipped unless --allow-llm is provided.",
             command=python_command("scripts/demo/25_demo_llm_briefing.py"),
             default_args=[],
             safe_by_default=True,
@@ -250,9 +266,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category_id="4",
             category=CATEGORY_LABELS["4"],
             title="LLM Agent Brain",
-            description=(
-                "Optional constrained LLM Agent Brain demo. Skipped unless --allow-llm is provided."
-            ),
+            description="Optional constrained LLM Agent Brain demo. Skipped unless --allow-llm is provided.",
             command=python_command("scripts/demo/26_demo_llm_agent_brain.py"),
             default_args=[],
             safe_by_default=True,
@@ -264,9 +278,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category_id="4",
             category=CATEGORY_LABELS["4"],
             title="LLM Output Safety",
-            description=(
-                "Optional LLM output safety boundary demo. Skipped unless --allow-llm is provided."
-            ),
+            description="Optional LLM output safety boundary demo. Skipped unless --allow-llm is provided.",
             command=python_command("scripts/demo/28_demo_llm_output_safety.py"),
             default_args=[],
             safe_by_default=True,
@@ -320,17 +332,31 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             ),
         ),
     ]
-
     return {entry.demo_id: entry for entry in entries}
 
 
-def resolve_command(entry: DemoEntry) -> list[str]:
-    command = [
-        sys.executable if part == PYTHON_TOKEN else part
-        for part in entry.command
-    ]
+def resolve_run_target(run_target: str) -> str:
+    normalized = run_target.strip().lower()
+    return RUN_ALIASES.get(normalized, run_target.strip())
 
-    return command + list(entry.default_args)
+
+def resolve_command(
+    entry: DemoEntry,
+    *,
+    allow_llm: bool = False,
+    allow_persist: bool = False,
+    simulate_human_approval: bool = False,
+) -> list[str]:
+    command = [sys.executable if part == PYTHON_TOKEN else part for part in entry.command]
+    args = list(entry.default_args)
+    if entry.demo_id == "0.1":
+        if allow_llm:
+            args.append("--allow-llm")
+        if simulate_human_approval:
+            args.append("--simulate-human-approval")
+        if allow_persist:
+            args.append("--allow-persist")
+    return command + args
 
 
 def compact_entry(entry: DemoEntry) -> dict[str, Any]:
@@ -349,17 +375,12 @@ def compact_entry(entry: DemoEntry) -> dict[str, Any]:
     }
 
 
-def list_demos(
-    registry: dict[str, DemoEntry],
-    *,
-    category_id: str | None = None,
-) -> dict[str, Any]:
+def list_demos(registry: dict[str, DemoEntry], *, category_id: str | None = None) -> dict[str, Any]:
     entries = [
         compact_entry(entry)
         for entry in registry.values()
         if category_id is None or entry.category_id == category_id
     ]
-
     return {
         "stage": "prototype_demo_control_panel_v1",
         "mode": "list_demos",
@@ -382,10 +403,10 @@ def run_full_walkthrough() -> dict[str, Any]:
             "real_world_execution_allowed": False,
         },
         "recommended_top_level_entrypoint": "python scripts/showcase_prototype.py --run full",
-        "internal_control_panel_entrypoint": (
-            "python scripts/demo/39_demo_prototype_control_panel.py --run full"
-        ),
+        "recommended_executable_entrypoint": "python scripts/showcase_prototype.py --run integrated",
+        "internal_control_panel_entrypoint": "python scripts/demo/39_demo_prototype_control_panel.py --run full",
         "covered_capabilities": {
+            "integrated_walkthrough": True,
             "static_knowledge_refresh": True,
             "dynamic_reg": True,
             "risk_confidence_assessment": True,
@@ -396,6 +417,7 @@ def run_full_walkthrough() -> dict[str, Any]:
             "crypto_auth_audit_key_management": True,
         },
         "recommended_demo_path": [
+            "0.1 Integrated end-to-end prototype walkthrough",
             "Static Knowledge Refresh dry-run",
             "Dynamic State / Threshold Event",
             "Risk / Confidence Assessment",
@@ -405,6 +427,7 @@ def run_full_walkthrough() -> dict[str, Any]:
             "Scenario Matrix / Ablation",
         ],
         "recommended_demo_ids": [
+            "0.1",
             "2.1",
             "2.2",
             "2.3",
@@ -428,8 +451,8 @@ def run_full_walkthrough() -> dict[str, Any]:
             "no_neo4j_or_vector_database_started": True,
         },
         "notes": [
-            "This walkthrough is a compact showcase summary, not a full execution of every demo.",
-            "Run individual demo ids for module-level inspection.",
+            "Full walkthrough is a compact methodology route summary.",
+            "Use --run integrated or --run 0.1 for the executable integrated trace.",
             "LLM demos are skipped unless --allow-llm is explicitly provided.",
             "Static refresh demos are registered with --no-persist / --no-llm where applicable.",
         ],
@@ -441,6 +464,7 @@ def run_demo_entry(
     *,
     allow_llm: bool = False,
     allow_persist: bool = False,
+    simulate_human_approval: bool = False,
     compact: bool = True,
     full_json: bool = False,
 ) -> dict[str, Any]:
@@ -456,42 +480,29 @@ def run_demo_entry(
         "requires_llm": entry.requires_llm,
         "writes_processed_assets": entry.writes_processed_assets,
     }
-
     if not entry.enabled:
-        return {
-            **base,
-            "status": "disabled",
-            "reason": entry.disabled_reason,
-        }
-
+        return {**base, "status": "disabled", "reason": entry.disabled_reason}
     if entry.requires_llm and not allow_llm:
         return {
             **base,
             "status": "skipped",
-            "reason": (
-                "This demo is marked requires_llm=True. "
-                "Re-run with --allow-llm to execute it explicitly."
-            ),
+            "reason": "This demo is marked requires_llm=True. Re-run with --allow-llm to execute it explicitly.",
         }
-
     if entry.writes_processed_assets and not allow_persist:
         return {
             **base,
             "status": "blocked",
-            "reason": (
-                "This demo is marked writes_processed_assets=True. "
-                "Re-run with --allow-persist only if this is intentional."
-            ),
+            "reason": "This demo is marked writes_processed_assets=True. Re-run with --allow-persist only if this is intentional.",
         }
 
-    command = resolve_command(entry)
-
+    command = resolve_command(
+        entry,
+        allow_llm=allow_llm,
+        allow_persist=allow_persist,
+        simulate_human_approval=simulate_human_approval,
+    )
     if not command:
-        return {
-            **base,
-            "status": "disabled",
-            "reason": "No command is registered.",
-        }
+        return {**base, "status": "disabled", "reason": "No command is registered."}
 
     completed = subprocess.run(
         command,
@@ -499,11 +510,11 @@ def run_demo_entry(
         text=True,
         capture_output=True,
         check=False,
+        encoding="utf-8",
+        errors="replace",
     )
-
     stdout = completed.stdout or ""
     stderr = completed.stderr or ""
-
     result: dict[str, Any] = {
         **base,
         "status": "completed" if completed.returncode == 0 else "failed",
@@ -511,14 +522,11 @@ def run_demo_entry(
         "command": command,
         "safety_boundary": {
             "no_real_world_execution_authorization": True,
-            "control_panel_did_not_modify_processed_assets": (
-                not entry.writes_processed_assets
-            ),
+            "control_panel_did_not_modify_processed_assets": not entry.writes_processed_assets,
             "llm_allowed_for_this_run": allow_llm,
             "persist_allowed_for_this_run": allow_persist,
         },
     }
-
     if full_json:
         result["stdout"] = stdout
         result["stderr"] = stderr
@@ -528,7 +536,6 @@ def run_demo_entry(
     else:
         result["stdout"] = stdout
         result["stderr"] = stderr
-
     return result
 
 
@@ -558,6 +565,7 @@ def interactive_menu(
     *,
     allow_llm: bool,
     allow_persist: bool,
+    simulate_human_approval: bool,
     compact: bool,
     full_json: bool,
 ) -> None:
@@ -565,98 +573,52 @@ def interactive_menu(
         print()
         print(category_menu_text())
         choice = input("\nSelect an option: ").strip()
-
         if choice == "0":
             print_json(run_full_walkthrough())
-
-        elif choice in CATEGORY_LABELS:
+        elif choice in CATEGORY_LABELS and choice != "0":
             print_json(list_demos(registry, category_id=choice))
-            demo_id = input(
-                "\nEnter demo id to run, or press Enter to return: "
-            ).strip()
-
+            demo_id = input("\nEnter demo id to run, or press Enter to return: ").strip()
             if demo_id:
-                entry = registry.get(demo_id)
+                resolved_demo_id = resolve_run_target(demo_id)
+                entry = registry.get(resolved_demo_id)
                 if entry is None:
-                    print_json(
-                        {
-                            "stage": "prototype_demo_control_panel_v1",
-                            "status": "not_found",
-                            "demo_id": demo_id,
-                        }
-                    )
+                    print_json({"stage": "prototype_demo_control_panel_v1", "status": "not_found", "demo_id": demo_id})
                 else:
                     print_json(
                         run_demo_entry(
                             entry,
                             allow_llm=allow_llm,
                             allow_persist=allow_persist,
+                            simulate_human_approval=simulate_human_approval,
                             compact=compact,
                             full_json=full_json,
                         )
                     )
-
         elif choice == "6":
             print_json(list_demos(registry))
-
         elif choice == "7":
             print("Exit.")
             return
-
         else:
             print("Unknown option.")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=(
-            "Safe-by-default showcase launcher for the fire-agent-demo "
-            "research prototype."
-        )
+        description="Safe-by-default showcase launcher for the fire-agent-demo research prototype."
     )
+    parser.add_argument("--list", action="store_true", help="List all registered demo entries.")
+    parser.add_argument("--run", default=None, help="Run 'full', 'integrated', or a concrete demo id such as 3.3.")
+    parser.add_argument("--category", default=None, help="List a category by id: 0, 1, 2, 3, 4, or 5.")
+    parser.add_argument("--compact", action="store_true", default=True, help="Output compact summary. Enabled by default.")
+    parser.add_argument("--full-json", action="store_true", help="Include full stdout/stderr from called demo.")
+    parser.add_argument("--yes", action="store_true", help="Non-interactive confirmation flag. This never bypasses safety gates.")
+    parser.add_argument("--allow-llm", action="store_true", help="Explicitly allow demos or integrated briefing that use LLM.")
+    parser.add_argument("--allow-persist", action="store_true", help="Explicitly allow demos marked writes_processed_assets=True.")
     parser.add_argument(
-        "--list",
+        "--simulate-human-approval",
         action="store_true",
-        help="List all registered demo entries.",
-    )
-    parser.add_argument(
-        "--run",
-        default=None,
-        help="Run 'full' walkthrough summary or a concrete demo id such as 3.3.",
-    )
-    parser.add_argument(
-        "--category",
-        default=None,
-        help="List a category by id: 1, 2, 3, 4, or 5.",
-    )
-    parser.add_argument(
-        "--compact",
-        action="store_true",
-        default=True,
-        help="Output compact summary. Enabled by default.",
-    )
-    parser.add_argument(
-        "--full-json",
-        action="store_true",
-        help="Include full stdout/stderr from called demo.",
-    )
-    parser.add_argument(
-        "--yes",
-        action="store_true",
-        help=(
-            "Non-interactive confirmation flag. This never bypasses "
-            "--allow-llm or --allow-persist safety gates."
-        ),
-    )
-    parser.add_argument(
-        "--allow-llm",
-        action="store_true",
-        help="Explicitly allow demos marked requires_llm=True.",
-    )
-    parser.add_argument(
-        "--allow-persist",
-        action="store_true",
-        help="Explicitly allow demos marked writes_processed_assets=True.",
+        help="Forward controlled demo HITL approval to the integrated walkthrough.",
     )
     return parser.parse_args()
 
@@ -665,50 +627,45 @@ def main() -> None:
     configure_utf8_stdout()
     args = parse_args()
     registry = build_demo_registry()
-
     if args.list:
         print_json(list_demos(registry))
         return
-
     if args.category is not None:
         print_json(list_demos(registry, category_id=str(args.category)))
         return
-
     if args.run:
-        run_target = str(args.run).strip()
-
+        run_target = resolve_run_target(str(args.run))
         if run_target == "full":
             print_json(run_full_walkthrough())
             return
-
         entry = registry.get(run_target)
-
         if entry is None:
             print_json(
                 {
                     "stage": "prototype_demo_control_panel_v1",
                     "status": "not_found",
-                    "demo_id": run_target,
+                    "demo_id": str(args.run),
+                    "resolved_demo_id": run_target,
                     "available_demo_ids": sorted(registry),
                 }
             )
             return
-
         print_json(
             run_demo_entry(
                 entry,
                 allow_llm=args.allow_llm,
                 allow_persist=args.allow_persist,
+                simulate_human_approval=args.simulate_human_approval,
                 compact=args.compact,
                 full_json=args.full_json,
             )
         )
         return
-
     interactive_menu(
         registry,
         allow_llm=args.allow_llm,
         allow_persist=args.allow_persist,
+        simulate_human_approval=args.simulate_human_approval,
         compact=args.compact,
         full_json=args.full_json,
     )

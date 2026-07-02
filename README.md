@@ -22,17 +22,24 @@ Completed capability areas:
 - GraphRAG-ready evidence traceability, evidence bundle, and citation audit
 - Crypto Auth / Audit Layer / Key Management supporting infrastructure
 - Prototype Demo Control Panel and safe-by-default showcase launcher
+- Integrated Prototype Walkthrough v1
 
 ## Recommended Entrypoint
 
-Use the prototype showcase as the top-level walkthrough:
+Use the integrated walkthrough for an executable end-to-end prototype trace:
+
+```powershell
+python scripts/showcase_prototype.py --run integrated
+```
+
+Use the prototype showcase summary and registry for presentation planning:
 
 ```powershell
 python scripts/showcase_prototype.py --run full
 python scripts/showcase_prototype.py --list
 ```
 
-`scripts/showcase_prototype.py` delegates to the prototype control panel. It is safe by default: no automatic ingestion, no processed asset modification, no LLM demo unless explicitly allowed, and no real-world execution authorization.
+`--run integrated` executes one deterministic connected trace over the existing modules. It is safe by default: no automatic ingestion, no processed asset modification, no LLM unless explicitly allowed, and no real-world execution authorization.
 
 Security-specific showcase:
 
@@ -92,6 +99,7 @@ This is a research prototype, not a production command system.
 - The system does not connect to real dispatch, BIM, GIS, IoT, sensor, or execution systems.
 - Static Knowledge Refresh does not automatically ingest into 4A / 4B / 4C processed assets.
 - The control panel does not modify processed assets by default.
+- Integrated walkthrough does not modify processed assets and does not perform automatic ingestion.
 - LLM output cannot create evidence IDs, add unsupported actions, override Safety Checker, bypass HITL, or authorize real-world execution.
 
 ## Development And Tests
@@ -106,6 +114,7 @@ Run the focused entrypoint checks:
 
 ```powershell
 python -m compileall scripts tests
+python -m unittest tests/test_integrated_prototype_walkthrough.py
 python -m unittest tests/test_script_entrypoints.py
 python -m unittest tests/test_prototype_control_panel.py
 ```

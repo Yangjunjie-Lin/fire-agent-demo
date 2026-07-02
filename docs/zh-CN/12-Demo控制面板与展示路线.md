@@ -4,7 +4,13 @@
 
 Prototype Demo Control Panel v1 用于把当前 research prototype 的模块级 demo 组织成可汇报、可自检的展示路线。
 
-推荐顶层 showcase 是：
+推荐可执行 integrated walkthrough 是：
+
+```powershell
+python scripts/showcase_prototype.py --run integrated
+```
+
+推荐方法论 showcase summary 是：
 
 ```powershell
 python scripts/showcase_prototype.py --run full
@@ -22,14 +28,52 @@ Control panel implementation 是：
 scripts/demo/39_demo_prototype_control_panel.py
 ```
 
+Integrated walkthrough implementation 是：
+
+```text
+scripts/demo/40_demo_integrated_prototype_walkthrough.py
+```
+
 通常不直接把 implementation path 当作推荐运行入口。推荐运行入口是 `scripts/showcase_prototype.py`。
+
+## Integrated walkthrough
+
+Integrated walkthrough 是推荐的 executable end-to-end trace：
+
+```powershell
+python scripts/showcase_prototype.py --run integrated
+python scripts/showcase_prototype.py --run 0.1
+```
+
+它会在一个共享 context 中连接现有模块：
+
+```text
+Scenario input
+-> Structured incident
+-> Rule matching
+-> Evidence retrieval
+-> Dynamic state query
+-> Risk / confidence assessment
+-> Agent Brain
+-> Evidence bundle / citation audit
+-> Safety Checker
+-> HITL gate
+-> Deterministic final response
+-> Optional constrained LLM briefing
+-> Output Safety Checker
+-> Final display / fallback
+-> Integrated run summary
+```
+
+`--run full` 仍然是 compact methodology route summary；`--run integrated` 才是真正执行连接后的模块 trace。
 
 ## 控制面板做什么
 
 它用于：
 
 - 统一展示当前 research prototype。
-- 输出 Full Prototype Walkthrough。
+- 输出 Full Prototype Walkthrough summary。
+- 调用 Integrated Prototype Walkthrough。
 - 按模块分类调用已有 demo。
 - 提供 compact summary。
 - 支持组会汇报和开发自检。
@@ -58,12 +102,15 @@ scripts/demo/39_demo_prototype_control_panel.py
 7. Exit
 ```
 
-`0. Full Prototype Walkthrough` 是推荐汇报入口。它输出 prototype positioning、covered capabilities、recommended demo path、safety boundary 和 research demo only 说明。
+`0. Full Prototype Walkthrough` 是推荐汇报路线摘要。它输出 prototype positioning、covered capabilities、recommended demo path、safety boundary 和 research demo only 说明。
+
+真正执行 integrated trace 的入口是 demo id `0.1` 或 alias `integrated`。
 
 ## 推荐汇报路线
 
 ```text
-Static Knowledge Refresh dry-run
+Integrated walkthrough
+-> Static Knowledge Refresh dry-run
 -> Dynamic State / Threshold Event
 -> Risk / Confidence Assessment
 -> Agent Brain / Evidence Bundle
@@ -76,7 +123,13 @@ Static Knowledge Refresh dry-run
 
 ## 分类运行示例
 
-运行 Full Prototype Walkthrough：
+运行 integrated walkthrough：
+
+```powershell
+python scripts/showcase_prototype.py --run integrated
+```
+
+运行 Full Prototype Walkthrough summary：
 
 ```powershell
 python scripts/showcase_prototype.py --run full
@@ -100,7 +153,7 @@ python scripts/showcase_prototype.py --category 5
 python scripts/showcase_prototype.py --run 4.3 --allow-llm
 ```
 
-如果没有 `--allow-llm`，requires_llm=True 的 demo 会被 skipped。
+如果没有 `--allow-llm`，requires_llm=True 的 demo 会被 skipped。Integrated walkthrough 里的 LLM briefing 默认也会 skipped。
 
 ## Safe-by-default 边界
 
@@ -117,16 +170,16 @@ python scripts/showcase_prototype.py --run 4.3 --allow-llm
 - 默认不接 vector database。
 - 默认不接真实 sensor。
 
-如果某个 demo 标记为 `requires_llm=True`，但用户没有提供 `--allow-llm`，控制面板会跳过该 demo。
-
-如果某个 demo 标记为 `writes_processed_assets=True`，但用户没有提供 `--allow-persist`，控制面板会阻止运行。
-
-所有输出都必须明确：
+Integrated walkthrough 也保持：
 
 ```text
 research_demo_only = true
 real_world_execution_allowed = false
 ```
+
+如果某个 demo 标记为 `requires_llm=True`，但用户没有提供 `--allow-llm`，控制面板会跳过该 demo。
+
+如果某个 demo 标记为 `writes_processed_assets=True`，但用户没有提供 `--allow-persist`，控制面板会阻止运行。
 
 ## 与旧 demo 的关系
 
@@ -144,11 +197,12 @@ root-level old demo files 是 deprecated compatibility wrappers，只为旧命�
 ```text
 scripts/showcase_prototype.py = recommended top-level showcase
 scripts/demo/39_demo_prototype_control_panel.py = control panel implementation
+scripts/demo/40_demo_integrated_prototype_walkthrough.py = integrated executable trace
 scripts/demo/ = module-level demos
 root-level old demo files = deprecated compatibility wrappers
 ```
 
-控制面板不复制旧 demo 逻辑，而是通过 registry 管理已有 demo。
+控制面板不复制旧 demo 逻辑，而是通过 registry 管理已有 demo。Integrated walkthrough 也只负责 module wiring / orchestration，不新增核心算法。
 
 ## 后续扩展
 
