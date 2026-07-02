@@ -43,6 +43,14 @@ CAPABILITY_STATUSES = (
     "disabled_by_design",
     "not_yet_integrated",
 )
+CAPABILITY_RESULT_STATUSES = (
+    "completed",
+    "preview_only",
+    "skipped",
+    "disabled",
+    "forbidden",
+    "failed",
+)
 CAPABILITY_MODES = (
     "run",
     "read_only",
@@ -270,6 +278,17 @@ def build_context_snapshot(context: dict[str, Any]) -> dict[str, Any]:
 def validate_capability_fields(*, status: str, mode: str, reason: str, operation_risk: str) -> None:
     if status not in CAPABILITY_STATUSES:
         raise ValueError(f"Invalid capability status: {status}")
+    if mode not in CAPABILITY_MODES:
+        raise ValueError(f"Invalid capability mode: {mode}")
+    if reason not in CAPABILITY_REASONS:
+        raise ValueError(f"Invalid capability reason: {reason}")
+    if operation_risk not in OPERATION_RISK_LEVELS:
+        raise ValueError(f"Invalid operation risk: {operation_risk}")
+
+
+def validate_capability_result_fields(*, status: str, mode: str, reason: str, operation_risk: str) -> None:
+    if status not in CAPABILITY_RESULT_STATUSES:
+        raise ValueError(f"Invalid capability result status: {status}")
     if mode not in CAPABILITY_MODES:
         raise ValueError(f"Invalid capability mode: {mode}")
     if reason not in CAPABILITY_REASONS:
@@ -513,7 +532,7 @@ def build_capability_result(
     automatic_ingestion_performed: bool = False,
     processed_assets_modified: bool = False,
 ) -> dict[str, Any]:
-    validate_capability_fields(status=status, mode=mode, reason=reason, operation_risk=operation_risk)
+    validate_capability_result_fields(status=status, mode=mode, reason=reason, operation_risk=operation_risk)
     return {
         "capability_id": capability_id,
         "stage": stage,

@@ -244,7 +244,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         result = self.module.build_capability_result(
             capability_id="llm_briefing",
             stage="admin_capability_result",
-            status="optional_disabled_by_default",
+            status="disabled",
             mode="off",
             reason="optional_disabled_by_default",
             operation_risk="medium",
@@ -262,8 +262,22 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(result["summary"], {})
         self.assertEqual(result["warnings"], [])
 
+    def test_build_capability_result_accepts_completed_status(self):
+        result = self.module.build_capability_result(
+            capability_id="data_browser",
+            stage="admin_data_browser_readonly_v1",
+            status="completed",
+            mode="read_only",
+            reason="read_only",
+            operation_risk="low",
+            executed_in_current_run=True,
+        )
+
+        self.assertEqual(result["status"], "completed")
+        self.assertTrue(result["executed_in_current_run"])
+
     def test_capability_field_validation_rejects_unknown_vocabulary(self):
-        with self.assertRaisesRegex(ValueError, "Invalid capability status"):
+        with self.assertRaisesRegex(ValueError, "Invalid capability result status"):
             self.module.build_capability_result(
                 capability_id="bad",
                 stage="admin_capability_result",
@@ -276,7 +290,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.module.build_capability_result(
                 capability_id="bad",
                 stage="admin_capability_result",
-                status="disabled_by_design",
+                status="disabled",
                 mode="maybe",
                 reason="disabled_by_design",
                 operation_risk="low",
@@ -285,7 +299,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.module.build_capability_result(
                 capability_id="bad",
                 stage="admin_capability_result",
-                status="disabled_by_design",
+                status="disabled",
                 mode="off",
                 reason="because",
                 operation_risk="low",
@@ -294,7 +308,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.module.build_capability_result(
                 capability_id="bad",
                 stage="admin_capability_result",
-                status="disabled_by_design",
+                status="disabled",
                 mode="off",
                 reason="disabled_by_design",
                 operation_risk="spicy",
