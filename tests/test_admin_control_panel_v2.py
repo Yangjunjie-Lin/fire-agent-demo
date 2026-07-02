@@ -17,6 +17,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 ADMIN_SCRIPT_PATH = REPO_ROOT / "scripts" / "admin" / "01_admin_control_panel_v2.py"
 DATA_BROWSER_ADAPTER_PATH = REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "data_browser_adapter.py"
 EVALUATION_ADAPTER_PATH = REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "evaluation_adapter.py"
+OFFLINE_KNOWLEDGE_ADAPTER_PATH = (
+    REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "offline_knowledge_adapter.py"
+)
+RAW_DATA_DIR = REPO_ROOT / "data" / "raw"
+INTERIM_DATA_DIR = REPO_ROOT / "data" / "interim"
 PROCESSED_DATA_DIR = REPO_ROOT / "data" / "processed"
 EXPECTED_CAPABILITIES = {
     "admin_control_plane",
@@ -143,6 +148,27 @@ def load_evaluation_adapter_module():
     return module
 
 
+def load_offline_knowledge_adapter_module():
+    spec = importlib.util.spec_from_file_location("offline_knowledge_adapter", OFFLINE_KNOWLEDGE_ADAPTER_PATH)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def data_asset_snapshot() -> dict[str, tuple[int, int]]:
+    snapshot: dict[str, tuple[int, int]] = {}
+    for data_dir in (RAW_DATA_DIR, INTERIM_DATA_DIR, PROCESSED_DATA_DIR):
+        if not data_dir.exists():
+            continue
+        for path in data_dir.rglob("*"):
+            if path.is_file():
+                stat = path.stat()
+                snapshot[str(path.relative_to(REPO_ROOT))] = (stat.st_size, stat.st_mtime_ns)
+    return snapshot
+
+
 def processed_snapshot() -> dict[str, tuple[int, int]]:
     if not PROCESSED_DATA_DIR.exists():
         return {}
@@ -163,11 +189,13 @@ class TestAdminControlPanelV2(unittest.TestCase):
         cls.module = load_admin_module()
         cls.adapter = load_data_browser_adapter_module()
         cls.evaluation_adapter = load_evaluation_adapter_module()
+        cls.offline_adapter = load_offline_knowledge_adapter_module()
 
     def setUp(self):
         self.module = load_admin_module()
         self.adapter = load_data_browser_adapter_module()
         self.evaluation_adapter = load_evaluation_adapter_module()
+        self.offline_adapter = load_offline_knowledge_adapter_module()
 
     def create_fake_app(self, tmpdir: str, *, write_runtime_records: bool = True):
         return self.module.create_app(
@@ -215,6 +243,8 @@ class TestAdminControlPanelV2(unittest.TestCase):
         py_compile.compile(str(ADMIN_SCRIPT_PATH), doraise=True)
         self.assertTrue(EVALUATION_ADAPTER_PATH.is_file())
         py_compile.compile(str(EVALUATION_ADAPTER_PATH), doraise=True)
+        self.assertTrue(OFFLINE_KNOWLEDGE_ADAPTER_PATH.is_file())
+        py_compile.compile(str(OFFLINE_KNOWLEDGE_ADAPTER_PATH), doraise=True)
 
     def test_build_data_asset_summary_returns_expected_asset_groups(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -453,6 +483,130 @@ class TestAdminControlPanelV2(unittest.TestCase):
                 self.assertEqual(component["entrypoints"], [])
                 self.assertEqual(component["notes"], ["No matching entrypoint found."])
 
+    def test_build_offline_knowledge_dry_run_returns_expected_structure(self):
+        preview = self.offline_adapter.build_offline_knowledge_dry_run(REPO_ROOT)
+
+        self.assertEqual(preview["stage"], "admin_offline_knowledge_dryrun_adapter_v1")
+        self.assertTrue(preview["dry_run_only"])
+        self.assertTrue(preview["read_only"])
+        self.assertTrue(preview["research_demo_only"])
+        self.assertFalse(preview["real_world_execution_allowed"])
+        self.assertFalse(preview["allow_llm"])
+        self.assertFalse(preview["allow_persist"])
+        self.assertIn("source_registry_preview", preview)
+        self.assertIn("pipeline_stage_preview", preview)
+        self.assertIn("asset_readiness_summary", preview)
+        self.assertIn("candidate_refresh_plan", preview)
+        self.assertIn("review_gates", preview)
+        self.assertIn("deferred_scope", preview)
+
+    def test_build_offline_knowledge_dry_run_is_dry_run_only(self):
+        before = data_asset_snapshot()
+        preview = self.offline_adapter.build_offline_knowledge_dry_run(REPO_ROOT)
+        after = data_asset_snapshot()
+
+        self.assertEqual(before, after)
+        self.assertFalse(preview["crawler_started"])
+        self.assertFalse(preview["scheduler_started"])
+        self.assertFalse(preview["external_network_called"])
+        self.assertFalse(preview["refresh_executed"])
+        self.assertFalse(preview["text_extraction_executed"])
+        self.assertFalse(preview["chunking_executed"])
+        self.assertFalse(preview["entity_extraction_executed"])
+        self.assertFalse(preview["relation_extraction_executed"])
+        self.assertFalse(preview["kg_rebuild_executed"])
+        self.assertFalse(preview["graphrag_index_rebuild_executed"])
+        self.assertFalse(preview["automatic_ingestion_performed"])
+        self.assertFalse(preview["raw_assets_modified"])
+        self.assertFalse(preview["interim_assets_modified"])
+        self.assertFalse(preview["processed_assets_modified"])
+
+    def test_build_offline_knowledge_dry_run_lists_source_categories(self):
+        preview = self.offline_adapter.build_offline_knowledge_dry_run(REPO_ROOT)
+        registry = preview["source_registry_preview"]
+        categories = {category["category_id"]: category for category in registry["source_categories"]}
+
+        self.assertTrue(registry["preview_only"])
+        self.assertFalse(registry["source_registry_created"])
+        self.assertFalse(registry["source_registry_written"])
+        for category_id in {"regulations", "accident_cases", "sop_guidance"}:
+            with self.subTest(category_id=category_id):
+                self.assertIn(category_id, categories)
+                self.assertEqual(categories[category_id]["refresh_mode"], "dry_run_only")
+                self.assertFalse(categories[category_id]["automatic_ingestion_allowed"])
+                self.assertTrue(categories[category_id]["human_review_required"])
+
+    def test_build_offline_knowledge_dry_run_lists_pipeline_stages(self):
+        preview = self.offline_adapter.build_offline_knowledge_dry_run(REPO_ROOT)
+        stage_preview = preview["pipeline_stage_preview"]
+        stages = {stage["stage_id"]: stage for stage in stage_preview["stages"]}
+
+        self.assertTrue(stage_preview["preview_only"])
+        self.assertFalse(stage_preview["pipeline_executed"])
+        for stage_id in {
+            "source_discovery",
+            "raw_document_collection",
+            "text_extraction",
+            "chunking",
+            "entity_candidate_extraction",
+            "relation_candidate_extraction",
+            "rule_asset_update",
+            "kg_evidence_update",
+            "dynamic_tool_seed_update",
+            "human_review_gate",
+        }:
+            with self.subTest(stage_id=stage_id):
+                self.assertIn(stage_id, stages)
+                self.assertFalse(stages[stage_id]["execution_allowed_in_phase_4"])
+                self.assertTrue(stages[stage_id]["human_review_required"])
+        self.assertTrue(stages["rule_asset_update"]["writes_assets"])
+        self.assertTrue(stages["kg_evidence_update"]["writes_assets"])
+
+    def test_build_offline_knowledge_dry_run_lists_review_gates(self):
+        preview = self.offline_adapter.build_offline_knowledge_dry_run(REPO_ROOT)
+        gates = {gate["gate_id"]: gate for gate in preview["review_gates"]}
+
+        for gate_id in {
+            "source_review_required",
+            "processed_asset_write_review_required",
+            "graph_rebuild_review_required",
+        }:
+            with self.subTest(gate_id=gate_id):
+                self.assertIn(gate_id, gates)
+                self.assertEqual(gates[gate_id]["status"], "not_requested")
+                self.assertFalse(gates[gate_id]["automatic_approval_allowed"])
+
+    def test_build_offline_knowledge_dry_run_handles_missing_paths(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            preview = self.offline_adapter.build_offline_knowledge_dry_run(Path(tmpdir))
+
+        self.assertTrue(preview["warnings"])
+        raw_summary = preview["asset_readiness_summary"]["data/raw"]
+        processed_summary = preview["asset_readiness_summary"]["data/processed"]
+        self.assertFalse(raw_summary["exists"])
+        self.assertFalse(processed_summary["exists"])
+        self.assertIn("Path does not exist", raw_summary["warnings"][0])
+        self.assertIn("Path does not exist", processed_summary["warnings"][0])
+
+    def test_offline_knowledge_adapter_rejects_repo_escape_paths(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            temp_root = Path(tmpdir)
+            repo_root = temp_root / "repo"
+            repo_root.mkdir()
+            sibling_dir = temp_root / "repo_backup" / "data" / "raw"
+            sibling_dir.mkdir(parents=True)
+            (sibling_dir / "outside.txt").write_text("outside", encoding="utf-8")
+
+            summary = self.offline_adapter.summarize_path(
+                repo_root,
+                "../repo_backup/data/raw",
+            )
+
+        self.assertFalse(summary["exists"])
+        self.assertEqual(summary["file_count"], 0)
+        self.assertEqual(summary["sample_files"], [])
+        self.assertEqual(summary["warnings"], ["Path escapes repository root: ../repo_backup/data/raw"])
+
     def test_build_capability_map_returns_all_required_capabilities(self):
         capability_map = self.module.build_capability_map()
         capabilities = capability_map["capabilities"]
@@ -491,6 +645,10 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(capabilities["llm_briefing"]["mode"], "off")
         self.assertEqual(capabilities["offline_knowledge_flow"]["status"], "preview_only")
         self.assertEqual(capabilities["offline_knowledge_flow"]["mode"], "dry_run")
+        self.assertEqual(
+            capabilities["offline_knowledge_flow"]["integration_phase"],
+            "phase_4_offline_knowledge_dryrun_adapter",
+        )
         self.assertEqual(capabilities["data_browser"]["status"], "connected")
         self.assertEqual(capabilities["data_browser"]["mode"], "read_only")
         self.assertFalse(capabilities["data_browser"]["enabled_by_default"])
@@ -514,6 +672,21 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(data_browser["writes_runtime"])
         self.assertFalse(data_browser["writes_processed_assets"])
         self.assertEqual(data_browser["integration_phase"], "phase_2_read_only_asset_summary")
+
+    def test_capability_map_keeps_offline_knowledge_preview_only_after_phase_4(self):
+        offline = self.module.build_capability_map()["capabilities"]["offline_knowledge_flow"]
+
+        self.assertEqual(offline["status"], "preview_only")
+        self.assertEqual(offline["mode"], "dry_run")
+        self.assertEqual(offline["reason"], "dry_run_only")
+        self.assertEqual(offline["operation_risk"], "medium")
+        self.assertFalse(offline["enabled_by_default"])
+        self.assertFalse(offline["enabled_in_current_run"])
+        self.assertFalse(offline["executed_in_current_run"])
+        self.assertFalse(offline["writes_runtime"])
+        self.assertFalse(offline["writes_processed_assets"])
+        self.assertEqual(offline["integration_phase"], "phase_4_offline_knowledge_dryrun_adapter")
+        self.assertIn("does not start crawlers", offline["notes"][0])
 
     def test_capability_map_keeps_evaluation_preview_only_after_phase_3(self):
         evaluation = self.module.build_capability_map()["capabilities"]["evaluation_ablation"]
@@ -885,16 +1058,66 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertIn("view_data_asset_summary", {record.action for record in app.audit_records})
             self.assertIn("view_data_asset_summary", {row["action"] for row in app.read_audit_log()})
 
-    def test_app_preview_offline_is_preview_only(self):
+    def test_app_offline_knowledge_dry_run_returns_result_envelope(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             app = self.create_fake_app(tmpdir, write_runtime_records=False)
-            preview = app.preview_offline()
+            result = app.offline_knowledge_dry_run()
 
-            self.assertEqual(preview["status"], "preview_only")
-            self.assertFalse(preview["crawler_started"])
-            self.assertFalse(preview["scheduler_started"])
-            self.assertFalse(preview["automatic_ingestion_performed"])
-            self.assertFalse(preview["processed_assets_modified"])
+            self.assertEqual(result["capability_id"], "offline_knowledge_flow")
+            self.assertEqual(result["stage"], "admin_offline_knowledge_dryrun_v1")
+            self.assertEqual(result["status"], "preview_only")
+            self.assertEqual(result["mode"], "dry_run")
+            self.assertEqual(result["reason"], "dry_run_only")
+            self.assertEqual(result["operation_risk"], "medium")
+            self.assertTrue(result["enabled_in_current_run"])
+            self.assertTrue(result["executed_in_current_run"])
+            self.assertFalse(result["writes_runtime"])
+            self.assertFalse(result["writes_processed_assets"])
+            self.assertFalse(result["runtime_records_written"])
+            self.assertIn("source_registry_preview", result["summary"])
+
+    def test_app_offline_knowledge_dry_run_is_dry_run_and_read_safe(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.offline_knowledge_dry_run()
+            summary = result["summary"]
+
+            self.assertTrue(result["research_demo_only"])
+            self.assertFalse(result["real_world_execution_allowed"])
+            self.assertFalse(result["allow_llm"])
+            self.assertFalse(result["allow_persist"])
+            self.assertFalse(result["automatic_ingestion_performed"])
+            self.assertFalse(result["processed_assets_modified"])
+            self.assertFalse(summary["crawler_started"])
+            self.assertFalse(summary["scheduler_started"])
+            self.assertFalse(summary["external_network_called"])
+            self.assertFalse(summary["automatic_ingestion_performed"])
+            self.assertFalse(summary["raw_assets_modified"])
+            self.assertFalse(summary["interim_assets_modified"])
+            self.assertFalse(summary["processed_assets_modified"])
+
+    def test_app_offline_knowledge_dry_run_writes_audit_but_not_assets(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = data_asset_snapshot()
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.offline_knowledge_dry_run()
+            after = data_asset_snapshot()
+
+            self.assertEqual(before, after)
+            self.assertFalse(result["writes_runtime"])
+            self.assertTrue((Path(tmpdir) / "admin_audit_log.jsonl").is_file())
+            self.assertFalse((Path(tmpdir) / "admin_incidents.jsonl").exists())
+            self.assertIn("offline_knowledge_dry_run", {record.action for record in app.audit_records})
+            self.assertIn("offline_knowledge_dry_run", {row["action"] for row in app.read_audit_log()})
+
+    def test_preview_offline_backward_compatible(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            with patch.object(app, "offline_knowledge_dry_run", return_value={"ok": True}) as mocked:
+                result = app.preview_offline()
+
+            self.assertEqual(result, {"ok": True})
+            mocked.assert_called_once_with()
 
     def test_app_evaluation_preview_returns_result_envelope(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1124,6 +1347,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(details["admin_panel_version"], "v2.0-online-lifecycle")
         self.assertIn("login/session", details["implemented_scope"])
         self.assertIn("evaluation preview adapter", details["implemented_scope"])
+        self.assertIn("offline knowledge dry-run adapter", details["implemented_scope"])
         self.assertIn("source registry", details["deferred_scope"])
         self.assertFalse(details["real_world_execution_allowed"])
         self.assertFalse(details["allow_llm"])
@@ -1156,11 +1380,15 @@ class TestAdminControlPanelV2(unittest.TestCase):
 
         self.assertIn("3.4 View capability map", text)
 
-    def test_menu_option_2_2_uses_data_browser_summary(self):
+    def test_menu_option_2_1_uses_offline_knowledge_dry_run(self):
         text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
 
         self.assertIn('if choice == "2.1"', text)
-        self.assertIn("app.preview_offline()", text)
+        self.assertIn("app.offline_knowledge_dry_run()", text)
+
+    def test_menu_option_2_2_uses_data_browser_summary(self):
+        text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
+
         self.assertIn('if choice == "2.2"', text)
         self.assertIn("2.2 Data asset summary", text)
         self.assertIn("app.data_browser_summary()", text)

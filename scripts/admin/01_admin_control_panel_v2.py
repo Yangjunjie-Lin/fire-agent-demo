@@ -27,6 +27,7 @@ if str(SRC_DIR) not in sys.path:
 
 from fire_agent_demo.admin.data_browser_adapter import build_data_asset_summary
 from fire_agent_demo.admin.evaluation_adapter import build_evaluation_preview
+from fire_agent_demo.admin.offline_knowledge_adapter import build_offline_knowledge_dry_run
 
 RUNTIME_DIR = REPO_ROOT / "data" / "runtime"
 ADMIN_INCIDENTS_PATH = RUNTIME_DIR / "admin_incidents.jsonl"
@@ -420,7 +421,10 @@ def build_capability_map() -> dict[str, Any]:
             enabled_in_current_run=False,
             executed_in_current_run=False,
             writes_runtime=False,
-            notes=["Preview-only in v2.0; no crawler, scheduler, ingestion, or processed asset write is started."],
+            integration_phase="phase_4_offline_knowledge_dryrun_adapter",
+            notes=[
+                "Offline knowledge dry-run adapter is available; it does not start crawlers, perform ingestion, or write processed assets."
+            ],
         ),
         "evaluation_ablation": _capability_entry(
             "evaluation_ablation",
@@ -893,30 +897,50 @@ class PrototypeAdminApp:
         )
         return result
 
-    def preview_offline(self) -> dict[str, Any]:
+    def offline_knowledge_dry_run(self) -> dict[str, Any]:
         self.require_auth()
-        payload = {
-            "stage": "admin_offline_knowledge_preview",
-            "status": "preview_only",
-            "research_demo_only": True,
-            "demo_mode": True,
-            "real_world_execution_allowed": False,
-            "allow_llm": False,
+        summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        result = build_capability_result(
+            capability_id="offline_knowledge_flow",
+            stage="admin_offline_knowledge_dryrun_v1",
+            status="preview_only",
+            mode="dry_run",
+            reason="dry_run_only",
+            operation_risk="medium",
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=False,
+            writes_processed_assets=False,
+            runtime_records_written=False,
+            summary=summary,
+            warnings=list(summary.get("warnings") or []),
+            research_demo_only=True,
+            real_world_execution_allowed=False,
+            allow_llm=False,
             # allow_persist=False means no processed knowledge asset write and no automatic ingestion.
             # Runtime JSONL under data/runtime/ is still allowed as admin workflow records.
-            "allow_persist": False,
-            "crawler_started": False,
-            "scheduler_started": False,
-            "automatic_ingestion_performed": False,
-            "processed_assets_modified": False,
-        }
+            allow_persist=False,
+            automatic_ingestion_performed=False,
+            processed_assets_modified=False,
+        )
         self.audit(
-            action="preview_offline_knowledge_flow",
+            action="offline_knowledge_dry_run",
             target_type="admin_preview",
             result="preview_only",
-            details=payload,
+            details={
+                "dry_run_only": True,
+                "crawler_started": False,
+                "scheduler_started": False,
+                "automatic_ingestion_performed": False,
+                "raw_assets_modified": False,
+                "interim_assets_modified": False,
+                "processed_assets_modified": False,
+            },
         )
-        return payload
+        return result
+
+    def preview_offline(self) -> dict[str, Any]:
+        return self.offline_knowledge_dry_run()
 
     def evaluation_preview(self) -> dict[str, Any]:
         self.require_auth()
@@ -1155,7 +1179,7 @@ def run_interactive() -> None:
             continue
 
         if choice == "2.1":
-            print(json.dumps(app.preview_offline(), ensure_ascii=False, indent=2))
+            print(json.dumps(app.offline_knowledge_dry_run(), ensure_ascii=False, indent=2))
             continue
 
         if choice == "2.2":
@@ -1206,6 +1230,7 @@ def build_version_details() -> dict[str, Any]:
             "incident context snapshot",
             "runtime audit JSONL log",
             "evaluation preview adapter",
+            "offline knowledge dry-run adapter",
         ],
         "deferred_scope": [
             "source registry",
