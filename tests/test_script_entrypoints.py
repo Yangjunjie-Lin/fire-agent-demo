@@ -14,7 +14,7 @@ DEMO_DIR = SCRIPTS_DIR / "demo"
 PIPELINE_DIR = SCRIPTS_DIR / "pipeline"
 SHOWCASE_PROTOTYPE_PATH = SCRIPTS_DIR / "showcase_prototype.py"
 CONTROL_PANEL_PATH = DEMO_DIR / "39_demo_prototype_control_panel.py"
-
+INTEGRATED_WALKTHROUGH_PATH = DEMO_DIR / "40_demo_integrated_prototype_walkthrough.py"
 
 RECOMMENDED_DEMO_FILES = [
     DEMO_DIR / "32_demo_risk_assessment.py",
@@ -25,6 +25,7 @@ RECOMMENDED_DEMO_FILES = [
     DEMO_DIR / "37_demo_compact_evaluation_report.py",
     DEMO_DIR / "38_demo_graphrag_evidence_trace.py",
     DEMO_DIR / "39_demo_prototype_control_panel.py",
+    DEMO_DIR / "40_demo_integrated_prototype_walkthrough.py",
 ]
 
 RECOMMENDED_PIPELINE_FILES = [
@@ -72,7 +73,6 @@ ROOT_COMPATIBILITY_WRAPPERS = [
     SCRIPTS_DIR / "run_data_pipeline.py",
 ]
 
-
 OLD_ROOT_ENTRYPOINT_PATTERN = re.compile(
     r"python\s+scripts/"
     r"(?!(?:demo/|pipeline/|showcase_secure_pipeline\.py|showcase_prototype\.py))"
@@ -99,10 +99,7 @@ class TestScriptEntrypoints(unittest.TestCase):
         self.assertTrue(PIPELINE_DIR.is_dir())
 
     def test_showcase_and_control_panel_entrypoints_compile(self):
-        for path in (
-            SHOWCASE_PROTOTYPE_PATH,
-            CONTROL_PANEL_PATH,
-        ):
+        for path in (SHOWCASE_PROTOTYPE_PATH, CONTROL_PANEL_PATH, INTEGRATED_WALKTHROUGH_PATH):
             with self.subTest(path=path):
                 py_compile.compile(str(path), doraise=True)
 
@@ -110,6 +107,9 @@ class TestScriptEntrypoints(unittest.TestCase):
         for path in RECOMMENDED_DEMO_FILES:
             with self.subTest(path=path):
                 self.assertTrue(path.is_file())
+
+    def test_integrated_walkthrough_entrypoint_exists(self):
+        self.assertTrue(INTEGRATED_WALKTHROUGH_PATH.is_file())
 
     def test_recommended_pipeline_files_exist(self):
         for path in RECOMMENDED_PIPELINE_FILES:
@@ -119,15 +119,25 @@ class TestScriptEntrypoints(unittest.TestCase):
     def test_readmes_and_docs_do_not_recommend_root_level_legacy_paths(self):
         docs = [REPO_ROOT / "README.md", REPO_ROOT / "README.zh-CN.md"]
         docs.extend((REPO_ROOT / "docs").rglob("*.md"))
-
         for path in docs:
             with self.subTest(path=path):
                 text = path.read_text(encoding="utf-8")
                 self.assertIsNone(OLD_ROOT_ENTRYPOINT_PATTERN.search(text))
 
+    def test_readmes_and_docs_mention_integrated_walkthrough(self):
+        docs = [
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "README.zh-CN.md",
+            REPO_ROOT / "docs" / "README.md",
+            REPO_ROOT / "docs" / "zh-CN" / "12-Demo控制面板与展示路线.md",
+        ]
+        for path in docs:
+            with self.subTest(path=path):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("--run integrated", text)
+
     def test_scripts_readme_documents_entrypoint_rules(self):
         text = (SCRIPTS_DIR / "README.md").read_text(encoding="utf-8")
-
         self.assertIn("scripts/showcase_prototype.py", text)
         self.assertIn("scripts/demo/", text)
         self.assertIn("scripts/pipeline/", text)
@@ -136,7 +146,6 @@ class TestScriptEntrypoints(unittest.TestCase):
 
     def test_showcase_prototype_is_thin_launcher(self):
         text = SHOWCASE_PROTOTYPE_PATH.read_text(encoding="utf-8")
-
         self.assertIn("runpy.run_path", text)
         self.assertIn("39_demo_prototype_control_panel.py", text)
         self.assertNotIn("build_demo_registry", text)
@@ -153,25 +162,19 @@ class TestScriptEntrypoints(unittest.TestCase):
     def test_control_panel_commands_use_grouped_entrypoints(self):
         module = load_control_panel_module()
         registry = module.build_demo_registry()
-
         for entry in registry.values():
             with self.subTest(demo_id=entry.demo_id):
                 if not entry.command:
                     continue
-
                 command_text = " ".join(entry.command)
                 self.assertNotRegex(command_text, OLD_ROOT_ENTRYPOINT_PATTERN)
-
                 script_paths = [
                     part
                     for part in entry.command
                     if part.startswith("scripts/") and part.endswith(".py")
                 ]
                 for script_path in script_paths:
-                    self.assertTrue(
-                        script_path.startswith("scripts/demo/")
-                        or script_path.startswith("scripts/pipeline/")
-                    )
+                    self.assertTrue(script_path.startswith("scripts/demo/") or script_path.startswith("scripts/pipeline/"))
 
 
 if __name__ == "__main__":
