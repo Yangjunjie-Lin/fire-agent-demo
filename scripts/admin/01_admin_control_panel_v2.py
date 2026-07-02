@@ -267,6 +267,17 @@ def build_context_snapshot(context: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def validate_capability_fields(*, status: str, mode: str, reason: str, operation_risk: str) -> None:
+    if status not in CAPABILITY_STATUSES:
+        raise ValueError(f"Invalid capability status: {status}")
+    if mode not in CAPABILITY_MODES:
+        raise ValueError(f"Invalid capability mode: {mode}")
+    if reason not in CAPABILITY_REASONS:
+        raise ValueError(f"Invalid capability reason: {reason}")
+    if operation_risk not in OPERATION_RISK_LEVELS:
+        raise ValueError(f"Invalid operation risk: {operation_risk}")
+
+
 def _capability_entry(
     capability_id: str,
     *,
@@ -285,6 +296,7 @@ def _capability_entry(
     integration_phase: str = "phase_1_capability_visibility",
     notes: list[str] | None = None,
 ) -> dict[str, Any]:
+    validate_capability_fields(status=status, mode=mode, reason=reason, operation_risk=operation_risk)
     return {
         "capability_id": capability_id,
         "display_name": display_name,
@@ -334,7 +346,7 @@ def build_capability_map() -> dict[str, Any]:
             reason="enabled_by_default",
             operation_risk="medium",
             enabled_by_default=True,
-            enabled_in_current_run=True,
+            enabled_in_current_run=False,
             executed_in_current_run=False,
             writes_runtime=True,
             depends_on=["admin_control_plane", "safety_hitl_boundary"],
@@ -349,7 +361,7 @@ def build_capability_map() -> dict[str, Any]:
             reason="enabled_by_default",
             operation_risk="low",
             enabled_by_default=True,
-            enabled_in_current_run=True,
+            enabled_in_current_run=False,
             executed_in_current_run=False,
             writes_runtime=True,
             depends_on=["admin_control_plane"],
@@ -363,12 +375,14 @@ def build_capability_map() -> dict[str, Any]:
             mode="read_only",
             reason="read_only",
             operation_risk="low",
-            enabled_by_default=True,
-            enabled_in_current_run=True,
+            enabled_by_default=False,
+            enabled_in_current_run=False,
             executed_in_current_run=False,
             writes_runtime=False,
             depends_on=["runtime_store_audit"],
-            notes=["Reads runtime JSONL summaries; processed knowledge assets remain untouched."],
+            notes=[
+                "Only runtime log reading is currently available; full read-only asset summary will be added in Phase 2."
+            ],
         ),
         "offline_knowledge_flow": _capability_entry(
             "offline_knowledge_flow",
@@ -417,7 +431,7 @@ def build_capability_map() -> dict[str, Any]:
             reason="safety_boundary",
             operation_risk="high",
             enabled_by_default=True,
-            enabled_in_current_run=True,
+            enabled_in_current_run=False,
             executed_in_current_run=False,
             writes_runtime=False,
             depends_on=["online_incident_flow"],
@@ -490,7 +504,7 @@ def build_capability_result(
     writes_runtime: bool = False,
     writes_processed_assets: bool = False,
     runtime_records_written: bool = False,
-    summary: str = "",
+    summary: dict[str, Any] | None = None,
     warnings: list[str] | None = None,
     research_demo_only: bool = True,
     real_world_execution_allowed: bool = False,
@@ -499,6 +513,7 @@ def build_capability_result(
     automatic_ingestion_performed: bool = False,
     processed_assets_modified: bool = False,
 ) -> dict[str, Any]:
+    validate_capability_fields(status=status, mode=mode, reason=reason, operation_risk=operation_risk)
     return {
         "capability_id": capability_id,
         "stage": stage,
@@ -517,7 +532,7 @@ def build_capability_result(
         "writes_runtime": writes_runtime,
         "writes_processed_assets": writes_processed_assets,
         "runtime_records_written": runtime_records_written,
-        "summary": summary,
+        "summary": summary or {},
         "warnings": warnings or [],
     }
 

@@ -195,8 +195,24 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(capabilities["offline_knowledge_flow"]["mode"], "dry_run")
         self.assertEqual(capabilities["data_browser"]["status"], "partial_connected")
         self.assertEqual(capabilities["data_browser"]["mode"], "read_only")
+        self.assertFalse(capabilities["data_browser"]["enabled_by_default"])
+        self.assertFalse(capabilities["data_browser"]["enabled_in_current_run"])
+        self.assertFalse(capabilities["data_browser"]["executed_in_current_run"])
+        self.assertIn("Phase 2", capabilities["data_browser"]["notes"][0])
         self.assertEqual(capabilities["runtime_store_audit"]["status"], "connected_cross_cutting")
         self.assertEqual(capabilities["safety_hitl_boundary"]["status"], "connected_cross_cutting")
+
+    def test_static_capability_map_uses_conservative_current_run_flags(self):
+        capabilities = self.module.build_capability_map()["capabilities"]
+
+        self.assertTrue(capabilities["admin_control_plane"]["enabled_in_current_run"])
+        self.assertTrue(capabilities["admin_control_plane"]["executed_in_current_run"])
+        for capability_id, capability in capabilities.items():
+            if capability_id == "admin_control_plane":
+                continue
+            with self.subTest(capability_id=capability_id):
+                self.assertFalse(capability["enabled_in_current_run"])
+                self.assertFalse(capability["executed_in_current_run"])
 
     def test_build_capability_result_returns_standard_envelope(self):
         result = self.module.build_capability_result(
@@ -210,7 +226,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
             executed_in_current_run=False,
             writes_runtime=True,
             runtime_records_written=True,
-            summary="Preview envelope.",
+            summary={"message": "Preview envelope."},
             warnings=["No ingestion was performed."],
         )
 
@@ -221,6 +237,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertTrue(result["enabled_in_current_run"])
         self.assertTrue(result["writes_runtime"])
         self.assertTrue(result["runtime_records_written"])
+        self.assertEqual(result["summary"], {"message": "Preview envelope."})
         self.assertEqual(result["warnings"], ["No ingestion was performed."])
 
     def test_build_capability_result_defaults_safety_fields(self):
@@ -242,7 +259,46 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(result["writes_runtime"])
         self.assertFalse(result["writes_processed_assets"])
         self.assertFalse(result["runtime_records_written"])
+        self.assertEqual(result["summary"], {})
         self.assertEqual(result["warnings"], [])
+
+    def test_capability_field_validation_rejects_unknown_vocabulary(self):
+        with self.assertRaisesRegex(ValueError, "Invalid capability status"):
+            self.module.build_capability_result(
+                capability_id="bad",
+                stage="admin_capability_result",
+                status="made_up",
+                mode="off",
+                reason="disabled_by_design",
+                operation_risk="low",
+            )
+        with self.assertRaisesRegex(ValueError, "Invalid capability mode"):
+            self.module.build_capability_result(
+                capability_id="bad",
+                stage="admin_capability_result",
+                status="disabled_by_design",
+                mode="maybe",
+                reason="disabled_by_design",
+                operation_risk="low",
+            )
+        with self.assertRaisesRegex(ValueError, "Invalid capability reason"):
+            self.module.build_capability_result(
+                capability_id="bad",
+                stage="admin_capability_result",
+                status="disabled_by_design",
+                mode="off",
+                reason="because",
+                operation_risk="low",
+            )
+        with self.assertRaisesRegex(ValueError, "Invalid operation risk"):
+            self.module.build_capability_result(
+                capability_id="bad",
+                stage="admin_capability_result",
+                status="disabled_by_design",
+                mode="off",
+                reason="disabled_by_design",
+                operation_risk="spicy",
+            )
 
     def test_app_capability_map_writes_audit_but_not_processed_assets(self):
         with tempfile.TemporaryDirectory() as tmpdir:
