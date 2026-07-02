@@ -476,6 +476,8 @@ def build_capability_map() -> dict[str, Any]:
     }
     return {
         "stage": "admin_capability_map_v1",
+        "map_type": "static_integration_map",
+        "dynamic_execution_map": False,
         "research_demo_only": True,
         "real_world_execution_allowed": False,
         "allow_llm": False,
@@ -492,18 +494,44 @@ def build_capability_map_summary(capability_map: dict[str, Any] | None = None) -
     capabilities = payload.get("capabilities") or {}
     entries = [entry for entry in capabilities.values() if isinstance(entry, dict)]
     connected_count = sum(1 for entry in entries if "connected" in str(entry.get("status") or ""))
+    partial_connected_count = sum(1 for entry in entries if entry.get("status") == "partial_connected")
+    connected_cross_cutting_count = sum(1 for entry in entries if entry.get("status") == "connected_cross_cutting")
     preview_only_count = sum(1 for entry in entries if entry.get("status") == "preview_only")
+    optional_disabled_count = sum(1 for entry in entries if entry.get("status") == "optional_disabled_by_default")
+    disabled_by_design_count = sum(1 for entry in entries if entry.get("status") == "disabled_by_design")
+    not_yet_integrated_count = sum(1 for entry in entries if entry.get("status") == "not_yet_integrated")
     disabled_or_forbidden_count = sum(
         1
         for entry in entries
         if entry.get("status") in {"optional_disabled_by_default", "disabled_by_design", "not_yet_integrated"}
         or entry.get("mode") == "forbidden"
     )
+    read_only_count = sum(1 for entry in entries if entry.get("mode") == "read_only")
+    run_mode_count = sum(1 for entry in entries if entry.get("mode") == "run")
+    preview_mode_count = sum(1 for entry in entries if entry.get("mode") == "preview")
+    dry_run_count = sum(1 for entry in entries if entry.get("mode") == "dry_run")
+    off_mode_count = sum(1 for entry in entries if entry.get("mode") == "off")
+    forbidden_count = sum(1 for entry in entries if entry.get("mode") == "forbidden")
+    writes_runtime_count = sum(1 for entry in entries if entry.get("writes_runtime") is True)
+    writes_processed_assets_count = sum(1 for entry in entries if entry.get("writes_processed_assets") is True)
     return {
         "total_capabilities": len(entries),
         "connected_count": connected_count,
+        "partial_connected_count": partial_connected_count,
+        "connected_cross_cutting_count": connected_cross_cutting_count,
         "preview_only_count": preview_only_count,
+        "optional_disabled_count": optional_disabled_count,
+        "disabled_by_design_count": disabled_by_design_count,
+        "not_yet_integrated_count": not_yet_integrated_count,
         "disabled_or_forbidden_count": disabled_or_forbidden_count,
+        "read_only_count": read_only_count,
+        "run_mode_count": run_mode_count,
+        "preview_mode_count": preview_mode_count,
+        "dry_run_count": dry_run_count,
+        "off_mode_count": off_mode_count,
+        "forbidden_count": forbidden_count,
+        "writes_runtime_count": writes_runtime_count,
+        "writes_processed_assets_count": writes_processed_assets_count,
         "llm_enabled_by_default": False,
         "real_world_execution_allowed": False,
         "processed_assets_modified": False,

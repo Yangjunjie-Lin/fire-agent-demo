@@ -162,6 +162,8 @@ class TestAdminControlPanelV2(unittest.TestCase):
         capabilities = capability_map["capabilities"]
 
         self.assertEqual(capability_map["stage"], "admin_capability_map_v1")
+        self.assertEqual(capability_map["map_type"], "static_integration_map")
+        self.assertFalse(capability_map["dynamic_execution_map"])
         self.assertEqual(set(capabilities), EXPECTED_CAPABILITIES)
         self.assertEqual(set(capability_map["capability_order"]), EXPECTED_CAPABILITIES)
 
@@ -707,9 +709,22 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(details["processed_assets_modified"])
         summary = details["capability_map_summary"]
         self.assertEqual(summary["total_capabilities"], len(EXPECTED_CAPABILITIES))
-        self.assertGreaterEqual(summary["connected_count"], 4)
+        self.assertEqual(summary["connected_count"], 5)
+        self.assertEqual(summary["partial_connected_count"], 1)
+        self.assertEqual(summary["connected_cross_cutting_count"], 2)
         self.assertEqual(summary["preview_only_count"], 2)
-        self.assertGreaterEqual(summary["disabled_or_forbidden_count"], 2)
+        self.assertEqual(summary["optional_disabled_count"], 1)
+        self.assertEqual(summary["disabled_by_design_count"], 1)
+        self.assertEqual(summary["not_yet_integrated_count"], 0)
+        self.assertEqual(summary["disabled_or_forbidden_count"], 2)
+        self.assertEqual(summary["read_only_count"], 1)
+        self.assertEqual(summary["run_mode_count"], 4)
+        self.assertEqual(summary["preview_mode_count"], 1)
+        self.assertEqual(summary["dry_run_count"], 1)
+        self.assertEqual(summary["off_mode_count"], 1)
+        self.assertEqual(summary["forbidden_count"], 1)
+        self.assertEqual(summary["writes_runtime_count"], 2)
+        self.assertEqual(summary["writes_processed_assets_count"], 0)
         self.assertFalse(summary["llm_enabled_by_default"])
         self.assertFalse(summary["real_world_execution_allowed"])
         self.assertFalse(summary["processed_assets_modified"])
