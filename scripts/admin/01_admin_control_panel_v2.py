@@ -25,6 +25,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from fire_agent_demo.admin.cross_module_link_adapter import build_online_data_browser_link
 from fire_agent_demo.admin.data_browser_adapter import build_data_asset_summary
 from fire_agent_demo.admin.evaluation_adapter import build_evaluation_preview
 from fire_agent_demo.admin.offline_knowledge_adapter import build_offline_knowledge_dry_run
@@ -406,9 +407,12 @@ def build_capability_map() -> dict[str, Any]:
             enabled_in_current_run=False,
             executed_in_current_run=False,
             writes_runtime=False,
-            depends_on=["runtime_store_audit"],
-            integration_phase="phase_2_read_only_asset_summary",
-            notes=["Read-only asset summary adapter is available; it does not modify processed assets."],
+            depends_on=["runtime_store_audit", "online_incident_flow"],
+            integration_phase="phase_5_online_data_browser_link",
+            notes=[
+                "Read-only asset summary adapter is available; it does not modify processed assets.",
+                "Online incident flow link is available as a bounded read-only summary when session context exists.",
+            ],
         ),
         "offline_knowledge_flow": _capability_entry(
             "offline_knowledge_flow",
@@ -865,6 +869,18 @@ class PrototypeAdminApp:
     def data_browser_summary(self) -> dict[str, Any]:
         self.require_auth()
         summary = build_data_asset_summary(REPO_ROOT)
+        online_link = build_online_data_browser_link(
+            repo_root=REPO_ROOT,
+            runtime_dir=self.runtime_dir,
+            session=asdict(self.session),
+            latest_scenario=self.latest_scenario,
+            latest_context=self.latest_context,
+            latest_record=asdict(self.latest_record) if self.latest_record else None,
+        )
+        summary["cross_module_links"] = {
+            "online_incident_flow": online_link,
+        }
+        warnings = list(summary.get("warnings") or []) + list(online_link.get("warnings") or [])
         result = build_capability_result(
             capability_id="data_browser",
             stage="admin_data_browser_readonly_v1",
@@ -878,7 +894,7 @@ class PrototypeAdminApp:
             writes_processed_assets=False,
             runtime_records_written=False,
             summary=summary,
-            warnings=list(summary.get("warnings") or []),
+            warnings=warnings,
             research_demo_only=True,
             real_world_execution_allowed=False,
             allow_llm=False,
@@ -1231,6 +1247,7 @@ def build_version_details() -> dict[str, Any]:
             "runtime audit JSONL log",
             "evaluation preview adapter",
             "offline knowledge dry-run adapter",
+            "online incident to data browser link",
         ],
         "deferred_scope": [
             "source registry",
