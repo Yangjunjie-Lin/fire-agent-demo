@@ -418,13 +418,18 @@ class TestAdminControlPanelV2(unittest.TestCase):
         preview = self.evaluation_adapter.build_evaluation_preview(REPO_ROOT)
         dimensions = {dimension["dimension_id"]: dimension for dimension in preview["ablation_dimensions"]}
 
+        for dimension_id, dimension in dimensions.items():
+            with self.subTest(dimension_id=dimension_id):
+                self.assertFalse(dimension["execution_allowed"])
+                self.assertFalse(dimension["ablation_execution_allowed_in_phase_3"])
+
         self.assertIn("without_safety_checker", dimensions)
-        self.assertFalse(dimensions["without_safety_checker"]["execution_allowed"])
+        self.assertFalse(dimensions["without_safety_checker"]["default_state_already_active"])
         self.assertIn("mandatory", dimensions["without_safety_checker"]["notes"][0])
         self.assertIn("without_llm_briefing", dimensions)
-        self.assertTrue(dimensions["without_llm_briefing"]["execution_allowed"])
+        self.assertTrue(dimensions["without_llm_briefing"]["default_state_already_active"])
         self.assertIn("deterministic_only", dimensions)
-        self.assertTrue(dimensions["deterministic_only"]["execution_allowed"])
+        self.assertTrue(dimensions["deterministic_only"]["default_state_already_active"])
 
     def test_build_evaluation_preview_lists_scenario_matrix_axes(self):
         preview = self.evaluation_adapter.build_evaluation_preview(REPO_ROOT)
@@ -476,7 +481,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
                 self.assertFalse(capability["processed_assets_modified"])
                 self.assertFalse(capability["writes_processed_assets"])
 
-    def test_capability_map_expected_phase_one_statuses(self):
+    def test_capability_map_expected_integration_statuses(self):
         capabilities = self.module.build_capability_map()["capabilities"]
 
         self.assertEqual(capabilities["real_world_execution"]["status"], "disabled_by_design")
@@ -1118,6 +1123,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
 
         self.assertEqual(details["admin_panel_version"], "v2.0-online-lifecycle")
         self.assertIn("login/session", details["implemented_scope"])
+        self.assertIn("evaluation preview adapter", details["implemented_scope"])
         self.assertIn("source registry", details["deferred_scope"])
         self.assertFalse(details["real_world_execution_allowed"])
         self.assertFalse(details["allow_llm"])

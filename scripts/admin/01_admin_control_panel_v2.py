@@ -1205,6 +1205,7 @@ def build_version_details() -> dict[str, Any]:
             "minimal runtime incident JSONL record",
             "incident context snapshot",
             "runtime audit JSONL log",
+            "evaluation preview adapter",
         ],
         "deferred_scope": [
             "source registry",

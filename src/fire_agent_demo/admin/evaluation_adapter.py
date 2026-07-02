@@ -108,24 +108,32 @@ ABLATION_DIMENSIONS: list[dict[str, Any]] = [
         "dimension_id": "without_rule_matching",
         "status": "planned_preview_only",
         "execution_allowed": False,
+        "default_state_already_active": False,
+        "ablation_execution_allowed_in_phase_3": False,
         "notes": ["Planned for controlled evaluation only; normal admin flow keeps rule matching enabled."],
     },
     {
         "dimension_id": "without_evidence_retrieval",
         "status": "planned_preview_only",
         "execution_allowed": False,
+        "default_state_already_active": False,
+        "ablation_execution_allowed_in_phase_3": False,
         "notes": ["Planned for controlled evaluation only; normal admin flow keeps evidence retrieval enabled."],
     },
     {
         "dimension_id": "without_dynamic_state",
         "status": "planned_preview_only",
         "execution_allowed": False,
+        "default_state_already_active": False,
+        "ablation_execution_allowed_in_phase_3": False,
         "notes": ["Planned for controlled evaluation only; this adapter does not run dynamic-state variants."],
     },
     {
         "dimension_id": "without_safety_checker",
         "status": "planned_preview_only",
         "execution_allowed": False,
+        "default_state_already_active": False,
+        "ablation_execution_allowed_in_phase_3": False,
         "notes": [
             "Safety checker is mandatory in normal demo flow; this dimension is for controlled ablation analysis only."
         ],
@@ -134,21 +142,27 @@ ABLATION_DIMENSIONS: list[dict[str, Any]] = [
         "dimension_id": "without_hitl",
         "status": "planned_preview_only",
         "execution_allowed": False,
+        "default_state_already_active": False,
+        "ablation_execution_allowed_in_phase_3": False,
         "notes": ["HITL boundary remains active in the admin workflow and is not bypassed by this adapter."],
     },
     {
         "dimension_id": "without_llm_briefing",
         "status": "preview_supported",
-        "execution_allowed": True,
+        "execution_allowed": False,
+        "default_state_already_active": True,
+        "ablation_execution_allowed_in_phase_3": False,
         "notes": [
-            "LLM briefing is disabled by default, so deterministic-only flow is already the default admin path."
+            "LLM briefing is disabled by default, so this state is already active in the admin path."
         ],
     },
     {
         "dimension_id": "deterministic_only",
         "status": "preview_supported",
-        "execution_allowed": True,
-        "notes": ["The admin path remains deterministic by default; this adapter does not enable LLM execution."],
+        "execution_allowed": False,
+        "default_state_already_active": True,
+        "ablation_execution_allowed_in_phase_3": False,
+        "notes": ["The admin path remains deterministic by default; this adapter does not execute ablation runs."],
     },
 ]
 
