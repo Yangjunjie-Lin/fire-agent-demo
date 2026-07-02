@@ -16,6 +16,7 @@ import unittest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ADMIN_SCRIPT_PATH = REPO_ROOT / "scripts" / "admin" / "01_admin_control_panel_v2.py"
 DATA_BROWSER_ADAPTER_PATH = REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "data_browser_adapter.py"
+EVALUATION_ADAPTER_PATH = REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "evaluation_adapter.py"
 PROCESSED_DATA_DIR = REPO_ROOT / "data" / "processed"
 EXPECTED_CAPABILITIES = {
     "admin_control_plane",
@@ -133,6 +134,15 @@ def load_data_browser_adapter_module():
     return module
 
 
+def load_evaluation_adapter_module():
+    spec = importlib.util.spec_from_file_location("evaluation_adapter", EVALUATION_ADAPTER_PATH)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 def processed_snapshot() -> dict[str, tuple[int, int]]:
     if not PROCESSED_DATA_DIR.exists():
         return {}
@@ -152,10 +162,12 @@ class TestAdminControlPanelV2(unittest.TestCase):
             raise unittest.SkipTest("Admin control panel v2 script is not present yet.")
         cls.module = load_admin_module()
         cls.adapter = load_data_browser_adapter_module()
+        cls.evaluation_adapter = load_evaluation_adapter_module()
 
     def setUp(self):
         self.module = load_admin_module()
         self.adapter = load_data_browser_adapter_module()
+        self.evaluation_adapter = load_evaluation_adapter_module()
 
     def create_fake_app(self, tmpdir: str, *, write_runtime_records: bool = True):
         return self.module.create_app(
@@ -201,6 +213,8 @@ class TestAdminControlPanelV2(unittest.TestCase):
     def test_admin_script_exists_and_compiles(self):
         self.assertTrue(ADMIN_SCRIPT_PATH.is_file())
         py_compile.compile(str(ADMIN_SCRIPT_PATH), doraise=True)
+        self.assertTrue(EVALUATION_ADAPTER_PATH.is_file())
+        py_compile.compile(str(EVALUATION_ADAPTER_PATH), doraise=True)
 
     def test_build_data_asset_summary_returns_expected_asset_groups(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -348,6 +362,92 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("title", preview["keys"])
         self.assertNotIn("Do not dump value", json.dumps(preview, ensure_ascii=False))
 
+    def test_build_evaluation_preview_returns_expected_structure(self):
+        preview = self.evaluation_adapter.build_evaluation_preview(REPO_ROOT)
+
+        self.assertEqual(preview["stage"], "admin_evaluation_preview_adapter_v1")
+        self.assertTrue(preview["preview_only"])
+        self.assertTrue(preview["read_only"])
+        self.assertTrue(preview["research_demo_only"])
+        self.assertFalse(preview["real_world_execution_allowed"])
+        self.assertFalse(preview["allow_llm"])
+        self.assertFalse(preview["allow_persist"])
+        self.assertIn("available_components", preview)
+        self.assertIn("entrypoint_preview", preview)
+        self.assertIn("metrics_supported", preview)
+        self.assertIn("ablation_dimensions", preview)
+        self.assertIn("scenario_matrix_preview", preview)
+        self.assertIn("deferred_scope", preview)
+
+    def test_build_evaluation_preview_does_not_execute_evaluation(self):
+        before = processed_snapshot()
+        preview = self.evaluation_adapter.build_evaluation_preview(REPO_ROOT)
+        after = processed_snapshot()
+
+        self.assertEqual(before, after)
+        self.assertFalse(preview["evaluation_executed"])
+        self.assertFalse(preview["scenario_matrix_executed"])
+        self.assertFalse(preview["ablation_executed"])
+        self.assertFalse(preview["automatic_ingestion_performed"])
+        self.assertFalse(preview["experiment_database_written"])
+        self.assertFalse(preview["report_directory_database_created"])
+        self.assertFalse(preview["processed_assets_modified"])
+
+    def test_build_evaluation_preview_lists_supported_metrics(self):
+        preview = self.evaluation_adapter.build_evaluation_preview(REPO_ROOT)
+        metrics = {metric["metric_id"]: metric for metric in preview["metrics_supported"]}
+
+        for metric_id in {
+            "citation_coverage",
+            "evidence_bundle_count",
+            "matched_rule_count",
+            "safety_block_rate",
+            "hitl_pending_count",
+            "final_response_allowed",
+            "blocked_actions_count",
+            "candidate_actions_count",
+            "dynamic_state_presence",
+            "capability_status_coverage",
+        }:
+            with self.subTest(metric_id=metric_id):
+                self.assertIn(metric_id, metrics)
+                self.assertEqual(metrics[metric_id]["status"], "preview_supported")
+                self.assertFalse(metrics[metric_id]["computed_in_phase_3"])
+
+    def test_build_evaluation_preview_lists_ablation_dimensions(self):
+        preview = self.evaluation_adapter.build_evaluation_preview(REPO_ROOT)
+        dimensions = {dimension["dimension_id"]: dimension for dimension in preview["ablation_dimensions"]}
+
+        self.assertIn("without_safety_checker", dimensions)
+        self.assertFalse(dimensions["without_safety_checker"]["execution_allowed"])
+        self.assertIn("mandatory", dimensions["without_safety_checker"]["notes"][0])
+        self.assertIn("without_llm_briefing", dimensions)
+        self.assertTrue(dimensions["without_llm_briefing"]["execution_allowed"])
+        self.assertIn("deterministic_only", dimensions)
+        self.assertTrue(dimensions["deterministic_only"]["execution_allowed"])
+
+    def test_build_evaluation_preview_lists_scenario_matrix_axes(self):
+        preview = self.evaluation_adapter.build_evaluation_preview(REPO_ROOT)
+        matrix = preview["scenario_matrix_preview"]
+
+        self.assertTrue(matrix["preview_only"])
+        self.assertFalse(matrix["scenario_matrix_executed"])
+        self.assertIn("incident_type", matrix["coverage_axes"])
+        self.assertIn("hitl_requirement", matrix["coverage_axes"])
+        self.assertIn("shopping_mall_electrical_room_fire", matrix["example_scenario_types"])
+
+    def test_build_evaluation_preview_handles_missing_entrypoints(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            preview = self.evaluation_adapter.build_evaluation_preview(Path(tmpdir))
+
+        self.assertTrue(preview["warnings"])
+        for component_id, component in preview["available_components"].items():
+            with self.subTest(component_id=component_id):
+                self.assertFalse(component["available"])
+                self.assertEqual(component["mode"], "deferred")
+                self.assertEqual(component["entrypoints"], [])
+                self.assertEqual(component["notes"], ["No matching entrypoint found."])
+
     def test_build_capability_map_returns_all_required_capabilities(self):
         capability_map = self.module.build_capability_map()
         capabilities = capability_map["capabilities"]
@@ -409,6 +509,21 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(data_browser["writes_runtime"])
         self.assertFalse(data_browser["writes_processed_assets"])
         self.assertEqual(data_browser["integration_phase"], "phase_2_read_only_asset_summary")
+
+    def test_capability_map_keeps_evaluation_preview_only_after_phase_3(self):
+        evaluation = self.module.build_capability_map()["capabilities"]["evaluation_ablation"]
+
+        self.assertEqual(evaluation["status"], "preview_only")
+        self.assertEqual(evaluation["mode"], "preview")
+        self.assertEqual(evaluation["reason"], "preview_only")
+        self.assertEqual(evaluation["operation_risk"], "low")
+        self.assertFalse(evaluation["enabled_by_default"])
+        self.assertFalse(evaluation["enabled_in_current_run"])
+        self.assertFalse(evaluation["executed_in_current_run"])
+        self.assertFalse(evaluation["writes_runtime"])
+        self.assertFalse(evaluation["writes_processed_assets"])
+        self.assertEqual(evaluation["integration_phase"], "phase_3_evaluation_preview_adapter")
+        self.assertIn("does not execute full benchmark", evaluation["notes"][0])
 
     def test_static_capability_map_uses_conservative_current_run_flags(self):
         capabilities = self.module.build_capability_map()["capabilities"]
@@ -776,19 +891,65 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertFalse(preview["automatic_ingestion_performed"])
             self.assertFalse(preview["processed_assets_modified"])
 
-    def test_app_preview_evaluation_is_preview_only(self):
+    def test_app_evaluation_preview_returns_result_envelope(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             app = self.create_fake_app(tmpdir, write_runtime_records=False)
-            preview = app.preview_evaluation()
+            result = app.evaluation_preview()
 
-            self.assertEqual(preview["status"], "preview_only")
-            self.assertIn("scenario_matrix", preview["capabilities"])
-            self.assertIn("ablation_experiment_preview", preview["capabilities"])
-            self.assertFalse(preview["allow_llm"])
-            self.assertFalse(preview["allow_persist"])
-            self.assertFalse(preview["automatic_ingestion_performed"])
-            self.assertFalse(preview["experiment_database_written"])
-            self.assertFalse(preview["report_directory_database_created"])
+            self.assertEqual(result["capability_id"], "evaluation_ablation")
+            self.assertEqual(result["stage"], "admin_evaluation_preview_v1")
+            self.assertEqual(result["status"], "preview_only")
+            self.assertEqual(result["mode"], "preview")
+            self.assertEqual(result["reason"], "preview_only")
+            self.assertEqual(result["operation_risk"], "low")
+            self.assertTrue(result["enabled_in_current_run"])
+            self.assertTrue(result["executed_in_current_run"])
+            self.assertFalse(result["writes_runtime"])
+            self.assertFalse(result["writes_processed_assets"])
+            self.assertFalse(result["runtime_records_written"])
+            self.assertIn("summary", result)
+
+    def test_app_evaluation_preview_is_preview_only_and_read_safe(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.evaluation_preview()
+            summary = result["summary"]
+
+            self.assertTrue(result["research_demo_only"])
+            self.assertFalse(result["real_world_execution_allowed"])
+            self.assertFalse(result["allow_llm"])
+            self.assertFalse(result["allow_persist"])
+            self.assertFalse(result["automatic_ingestion_performed"])
+            self.assertFalse(result["processed_assets_modified"])
+            self.assertFalse(summary["evaluation_executed"])
+            self.assertFalse(summary["scenario_matrix_executed"])
+            self.assertFalse(summary["ablation_executed"])
+            self.assertFalse(summary["experiment_database_written"])
+            self.assertFalse(summary["report_directory_database_created"])
+            self.assertFalse(summary["processed_assets_modified"])
+
+    def test_app_evaluation_preview_writes_audit_but_not_processed_assets(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = processed_snapshot()
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.evaluation_preview()
+            after = processed_snapshot()
+
+            self.assertEqual(before, after)
+            self.assertFalse(result["writes_runtime"])
+            self.assertTrue((Path(tmpdir) / "admin_audit_log.jsonl").is_file())
+            self.assertFalse((Path(tmpdir) / "admin_incidents.jsonl").exists())
+            self.assertIn("preview_evaluation_flow", {record.action for record in app.audit_records})
+            self.assertIn("preview_evaluation_flow", {row["action"] for row in app.read_audit_log()})
+
+    def test_preview_evaluation_backward_compatible(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            with patch.object(app, "evaluation_preview", return_value={"ok": True}) as mocked:
+                result = app.preview_evaluation()
+
+            self.assertEqual(result, {"ok": True})
+            mocked.assert_called_once_with()
 
     def test_app_read_logs_reads_runtime_jsonl(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -997,6 +1158,14 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn('if choice == "2.2"', text)
         self.assertIn("2.2 Data asset summary", text)
         self.assertIn("app.data_browser_summary()", text)
+
+    def test_menu_options_3_2_and_3_3_use_evaluation_preview(self):
+        text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
+
+        self.assertIn('if choice in {"3.2", "3.3"}', text)
+        self.assertIn("3.2 Scenario matrix preview", text)
+        self.assertIn("3.3 Ablation experiment preview", text)
+        self.assertIn("app.evaluation_preview()", text)
 
     def test_admin_script_does_not_use_subprocess_or_server(self):
         text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")

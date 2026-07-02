@@ -26,6 +26,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from fire_agent_demo.admin.data_browser_adapter import build_data_asset_summary
+from fire_agent_demo.admin.evaluation_adapter import build_evaluation_preview
 
 RUNTIME_DIR = REPO_ROOT / "data" / "runtime"
 ADMIN_INCIDENTS_PATH = RUNTIME_DIR / "admin_incidents.jsonl"
@@ -432,7 +433,10 @@ def build_capability_map() -> dict[str, Any]:
             enabled_in_current_run=False,
             executed_in_current_run=False,
             writes_runtime=False,
-            notes=["Lists scenario matrix and ablation preview capability without experiment database writes."],
+            integration_phase="phase_3_evaluation_preview_adapter",
+            notes=[
+                "Evaluation preview adapter is available; it does not execute full benchmark or write experiment databases."
+            ],
         ),
         "llm_briefing": _capability_entry(
             "llm_briefing",
@@ -914,29 +918,46 @@ class PrototypeAdminApp:
         )
         return payload
 
-    def preview_evaluation(self) -> dict[str, Any]:
+    def evaluation_preview(self) -> dict[str, Any]:
         self.require_auth()
-        payload = {
-            "stage": "admin_evaluation_preview",
-            "status": "preview_only",
-            "research_demo_only": True,
-            "demo_mode": True,
-            "real_world_execution_allowed": False,
-            "allow_llm": False,
-            "allow_persist": False,
-            "automatic_ingestion_performed": False,
-            "capabilities": ["scenario_matrix", "ablation_experiment_preview"],
-            "experiment_database_written": False,
-            "report_directory_database_created": False,
-            "processed_assets_modified": False,
-        }
+        summary = build_evaluation_preview(REPO_ROOT)
+        result = build_capability_result(
+            capability_id="evaluation_ablation",
+            stage="admin_evaluation_preview_v1",
+            status="preview_only",
+            mode="preview",
+            reason="preview_only",
+            operation_risk="low",
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=False,
+            writes_processed_assets=False,
+            runtime_records_written=False,
+            summary=summary,
+            warnings=list(summary.get("warnings") or []),
+            research_demo_only=True,
+            real_world_execution_allowed=False,
+            allow_llm=False,
+            allow_persist=False,
+            automatic_ingestion_performed=False,
+            processed_assets_modified=False,
+        )
         self.audit(
             action="preview_evaluation_flow",
             target_type="admin_preview",
             result="preview_only",
-            details=payload,
+            details={
+                "preview_only": True,
+                "evaluation_executed": False,
+                "experiment_database_written": False,
+                "report_directory_database_created": False,
+                "processed_assets_modified": False,
+            },
         )
-        return payload
+        return result
+
+    def preview_evaluation(self) -> dict[str, Any]:
+        return self.evaluation_preview()
 
     def capability_map(self) -> dict[str, Any]:
         self.require_auth()
@@ -1053,8 +1074,8 @@ def print_menu(session: AdminSession) -> None:
 
 3. Version + Evaluation / 版本控制与评估
    3.1 View version details / 查看版本详情
-   3.2 Run scenario matrix / 运行场景矩阵
-   3.3 Run ablation experiment preview / 消融实验预览
+   3.2 Scenario matrix preview / 场景矩阵预览
+   3.3 Ablation experiment preview / 消融实验预览
    3.4 View capability map / 查看能力地图
 
 4. Audit Log / 审计日志
@@ -1142,7 +1163,7 @@ def run_interactive() -> None:
             continue
 
         if choice in {"3.2", "3.3"}:
-            print(json.dumps(app.preview_evaluation(), ensure_ascii=False, indent=2))
+            print(json.dumps(app.evaluation_preview(), ensure_ascii=False, indent=2))
             continue
 
         if choice == "3.4":
