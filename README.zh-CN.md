@@ -22,17 +22,24 @@
 - GraphRAG-ready evidence traceability、evidence bundle 与 citation audit
 - Crypto Auth / Audit Layer / Key Management supporting infrastructure
 - Prototype Demo Control Panel 与 safe-by-default showcase launcher
+- Integrated Prototype Walkthrough v1
 
 ## 推荐总入口
 
-当前 research prototype 的推荐顶层展示入口是：
+推荐用 integrated walkthrough 跑一条真正可执行的端到端 trace：
+
+```powershell
+python scripts/showcase_prototype.py --run integrated
+```
+
+方法论展示路线和 demo registry 使用：
 
 ```powershell
 python scripts/showcase_prototype.py --run full
 python scripts/showcase_prototype.py --list
 ```
 
-`scripts/showcase_prototype.py` 会委托 prototype control panel 输出推荐展示路线。它默认不自动入库、不修改 processed assets、不自动调用 LLM，也不授权真实世界执行。
+`--run integrated` 会连接当前已有模块，输出一个 deterministic end-to-end prototype trace。它默认不自动入库、不修改 processed assets、不自动调用 LLM，也不授权真实世界执行。
 
 安全链路专项展示入口是：
 
@@ -98,6 +105,7 @@ flowchart TD
 - 系统不连接真实调度、BIM、GIS、IoT、传感器或现场执行系统。
 - Static Knowledge Refresh 不会自动写入 4A / 4B / 4C processed assets。
 - Demo 控制面板默认不修改 processed assets。
+- Integrated walkthrough 不修改 processed assets，不执行 automatic ingestion。
 - LLM 不生成 evidence id，不新增 unsupported action，不覆盖 Safety Checker，不绕过 HITL，也不授权真实执行。
 
 ## 开发与测试
@@ -112,6 +120,7 @@ python -m pip install -r requirements.txt
 
 ```powershell
 python -m compileall scripts tests
+python -m unittest tests/test_integrated_prototype_walkthrough.py
 python -m unittest tests/test_script_entrypoints.py
 python -m unittest tests/test_prototype_control_panel.py
 ```
