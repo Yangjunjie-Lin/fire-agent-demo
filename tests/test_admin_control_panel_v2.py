@@ -15,6 +15,7 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ADMIN_SCRIPT_PATH = REPO_ROOT / "scripts" / "admin" / "01_admin_control_panel_v2.py"
+DATA_BROWSER_ADAPTER_PATH = REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "data_browser_adapter.py"
 PROCESSED_DATA_DIR = REPO_ROOT / "data" / "processed"
 EXPECTED_CAPABILITIES = {
     "admin_control_plane",
@@ -123,6 +124,15 @@ def load_admin_module():
     return module
 
 
+def load_data_browser_adapter_module():
+    spec = importlib.util.spec_from_file_location("data_browser_adapter", DATA_BROWSER_ADAPTER_PATH)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 def processed_snapshot() -> dict[str, tuple[int, int]]:
     if not PROCESSED_DATA_DIR.exists():
         return {}
@@ -141,9 +151,11 @@ class TestAdminControlPanelV2(unittest.TestCase):
         if not ADMIN_SCRIPT_PATH.exists():
             raise unittest.SkipTest("Admin control panel v2 script is not present yet.")
         cls.module = load_admin_module()
+        cls.adapter = load_data_browser_adapter_module()
 
     def setUp(self):
         self.module = load_admin_module()
+        self.adapter = load_data_browser_adapter_module()
 
     def create_fake_app(self, tmpdir: str, *, write_runtime_records: bool = True):
         return self.module.create_app(
@@ -153,9 +165,137 @@ class TestAdminControlPanelV2(unittest.TestCase):
             write_runtime_records=write_runtime_records,
         )
 
+    def fake_data_asset_summary(self) -> dict[str, object]:
+        groups = {
+            asset_group: {
+                "asset_group": asset_group,
+                "path": f"data/{asset_group}",
+                "exists": True,
+                "file_count": 1,
+                "directory_count": 0,
+                "total_size_kb": 1,
+                "sample_files": [],
+                "last_modified": None,
+                "jsonl_record_count": 0,
+                "top_level_schema_preview": None,
+                "warnings": [],
+            }
+            for asset_group in {
+                "runtime",
+                "raw",
+                "interim",
+                "processed",
+                "processed_4a_cag_rules",
+                "processed_4b_fire_kg_graphrag",
+                "processed_4c_dynamic_tools",
+            }
+        }
+        return {
+            "stage": "admin_data_browser_readonly_adapter_v1",
+            "read_only": True,
+            "asset_groups": groups,
+            "asset_group_order": list(groups),
+            "warnings": [],
+        }
+
     def test_admin_script_exists_and_compiles(self):
         self.assertTrue(ADMIN_SCRIPT_PATH.is_file())
         py_compile.compile(str(ADMIN_SCRIPT_PATH), doraise=True)
+
+    def test_build_data_asset_summary_returns_expected_asset_groups(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            summary = self.adapter.build_data_asset_summary(Path(tmpdir))
+
+        self.assertEqual(summary["stage"], "admin_data_browser_readonly_adapter_v1")
+        self.assertTrue(summary["read_only"])
+        self.assertEqual(
+            set(summary["asset_groups"]),
+            {
+                "runtime",
+                "raw",
+                "interim",
+                "processed",
+                "processed_4a_cag_rules",
+                "processed_4b_fire_kg_graphrag",
+                "processed_4c_dynamic_tools",
+            },
+        )
+
+    def test_build_data_asset_summary_handles_missing_directories(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            summary = self.adapter.build_data_asset_summary(Path(tmpdir))
+
+        runtime = summary["asset_groups"]["runtime"]
+        self.assertFalse(runtime["exists"])
+        self.assertEqual(runtime["file_count"], 0)
+        self.assertEqual(runtime["directory_count"], 0)
+        self.assertIn("does not exist", runtime["warnings"][0])
+
+    def test_build_data_asset_summary_limits_sample_files(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            raw_dir = Path(tmpdir) / "data" / "raw"
+            raw_dir.mkdir(parents=True)
+            for index in range(12):
+                (raw_dir / f"sample_{index}.txt").write_text(f"sample {index}", encoding="utf-8")
+
+            summary = self.adapter.build_data_asset_summary(Path(tmpdir))
+
+        raw = summary["asset_groups"]["raw"]
+        self.assertTrue(raw["exists"])
+        self.assertEqual(raw["file_count"], 12)
+        self.assertEqual(len(raw["sample_files"]), 10)
+
+    def test_build_data_asset_summary_does_not_dump_large_file_content(self):
+        secret = "DO_NOT_DUMP_THIS_LARGE_FILE_CONTENT"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            processed_dir = Path(tmpdir) / "data" / "processed"
+            processed_dir.mkdir(parents=True)
+            (processed_dir / "large.json").write_text(
+                json.dumps({"secret": secret, "padding": "x" * (70 * 1024)}),
+                encoding="utf-8",
+            )
+
+            summary = self.adapter.build_data_asset_summary(Path(tmpdir))
+
+        processed = summary["asset_groups"]["processed"]
+        self.assertEqual(processed["file_count"], 1)
+        self.assertIsNone(processed["top_level_schema_preview"])
+        self.assertNotIn(secret, json.dumps(summary, ensure_ascii=False))
+
+    def test_build_data_asset_summary_counts_jsonl_records(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            runtime_dir = Path(tmpdir) / "data" / "runtime"
+            runtime_dir.mkdir(parents=True)
+            (runtime_dir / "admin_audit_log.jsonl").write_text(
+                '{"a": 1}\n\n{"a": 2}\n{"a": 3}\n',
+                encoding="utf-8",
+            )
+
+            summary = self.adapter.build_data_asset_summary(Path(tmpdir))
+
+        runtime = summary["asset_groups"]["runtime"]
+        self.assertEqual(runtime["jsonl_record_count"], 3)
+        self.assertEqual(runtime["top_level_schema_preview"]["kind"], "jsonl")
+        self.assertEqual(runtime["top_level_schema_preview"]["sampled_records"], 3)
+
+    def test_build_data_asset_summary_previews_small_json_schema(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            rules_dir = Path(tmpdir) / "data" / "processed" / "4A_cag_rules"
+            rules_dir.mkdir(parents=True)
+            (rules_dir / "rule.json").write_text(
+                json.dumps({"source_id": "SRC-1", "title": "Do not dump value", "category": "fire"}),
+                encoding="utf-8",
+            )
+
+            summary = self.adapter.build_data_asset_summary(Path(tmpdir))
+
+        rules = summary["asset_groups"]["processed_4a_cag_rules"]
+        preview = rules["top_level_schema_preview"]
+        self.assertEqual(preview["kind"], "json")
+        self.assertEqual(preview["top_level_type"], "dict")
+        self.assertEqual(preview["field_types"]["source_id"], "str")
+        self.assertIn("title", preview["keys"])
+        self.assertNotIn("Do not dump value", json.dumps(preview, ensure_ascii=False))
 
     def test_build_capability_map_returns_all_required_capabilities(self):
         capability_map = self.module.build_capability_map()
@@ -195,14 +335,29 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(capabilities["llm_briefing"]["mode"], "off")
         self.assertEqual(capabilities["offline_knowledge_flow"]["status"], "preview_only")
         self.assertEqual(capabilities["offline_knowledge_flow"]["mode"], "dry_run")
-        self.assertEqual(capabilities["data_browser"]["status"], "partial_connected")
+        self.assertEqual(capabilities["data_browser"]["status"], "connected")
         self.assertEqual(capabilities["data_browser"]["mode"], "read_only")
         self.assertFalse(capabilities["data_browser"]["enabled_by_default"])
         self.assertFalse(capabilities["data_browser"]["enabled_in_current_run"])
         self.assertFalse(capabilities["data_browser"]["executed_in_current_run"])
-        self.assertIn("Phase 2", capabilities["data_browser"]["notes"][0])
+        self.assertEqual(capabilities["data_browser"]["integration_phase"], "phase_2_read_only_asset_summary")
+        self.assertIn("Read-only asset summary adapter", capabilities["data_browser"]["notes"][0])
         self.assertEqual(capabilities["runtime_store_audit"]["status"], "connected_cross_cutting")
         self.assertEqual(capabilities["safety_hitl_boundary"]["status"], "connected_cross_cutting")
+
+    def test_capability_map_marks_data_browser_connected_read_only_after_phase_2(self):
+        data_browser = self.module.build_capability_map()["capabilities"]["data_browser"]
+
+        self.assertEqual(data_browser["status"], "connected")
+        self.assertEqual(data_browser["mode"], "read_only")
+        self.assertEqual(data_browser["reason"], "read_only")
+        self.assertEqual(data_browser["operation_risk"], "low")
+        self.assertFalse(data_browser["enabled_by_default"])
+        self.assertFalse(data_browser["enabled_in_current_run"])
+        self.assertFalse(data_browser["executed_in_current_run"])
+        self.assertFalse(data_browser["writes_runtime"])
+        self.assertFalse(data_browser["writes_processed_assets"])
+        self.assertEqual(data_browser["integration_phase"], "phase_2_read_only_asset_summary")
 
     def test_static_capability_map_uses_conservative_current_run_flags(self):
         capabilities = self.module.build_capability_map()["capabilities"]
@@ -510,6 +665,55 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertEqual(snapshot["risk_assessment"]["risk_level"], "high")
             self.assertEqual(app.audit_records[-1].target_type, "prototype_run_context")
 
+    def test_app_data_browser_summary_returns_result_envelope(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.data_browser_summary()
+
+        self.assertEqual(result["capability_id"], "data_browser")
+        self.assertEqual(result["stage"], "admin_data_browser_readonly_v1")
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["mode"], "read_only")
+        self.assertEqual(result["reason"], "read_only")
+        self.assertEqual(result["operation_risk"], "low")
+        self.assertTrue(result["executed_in_current_run"])
+        self.assertIn("runtime", result["summary"]["asset_groups"])
+        self.assertIn("raw", result["summary"]["asset_groups"])
+        self.assertIn("interim", result["summary"]["asset_groups"])
+        self.assertIn("processed", result["summary"]["asset_groups"])
+
+    def test_app_data_browser_summary_is_read_only(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.data_browser_summary()
+
+        self.assertTrue(result["research_demo_only"])
+        self.assertFalse(result["real_world_execution_allowed"])
+        self.assertFalse(result["allow_llm"])
+        self.assertFalse(result["allow_persist"])
+        self.assertFalse(result["automatic_ingestion_performed"])
+        self.assertFalse(result["processed_assets_modified"])
+        self.assertFalse(result["writes_runtime"])
+        self.assertFalse(result["writes_processed_assets"])
+        self.assertFalse(result["runtime_records_written"])
+
+    def test_app_data_browser_summary_writes_audit_but_not_processed_assets(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = processed_snapshot()
+            app = self.create_fake_app(tmpdir)
+            result = app.data_browser_summary()
+            after = processed_snapshot()
+
+            self.assertEqual(before, after)
+            self.assertFalse(result["writes_runtime"])
+            self.assertTrue((Path(tmpdir) / "admin_audit_log.jsonl").is_file())
+            self.assertFalse((Path(tmpdir) / "admin_incidents.jsonl").exists())
+            self.assertIn("view_data_asset_summary", {record.action for record in app.audit_records})
+            self.assertIn("view_data_asset_summary", {row["action"] for row in app.read_audit_log()})
+
     def test_app_preview_offline_is_preview_only(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             app = self.create_fake_app(tmpdir, write_runtime_records=False)
@@ -710,7 +914,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         summary = details["capability_map_summary"]
         self.assertEqual(summary["total_capabilities"], len(EXPECTED_CAPABILITIES))
         self.assertEqual(summary["connected_count"], 5)
-        self.assertEqual(summary["partial_connected_count"], 1)
+        self.assertEqual(summary["partial_connected_count"], 0)
         self.assertEqual(summary["connected_cross_cutting_count"], 2)
         self.assertEqual(summary["preview_only_count"], 2)
         self.assertEqual(summary["optional_disabled_count"], 1)
@@ -733,6 +937,14 @@ class TestAdminControlPanelV2(unittest.TestCase):
         text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
 
         self.assertIn("3.4 View capability map", text)
+
+    def test_menu_option_2_2_uses_data_browser_summary(self):
+        text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
+
+        self.assertIn('if choice == "2.1"', text)
+        self.assertIn("app.preview_offline()", text)
+        self.assertIn('if choice == "2.2"', text)
+        self.assertIn("app.data_browser_summary()", text)
 
     def test_admin_script_does_not_use_subprocess_or_server(self):
         text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")

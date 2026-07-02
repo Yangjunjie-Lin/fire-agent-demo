@@ -21,6 +21,12 @@ if hasattr(sys.stderr, "reconfigure"):
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+SRC_DIR = REPO_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from fire_agent_demo.admin.data_browser_adapter import build_data_asset_summary
+
 RUNTIME_DIR = REPO_ROOT / "data" / "runtime"
 ADMIN_INCIDENTS_PATH = RUNTIME_DIR / "admin_incidents.jsonl"
 ADMIN_AUDIT_LOG_PATH = RUNTIME_DIR / "admin_audit_log.jsonl"
@@ -390,7 +396,7 @@ def build_capability_map() -> dict[str, Any]:
         "data_browser": _capability_entry(
             "data_browser",
             display_name="Runtime Data Browser",
-            status="partial_connected",
+            status="connected",
             mode="read_only",
             reason="read_only",
             operation_risk="low",
@@ -399,9 +405,8 @@ def build_capability_map() -> dict[str, Any]:
             executed_in_current_run=False,
             writes_runtime=False,
             depends_on=["runtime_store_audit"],
-            notes=[
-                "Only runtime log reading is currently available; full read-only asset summary will be added in Phase 2."
-            ],
+            integration_phase="phase_2_read_only_asset_summary",
+            notes=["Read-only asset summary adapter is available; it does not modify processed assets."],
         ),
         "offline_knowledge_flow": _capability_entry(
             "offline_knowledge_flow",
@@ -849,6 +854,41 @@ class PrototypeAdminApp:
         )
         return snapshot
 
+    def data_browser_summary(self) -> dict[str, Any]:
+        self.require_auth()
+        summary = build_data_asset_summary(REPO_ROOT)
+        result = build_capability_result(
+            capability_id="data_browser",
+            stage="admin_data_browser_readonly_v1",
+            status="completed",
+            mode="read_only",
+            reason="read_only",
+            operation_risk="low",
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=False,
+            writes_processed_assets=False,
+            runtime_records_written=False,
+            summary=summary,
+            warnings=list(summary.get("warnings") or []),
+            research_demo_only=True,
+            real_world_execution_allowed=False,
+            allow_llm=False,
+            allow_persist=False,
+            automatic_ingestion_performed=False,
+            processed_assets_modified=False,
+        )
+        self.audit(
+            action="view_data_asset_summary",
+            target_type="admin_data_browser",
+            result="completed",
+            details={
+                "asset_group_count": len((summary.get("asset_groups") or {})),
+                "processed_assets_modified": False,
+            },
+        )
+        return result
+
     def preview_offline(self) -> dict[str, Any]:
         self.require_auth()
         payload = {
@@ -1093,8 +1133,12 @@ def run_interactive() -> None:
             print(json.dumps(app.show_context(), ensure_ascii=False, indent=2, default=json_default))
             continue
 
-        if choice in {"2.1", "2.2"}:
+        if choice == "2.1":
             print(json.dumps(app.preview_offline(), ensure_ascii=False, indent=2))
+            continue
+
+        if choice == "2.2":
+            print(json.dumps(app.data_browser_summary(), ensure_ascii=False, indent=2))
             continue
 
         if choice in {"3.2", "3.3"}:
