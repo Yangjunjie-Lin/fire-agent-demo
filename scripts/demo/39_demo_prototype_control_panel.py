@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 import textwrap
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -503,7 +504,15 @@ def run_demo_entry(
     if not command:
         return {**base, "status": "disabled", "reason": "No command is registered."}
 
-    completed = subprocess.run(command, cwd=REPO_ROOT, text=True, capture_output=True, check=False)
+    completed = subprocess.run(
+        command,
+        cwd=REPO_ROOT,
+        text=True,
+        capture_output=True,
+        check=False,
+        encoding="utf-8",
+        errors="replace",
+    )
     stdout = completed.stdout or ""
     stderr = completed.stderr or ""
     result: dict[str, Any] = {
