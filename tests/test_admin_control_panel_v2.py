@@ -262,6 +262,98 @@ class TestAdminControlPanelV2(unittest.TestCase):
             "warnings": [],
         }
 
+    def fake_offline_dry_run_summary(self) -> dict[str, object]:
+        return {
+            "stage": "admin_offline_knowledge_dryrun_adapter_v1",
+            "dry_run_only": True,
+            "read_only": True,
+            "research_demo_only": True,
+            "real_world_execution_allowed": False,
+            "allow_llm": False,
+            "allow_persist": False,
+            "crawler_started": False,
+            "scheduler_started": False,
+            "external_network_called": False,
+            "refresh_executed": False,
+            "automatic_ingestion_performed": False,
+            "raw_assets_modified": False,
+            "interim_assets_modified": False,
+            "processed_assets_modified": False,
+            "source_registry_preview": {
+                "source_categories": [
+                    {
+                        "category_id": "regulations",
+                        "automatic_ingestion_allowed": False,
+                        "human_review_required": True,
+                    },
+                    {
+                        "category_id": "accident_cases",
+                        "automatic_ingestion_allowed": False,
+                        "human_review_required": True,
+                    },
+                    {
+                        "category_id": "sop_guidance",
+                        "automatic_ingestion_allowed": False,
+                        "human_review_required": True,
+                    },
+                ],
+            },
+            "asset_readiness_summary": {
+                "data/raw": {
+                    "path": "data/raw",
+                    "exists": True,
+                    "sample_files": ["FULL_FILE_LIST_SECRET"],
+                    "schema_preview": "SCHEMA_PREVIEW_SECRET",
+                },
+                "data/interim/entity_candidates": {
+                    "path": "data/interim/entity_candidates",
+                    "exists": False,
+                },
+                "data/processed": {
+                    "path": "data/processed",
+                    "exists": True,
+                    "content_preview": "RAW_FILE_CONTENT_SECRET",
+                },
+            },
+            "pipeline_stage_preview": {
+                "pipeline_executed": False,
+                "stages": [
+                    {
+                        "stage_id": "source_discovery",
+                        "execution_allowed_in_phase_4": False,
+                        "writes_assets": False,
+                        "human_review_required": True,
+                    },
+                    {
+                        "stage_id": "rule_asset_update",
+                        "execution_allowed_in_phase_4": False,
+                        "writes_assets": True,
+                        "human_review_required": True,
+                    },
+                    {
+                        "stage_id": "kg_evidence_update",
+                        "execution_allowed_in_phase_4": False,
+                        "writes_assets": True,
+                        "human_review_required": True,
+                    },
+                ],
+            },
+            "review_gates": [
+                {
+                    "gate_id": "source_review_required",
+                    "status": "not_requested",
+                    "automatic_approval_allowed": False,
+                },
+                {
+                    "gate_id": "processed_asset_write_review_required",
+                    "status": "not_requested",
+                    "automatic_approval_allowed": False,
+                },
+            ],
+            "deferred_scope": ["real_offline_refresh_execution", "crawler_or_scheduler_start"],
+            "warnings": [],
+        }
+
     def test_admin_script_exists_and_compiles(self):
         self.assertTrue(ADMIN_SCRIPT_PATH.is_file())
         py_compile.compile(str(ADMIN_SCRIPT_PATH), doraise=True)
@@ -615,6 +707,138 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertNotIn("EVIDENCE_SECRET", payload)
         self.assertNotIn("RULE_BODY_SECRET", payload)
         self.assertNotIn("FINAL_RESPONSE_SECRET", payload)
+
+    def test_build_offline_data_browser_link_missing_summary(self):
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary={},
+        )
+
+        self.assertEqual(link["stage"], "admin_offline_data_browser_link_v1")
+        self.assertEqual(link["link_status"], "dry_run_summary_missing")
+        self.assertTrue(link["read_only"])
+        self.assertFalse(link["real_world_execution_allowed"])
+        self.assertFalse(link["allow_llm"])
+        self.assertFalse(link["allow_persist"])
+        self.assertFalse(link["automatic_ingestion_performed"])
+        self.assertFalse(link["processed_assets_modified"])
+        self.assertFalse(link["raw_assets_modified"])
+        self.assertFalse(link["interim_assets_modified"])
+        self.assertFalse(link["writes_runtime"])
+        self.assertFalse(link["runtime_records_written"])
+        self.assertFalse(link["writes_processed_assets"])
+        self.assertFalse(link["offline_refresh_executed"])
+        self.assertFalse(link["crawler_started"])
+        self.assertFalse(link["scheduler_started"])
+        self.assertFalse(link["external_network_called"])
+
+    def test_build_offline_data_browser_link_invalid_summary(self):
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary={"stage": "unexpected_stage"},
+        )
+
+        self.assertEqual(link["link_status"], "dry_run_summary_invalid")
+        self.assertIn("offline_dry_run_summary_invalid", link["warnings"])
+        self.assertFalse(link["source_category_summary"]["available"])
+        self.assertFalse(link["asset_readiness_link_summary"]["available"])
+        self.assertFalse(link["pipeline_stage_link_summary"]["available"])
+        self.assertFalse(link["review_gate_summary"]["available"])
+
+    def test_build_offline_data_browser_link_with_dry_run_summary(self):
+        summary = self.offline_adapter.build_offline_knowledge_dry_run(REPO_ROOT)
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary=summary,
+        )
+
+        self.assertEqual(link["stage"], "admin_offline_data_browser_link_v1")
+        self.assertEqual(link["link_type"], "offline_knowledge_flow_to_data_browser")
+        self.assertEqual(link["link_status"], "dry_run_summary_available")
+        self.assertTrue(link["source_category_summary"]["available"])
+        self.assertFalse(link["pipeline_stage_link_summary"]["pipeline_executed"])
+        self.assertFalse(link["review_gate_summary"]["automatic_approval_allowed"])
+        self.assertFalse(link["processed_assets_modified"])
+        self.assertFalse(link["offline_refresh_executed"])
+        self.assertFalse(link["crawler_started"])
+        self.assertFalse(link["scheduler_started"])
+
+    def test_build_offline_data_browser_link_source_category_summary(self):
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary=self.fake_offline_dry_run_summary(),
+        )
+
+        source_summary = link["source_category_summary"]
+        self.assertTrue(source_summary["available"])
+        self.assertEqual(source_summary["category_count"], 3)
+        self.assertEqual(source_summary["category_ids"], ["regulations", "accident_cases", "sop_guidance"])
+        self.assertFalse(source_summary["automatic_ingestion_allowed"])
+        self.assertTrue(source_summary["all_require_human_review"])
+
+    def test_build_offline_data_browser_link_asset_readiness_summary_is_bounded(self):
+        summary = self.fake_offline_dry_run_summary()
+        summary["asset_readiness_summary"] = {
+            f"data/raw/source_{index}": {
+                "path": f"data/raw/source_{index}",
+                "exists": index % 2 == 0,
+                "sample_files": [f"file_{index}_SHOULD_NOT_APPEAR"],
+            }
+            for index in range(25)
+        }
+
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary=summary,
+        )
+
+        asset_summary = link["asset_readiness_link_summary"]
+        self.assertEqual(asset_summary["asset_path_count"], 25)
+        self.assertLessEqual(len(asset_summary["sample_existing_paths"]), 10)
+        self.assertLessEqual(len(asset_summary["sample_missing_paths"]), 10)
+        self.assertFalse(asset_summary["raw_assets_modified"])
+        self.assertFalse(asset_summary["interim_assets_modified"])
+        self.assertFalse(asset_summary["processed_assets_modified"])
+        self.assertNotIn("SHOULD_NOT_APPEAR", json.dumps(link, ensure_ascii=False))
+
+    def test_build_offline_data_browser_link_pipeline_stage_summary(self):
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary=self.fake_offline_dry_run_summary(),
+        )
+
+        pipeline_summary = link["pipeline_stage_link_summary"]
+        self.assertTrue(pipeline_summary["available"])
+        self.assertFalse(pipeline_summary["pipeline_executed"])
+        self.assertEqual(pipeline_summary["stage_count"], 3)
+        self.assertEqual(pipeline_summary["execution_allowed_in_phase_4_count"], 0)
+        self.assertEqual(pipeline_summary["write_stage_count"], 2)
+        self.assertEqual(pipeline_summary["human_review_required_count"], 3)
+        self.assertEqual(pipeline_summary["write_stage_ids"], ["rule_asset_update", "kg_evidence_update"])
+
+    def test_build_offline_data_browser_link_review_gate_summary(self):
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary=self.fake_offline_dry_run_summary(),
+        )
+
+        gate_summary = link["review_gate_summary"]
+        self.assertTrue(gate_summary["available"])
+        self.assertEqual(gate_summary["gate_count"], 2)
+        self.assertEqual(
+            gate_summary["gate_ids"],
+            ["source_review_required", "processed_asset_write_review_required"],
+        )
+        self.assertFalse(gate_summary["automatic_approval_allowed"])
+        self.assertTrue(gate_summary["all_gates_not_requested"])
+
+    def test_build_offline_data_browser_link_does_not_dump_file_lists_or_contents(self):
+        summary = self.fake_offline_dry_run_summary()
+        summary["deferred_scope"] = [f"item_{index}" for index in range(25)]
+
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary=summary,
+        )
+
+        payload = json.dumps(link, ensure_ascii=False)
+        self.assertNotIn("FULL_FILE_LIST_SECRET", payload)
+        self.assertNotIn("RAW_FILE_CONTENT_SECRET", payload)
+        self.assertNotIn("SCHEMA_PREVIEW_SECRET", payload)
+        self.assertEqual(len(link["deferred_scope"]), 20)
+        self.assertIn("deferred_scope_truncated", link["warnings"])
 
     def test_build_data_asset_summary_returns_expected_asset_groups(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1024,12 +1248,12 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(capabilities["data_browser"]["enabled_by_default"])
         self.assertFalse(capabilities["data_browser"]["enabled_in_current_run"])
         self.assertFalse(capabilities["data_browser"]["executed_in_current_run"])
-        self.assertEqual(capabilities["data_browser"]["integration_phase"], "phase_5_online_data_browser_link")
+        self.assertEqual(capabilities["data_browser"]["integration_phase"], "phase_5_offline_data_browser_link")
         self.assertIn("Read-only asset summary adapter", capabilities["data_browser"]["notes"][0])
         self.assertEqual(capabilities["runtime_store_audit"]["status"], "connected_cross_cutting")
         self.assertEqual(capabilities["safety_hitl_boundary"]["status"], "connected_cross_cutting")
 
-    def test_capability_map_marks_data_browser_phase_5_online_link(self):
+    def test_capability_map_marks_data_browser_phase_5_offline_link(self):
         data_browser = self.module.build_capability_map()["capabilities"]["data_browser"]
 
         self.assertEqual(data_browser["status"], "connected")
@@ -1041,9 +1265,10 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(data_browser["executed_in_current_run"])
         self.assertFalse(data_browser["writes_runtime"])
         self.assertFalse(data_browser["writes_processed_assets"])
-        self.assertEqual(data_browser["depends_on"], ["runtime_store_audit", "online_incident_flow"])
-        self.assertEqual(data_browser["integration_phase"], "phase_5_online_data_browser_link")
+        self.assertEqual(data_browser["depends_on"], ["runtime_store_audit", "online_incident_flow", "offline_knowledge_flow"])
+        self.assertEqual(data_browser["integration_phase"], "phase_5_offline_data_browser_link")
         self.assertIn("bounded read-only summary", data_browser["notes"][1])
+        self.assertIn("Offline knowledge dry-run link", data_browser["notes"][2])
 
     def test_capability_map_keeps_offline_knowledge_preview_only_after_phase_4(self):
         offline = self.module.build_capability_map()["capabilities"]["offline_knowledge_flow"]
@@ -1402,6 +1627,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("processed", result["summary"]["asset_groups"])
         self.assertIn("cross_module_links", result["summary"])
         self.assertIn("online_incident_flow", result["summary"]["cross_module_links"])
+        self.assertIn("offline_knowledge_flow", result["summary"]["cross_module_links"])
 
     def test_app_data_browser_summary_is_read_only(self):
         self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
@@ -1511,6 +1737,75 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(link["runtime_records_modified"])
         self.assertFalse(result["writes_processed_assets"])
         self.assertFalse(result["runtime_records_written"])
+
+    def test_app_data_browser_summary_includes_offline_knowledge_link(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.data_browser_summary()
+
+        offline_link = result["summary"]["cross_module_links"]["offline_knowledge_flow"]
+        self.assertEqual(offline_link["stage"], "admin_offline_data_browser_link_v1")
+        self.assertEqual(offline_link["link_status"], "dry_run_summary_available")
+        self.assertTrue(offline_link["source_category_summary"]["available"])
+        self.assertFalse(offline_link["offline_refresh_executed"])
+        self.assertFalse(offline_link["crawler_started"])
+        self.assertFalse(offline_link["scheduler_started"])
+
+    def test_app_data_browser_summary_includes_both_online_and_offline_links(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.data_browser_summary()
+
+        links = result["summary"]["cross_module_links"]
+        self.assertIn("online_incident_flow", links)
+        self.assertIn("offline_knowledge_flow", links)
+        self.assertEqual(links["online_incident_flow"]["stage"], "admin_online_data_browser_link_v1")
+        self.assertEqual(links["offline_knowledge_flow"]["stage"], "admin_offline_data_browser_link_v1")
+        self.assertEqual(result["capability_id"], "data_browser")
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["mode"], "read_only")
+        self.assertFalse(result["writes_processed_assets"])
+        self.assertFalse(result["runtime_records_written"])
+
+    def test_app_data_browser_summary_offline_link_is_read_only(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.data_browser_summary()
+
+        offline_link = result["summary"]["cross_module_links"]["offline_knowledge_flow"]
+        self.assertTrue(offline_link["read_only"])
+        self.assertFalse(offline_link["real_world_execution_allowed"])
+        self.assertFalse(offline_link["allow_llm"])
+        self.assertFalse(offline_link["allow_persist"])
+        self.assertFalse(offline_link["automatic_ingestion_performed"])
+        self.assertFalse(offline_link["raw_assets_modified"])
+        self.assertFalse(offline_link["interim_assets_modified"])
+        self.assertFalse(offline_link["processed_assets_modified"])
+        self.assertFalse(offline_link["writes_runtime"])
+        self.assertFalse(offline_link["runtime_records_written"])
+        self.assertFalse(offline_link["writes_processed_assets"])
+
+    def test_app_data_browser_summary_offline_link_does_not_modify_assets(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = data_asset_snapshot()
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.data_browser_summary()
+            after = data_asset_snapshot()
+
+        offline_link = result["summary"]["cross_module_links"]["offline_knowledge_flow"]
+        self.assertEqual(before, after)
+        self.assertFalse(offline_link["offline_refresh_executed"])
+        self.assertFalse(offline_link["external_network_called"])
+        self.assertFalse(offline_link["processed_assets_modified"])
+        self.assertFalse(result["writes_processed_assets"])
 
     def test_app_offline_knowledge_dry_run_returns_result_envelope(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1876,6 +2171,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("offline knowledge dry-run adapter", details["implemented_scope"])
         self.assertIn("online incident to data browser link", details["implemented_scope"])
         self.assertIn("online incident to evaluation preview link", details["implemented_scope"])
+        self.assertIn("offline knowledge to data browser link", details["implemented_scope"])
         self.assertIn("source registry", details["deferred_scope"])
         self.assertFalse(details["real_world_execution_allowed"])
         self.assertFalse(details["allow_llm"])
