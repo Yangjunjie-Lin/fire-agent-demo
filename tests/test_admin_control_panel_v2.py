@@ -464,6 +464,144 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertNotIn("RULE_BODY_SECRET", payload)
         self.assertNotIn("FINAL_RESPONSE_SECRET", payload)
 
+    def test_build_online_evaluation_link_no_context(self):
+        link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario=None,
+            latest_context=None,
+            latest_record=None,
+        )
+
+        self.assertEqual(link["stage"], "admin_online_evaluation_link_v1")
+        self.assertEqual(link["link_status"], "no_online_context")
+        self.assertEqual(link["metric_binding_status"], "not_available")
+        self.assertTrue(link["read_only"])
+        self.assertTrue(link["preview_only"])
+        self.assertFalse(link["real_world_execution_allowed"])
+        self.assertFalse(link["allow_llm"])
+        self.assertFalse(link["allow_persist"])
+        self.assertFalse(link["processed_assets_modified"])
+        self.assertFalse(link["writes_runtime"])
+        self.assertFalse(link["runtime_records_written"])
+        self.assertFalse(link["writes_processed_assets"])
+        self.assertFalse(link["evaluation_executed"])
+        self.assertFalse(link["scenario_matrix_executed"])
+        self.assertFalse(link["ablation_executed"])
+        self.assertFalse(link["experiment_database_written"])
+        self.assertFalse(link["evaluation_readiness"]["ready_for_preview_metric_binding"])
+
+    def test_build_online_evaluation_link_with_scenario_only(self):
+        scenario = "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+        link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario=scenario,
+            latest_context=None,
+            latest_record=None,
+        )
+
+        self.assertEqual(link["link_status"], "scenario_input_available")
+        self.assertEqual(link["metric_binding_status"], "scenario_only")
+        self.assertTrue(link["scenario_summary"]["available"])
+        self.assertTrue(link["scenario_summary"]["truncated"])
+        self.assertFalse(link["online_metric_preview"]["available"])
+        self.assertEqual(
+            link["evaluation_readiness"]["reason"],
+            "scenario_available_but_integrated_context_not_available",
+        )
+        self.assertNotIn(scenario, json.dumps(link, ensure_ascii=False))
+
+    def test_build_online_evaluation_link_with_latest_context_metrics(self):
+        link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario=FAKE_CONTEXT["scenario_input"],
+            latest_context=dict(FAKE_CONTEXT),
+            latest_record=None,
+        )
+
+        metric_by_id = {
+            metric["metric_id"]: metric
+            for metric in link["online_metric_preview"]["metrics"]
+        }
+        self.assertEqual(link["link_status"], "context_available")
+        self.assertEqual(link["metric_binding_status"], "preview_metrics_available")
+        self.assertTrue(link["online_metric_preview"]["available"])
+        self.assertTrue(link["online_metric_preview"]["computed_from_latest_context"])
+        self.assertTrue(link["online_metric_preview"]["computed_in_phase_5_2"])
+        self.assertTrue(link["evaluation_readiness"]["ready_for_preview_metric_binding"])
+        self.assertEqual(metric_by_id["citation_coverage"]["value"], 1.0)
+        self.assertEqual(metric_by_id["evidence_bundle_count"]["value"], 1)
+        self.assertEqual(metric_by_id["matched_rule_count"]["value"], 1)
+        self.assertEqual(metric_by_id["evidence_result_count"]["value"], 1)
+        self.assertEqual(metric_by_id["candidate_action_count"]["value"], 1)
+        self.assertEqual(metric_by_id["blocked_action_count"]["value"], 0)
+        self.assertEqual(metric_by_id["hitl_status"]["value"], "awaiting_human_confirmation")
+        self.assertFalse(metric_by_id["final_response_allowed"]["value"])
+        self.assertTrue(metric_by_id["dynamic_state_presence"]["value"])
+        self.assertTrue(metric_by_id["risk_level_present"]["value"])
+        self.assertTrue(metric_by_id["decision_gate_present"]["value"])
+
+    def test_build_online_evaluation_link_with_latest_record(self):
+        record = {
+            "incident_id": "admin-incident-test",
+            "status": "pending_approval",
+            "risk_level": "high",
+            "hitl_status": "awaiting_human_confirmation",
+            "final_status": "awaiting_human_confirmation",
+            "final_response_allowed": False,
+            "evidence_bundle_count": 1,
+            "approval_boundary": "demo-only boundary",
+        }
+        link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario=FAKE_CONTEXT["scenario_input"],
+            latest_context=dict(FAKE_CONTEXT),
+            latest_record=record,
+        )
+
+        self.assertEqual(link["link_status"], "incident_record_available")
+        self.assertEqual(link["metric_binding_status"], "preview_metrics_available")
+        self.assertTrue(link["latest_record_summary"]["available"])
+        self.assertEqual(link["latest_record_summary"]["incident_id"], "admin-incident-test")
+        self.assertTrue(link["latest_record_summary"]["approval_boundary_present"])
+
+    def test_build_online_evaluation_link_lists_missing_metric_inputs(self):
+        context = {
+            "stage": "integrated_prototype_walkthrough_v1",
+            "run_summary": {"status": "completed"},
+            "agent_output": {},
+        }
+        link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario="shopping mall fire",
+            latest_context=context,
+            latest_record=None,
+        )
+
+        missing = set(link["missing_metric_inputs"])
+        self.assertIn("citation_coverage", missing)
+        self.assertIn("evidence_bundle_count", missing)
+        self.assertIn("safety_status", missing)
+        self.assertIn("hitl_status", missing)
+        self.assertIn("final_response_allowed", missing)
+        self.assertEqual(link["metric_binding_status"], "preview_metrics_available")
+
+    def test_build_online_evaluation_link_does_not_dump_full_context_or_evidence(self):
+        scenario = "购物中心三楼电气间起火。" * 50 + "FULL_SCENARIO_SECRET"
+        context = dict(FAKE_CONTEXT)
+        context["full_context_note"] = "FULL_CONTEXT_SECRET"
+        context["evidence_results"] = [{"chunk_text": "EVIDENCE_SECRET"}]
+        context["matched_rules"] = [{"rule_body": "RULE_BODY_SECRET"}]
+        context["final_display"] = {"display_text": "FINAL_RESPONSE_SECRET"}
+
+        link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario=scenario,
+            latest_context=context,
+            latest_record=None,
+        )
+
+        payload = json.dumps(link, ensure_ascii=False)
+        self.assertNotIn(scenario, payload)
+        self.assertNotIn("FULL_SCENARIO_SECRET", payload)
+        self.assertNotIn("FULL_CONTEXT_SECRET", payload)
+        self.assertNotIn("EVIDENCE_SECRET", payload)
+        self.assertNotIn("RULE_BODY_SECRET", payload)
+        self.assertNotIn("FINAL_RESPONSE_SECRET", payload)
+
     def test_build_data_asset_summary_returns_expected_asset_groups(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             summary = self.adapter.build_data_asset_summary(Path(tmpdir))
@@ -908,7 +1046,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(offline["integration_phase"], "phase_4_offline_knowledge_dryrun_adapter")
         self.assertIn("does not start crawlers", offline["notes"][0])
 
-    def test_capability_map_keeps_evaluation_preview_only_after_phase_3(self):
+    def test_capability_map_marks_evaluation_phase_5_online_link(self):
         evaluation = self.module.build_capability_map()["capabilities"]["evaluation_ablation"]
 
         self.assertEqual(evaluation["status"], "preview_only")
@@ -920,8 +1058,10 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(evaluation["executed_in_current_run"])
         self.assertFalse(evaluation["writes_runtime"])
         self.assertFalse(evaluation["writes_processed_assets"])
-        self.assertEqual(evaluation["integration_phase"], "phase_3_evaluation_preview_adapter")
+        self.assertEqual(evaluation["depends_on"], ["online_incident_flow"])
+        self.assertEqual(evaluation["integration_phase"], "phase_5_online_evaluation_link")
         self.assertIn("does not execute full benchmark", evaluation["notes"][0])
+        self.assertIn("bounded preview metric binding", evaluation["notes"][1])
 
     def test_static_capability_map_uses_conservative_current_run_flags(self):
         capabilities = self.module.build_capability_map()["capabilities"]
@@ -1436,6 +1576,8 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertFalse(result["writes_processed_assets"])
             self.assertFalse(result["runtime_records_written"])
             self.assertIn("summary", result)
+            self.assertIn("cross_module_links", result["summary"])
+            self.assertIn("online_incident_flow", result["summary"]["cross_module_links"])
 
     def test_app_evaluation_preview_is_preview_only_and_read_safe(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1455,6 +1597,76 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertFalse(summary["experiment_database_written"])
             self.assertFalse(summary["report_directory_database_created"])
             self.assertFalse(summary["processed_assets_modified"])
+
+    def test_app_evaluation_preview_includes_online_link_no_context(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.evaluation_preview()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(link["link_status"], "no_online_context")
+        self.assertEqual(link["metric_binding_status"], "not_available")
+        self.assertFalse(link["evaluation_readiness"]["ready_for_preview_metric_binding"])
+        self.assertFalse(link["real_world_execution_allowed"])
+        self.assertFalse(link["evaluation_executed"])
+
+    def test_app_evaluation_preview_includes_online_link_after_scenario_input(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.new_incident("shopping mall electrical room fire")
+            result = app.evaluation_preview()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(link["link_status"], "scenario_input_available")
+        self.assertEqual(link["metric_binding_status"], "scenario_only")
+        self.assertTrue(link["scenario_summary"]["available"])
+        self.assertFalse(link["online_metric_preview"]["available"])
+
+    def test_app_evaluation_preview_includes_online_link_after_run_context(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.latest_scenario = FAKE_CONTEXT["scenario_input"]
+            app.latest_context = dict(FAKE_CONTEXT)
+            result = app.evaluation_preview()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(link["link_status"], "context_available")
+        self.assertEqual(link["metric_binding_status"], "preview_metrics_available")
+        self.assertTrue(link["online_metric_preview"]["available"])
+        self.assertTrue(link["evaluation_readiness"]["ready_for_preview_metric_binding"])
+
+    def test_app_evaluation_preview_includes_online_link_after_hitl_review(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.new_incident("shopping mall electrical room fire")
+            app.latest_context = dict(FAKE_CONTEXT)
+            record = app.review_hitl("pending")
+            result = app.evaluation_preview()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(link["link_status"], "incident_record_available")
+        self.assertEqual(link["metric_binding_status"], "preview_metrics_available")
+        self.assertTrue(link["latest_record_summary"]["available"])
+        self.assertEqual(link["latest_record_summary"]["incident_id"], record.incident_id)
+
+    def test_app_evaluation_preview_online_link_is_preview_only(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = data_asset_snapshot()
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.evaluation_preview()
+            after = data_asset_snapshot()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(before, after)
+        self.assertEqual(result["capability_id"], "evaluation_ablation")
+        self.assertEqual(result["status"], "preview_only")
+        self.assertEqual(result["mode"], "preview")
+        self.assertFalse(result["writes_processed_assets"])
+        self.assertFalse(result["runtime_records_written"])
+        self.assertFalse(link["real_world_execution_allowed"])
+        self.assertFalse(link["evaluation_executed"])
+        self.assertFalse(link["ablation_executed"])
+        self.assertFalse(link["experiment_database_written"])
 
     def test_app_evaluation_preview_writes_audit_but_not_processed_assets(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1649,6 +1861,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("evaluation preview adapter", details["implemented_scope"])
         self.assertIn("offline knowledge dry-run adapter", details["implemented_scope"])
         self.assertIn("online incident to data browser link", details["implemented_scope"])
+        self.assertIn("online incident to evaluation preview link", details["implemented_scope"])
         self.assertIn("source registry", details["deferred_scope"])
         self.assertFalse(details["real_world_execution_allowed"])
         self.assertFalse(details["allow_llm"])

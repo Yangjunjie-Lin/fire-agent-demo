@@ -25,7 +25,10 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.admin.cross_module_link_adapter import build_online_data_browser_link
+from fire_agent_demo.admin.cross_module_link_adapter import (
+    build_online_data_browser_link,
+    build_online_evaluation_link,
+)
 from fire_agent_demo.admin.data_browser_adapter import build_data_asset_summary
 from fire_agent_demo.admin.evaluation_adapter import build_evaluation_preview
 from fire_agent_demo.admin.offline_knowledge_adapter import build_offline_knowledge_dry_run
@@ -441,9 +444,11 @@ def build_capability_map() -> dict[str, Any]:
             enabled_in_current_run=False,
             executed_in_current_run=False,
             writes_runtime=False,
-            integration_phase="phase_3_evaluation_preview_adapter",
+            depends_on=["online_incident_flow"],
+            integration_phase="phase_5_online_evaluation_link",
             notes=[
-                "Evaluation preview adapter is available; it does not execute full benchmark or write experiment databases."
+                "Evaluation preview adapter is available; it does not execute full benchmark or write experiment databases.",
+                "Online incident flow link is available for bounded preview metric binding when latest_context exists.",
             ],
         ),
         "llm_briefing": _capability_entry(
@@ -961,6 +966,15 @@ class PrototypeAdminApp:
     def evaluation_preview(self) -> dict[str, Any]:
         self.require_auth()
         summary = build_evaluation_preview(REPO_ROOT)
+        online_link = build_online_evaluation_link(
+            latest_scenario=self.latest_scenario,
+            latest_context=self.latest_context,
+            latest_record=asdict(self.latest_record) if self.latest_record else None,
+        )
+        summary["cross_module_links"] = {
+            "online_incident_flow": online_link,
+        }
+        warnings = list(summary.get("warnings") or []) + list(online_link.get("warnings") or [])
         result = build_capability_result(
             capability_id="evaluation_ablation",
             stage="admin_evaluation_preview_v1",
@@ -974,7 +988,7 @@ class PrototypeAdminApp:
             writes_processed_assets=False,
             runtime_records_written=False,
             summary=summary,
-            warnings=list(summary.get("warnings") or []),
+            warnings=warnings,
             research_demo_only=True,
             real_world_execution_allowed=False,
             allow_llm=False,
@@ -1248,6 +1262,7 @@ def build_version_details() -> dict[str, Any]:
             "evaluation preview adapter",
             "offline knowledge dry-run adapter",
             "online incident to data browser link",
+            "online incident to evaluation preview link",
         ],
         "deferred_scope": [
             "source registry",
