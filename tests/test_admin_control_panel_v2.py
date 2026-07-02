@@ -731,6 +731,18 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(link["scheduler_started"])
         self.assertFalse(link["external_network_called"])
 
+    def test_build_offline_data_browser_link_none_summary(self):
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary=None,
+        )
+
+        self.assertEqual(link["link_status"], "dry_run_summary_missing")
+        self.assertFalse(link["source_category_summary"]["available"])
+        self.assertFalse(link["asset_readiness_link_summary"]["available"])
+        self.assertFalse(link["pipeline_stage_link_summary"]["available"])
+        self.assertFalse(link["review_gate_summary"]["available"])
+        self.assertIn("offline_dry_run_summary_missing", link["warnings"])
+
     def test_build_offline_data_browser_link_invalid_summary(self):
         link = self.cross_module_link_adapter.build_offline_data_browser_link(
             offline_dry_run_summary={
@@ -879,6 +891,24 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertNotIn("SCHEMA_PREVIEW_SECRET", payload)
         self.assertEqual(len(link["deferred_scope"]), 20)
         self.assertIn("deferred_scope_truncated", link["warnings"])
+
+    def test_build_offline_data_browser_link_bounds_source_warnings(self):
+        summary = self.fake_offline_dry_run_summary()
+        long_warning = "W" * 250
+        summary["warnings"] = [long_warning for _ in range(25)]
+
+        link = self.cross_module_link_adapter.build_offline_data_browser_link(
+            offline_dry_run_summary=summary,
+        )
+
+        source_warnings = [warning for warning in link["warnings"] if warning.startswith("W")]
+        self.assertEqual(len(source_warnings), 20)
+        self.assertTrue(
+            all(len(warning) <= self.cross_module_link_adapter.MAX_LINK_WARNING_CHARS for warning in source_warnings)
+        )
+        self.assertIn("source_warnings_truncated", link["warnings"])
+        self.assertIn("source_warning_text_truncated", link["warnings"])
+        self.assertNotIn(long_warning, json.dumps(link, ensure_ascii=False))
 
     def test_build_data_asset_summary_returns_expected_asset_groups(self):
         with tempfile.TemporaryDirectory() as tmpdir:

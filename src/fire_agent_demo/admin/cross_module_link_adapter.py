@@ -7,6 +7,8 @@ from typing import Any
 MAX_SCENARIO_PREVIEW_CHARS = 120
 MAX_LINK_SAMPLE_PATHS = 10
 MAX_DEFERRED_SCOPE_ITEMS = 20
+MAX_LINK_WARNINGS = 20
+MAX_LINK_WARNING_CHARS = 200
 RUNTIME_AUDIT_LOG_NAME = "admin_audit_log.jsonl"
 RUNTIME_INCIDENT_LOG_NAME = "admin_incidents.jsonl"
 LINK_WARNING = "This is an admin workflow link only. It does not validate real-world incident facts."
@@ -496,6 +498,24 @@ def _bounded_deferred_scope(offline_dry_run_summary: dict[str, Any]) -> tuple[li
     return deferred_scope[:MAX_DEFERRED_SCOPE_ITEMS], warnings
 
 
+def _bounded_warning_text(value: Any) -> str:
+    text = str(value)
+    if len(text) <= MAX_LINK_WARNING_CHARS:
+        return text
+    return f"{text[:MAX_LINK_WARNING_CHARS - 3]}..."
+
+
+def _bounded_source_warnings(offline_dry_run_summary: dict[str, Any]) -> tuple[list[str], list[str]]:
+    raw_warnings = _as_list(offline_dry_run_summary.get("warnings"))
+    bounded_warnings = [_bounded_warning_text(warning) for warning in raw_warnings[:MAX_LINK_WARNINGS]]
+    metadata_warnings: list[str] = []
+    if len(raw_warnings) > MAX_LINK_WARNINGS:
+        metadata_warnings.append("source_warnings_truncated")
+    if any(len(str(warning)) > MAX_LINK_WARNING_CHARS for warning in raw_warnings[:MAX_LINK_WARNINGS]):
+        metadata_warnings.append("source_warning_text_truncated")
+    return bounded_warnings, metadata_warnings
+
+
 def build_online_data_browser_link(
     *,
     repo_root: Path,
@@ -536,7 +556,7 @@ def build_online_data_browser_link(
 
 def build_offline_data_browser_link(
     *,
-    offline_dry_run_summary: dict[str, Any],
+    offline_dry_run_summary: dict[str, Any] | None,
 ) -> dict[str, Any]:
     link_status = _offline_link_status(offline_dry_run_summary)
     summary = (
@@ -545,8 +565,8 @@ def build_offline_data_browser_link(
         else {}
     )
     deferred_scope, deferred_warnings = _bounded_deferred_scope(summary)
-    source_warnings = [str(warning) for warning in _as_list(summary.get("warnings"))]
-    warnings = [OFFLINE_LINK_WARNING, *deferred_warnings, *source_warnings]
+    source_warnings, source_warning_metadata = _bounded_source_warnings(summary)
+    warnings = [OFFLINE_LINK_WARNING, *deferred_warnings, *source_warning_metadata, *source_warnings]
 
     if link_status == "dry_run_summary_invalid":
         warnings.append("offline_dry_run_summary_invalid")
