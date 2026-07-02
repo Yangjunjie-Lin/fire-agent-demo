@@ -1,9 +1,9 @@
-from __future__ import annotations
+# Deprecated compatibility wrapper.
+# Preferred entrypoint:
+# python scripts/demo/23_demo_secure_full_pipeline.py
 
-import runpy
-from pathlib import Path
+from _compat import run_script
 
 
-SCRIPT_PATH = Path(__file__).resolve().parent / "demo" / "23_demo_secure_full_pipeline.py"
-
-runpy.run_path(str(SCRIPT_PATH), run_name="__main__")
+if __name__ == "__main__":
+    run_script("demo/23_demo_secure_full_pipeline.py")

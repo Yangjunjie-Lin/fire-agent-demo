@@ -1,64 +1,135 @@
 # Architecture
 
-## Overall Flow
+The current architecture is organized around **Rule-Evidence-State Fusion + Safety-Constrained Agent**. It is not a linear RAG chatbot and not an automatic execution agent.
+
+## Overview
 
 ```mermaid
 flowchart TD
-    A[Scenario Input] --> B[Scenario Parser]
-    B --> C[Query Router + Risk Assessor]
-    C --> D1[4A Stable Rules]
-    C --> D2[4B KG / GraphRAG-ready Evidence]
-    C --> D3[4C Dynamic Tools]
-    D1 --> E[Agent Brain]
-    D2 --> E
-    D3 --> E
-    E --> F[Response Composer]
-    F --> G[Safety Checker]
-    G --> H[Human-in-the-loop]
-    H --> I[Final Response Composer]
+    subgraph OFF["Offline Knowledge Foundation"]
+        R["raw regulations / SOP / cases"]
+        X["extraction / cleaning / chunking"]
+        A4["4A stable rules"]
+        B4["4B KG / GraphRAG-ready evidence"]
+        SR["static knowledge refresh dry-run / review queue / ingestion plan preview"]
+        R --> X --> A4
+        X --> B4
+        SR -. "candidate / review only; no auto ingestion" .-> A4
+        SR -. "candidate / review only; no auto ingestion" .-> B4
+    end
+
+    subgraph ON["Online Rule-Evidence-State Fusion"]
+        SI["Scenario input"]
+        ST["Structured incident"]
+        RM["Rule matching"]
+        ER["Evidence retrieval"]
+        DS["Dynamic State DB / Dynamic Tools"]
+        RC["Risk / confidence assessment"]
+        AB["Agent Brain"]
+        EB["Evidence bundle / citation audit"]
+        SC["Safety Checker"]
+        HI["HITL"]
+        DR["Deterministic Final Response"]
+        LB["Optional Constrained LLM briefing"]
+        OS["Output Safety Checker"]
+        FR["Final display / fallback"]
+        SI --> ST
+        ST --> RM
+        ST --> ER
+        ST --> DS
+        RM --> RC
+        ER --> RC
+        DS --> RC
+        RC --> AB --> EB --> SC --> HI --> DR
+        DR --> FR
+        DR -. "optional briefing layer" .-> LB
+        LB --> OS --> FR
+    end
+
+    subgraph SEC["Supporting Security Infrastructure"]
+        CA["Crypto Auth"]
+        KM["Key Management"]
+        AU["Audit Layer"]
+        SP["Secure Full Pipeline"]
+        CA --> SP
+        KM --> SP
+        AU --> SP
+    end
+
+    subgraph EV["Evaluation / Showcase Layer"]
+        SM["Scenario Matrix"]
+        AE["Ablation Evaluation"]
+        CR["Compact Evaluation Report"]
+        CP["Prototype Control Panel"]
+        SH["scripts/showcase_prototype.py"]
+        SM --> AE --> CR --> CP --> SH
+    end
+
+    A4 --> RM
+    B4 --> ER
+    SP -. "wraps and audits demo runs" .-> ON
+    EV -. "validates and showcases" .-> ON
 ```
 
-The same diagram is also stored as [docs/assets/architecture.mmd](../assets/architecture.mmd).
+The compact Mermaid asset is also stored as [docs/assets/architecture.mmd](../assets/architecture.mmd).
 
-## Secure Wrapper
-
-```mermaid
-flowchart LR
-    O[Operator] -->|Sign + Encrypt Request| S[Secure Orchestrator]
-    S -->|Decrypt + Verify| P[Agent Pipeline]
-    P --> A[Audit Layer]
-    P --> R[Final Assistive Response]
-    R --> S
-    S -->|Sign + Encrypt Response| O
-```
-
-The same diagram is also stored as [docs/assets/secure-pipeline.mmd](../assets/secure-pipeline.mmd).
-
-## Layers
-
-| Layer | Path | Responsibility |
-| --- | --- | --- |
-| Input | `src/fire_agent_demo/input/` | Scenario parsing and incident structuring |
-| Agent | `src/fire_agent_demo/agent/` | Router, risk assessor, Agent Brain, response composers, safety gates, secure orchestrator |
-| Knowledge | `src/fire_agent_demo/knowledge/` | Stable rule matching, evidence retrieval, KG / GraphRAG-ready expansion |
-| Tools | `src/fire_agent_demo/tools/` | Dynamic mock tools, TTL checks, Dynamic KG update |
-| Security | `src/fire_agent_demo/security/` | Crypto Auth, Audit Layer, Key Management |
-| Foundation | `src/fire_agent_demo/foundation/` | Extraction, cleaning, OCR, database import, candidate KG construction |
-
-## Offline Data Layer
-
-The offline data layer turns regulations, SOPs, cases, and mock dynamic state into processed assets:
+## Offline Knowledge Foundation
 
 ```text
-data/processed/4A_cag_rules/
-data/processed/4B_fire_kg_graphrag/
-data/processed/4C_dynamic_tools/
+raw regulations / SOP / cases
+-> extraction / cleaning / chunking
+-> 4A stable rules
+-> 4B KG / GraphRAG-ready evidence
+
+static knowledge refresh dry-run / review queue / ingestion plan preview
+= candidate / review-only maintenance branch, no auto ingestion
 ```
 
-## Online Agent Layer
+Static Knowledge Refresh is a no-auto-ingestion maintenance workflow. It produces candidates, review queues, and dry-run ingestion plans. It does not automatically write 4A / 4B / 4C processed assets.
 
-The online layer takes a scenario string, builds structured incident facts, retrieves static and dynamic evidence, produces candidate actions, checks safety constraints, waits for human confirmation when required, and composes a final assistive response.
+## Online Rule-Evidence-State Fusion
 
-## Audit Layer
+```text
+Scenario input
+-> Structured incident
+-> Rule matching
+-> Evidence retrieval
+-> Dynamic State DB / Dynamic Tools
+-> Risk / Confidence Assessment
+-> Agent Brain
+-> Evidence Bundle / Citation Audit
+-> Safety Checker
+-> HITL
+-> Deterministic Final Response
+-> Optional Constrained LLM Briefing
+-> Output Safety Checker
+-> Final Display / Fallback
+```
 
-The secure orchestrator writes key stages to hash-chain audit events. The audit chain is tamper-evident: modifying any event breaks verification.
+This layer fuses:
+
+- rules and SOP constraints;
+- GraphRAG-ready evidence, evidence bundle, and citation audit;
+- Dynamic REG, dynamic fireground state, and threshold events;
+- risk / confidence assessment and decision-readiness confidence;
+- Safety Checker / HITL and constrained LLM briefing.
+
+## Supporting Security Infrastructure
+
+Crypto Auth, Key Management, Audit Layer, and Secure Full Pipeline are supporting infrastructure. They protect and audit demo requests and responses, but they are not GraphRAG evidence, not Agent reasoning, and not execution authority.
+
+## Evaluation / Showcase Layer
+
+Scenario Matrix and Ablation Evaluation provide designed-case deterministic validation. They should not be described as a real-world benchmark or deployment-grade accuracy evaluation.
+
+The recommended top-level showcase is:
+
+```powershell
+python scripts/showcase_prototype.py --run full
+```
+
+The final response remains:
+
+```text
+real_world_execution_allowed=False
+```

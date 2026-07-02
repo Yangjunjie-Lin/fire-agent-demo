@@ -1,46 +1,66 @@
-# 脚本说明
+# Script Entrypoints
 
-脚本目录按用途分为两类：
+This directory is intentionally split by runtime purpose.
 
-- `pipeline/`：数据抽取、清洗、数据库构建、候选 KG 构建和 processed 资产生成。
-- `demo/`：可直接运行的行为 demo、规则匹配 demo、证据检索 demo 和动态工具 demo。
+- `scripts/demo/`: module-level demos, showcase demos, and the prototype demo control panel.
+- `scripts/admin/`: admin shell prototypes that wrap demos into operator/session/workflow lifecycle flows.
+- `scripts/pipeline/`: data-processing, processed asset build, and static knowledge refresh scripts.
+- Root-level scripts: deprecated compatibility wrappers or explicit top-level showcase entrypoints only.
 
-根目录下的编号脚本是兼容入口，所以已有命令仍然可用，例如：
+`scripts/showcase_prototype.py` is the recommended top-level research prototype showcase entrypoint.
+All runnable module demos should live under `scripts/demo/`.
+Admin lifecycle shells should live under `scripts/admin/`.
+All data-processing and static-refresh scripts should live under `scripts/pipeline/`.
+Root-level scripts are deprecated compatibility wrappers or explicit top-level showcase entrypoints only.
+Root-level scripts should not contain ordinary module-level demo logic.
+
+New scripts should be added to `scripts/demo/`, `scripts/admin/`, or `scripts/pipeline/` first. README and docs examples should recommend the grouped paths, not root-level compatibility wrappers.
+
+## Recommended Entrypoints
+
+Recommended top-level showcase:
 
 ```powershell
-python scripts/10_demo_behavior.py
-python scripts/run_data_pipeline.py
+python scripts/showcase_prototype.py --run full
+python scripts/showcase_prototype.py --list
+python scripts/showcase_prototype.py --run integrated
 ```
 
-新开发和文档示例建议使用分组后的规范路径：
+Control panel implementation: `scripts/demo/39_demo_prototype_control_panel.py`.
+
+Admin lifecycle shell:
 
 ```powershell
-python scripts/demo/10_demo_behavior.py
-python scripts/pipeline/run_data_pipeline.py
+python scripts/admin/01_admin_control_panel_v2.py
+python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
-## Pipeline 脚本
+Module-level demos:
 
-```text
-00_ocr_scanned_pdfs.py      扫描 PDF OCR sidecar 生成
-01_extract_text.py          PDF / HTML 原文抽取
-02_clean_chunks.py          文档清洗与证据 chunk 切分
-03_build_database.py        SQLite 数据库构建
-04_build_candidate_kg.py    starter KG 候选图谱构建
-05_export_clean_text.py     清洗全文导出
-06_validate_clean_corpus.py 清洗语料完整性校验
-07_build_processed_data.py  生成 4A / 4B / 4C processed 资产
-run_data_pipeline.py        串联 01-05 的常用构建流程
+```powershell
+python scripts/demo/32_demo_risk_assessment.py
+python scripts/demo/38_demo_graphrag_evidence_trace.py
+python scripts/demo/34_demo_scenario_matrix.py
 ```
 
-## Demo 脚本
+Pipeline scripts:
 
-```text
-10_demo_behavior.py            完整 demo：解析、路由、规则、证据、工具调用
-11_demo_rule_matcher.py        单独测试 4A 规则匹配
-12_demo_evidence_retriever.py  单独测试 4B 证据检索
-13_demo_tool_runner.py         单独测试 4C mock tools
+```powershell
+python scripts/pipeline/08_static_update_sampling.py --no-persist
+python scripts/pipeline/09_static_update_review_queue.py --no-llm --no-persist
+python scripts/pipeline/10_static_update_ingestion_plan.py --no-persist
 ```
 
-后续新增脚本时，数据构建类放入 `pipeline/`，交互演示类放入 `demo/`，根目录只在需要兼容旧命令时增加薄入口。
+## Compatibility Wrappers
 
+Numbered root-level demo and pipeline scripts are kept as thin wrappers for older commands only. They delegate to the grouped entrypoints and should not contain business logic. Do not use root-level compatibility wrappers in README or docs examples.
+
+## Top-Level Showcase
+
+`scripts/showcase_prototype.py` delegates to the prototype control panel and is the preferred entrypoint for methodology consolidation and research prototype walkthroughs.
+
+`scripts/showcase_secure_pipeline.py` is retained as an explicit top-level showcase entrypoint. It launches the secure pipeline demo with preselected showcase arguments and is not a general module-level demo file.
+
+## Admin Shells
+
+`scripts/admin/01_admin_control_panel_v2.py` wraps Integrated Prototype Walkthrough v1 into a v2.0 online incident lifecycle shell with demo operator login, scenario input, HITL workflow review, runtime incident JSONL records, context browsing, and runtime audit JSONL logs. It remains research-demo-only and does not modify processed assets.

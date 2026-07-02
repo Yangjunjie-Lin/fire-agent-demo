@@ -1,9 +1,9 @@
-from __future__ import annotations
+# Deprecated compatibility wrapper.
+# Preferred entrypoint:
+# python scripts/demo/21_demo_crypto_auth_v1_1.py
 
-import runpy
-from pathlib import Path
+from _compat import run_script
 
 
-SCRIPT_PATH = Path(__file__).resolve().parent / "demo" / "21_demo_crypto_auth_v1_1.py"
-
-runpy.run_path(str(SCRIPT_PATH), run_name="__main__")
+if __name__ == "__main__":
+    run_script("demo/21_demo_crypto_auth_v1_1.py")
