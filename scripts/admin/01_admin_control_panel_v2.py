@@ -707,7 +707,11 @@ def run_interactive() -> None:
                 print("Run integrated walkthrough first.")
                 continue
             review_choice = input("Review result [approved/rejected/pending]: ").strip() or "pending"
-            latest_record = app.review_hitl(review_choice)
+            try:
+                latest_record = app.review_hitl(review_choice)
+            except ValueError as exc:
+                print(str(exc))
+                continue
             print_review_result(latest_record)
             continue
 

@@ -9,6 +9,7 @@ import sys
 import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 import unittest
 
 
@@ -200,6 +201,40 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertEqual(record.hitl_status, "awaiting_human_confirmation")
             self.assertFalse(record.final_response_allowed)
             self.assertIn("review_hitl_gate", {item.action for item in app.audit_records})
+
+    def test_app_review_hitl_rejects_invalid_choice_without_record(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.new_incident("shopping mall electrical room fire")
+            app.latest_context = dict(FAKE_CONTEXT)
+
+            with self.assertRaisesRegex(ValueError, "review_choice must be approved"):
+                app.review_hitl("yes")
+            self.assertIsNone(app.latest_record)
+
+    def test_interactive_review_invalid_choice_does_not_crash(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.latest_scenario = "shopping mall electrical room fire"
+            app.latest_context = dict(FAKE_CONTEXT)
+            inputs = iter(["Junjie", "1.3", "yes", "5"])
+
+            def fake_input(prompt=""):
+                return next(inputs)
+
+            buffer = io.StringIO()
+            with (
+                patch.object(self.module, "create_app", return_value=app),
+                patch.object(self.module.getpass, "getpass", return_value="demo-admin"),
+                patch("builtins.input", side_effect=fake_input),
+                redirect_stdout(buffer),
+            ):
+                self.module.run_interactive()
+
+            output = buffer.getvalue()
+            self.assertIn("review_choice must be approved", output)
+            self.assertIn("Exiting Prototype Admin Control Panel v2.0.", output)
+            self.assertIsNone(app.latest_record)
 
     def test_app_save_incident_writes_only_runtime_jsonl_records(self):
         with tempfile.TemporaryDirectory() as tmpdir:
