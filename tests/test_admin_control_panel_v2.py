@@ -15,6 +15,9 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ADMIN_SCRIPT_PATH = REPO_ROOT / "scripts" / "admin" / "01_admin_control_panel_v2.py"
+CROSS_MODULE_LINK_ADAPTER_PATH = (
+    REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "cross_module_link_adapter.py"
+)
 DATA_BROWSER_ADAPTER_PATH = REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "data_browser_adapter.py"
 EVALUATION_ADAPTER_PATH = REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "evaluation_adapter.py"
 OFFLINE_KNOWLEDGE_ADAPTER_PATH = (
@@ -130,6 +133,15 @@ def load_admin_module():
     return module
 
 
+def load_cross_module_link_adapter_module():
+    spec = importlib.util.spec_from_file_location("cross_module_link_adapter", CROSS_MODULE_LINK_ADAPTER_PATH)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 def load_data_browser_adapter_module():
     spec = importlib.util.spec_from_file_location("data_browser_adapter", DATA_BROWSER_ADAPTER_PATH)
     module = importlib.util.module_from_spec(spec)
@@ -187,12 +199,14 @@ class TestAdminControlPanelV2(unittest.TestCase):
         if not ADMIN_SCRIPT_PATH.exists():
             raise unittest.SkipTest("Admin control panel v2 script is not present yet.")
         cls.module = load_admin_module()
+        cls.cross_module_link_adapter = load_cross_module_link_adapter_module()
         cls.adapter = load_data_browser_adapter_module()
         cls.evaluation_adapter = load_evaluation_adapter_module()
         cls.offline_adapter = load_offline_knowledge_adapter_module()
 
     def setUp(self):
         self.module = load_admin_module()
+        self.cross_module_link_adapter = load_cross_module_link_adapter_module()
         self.adapter = load_data_browser_adapter_module()
         self.evaluation_adapter = load_evaluation_adapter_module()
         self.offline_adapter = load_offline_knowledge_adapter_module()
@@ -204,6 +218,16 @@ class TestAdminControlPanelV2(unittest.TestCase):
             runtime_dir=Path(tmpdir),
             write_runtime_records=write_runtime_records,
         )
+
+    def fake_session_summary(self) -> dict[str, object]:
+        return {
+            "operator_name": "Junjie",
+            "session_id": "admin-session-test",
+            "authenticated": True,
+            "demo_mode": True,
+            "research_demo_only": True,
+            "real_world_execution_allowed": False,
+        }
 
     def fake_data_asset_summary(self) -> dict[str, object]:
         groups = {
@@ -241,10 +265,204 @@ class TestAdminControlPanelV2(unittest.TestCase):
     def test_admin_script_exists_and_compiles(self):
         self.assertTrue(ADMIN_SCRIPT_PATH.is_file())
         py_compile.compile(str(ADMIN_SCRIPT_PATH), doraise=True)
+        self.assertTrue(CROSS_MODULE_LINK_ADAPTER_PATH.is_file())
+        py_compile.compile(str(CROSS_MODULE_LINK_ADAPTER_PATH), doraise=True)
         self.assertTrue(EVALUATION_ADAPTER_PATH.is_file())
         py_compile.compile(str(EVALUATION_ADAPTER_PATH), doraise=True)
         self.assertTrue(OFFLINE_KNOWLEDGE_ADAPTER_PATH.is_file())
         py_compile.compile(str(OFFLINE_KNOWLEDGE_ADAPTER_PATH), doraise=True)
+
+    def test_build_online_data_browser_link_no_context(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario=None,
+                latest_context=None,
+                latest_record=None,
+            )
+
+        self.assertEqual(link["stage"], "admin_online_data_browser_link_v1")
+        self.assertEqual(link["link_status"], "no_online_context")
+        self.assertTrue(link["read_only"])
+        self.assertFalse(link["real_world_execution_allowed"])
+        self.assertFalse(link["allow_llm"])
+        self.assertFalse(link["allow_persist"])
+        self.assertFalse(link["processed_assets_modified"])
+        self.assertFalse(link["runtime_records_modified"])
+        self.assertFalse(link["latest_scenario_summary"]["available"])
+        self.assertFalse(link["latest_context_summary"]["available"])
+        self.assertFalse(link["latest_record_summary"]["available"])
+        self.assertFalse(link["runtime_reference_summary"]["audit_log_exists"])
+        self.assertFalse(link["runtime_reference_summary"]["incident_log_exists"])
+
+    def test_build_online_data_browser_link_with_scenario_only(self):
+        scenario = "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" * 10
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario=scenario,
+                latest_context=None,
+                latest_record=None,
+            )
+
+        scenario_summary = link["latest_scenario_summary"]
+        self.assertEqual(link["link_status"], "scenario_input_available")
+        self.assertTrue(scenario_summary["available"])
+        self.assertEqual(scenario_summary["scenario_length"], len(scenario))
+        self.assertTrue(scenario_summary["truncated"])
+        self.assertLessEqual(len(scenario_summary["scenario_preview"]), 120)
+        self.assertNotEqual(scenario_summary["scenario_preview"], scenario)
+
+    def test_build_online_data_browser_link_does_not_dump_short_scenario(self):
+        scenario = "电气间起火"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario=scenario,
+                latest_context=None,
+                latest_record=None,
+            )
+
+        scenario_summary = link["latest_scenario_summary"]
+        self.assertTrue(scenario_summary["available"])
+        self.assertTrue(scenario_summary["truncated"])
+        self.assertNotEqual(scenario_summary["scenario_preview"], scenario)
+        self.assertNotIn(scenario, json.dumps(link, ensure_ascii=False))
+
+    def test_build_online_data_browser_link_with_latest_context(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario=FAKE_CONTEXT["scenario_input"],
+                latest_context=dict(FAKE_CONTEXT),
+                latest_record=None,
+            )
+
+        context_summary = link["latest_context_summary"]
+        self.assertEqual(link["link_status"], "context_available")
+        self.assertTrue(context_summary["available"])
+        self.assertEqual(context_summary["stage"], "integrated_prototype_walkthrough_v1")
+        self.assertEqual(context_summary["risk_level"], "high")
+        self.assertEqual(context_summary["hitl_status"], "awaiting_human_confirmation")
+        self.assertEqual(context_summary["final_status"], "awaiting_human_confirmation")
+        self.assertFalse(context_summary["final_response_allowed"])
+        self.assertEqual(context_summary["matched_rule_count"], 1)
+        self.assertEqual(context_summary["evidence_result_count"], 1)
+        self.assertEqual(context_summary["evidence_bundle_count"], 1)
+        self.assertEqual(context_summary["candidate_action_count"], 1)
+        self.assertEqual(context_summary["blocked_action_count"], 0)
+        self.assertEqual(context_summary["citation_coverage"], 1.0)
+        self.assertTrue(context_summary["dynamic_state_present"])
+
+    def test_build_online_data_browser_link_preserves_zero_citation_coverage(self):
+        context = dict(FAKE_CONTEXT)
+        context["citation_audit"] = {"citation_coverage": 0.0}
+        context["run_summary"] = {**FAKE_CONTEXT["run_summary"], "citation_coverage": 1.0}
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario=FAKE_CONTEXT["scenario_input"],
+                latest_context=context,
+                latest_record=None,
+            )
+
+        self.assertEqual(link["latest_context_summary"]["citation_coverage"], 0.0)
+
+    def test_build_online_data_browser_link_with_latest_record(self):
+        record = {
+            "incident_id": "admin-incident-test",
+            "status": "pending_approval",
+            "risk_level": "high",
+            "hitl_status": "awaiting_human_confirmation",
+            "final_status": "awaiting_human_confirmation",
+            "final_response_allowed": False,
+            "evidence_bundle_count": 1,
+            "approval_boundary": "demo-only boundary",
+            "real_world_execution_allowed": False,
+            "context_snapshot": {"full": "not exposed"},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario=FAKE_CONTEXT["scenario_input"],
+                latest_context=dict(FAKE_CONTEXT),
+                latest_record=record,
+            )
+
+        record_summary = link["latest_record_summary"]
+        self.assertEqual(link["link_status"], "incident_record_available")
+        self.assertTrue(record_summary["available"])
+        self.assertEqual(record_summary["incident_id"], "admin-incident-test")
+        self.assertEqual(record_summary["status"], "pending_approval")
+        self.assertTrue(record_summary["approval_boundary_present"])
+        self.assertFalse(record_summary["real_world_execution_allowed"])
+        self.assertNotIn("context_snapshot", json.dumps(record_summary, ensure_ascii=False))
+
+    def test_build_online_data_browser_link_counts_runtime_jsonl_without_dumping_contents(self):
+        secret = "DO_NOT_DUMP_RUNTIME_LOG_CONTENT"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            runtime_dir = Path(tmpdir)
+            (runtime_dir / "admin_audit_log.jsonl").write_text(
+                json.dumps({"secret": secret}) + "\n\n" + json.dumps({"row": 2}) + "\n",
+                encoding="utf-8",
+            )
+            (runtime_dir / "admin_incidents.jsonl").write_text(
+                json.dumps({"incident": secret}) + "\n",
+                encoding="utf-8",
+            )
+
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=runtime_dir,
+                session=self.fake_session_summary(),
+                latest_scenario=None,
+                latest_context=None,
+                latest_record=None,
+            )
+
+        runtime_summary = link["runtime_reference_summary"]
+        self.assertTrue(runtime_summary["audit_log_exists"])
+        self.assertTrue(runtime_summary["incident_log_exists"])
+        self.assertEqual(runtime_summary["audit_log_record_count"], 2)
+        self.assertEqual(runtime_summary["incident_log_record_count"], 1)
+        self.assertNotIn(secret, json.dumps(link, ensure_ascii=False))
+
+    def test_build_online_data_browser_link_does_not_dump_full_scenario_or_context(self):
+        full_scenario = "购物中心三楼电气间起火。" * 50 + "FULL_SCENARIO_SECRET"
+        context = dict(FAKE_CONTEXT)
+        context["evidence_results"] = [{"chunk_text": "EVIDENCE_SECRET"}]
+        context["matched_rules"] = [{"rule_body": "RULE_BODY_SECRET"}]
+        context["final_display"] = {"display_text": "FINAL_RESPONSE_SECRET"}
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario=full_scenario,
+                latest_context=context,
+                latest_record=None,
+            )
+
+        payload = json.dumps(link, ensure_ascii=False)
+        self.assertNotIn(full_scenario, payload)
+        self.assertNotIn("FULL_SCENARIO_SECRET", payload)
+        self.assertNotIn("EVIDENCE_SECRET", payload)
+        self.assertNotIn("RULE_BODY_SECRET", payload)
+        self.assertNotIn("FINAL_RESPONSE_SECRET", payload)
 
     def test_build_data_asset_summary_returns_expected_asset_groups(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -654,12 +872,12 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(capabilities["data_browser"]["enabled_by_default"])
         self.assertFalse(capabilities["data_browser"]["enabled_in_current_run"])
         self.assertFalse(capabilities["data_browser"]["executed_in_current_run"])
-        self.assertEqual(capabilities["data_browser"]["integration_phase"], "phase_2_read_only_asset_summary")
+        self.assertEqual(capabilities["data_browser"]["integration_phase"], "phase_5_online_data_browser_link")
         self.assertIn("Read-only asset summary adapter", capabilities["data_browser"]["notes"][0])
         self.assertEqual(capabilities["runtime_store_audit"]["status"], "connected_cross_cutting")
         self.assertEqual(capabilities["safety_hitl_boundary"]["status"], "connected_cross_cutting")
 
-    def test_capability_map_marks_data_browser_connected_read_only_after_phase_2(self):
+    def test_capability_map_marks_data_browser_phase_5_online_link(self):
         data_browser = self.module.build_capability_map()["capabilities"]["data_browser"]
 
         self.assertEqual(data_browser["status"], "connected")
@@ -671,7 +889,9 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(data_browser["executed_in_current_run"])
         self.assertFalse(data_browser["writes_runtime"])
         self.assertFalse(data_browser["writes_processed_assets"])
-        self.assertEqual(data_browser["integration_phase"], "phase_2_read_only_asset_summary")
+        self.assertEqual(data_browser["depends_on"], ["runtime_store_audit", "online_incident_flow"])
+        self.assertEqual(data_browser["integration_phase"], "phase_5_online_data_browser_link")
+        self.assertIn("bounded read-only summary", data_browser["notes"][1])
 
     def test_capability_map_keeps_offline_knowledge_preview_only_after_phase_4(self):
         offline = self.module.build_capability_map()["capabilities"]["offline_knowledge_flow"]
@@ -1026,6 +1246,8 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("raw", result["summary"]["asset_groups"])
         self.assertIn("interim", result["summary"]["asset_groups"])
         self.assertIn("processed", result["summary"]["asset_groups"])
+        self.assertIn("cross_module_links", result["summary"])
+        self.assertIn("online_incident_flow", result["summary"]["cross_module_links"])
 
     def test_app_data_browser_summary_is_read_only(self):
         self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
@@ -1057,6 +1279,84 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertFalse((Path(tmpdir) / "admin_incidents.jsonl").exists())
             self.assertIn("view_data_asset_summary", {record.action for record in app.audit_records})
             self.assertIn("view_data_asset_summary", {row["action"] for row in app.read_audit_log()})
+
+    def test_app_data_browser_summary_includes_online_incident_link_no_context(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.data_browser_summary()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(link["link_status"], "no_online_context")
+        self.assertFalse(link["latest_scenario_summary"]["available"])
+        self.assertFalse(link["latest_context_summary"]["available"])
+        self.assertFalse(link["latest_record_summary"]["available"])
+        self.assertFalse(link["real_world_execution_allowed"])
+        self.assertFalse(link["processed_assets_modified"])
+
+    def test_app_data_browser_summary_includes_online_incident_link_after_scenario_input(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.new_incident("shopping mall electrical room fire")
+            result = app.data_browser_summary()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(link["link_status"], "scenario_input_available")
+        self.assertTrue(link["latest_scenario_summary"]["available"])
+        self.assertGreater(link["latest_scenario_summary"]["scenario_length"], 0)
+        self.assertFalse(link["latest_context_summary"]["available"])
+        self.assertFalse(link["latest_record_summary"]["available"])
+
+    def test_app_data_browser_summary_includes_online_incident_link_after_run_context(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.latest_scenario = FAKE_CONTEXT["scenario_input"]
+            app.latest_context = dict(FAKE_CONTEXT)
+            result = app.data_browser_summary()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(link["link_status"], "context_available")
+        self.assertTrue(link["latest_context_summary"]["available"])
+        self.assertEqual(link["latest_context_summary"]["risk_level"], "high")
+        self.assertEqual(link["latest_context_summary"]["evidence_bundle_count"], 1)
+        self.assertFalse(link["latest_record_summary"]["available"])
+
+    def test_app_data_browser_summary_includes_online_incident_link_after_hitl_review(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.new_incident("shopping mall electrical room fire")
+            app.latest_context = dict(FAKE_CONTEXT)
+            record = app.review_hitl("pending")
+            result = app.data_browser_summary()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(link["link_status"], "incident_record_available")
+        self.assertTrue(link["latest_record_summary"]["available"])
+        self.assertEqual(link["latest_record_summary"]["incident_id"], record.incident_id)
+        self.assertEqual(link["latest_record_summary"]["status"], "pending_approval")
+        self.assertTrue(link["latest_record_summary"]["approval_boundary_present"])
+
+    def test_app_data_browser_summary_online_link_is_read_only(self):
+        self.module.build_data_asset_summary = lambda repo_root: self.fake_data_asset_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = data_asset_snapshot()
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.data_browser_summary()
+            after = data_asset_snapshot()
+
+        link = result["summary"]["cross_module_links"]["online_incident_flow"]
+        self.assertEqual(before, after)
+        self.assertTrue(link["read_only"])
+        self.assertFalse(link["automatic_ingestion_performed"])
+        self.assertFalse(link["raw_assets_modified"])
+        self.assertFalse(link["interim_assets_modified"])
+        self.assertFalse(link["processed_assets_modified"])
+        self.assertFalse(link["runtime_records_modified"])
+        self.assertFalse(result["writes_processed_assets"])
+        self.assertFalse(result["runtime_records_written"])
 
     def test_app_offline_knowledge_dry_run_returns_result_envelope(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1348,6 +1648,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("login/session", details["implemented_scope"])
         self.assertIn("evaluation preview adapter", details["implemented_scope"])
         self.assertIn("offline knowledge dry-run adapter", details["implemented_scope"])
+        self.assertIn("online incident to data browser link", details["implemented_scope"])
         self.assertIn("source registry", details["deferred_scope"])
         self.assertFalse(details["real_world_execution_allowed"])
         self.assertFalse(details["allow_llm"])
