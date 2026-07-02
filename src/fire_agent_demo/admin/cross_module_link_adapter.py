@@ -40,11 +40,12 @@ def _as_list(value: Any) -> list[Any]:
 
 
 def _bounded_preview(text: str, *, max_chars: int = MAX_SCENARIO_PREVIEW_CHARS) -> tuple[str, bool]:
-    if len(text) <= max_chars:
-        return text, False
     if max_chars <= 3:
-        return text[:max_chars], True
-    return f"{text[: max_chars - 3]}...", True
+        return "." * max_chars, True
+    preview_chars = min(max(len(text) - 1, 0), max_chars - 3)
+    if preview_chars <= 0:
+        return "...", True
+    return f"{text[:preview_chars]}...", True
 
 
 def _build_session_summary(session: dict[str, Any]) -> dict[str, Any]:

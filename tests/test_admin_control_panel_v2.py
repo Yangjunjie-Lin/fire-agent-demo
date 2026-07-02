@@ -317,6 +317,24 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertLessEqual(len(scenario_summary["scenario_preview"]), 120)
         self.assertNotEqual(scenario_summary["scenario_preview"], scenario)
 
+    def test_build_online_data_browser_link_does_not_dump_short_scenario(self):
+        scenario = "电气间起火"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario=scenario,
+                latest_context=None,
+                latest_record=None,
+            )
+
+        scenario_summary = link["latest_scenario_summary"]
+        self.assertTrue(scenario_summary["available"])
+        self.assertTrue(scenario_summary["truncated"])
+        self.assertNotEqual(scenario_summary["scenario_preview"], scenario)
+        self.assertNotIn(scenario, json.dumps(link, ensure_ascii=False))
+
     def test_build_online_data_browser_link_with_latest_context(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             link = self.cross_module_link_adapter.build_online_data_browser_link(
