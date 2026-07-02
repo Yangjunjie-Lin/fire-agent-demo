@@ -231,6 +231,57 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(runtime["directory_count"], 0)
         self.assertIn("does not exist", runtime["warnings"][0])
 
+    def test_summarize_asset_group_rejects_repo_prefix_sibling_escape(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            temp_root = Path(tmpdir)
+            repo_root = temp_root / "repo"
+            repo_root.mkdir()
+            sibling_dir = temp_root / "repo_backup" / "data" / "raw"
+            sibling_dir.mkdir(parents=True)
+            (sibling_dir / "outside.txt").write_text("outside", encoding="utf-8")
+
+            summary = self.adapter.summarize_asset_group(
+                repo_root,
+                "../repo_backup/data/raw",
+                "raw",
+            )
+
+        self.assertFalse(summary["exists"])
+        self.assertEqual(summary["file_count"], 0)
+        self.assertEqual(summary["sample_files"], [])
+        self.assertEqual(
+            summary["warnings"],
+            ["Asset path escapes repository root: ../repo_backup/data/raw"],
+        )
+
+    def test_build_data_asset_summary_ignores_cache_directories(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            raw_dir = Path(tmpdir) / "data" / "raw"
+            raw_dir.mkdir(parents=True)
+            (raw_dir / "keep.txt").write_text("keep", encoding="utf-8")
+
+            cache_dir = raw_dir / ".pytest_cache"
+            cache_dir.mkdir()
+            (cache_dir / "ignored.txt").write_text("ignored", encoding="utf-8")
+
+            pycache_dir = raw_dir / "__pycache__"
+            pycache_dir.mkdir()
+            (pycache_dir / "ignored.pyc").write_text("ignored", encoding="utf-8")
+
+            nested_dir = raw_dir / "nested"
+            nested_dir.mkdir()
+            nested_cache_dir = nested_dir / ".ruff_cache"
+            nested_cache_dir.mkdir()
+            (nested_cache_dir / "ignored.txt").write_text("ignored", encoding="utf-8")
+
+            summary = self.adapter.build_data_asset_summary(Path(tmpdir))
+
+        raw = summary["asset_groups"]["raw"]
+        self.assertEqual(raw["file_count"], 1)
+        self.assertEqual(raw["directory_count"], 1)
+        self.assertEqual(raw["sample_files"], ["data/raw/keep.txt"])
+        self.assertNotIn("ignored", json.dumps(raw, ensure_ascii=False))
+
     def test_build_data_asset_summary_limits_sample_files(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             raw_dir = Path(tmpdir) / "data" / "raw"
@@ -944,6 +995,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn('if choice == "2.1"', text)
         self.assertIn("app.preview_offline()", text)
         self.assertIn('if choice == "2.2"', text)
+        self.assertIn("2.2 Data asset summary", text)
         self.assertIn("app.data_browser_summary()", text)
 
     def test_admin_script_does_not_use_subprocess_or_server(self):

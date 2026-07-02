@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,16 @@ ASSET_GROUPS = (
     ("processed_4b_fire_kg_graphrag", "data/processed/4B_fire_kg_graphrag"),
     ("processed_4c_dynamic_tools", "data/processed/4C_dynamic_tools"),
 )
+
+IGNORED_DIR_NAMES = {
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".git",
+    ".venv",
+    "venv",
+}
 
 
 def safe_relative_path(repo_root: Path, path: Path) -> str:
@@ -138,15 +149,20 @@ def count_jsonl_records(path: Path) -> int:
 
 def _iter_group_entries(root: Path) -> list[Path]:
     entries: list[Path] = []
-    for item in root.rglob("*"):
-        entries.append(item)
+    for current_root, dir_names, file_names in os.walk(root):
+        dir_names[:] = [name for name in dir_names if name not in IGNORED_DIR_NAMES]
+        current_path = Path(current_root)
+        entries.extend(current_path / name for name in dir_names)
+        entries.extend(current_path / name for name in file_names)
     return entries
 
 
 def summarize_asset_group(repo_root: Path, relative_path: str, asset_group: str) -> dict[str, Any]:
     repo_root = repo_root.resolve()
     group_path = (repo_root / relative_path).resolve()
-    if not str(group_path).startswith(str(repo_root)):
+    try:
+        group_path.relative_to(repo_root)
+    except ValueError:
         return {
             **_empty_summary(repo_root, relative_path, asset_group),
             "warnings": [f"Asset path escapes repository root: {relative_path}"],

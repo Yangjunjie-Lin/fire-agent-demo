@@ -1049,7 +1049,7 @@ def print_menu(session: AdminSession) -> None:
 
 2. Offline Knowledge Flow / 离线知识流程
    2.1 Static knowledge refresh dry-run / 静态知识刷新 dry-run
-   2.2 Offline data browser preview / 离线数据只读预览
+   2.2 Data asset summary / 数据资产只读摘要
 
 3. Version + Evaluation / 版本控制与评估
    3.1 View version details / 查看版本详情
