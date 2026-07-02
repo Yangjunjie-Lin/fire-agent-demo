@@ -183,6 +183,14 @@ class TestPrototypeControlPanel(unittest.TestCase):
 
         self.assertEqual(result["stage"], "prototype_demo_control_panel_v1")
         self.assertEqual(result["mode"], "full_prototype_walkthrough")
+        self.assertEqual(
+            result["recommended_top_level_entrypoint"],
+            "python scripts/showcase_prototype.py --run full",
+        )
+        self.assertEqual(
+            result["internal_control_panel_entrypoint"],
+            "python scripts/demo/39_demo_prototype_control_panel.py --run full",
+        )
 
     def test_full_walkthrough_recommends_only_enabled_demos(self):
         registry = self.module.build_demo_registry()
@@ -221,6 +229,10 @@ class TestPrototypeControlPanel(unittest.TestCase):
 
         self.assertEqual(result["stage"], "prototype_demo_control_panel_v1")
         self.assertEqual(result["mode"], "list_demos")
+        self.assertEqual(
+            result["recommended_top_level_entrypoint"],
+            "python scripts/showcase_prototype.py --list",
+        )
         self.assertGreater(result["demo_count"], 0)
         self.assertIn("entries", result)
 

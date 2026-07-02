@@ -1,61 +1,47 @@
 # Overview
 
-## Purpose
+Fire Emergency Agent Demo is a **Rule-Evidence-State Fusion + Safety-Constrained Agent** research prototype for fire emergency decision support.
 
-Fire Emergency Agent Demo is a research prototype for a secure, auditable, human-gated fire emergency decision-support workflow.
-
-The project combines:
-
-- KG and GraphRAG-ready evidence retrieval
-- deterministic rule and tool orchestration
-- Agent Brain and final response composition
-- Safety Checker and Human-in-the-loop gates
-- Crypto Auth v1.1 sign-then-encrypt protection
-- Audit Layer v1 hash-chain logging
-- Key Management v1 demo key material
-
-It is not a production fire command system and does not authorize real-world emergency execution.
+It is not a production command system and does not authorize real-world emergency execution.
 
 ## Current Status
 
-Completed modules:
+The current prototype combines:
 
-```text
-1. Scenario input / perception
-2. Information extraction and structuring
-3. Query Router + Risk Assessor
-4A. CAG / Prefix Cache stable rules
-4B. Fire KG + GraphRAG-ready evidence data
-4C. Dynamic KG + Tools mock data
-5. Agent Brain
-6. Response Composer
-7. Safety Checker
-8. Human-in-the-loop
-9. Final Response Composer
-10. Crypto Auth v1.1
-11. Audit Layer v1
-12. Secure Full Pipeline Orchestrator
-13. Key Management v1
+- Static Knowledge Refresh Orchestrator v1
+- Dynamic REG / Dynamic State DB / Dynamic Tools
+- threshold-triggered event simulation
+- risk / confidence assessment with decision-readiness confidence
+- Safety Checker / HITL
+- Constrained LLM briefing and output safety
+- Scenario Matrix + Ablation Evaluation
+- GraphRAG-ready evidence traceability, evidence bundle, and citation audit
+- Crypto Auth / Audit Layer / Key Management supporting infrastructure
+- Prototype Demo Control Panel and safe-by-default showcase launcher
+
+## Recommended Showcase
+
+Use the top-level prototype showcase:
+
+```powershell
+python scripts/showcase_prototype.py --run full
+python scripts/showcase_prototype.py --list
 ```
 
-## Core Demo Command
+The launcher is safe by default. It does not perform automatic ingestion, does not modify processed assets, does not run LLM demos unless explicitly allowed, and does not authorize real-world execution.
+
+The secure pipeline showcase remains available for the security wrapper:
 
 ```powershell
 python scripts/showcase_secure_pipeline.py
 ```
 
-Expected key outputs:
-
-```text
-request_valid: True
-response_valid: True
-audit_valid: True
-final_status: final_assistive_response_ready
-real_world_execution_allowed: False
-```
-
 ## Safety Boundary
 
-The project only generates assistive response text. It does not connect to real dispatch systems, sensors, building systems, or emergency execution interfaces.
+- Research prototype only.
+- `real_world_execution_allowed=False` is intentional.
+- No real dispatch, BIM, GIS, IoT, sensor, or execution integration.
+- Static Knowledge Refresh does not automatically write 4A / 4B / 4C processed assets.
+- The LLM does not create evidence IDs, add unsupported actions, override Safety Checker, bypass HITL, or authorize execution.
 
-Final decisions must remain with authorized human responders or commanders.
+The Chinese methodology documents under `docs/zh-CN/` are the most complete current research narrative.

@@ -19,21 +19,22 @@ python -m unittest discover -s tests -v
 ## Script Layout
 
 ```text
-scripts/
-├── pipeline/
-├── demo/
-├── _compat.py
-└── *.py
+scripts/showcase_prototype.py        # recommended top-level prototype showcase
+scripts/showcase_secure_pipeline.py  # secure showcase
+scripts/demo/                        # module-level demos and control panel implementation
+scripts/pipeline/                    # data processing / static refresh
+root-level *_demo_*.py               # deprecated compatibility wrappers only
 ```
 
-Prefer grouped paths for new work:
+Recommended entrypoints:
 
 ```powershell
-python scripts/demo/10_demo_behavior.py
-python scripts/pipeline/run_data_pipeline.py
+python scripts/showcase_prototype.py --run full
+python scripts/demo/32_demo_risk_assessment.py
+python scripts/pipeline/08_static_update_sampling.py --no-persist
 ```
 
-Legacy root script wrappers are kept for compatibility.
+Legacy root script wrappers are kept for compatibility and should not be used as recommended documentation examples.
 
 ## Source Layout
 

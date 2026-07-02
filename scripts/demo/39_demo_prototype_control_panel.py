@@ -201,7 +201,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
                 "Run secure full pipeline showcase. This is still a research demo, "
                 "not real-world execution authorization."
             ),
-            command=python_command("scripts/23_demo_secure_full_pipeline.py"),
+            command=python_command("scripts/demo/23_demo_secure_full_pipeline.py"),
             default_args=[],
             safe_by_default=True,
             writes_processed_assets=False,
@@ -213,7 +213,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category=CATEGORY_LABELS["4"],
             title="Safety Checker",
             description="Run Safety Checker boundary demo.",
-            command=python_command("scripts/16_demo_safety_checker.py"),
+            command=python_command("scripts/demo/16_demo_safety_checker.py"),
             default_args=[],
             safe_by_default=True,
             writes_processed_assets=False,
@@ -225,7 +225,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category=CATEGORY_LABELS["4"],
             title="Human-in-the-loop",
             description="Run HITL requirement demo.",
-            command=python_command("scripts/17_demo_human_in_the_loop.py"),
+            command=python_command("scripts/demo/17_demo_human_in_the_loop.py"),
             default_args=[],
             safe_by_default=True,
             writes_processed_assets=False,
@@ -239,7 +239,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             description=(
                 "Optional LLM briefing demo. Skipped unless --allow-llm is provided."
             ),
-            command=python_command("scripts/25_demo_llm_briefing.py"),
+            command=python_command("scripts/demo/25_demo_llm_briefing.py"),
             default_args=[],
             safe_by_default=True,
             writes_processed_assets=False,
@@ -253,7 +253,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             description=(
                 "Optional constrained LLM Agent Brain demo. Skipped unless --allow-llm is provided."
             ),
-            command=python_command("scripts/26_demo_llm_agent_brain.py"),
+            command=python_command("scripts/demo/26_demo_llm_agent_brain.py"),
             default_args=[],
             safe_by_default=True,
             writes_processed_assets=False,
@@ -267,7 +267,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             description=(
                 "Optional LLM output safety boundary demo. Skipped unless --allow-llm is provided."
             ),
-            command=python_command("scripts/28_demo_llm_output_safety.py"),
+            command=python_command("scripts/demo/28_demo_llm_output_safety.py"),
             default_args=[],
             safe_by_default=True,
             writes_processed_assets=False,
@@ -290,7 +290,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category_id="5",
             category=CATEGORY_LABELS["5"],
             title="Evaluation Ablation",
-            description="Placeholder for ablation evaluation demo.",
+            description="Optional ablation evaluation demo.",
             command=python_command("scripts/demo/36_demo_evaluation_ablation.py"),
             default_args=[],
             safe_by_default=True,
@@ -298,8 +298,8 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             requires_llm=False,
             enabled=False,
             disabled_reason=(
-                "No stable script path was confirmed for scripts/demo/36_demo_evaluation_ablation.py. "
-                "Run tests/test_ablation_evaluation.py directly if needed."
+                "Disabled in the control panel to keep the default showcase compact. "
+                "Run scripts/demo/36_demo_evaluation_ablation.py directly if needed."
             ),
         ),
         DemoEntry(
@@ -307,7 +307,7 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             category_id="5",
             category=CATEGORY_LABELS["5"],
             title="Compact Evaluation Report",
-            description="Placeholder for compact evaluation report demo.",
+            description="Optional compact evaluation report demo.",
             command=python_command("scripts/demo/37_demo_compact_evaluation_report.py"),
             default_args=[],
             safe_by_default=True,
@@ -315,8 +315,8 @@ def build_demo_registry() -> dict[str, DemoEntry]:
             requires_llm=False,
             enabled=False,
             disabled_reason=(
-                "No stable script path was confirmed for scripts/demo/37_demo_compact_evaluation_report.py. "
-                "Use existing evaluation report artifacts or evaluation tests."
+                "Disabled in the control panel to avoid writing report artifacts during the default showcase. "
+                "Run scripts/demo/37_demo_compact_evaluation_report.py directly if needed."
             ),
         ),
     ]
@@ -365,6 +365,7 @@ def list_demos(
         "mode": "list_demos",
         "category_id": category_id,
         "demo_count": len(entries),
+        "recommended_top_level_entrypoint": "python scripts/showcase_prototype.py --list",
         "safe_by_default": True,
         "real_world_execution_allowed": False,
         "entries": entries,
@@ -380,6 +381,10 @@ def run_full_walkthrough() -> dict[str, Any]:
             "research_demo_only": True,
             "real_world_execution_allowed": False,
         },
+        "recommended_top_level_entrypoint": "python scripts/showcase_prototype.py --run full",
+        "internal_control_panel_entrypoint": (
+            "python scripts/demo/39_demo_prototype_control_panel.py --run full"
+        ),
         "covered_capabilities": {
             "static_knowledge_refresh": True,
             "dynamic_reg": True,

@@ -101,8 +101,8 @@ python scripts/pipeline/run_data_pipeline.py
 旧路径仍可使用：
 
 ```powershell
-python scripts/10_demo_behavior.py
-python scripts/run_data_pipeline.py
+python scripts/demo/10_demo_behavior.py
+python scripts/pipeline/run_data_pipeline.py
 ```
 
 ## 数据目录

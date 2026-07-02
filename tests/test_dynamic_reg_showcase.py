@@ -6,7 +6,7 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
-SCRIPT_PATH = REPO_ROOT / "scripts" / "35_demo_dynamic_reg_showcase.py"
+SCRIPT_PATH = REPO_ROOT / "scripts" / "demo" / "35_demo_dynamic_reg_showcase.py"
 
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))

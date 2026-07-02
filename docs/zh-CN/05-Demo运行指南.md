@@ -1,5 +1,44 @@
 # Demo 运行指南
 
+## Prototype Showcase
+
+当前 research prototype 的推荐顶层展示入口是：
+
+```powershell
+python scripts/showcase_prototype.py --run full
+python scripts/showcase_prototype.py --list
+```
+
+`scripts/showcase_prototype.py` 是 safe-by-default showcase launcher。它委托 `scripts/demo/39_demo_prototype_control_panel.py` 这个 control panel implementation 输出推荐展示路线。默认情况下，它不自动入库、不修改 processed assets、不自动调用 LLM，也不授权真实世界执行。
+
+推荐展示路线：
+
+```text
+Static Knowledge Refresh dry-run
+-> Dynamic State / Threshold Event
+-> Risk / Confidence Assessment
+-> Agent Brain / Evidence Bundle
+-> Safety Checker / HITL
+-> Optional LLM Briefing + Output Safety
+-> Scenario Matrix / Ablation
+```
+
+常用模块级 demo：
+
+```powershell
+python scripts/demo/32_demo_risk_assessment.py
+python scripts/demo/38_demo_graphrag_evidence_trace.py
+python scripts/demo/34_demo_scenario_matrix.py
+```
+
+Static Refresh 展示优先使用 dry-run / no-persist 风格：
+
+```powershell
+python scripts/pipeline/08_static_update_sampling.py --no-persist
+python scripts/pipeline/09_static_update_review_queue.py --no-llm --no-persist
+python scripts/pipeline/10_static_update_ingestion_plan.py --no-persist
+```
+
 ## Streamlit UI Demo
 
 运行双语 Web UI：
@@ -77,7 +116,7 @@ copy .env.example .env
 运行：
 
 ```powershell
-python scripts/25_demo_llm_briefing.py
+python scripts/demo/25_demo_llm_briefing.py
 ```
 
 期望输出包含两个部分：
@@ -121,7 +160,7 @@ LLM Output Safety Checker 是一个文本输出安全门。它检查的是 LLM �
 运行 unsafe output demo：
 
 ```powershell
-python scripts/28_demo_llm_output_safety.py
+python scripts/demo/28_demo_llm_output_safety.py
 ```
 
 期望关键输出：
@@ -143,13 +182,13 @@ UI 会在 LLM Briefing tab 和 Pipeline Details tab 展示 `llm_briefing.output_
 运行单独的 LLM Agent Brain demo：
 
 ```powershell
-python scripts/26_demo_llm_agent_brain.py
+python scripts/demo/26_demo_llm_agent_brain.py
 ```
 
 运行包含 hybrid LLM Agent Brain 和 LLM-assisted final briefing 的完整 secure pipeline demo：
 
 ```powershell
-python scripts/27_demo_secure_pipeline_llm_agent_brain.py
+python scripts/demo/27_demo_secure_pipeline_llm_agent_brain.py
 ```
 
 当 LLM 调用成功时，期望关键输出包括：
@@ -174,7 +213,7 @@ Dynamic State DB 是一个 demo 级 SQLite 动态状态库，用来模拟火场�
 运行：
 
 ```powershell
-python scripts/29_demo_dynamic_state_db.py
+python scripts/demo/29_demo_dynamic_state_db.py
 ```
 
 期望输出包含：
@@ -204,7 +243,7 @@ freshness 会在查询时根据 `observed_at` 动态计算。生成的 SQLite �
 ## 基础行为 Demo
 
 ```powershell
-python scripts/10_demo_behavior.py "购物中心A三楼电气间起火，现场浓烟较大，疑似有人被困，东侧疏散通道被杂物堵塞。"
+python scripts/demo/10_demo_behavior.py "购物中心A三楼电气间起火，现场浓烟较大，疑似有人被困，东侧疏散通道被杂物堵塞。"
 ```
 
 期望输出包含结构化 incident、路由决策、风险等级、命中规则、证据 chunks、工具结果、过期数据提醒和人工确认标记。
@@ -212,7 +251,7 @@ python scripts/10_demo_behavior.py "购物中心A三楼电气间起火，现场�
 ## Agent Brain Demo
 
 ```powershell
-python scripts/14_demo_agent_brain.py
+python scripts/demo/14_demo_agent_brain.py
 ```
 
 期望输出包含候选行动、禁止行动、证据引用、动态状态和确认任务。
@@ -220,7 +259,7 @@ python scripts/14_demo_agent_brain.py
 ## Response Composer Demo
 
 ```powershell
-python scripts/15_demo_response_composer.py
+python scripts/demo/15_demo_response_composer.py
 ```
 
 期望输出包含最终安全门控前的结构化辅助 briefing。
@@ -228,7 +267,7 @@ python scripts/15_demo_response_composer.py
 ## Safety Checker Demo
 
 ```powershell
-python scripts/16_demo_safety_checker.py
+python scripts/demo/16_demo_safety_checker.py
 ```
 
 期望输出包含安全状态和必须人工确认的事项。
@@ -236,7 +275,7 @@ python scripts/16_demo_safety_checker.py
 ## Human-in-the-loop Demo
 
 ```powershell
-python scripts/17_demo_human_in_the_loop.py
+python scripts/demo/17_demo_human_in_the_loop.py
 ```
 
 期望输出包含 `awaiting_human_confirmation`、`human_confirmed` 或 `rejected_or_needs_revision` 等状态。
@@ -244,7 +283,7 @@ python scripts/17_demo_human_in_the_loop.py
 ## Final Response Demo
 
 ```powershell
-python scripts/18_demo_final_response.py --approve-all
+python scripts/demo/18_demo_final_response.py --approve-all
 ```
 
 期望输出：
@@ -257,8 +296,8 @@ real_world_execution_allowed: False
 ## Crypto Auth Demo
 
 ```powershell
-python scripts/20_demo_crypto_auth.py
-python scripts/21_demo_crypto_auth_v1_1.py
+python scripts/demo/20_demo_crypto_auth.py
+python scripts/demo/21_demo_crypto_auth_v1_1.py
 ```
 
 期望输出包含有效签名、成功解密验签路径和篡改检测示例。
@@ -266,7 +305,7 @@ python scripts/21_demo_crypto_auth_v1_1.py
 ## Audit Demo
 
 ```powershell
-python scripts/22_demo_audit_log.py
+python scripts/demo/22_demo_audit_log.py
 ```
 
 期望输出包含审计链验证结果和篡改可见性示例。
@@ -274,7 +313,7 @@ python scripts/22_demo_audit_log.py
 ## Key Management Demo
 
 ```powershell
-python scripts/24_demo_key_manager.py
+python scripts/demo/24_demo_key_manager.py
 ```
 
 期望输出包含 demo identity key material 和 public key registry 信息。
@@ -282,7 +321,7 @@ python scripts/24_demo_key_manager.py
 ## Secure Full Pipeline
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --use-demo-keys --init-demo-keys
 ```
 
 期望关键输出：
@@ -295,18 +334,18 @@ final_status: final_assistive_response_ready
 real_world_execution_allowed: False
 ```
 
-## 一键展示
+## 安全链路专项展示
 
 ```powershell
 python scripts/showcase_secure_pipeline.py
 ```
 
-这会使用持久化 demo keys，并模拟人工确认通过。
+这会使用持久化 demo keys，并模拟人工确认通过。它是 secure pipeline top-level showcase，用于展示 Crypto Auth / Audit / Key Management supporting infrastructure，不是完整 research prototype 的总入口。
 
 ## 人工确认拒绝模式
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --reject CONFIRM_POWER_ISOLATION
 ```
 
 期望关键输出：
@@ -324,7 +363,7 @@ final_response_allowed: False
 运行：
 
 ```powershell
-python scripts/30_demo_db_backed_dynamic_tools.py
+python scripts/demo/30_demo_db_backed_dynamic_tools.py
 ```
 
 期望关键输出：
@@ -350,7 +389,7 @@ final_response_composer.real_world_execution_allowed: False
 在已经通过 `29_demo_dynamic_state_db.py` 或 `30_demo_db_backed_dynamic_tools.py` seed demo DB 之后，secure pipeline 也可以直接通过 CLI 指定 DB 后端：
 
 ```powershell
-python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-backend sqlite --dynamic-state-db-path data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite
+python scripts/demo/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-backend sqlite --dynamic-state-db-path data/processed/4C_dynamic_tools/dynamic_state_demo.sqlite
 ```
 
 如果不指定 backend，pipeline 会继续使用现有 mock dynamic state 行为。
@@ -362,7 +401,7 @@ python scripts/23_demo_secure_full_pipeline.py --approve-all --dynamic-state-bac
 运行：
 
 ```powershell
-python scripts/31_demo_occupancy_dynamic_tool.py
+python scripts/demo/31_demo_occupancy_dynamic_tool.py
 ```
 
 期望关键输出：
