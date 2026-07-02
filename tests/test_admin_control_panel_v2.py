@@ -733,7 +733,42 @@ class TestAdminControlPanelV2(unittest.TestCase):
 
     def test_build_offline_data_browser_link_invalid_summary(self):
         link = self.cross_module_link_adapter.build_offline_data_browser_link(
-            offline_dry_run_summary={"stage": "unexpected_stage"},
+            offline_dry_run_summary={
+                "stage": "unexpected_stage",
+                "source_registry_preview": {
+                    "source_categories": [
+                        {
+                            "category_id": "malformed_category_should_not_parse",
+                            "automatic_ingestion_allowed": True,
+                            "human_review_required": False,
+                        }
+                    ],
+                },
+                "asset_readiness_summary": {
+                    "outside": {
+                        "path": "MALFORMED_PATH_SHOULD_NOT_PARSE",
+                        "exists": True,
+                    }
+                },
+                "pipeline_stage_preview": {
+                    "pipeline_executed": True,
+                    "stages": [
+                        {
+                            "stage_id": "malformed_stage_should_not_parse",
+                            "execution_allowed_in_phase_4": True,
+                            "writes_assets": True,
+                            "human_review_required": False,
+                        }
+                    ],
+                },
+                "review_gates": [
+                    {
+                        "gate_id": "malformed_gate_should_not_parse",
+                        "status": "approved",
+                        "automatic_approval_allowed": True,
+                    }
+                ],
+            },
         )
 
         self.assertEqual(link["link_status"], "dry_run_summary_invalid")
@@ -742,6 +777,11 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(link["asset_readiness_link_summary"]["available"])
         self.assertFalse(link["pipeline_stage_link_summary"]["available"])
         self.assertFalse(link["review_gate_summary"]["available"])
+        payload = json.dumps(link, ensure_ascii=False)
+        self.assertNotIn("malformed_category_should_not_parse", payload)
+        self.assertNotIn("MALFORMED_PATH_SHOULD_NOT_PARSE", payload)
+        self.assertNotIn("malformed_stage_should_not_parse", payload)
+        self.assertNotIn("malformed_gate_should_not_parse", payload)
 
     def test_build_offline_data_browser_link_with_dry_run_summary(self):
         summary = self.offline_adapter.build_offline_knowledge_dry_run(REPO_ROOT)

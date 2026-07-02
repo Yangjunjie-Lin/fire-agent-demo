@@ -539,7 +539,11 @@ def build_offline_data_browser_link(
     offline_dry_run_summary: dict[str, Any],
 ) -> dict[str, Any]:
     link_status = _offline_link_status(offline_dry_run_summary)
-    summary = offline_dry_run_summary if isinstance(offline_dry_run_summary, dict) else {}
+    summary = (
+        offline_dry_run_summary
+        if link_status == "dry_run_summary_available" and isinstance(offline_dry_run_summary, dict)
+        else {}
+    )
     deferred_scope, deferred_warnings = _bounded_deferred_scope(summary)
     source_warnings = [str(warning) for warning in _as_list(summary.get("warnings"))]
     warnings = [OFFLINE_LINK_WARNING, *deferred_warnings, *source_warnings]
