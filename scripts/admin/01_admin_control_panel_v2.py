@@ -34,6 +34,36 @@ DEMO_APPROVAL_BOUNDARY = (
     "该审批仅用于研究 demo 的流程状态流转，不代表真实现场事实已确认，不授权任何真实世界应急执行。"
 )
 CONFIRMED_HITL_STATUSES = {"human_confirmed", "human_confirmation_not_required"}
+CAPABILITY_STATUSES = (
+    "connected",
+    "partial_connected",
+    "connected_cross_cutting",
+    "preview_only",
+    "optional_disabled_by_default",
+    "disabled_by_design",
+    "not_yet_integrated",
+)
+CAPABILITY_MODES = (
+    "run",
+    "read_only",
+    "preview",
+    "dry_run",
+    "off",
+    "forbidden",
+    "deferred",
+)
+CAPABILITY_REASONS = (
+    "enabled_by_default",
+    "selected_by_user",
+    "preview_only",
+    "read_only",
+    "dry_run_only",
+    "optional_disabled_by_default",
+    "disabled_by_design",
+    "not_yet_integrated",
+    "safety_boundary",
+)
+OPERATION_RISK_LEVELS = ("low", "medium", "high", "forbidden")
 
 
 @dataclass
@@ -234,6 +264,261 @@ def build_context_snapshot(context: dict[str, Any]) -> dict[str, Any]:
         "safety_result": context.get("safety_result"),
         "hitl_result": context.get("hitl_result"),
         "final_display": context.get("final_display"),
+    }
+
+
+def _capability_entry(
+    capability_id: str,
+    *,
+    display_name: str,
+    status: str,
+    mode: str,
+    reason: str,
+    operation_risk: str,
+    enabled_by_default: bool,
+    enabled_in_current_run: bool,
+    executed_in_current_run: bool,
+    writes_runtime: bool,
+    writes_processed_assets: bool = False,
+    depends_on: list[str] | None = None,
+    feeds_into: list[str] | None = None,
+    integration_phase: str = "phase_1_capability_visibility",
+    notes: list[str] | None = None,
+) -> dict[str, Any]:
+    return {
+        "capability_id": capability_id,
+        "display_name": display_name,
+        "status": status,
+        "mode": mode,
+        "reason": reason,
+        "operation_risk": operation_risk,
+        "enabled_by_default": enabled_by_default,
+        "enabled_in_current_run": enabled_in_current_run,
+        "executed_in_current_run": executed_in_current_run,
+        "writes_runtime": writes_runtime,
+        "writes_processed_assets": writes_processed_assets,
+        "research_demo_only": True,
+        "real_world_execution_allowed": False,
+        "allow_llm": False,
+        "allow_persist": False,
+        "automatic_ingestion_performed": False,
+        "processed_assets_modified": False,
+        "depends_on": depends_on or [],
+        "feeds_into": feeds_into or [],
+        "integration_phase": integration_phase,
+        "notes": notes or [],
+    }
+
+
+def build_capability_map() -> dict[str, Any]:
+    capabilities = {
+        "admin_control_plane": _capability_entry(
+            "admin_control_plane",
+            display_name="Prototype Admin Control Panel v2.0",
+            status="connected",
+            mode="run",
+            reason="enabled_by_default",
+            operation_risk="low",
+            enabled_by_default=True,
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=False,
+            feeds_into=["online_incident_flow", "runtime_store_audit", "data_browser"],
+            notes=["Admin-facing facade for the research prototype lifecycle."],
+        ),
+        "online_incident_flow": _capability_entry(
+            "online_incident_flow",
+            display_name="Online Incident Flow",
+            status="connected",
+            mode="run",
+            reason="enabled_by_default",
+            operation_risk="medium",
+            enabled_by_default=True,
+            enabled_in_current_run=True,
+            executed_in_current_run=False,
+            writes_runtime=True,
+            depends_on=["admin_control_plane", "safety_hitl_boundary"],
+            feeds_into=["runtime_store_audit", "data_browser"],
+            notes=["Runs Integrated Prototype Walkthrough v1 through the admin facade when selected."],
+        ),
+        "runtime_store_audit": _capability_entry(
+            "runtime_store_audit",
+            display_name="Runtime Store and Audit JSONL",
+            status="connected_cross_cutting",
+            mode="run",
+            reason="enabled_by_default",
+            operation_risk="low",
+            enabled_by_default=True,
+            enabled_in_current_run=True,
+            executed_in_current_run=False,
+            writes_runtime=True,
+            depends_on=["admin_control_plane"],
+            feeds_into=["data_browser"],
+            notes=["Writes only admin workflow records under data/runtime when runtime writes are enabled."],
+        ),
+        "data_browser": _capability_entry(
+            "data_browser",
+            display_name="Runtime Data Browser",
+            status="partial_connected",
+            mode="read_only",
+            reason="read_only",
+            operation_risk="low",
+            enabled_by_default=True,
+            enabled_in_current_run=True,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            depends_on=["runtime_store_audit"],
+            notes=["Reads runtime JSONL summaries; processed knowledge assets remain untouched."],
+        ),
+        "offline_knowledge_flow": _capability_entry(
+            "offline_knowledge_flow",
+            display_name="Offline Knowledge Flow",
+            status="preview_only",
+            mode="dry_run",
+            reason="dry_run_only",
+            operation_risk="medium",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            notes=["Preview-only in v2.0; no crawler, scheduler, ingestion, or processed asset write is started."],
+        ),
+        "evaluation_ablation": _capability_entry(
+            "evaluation_ablation",
+            display_name="Evaluation and Ablation Preview",
+            status="preview_only",
+            mode="preview",
+            reason="preview_only",
+            operation_risk="low",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            notes=["Lists scenario matrix and ablation preview capability without experiment database writes."],
+        ),
+        "llm_briefing": _capability_entry(
+            "llm_briefing",
+            display_name="Optional LLM Briefing",
+            status="optional_disabled_by_default",
+            mode="off",
+            reason="optional_disabled_by_default",
+            operation_risk="medium",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            notes=["Disabled by default; admin v2.0 does not enable LLM briefing."],
+        ),
+        "safety_hitl_boundary": _capability_entry(
+            "safety_hitl_boundary",
+            display_name="Safety and HITL Boundary",
+            status="connected_cross_cutting",
+            mode="run",
+            reason="safety_boundary",
+            operation_risk="high",
+            enabled_by_default=True,
+            enabled_in_current_run=True,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            depends_on=["online_incident_flow"],
+            feeds_into=["runtime_store_audit"],
+            notes=[
+                "Admin approval is demo workflow state only and does not confirm real-world field facts.",
+                "No final response authorizes real-world emergency execution.",
+            ],
+        ),
+        "real_world_execution": _capability_entry(
+            "real_world_execution",
+            display_name="Real-world Emergency Execution",
+            status="disabled_by_design",
+            mode="forbidden",
+            reason="disabled_by_design",
+            operation_risk="forbidden",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            notes=["Forbidden by design in this research prototype."],
+        ),
+    }
+    return {
+        "stage": "admin_capability_map_v1",
+        "research_demo_only": True,
+        "real_world_execution_allowed": False,
+        "allow_llm": False,
+        "allow_persist": False,
+        "automatic_ingestion_performed": False,
+        "processed_assets_modified": False,
+        "capability_order": list(capabilities.keys()),
+        "capabilities": capabilities,
+    }
+
+
+def build_capability_map_summary(capability_map: dict[str, Any] | None = None) -> dict[str, Any]:
+    payload = capability_map or build_capability_map()
+    capabilities = payload.get("capabilities") or {}
+    entries = [entry for entry in capabilities.values() if isinstance(entry, dict)]
+    connected_count = sum(1 for entry in entries if "connected" in str(entry.get("status") or ""))
+    preview_only_count = sum(1 for entry in entries if entry.get("status") == "preview_only")
+    disabled_or_forbidden_count = sum(
+        1
+        for entry in entries
+        if entry.get("status") in {"optional_disabled_by_default", "disabled_by_design", "not_yet_integrated"}
+        or entry.get("mode") == "forbidden"
+    )
+    return {
+        "total_capabilities": len(entries),
+        "connected_count": connected_count,
+        "preview_only_count": preview_only_count,
+        "disabled_or_forbidden_count": disabled_or_forbidden_count,
+        "llm_enabled_by_default": False,
+        "real_world_execution_allowed": False,
+        "processed_assets_modified": False,
+    }
+
+
+def build_capability_result(
+    *,
+    capability_id: str,
+    stage: str,
+    status: str,
+    mode: str,
+    reason: str,
+    operation_risk: str,
+    enabled_in_current_run: bool = False,
+    executed_in_current_run: bool = False,
+    writes_runtime: bool = False,
+    writes_processed_assets: bool = False,
+    runtime_records_written: bool = False,
+    summary: str = "",
+    warnings: list[str] | None = None,
+    research_demo_only: bool = True,
+    real_world_execution_allowed: bool = False,
+    allow_llm: bool = False,
+    allow_persist: bool = False,
+    automatic_ingestion_performed: bool = False,
+    processed_assets_modified: bool = False,
+) -> dict[str, Any]:
+    return {
+        "capability_id": capability_id,
+        "stage": stage,
+        "status": status,
+        "mode": mode,
+        "reason": reason,
+        "operation_risk": operation_risk,
+        "enabled_in_current_run": enabled_in_current_run,
+        "executed_in_current_run": executed_in_current_run,
+        "research_demo_only": research_demo_only,
+        "real_world_execution_allowed": real_world_execution_allowed,
+        "allow_llm": allow_llm,
+        "allow_persist": allow_persist,
+        "automatic_ingestion_performed": automatic_ingestion_performed,
+        "processed_assets_modified": processed_assets_modified,
+        "writes_runtime": writes_runtime,
+        "writes_processed_assets": writes_processed_assets,
+        "runtime_records_written": runtime_records_written,
+        "summary": summary,
+        "warnings": warnings or [],
     }
 
 
@@ -551,6 +836,20 @@ class PrototypeAdminApp:
         )
         return payload
 
+    def capability_map(self) -> dict[str, Any]:
+        self.require_auth()
+        payload = build_capability_map()
+        self.audit(
+            action="view_capability_map",
+            target_type="admin_capability_map",
+            result="completed",
+            details={
+                "total_capabilities": len(payload.get("capabilities") or {}),
+                "processed_assets_modified": False,
+            },
+        )
+        return payload
+
     def read_audit_log(self, limit: int = 20) -> list[dict[str, Any]]:
         self.require_auth()
         return read_jsonl(self.runtime_dir / ADMIN_AUDIT_LOG_PATH.name, limit=limit)
@@ -654,6 +953,7 @@ def print_menu(session: AdminSession) -> None:
    3.1 View version details / 查看版本详情
    3.2 Run scenario matrix / 运行场景矩阵
    3.3 Run ablation experiment preview / 消融实验预览
+   3.4 View capability map / 查看能力地图
 
 4. Audit Log / 审计日志
    4.1 View current session audit log / 查看当前 session 审计日志
@@ -739,6 +1039,10 @@ def run_interactive() -> None:
             print(json.dumps(app.preview_evaluation(), ensure_ascii=False, indent=2))
             continue
 
+        if choice == "3.4":
+            print(json.dumps(app.capability_map(), ensure_ascii=False, indent=2))
+            continue
+
         if choice == "3.1":
             print(json.dumps(app.version_details(), ensure_ascii=False, indent=2))
             continue
@@ -785,6 +1089,7 @@ def build_version_details() -> dict[str, Any]:
         ],
         "processed_assets_modified": False,
         "automatic_ingestion_performed": False,
+        "capability_map_summary": build_capability_map_summary(),
     }
 
 

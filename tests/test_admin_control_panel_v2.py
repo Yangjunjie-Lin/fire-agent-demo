@@ -16,6 +16,61 @@ import unittest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ADMIN_SCRIPT_PATH = REPO_ROOT / "scripts" / "admin" / "01_admin_control_panel_v2.py"
 PROCESSED_DATA_DIR = REPO_ROOT / "data" / "processed"
+EXPECTED_CAPABILITIES = {
+    "admin_control_plane",
+    "online_incident_flow",
+    "runtime_store_audit",
+    "data_browser",
+    "offline_knowledge_flow",
+    "evaluation_ablation",
+    "llm_briefing",
+    "safety_hitl_boundary",
+    "real_world_execution",
+}
+REQUIRED_CAPABILITY_FIELDS = {
+    "capability_id",
+    "display_name",
+    "status",
+    "mode",
+    "reason",
+    "operation_risk",
+    "enabled_by_default",
+    "enabled_in_current_run",
+    "executed_in_current_run",
+    "writes_runtime",
+    "writes_processed_assets",
+    "research_demo_only",
+    "real_world_execution_allowed",
+    "allow_llm",
+    "allow_persist",
+    "automatic_ingestion_performed",
+    "processed_assets_modified",
+    "depends_on",
+    "feeds_into",
+    "integration_phase",
+    "notes",
+}
+REQUIRED_RESULT_FIELDS = {
+    "capability_id",
+    "stage",
+    "status",
+    "mode",
+    "reason",
+    "operation_risk",
+    "enabled_in_current_run",
+    "executed_in_current_run",
+    "research_demo_only",
+    "real_world_execution_allowed",
+    "allow_llm",
+    "allow_persist",
+    "automatic_ingestion_performed",
+    "processed_assets_modified",
+    "writes_runtime",
+    "writes_processed_assets",
+    "runtime_records_written",
+    "summary",
+    "warnings",
+}
 
 
 FAKE_CONTEXT = {
@@ -101,6 +156,108 @@ class TestAdminControlPanelV2(unittest.TestCase):
     def test_admin_script_exists_and_compiles(self):
         self.assertTrue(ADMIN_SCRIPT_PATH.is_file())
         py_compile.compile(str(ADMIN_SCRIPT_PATH), doraise=True)
+
+    def test_build_capability_map_returns_all_required_capabilities(self):
+        capability_map = self.module.build_capability_map()
+        capabilities = capability_map["capabilities"]
+
+        self.assertEqual(capability_map["stage"], "admin_capability_map_v1")
+        self.assertEqual(set(capabilities), EXPECTED_CAPABILITIES)
+        self.assertEqual(set(capability_map["capability_order"]), EXPECTED_CAPABILITIES)
+
+    def test_capability_map_uses_vocabularies_and_required_safety_fields(self):
+        capability_map = self.module.build_capability_map()
+        for capability_id, capability in capability_map["capabilities"].items():
+            with self.subTest(capability_id=capability_id):
+                self.assertTrue(REQUIRED_CAPABILITY_FIELDS.issubset(capability))
+                self.assertEqual(capability["capability_id"], capability_id)
+                self.assertIn(capability["status"], self.module.CAPABILITY_STATUSES)
+                self.assertIn(capability["mode"], self.module.CAPABILITY_MODES)
+                self.assertIn(capability["reason"], self.module.CAPABILITY_REASONS)
+                self.assertIn(capability["operation_risk"], self.module.OPERATION_RISK_LEVELS)
+                self.assertTrue(capability["research_demo_only"])
+                self.assertFalse(capability["real_world_execution_allowed"])
+                self.assertFalse(capability["allow_llm"])
+                self.assertFalse(capability["allow_persist"])
+                self.assertFalse(capability["automatic_ingestion_performed"])
+                self.assertFalse(capability["processed_assets_modified"])
+                self.assertFalse(capability["writes_processed_assets"])
+
+    def test_capability_map_expected_phase_one_statuses(self):
+        capabilities = self.module.build_capability_map()["capabilities"]
+
+        self.assertEqual(capabilities["real_world_execution"]["status"], "disabled_by_design")
+        self.assertEqual(capabilities["real_world_execution"]["mode"], "forbidden")
+        self.assertEqual(capabilities["real_world_execution"]["operation_risk"], "forbidden")
+        self.assertEqual(capabilities["llm_briefing"]["status"], "optional_disabled_by_default")
+        self.assertEqual(capabilities["llm_briefing"]["mode"], "off")
+        self.assertEqual(capabilities["offline_knowledge_flow"]["status"], "preview_only")
+        self.assertEqual(capabilities["offline_knowledge_flow"]["mode"], "dry_run")
+        self.assertEqual(capabilities["data_browser"]["status"], "partial_connected")
+        self.assertEqual(capabilities["data_browser"]["mode"], "read_only")
+        self.assertEqual(capabilities["runtime_store_audit"]["status"], "connected_cross_cutting")
+        self.assertEqual(capabilities["safety_hitl_boundary"]["status"], "connected_cross_cutting")
+
+    def test_build_capability_result_returns_standard_envelope(self):
+        result = self.module.build_capability_result(
+            capability_id="offline_knowledge_flow",
+            stage="admin_offline_knowledge_preview",
+            status="preview_only",
+            mode="dry_run",
+            reason="dry_run_only",
+            operation_risk="medium",
+            enabled_in_current_run=True,
+            executed_in_current_run=False,
+            writes_runtime=True,
+            runtime_records_written=True,
+            summary="Preview envelope.",
+            warnings=["No ingestion was performed."],
+        )
+
+        self.assertEqual(set(result), REQUIRED_RESULT_FIELDS)
+        self.assertEqual(result["capability_id"], "offline_knowledge_flow")
+        self.assertEqual(result["status"], "preview_only")
+        self.assertEqual(result["mode"], "dry_run")
+        self.assertTrue(result["enabled_in_current_run"])
+        self.assertTrue(result["writes_runtime"])
+        self.assertTrue(result["runtime_records_written"])
+        self.assertEqual(result["warnings"], ["No ingestion was performed."])
+
+    def test_build_capability_result_defaults_safety_fields(self):
+        result = self.module.build_capability_result(
+            capability_id="llm_briefing",
+            stage="admin_capability_result",
+            status="optional_disabled_by_default",
+            mode="off",
+            reason="optional_disabled_by_default",
+            operation_risk="medium",
+        )
+
+        self.assertTrue(result["research_demo_only"])
+        self.assertFalse(result["real_world_execution_allowed"])
+        self.assertFalse(result["allow_llm"])
+        self.assertFalse(result["allow_persist"])
+        self.assertFalse(result["automatic_ingestion_performed"])
+        self.assertFalse(result["processed_assets_modified"])
+        self.assertFalse(result["writes_runtime"])
+        self.assertFalse(result["writes_processed_assets"])
+        self.assertFalse(result["runtime_records_written"])
+        self.assertEqual(result["warnings"], [])
+
+    def test_app_capability_map_writes_audit_but_not_processed_assets(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = processed_snapshot()
+            app = self.create_fake_app(tmpdir)
+            capability_map = app.capability_map()
+            after = processed_snapshot()
+
+            self.assertEqual(before, after)
+            self.assertEqual(set(capability_map["capabilities"]), EXPECTED_CAPABILITIES)
+            self.assertIn("view_capability_map", {record.action for record in app.audit_records})
+            rows = app.read_audit_log()
+            self.assertIn("view_capability_map", {row["action"] for row in rows})
+            self.assertTrue((Path(tmpdir) / "admin_audit_log.jsonl").is_file())
+            self.assertFalse((Path(tmpdir) / "admin_incidents.jsonl").exists())
 
     def test_demo_login_success_and_failure(self):
         ok = self.module.create_demo_session("Junjie", "demo-admin")
@@ -478,6 +635,19 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(details["allow_llm"])
         self.assertFalse(details["allow_persist"])
         self.assertFalse(details["processed_assets_modified"])
+        summary = details["capability_map_summary"]
+        self.assertEqual(summary["total_capabilities"], len(EXPECTED_CAPABILITIES))
+        self.assertGreaterEqual(summary["connected_count"], 4)
+        self.assertEqual(summary["preview_only_count"], 2)
+        self.assertGreaterEqual(summary["disabled_or_forbidden_count"], 2)
+        self.assertFalse(summary["llm_enabled_by_default"])
+        self.assertFalse(summary["real_world_execution_allowed"])
+        self.assertFalse(summary["processed_assets_modified"])
+
+    def test_menu_source_contains_capability_map_option(self):
+        text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("3.4 View capability map", text)
 
     def test_admin_script_does_not_use_subprocess_or_server(self):
         text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
