@@ -83,6 +83,12 @@ class TestPrototypeControlPanel(unittest.TestCase):
         self.assertIn("--allow-llm", command)
         self.assertIn("--simulate-human-approval", command)
 
+    def test_integrated_command_forwards_allow_persist_to_block(self):
+        registry = self.module.build_demo_registry()
+        entry = registry["0.1"]
+        command = self.module.resolve_command(entry, allow_persist=True)
+        self.assertIn("--allow-persist", command)
+
     def test_static_refresh_entries_include_no_persist(self):
         registry = self.module.build_demo_registry()
         static_entries = [entry for entry in registry.values() if entry.category_id == "2" and entry.enabled]

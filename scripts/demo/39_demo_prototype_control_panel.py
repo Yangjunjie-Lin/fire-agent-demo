@@ -343,6 +343,7 @@ def resolve_command(
     entry: DemoEntry,
     *,
     allow_llm: bool = False,
+    allow_persist: bool = False,
     simulate_human_approval: bool = False,
 ) -> list[str]:
     command = [sys.executable if part == PYTHON_TOKEN else part for part in entry.command]
@@ -352,6 +353,8 @@ def resolve_command(
             args.append("--allow-llm")
         if simulate_human_approval:
             args.append("--simulate-human-approval")
+        if allow_persist:
+            args.append("--allow-persist")
     return command + args
 
 
@@ -491,7 +494,12 @@ def run_demo_entry(
             "reason": "This demo is marked writes_processed_assets=True. Re-run with --allow-persist only if this is intentional.",
         }
 
-    command = resolve_command(entry, allow_llm=allow_llm, simulate_human_approval=simulate_human_approval)
+    command = resolve_command(
+        entry,
+        allow_llm=allow_llm,
+        allow_persist=allow_persist,
+        simulate_human_approval=simulate_human_approval,
+    )
     if not command:
         return {**base, "status": "disabled", "reason": "No command is registered."}
 
