@@ -23,6 +23,7 @@
 - Crypto Auth / Audit Layer / Key Management supporting infrastructure
 - Prototype Demo Control Panel 与 safe-by-default showcase launcher
 - Integrated Prototype Walkthrough v1
+- Prototype Admin Control Panel v2.0 online incident lifecycle shell
 
 ## 推荐总入口
 
@@ -30,6 +31,23 @@
 
 ```powershell
 python scripts/showcase_prototype.py --run integrated
+```
+
+如果要展示“登录操作员 -> 输入事件 -> 系统分析 -> HITL 审核 -> 保存 runtime 记录 -> 查看上下文 -> 审计追踪”的在线事件生命周期，使用 Admin Control Panel v2.0：
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py
+```
+
+也可以非交互式运行一次 admin lifecycle：
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py `
+  --non-interactive `
+  --operator Junjie `
+  --admin-password demo-admin `
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
+  --review pending
 ```
 
 方法论展示路线和 demo registry 使用：
@@ -40,6 +58,8 @@ python scripts/showcase_prototype.py --list
 ```
 
 `--run integrated` 会连接当前已有模块，输出一个 deterministic end-to-end prototype trace。它默认不自动入库、不修改 processed assets、不自动调用 LLM，也不授权真实世界执行。
+
+Admin Control Panel v2.0 只写 `data/runtime/` 下的运行时事件和审计 JSONL，不写 `data/processed/`，也不执行自动离线知识入库。
 
 安全链路专项展示入口是：
 
@@ -69,6 +89,7 @@ flowchart TD
     J --> K["Output Safety Checker"]
     K --> P
 
+    Q["Admin Control Panel v2.0"] -. "operator / incident / runtime audit" .-> A
     M["Static Knowledge Refresh dry-run"] -. "candidate / review only; no auto ingestion" .-> C
     N["Crypto Auth / Audit / Key Management"] -. "supporting infrastructure" .-> I
     O["Scenario Matrix / Ablation"] -. "evaluation" .-> F
@@ -94,6 +115,7 @@ flowchart TD
 - [阶段性汇报提纲](docs/zh-CN/11-阶段性汇报提纲.md)
 - [Demo 控制面板与展示路线](docs/zh-CN/12-Demo控制面板与展示路线.md)
 - [GraphRAG 证据追踪与融合](docs/zh-CN/13-GraphRAG证据追踪与融合.md)
+- [Prototype Admin Control Panel v2](docs/zh-CN/14-Prototype-Admin-Control-Panel-v2.md)
 
 中文方法论文档是当前最完整的 research narrative canonical version。
 
@@ -106,6 +128,8 @@ flowchart TD
 - Static Knowledge Refresh 不会自动写入 4A / 4B / 4C processed assets。
 - Demo 控制面板默认不修改 processed assets。
 - Integrated walkthrough 不修改 processed assets，不执行 automatic ingestion。
+- Admin Control Panel v2.0 只写 runtime JSONL 管理记录，不修改 processed assets，不执行 automatic ingestion。
+- Admin HITL 审批只代表 demo workflow 状态流转，不确认真实现场事实，也不授权真实应急执行。
 - LLM 不生成 evidence id，不新增 unsupported action，不覆盖 Safety Checker，不绕过 HITL，也不授权真实执行。
 
 ## 开发与测试
@@ -121,6 +145,7 @@ python -m pip install -r requirements.txt
 ```powershell
 python -m compileall scripts tests
 python -m unittest tests/test_integrated_prototype_walkthrough.py
+python -m unittest tests/test_admin_control_panel_v2.py
 python -m unittest tests/test_script_entrypoints.py
 python -m unittest tests/test_prototype_control_panel.py
 ```
