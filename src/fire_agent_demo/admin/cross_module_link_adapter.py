@@ -204,7 +204,7 @@ def _metric_missing(metric_id: str) -> dict[str, Any]:
 
 
 def _extract_preview_metrics(latest_context: dict[str, Any] | None) -> tuple[list[dict[str, Any]], list[str]]:
-    if not latest_context:
+    if latest_context is None:
         return [_metric_missing(metric_id) for metric_id in PREVIEW_METRIC_IDS], list(PREVIEW_METRIC_IDS)
 
     run_summary = _as_dict(latest_context.get("run_summary"))
@@ -338,7 +338,7 @@ def _extract_preview_metrics(latest_context: dict[str, Any] | None) -> tuple[lis
 
 def _build_online_metric_preview(latest_context: dict[str, Any] | None) -> tuple[dict[str, Any], list[str]]:
     metrics, missing_metric_inputs = _extract_preview_metrics(latest_context)
-    if not latest_context:
+    if latest_context is None:
         return {
             "available": False,
             "computed_from_latest_context": False,

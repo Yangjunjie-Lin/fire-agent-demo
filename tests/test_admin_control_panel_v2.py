@@ -508,6 +508,20 @@ class TestAdminControlPanelV2(unittest.TestCase):
         )
         self.assertNotIn(scenario, json.dumps(link, ensure_ascii=False))
 
+    def test_build_online_evaluation_link_with_empty_context_keeps_binding_consistent(self):
+        link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario="shopping mall fire",
+            latest_context={},
+            latest_record=None,
+        )
+
+        self.assertEqual(link["link_status"], "context_available")
+        self.assertEqual(link["metric_binding_status"], "preview_metrics_available")
+        self.assertTrue(link["online_metric_preview"]["available"])
+        self.assertTrue(link["online_metric_preview"]["computed_from_latest_context"])
+        self.assertTrue(link["evaluation_readiness"]["ready_for_preview_metric_binding"])
+        self.assertEqual(set(link["missing_metric_inputs"]), set(self.cross_module_link_adapter.PREVIEW_METRIC_IDS))
+
     def test_build_online_evaluation_link_with_latest_context_metrics(self):
         link = self.cross_module_link_adapter.build_online_evaluation_link(
             latest_scenario=FAKE_CONTEXT["scenario_input"],
