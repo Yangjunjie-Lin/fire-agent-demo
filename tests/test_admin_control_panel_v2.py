@@ -344,6 +344,23 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(context_summary["citation_coverage"], 1.0)
         self.assertTrue(context_summary["dynamic_state_present"])
 
+    def test_build_online_data_browser_link_preserves_zero_citation_coverage(self):
+        context = dict(FAKE_CONTEXT)
+        context["citation_audit"] = {"citation_coverage": 0.0}
+        context["run_summary"] = {**FAKE_CONTEXT["run_summary"], "citation_coverage": 1.0}
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario=FAKE_CONTEXT["scenario_input"],
+                latest_context=context,
+                latest_record=None,
+            )
+
+        self.assertEqual(link["latest_context_summary"]["citation_coverage"], 0.0)
+
     def test_build_online_data_browser_link_with_latest_record(self):
         record = {
             "incident_id": "admin-incident-test",

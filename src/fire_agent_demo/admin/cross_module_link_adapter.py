@@ -104,7 +104,9 @@ def _build_latest_context_summary(latest_context: dict[str, Any] | None) -> dict
         "evidence_bundle_count": evidence_bundle_count,
         "candidate_action_count": len(_as_list(agent_output.get("candidate_actions"))),
         "blocked_action_count": len(_as_list(agent_output.get("blocked_actions"))),
-        "citation_coverage": citation_audit.get("citation_coverage") or run_summary.get("citation_coverage"),
+        "citation_coverage": citation_audit.get("citation_coverage")
+        if "citation_coverage" in citation_audit
+        else run_summary.get("citation_coverage"),
         "dynamic_state_present": bool(latest_context.get("dynamic_state_results")),
     }
 
