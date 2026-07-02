@@ -5,9 +5,17 @@ from typing import Any
 
 
 MAX_SCENARIO_PREVIEW_CHARS = 120
+MAX_LINK_SAMPLE_PATHS = 10
+MAX_DEFERRED_SCOPE_ITEMS = 20
+MAX_LINK_WARNINGS = 20
+MAX_LINK_WARNING_CHARS = 200
 RUNTIME_AUDIT_LOG_NAME = "admin_audit_log.jsonl"
 RUNTIME_INCIDENT_LOG_NAME = "admin_incidents.jsonl"
 LINK_WARNING = "This is an admin workflow link only. It does not validate real-world incident facts."
+OFFLINE_LINK_WARNING = (
+    "This is an admin workflow data browser link only. It summarizes offline dry-run readiness "
+    "without executing refresh, ingestion, crawlers, or asset writes."
+)
 EVALUATION_LINK_WARNING = (
     "This is an admin workflow evaluation preview only. It does not validate real-world incident facts "
     "or execute benchmark evaluation."
@@ -35,6 +43,7 @@ EVALUATION_DEFERRED_SCOPE = (
     "report_directory_database_creation",
     "statistical_comparison_across_runs",
 )
+OFFLINE_DRY_RUN_STAGE = "admin_offline_knowledge_dryrun_adapter_v1"
 
 
 def safe_relative_path(repo_root: Path, path: Path) -> str:
@@ -390,6 +399,123 @@ def _evaluation_readiness(latest_scenario: str | None, latest_context: dict[str,
     }
 
 
+def _offline_link_status(offline_dry_run_summary: Any) -> str:
+    if not offline_dry_run_summary:
+        return "dry_run_summary_missing"
+    if not isinstance(offline_dry_run_summary, dict):
+        return "dry_run_summary_invalid"
+    if offline_dry_run_summary.get("stage") == OFFLINE_DRY_RUN_STAGE:
+        return "dry_run_summary_available"
+    return "dry_run_summary_invalid"
+
+
+def _build_source_category_summary(offline_dry_run_summary: dict[str, Any]) -> dict[str, Any]:
+    source_registry = _as_dict(offline_dry_run_summary.get("source_registry_preview"))
+    categories = [category for category in _as_list(source_registry.get("source_categories")) if isinstance(category, dict)]
+    if not categories:
+        return {
+            "available": False,
+            "category_count": 0,
+            "category_ids": [],
+            "automatic_ingestion_allowed": False,
+            "all_require_human_review": True,
+        }
+
+    return {
+        "available": True,
+        "category_count": len(categories),
+        "category_ids": [str(category.get("category_id")) for category in categories if category.get("category_id")],
+        "automatic_ingestion_allowed": False,
+        "all_require_human_review": all(category.get("human_review_required") is True for category in categories),
+    }
+
+
+def _build_asset_readiness_link_summary(offline_dry_run_summary: dict[str, Any]) -> dict[str, Any]:
+    readiness = _as_dict(offline_dry_run_summary.get("asset_readiness_summary"))
+    asset_summaries = [summary for summary in readiness.values() if isinstance(summary, dict)]
+    existing_paths: list[str] = []
+    missing_paths: list[str] = []
+
+    for fallback_path, summary in zip(readiness.keys(), readiness.values()):
+        if not isinstance(summary, dict):
+            continue
+        path = summary.get("path") if isinstance(summary.get("path"), str) else str(fallback_path)
+        if summary.get("exists") is True:
+            existing_paths.append(path)
+        else:
+            missing_paths.append(path)
+
+    return {
+        "available": bool(asset_summaries),
+        "asset_path_count": len(asset_summaries),
+        "existing_path_count": len(existing_paths),
+        "missing_path_count": len(missing_paths),
+        "sample_existing_paths": existing_paths[:MAX_LINK_SAMPLE_PATHS],
+        "sample_missing_paths": missing_paths[:MAX_LINK_SAMPLE_PATHS],
+        "raw_assets_modified": bool(offline_dry_run_summary.get("raw_assets_modified")),
+        "interim_assets_modified": bool(offline_dry_run_summary.get("interim_assets_modified")),
+        "processed_assets_modified": bool(offline_dry_run_summary.get("processed_assets_modified")),
+    }
+
+
+def _build_pipeline_stage_link_summary(offline_dry_run_summary: dict[str, Any]) -> dict[str, Any]:
+    pipeline_preview = _as_dict(offline_dry_run_summary.get("pipeline_stage_preview"))
+    stages = [stage for stage in _as_list(pipeline_preview.get("stages")) if isinstance(stage, dict)]
+    write_stage_ids = [
+        str(stage.get("stage_id"))
+        for stage in stages
+        if stage.get("writes_assets") is True and stage.get("stage_id")
+    ]
+    return {
+        "available": bool(stages),
+        "pipeline_executed": False,
+        "stage_count": len(stages),
+        "execution_allowed_in_phase_4_count": sum(
+            1 for stage in stages if stage.get("execution_allowed_in_phase_4") is True
+        ),
+        "write_stage_count": len(write_stage_ids),
+        "human_review_required_count": sum(1 for stage in stages if stage.get("human_review_required") is True),
+        "write_stage_ids": write_stage_ids,
+    }
+
+
+def _build_review_gate_summary(offline_dry_run_summary: dict[str, Any]) -> dict[str, Any]:
+    gates = [gate for gate in _as_list(offline_dry_run_summary.get("review_gates")) if isinstance(gate, dict)]
+    return {
+        "available": bool(gates),
+        "gate_count": len(gates),
+        "gate_ids": [str(gate.get("gate_id")) for gate in gates if gate.get("gate_id")],
+        "automatic_approval_allowed": False,
+        "all_gates_not_requested": all(gate.get("status") == "not_requested" for gate in gates),
+    }
+
+
+def _bounded_deferred_scope(offline_dry_run_summary: dict[str, Any]) -> tuple[list[str], list[str]]:
+    deferred_scope = [str(item) for item in _as_list(offline_dry_run_summary.get("deferred_scope"))]
+    warnings: list[str] = []
+    if len(deferred_scope) > MAX_DEFERRED_SCOPE_ITEMS:
+        warnings.append("deferred_scope_truncated")
+    return deferred_scope[:MAX_DEFERRED_SCOPE_ITEMS], warnings
+
+
+def _bounded_warning_text(value: Any) -> str:
+    text = str(value)
+    if len(text) <= MAX_LINK_WARNING_CHARS:
+        return text
+    return f"{text[:MAX_LINK_WARNING_CHARS - 3]}..."
+
+
+def _bounded_source_warnings(offline_dry_run_summary: dict[str, Any]) -> tuple[list[str], list[str]]:
+    raw_warnings = _as_list(offline_dry_run_summary.get("warnings"))
+    bounded_warnings = [_bounded_warning_text(warning) for warning in raw_warnings[:MAX_LINK_WARNINGS]]
+    metadata_warnings: list[str] = []
+    if len(raw_warnings) > MAX_LINK_WARNINGS:
+        metadata_warnings.append("source_warnings_truncated")
+    if any(len(str(warning)) > MAX_LINK_WARNING_CHARS for warning in raw_warnings[:MAX_LINK_WARNINGS]):
+        metadata_warnings.append("source_warning_text_truncated")
+    return bounded_warnings, metadata_warnings
+
+
 def build_online_data_browser_link(
     *,
     repo_root: Path,
@@ -425,6 +551,54 @@ def build_online_data_browser_link(
         "latest_record_summary": _build_latest_record_summary(latest_record),
         "runtime_reference_summary": _build_runtime_reference_summary(repo_root, runtime_dir),
         "warnings": [LINK_WARNING],
+    }
+
+
+def build_offline_data_browser_link(
+    *,
+    offline_dry_run_summary: dict[str, Any] | None,
+) -> dict[str, Any]:
+    link_status = _offline_link_status(offline_dry_run_summary)
+    summary = (
+        offline_dry_run_summary
+        if link_status == "dry_run_summary_available" and isinstance(offline_dry_run_summary, dict)
+        else {}
+    )
+    deferred_scope, deferred_warnings = _bounded_deferred_scope(summary)
+    source_warnings, source_warning_metadata = _bounded_source_warnings(summary)
+    warnings = [OFFLINE_LINK_WARNING, *deferred_warnings, *source_warning_metadata, *source_warnings]
+
+    if link_status == "dry_run_summary_invalid":
+        warnings.append("offline_dry_run_summary_invalid")
+    elif link_status == "dry_run_summary_missing":
+        warnings.append("offline_dry_run_summary_missing")
+
+    return {
+        "stage": "admin_offline_data_browser_link_v1",
+        "link_type": "offline_knowledge_flow_to_data_browser",
+        "read_only": True,
+        "research_demo_only": True,
+        "real_world_execution_allowed": False,
+        "allow_llm": False,
+        "allow_persist": False,
+        "automatic_ingestion_performed": False,
+        "processed_assets_modified": False,
+        "raw_assets_modified": False,
+        "interim_assets_modified": False,
+        "writes_runtime": False,
+        "runtime_records_written": False,
+        "writes_processed_assets": False,
+        "offline_refresh_executed": False,
+        "crawler_started": False,
+        "scheduler_started": False,
+        "external_network_called": False,
+        "link_status": link_status,
+        "source_category_summary": _build_source_category_summary(summary),
+        "asset_readiness_link_summary": _build_asset_readiness_link_summary(summary),
+        "pipeline_stage_link_summary": _build_pipeline_stage_link_summary(summary),
+        "review_gate_summary": _build_review_gate_summary(summary),
+        "deferred_scope": deferred_scope,
+        "warnings": warnings,
     }
 
 
