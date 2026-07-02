@@ -23,6 +23,7 @@ Completed capability areas:
 - Crypto Auth / Audit Layer / Key Management supporting infrastructure
 - Prototype Demo Control Panel and safe-by-default showcase launcher
 - Integrated Prototype Walkthrough v1
+- Prototype Admin Control Panel v2.0 online incident lifecycle shell
 
 ## Recommended Entrypoint
 
@@ -30,6 +31,23 @@ Use the integrated walkthrough for an executable end-to-end prototype trace:
 
 ```powershell
 python scripts/showcase_prototype.py --run integrated
+```
+
+Use Admin Control Panel v2.0 to demonstrate the online incident lifecycle: operator login, incident input, system analysis, HITL review, runtime record save, context browsing, and audit trace.
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py
+```
+
+A non-interactive lifecycle run is also available:
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py `
+  --non-interactive `
+  --operator Junjie `
+  --admin-password demo-admin `
+  --scenario "Shopping mall third-floor electrical room fire, heavy smoke, possible trapped people." `
+  --review pending
 ```
 
 Use the prototype showcase summary and registry for presentation planning:
@@ -40,6 +58,8 @@ python scripts/showcase_prototype.py --list
 ```
 
 `--run integrated` executes one deterministic connected trace over the existing modules. It is safe by default: no automatic ingestion, no processed asset modification, no LLM unless explicitly allowed, and no real-world execution authorization.
+
+Admin Control Panel v2.0 writes only runtime JSONL management records under `data/runtime/`; it does not write `data/processed/` or perform automatic knowledge ingestion.
 
 Security-specific showcase:
 
@@ -69,6 +89,7 @@ flowchart TD
     J --> K["Output Safety Checker"]
     K --> P
 
+    Q["Admin Control Panel v2.0"] -. "operator / incident / runtime audit" .-> A
     M["Static Knowledge Refresh dry-run"] -. "candidate / review only; no auto ingestion" .-> C
     N["Crypto Auth / Audit / Key Management"] -. "supporting infrastructure" .-> I
     O["Scenario Matrix / Ablation"] -. "evaluation" .-> F
@@ -88,6 +109,7 @@ Recommended reading path:
 - [中文在线辅助决策流程](docs/zh-CN/03-Agent流程.md)
 - [中文方法论整合与研究叙事](docs/zh-CN/09-方法论整合与研究叙事.md)
 - [中文 Demo 控制面板与展示路线](docs/zh-CN/12-Demo控制面板与展示路线.md)
+- [Prototype Admin Control Panel v2](docs/zh-CN/14-Prototype-Admin-Control-Panel-v2.md)
 
 The Chinese methodology documents are the most complete current research narrative.
 
@@ -100,6 +122,8 @@ This is a research prototype, not a production command system.
 - Static Knowledge Refresh does not automatically ingest into 4A / 4B / 4C processed assets.
 - The control panel does not modify processed assets by default.
 - Integrated walkthrough does not modify processed assets and does not perform automatic ingestion.
+- Admin Control Panel v2.0 only writes runtime JSONL management records; it does not modify processed assets or perform automatic ingestion.
+- Admin HITL approval only changes demo workflow state; it does not confirm real-world field facts or authorize emergency execution.
 - LLM output cannot create evidence IDs, add unsupported actions, override Safety Checker, bypass HITL, or authorize real-world execution.
 
 ## Development And Tests
@@ -115,6 +139,7 @@ Run the focused entrypoint checks:
 ```powershell
 python -m compileall scripts tests
 python -m unittest tests/test_integrated_prototype_walkthrough.py
+python -m unittest tests/test_admin_control_panel_v2.py
 python -m unittest tests/test_script_entrypoints.py
 python -m unittest tests/test_prototype_control_panel.py
 ```

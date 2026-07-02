@@ -12,9 +12,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 DEMO_DIR = SCRIPTS_DIR / "demo"
 PIPELINE_DIR = SCRIPTS_DIR / "pipeline"
+ADMIN_DIR = SCRIPTS_DIR / "admin"
 SHOWCASE_PROTOTYPE_PATH = SCRIPTS_DIR / "showcase_prototype.py"
 CONTROL_PANEL_PATH = DEMO_DIR / "39_demo_prototype_control_panel.py"
 INTEGRATED_WALKTHROUGH_PATH = DEMO_DIR / "40_demo_integrated_prototype_walkthrough.py"
+ADMIN_CONTROL_PANEL_V2_PATH = ADMIN_DIR / "01_admin_control_panel_v2.py"
 
 RECOMMENDED_DEMO_FILES = [
     DEMO_DIR / "32_demo_risk_assessment.py",
@@ -32,6 +34,10 @@ RECOMMENDED_PIPELINE_FILES = [
     PIPELINE_DIR / "08_static_update_sampling.py",
     PIPELINE_DIR / "09_static_update_review_queue.py",
     PIPELINE_DIR / "10_static_update_ingestion_plan.py",
+]
+
+RECOMMENDED_ADMIN_FILES = [
+    ADMIN_CONTROL_PANEL_V2_PATH,
 ]
 
 ROOT_COMPATIBILITY_WRAPPERS = [
@@ -75,7 +81,7 @@ ROOT_COMPATIBILITY_WRAPPERS = [
 
 OLD_ROOT_ENTRYPOINT_PATTERN = re.compile(
     r"python\s+scripts/"
-    r"(?!(?:demo/|pipeline/|showcase_secure_pipeline\.py|showcase_prototype\.py))"
+    r"(?!(?:demo/|pipeline/|admin/|showcase_secure_pipeline\.py|showcase_prototype\.py))"
     r"(?:\d{2}_[A-Za-z0-9_]+\.py|run_data_pipeline\.py)"
 )
 
@@ -93,13 +99,19 @@ def load_control_panel_module():
 
 
 class TestScriptEntrypoints(unittest.TestCase):
-    def test_demo_and_pipeline_directories_exist(self):
+    def test_script_directories_exist(self):
         self.assertTrue(SHOWCASE_PROTOTYPE_PATH.is_file())
         self.assertTrue(DEMO_DIR.is_dir())
         self.assertTrue(PIPELINE_DIR.is_dir())
+        self.assertTrue(ADMIN_DIR.is_dir())
 
-    def test_showcase_and_control_panel_entrypoints_compile(self):
-        for path in (SHOWCASE_PROTOTYPE_PATH, CONTROL_PANEL_PATH, INTEGRATED_WALKTHROUGH_PATH):
+    def test_showcase_control_panel_and_admin_entrypoints_compile(self):
+        for path in (
+            SHOWCASE_PROTOTYPE_PATH,
+            CONTROL_PANEL_PATH,
+            INTEGRATED_WALKTHROUGH_PATH,
+            ADMIN_CONTROL_PANEL_V2_PATH,
+        ):
             with self.subTest(path=path):
                 py_compile.compile(str(path), doraise=True)
 
@@ -111,8 +123,16 @@ class TestScriptEntrypoints(unittest.TestCase):
     def test_integrated_walkthrough_entrypoint_exists(self):
         self.assertTrue(INTEGRATED_WALKTHROUGH_PATH.is_file())
 
+    def test_admin_control_panel_v2_entrypoint_exists(self):
+        self.assertTrue(ADMIN_CONTROL_PANEL_V2_PATH.is_file())
+
     def test_recommended_pipeline_files_exist(self):
         for path in RECOMMENDED_PIPELINE_FILES:
+            with self.subTest(path=path):
+                self.assertTrue(path.is_file())
+
+    def test_recommended_admin_files_exist(self):
+        for path in RECOMMENDED_ADMIN_FILES:
             with self.subTest(path=path):
                 self.assertTrue(path.is_file())
 
@@ -135,6 +155,18 @@ class TestScriptEntrypoints(unittest.TestCase):
             with self.subTest(path=path):
                 text = path.read_text(encoding="utf-8")
                 self.assertIn("--run integrated", text)
+
+    def test_readmes_and_docs_mention_admin_control_panel_v2(self):
+        docs = [
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "README.zh-CN.md",
+            REPO_ROOT / "docs" / "README.md",
+            REPO_ROOT / "docs" / "zh-CN" / "14-Prototype-Admin-Control-Panel-v2.md",
+        ]
+        for path in docs:
+            with self.subTest(path=path):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("scripts/admin/01_admin_control_panel_v2.py", text)
 
     def test_scripts_readme_documents_entrypoint_rules(self):
         text = (SCRIPTS_DIR / "README.md").read_text(encoding="utf-8")

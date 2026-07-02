@@ -1,0 +1,701 @@
+from __future__ import annotations
+
+import argparse
+import getpass
+import hashlib
+import importlib.util
+import json
+import sys
+import uuid
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+RUNTIME_DIR = REPO_ROOT / "data" / "runtime"
+ADMIN_INCIDENTS_PATH = RUNTIME_DIR / "admin_incidents.jsonl"
+ADMIN_AUDIT_LOG_PATH = RUNTIME_DIR / "admin_audit_log.jsonl"
+INTEGRATED_WALKTHROUGH_PATH = (
+    REPO_ROOT / "scripts" / "demo" / "40_demo_integrated_prototype_walkthrough.py"
+)
+DEMO_PASSWORD_SHA256 = hashlib.sha256("demo-admin".encode("utf-8")).hexdigest()
+DEMO_APPROVAL_BOUNDARY = (
+    "This approval is for demo workflow state only. It does not confirm "
+    "real-world field facts. It does not authorize emergency execution. / "
+    "该审批仅用于研究 demo 的流程状态流转，不代表真实现场事实已确认，不授权任何真实世界应急执行。"
+)
+CONFIRMED_HITL_STATUSES = {"human_confirmed", "human_confirmation_not_required"}
+
+
+@dataclass
+class AdminSession:
+    operator_name: str
+    session_id: str
+    authenticated: bool
+    created_at: str
+    demo_mode: bool = True
+    research_demo_only: bool = True
+    real_world_execution_allowed: bool = False
+    allow_llm: bool = False
+    allow_persist: bool = False
+    automatic_ingestion_performed: bool = False
+    processed_assets_modified: bool = False
+
+
+@dataclass
+class AdminAuditRecord:
+    audit_id: str
+    timestamp: str
+    operator_name: str
+    session_id: str
+    action: str
+    target_type: str
+    target_id: str | None
+    result: str
+    demo_mode: bool
+    real_world_execution_allowed: bool
+    details: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class AdminIncidentRecord:
+    incident_id: str
+    operator_name: str
+    created_at: str
+    scenario_text: str
+    status: str
+    risk_level: str | None
+    hitl_status: str | None
+    final_status: str | None
+    final_response_allowed: bool | None
+    evidence_bundle_count: int
+    real_world_execution_allowed: bool
+    research_demo_only: bool
+    demo_mode: bool
+    allow_llm: bool
+    allow_persist: bool
+    automatic_ingestion_performed: bool
+    processed_assets_modified: bool
+    approval_boundary: str
+    run_summary: dict[str, Any] = field(default_factory=dict)
+    context_snapshot: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class AdminLifecycleResult:
+    stage: str
+    research_demo_only: bool
+    demo_mode: bool
+    real_world_execution_allowed: bool
+    allow_llm: bool
+    allow_persist: bool
+    automatic_ingestion_performed: bool
+    processed_assets_modified: bool
+    session: dict[str, Any]
+    incident_record: dict[str, Any]
+    audit_records: list[dict[str, Any]]
+    runtime_records_written: bool
+    runtime_dir: str
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def json_default(value: Any) -> str:
+    return str(value)
+
+
+def ensure_runtime_dir(runtime_dir: Path) -> None:
+    runtime_dir.mkdir(parents=True, exist_ok=True)
+
+
+def append_jsonl(path: Path, payload: dict[str, Any]) -> None:
+    ensure_runtime_dir(path.parent)
+    with path.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(payload, ensure_ascii=False, default=json_default) + "\n")
+
+
+def read_jsonl(path: Path, *, limit: int = 20) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+
+    rows: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as file:
+        for line in file:
+            line = line.strip()
+            if not line:
+                continue
+            rows.append(json.loads(line))
+
+    return rows[-limit:]
+
+
+def load_integrated_walkthrough_module():
+    if not INTEGRATED_WALKTHROUGH_PATH.exists():
+        raise FileNotFoundError(f"Integrated walkthrough script not found: {INTEGRATED_WALKTHROUGH_PATH}")
+
+    spec = importlib.util.spec_from_file_location(
+        "admin_integrated_prototype_walkthrough",
+        INTEGRATED_WALKTHROUGH_PATH,
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def check_demo_password(admin_password: str) -> bool:
+    return hashlib.sha256(admin_password.encode("utf-8")).hexdigest() == DEMO_PASSWORD_SHA256
+
+
+def create_demo_session(operator_name: str, admin_password: str) -> AdminSession:
+    authenticated = bool(operator_name.strip()) and check_demo_password(admin_password)
+    return AdminSession(
+        operator_name=operator_name.strip() or "unknown_operator",
+        session_id=f"admin-session-{uuid.uuid4().hex[:12]}",
+        authenticated=authenticated,
+        created_at=utc_now(),
+    )
+
+
+def build_audit_record(
+    session: AdminSession,
+    *,
+    action: str,
+    target_type: str,
+    target_id: str | None = None,
+    result: str = "completed",
+    details: dict[str, Any] | None = None,
+) -> AdminAuditRecord:
+    return AdminAuditRecord(
+        audit_id=f"audit-{uuid.uuid4().hex[:12]}",
+        timestamp=utc_now(),
+        operator_name=session.operator_name,
+        session_id=session.session_id,
+        action=action,
+        target_type=target_type,
+        target_id=target_id,
+        result=result,
+        demo_mode=session.demo_mode,
+        real_world_execution_allowed=False,
+        details={
+            "research_demo_only": True,
+            "allow_llm": False,
+            "allow_persist": False,
+            "automatic_ingestion_performed": False,
+            "processed_assets_modified": False,
+            **(details or {}),
+        },
+    )
+
+
+def maybe_write_audit(
+    audit_record: AdminAuditRecord,
+    *,
+    runtime_dir: Path = RUNTIME_DIR,
+    write_runtime_records: bool = True,
+) -> None:
+    if write_runtime_records:
+        append_jsonl(runtime_dir / ADMIN_AUDIT_LOG_PATH.name, asdict(audit_record))
+
+
+def extract_risk_level(context: dict[str, Any]) -> str | None:
+    risk = context.get("risk_assessment") if isinstance(context, dict) else None
+    if not isinstance(risk, dict):
+        return None
+    return (
+        risk.get("risk_level")
+        or risk.get("risk_band")
+        or risk.get("severity")
+        or risk.get("decision_gate")
+    )
+
+
+def build_context_snapshot(context: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "structured_incident": context.get("structured_incident"),
+        "matched_rule_count": len(context.get("matched_rules") or []),
+        "evidence_result_count": len(context.get("evidence_results") or []),
+        "dynamic_state_keys": sorted((context.get("dynamic_state_results") or {}).keys()),
+        "risk_assessment": context.get("risk_assessment"),
+        "agent_output": context.get("agent_output"),
+        "citation_audit": context.get("citation_audit"),
+        "safety_result": context.get("safety_result"),
+        "hitl_result": context.get("hitl_result"),
+        "final_display": context.get("final_display"),
+    }
+
+
+def status_from_review_choice(review_choice: str) -> str:
+    choice = review_choice.strip().lower().replace(" ", "_")
+    mapping = {
+        "approve": "approved",
+        "approved": "approved",
+        "reject": "rejected",
+        "rejected": "rejected",
+        "pending": "pending_approval",
+        "save_pending": "pending_approval",
+        "pending_approval": "pending_approval",
+    }
+    if choice not in mapping:
+        raise ValueError("review_choice must be approved, rejected, or pending.")
+    return mapping[choice]
+
+
+def build_admin_workflow_state_note(incident_record: AdminIncidentRecord) -> str | None:
+    if incident_record.status != "approved":
+        return None
+    if (
+        incident_record.hitl_status in CONFIRMED_HITL_STATUSES
+        and incident_record.final_response_allowed is True
+    ):
+        return None
+
+    hitl_status = incident_record.hitl_status or "unknown"
+    return (
+        "Note: this approval updates the admin workflow state only. "
+        f"The underlying integrated HITL result remains {hitl_status} unless the walkthrough "
+        "is rerun with simulated confirmations. / "
+        "注意：该 approval 只更新 admin workflow 状态；"
+        f"底层 integrated HITL 结果仍保持 {hitl_status}，除非显式使用 simulated confirmations 重新运行。"
+    )
+
+
+def print_review_result(incident_record: AdminIncidentRecord) -> None:
+    print(DEMO_APPROVAL_BOUNDARY)
+    print(f"Demo workflow state: {incident_record.status}")
+    workflow_note = build_admin_workflow_state_note(incident_record)
+    if workflow_note:
+        print(workflow_note)
+
+
+def build_incident_record(
+    *,
+    session: AdminSession,
+    scenario_text: str,
+    context: dict[str, Any],
+    review_choice: str,
+) -> AdminIncidentRecord:
+    run_summary = context.get("run_summary") or {}
+    hitl_result = context.get("hitl_result") or {}
+    final_response = context.get("deterministic_final_response") or {}
+    status = status_from_review_choice(review_choice)
+
+    return AdminIncidentRecord(
+        incident_id=f"admin-incident-{uuid.uuid4().hex[:12]}",
+        operator_name=session.operator_name,
+        created_at=utc_now(),
+        scenario_text=scenario_text,
+        status=status,
+        risk_level=extract_risk_level(context),
+        hitl_status=hitl_result.get("status") or run_summary.get("hitl_status"),
+        final_status=final_response.get("final_status") or run_summary.get("final_status"),
+        final_response_allowed=final_response.get("final_response_allowed")
+        if "final_response_allowed" in final_response
+        else run_summary.get("final_response_allowed"),
+        evidence_bundle_count=len(context.get("evidence_bundles") or []),
+        real_world_execution_allowed=False,
+        research_demo_only=True,
+        demo_mode=True,
+        allow_llm=False,
+        allow_persist=False,
+        automatic_ingestion_performed=False,
+        processed_assets_modified=False,
+        approval_boundary=DEMO_APPROVAL_BOUNDARY,
+        run_summary=run_summary,
+        context_snapshot=build_context_snapshot(context),
+    )
+
+
+def save_incident_record(
+    incident_record: AdminIncidentRecord,
+    *,
+    runtime_dir: Path = RUNTIME_DIR,
+    write_runtime_records: bool = True,
+) -> None:
+    if write_runtime_records:
+        append_jsonl(runtime_dir / ADMIN_INCIDENTS_PATH.name, asdict(incident_record))
+
+
+def run_integrated_for_admin(
+    scenario_text: str,
+    *,
+    simulate_human_approval: bool = False,
+) -> dict[str, Any]:
+    module = load_integrated_walkthrough_module()
+    return module.run_integrated_walkthrough(
+        scenario=scenario_text,
+        allow_llm=False,
+        simulate_human_approval=simulate_human_approval,
+        full_json=True,
+    )
+
+
+def run_online_lifecycle(
+    *,
+    operator_name: str,
+    admin_password: str,
+    scenario_text: str,
+    review_choice: str = "pending",
+    runtime_dir: Path = RUNTIME_DIR,
+    write_runtime_records: bool = True,
+) -> AdminLifecycleResult:
+    session = create_demo_session(operator_name, admin_password)
+    audit_records: list[AdminAuditRecord] = []
+
+    login_audit = build_audit_record(
+        session,
+        action="demo_operator_login",
+        target_type="admin_session",
+        target_id=session.session_id,
+        result="authenticated" if session.authenticated else "rejected",
+        details={"operator_name": session.operator_name},
+    )
+    audit_records.append(login_audit)
+    maybe_write_audit(login_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
+
+    if not session.authenticated:
+        raise PermissionError("Demo operator authentication failed.")
+
+    input_audit = build_audit_record(
+        session,
+        action="new_incident_input",
+        target_type="scenario_text",
+        result="accepted",
+        details={"scenario_length": len(scenario_text), "real_world_execution_allowed": False},
+    )
+    audit_records.append(input_audit)
+    maybe_write_audit(input_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
+
+    context = run_integrated_for_admin(scenario_text, simulate_human_approval=False)
+    run_audit = build_audit_record(
+        session,
+        action="run_integrated_incident_walkthrough",
+        target_type="prototype_run_context",
+        result=str((context.get("run_summary") or {}).get("status") or "completed"),
+        details={
+            "hitl_status": (context.get("hitl_result") or {}).get("status"),
+            "final_status": (context.get("deterministic_final_response") or {}).get("final_status"),
+            "llm_used": False,
+        },
+    )
+    audit_records.append(run_audit)
+    maybe_write_audit(run_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
+
+    incident_record = build_incident_record(
+        session=session,
+        scenario_text=scenario_text,
+        context=context,
+        review_choice=review_choice,
+    )
+
+    review_audit = build_audit_record(
+        session,
+        action="review_hitl_gate",
+        target_type="incident_record",
+        target_id=incident_record.incident_id,
+        result=incident_record.status,
+        details={
+            "approval_boundary": DEMO_APPROVAL_BOUNDARY,
+            "hitl_status": incident_record.hitl_status,
+            "demo_workflow_state_only": True,
+        },
+    )
+    audit_records.append(review_audit)
+    maybe_write_audit(review_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
+
+    save_incident_record(
+        incident_record,
+        runtime_dir=runtime_dir,
+        write_runtime_records=write_runtime_records,
+    )
+    save_audit = build_audit_record(
+        session,
+        action="save_incident_record",
+        target_type="incident_record",
+        target_id=incident_record.incident_id,
+        result="written_to_runtime_jsonl" if write_runtime_records else "preview_only",
+        details={
+            "runtime_path": str(runtime_dir / ADMIN_INCIDENTS_PATH.name),
+            "processed_assets_modified": False,
+        },
+    )
+    audit_records.append(save_audit)
+    maybe_write_audit(save_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
+
+    context_audit = build_audit_record(
+        session,
+        action="incident_context_browser",
+        target_type="incident_record",
+        target_id=incident_record.incident_id,
+        result="context_snapshot_available",
+        details={
+            "context_sections": sorted(incident_record.context_snapshot.keys()),
+            "evidence_bundle_count": incident_record.evidence_bundle_count,
+        },
+    )
+    audit_records.append(context_audit)
+    maybe_write_audit(context_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
+
+    return AdminLifecycleResult(
+        stage="prototype_admin_control_panel_v2_online_lifecycle",
+        research_demo_only=True,
+        demo_mode=True,
+        real_world_execution_allowed=False,
+        allow_llm=False,
+        allow_persist=False,
+        automatic_ingestion_performed=False,
+        processed_assets_modified=False,
+        session=asdict(session),
+        incident_record=asdict(incident_record),
+        audit_records=[asdict(item) for item in audit_records],
+        runtime_records_written=write_runtime_records,
+        runtime_dir=str(runtime_dir),
+    )
+
+
+def print_session_header(session: AdminSession) -> None:
+    print("\nPrototype Admin Control Panel v2.0")
+    print(f"Current operator: {session.operator_name}")
+    print(f"Session: {'authenticated' if session.authenticated else 'unauthenticated'}")
+    print("Demo mode: true")
+    print("Real-world execution: false")
+    print("Allow LLM: false")
+    print("Allow persist: false")
+    print("Processed assets modified: false")
+
+
+def print_menu(session: AdminSession) -> None:
+    print_session_header(session)
+    print("""
+1. Online Incident Flow / 在线事件流程
+   1.1 New incident input / 新事件输入
+   1.2 Run integrated incident walkthrough / 运行集成事件流程
+   1.3 Review HITL gate / 人工审核门控
+   1.4 Save incident record / 保存事件记录
+   1.5 Incident context browser / 事件上下文读取
+
+2. Offline Knowledge Flow / 离线知识流程
+   2.1 Static knowledge refresh dry-run / 静态知识刷新 dry-run
+   2.2 Offline data browser preview / 离线数据只读预览
+
+3. Version + Evaluation / 版本控制与评估
+   3.1 View version details / 查看版本详情
+   3.2 Run scenario matrix / 运行场景矩阵
+   3.3 Run ablation experiment preview / 消融实验预览
+
+4. Audit Log / 审计日志
+   4.1 View current session audit log / 查看当前 session 审计日志
+   4.2 View incident operation logs / 查看事件操作日志
+
+5. Exit
+""")
+
+
+def run_interactive() -> None:
+    print("Prototype Admin Control Panel v2.0 - Demo Login")
+    operator_name = input("Operator name: ").strip()
+    admin_password = getpass.getpass("Demo admin password: ")
+    session = create_demo_session(operator_name, admin_password)
+    print_session_header(session)
+
+    if not session.authenticated:
+        print("Authentication failed. Demo password is required for this research prototype.")
+        raise SystemExit(2)
+
+    latest_scenario: str | None = None
+    latest_context: dict[str, Any] | None = None
+    latest_record: AdminIncidentRecord | None = None
+
+    while True:
+        print_menu(session)
+        choice = input("Select an option: ").strip().lower()
+
+        if choice in {"5", "exit", "q", "quit"}:
+            print("Exiting Prototype Admin Control Panel v2.0.")
+            return
+
+        if choice in {"1.1", "new", "new incident"}:
+            latest_scenario = input("Scenario text: ").strip()
+            print("New incident input accepted in demo mode.")
+            continue
+
+        if choice in {"1.2", "run", "integrated"}:
+            if not latest_scenario:
+                latest_scenario = input("Scenario text: ").strip()
+            latest_context = run_integrated_for_admin(latest_scenario)
+            print(json.dumps(latest_context.get("run_summary") or {}, ensure_ascii=False, indent=2))
+            continue
+
+        if choice in {"1.3", "review", "hitl"}:
+            if latest_context is None:
+                print("Run integrated walkthrough first.")
+                continue
+            review_choice = input("Review result [approved/rejected/pending]: ").strip() or "pending"
+            latest_record = build_incident_record(
+                session=session,
+                scenario_text=latest_scenario or "",
+                context=latest_context,
+                review_choice=review_choice,
+            )
+            print_review_result(latest_record)
+            continue
+
+        if choice in {"1.4", "save"}:
+            if latest_record is None:
+                print("Review HITL gate first.")
+                continue
+            save_incident_record(latest_record)
+            audit = build_audit_record(
+                session,
+                action="save_incident_record",
+                target_type="incident_record",
+                target_id=latest_record.incident_id,
+                result="written_to_runtime_jsonl",
+            )
+            maybe_write_audit(audit)
+            print(f"Saved runtime incident record: {latest_record.incident_id}")
+            print("Processed assets modified: false")
+            continue
+
+        if choice in {"1.5", "context"}:
+            if latest_record is None:
+                print("No incident context available yet.")
+                continue
+            print(json.dumps(latest_record.context_snapshot, ensure_ascii=False, indent=2, default=json_default))
+            continue
+
+        if choice in {"2.1", "2.2", "3.2", "3.3"}:
+            print("Preview only in v2.0. No crawler, ingestion, processed-asset write, or experiment database is started.")
+            continue
+
+        if choice == "3.1":
+            print(json.dumps(build_version_details(), ensure_ascii=False, indent=2))
+            continue
+
+        if choice in {"4.1", "audit"}:
+            rows = read_jsonl(ADMIN_AUDIT_LOG_PATH)
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+            continue
+
+        if choice == "4.2":
+            rows = read_jsonl(ADMIN_INCIDENTS_PATH)
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+            continue
+
+        print("Unknown option. v2.0 only implements the online incident lifecycle shell.")
+
+
+def build_version_details() -> dict[str, Any]:
+    return {
+        "stage": "admin_control_panel_v2_version_details",
+        "research_demo_only": True,
+        "demo_mode": True,
+        "real_world_execution_allowed": False,
+        "admin_panel_version": "v2.0-online-lifecycle",
+        "integrated_walkthrough": "v1",
+        "implemented_scope": [
+            "login/session",
+            "new incident input",
+            "integrated walkthrough wrapper",
+            "HITL workflow review state",
+            "minimal runtime incident JSONL record",
+            "incident context snapshot",
+            "runtime audit JSONL log",
+        ],
+        "deferred_scope": [
+            "source registry",
+            "real scheduler",
+            "offline ingestion database",
+            "experiment report database",
+            "JWT/OAuth/RBAC",
+            "UI server",
+        ],
+        "processed_assets_modified": False,
+        "automatic_ingestion_performed": False,
+    }
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Prototype Admin Control Panel v2.0 online incident lifecycle shell."
+    )
+    parser.add_argument("--operator", default=None, help="Demo operator name for non-interactive runs.")
+    parser.add_argument("--admin-password", default=None, help="Demo password for non-interactive runs.")
+    parser.add_argument("--scenario", default=None, help="Incident scenario text for non-interactive runs.")
+    parser.add_argument(
+        "--review",
+        default="pending",
+        choices=["approved", "rejected", "pending", "approve", "reject", "save_pending"],
+        help="Demo HITL workflow state to save for non-interactive runs.",
+    )
+    parser.add_argument(
+        "--runtime-dir",
+        default=str(RUNTIME_DIR),
+        help="Directory for runtime JSONL records. Defaults to data/runtime.",
+    )
+    parser.add_argument(
+        "--no-runtime-write",
+        action="store_true",
+        help="Preview the lifecycle without writing data/runtime JSONL records.",
+    )
+    parser.add_argument(
+        "--non-interactive",
+        action="store_true",
+        help="Run the full v2.0 online lifecycle once and print JSON.",
+    )
+    parser.add_argument(
+        "--version-details",
+        action="store_true",
+        help="Print implemented/deferred v2.0 scope and exit.",
+    )
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+
+    if args.version_details:
+        print(json.dumps(build_version_details(), ensure_ascii=False, indent=2))
+        return
+
+    if not args.non_interactive:
+        run_interactive()
+        return
+
+    missing = [
+        name
+        for name, value in {
+            "--operator": args.operator,
+            "--admin-password": args.admin_password,
+            "--scenario": args.scenario,
+        }.items()
+        if not value
+    ]
+    if missing:
+        raise SystemExit(f"Missing required non-interactive argument(s): {', '.join(missing)}")
+
+    result = run_online_lifecycle(
+        operator_name=args.operator,
+        admin_password=args.admin_password,
+        scenario_text=args.scenario,
+        review_choice=args.review,
+        runtime_dir=Path(args.runtime_dir),
+        write_runtime_records=not args.no_runtime_write,
+    )
+    print(json.dumps(asdict(result), ensure_ascii=False, indent=2, default=json_default))
+
+
+if __name__ == "__main__":
+    main()
