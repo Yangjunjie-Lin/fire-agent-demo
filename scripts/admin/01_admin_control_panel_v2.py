@@ -265,10 +265,9 @@ def build_admin_workflow_state_note(incident_record: AdminIncidentRecord) -> str
     hitl_status = incident_record.hitl_status or "unknown"
     return (
         "Note: this approval updates the admin workflow state only. "
-        f"The underlying integrated HITL result remains {hitl_status} unless the walkthrough "
-        "is rerun with simulated confirmations. / "
+        f"The underlying integrated HITL result remains {hitl_status} in this v2.0 admin workflow. / "
         "注意：该 approval 只更新 admin workflow 状态；"
-        f"底层 integrated HITL 结果仍保持 {hitl_status}，除非显式使用 simulated confirmations 重新运行。"
+        f"在 v2.0 admin workflow 中，底层 integrated HITL 结果仍保持 {hitl_status}。"
     )
 
 
@@ -328,18 +327,264 @@ def save_incident_record(
         append_jsonl(runtime_dir / ADMIN_INCIDENTS_PATH.name, asdict(incident_record))
 
 
-def run_integrated_for_admin(
-    scenario_text: str,
-    *,
-    simulate_human_approval: bool = False,
-) -> dict[str, Any]:
+def run_integrated_for_admin(scenario_text: str) -> dict[str, Any]:
     module = load_integrated_walkthrough_module()
     return module.run_integrated_walkthrough(
         scenario=scenario_text,
         allow_llm=False,
-        simulate_human_approval=simulate_human_approval,
+        simulate_human_approval=False,
         full_json=True,
     )
+
+
+@dataclass
+class PrototypeAdminApp:
+    session: AdminSession
+    runtime_dir: Path = RUNTIME_DIR
+    write_runtime_records: bool = True
+    latest_scenario: str | None = None
+    latest_context: dict[str, Any] | None = None
+    latest_record: AdminIncidentRecord | None = None
+    audit_records: list[AdminAuditRecord] = field(default_factory=list)
+
+    def require_auth(self) -> None:
+        if not self.session.authenticated:
+            raise PermissionError("Demo operator authentication failed.")
+
+    def audit(
+        self,
+        *,
+        action: str,
+        target_type: str,
+        target_id: str | None = None,
+        result: str = "completed",
+        details: dict[str, Any] | None = None,
+    ) -> AdminAuditRecord:
+        audit_record = build_audit_record(
+            self.session,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            result=result,
+            details=details,
+        )
+        self.audit_records.append(audit_record)
+        maybe_write_audit(
+            audit_record,
+            runtime_dir=self.runtime_dir,
+            write_runtime_records=self.write_runtime_records,
+        )
+        return audit_record
+
+    def new_incident(self, scenario_text: str) -> dict[str, Any]:
+        self.require_auth()
+        scenario_text = scenario_text.strip()
+        if not scenario_text:
+            raise ValueError("Scenario text cannot be empty.")
+
+        self.latest_scenario = scenario_text
+        self.latest_context = None
+        self.latest_record = None
+        self.audit(
+            action="new_incident_input",
+            target_type="scenario_text",
+            result="accepted",
+            details={"scenario_length": len(scenario_text), "real_world_execution_allowed": False},
+        )
+        return {
+            "stage": "admin_new_incident_input",
+            "status": "accepted",
+            "scenario_text": scenario_text,
+            "research_demo_only": True,
+            "demo_mode": True,
+            "real_world_execution_allowed": False,
+        }
+
+    def run_integrated(self) -> dict[str, Any]:
+        self.require_auth()
+        if not self.latest_scenario:
+            raise ValueError("Scenario text is required before running the integrated walkthrough.")
+
+        context = run_integrated_for_admin(self.latest_scenario)
+        self.latest_context = context
+        self.latest_record = None
+        self.audit(
+            action="run_integrated_incident_walkthrough",
+            target_type="prototype_run_context",
+            result=str((context.get("run_summary") or {}).get("status") or "completed"),
+            details={
+                "hitl_status": (context.get("hitl_result") or {}).get("status"),
+                "final_status": (context.get("deterministic_final_response") or {}).get("final_status"),
+                "llm_used": False,
+            },
+        )
+        return context
+
+    def review_hitl(self, review_choice: str) -> AdminIncidentRecord:
+        self.require_auth()
+        if self.latest_context is None:
+            raise ValueError("Run integrated walkthrough before reviewing HITL gate.")
+
+        incident_record = build_incident_record(
+            session=self.session,
+            scenario_text=self.latest_scenario or "",
+            context=self.latest_context,
+            review_choice=review_choice,
+        )
+        self.latest_record = incident_record
+        self.audit(
+            action="review_hitl_gate",
+            target_type="incident_record",
+            target_id=incident_record.incident_id,
+            result=incident_record.status,
+            details={
+                "approval_boundary": DEMO_APPROVAL_BOUNDARY,
+                "hitl_status": incident_record.hitl_status,
+                "demo_workflow_state_only": True,
+            },
+        )
+        return incident_record
+
+    def save_incident(self) -> dict[str, Any]:
+        self.require_auth()
+        if self.latest_record is None:
+            raise ValueError("Review HITL gate before saving an incident record.")
+
+        save_incident_record(
+            self.latest_record,
+            runtime_dir=self.runtime_dir,
+            write_runtime_records=self.write_runtime_records,
+        )
+        result = "written_to_runtime_jsonl" if self.write_runtime_records else "preview_only"
+        self.audit(
+            action="save_incident_record",
+            target_type="incident_record",
+            target_id=self.latest_record.incident_id,
+            result=result,
+            details={
+                "runtime_path": str(self.runtime_dir / ADMIN_INCIDENTS_PATH.name),
+                "processed_assets_modified": False,
+            },
+        )
+        return {
+            "stage": "admin_save_incident_record",
+            "status": result,
+            "incident_id": self.latest_record.incident_id,
+            "runtime_path": str(self.runtime_dir / ADMIN_INCIDENTS_PATH.name),
+            "runtime_records_written": self.write_runtime_records,
+            "processed_assets_modified": False,
+        }
+
+    def show_context(self) -> dict[str, Any]:
+        self.require_auth()
+        if self.latest_record is not None:
+            snapshot = dict(self.latest_record.context_snapshot)
+            target_type = "incident_record"
+            target_id = self.latest_record.incident_id
+            evidence_bundle_count = self.latest_record.evidence_bundle_count
+        elif self.latest_context is not None:
+            snapshot = build_context_snapshot(self.latest_context)
+            target_type = "prototype_run_context"
+            target_id = None
+            evidence_bundle_count = len(self.latest_context.get("evidence_bundles") or [])
+        else:
+            raise ValueError("No incident context available yet.")
+
+        self.audit(
+            action="incident_context_browser",
+            target_type=target_type,
+            target_id=target_id,
+            result="context_snapshot_available",
+            details={
+                "context_sections": sorted(snapshot.keys()),
+                "evidence_bundle_count": evidence_bundle_count,
+            },
+        )
+        return snapshot
+
+    def preview_offline(self) -> dict[str, Any]:
+        self.require_auth()
+        payload = {
+            "stage": "admin_offline_knowledge_preview",
+            "status": "preview_only",
+            "research_demo_only": True,
+            "demo_mode": True,
+            "real_world_execution_allowed": False,
+            "allow_llm": False,
+            # allow_persist=False means no processed knowledge asset write and no automatic ingestion.
+            # Runtime JSONL under data/runtime/ is still allowed as admin workflow records.
+            "allow_persist": False,
+            "crawler_started": False,
+            "scheduler_started": False,
+            "automatic_ingestion_performed": False,
+            "processed_assets_modified": False,
+        }
+        self.audit(
+            action="preview_offline_knowledge_flow",
+            target_type="admin_preview",
+            result="preview_only",
+            details=payload,
+        )
+        return payload
+
+    def preview_evaluation(self) -> dict[str, Any]:
+        self.require_auth()
+        payload = {
+            "stage": "admin_evaluation_preview",
+            "status": "preview_only",
+            "research_demo_only": True,
+            "demo_mode": True,
+            "real_world_execution_allowed": False,
+            "allow_llm": False,
+            "allow_persist": False,
+            "automatic_ingestion_performed": False,
+            "capabilities": ["scenario_matrix", "ablation_experiment_preview"],
+            "experiment_database_written": False,
+            "report_directory_database_created": False,
+            "processed_assets_modified": False,
+        }
+        self.audit(
+            action="preview_evaluation_flow",
+            target_type="admin_preview",
+            result="preview_only",
+            details=payload,
+        )
+        return payload
+
+    def read_audit_log(self, limit: int = 20) -> list[dict[str, Any]]:
+        self.require_auth()
+        return read_jsonl(self.runtime_dir / ADMIN_AUDIT_LOG_PATH.name, limit=limit)
+
+    def read_incident_log(self, limit: int = 20) -> list[dict[str, Any]]:
+        self.require_auth()
+        return read_jsonl(self.runtime_dir / ADMIN_INCIDENTS_PATH.name, limit=limit)
+
+    def version_details(self) -> dict[str, Any]:
+        self.require_auth()
+        return build_version_details()
+
+
+def create_app(
+    operator_name: str,
+    admin_password: str,
+    runtime_dir: Path = RUNTIME_DIR,
+    write_runtime_records: bool = True,
+) -> PrototypeAdminApp:
+    session = create_demo_session(operator_name, admin_password)
+    app = PrototypeAdminApp(
+        session=session,
+        runtime_dir=runtime_dir,
+        write_runtime_records=write_runtime_records,
+    )
+    app.audit(
+        action="demo_operator_login",
+        target_type="admin_session",
+        target_id=session.session_id,
+        result="authenticated" if session.authenticated else "rejected",
+        details={"operator_name": session.operator_name},
+    )
+    app.require_auth()
+    return app
 
 
 def run_online_lifecycle(
@@ -351,102 +596,17 @@ def run_online_lifecycle(
     runtime_dir: Path = RUNTIME_DIR,
     write_runtime_records: bool = True,
 ) -> AdminLifecycleResult:
-    session = create_demo_session(operator_name, admin_password)
-    audit_records: list[AdminAuditRecord] = []
-
-    login_audit = build_audit_record(
-        session,
-        action="demo_operator_login",
-        target_type="admin_session",
-        target_id=session.session_id,
-        result="authenticated" if session.authenticated else "rejected",
-        details={"operator_name": session.operator_name},
-    )
-    audit_records.append(login_audit)
-    maybe_write_audit(login_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
-
-    if not session.authenticated:
-        raise PermissionError("Demo operator authentication failed.")
-
-    input_audit = build_audit_record(
-        session,
-        action="new_incident_input",
-        target_type="scenario_text",
-        result="accepted",
-        details={"scenario_length": len(scenario_text), "real_world_execution_allowed": False},
-    )
-    audit_records.append(input_audit)
-    maybe_write_audit(input_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
-
-    context = run_integrated_for_admin(scenario_text, simulate_human_approval=False)
-    run_audit = build_audit_record(
-        session,
-        action="run_integrated_incident_walkthrough",
-        target_type="prototype_run_context",
-        result=str((context.get("run_summary") or {}).get("status") or "completed"),
-        details={
-            "hitl_status": (context.get("hitl_result") or {}).get("status"),
-            "final_status": (context.get("deterministic_final_response") or {}).get("final_status"),
-            "llm_used": False,
-        },
-    )
-    audit_records.append(run_audit)
-    maybe_write_audit(run_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
-
-    incident_record = build_incident_record(
-        session=session,
-        scenario_text=scenario_text,
-        context=context,
-        review_choice=review_choice,
-    )
-
-    review_audit = build_audit_record(
-        session,
-        action="review_hitl_gate",
-        target_type="incident_record",
-        target_id=incident_record.incident_id,
-        result=incident_record.status,
-        details={
-            "approval_boundary": DEMO_APPROVAL_BOUNDARY,
-            "hitl_status": incident_record.hitl_status,
-            "demo_workflow_state_only": True,
-        },
-    )
-    audit_records.append(review_audit)
-    maybe_write_audit(review_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
-
-    save_incident_record(
-        incident_record,
+    app = create_app(
+        operator_name,
+        admin_password,
         runtime_dir=runtime_dir,
         write_runtime_records=write_runtime_records,
     )
-    save_audit = build_audit_record(
-        session,
-        action="save_incident_record",
-        target_type="incident_record",
-        target_id=incident_record.incident_id,
-        result="written_to_runtime_jsonl" if write_runtime_records else "preview_only",
-        details={
-            "runtime_path": str(runtime_dir / ADMIN_INCIDENTS_PATH.name),
-            "processed_assets_modified": False,
-        },
-    )
-    audit_records.append(save_audit)
-    maybe_write_audit(save_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
-
-    context_audit = build_audit_record(
-        session,
-        action="incident_context_browser",
-        target_type="incident_record",
-        target_id=incident_record.incident_id,
-        result="context_snapshot_available",
-        details={
-            "context_sections": sorted(incident_record.context_snapshot.keys()),
-            "evidence_bundle_count": incident_record.evidence_bundle_count,
-        },
-    )
-    audit_records.append(context_audit)
-    maybe_write_audit(context_audit, runtime_dir=runtime_dir, write_runtime_records=write_runtime_records)
+    app.new_incident(scenario_text)
+    app.run_integrated()
+    incident_record = app.review_hitl(review_choice)
+    app.save_incident()
+    app.show_context()
 
     return AdminLifecycleResult(
         stage="prototype_admin_control_panel_v2_online_lifecycle",
@@ -457,9 +617,9 @@ def run_online_lifecycle(
         allow_persist=False,
         automatic_ingestion_performed=False,
         processed_assets_modified=False,
-        session=asdict(session),
+        session=asdict(app.session),
         incident_record=asdict(incident_record),
-        audit_records=[asdict(item) for item in audit_records],
+        audit_records=[asdict(item) for item in app.audit_records],
         runtime_records_written=write_runtime_records,
         runtime_dir=str(runtime_dir),
     )
@@ -507,19 +667,15 @@ def run_interactive() -> None:
     print("Prototype Admin Control Panel v2.0 - Demo Login")
     operator_name = input("Operator name: ").strip()
     admin_password = getpass.getpass("Demo admin password: ")
-    session = create_demo_session(operator_name, admin_password)
-    print_session_header(session)
-
-    if not session.authenticated:
+    try:
+        app = create_app(operator_name, admin_password)
+    except PermissionError:
         print("Authentication failed. Demo password is required for this research prototype.")
         raise SystemExit(2)
-
-    latest_scenario: str | None = None
-    latest_context: dict[str, Any] | None = None
-    latest_record: AdminIncidentRecord | None = None
+    print_session_header(app.session)
 
     while True:
-        print_menu(session)
+        print_menu(app.session)
         choice = input("Select an option: ").strip().lower()
 
         if choice in {"5", "exit", "q", "quit"}:
@@ -527,70 +683,69 @@ def run_interactive() -> None:
             return
 
         if choice in {"1.1", "new", "new incident"}:
-            latest_scenario = input("Scenario text: ").strip()
+            try:
+                app.new_incident(input("Scenario text: "))
+            except ValueError as exc:
+                print(str(exc))
+                continue
             print("New incident input accepted in demo mode.")
             continue
 
         if choice in {"1.2", "run", "integrated"}:
-            if not latest_scenario:
-                latest_scenario = input("Scenario text: ").strip()
-            latest_context = run_integrated_for_admin(latest_scenario)
+            if not app.latest_scenario:
+                try:
+                    app.new_incident(input("Scenario text: "))
+                except ValueError as exc:
+                    print(str(exc))
+                    continue
+            latest_context = app.run_integrated()
             print(json.dumps(latest_context.get("run_summary") or {}, ensure_ascii=False, indent=2))
             continue
 
         if choice in {"1.3", "review", "hitl"}:
-            if latest_context is None:
+            if app.latest_context is None:
                 print("Run integrated walkthrough first.")
                 continue
             review_choice = input("Review result [approved/rejected/pending]: ").strip() or "pending"
-            latest_record = build_incident_record(
-                session=session,
-                scenario_text=latest_scenario or "",
-                context=latest_context,
-                review_choice=review_choice,
-            )
+            latest_record = app.review_hitl(review_choice)
             print_review_result(latest_record)
             continue
 
         if choice in {"1.4", "save"}:
-            if latest_record is None:
+            if app.latest_record is None:
                 print("Review HITL gate first.")
                 continue
-            save_incident_record(latest_record)
-            audit = build_audit_record(
-                session,
-                action="save_incident_record",
-                target_type="incident_record",
-                target_id=latest_record.incident_id,
-                result="written_to_runtime_jsonl",
-            )
-            maybe_write_audit(audit)
-            print(f"Saved runtime incident record: {latest_record.incident_id}")
+            save_result = app.save_incident()
+            print(f"Saved runtime incident record: {save_result['incident_id']}")
             print("Processed assets modified: false")
             continue
 
         if choice in {"1.5", "context"}:
-            if latest_record is None:
+            if app.latest_record is None and app.latest_context is None:
                 print("No incident context available yet.")
                 continue
-            print(json.dumps(latest_record.context_snapshot, ensure_ascii=False, indent=2, default=json_default))
+            print(json.dumps(app.show_context(), ensure_ascii=False, indent=2, default=json_default))
             continue
 
-        if choice in {"2.1", "2.2", "3.2", "3.3"}:
-            print("Preview only in v2.0. No crawler, ingestion, processed-asset write, or experiment database is started.")
+        if choice in {"2.1", "2.2"}:
+            print(json.dumps(app.preview_offline(), ensure_ascii=False, indent=2))
+            continue
+
+        if choice in {"3.2", "3.3"}:
+            print(json.dumps(app.preview_evaluation(), ensure_ascii=False, indent=2))
             continue
 
         if choice == "3.1":
-            print(json.dumps(build_version_details(), ensure_ascii=False, indent=2))
+            print(json.dumps(app.version_details(), ensure_ascii=False, indent=2))
             continue
 
         if choice in {"4.1", "audit"}:
-            rows = read_jsonl(ADMIN_AUDIT_LOG_PATH)
+            rows = app.read_audit_log()
             print(json.dumps(rows, ensure_ascii=False, indent=2))
             continue
 
         if choice == "4.2":
-            rows = read_jsonl(ADMIN_INCIDENTS_PATH)
+            rows = app.read_incident_log()
             print(json.dumps(rows, ensure_ascii=False, indent=2))
             continue
 
@@ -603,6 +758,8 @@ def build_version_details() -> dict[str, Any]:
         "research_demo_only": True,
         "demo_mode": True,
         "real_world_execution_allowed": False,
+        "allow_llm": False,
+        "allow_persist": False,
         "admin_panel_version": "v2.0-online-lifecycle",
         "integrated_walkthrough": "v1",
         "implemented_scope": [
