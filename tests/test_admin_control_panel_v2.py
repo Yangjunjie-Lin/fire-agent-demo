@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import py_compile
 import sys
 import tempfile
+from contextlib import redirect_stdout
 from pathlib import Path
 import unittest
 
@@ -29,9 +31,9 @@ FAKE_CONTEXT = {
     "evidence_bundles": [{"bundle_id": "bundle-001"}],
     "citation_audit": {"citation_coverage": 1.0},
     "safety_result": {"status": "requires_human_confirmation"},
-    "hitl_result": {"status": "pending_confirmation"},
+    "hitl_result": {"status": "awaiting_human_confirmation"},
     "deterministic_final_response": {
-        "final_status": "pending_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
         "final_response_allowed": False,
     },
     "final_display": {
@@ -47,8 +49,8 @@ FAKE_CONTEXT = {
         "allow_persist_supported": False,
         "processed_assets_modified": False,
         "automatic_ingestion_performed": False,
-        "hitl_status": "pending_confirmation",
-        "final_status": "pending_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
         "final_response_allowed": False,
         "evidence_bundle_count": 1,
     },
@@ -148,6 +150,26 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertFalse(record["allow_persist"])
             self.assertFalse(record["automatic_ingestion_performed"])
             self.assertFalse(record["processed_assets_modified"])
+
+    def test_approved_workflow_print_explains_underlying_hitl_remains_awaiting(self):
+        session = self.module.create_demo_session("Junjie", "demo-admin")
+        record = self.module.build_incident_record(
+            session=session,
+            scenario_text="shopping mall electrical room fire",
+            context=dict(FAKE_CONTEXT),
+            review_choice="approved",
+        )
+
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            self.module.print_review_result(record)
+        output = buffer.getvalue()
+
+        self.assertIn("Demo workflow state: approved", output)
+        self.assertIn("admin workflow state only", output)
+        self.assertIn("underlying integrated HITL result remains awaiting_human_confirmation", output)
+        self.assertIn("simulated confirmations", output)
+        self.assertIn("只更新 admin workflow 状态", output)
 
     def test_audit_log_schema_matches_v2_requirement(self):
         self.module.run_integrated_for_admin = lambda scenario_text, simulate_human_approval=False: dict(FAKE_CONTEXT)

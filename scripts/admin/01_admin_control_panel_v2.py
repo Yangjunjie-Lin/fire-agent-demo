@@ -33,6 +33,7 @@ DEMO_APPROVAL_BOUNDARY = (
     "real-world field facts. It does not authorize emergency execution. / "
     "该审批仅用于研究 demo 的流程状态流转，不代表真实现场事实已确认，不授权任何真实世界应急执行。"
 )
+CONFIRMED_HITL_STATUSES = {"human_confirmed", "human_confirmation_not_required"}
 
 
 @dataclass
@@ -250,6 +251,33 @@ def status_from_review_choice(review_choice: str) -> str:
     if choice not in mapping:
         raise ValueError("review_choice must be approved, rejected, or pending.")
     return mapping[choice]
+
+
+def build_admin_workflow_state_note(incident_record: AdminIncidentRecord) -> str | None:
+    if incident_record.status != "approved":
+        return None
+    if (
+        incident_record.hitl_status in CONFIRMED_HITL_STATUSES
+        and incident_record.final_response_allowed is True
+    ):
+        return None
+
+    hitl_status = incident_record.hitl_status or "unknown"
+    return (
+        "Note: this approval updates the admin workflow state only. "
+        f"The underlying integrated HITL result remains {hitl_status} unless the walkthrough "
+        "is rerun with simulated confirmations. / "
+        "注意：该 approval 只更新 admin workflow 状态；"
+        f"底层 integrated HITL 结果仍保持 {hitl_status}，除非显式使用 simulated confirmations 重新运行。"
+    )
+
+
+def print_review_result(incident_record: AdminIncidentRecord) -> None:
+    print(DEMO_APPROVAL_BOUNDARY)
+    print(f"Demo workflow state: {incident_record.status}")
+    workflow_note = build_admin_workflow_state_note(incident_record)
+    if workflow_note:
+        print(workflow_note)
 
 
 def build_incident_record(
@@ -521,8 +549,7 @@ def run_interactive() -> None:
                 context=latest_context,
                 review_choice=review_choice,
             )
-            print(DEMO_APPROVAL_BOUNDARY)
-            print(f"Demo workflow state: {latest_record.status}")
+            print_review_result(latest_record)
             continue
 
         if choice in {"1.4", "save"}:
