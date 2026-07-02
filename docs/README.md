@@ -35,6 +35,7 @@ The Chinese methodology documents are the most complete current research narrati
 | [11 阶段性汇报提纲](zh-CN/11-阶段性汇报提纲.md) | Group meeting presentation outline |
 | [12 Demo 控制面板与展示路线](zh-CN/12-Demo控制面板与展示路线.md) | Prototype Demo Control Panel、integrated walkthrough 和推荐汇报路线 |
 | [13 GraphRAG 证据追踪与融合](zh-CN/13-GraphRAG证据追踪与融合.md) | GraphRAG-ready evidence traceability、evidence bundle、citation audit |
+| [14 Prototype Admin Control Panel v2](zh-CN/14-Prototype-Admin-Control-Panel-v2.md) | v2.0 在线事件生命周期总控制台、runtime 记录和 v2 full design 蓝图 |
 
 Recommended Chinese reading order:
 
@@ -48,6 +49,7 @@ Recommended Chinese reading order:
 -> 09 方法论整合与研究叙事
 -> 10 创新点与模块映射
 -> 12 Demo 控制面板与展示路线
+-> 14 Prototype Admin Control Panel v2
 ```
 
 ## Recommended Demo Entrypoints
@@ -56,6 +58,13 @@ Executable integrated research prototype trace:
 
 ```powershell
 python scripts/showcase_prototype.py --run integrated
+```
+
+Admin control panel v2.0 online lifecycle shell:
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py
+python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
 Top-level methodology summary and registry:
@@ -96,4 +105,4 @@ The following earlier notes are kept for traceability and should not be treated 
 - [06_multilingual_strategy.md](06_multilingual_strategy.md)
 - [07_secure_pipeline.md](07_secure_pipeline.md)
 
-For the current methodology, use the Chinese `00` to `12` documents plus the dedicated `13` evidence traceability note.
+For the current methodology, use the Chinese `00` to `14` documents plus the dedicated evidence traceability and admin control panel notes.
