@@ -896,17 +896,10 @@ class PrototypeAdminApp:
             "online_incident_flow": online_link,
             "offline_knowledge_flow": offline_link,
         }
-        versioned_summary = build_versioned_evaluation_summary(
-            evaluation_preview=summary,
-            online_evaluation_link=online_link,
-            offline_evaluation_link=offline_link,
-        )
-        summary["versioned_evaluation_summary"] = versioned_summary
         warnings = (
             list(summary.get("warnings") or [])
             + list(online_link.get("warnings") or [])
             + list(offline_link.get("warnings") or [])
-            + list(versioned_summary.get("warnings") or [])
         )
         result = build_capability_result(
             capability_id="data_browser",
@@ -1001,10 +994,17 @@ class PrototypeAdminApp:
             "online_incident_flow": online_link,
             "offline_knowledge_flow": offline_link,
         }
+        versioned_summary = build_versioned_evaluation_summary(
+            evaluation_preview=summary,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+        summary["versioned_evaluation_summary"] = versioned_summary
         warnings = (
             list(summary.get("warnings") or [])
             + list(online_link.get("warnings") or [])
             + list(offline_link.get("warnings") or [])
+            + list(versioned_summary.get("warnings") or [])
         )
         result = build_capability_result(
             capability_id="evaluation_ablation",

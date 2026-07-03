@@ -1801,7 +1801,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(offline["integration_phase"], "phase_4_offline_knowledge_dryrun_adapter")
         self.assertIn("does not start crawlers", offline["notes"][0])
 
-    def test_capability_map_marks_evaluation_phase_5_offline_link(self):
+    def test_capability_map_marks_evaluation_phase_5_versioned_summary(self):
         evaluation = self.module.build_capability_map()["capabilities"]["evaluation_ablation"]
 
         self.assertEqual(evaluation["status"], "preview_only")
@@ -1814,10 +1814,11 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(evaluation["writes_runtime"])
         self.assertFalse(evaluation["writes_processed_assets"])
         self.assertEqual(evaluation["depends_on"], ["online_incident_flow", "offline_knowledge_flow"])
-        self.assertEqual(evaluation["integration_phase"], "phase_5_offline_evaluation_link")
+        self.assertEqual(evaluation["integration_phase"], "phase_5_versioned_evaluation_summary")
         self.assertIn("does not execute full benchmark", evaluation["notes"][0])
         self.assertIn("bounded preview metric binding", evaluation["notes"][1])
         self.assertIn("Offline knowledge dry-run link", evaluation["notes"][2])
+        self.assertIn("Versioned evaluation summary v1", evaluation["notes"][3])
 
     def test_static_capability_map_uses_conservative_current_run_flags(self):
         capabilities = self.module.build_capability_map()["capabilities"]
@@ -2405,6 +2406,19 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertIn("cross_module_links", result["summary"])
             self.assertIn("online_incident_flow", result["summary"]["cross_module_links"])
             self.assertIn("offline_knowledge_flow", result["summary"]["cross_module_links"])
+            self.assertIn("versioned_evaluation_summary", result["summary"])
+
+    def test_app_evaluation_preview_includes_versioned_evaluation_summary(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.evaluation_preview()
+
+        versioned = result["summary"]["versioned_evaluation_summary"]
+        self.assertEqual(versioned["stage"], "admin_versioned_evaluation_summary_v1")
+        self.assertEqual(versioned["summary_version"], "v1")
+        self.assertTrue(versioned["preview_only"])
+        self.assertFalse(versioned["evaluation_executed"])
+        self.assertFalse(versioned["processed_assets_modified"])
 
     def test_app_evaluation_preview_is_preview_only_and_read_safe(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -2762,6 +2776,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("online incident to evaluation preview link", details["implemented_scope"])
         self.assertIn("offline knowledge to data browser link", details["implemented_scope"])
         self.assertIn("offline knowledge to evaluation preview link", details["implemented_scope"])
+        self.assertIn("versioned evaluation summary", details["implemented_scope"])
         self.assertIn("source registry", details["deferred_scope"])
         self.assertFalse(details["real_world_execution_allowed"])
         self.assertFalse(details["allow_llm"])
@@ -2814,6 +2829,12 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("3.2 Scenario matrix preview", text)
         self.assertIn("3.3 Ablation experiment preview", text)
         self.assertIn("app.evaluation_preview()", text)
+
+    def test_admin_script_imports_versioned_evaluation_summary_adapter(self):
+        text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("build_versioned_evaluation_summary", text)
+        self.assertIn("versioned_evaluation_summary", text)
 
     def test_admin_script_does_not_use_subprocess_or_server(self):
         text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
