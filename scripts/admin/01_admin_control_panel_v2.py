@@ -34,6 +34,7 @@ from fire_agent_demo.admin.cross_module_link_adapter import (
 from fire_agent_demo.admin.data_browser_adapter import build_data_asset_summary
 from fire_agent_demo.admin.evaluation_adapter import build_evaluation_preview
 from fire_agent_demo.admin.offline_knowledge_adapter import build_offline_knowledge_dry_run
+from fire_agent_demo.admin.versioned_evaluation_summary_adapter import build_versioned_evaluation_summary
 
 RUNTIME_DIR = REPO_ROOT / "data" / "runtime"
 ADMIN_INCIDENTS_PATH = RUNTIME_DIR / "admin_incidents.jsonl"
@@ -448,11 +449,12 @@ def build_capability_map() -> dict[str, Any]:
             executed_in_current_run=False,
             writes_runtime=False,
             depends_on=["online_incident_flow", "offline_knowledge_flow"],
-            integration_phase="phase_5_offline_evaluation_link",
+            integration_phase="phase_5_versioned_evaluation_summary",
             notes=[
                 "Evaluation preview adapter is available; it does not execute full benchmark or write experiment databases.",
                 "Online incident flow link is available for bounded preview metric binding when latest_context exists.",
                 "Offline knowledge dry-run link is available for bounded preview metrics about source categories, asset readiness, pipeline stages, and review gates.",
+                "Versioned evaluation summary v1 is available for preview-only reporting across online and offline metric links.",
             ],
         ),
         "llm_briefing": _capability_entry(
@@ -894,10 +896,17 @@ class PrototypeAdminApp:
             "online_incident_flow": online_link,
             "offline_knowledge_flow": offline_link,
         }
+        versioned_summary = build_versioned_evaluation_summary(
+            evaluation_preview=summary,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+        summary["versioned_evaluation_summary"] = versioned_summary
         warnings = (
             list(summary.get("warnings") or [])
             + list(online_link.get("warnings") or [])
             + list(offline_link.get("warnings") or [])
+            + list(versioned_summary.get("warnings") or [])
         )
         result = build_capability_result(
             capability_id="data_browser",
@@ -1287,6 +1296,7 @@ def build_version_details() -> dict[str, Any]:
             "online incident to evaluation preview link",
             "offline knowledge to data browser link",
             "offline knowledge to evaluation preview link",
+            "versioned evaluation summary",
         ],
         "deferred_scope": [
             "source registry",
