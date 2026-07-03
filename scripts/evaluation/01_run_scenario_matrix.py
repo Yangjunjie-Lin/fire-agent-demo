@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -10,13 +9,19 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from _run_common import base_flags, configure_import_paths, dump_json, load_jsonl_scenarios, scenario_text_from_record
+from _core_pipeline import (
+    base_flags,
+    build_layer3_record,
+    configure_import_paths,
+    dump_json,
+    load_jsonl_scenarios,
+    scenario_text_from_record,
+)
 
 
 def main() -> None:
     configure_import_paths()
     from fire_agent_demo.evaluation.scenario_matrix import evaluate_scenario_matrix_file
-    from _run_common import build_layer3_record
 
     parser = argparse.ArgumentParser(description="Run scenario matrix evaluation.")
     parser.add_argument("--dataset", type=Path)
@@ -59,4 +64,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
