@@ -82,13 +82,9 @@ python scripts/full_system/01_full_system_walkthrough.py --no-runtime-write
 - [项目概览](docs/zh-CN/00-项目概览.md)
 - [系统架构](docs/zh-CN/01-系统架构.md)
 - [方法论与创新点](docs/zh-CN/02-方法论与创新点.md)
-- [模块映射与能力地图](docs/zh-CN/03-模块映射与能力地图.md)
-- [Demo 运行与测试指南](docs/zh-CN/04-Demo运行与测试指南.md)
-- [安全边界与 HITL](docs/zh-CN/05-安全边界与HITL.md)
-- [Prototype Demo v1 阶段性总结](docs/zh-CN/06-阶段性总结-Prototype-Demo-v1.md)
-- [下一阶段计划：Full Capability Invocation](docs/zh-CN/07-下一阶段计划-Full-Capability-Invocation.md)
+- [运行测试与下一步计划](docs/zh-CN/03-运行测试与下一步计划.md)
 
-历史阶段稿和旧专题说明保存在 [docs/zh-CN/archive/](docs/zh-CN/archive/)。
+历史阶段稿和旧专题说明保存在 [docs/zh-CN/archive/old_phase_docs/](docs/zh-CN/archive/old_phase_docs/)。
 
 ## Safety Boundary / 安全边界
 
@@ -108,7 +104,9 @@ python scripts/full_system/01_full_system_walkthrough.py --no-runtime-write
 ```powershell
 python -m compileall src scripts tests
 python -m unittest tests/test_admin_control_panel_v2.py -v
+python -m unittest tests/test_script_entrypoints.py -v
 python -m unittest tests/test_script_consolidation.py -v
+python -m unittest tests/test_docs_slimming.py -v
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 

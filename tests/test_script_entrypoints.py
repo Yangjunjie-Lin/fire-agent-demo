@@ -157,7 +157,7 @@ class TestScriptEntrypoints(unittest.TestCase):
             REPO_ROOT / "README.md",
             REPO_ROOT / "README.zh-CN.md",
             REPO_ROOT / "docs" / "README.md",
-            REPO_ROOT / "docs" / "zh-CN" / "04-Demo运行与测试指南.md",
+            REPO_ROOT / "docs" / "zh-CN" / "03-运行测试与下一步计划.md",
         ]
         for path in docs:
             with self.subTest(path=path):
@@ -169,7 +169,7 @@ class TestScriptEntrypoints(unittest.TestCase):
             REPO_ROOT / "README.md",
             REPO_ROOT / "README.zh-CN.md",
             REPO_ROOT / "docs" / "README.md",
-            REPO_ROOT / "docs" / "zh-CN" / "04-Demo运行与测试指南.md",
+            REPO_ROOT / "docs" / "zh-CN" / "03-运行测试与下一步计划.md",
         ]
         for path in docs:
             with self.subTest(path=path):

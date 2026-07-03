@@ -1,6 +1,6 @@
 # Secure Fire Emergency Agent Pipeline
 
-> Migration note: the current Chinese safety boundary document is [docs/zh-CN/05-安全边界与HITL.md](zh-CN/05-安全边界与HITL.md). The older secure-chain note is archived at [docs/zh-CN/archive/04-安全链路.md](zh-CN/archive/04-安全链路.md). This file is kept as the original secure pipeline note.
+> Migration note: the current Chinese safety boundary summary is [docs/zh-CN/03-运行测试与下一步计划.md](zh-CN/03-运行测试与下一步计划.md). The older secure-chain note is archived at [docs/zh-CN/archive/old_phase_docs/04-安全链路.md](zh-CN/archive/old_phase_docs/04-安全链路.md). This file is kept as the original secure pipeline note.
 
 ## 1. Purpose
 

@@ -1,6 +1,6 @@
 # 中英双语数据策略
 
-> 迁移提示：新的文档入口见 [docs/README.md](README.md) 和 [docs/zh-CN/README.md](zh-CN/README.md)。旧双语数据策略相关内容已归档到 [docs/zh-CN/archive/02-数据底座.md](zh-CN/archive/02-数据底座.md)。本文保留为专题说明。
+> 迁移提示：新的文档入口见 [docs/README.md](README.md) 和 [docs/zh-CN/README.md](zh-CN/README.md)。旧双语数据策略相关内容已归档到 [docs/zh-CN/archive/old_phase_docs/02-数据底座.md](zh-CN/archive/old_phase_docs/02-数据底座.md)。本文保留为专题说明。
 
 本项目的数据来源包含中文法规、中文政策、英文消防规范、英文 SOP / ERP / CERT 文档和中英文混合案例材料。双语策略的目标是提高召回与展示体验，同时保证高风险输出仍能追溯到原始证据。
 

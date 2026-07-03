@@ -82,13 +82,9 @@ Start from the Chinese documentation index:
 - [Project overview](docs/zh-CN/00-项目概览.md)
 - [Architecture](docs/zh-CN/01-系统架构.md)
 - [Methodology and innovation points](docs/zh-CN/02-方法论与创新点.md)
-- [Module mapping and capability map](docs/zh-CN/03-模块映射与能力地图.md)
-- [Demo and testing guide](docs/zh-CN/04-Demo运行与测试指南.md)
-- [Safety boundary and HITL](docs/zh-CN/05-安全边界与HITL.md)
-- [Prototype Demo v1 retrospective](docs/zh-CN/06-阶段性总结-Prototype-Demo-v1.md)
-- [Next-stage plan: Full Capability Invocation](docs/zh-CN/07-下一阶段计划-Full-Capability-Invocation.md)
+- [Run, test, and next-stage plan](docs/zh-CN/03-运行测试与下一步计划.md)
 
-Archived historical docs are preserved under [docs/zh-CN/archive/](docs/zh-CN/archive/).
+Archived historical docs are preserved under [docs/zh-CN/archive/old_phase_docs/](docs/zh-CN/archive/old_phase_docs/).
 
 ## Safety Boundary
 
@@ -108,7 +104,9 @@ This is a research prototype, not a production command system.
 ```powershell
 python -m compileall src scripts tests
 python -m unittest tests/test_admin_control_panel_v2.py -v
+python -m unittest tests/test_script_entrypoints.py -v
 python -m unittest tests/test_script_consolidation.py -v
+python -m unittest tests/test_docs_slimming.py -v
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
