@@ -42,6 +42,23 @@ python scripts/admin/01_admin_control_panel_v2.py `
 
 `--full-system-walkthrough` 是当前推荐的 integrated demo route。它输出 bounded full-system summary，不执行真实应急动作，不自动 ingestion，不修改 processed assets，不运行 full benchmark / scenario matrix / ablation。
 
+## Script Layers
+
+脚本目录已按三层整理：
+
+- `scripts/smoke/`: module-level smoke invocation
+- `scripts/integration/`: cross-module link checks
+- `scripts/full_system/`: safe full-system walkthrough wrappers
+- `scripts/legacy/`: historical script path notes
+
+示例：
+
+```powershell
+python scripts/smoke/01_smoke_capability_map.py
+python scripts/integration/05_evaluation_to_versioned_summary.py
+python scripts/full_system/01_full_system_walkthrough.py --no-runtime-write
+```
+
 ## Safety Boundary
 
 当前文档中的所有能力说明都必须遵守：
@@ -58,4 +75,3 @@ python scripts/admin/01_admin_control_panel_v2.py `
 ## Archive
 
 [archive/README.md](archive/README.md) 记录了旧文档为什么被归档，以及被哪些 canonical 文档替代或总结。归档文档保留历史追踪价值，但不再作为当前项目理解的主入口。
-
