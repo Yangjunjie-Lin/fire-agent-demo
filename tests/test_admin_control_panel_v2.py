@@ -2420,6 +2420,35 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(versioned["evaluation_executed"])
         self.assertFalse(versioned["processed_assets_modified"])
 
+    def test_app_evaluation_preview_versioned_summary_uses_both_links(self):
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.latest_context = dict(FAKE_CONTEXT)
+            result = app.evaluation_preview()
+
+        versioned = result["summary"]["versioned_evaluation_summary"]
+        self.assertTrue(versioned["source_link_summary"]["online_link_available"])
+        self.assertTrue(versioned["source_link_summary"]["offline_link_available"])
+        self.assertIn("online_incident_metrics", versioned["metric_group_summary"])
+        self.assertIn("offline_knowledge_metrics", versioned["metric_group_summary"])
+
+    def test_app_evaluation_preview_versioned_summary_does_not_modify_assets(self):
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = data_asset_snapshot()
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.evaluation_preview()
+            after = data_asset_snapshot()
+
+        versioned = result["summary"]["versioned_evaluation_summary"]
+        self.assertEqual(before, after)
+        self.assertFalse(versioned["processed_assets_modified"])
+        self.assertFalse(versioned["writes_processed_assets"])
+        self.assertFalse(versioned["evaluation_executed"])
+        self.assertFalse(versioned["scenario_matrix_executed"])
+        self.assertFalse(versioned["ablation_executed"])
+
     def test_app_evaluation_preview_is_preview_only_and_read_safe(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             app = self.create_fake_app(tmpdir, write_runtime_records=False)
