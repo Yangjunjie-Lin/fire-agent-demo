@@ -1,59 +1,48 @@
 # 中文文档索引
 
-本目录是当前中文 canonical documentation 入口。主线文档已压缩为 `README + 00 + 01 + 02 + 03`，历史阶段稿保存在 [archive/old_phase_docs/](archive/old_phase_docs/)。
+本目录只保留当前主线文档。文档的作用不是记录历史阶段，而是让读者快速理解项目目的、架构、模块、创新点、运行流程和评估方式。
 
-## 当前里程碑
+## 当前主线
 
 ```text
-Prototype Demo v1 / Phase 1-6 Safe Integration Complete
+Rule-Evidence-State Fusion + Safety-Constrained Agent
 ```
 
-当前阶段完成的是 safe-by-default 的系统集成闭环，而不是所有模块的真实完整启用。本项目是 research prototype，不是生产消防指挥系统，也不授权真实世界应急执行。
+项目目标是构建一个面向消防应急辅助决策的研究原型，把静态法规 / SOP / 案例知识、GraphRAG-ready evidence、动态现场状态、规则-证据-状态融合、安全检查、HITL 和受约束 briefing 组织成一条可运行、可测试、可评估的研究流程。
 
-## 推荐阅读路径
+当前阶段的重点已经从“多角度 demo 展示”转为：
+
+```text
+模块能跑通 → 三层集成能跑通 → 场景集和消融能评估
+```
+
+## 推荐阅读顺序
 
 | Order | Document | Purpose |
 | --- | --- | --- |
-| 0 | [00 项目概览](00-项目概览.md) | 项目目标、当前状态、已实现 / preview / disabled 范围 |
-| 1 | [01 系统架构](01-系统架构.md) | Admin facade、online flow、read-only / dry-run / preview layer |
-| 2 | [02 方法论与创新点](02-方法论与创新点.md) | Rule-Evidence-State Fusion、Dynamic REG、GraphRAG-ready evidence、HITL |
-| 3 | [03 运行测试与下一步计划](03-运行测试与下一步计划.md) | 能力状态、模块映射、demo route、测试、安全边界、Phase 7 |
+| 0 | [00 项目概览](00-项目概览.md) | 项目目的、当前主线、边界和阶段目标 |
+| 1 | [01 系统架构](01-系统架构.md) | 整体架构、三层集成、运行链路 |
+| 2 | [02 方法论与创新点](02-方法论与创新点.md) | 核心创新点、方法论、研究问题 |
+| 3 | [03 运行测试与下一步计划](03-运行测试与下一步计划.md) | 脚本结构、测试结构、运行命令、后续计划 |
 
-## 推荐 Demo Route
+## 当前主线入口
 
-```powershell
-python scripts/admin/01_admin_control_panel_v2.py --version-details
+```text
+scripts/_core_pipeline.py
+scripts/modules/
+scripts/integration/
+scripts/evaluation/
+tests/modules/
+tests/integration/
+tests/evaluation/
 ```
 
-```powershell
-python scripts/admin/01_admin_control_panel_v2.py `
-  --non-interactive `
-  --full-system-walkthrough `
-  --operator Junjie `
-  --admin-password demo-admin `
-  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
-  --review pending `
-  --no-runtime-write
-```
+`admin` 入口可以保留为展示 / orchestration 工具，但它不再是 scripts 和 tests 的组织中心。
 
-## 三层脚本结构
+## 文档边界
 
-- `scripts/smoke/`: module-level smoke invocation
-- `scripts/integration/`: cross-module link checks
-- `scripts/full_system/`: safe full-system walkthrough wrappers
-- `scripts/legacy/`: historical script path notes
-
-## 安全边界
-
-- `research_demo_only=True`
-- `real_world_execution_allowed=False`
-- `allow_llm=False` by default
-- `allow_persist=False`
-- `automatic_ingestion_performed=False`
-- `processed_assets_modified=False`
-- admin approval is demo workflow state only
-- real-world emergency execution is forbidden
-
-## Archive
-
-[archive/README.md](archive/README.md) 是唯一 archive index。旧阶段文档在 [archive/old_phase_docs/](archive/old_phase_docs/) 中保留用于 traceability，不作为当前推荐阅读路径。
+- 不维护历史阶段流水账。
+- 不把旧 demo / smoke / compatibility wrapper 作为主线文档内容。
+- 不把当前原型描述成生产系统。
+- 不声称系统能替代现场指挥或真实应急流程。
+- 旧内容以 Git history 为准，当前文档只服务主线。
