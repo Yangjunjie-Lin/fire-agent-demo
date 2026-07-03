@@ -1,80 +1,97 @@
-# Fire Emergency Agent Demo
+# Fire Emergency Agent Research Prototype
 
 [中文说明](README.zh-CN.md) | English
 
-Fire Emergency Agent Demo is a **Rule-Evidence-State Fusion + Safety-Constrained Agent** research prototype for fire emergency decision support.
+This project is a **Rule-Evidence-State Fusion + Safety-Constrained Agent** research prototype for fire emergency decision support.
 
-> Research demo only. This repository does not authorize real-world emergency execution.
+> Research use only. This repository does not authorize real-world operational use.
 
-## Current Milestone
+## Current Mainline
+
+The project has been refocused from many small demos into a run-oriented research pipeline:
 
 ```text
-Prototype Demo v1 / Phase 1-6 Safe Integration Complete
+core module execution → three-layer integration → scenario evaluation → ablation → evaluation report
 ```
 
-The project has completed a safe-by-default integration loop. It has not completed full real-world capability execution.
+Main entrypoints:
 
-Currently enabled / connected:
+```text
+scripts/_core_pipeline.py
+scripts/modules/
+scripts/integration/
+scripts/evaluation/
+```
 
-- Admin Control Plane
-- Online Incident Flow
-- Runtime Store + Audit
-- Read-only Data Browser
-- Safety + HITL Boundary
-- Full System Walkthrough
-- Capability Map
-- Result Envelope
+Test entrypoints:
 
-Preview-only / dry-run / safe-mode only:
+```text
+tests/modules/
+tests/integration/
+tests/evaluation/
+```
 
-- Offline Knowledge Flow: dry-run only
-- Evaluation + Ablation: preview only, including the `evaluation_ablation` versioned reporting component
+The `admin` entrypoint may remain as a presentation / orchestration tool, but it is no longer the organizing center for scripts and tests.
 
-Disabled by design or optional off:
+## Core Method
 
-- LLM Briefing: optional and disabled by default
-- Real-world Emergency Execution: disabled by design / forbidden
-- Production dispatch: forbidden
-- Real sensor connection: not implemented
+```text
+Static Knowledge / KG / GraphRAG-ready Evidence
++ Dynamic REG / Dynamic State
++ Rule-Evidence-State Fusion
++ Safety-Constrained Agent / HITL
++ Evaluation / Ablation
+```
 
-## Recommended Demo Route
+The research question is whether combining rules, evidence, dynamic state, and safety boundaries can improve risk judgment, evidence coverage, unsafe action blocking, HITL triggering, and explainability in fire emergency decision support.
+
+## Run Commands
+
+### 1. Module Runs
 
 ```powershell
-python scripts/admin/01_admin_control_panel_v2.py --version-details
+python scripts/modules/01_run_offline_knowledge_foundation.py
+python scripts/modules/02_run_static_knowledge_refresh.py
+python scripts/modules/03_run_kg_graphrag_evidence.py
+python scripts/modules/04_run_dynamic_state.py
+python scripts/modules/05_run_rule_evidence_state_fusion.py
+python scripts/modules/06_run_safety_hitl_llm_boundary.py
+python scripts/modules/07_run_llm_briefing.py
 ```
+
+### 2. Three-layer Integration
 
 ```powershell
-python scripts/admin/01_admin_control_panel_v2.py `
-  --non-interactive `
-  --full-system-walkthrough `
-  --operator Junjie `
-  --admin-password demo-admin `
-  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
-  --review pending `
-  --no-runtime-write
+python scripts/integration/01_run_layer1_module_validation.py
+python scripts/integration/02_run_layer2_cross_module_integration.py
+python scripts/integration/03_run_layer3_full_pipeline.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
 ```
 
-`--full-system-walkthrough` is the recommended current demo route. It produces a bounded full-system summary across online incident flow, HITL/admin workflow state, connected/read-only Data Browser, offline knowledge dry-run, evaluation preview, and the `evaluation_ablation` versioned reporting component.
-
-Older showcase routes are still available for module-level demonstration or regression checks:
+Dataset mode:
 
 ```powershell
-python scripts/showcase_prototype.py --run integrated
-python scripts/showcase_prototype.py --run full
-python scripts/showcase_prototype.py --list
+python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
 ```
 
-For smaller regression checks, use the consolidated script layers:
+### 3. Evaluation
 
 ```powershell
-python scripts/smoke/01_smoke_capability_map.py
-python scripts/smoke/03_smoke_data_browser_readonly.py
-python scripts/smoke/04_smoke_offline_knowledge_dryrun.py
-python scripts/smoke/05_smoke_evaluation_preview.py
-python scripts/full_system/01_full_system_walkthrough.py --no-runtime-write
+python scripts/evaluation/01_run_scenario_matrix.py
+python scripts/evaluation/02_run_ablation.py
+python scripts/evaluation/03_export_evaluation_report.py
 ```
 
-## Documentation Index
+## Tests
+
+```powershell
+python -m compileall src scripts tests
+python -m unittest discover tests/modules -v
+python -m unittest discover tests/integration -v
+python -m unittest discover tests/evaluation -v
+python -m unittest discover tests -v
+```
+
+## Documentation
 
 Start from the Chinese documentation index:
 
@@ -84,57 +101,48 @@ Start from the Chinese documentation index:
 - [Methodology and innovation points](docs/zh-CN/02-方法论与创新点.md)
 - [Run, test, and next-stage plan](docs/zh-CN/03-运行测试与下一步计划.md)
 
-Archived historical docs are preserved under [docs/zh-CN/archive/old_phase_docs/](docs/zh-CN/archive/old_phase_docs/).
+## Boundary
 
-## Safety Boundary
+Allowed:
 
-This is a research prototype, not a production command system.
-
-- `real_world_execution_allowed=False` is intentional.
-- Admin approval is demo workflow state only; it does not confirm real-world field facts or authorize emergency execution.
-- The system does not connect to real dispatch, BIM, GIS, IoT, sensor, or execution systems.
-- The admin demo does not modify `data/processed/`.
-- Offline Knowledge Flow is dry-run only and does not perform automatic ingestion.
-- Evaluation is preview-only and does not execute full benchmark, scenario matrix, or ablation runs.
-- LLM briefing is optional and disabled by default.
-- Full System Walkthrough is a bounded research-demo summary, not production orchestration.
-
-## Testing Commands
-
-```powershell
-python -m compileall src scripts tests
-python -m unittest tests/test_admin_control_panel_v2.py -v
-python -m unittest tests/test_script_entrypoints.py -v
-python -m unittest tests/test_script_consolidation.py -v
-python -m unittest tests/test_docs_slimming.py -v
-python scripts/admin/01_admin_control_panel_v2.py --version-details
+```text
+local module execution
+local integration execution
+local scenario matrix evaluation
+local ablation evaluation
+local evaluation report generation
 ```
 
-Recommended smoke test:
+Not allowed:
 
-```powershell
-python scripts/admin/01_admin_control_panel_v2.py `
-  --non-interactive `
-  --full-system-walkthrough `
-  --operator Junjie `
-  --admin-password demo-admin `
-  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
-  --review pending `
-  --no-runtime-write
+```text
+external operational use
+field-device control
+LLM final decision-making
+unreviewed overwrite of stable processed assets
+```
+
+Core principle:
+
+```text
+research pipeline execution enabled
+external operational execution disabled
 ```
 
 ## Next Stage
 
-Recommended next branch:
+The next stage is not to add more demos. It is:
 
 ```text
-feature/capability-invocation-matrix-v1
+Evaluation-driven Module Repair and Dataset Validation
 ```
 
-Next task:
+Priorities:
 
-```text
-Phase 7: Capability Invocation Matrix v1
-```
-
-Goal: systematically invoke every safe or previewable capability, verify forbidden capabilities remain non-executable, and record invocation status, mode, result envelope, safety flags, read/write behavior, deferred reason, and readiness for deeper module upgrade.
+1. Ensure all module scripts use `scripts/_core_pipeline.py` directly or indirectly.
+2. Run Layer 3 on one scenario.
+3. Run dataset mode.
+4. Run scenario matrix evaluation.
+5. Run ablation.
+6. Repair modules based on evaluation failures.
+7. Export an evaluation report after results become meaningful.
