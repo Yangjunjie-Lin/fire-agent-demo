@@ -33,6 +33,7 @@ from fire_agent_demo.admin.cross_module_link_adapter import (
 )
 from fire_agent_demo.admin.data_browser_adapter import build_data_asset_summary
 from fire_agent_demo.admin.evaluation_adapter import build_evaluation_preview
+from fire_agent_demo.admin.full_system_walkthrough_adapter import build_full_system_walkthrough_summary
 from fire_agent_demo.admin.offline_knowledge_adapter import build_offline_knowledge_dry_run
 from fire_agent_demo.admin.versioned_evaluation_summary_adapter import build_versioned_evaluation_summary
 
@@ -41,6 +42,10 @@ ADMIN_INCIDENTS_PATH = RUNTIME_DIR / "admin_incidents.jsonl"
 ADMIN_AUDIT_LOG_PATH = RUNTIME_DIR / "admin_audit_log.jsonl"
 INTEGRATED_WALKTHROUGH_PATH = (
     REPO_ROOT / "scripts" / "demo" / "40_demo_integrated_prototype_walkthrough.py"
+)
+DEFAULT_FULL_SYSTEM_SCENARIO = (
+    "\u8d2d\u7269\u4e2d\u5fc3\u4e09\u697c\u7535\u6c14\u95f4\u8d77\u706b\uff0c"
+    "\u6d53\u70df\u8f83\u5927\uff0c\u7591\u4f3c\u6709\u4eba\u88ab\u56f0\u3002"
 )
 DEMO_PASSWORD_SHA256 = hashlib.sha256("demo-admin".encode("utf-8")).hexdigest()
 DEMO_APPROVAL_BOUNDARY = (
@@ -369,7 +374,7 @@ def build_capability_map() -> dict[str, Any]:
             enabled_in_current_run=True,
             executed_in_current_run=True,
             writes_runtime=False,
-            feeds_into=["online_incident_flow", "runtime_store_audit", "data_browser"],
+            feeds_into=["online_incident_flow", "runtime_store_audit", "data_browser", "full_system_walkthrough"],
             notes=["Admin-facing facade for the research prototype lifecycle."],
         ),
         "online_incident_flow": _capability_entry(
@@ -384,7 +389,7 @@ def build_capability_map() -> dict[str, Any]:
             executed_in_current_run=False,
             writes_runtime=True,
             depends_on=["admin_control_plane", "safety_hitl_boundary"],
-            feeds_into=["runtime_store_audit", "data_browser"],
+            feeds_into=["runtime_store_audit", "data_browser", "full_system_walkthrough"],
             notes=["Runs Integrated Prototype Walkthrough v1 through the admin facade when selected."],
         ),
         "runtime_store_audit": _capability_entry(
@@ -455,6 +460,31 @@ def build_capability_map() -> dict[str, Any]:
                 "Online incident flow link is available for bounded preview metric binding when latest_context exists.",
                 "Offline knowledge dry-run link is available for bounded preview metrics about source categories, asset readiness, pipeline stages, and review gates.",
                 "Versioned evaluation summary v1 is available for preview-only reporting across online and offline metric links.",
+            ],
+        ),
+        "full_system_walkthrough": _capability_entry(
+            "full_system_walkthrough",
+            display_name="Admin Full System Walkthrough",
+            status="connected",
+            mode="run",
+            reason="selected_by_user",
+            operation_risk="medium",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            depends_on=[
+                "online_incident_flow",
+                "data_browser",
+                "offline_knowledge_flow",
+                "evaluation_ablation",
+                "runtime_store_audit",
+                "safety_hitl_boundary",
+            ],
+            integration_phase="phase_6_full_system_walkthrough",
+            notes=[
+                "Admin full-system walkthrough is available as a demo orchestration across online flow, data browser, offline dry-run, and evaluation preview.",
+                "It does not enable real-world execution, LLM decision-making, offline ingestion, benchmark execution, or processed asset writes.",
             ],
         ),
         "llm_briefing": _capability_entry(
@@ -877,7 +907,7 @@ class PrototypeAdminApp:
         )
         return snapshot
 
-    def data_browser_summary(self) -> dict[str, Any]:
+    def data_browser_summary(self, *, offline_dry_run_summary: dict[str, Any] | None = None) -> dict[str, Any]:
         self.require_auth()
         summary = build_data_asset_summary(REPO_ROOT)
         online_link = build_online_data_browser_link(
@@ -888,7 +918,8 @@ class PrototypeAdminApp:
             latest_context=self.latest_context,
             latest_record=asdict(self.latest_record) if self.latest_record else None,
         )
-        offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        if offline_dry_run_summary is None:
+            offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
         offline_link = build_offline_data_browser_link(
             offline_dry_run_summary=offline_dry_run_summary,
         )
@@ -933,9 +964,13 @@ class PrototypeAdminApp:
         )
         return result
 
-    def offline_knowledge_dry_run(self) -> dict[str, Any]:
+    def offline_knowledge_dry_run(self, *, offline_dry_run_summary: dict[str, Any] | None = None) -> dict[str, Any]:
         self.require_auth()
-        summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        summary = (
+            build_offline_knowledge_dry_run(REPO_ROOT)
+            if offline_dry_run_summary is None
+            else offline_dry_run_summary
+        )
         result = build_capability_result(
             capability_id="offline_knowledge_flow",
             stage="admin_offline_knowledge_dryrun_v1",
@@ -978,7 +1013,7 @@ class PrototypeAdminApp:
     def preview_offline(self) -> dict[str, Any]:
         return self.offline_knowledge_dry_run()
 
-    def evaluation_preview(self) -> dict[str, Any]:
+    def evaluation_preview(self, *, offline_dry_run_summary: dict[str, Any] | None = None) -> dict[str, Any]:
         self.require_auth()
         summary = build_evaluation_preview(REPO_ROOT)
         online_link = build_online_evaluation_link(
@@ -986,7 +1021,8 @@ class PrototypeAdminApp:
             latest_context=self.latest_context,
             latest_record=asdict(self.latest_record) if self.latest_record else None,
         )
-        offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        if offline_dry_run_summary is None:
+            offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
         offline_link = build_offline_evaluation_link(
             offline_dry_run_summary=offline_dry_run_summary,
         )
@@ -1043,6 +1079,75 @@ class PrototypeAdminApp:
 
     def preview_evaluation(self) -> dict[str, Any]:
         return self.evaluation_preview()
+
+    def full_system_walkthrough(
+        self,
+        *,
+        scenario_text: str,
+        review_choice: str = "pending",
+        save_incident_record: bool = False,
+    ) -> dict[str, Any]:
+        self.require_auth()
+
+        self.new_incident(scenario_text)
+        online_result = self.run_integrated()
+        hitl_record = self.review_hitl(review_choice)
+        save_result: dict[str, Any] | None = None
+        if save_incident_record:
+            save_result = self.save_incident()
+
+        offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        data_browser_result = self.data_browser_summary(offline_dry_run_summary=offline_dry_run_summary)
+        offline_knowledge_result = self.offline_knowledge_dry_run(offline_dry_run_summary=offline_dry_run_summary)
+        evaluation_result = self.evaluation_preview(offline_dry_run_summary=offline_dry_run_summary)
+        summary = build_full_system_walkthrough_summary(
+            scenario_text=scenario_text,
+            online_result=online_result,
+            hitl_record=asdict(hitl_record),
+            data_browser_result=data_browser_result,
+            offline_knowledge_result=offline_knowledge_result,
+            evaluation_result=evaluation_result,
+        )
+        incident_record_runtime_written = bool((save_result or {}).get("runtime_records_written"))
+        result = build_capability_result(
+            capability_id="full_system_walkthrough",
+            stage="admin_full_system_walkthrough_v1",
+            status="completed",
+            mode="run",
+            reason="selected_by_user",
+            operation_risk="medium",
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=incident_record_runtime_written,
+            writes_processed_assets=False,
+            runtime_records_written=incident_record_runtime_written,
+            summary=summary,
+            warnings=list(summary.get("warnings") or []),
+            research_demo_only=True,
+            real_world_execution_allowed=False,
+            allow_llm=False,
+            allow_persist=False,
+            automatic_ingestion_performed=False,
+            processed_assets_modified=False,
+        )
+        result["incident_record_saved"] = save_incident_record
+        result["incident_record_runtime_records_written"] = incident_record_runtime_written
+        result["incident_record_save_status"] = (save_result or {}).get("status")
+        self.audit(
+            action="full_system_walkthrough",
+            target_type="admin_full_system_walkthrough",
+            result="completed",
+            details={
+                "save_incident_record": save_incident_record,
+                "incident_record_runtime_records_written": incident_record_runtime_written,
+                "ready_for_demo_presentation": (summary.get("readiness_summary") or {}).get(
+                    "ready_for_demo_presentation"
+                ),
+                "real_world_execution_allowed": False,
+                "processed_assets_modified": False,
+            },
+        )
+        return result
 
     def capability_map(self) -> dict[str, Any]:
         self.require_auth()
@@ -1146,6 +1251,8 @@ def print_session_header(session: AdminSession) -> None:
 def print_menu(session: AdminSession) -> None:
     print_session_header(session)
     print("""
+0. Full System Walkthrough / Full demo overview
+
 1. Online Incident Flow / 在线事件流程
    1.1 New incident input / 新事件输入
    1.2 Run integrated incident walkthrough / 运行集成事件流程
@@ -1189,6 +1296,20 @@ def run_interactive() -> None:
         if choice in {"5", "exit", "q", "quit"}:
             print("Exiting Prototype Admin Control Panel v2.0.")
             return
+
+        if choice in {"0", "full", "full system", "walkthrough"}:
+            scenario_text = app.latest_scenario or DEFAULT_FULL_SYSTEM_SCENARIO
+            try:
+                result = app.full_system_walkthrough(
+                    scenario_text=scenario_text,
+                    review_choice="pending",
+                    save_incident_record=False,
+                )
+            except ValueError as exc:
+                print(str(exc))
+                continue
+            print(json.dumps(result, ensure_ascii=False, indent=2, default=json_default))
+            continue
 
         if choice in {"1.1", "new", "new incident"}:
             try:
@@ -1269,7 +1390,7 @@ def run_interactive() -> None:
             print(json.dumps(rows, ensure_ascii=False, indent=2))
             continue
 
-        print("Unknown option. v2.0 only implements the online incident lifecycle shell.")
+        print("Unknown option. Please select a valid admin demo option.")
 
 
 def build_version_details() -> dict[str, Any]:
@@ -1297,6 +1418,7 @@ def build_version_details() -> dict[str, Any]:
             "offline knowledge to data browser link",
             "offline knowledge to evaluation preview link",
             "versioned evaluation summary",
+            "admin full-system walkthrough",
         ],
         "deferred_scope": [
             "source registry",
@@ -1341,6 +1463,11 @@ def parse_args() -> argparse.Namespace:
         help="Run the full v2.0 online lifecycle once and print JSON.",
     )
     parser.add_argument(
+        "--full-system-walkthrough",
+        action="store_true",
+        help="Run the safe admin full-system walkthrough in non-interactive mode.",
+    )
+    parser.add_argument(
         "--version-details",
         action="store_true",
         help="Print implemented/deferred v2.0 scope and exit.",
@@ -1370,6 +1497,21 @@ def main() -> None:
     ]
     if missing:
         raise SystemExit(f"Missing required non-interactive argument(s): {', '.join(missing)}")
+
+    if args.full_system_walkthrough:
+        app = create_app(
+            args.operator,
+            args.admin_password,
+            runtime_dir=Path(args.runtime_dir),
+            write_runtime_records=not args.no_runtime_write,
+        )
+        result = app.full_system_walkthrough(
+            scenario_text=args.scenario,
+            review_choice=args.review,
+            save_incident_record=False,
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2, default=json_default))
+        return
 
     result = run_online_lifecycle(
         operator_name=args.operator,
