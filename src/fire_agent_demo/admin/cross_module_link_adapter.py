@@ -149,7 +149,7 @@ def _build_latest_scenario_summary(latest_scenario: str | None) -> dict[str, Any
 
 
 def _build_latest_context_summary(latest_context: dict[str, Any] | None) -> dict[str, Any]:
-    if not latest_context:
+    if latest_context is None:
         return {"available": False}
 
     run_summary = _as_dict(latest_context.get("run_summary"))
@@ -555,6 +555,16 @@ def _bounded_source_warnings(offline_dry_run_summary: dict[str, Any]) -> tuple[l
     if any(len(str(warning)) > MAX_LINK_WARNING_CHARS for warning in raw_warnings[:MAX_LINK_WARNINGS]):
         metadata_warnings.append("source_warning_text_truncated")
     return bounded_warnings, metadata_warnings
+
+
+def _source_warning_summary(offline_dry_run_summary: dict[str, Any]) -> tuple[int, list[str]]:
+    raw_warnings = _as_list(offline_dry_run_summary.get("warnings"))
+    metadata_warnings: list[str] = []
+    if len(raw_warnings) > MAX_LINK_WARNINGS:
+        metadata_warnings.append("source_warnings_truncated")
+    if any(len(str(warning)) > MAX_LINK_WARNING_CHARS for warning in raw_warnings[:MAX_LINK_WARNINGS]):
+        metadata_warnings.append("source_warning_text_truncated")
+    return len(raw_warnings), metadata_warnings
 
 
 def _offline_metric_missing(metric_id: str) -> dict[str, Any]:
@@ -998,12 +1008,11 @@ def build_offline_evaluation_link(
         summary if link_status == "dry_run_summary_available" else None
     )
     deferred_scope, deferred_warnings = _combined_offline_evaluation_deferred_scope(summary)
-    source_warnings, source_warning_metadata = _bounded_source_warnings(summary)
+    source_warning_count, source_warning_metadata = _source_warning_summary(summary)
     warnings = [
         OFFLINE_EVALUATION_LINK_WARNING,
         *deferred_warnings,
         *source_warning_metadata,
-        *source_warnings,
     ]
 
     if link_status == "dry_run_summary_invalid":
@@ -1045,6 +1054,8 @@ def build_offline_evaluation_link(
         "evaluation_readiness": _offline_evaluation_readiness(link_status, missing_inputs),
         "missing_evaluation_inputs": missing_inputs,
         "missing_metric_inputs": missing_metrics,
+        "warning_count": source_warning_count,
+        "source_warning_count": source_warning_count,
         "deferred_scope": deferred_scope,
         "warnings": warnings,
     }

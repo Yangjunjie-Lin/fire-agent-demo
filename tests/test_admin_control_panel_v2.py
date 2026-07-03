@@ -454,6 +454,29 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(context_summary["citation_coverage"], 1.0)
         self.assertTrue(context_summary["dynamic_state_present"])
 
+    def test_build_online_data_browser_link_with_empty_context_keeps_status_consistent(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            link = self.cross_module_link_adapter.build_online_data_browser_link(
+                repo_root=REPO_ROOT,
+                runtime_dir=Path(tmpdir),
+                session=self.fake_session_summary(),
+                latest_scenario="shopping mall fire",
+                latest_context={},
+                latest_record=None,
+            )
+
+        context_summary = link["latest_context_summary"]
+        self.assertEqual(link["link_status"], "context_available")
+        self.assertTrue(context_summary["available"])
+        self.assertIsNone(context_summary["stage"])
+        self.assertIsNone(context_summary["risk_level"])
+        self.assertEqual(context_summary["matched_rule_count"], 0)
+        self.assertEqual(context_summary["evidence_result_count"], 0)
+        self.assertEqual(context_summary["evidence_bundle_count"], 0)
+        self.assertEqual(context_summary["candidate_action_count"], 0)
+        self.assertEqual(context_summary["blocked_action_count"], 0)
+        self.assertFalse(context_summary["dynamic_state_present"])
+
     def test_build_online_data_browser_link_preserves_zero_citation_coverage(self):
         context = dict(FAKE_CONTEXT)
         context["citation_audit"] = {"citation_coverage": 0.0}
@@ -1060,7 +1083,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
     def test_build_offline_evaluation_link_does_not_dump_file_lists_or_contents(self):
         summary = self.fake_offline_dry_run_summary()
         summary["source_registry_preview"]["source_categories"][0]["display_name"] = "SOURCE_REGISTRY_SECRET"
-        summary["warnings"] = ["RAW_FILE_CONTENT_SECRET" * 20]
+        summary["warnings"] = [("W" * 250) + "RAW_FILE_CONTENT_SECRET" for _ in range(25)]
 
         link = self.cross_module_link_adapter.build_offline_evaluation_link(
             offline_dry_run_summary=summary,
@@ -1068,9 +1091,12 @@ class TestAdminControlPanelV2(unittest.TestCase):
 
         payload = json.dumps(link, ensure_ascii=False)
         self.assertNotIn("FULL_FILE_LIST_SECRET", payload)
-        self.assertNotIn("RAW_FILE_CONTENT_SECRET" * 20, payload)
+        self.assertNotIn("RAW_FILE_CONTENT_SECRET", payload)
         self.assertNotIn("SCHEMA_PREVIEW_SECRET", payload)
         self.assertNotIn("SOURCE_REGISTRY_SECRET", payload)
+        self.assertEqual(link["warning_count"], 25)
+        self.assertEqual(link["source_warning_count"], 25)
+        self.assertIn("source_warnings_truncated", link["warnings"])
         self.assertIn("source_warning_text_truncated", link["warnings"])
 
     def test_build_data_asset_summary_returns_expected_asset_groups(self):
