@@ -109,7 +109,7 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
     dynamic_state = safe_dict(behavior.get("tool_results"))
 
     risk = run_risk_confidence_assessment(behavior)
-    agent_output = run_agent_brain_with_mode(behavior, mode="rule_based", enable_llm=False)
+    agent_output = run_agent_brain_with_mode(behavior, mode="llm_primary", enable_llm=False)
     graph_trace = build_graph_traces(max_traces=120)
     bundle_payload = build_evidence_bundles(
         agent_brain=safe_dict(agent_output),
@@ -143,6 +143,7 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
     return {
         "stage": "run_oriented_full_pipeline_v1",
         "scenario_input": scenario,
+        "online_brain_mode": "llm_primary",
         "structured_incident": structured_incident,
         "matched_rules": matched_rules,
         "evidence_results": evidence_results,
@@ -240,6 +241,8 @@ def build_rule_evidence_state_fusion_result(scenario: str = DEFAULT_SCENARIO, pi
             "evidence_bundle_count": len(safe_list(result.get("evidence_bundles"))),
             "risk_level": risk.get("risk_level"),
             "decision_gate": risk.get("decision_gate"),
+            "agent_brain_mode": agent.get("mode"),
+            "llm_status": agent.get("llm_status"),
             "missing_confirmation_count": len(safe_list(agent.get("missing_confirmations"))),
         },
         ready_for_integration=bool(risk),
@@ -262,6 +265,8 @@ def build_safety_hitl_llm_boundary_result(scenario: str = DEFAULT_SCENARIO, pipe
             "safety_status": safety.get("status"),
             "hitl_status": hitl.get("status"),
             "final_status": final_response.get("final_status"),
+            "agent_brain_mode": agent.get("mode"),
+            "llm_status": agent.get("llm_status"),
             "llm_can_make_final_decision": False,
         },
         ready_for_integration=bool(safety and hitl),
@@ -270,18 +275,22 @@ def build_safety_hitl_llm_boundary_result(scenario: str = DEFAULT_SCENARIO, pipe
 
 def build_llm_briefing_result(scenario: str = DEFAULT_SCENARIO, allow_llm: bool = False, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
     result = pipeline or run_full_pipeline(scenario)
+    agent = safe_dict(result.get("agent_output"))
     final_response = safe_dict(result.get("deterministic_final_response"))
     return module_result(
         module_id="llm_briefing",
-        status="deterministic_briefing_used" if not allow_llm else "llm_not_enabled_by_run_script",
+        status="llm_primary_scaffold_used" if not allow_llm else "llm_not_enabled_by_core_safe_run",
         input_summary={**scenario_summary(scenario), "allow_llm_requested": allow_llm},
         output_summary={
+            "agent_brain_mode": agent.get("mode"),
+            "llm_status": agent.get("llm_status"),
+            "fallback_used": agent.get("fallback_used"),
             "llm_enabled": False,
-            "deterministic_briefing_available": bool(final_response),
+            "deterministic_safety_scaffold_available": True,
             "final_status": final_response.get("final_status"),
             "llm_can_make_final_decision": False,
         },
-        errors=[] if not allow_llm else ["LLM briefing is not enabled by this run script"],
+        errors=[] if not allow_llm else ["Core safe run does not enable external LLM calls by default."],
         ready_for_integration=True,
     )
 
@@ -296,6 +305,8 @@ def build_layer3_record(scenario: str = DEFAULT_SCENARIO, scenario_id: str = "ma
     return {
         "scenario_id": scenario_id,
         "risk_level": risk.get("risk_level"),
+        "agent_brain_mode": agent.get("mode"),
+        "llm_status": agent.get("llm_status"),
         "matched_rule_count": len(safe_list(result.get("matched_rules"))),
         "evidence_count": len(safe_list(result.get("evidence_results"))),
         "evidence_bundle_count": len(safe_list(result.get("evidence_bundles"))),
