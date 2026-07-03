@@ -9,7 +9,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from _run_common import DEFAULT_SCENARIO, build_rule_evidence_state_fusion_result, dump_json
+from _core_pipeline import DEFAULT_SCENARIO, build_rule_evidence_state_fusion_result, dump_json
 
 
 def main() -> None:
@@ -21,4 +21,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
