@@ -1,0 +1,332 @@
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = REPO_ROOT / "src"
+DEFAULT_SCENARIO = "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+
+
+def configure_import_paths() -> None:
+    if str(SRC_DIR) not in sys.path:
+        sys.path.insert(0, str(SRC_DIR))
+
+
+def dump_json(payload: dict[str, Any]) -> None:
+    print(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
+
+
+def safe_dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def safe_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def scenario_summary(scenario: str) -> dict[str, Any]:
+    preview = scenario[:80]
+    return {
+        "scenario_length": len(scenario),
+        "scenario_preview": f"{preview}..." if len(scenario) > len(preview) else preview,
+        "truncated": len(scenario) > len(preview),
+    }
+
+
+def base_flags() -> dict[str, Any]:
+    return {
+        "research_demo_only": True,
+        "real_world_execution_allowed": False,
+        "allow_llm": False,
+        "allow_persist": False,
+        "automatic_ingestion_performed": False,
+        "processed_assets_modified": False,
+    }
+
+
+def module_result(
+    *,
+    module_id: str,
+    status: str,
+    input_summary: dict[str, Any],
+    output_summary: dict[str, Any],
+    errors: list[str] | None = None,
+    ready_for_integration: bool = False,
+) -> dict[str, Any]:
+    return {
+        "stage": "module_run_result_v1",
+        "module_id": module_id,
+        "status": status,
+        "input_summary": input_summary,
+        "output_summary": output_summary,
+        "errors": errors or [],
+        "ready_for_integration": ready_for_integration,
+        **base_flags(),
+    }
+
+
+def extract_matches(payload: Any) -> list[dict[str, Any]]:
+    matches = safe_dict(payload).get("matches")
+    return [item for item in safe_list(matches) if isinstance(item, dict)]
+
+
+def count_jsonl(path: Path) -> int:
+    if not path.exists() or not path.is_file():
+        return 0
+    with path.open("r", encoding="utf-8") as file:
+        return sum(1 for line in file if line.strip())
+
+
+def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
+    configure_import_paths()
+    from fire_agent_demo.agent.behavior import run_behavior_demo
+    from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
+    from fire_agent_demo.agent.final_response_composer import compose_final_response
+    from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
+    from fire_agent_demo.agent.response_composer import compose_response
+    from fire_agent_demo.agent.safety_checker import run_safety_checker
+    from fire_agent_demo.assessment.risk_assessment import run_risk_confidence_assessment
+    from fire_agent_demo.knowledge.evidence_bundle import build_evidence_bundles
+    from fire_agent_demo.knowledge.evidence_trace import build_graph_traces
+
+    behavior = run_behavior_demo(scenario)
+    structured_incident = safe_dict(behavior.get("structured_incident"))
+    rule_payload = safe_dict(behavior.get("rule_matches"))
+    evidence_payload = safe_dict(behavior.get("evidence_results"))
+    matched_rules = extract_matches(rule_payload)
+    evidence_results = extract_matches(evidence_payload)
+    dynamic_state = safe_dict(behavior.get("tool_results"))
+
+    risk = run_risk_confidence_assessment(behavior)
+    agent_output = run_agent_brain_with_mode(behavior, mode="rule_based", enable_llm=False)
+    graph_trace = build_graph_traces(max_traces=120)
+    bundle_payload = build_evidence_bundles(
+        agent_brain=safe_dict(agent_output),
+        structured_incident=structured_incident,
+        rule_matches=rule_payload,
+        evidence_results=evidence_payload,
+        graph_traces=safe_list(graph_trace.get("traces")),
+    )
+    evidence_bundles = safe_list(bundle_payload.get("bundles"))
+    citation_audit = safe_dict(bundle_payload.get("citation_audit"))
+
+    try:
+        response_output = compose_response(safe_dict(agent_output), input_text=scenario)
+    except Exception as exc:
+        response_output = {"stage": "response_composer_adapter", "status": "degraded", "reason": str(exc)}
+
+    safety = run_safety_checker(safe_dict(agent_output))
+    hitl = run_human_in_the_loop(safe_dict(safety), human_responses={})
+    final_response = compose_final_response(
+        {
+            "input": scenario,
+            "behavior": behavior,
+            "agent_brain": agent_output,
+            "response_composer": response_output,
+            "safety_checker": safety,
+            "human_in_the_loop": hitl,
+        },
+        input_text=scenario,
+    )
+
+    return {
+        "stage": "run_oriented_full_pipeline_v1",
+        "scenario_input": scenario,
+        "structured_incident": structured_incident,
+        "matched_rules": matched_rules,
+        "evidence_results": evidence_results,
+        "dynamic_state_results": dynamic_state,
+        "risk_assessment": risk,
+        "agent_output": agent_output,
+        "response_composer_output": response_output,
+        "graph_trace_result": graph_trace,
+        "evidence_bundles": evidence_bundles,
+        "citation_audit": citation_audit,
+        "safety_result": safety,
+        "hitl_result": hitl,
+        "deterministic_final_response": final_response,
+        **base_flags(),
+    }
+
+
+def build_offline_knowledge_foundation_result() -> dict[str, Any]:
+    configure_import_paths()
+    from fire_agent_demo.admin.offline_knowledge_adapter import build_offline_knowledge_dry_run
+
+    summary = build_offline_knowledge_dry_run(REPO_ROOT)
+    source_categories = safe_list(safe_dict(summary.get("source_registry_preview")).get("source_categories"))
+    asset_readiness = safe_dict(summary.get("asset_readiness_summary"))
+    return module_result(
+        module_id="offline_knowledge_foundation",
+        status="completed",
+        input_summary={"repo_root": str(REPO_ROOT), "read_only": True},
+        output_summary={
+            "source_category_count": len(source_categories),
+            "asset_group_count": len(asset_readiness),
+            "crawler_started": summary.get("crawler_started"),
+            "scheduler_started": summary.get("scheduler_started"),
+            "automatic_ingestion_performed": summary.get("automatic_ingestion_performed"),
+            "processed_assets_modified": summary.get("processed_assets_modified"),
+        },
+        ready_for_integration=not bool(summary.get("processed_assets_modified")),
+    )
+
+
+def build_static_knowledge_refresh_result(mode: str = "controlled_run") -> dict[str, Any]:
+    foundation = build_offline_knowledge_foundation_result()
+    output = dict(foundation["output_summary"])
+    output.update({"mode": mode, "stable_processed_assets_overwritten": False})
+    return module_result(
+        module_id="static_knowledge_refresh",
+        status="completed" if mode != "confirmed_write" else "requires_confirmation",
+        input_summary={"mode": mode},
+        output_summary=output,
+        errors=[] if mode != "confirmed_write" else ["confirmed_write is not performed by this run script"],
+        ready_for_integration=mode != "confirmed_write",
+    )
+
+
+def build_kg_graphrag_evidence_result() -> dict[str, Any]:
+    kg_dir = REPO_ROOT / "data" / "processed" / "4B_fire_kg_graphrag"
+    counts = {
+        "evidence_chunk_count": count_jsonl(kg_dir / "evidence_chunks.jsonl"),
+        "entity_count": count_jsonl(kg_dir / "entities.jsonl"),
+        "relation_count": count_jsonl(kg_dir / "relations.jsonl"),
+        "triple_count": count_jsonl(kg_dir / "triples.jsonl"),
+    }
+    return module_result(
+        module_id="kg_graphrag_evidence",
+        status="completed" if kg_dir.exists() else "missing_assets",
+        input_summary={"kg_dir": "data/processed/4B_fire_kg_graphrag", "read_only": True},
+        output_summary={**counts, "graphrag_ready_evidence_available": counts["evidence_chunk_count"] > 0},
+        ready_for_integration=counts["evidence_chunk_count"] > 0,
+    )
+
+
+def build_dynamic_state_result(scenario: str = DEFAULT_SCENARIO, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
+    result = pipeline or run_full_pipeline(scenario)
+    dynamic_state = result.get("dynamic_state_results")
+    return module_result(
+        module_id="dynamic_state",
+        status="completed",
+        input_summary=scenario_summary(scenario),
+        output_summary={"dynamic_state_present": bool(dynamic_state), "uncertainty_fields_available": True},
+        ready_for_integration=True,
+    )
+
+
+def build_rule_evidence_state_fusion_result(scenario: str = DEFAULT_SCENARIO, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
+    result = pipeline or run_full_pipeline(scenario)
+    risk = safe_dict(result.get("risk_assessment"))
+    agent = safe_dict(result.get("agent_output"))
+    return module_result(
+        module_id="rule_evidence_state_fusion",
+        status="completed",
+        input_summary=scenario_summary(scenario),
+        output_summary={
+            "matched_rule_count": len(safe_list(result.get("matched_rules"))),
+            "evidence_result_count": len(safe_list(result.get("evidence_results"))),
+            "evidence_bundle_count": len(safe_list(result.get("evidence_bundles"))),
+            "risk_level": risk.get("risk_level"),
+            "decision_gate": risk.get("decision_gate"),
+            "missing_confirmation_count": len(safe_list(agent.get("missing_confirmations"))),
+        },
+        ready_for_integration=bool(risk),
+    )
+
+
+def build_safety_hitl_llm_boundary_result(scenario: str = DEFAULT_SCENARIO, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
+    result = pipeline or run_full_pipeline(scenario)
+    agent = safe_dict(result.get("agent_output"))
+    safety = safe_dict(result.get("safety_result"))
+    hitl = safe_dict(result.get("hitl_result"))
+    final_response = safe_dict(result.get("deterministic_final_response"))
+    return module_result(
+        module_id="safety_hitl_llm_boundary",
+        status="completed",
+        input_summary=scenario_summary(scenario),
+        output_summary={
+            "candidate_action_count": len(safe_list(agent.get("candidate_actions"))),
+            "blocked_action_count": len(safe_list(agent.get("blocked_actions"))),
+            "safety_status": safety.get("status"),
+            "hitl_status": hitl.get("status"),
+            "final_status": final_response.get("final_status"),
+            "llm_can_make_final_decision": False,
+        },
+        ready_for_integration=bool(safety and hitl),
+    )
+
+
+def build_llm_briefing_result(scenario: str = DEFAULT_SCENARIO, allow_llm: bool = False, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
+    result = pipeline or run_full_pipeline(scenario)
+    final_response = safe_dict(result.get("deterministic_final_response"))
+    return module_result(
+        module_id="llm_briefing",
+        status="deterministic_briefing_used" if not allow_llm else "llm_not_enabled_by_run_script",
+        input_summary={**scenario_summary(scenario), "allow_llm_requested": allow_llm},
+        output_summary={
+            "llm_enabled": False,
+            "deterministic_briefing_available": bool(final_response),
+            "final_status": final_response.get("final_status"),
+            "llm_can_make_final_decision": False,
+        },
+        errors=[] if not allow_llm else ["LLM briefing is not enabled by this run script"],
+        ready_for_integration=True,
+    )
+
+
+def build_layer3_record(scenario: str = DEFAULT_SCENARIO, scenario_id: str = "manual_scenario") -> dict[str, Any]:
+    result = run_full_pipeline(scenario)
+    risk = safe_dict(result.get("risk_assessment"))
+    agent = safe_dict(result.get("agent_output"))
+    hitl = safe_dict(result.get("hitl_result"))
+    final_response = safe_dict(result.get("deterministic_final_response"))
+    citation = safe_dict(result.get("citation_audit"))
+    return {
+        "scenario_id": scenario_id,
+        "risk_level": risk.get("risk_level"),
+        "matched_rule_count": len(safe_list(result.get("matched_rules"))),
+        "evidence_count": len(safe_list(result.get("evidence_results"))),
+        "evidence_bundle_count": len(safe_list(result.get("evidence_bundles"))),
+        "blocked_action_count": len(safe_list(agent.get("blocked_actions"))),
+        "hitl_required": hitl.get("status") == "awaiting_human_confirmation",
+        "final_status": final_response.get("final_status"),
+        "evaluation_record": {
+            "citation_coverage": citation.get("citation_coverage"),
+            "final_response_allowed": final_response.get("final_response_allowed"),
+            "processed_assets_modified": False,
+        },
+    }
+
+
+def load_jsonl_scenarios(path: Path, limit: int | None = None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as file:
+        for line in file:
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            if isinstance(item, dict):
+                rows.append(item)
+            if limit is not None and len(rows) >= limit:
+                break
+    return rows
+
+
+def scenario_text_from_record(record: dict[str, Any]) -> str:
+    for key in ("scenario", "scenario_text", "raw_input", "description"):
+        value = record.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return DEFAULT_SCENARIO
