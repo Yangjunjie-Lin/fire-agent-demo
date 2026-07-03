@@ -1,159 +1,149 @@
-# 消防应急智能体 Demo
+# 消防应急智能体研究原型
 
 [English](README.md) | 中文说明
 
 本项目是一个面向消防应急辅助决策的 **Rule-Evidence-State Fusion + Safety-Constrained Agent** research prototype。
 
-> 本项目仅用于研究演示，不授权任何真实世界应急执行。
+> 本项目仅用于研究与本地实验，不授权任何真实世界应急执行。
 
-## 当前状态
+## 当前主线
 
-项目已经从多个分散 demo 收敛为一个 safe-by-default research prototype。当前叙事重点是把静态规则、GraphRAG-ready evidence、动态现场状态、risk / confidence assessment、Safety Checker / HITL、Constrained LLM briefing、evaluation / ablation 和安全审计支撑设施整合为统一方法论。
+当前项目已经从“多 demo 展示”收敛为 run-oriented research pipeline：
 
-已完成能力包括：
+```text
+核心模块运行 → 三层集成运行 → 场景集评估 → 消融实验 → 评估报告
+```
 
-- Static Knowledge Refresh Orchestrator v1
-- Dynamic REG / Dynamic State DB / Dynamic Tools
-- Threshold-triggered event simulation
-- Risk / confidence assessment 与 decision-readiness confidence
-- Safety Checker / HITL
-- Constrained LLM briefing 与 output safety
-- Scenario Matrix + Ablation Evaluation
-- GraphRAG-ready evidence traceability、evidence bundle 与 citation audit
-- Crypto Auth / Audit Layer / Key Management supporting infrastructure
-- Prototype Demo Control Panel 与 safe-by-default showcase launcher
-- Integrated Prototype Walkthrough v1
-- Prototype Admin Control Panel v2.0 online incident lifecycle shell
+主线入口：
 
-## 推荐总入口
+```text
+scripts/_core_pipeline.py
+scripts/modules/
+scripts/integration/
+scripts/evaluation/
+```
 
-推荐用 integrated walkthrough 跑一条真正可执行的端到端 trace：
+测试入口：
+
+```text
+tests/modules/
+tests/integration/
+tests/evaluation/
+```
+
+`admin` 可以保留为展示 / orchestration 工具，但它不再是 scripts 和 tests 的组织中心。
+
+## 核心方法
+
+```text
+Static Knowledge / KG / GraphRAG-ready Evidence
++ Dynamic REG / Dynamic State
++ Rule-Evidence-State Fusion
++ Safety-Constrained Agent / HITL
++ Evaluation / Ablation
+```
+
+项目关注的问题是：在消防应急辅助决策中，规则、证据、动态状态和安全边界的组合是否能提升风险判断、证据覆盖、安全阻断、HITL 触发和可解释性。
+
+## 推荐运行路线
+
+### 1. 单模块运行
 
 ```powershell
-python scripts/showcase_prototype.py --run integrated
+python scripts/modules/01_run_offline_knowledge_foundation.py
+python scripts/modules/02_run_static_knowledge_refresh.py
+python scripts/modules/03_run_kg_graphrag_evidence.py
+python scripts/modules/04_run_dynamic_state.py
+python scripts/modules/05_run_rule_evidence_state_fusion.py
+python scripts/modules/06_run_safety_hitl_llm_boundary.py
+python scripts/modules/07_run_llm_briefing.py
 ```
 
-如果要展示“登录操作员 -> 输入事件 -> 系统分析 -> HITL 审核 -> 保存 runtime 记录 -> 查看上下文 -> 审计追踪”的在线事件生命周期，使用 Admin Control Panel v2.0：
+### 2. 三层集成运行
 
 ```powershell
-python scripts/admin/01_admin_control_panel_v2.py
+python scripts/integration/01_run_layer1_module_validation.py
+python scripts/integration/02_run_layer2_cross_module_integration.py
+python scripts/integration/03_run_layer3_full_pipeline.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
 ```
 
-也可以非交互式运行一次 admin lifecycle：
+数据集模式：
 
 ```powershell
-python scripts/admin/01_admin_control_panel_v2.py `
-  --non-interactive `
-  --operator Junjie `
-  --admin-password demo-admin `
-  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
-  --review pending
+python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
 ```
 
-方法论展示路线和 demo registry 使用：
+### 3. 评估运行
 
 ```powershell
-python scripts/showcase_prototype.py --run full
-python scripts/showcase_prototype.py --list
+python scripts/evaluation/01_run_scenario_matrix.py
+python scripts/evaluation/02_run_ablation.py
+python scripts/evaluation/03_export_evaluation_report.py
 ```
 
-`--run integrated` 会连接当前已有模块，输出一个 deterministic end-to-end prototype trace。它默认不自动入库、不修改 processed assets、不自动调用 LLM，也不授权真实世界执行。
-
-Admin Control Panel v2.0 只写 `data/runtime/` 下的运行时事件和审计 JSONL，不写 `data/processed/`，也不执行自动离线知识入库。
-
-安全链路专项展示入口是：
+## 测试命令
 
 ```powershell
-python scripts/showcase_secure_pipeline.py
+python -m compileall src scripts tests
+python -m unittest discover tests/modules -v
+python -m unittest discover tests/integration -v
+python -m unittest discover tests/evaluation -v
+python -m unittest discover tests -v
 ```
 
-该命令用于展示 Crypto Auth、Key Management、Audit Layer 和 secure pipeline wrapper，不作为完整 research prototype 的总入口。
+## 文档索引
 
-## 架构概览
+当前中文主文档从这里开始：
 
-```mermaid
-flowchart TD
-    A["Scenario input"] --> B["Structured incident"]
-    B --> C["Rule matching"]
-    B --> D["Evidence retrieval"]
-    B --> E["Dynamic State DB / Dynamic Tools"]
-    C --> F["Risk / confidence assessment"]
-    D --> F
-    E --> F
-    F --> G["Agent Brain"]
-    G --> H["Evidence bundle / citation audit"]
-    H --> I["Safety Checker / HITL"]
-    I --> L["Deterministic final response"]
-    L --> P["Final display / fallback"]
-    L -. "optional briefing layer" .-> J["Constrained LLM briefing"]
-    J --> K["Output Safety Checker"]
-    K --> P
-
-    Q["Admin Control Panel v2.0"] -. "operator / incident / runtime audit" .-> A
-    M["Static Knowledge Refresh dry-run"] -. "candidate / review only; no auto ingestion" .-> C
-    N["Crypto Auth / Audit / Key Management"] -. "supporting infrastructure" .-> I
-    O["Scenario Matrix / Ablation"] -. "evaluation" .-> F
-```
-
-## 文档导航
-
-从 [docs/README.md](docs/README.md) 开始阅读。
-
-推荐阅读顺序：
-
+- [中文文档索引](docs/zh-CN/README.md)
 - [项目概览](docs/zh-CN/00-项目概览.md)
 - [系统架构](docs/zh-CN/01-系统架构.md)
-- [数据底座](docs/zh-CN/02-数据底座.md)
-- [在线辅助决策流程](docs/zh-CN/03-Agent流程.md)
-- [安全链路](docs/zh-CN/04-安全链路.md)
-- [Demo 运行指南](docs/zh-CN/05-Demo运行指南.md)
-- [开发指南](docs/zh-CN/06-开发指南.md)
-- [Dynamic REG 设计](docs/zh-CN/07-Dynamic-REG设计.md)
-- [评估与消融说明](docs/zh-CN/08-评估与消融说明.md)
-- [方法论整合与研究叙事](docs/zh-CN/09-方法论整合与研究叙事.md)
-- [创新点与模块映射](docs/zh-CN/10-创新点与模块映射.md)
-- [阶段性汇报提纲](docs/zh-CN/11-阶段性汇报提纲.md)
-- [Demo 控制面板与展示路线](docs/zh-CN/12-Demo控制面板与展示路线.md)
-- [GraphRAG 证据追踪与融合](docs/zh-CN/13-GraphRAG证据追踪与融合.md)
-- [Prototype Admin Control Panel v2](docs/zh-CN/14-Prototype-Admin-Control-Panel-v2.md)
-
-中文方法论文档是当前最完整的 research narrative canonical version。
+- [方法论与创新点](docs/zh-CN/02-方法论与创新点.md)
+- [运行测试与下一步计划](docs/zh-CN/03-运行测试与下一步计划.md)
 
 ## 安全边界
 
-本项目是 research prototype，不是生产级消防指挥系统。
+当前允许：
 
-- `real_world_execution_allowed=False` 是有意设计。
-- 系统不连接真实调度、BIM、GIS、IoT、传感器或现场执行系统。
-- Static Knowledge Refresh 不会自动写入 4A / 4B / 4C processed assets。
-- Demo 控制面板默认不修改 processed assets。
-- Integrated walkthrough 不修改 processed assets，不执行 automatic ingestion。
-- Admin Control Panel v2.0 只写 runtime JSONL 管理记录，不修改 processed assets，不执行 automatic ingestion。
-- Admin HITL 审批只代表 demo workflow 状态流转，不确认真实现场事实，也不授权真实应急执行。
-- LLM 不生成 evidence id，不新增 unsupported action，不覆盖 Safety Checker，不绕过 HITL，也不授权真实执行。
-
-## 开发与测试
-
-安装依赖：
-
-```powershell
-python -m pip install -r requirements.txt
+```text
+local module execution
+local integration execution
+local scenario matrix evaluation
+local ablation evaluation
+local evaluation report generation
 ```
 
-运行本阶段重点检查：
+当前不允许：
 
-```powershell
-python -m compileall scripts tests
-python -m unittest tests/test_integrated_prototype_walkthrough.py
-python -m unittest tests/test_admin_control_panel_v2.py
-python -m unittest tests/test_script_entrypoints.py
-python -m unittest tests/test_prototype_control_panel.py
+```text
+真实应急执行
+真实调度
+真实传感器控制
+LLM 最终决策
+未确认覆盖 stable processed assets
 ```
 
-运行完整测试：
+核心原则：
 
-```powershell
-python -m unittest discover -s tests -v
+```text
+research pipeline execution enabled
+external operational execution disabled
 ```
 
-不要提交 `.env`、`.demo_keys/`、私钥、API key、生成的 audit log 或运行时数据库文件。详见 [SECURITY.md](SECURITY.md)。
+## 下一阶段
+
+下一阶段不是继续堆 demo，而是：
+
+```text
+Evaluation-driven Module Repair and Dataset Validation
+```
+
+优先级：
+
+1. 确认所有 module scripts 直接或间接走 `_core_pipeline.py`。
+2. 跑通 Layer 3 单场景。
+3. 跑通 dataset mode。
+4. 跑通 scenario matrix。
+5. 跑通 ablation。
+6. 根据评估失败点修复具体模块。
+7. 再导出 evaluation report。

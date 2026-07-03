@@ -1,66 +1,127 @@
 # Script Entrypoints
 
-This directory is intentionally split by runtime purpose.
+This directory is run-oriented. Scripts exist only to run core modules, run the three integration layers, and run evaluation / ablation.
 
-- `scripts/demo/`: module-level demos, showcase demos, and the prototype demo control panel.
-- `scripts/admin/`: admin shell prototypes that wrap demos into operator/session/workflow lifecycle flows.
-- `scripts/pipeline/`: data-processing, processed asset build, and static knowledge refresh scripts.
-- Root-level scripts: deprecated compatibility wrappers or explicit top-level showcase entrypoints only.
+Git history is the archive. Historical demo entrypoints are not part of the current mainline.
 
-`scripts/showcase_prototype.py` is the recommended top-level research prototype showcase entrypoint.
-All runnable module demos should live under `scripts/demo/`.
-Admin lifecycle shells should live under `scripts/admin/`.
-All data-processing and static-refresh scripts should live under `scripts/pipeline/`.
-Root-level scripts are deprecated compatibility wrappers or explicit top-level showcase entrypoints only.
-Root-level scripts should not contain ordinary module-level demo logic.
+## Current Mainline
 
-New scripts should be added to `scripts/demo/`, `scripts/admin/`, or `scripts/pipeline/` first. README and docs examples should recommend the grouped paths, not root-level compatibility wrappers.
-
-## Recommended Entrypoints
-
-Recommended top-level showcase:
-
-```powershell
-python scripts/showcase_prototype.py --run full
-python scripts/showcase_prototype.py --list
-python scripts/showcase_prototype.py --run integrated
+```text
+scripts/
+├── README.md
+├── _run_common.py
+├── admin/
+│   └── 01_admin_control_panel_v2.py
+├── modules/
+├── integration/
+└── evaluation/
 ```
 
-Control panel implementation: `scripts/demo/39_demo_prototype_control_panel.py`.
+## 1. Module Scripts
 
-Admin lifecycle shell:
+Use these to run one architecture module and check its input / output contract.
 
 ```powershell
-python scripts/admin/01_admin_control_panel_v2.py
+python scripts/modules/01_run_offline_knowledge_foundation.py
+python scripts/modules/02_run_static_knowledge_refresh.py
+python scripts/modules/03_run_kg_graphrag_evidence.py
+python scripts/modules/04_run_dynamic_state.py
+python scripts/modules/05_run_rule_evidence_state_fusion.py
+python scripts/modules/06_run_safety_hitl_llm_boundary.py
+python scripts/modules/07_run_llm_briefing.py
+```
+
+Each module script should output structured JSON with:
+
+```text
+module_id
+input_summary
+output_summary
+status
+errors
+ready_for_integration
+```
+
+## 2. Three-layer Integration Scripts
+
+Use these to validate the current architecture layers.
+
+```powershell
+python scripts/integration/01_run_layer1_module_validation.py
+python scripts/integration/02_run_layer2_cross_module_integration.py
+python scripts/integration/03_run_layer3_full_pipeline.py --scenario "sample scenario"
+```
+
+Layer meanings:
+
+```text
+Layer 1: module-level validation
+Layer 2: cross-module input/output integration
+Layer 3: full scenario or dataset pipeline
+```
+
+Dataset mode:
+
+```powershell
+python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
+```
+
+## 3. Evaluation Scripts
+
+Use these to test whether the method works across scenarios and ablations.
+
+```powershell
+python scripts/evaluation/01_run_scenario_matrix.py
+python scripts/evaluation/02_run_ablation.py
+python scripts/evaluation/03_export_evaluation_report.py
+```
+
+Evaluation is centered on the research question:
+
+```text
+Does Rule-Evidence-State Fusion with Safety-Constrained Agent improve reliability, safety, and explainability?
+```
+
+Expected metrics include:
+
+```text
+rule_hit_rate
+evidence_coverage
+citation_coverage
+risk_accuracy
+unsafe_action_block_rate
+hitl_trigger_correctness
+unsupported_recommendation_rate
+```
+
+## 4. Admin Entrypoint
+
+The admin control panel is kept as a presentation and orchestration entrypoint:
+
+```powershell
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
-Module-level demos:
+It is not the organizing principle for scripts.
 
-```powershell
-python scripts/demo/32_demo_risk_assessment.py
-python scripts/demo/38_demo_graphrag_evidence_trace.py
-python scripts/demo/34_demo_scenario_matrix.py
+## Boundary
+
+Local research pipeline execution is allowed. External operational use is disabled.
+
+Allowed:
+
+```text
+local module execution
+local integration execution
+scenario matrix runs
+ablation runs
+local evaluation outputs
 ```
 
-Pipeline scripts:
+Disabled by design:
 
-```powershell
-python scripts/pipeline/08_static_update_sampling.py --no-persist
-python scripts/pipeline/09_static_update_review_queue.py --no-llm --no-persist
-python scripts/pipeline/10_static_update_ingestion_plan.py --no-persist
+```text
+external operational use
+automatic unreviewed overwrite of stable processed assets
+LLM final decision-making
 ```
-
-## Compatibility Wrappers
-
-Numbered root-level demo and pipeline scripts are kept as thin wrappers for older commands only. They delegate to the grouped entrypoints and should not contain business logic. Do not use root-level compatibility wrappers in README or docs examples.
-
-## Top-Level Showcase
-
-`scripts/showcase_prototype.py` delegates to the prototype control panel and is the preferred entrypoint for methodology consolidation and research prototype walkthroughs.
-
-`scripts/showcase_secure_pipeline.py` is retained as an explicit top-level showcase entrypoint. It launches the secure pipeline demo with preselected showcase arguments and is not a general module-level demo file.
-
-## Admin Shells
-
-`scripts/admin/01_admin_control_panel_v2.py` wraps Integrated Prototype Walkthrough v1 into a v2.0 online incident lifecycle shell with demo operator login, scenario input, HITL workflow review, runtime incident JSONL records, context browsing, and runtime audit JSONL logs. It remains research-demo-only and does not modify processed assets.

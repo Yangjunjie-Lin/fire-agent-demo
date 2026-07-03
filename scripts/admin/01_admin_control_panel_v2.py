@@ -484,7 +484,7 @@ def build_capability_map() -> dict[str, Any]:
             integration_phase="phase_6_full_system_walkthrough",
             notes=[
                 "Admin full-system walkthrough is available as a demo orchestration across online flow, data browser, offline dry-run, and evaluation preview.",
-                "It does not enable real-world execution, LLM decision-making, offline ingestion, benchmark execution, or processed asset writes.",
+                "It does not enable real-world execution, LLM decision authority, offline ingestion, benchmark execution, or processed asset writes.",
             ],
         ),
         "llm_briefing": _capability_entry(
@@ -1435,9 +1435,7 @@ def build_version_details() -> dict[str, Any]:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Prototype Admin Control Panel v2.0 online incident lifecycle shell."
-    )
+    parser = argparse.ArgumentParser(description="Prototype Admin Control Panel v2.0 safe admin demo facade.")
     parser.add_argument("--operator", default=None, help="Demo operator name for non-interactive runs.")
     parser.add_argument("--admin-password", default=None, help="Demo password for non-interactive runs.")
     parser.add_argument("--scenario", default=None, help="Incident scenario text for non-interactive runs.")

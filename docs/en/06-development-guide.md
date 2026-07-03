@@ -10,7 +10,28 @@ python -m pip install -r requirements.txt
 
 OCR page image conversion depends on Poppler `pdftoppm` when OCR scripts are used.
 
-## Tests
+## Recommended Verification
+
+```powershell
+python -m compileall src scripts tests
+python -m unittest tests/test_admin_control_panel_v2.py -v
+python scripts/admin/01_admin_control_panel_v2.py --version-details
+```
+
+Smoke test:
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py `
+  --non-interactive `
+  --full-system-walkthrough `
+  --operator Junjie `
+  --admin-password demo-admin `
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
+  --review pending `
+  --no-runtime-write
+```
+
+Broader suite:
 
 ```powershell
 python -m unittest discover -s tests -v
@@ -19,37 +40,15 @@ python -m unittest discover -s tests -v
 ## Script Layout
 
 ```text
-scripts/showcase_prototype.py        # recommended top-level prototype showcase
+scripts/admin/                      # current admin facade and full-system walkthrough route
+scripts/showcase_prototype.py        # older prototype showcase / registry route
 scripts/showcase_secure_pipeline.py  # secure showcase
-scripts/demo/                        # module-level demos and control panel implementation
+scripts/demo/                        # module-level demos
 scripts/pipeline/                    # data processing / static refresh
-root-level *_demo_*.py               # deprecated compatibility wrappers only
+root-level *_demo_*.py               # compatibility wrappers only
 ```
 
-Recommended entrypoints:
-
-```powershell
-python scripts/showcase_prototype.py --run full
-python scripts/demo/32_demo_risk_assessment.py
-python scripts/pipeline/08_static_update_sampling.py --no-persist
-```
-
-Legacy root script wrappers are kept for compatibility and should not be used as recommended documentation examples.
-
-## Source Layout
-
-```text
-src/fire_agent_demo/
-├── input/
-├── agent/
-├── knowledge/
-├── tools/
-├── security/
-├── foundation/
-└── *.py
-```
-
-New business code should use the layered modules rather than adding implementation to root compatibility wrappers.
+Legacy root script wrappers are kept for compatibility and should not be used as new documentation examples.
 
 ## Branches
 
@@ -60,15 +59,11 @@ Recommended branch names:
 - `fix/*`
 - `refactor/*`
 
-## Commit Messages
+Recommended next branch:
 
-Recommended prefixes:
-
-- `Add ...`
-- `Fix ...`
-- `Update ...`
-- `Refactor ...`
-- `Document ...`
+```text
+feature/capability-invocation-matrix-v1
+```
 
 ## Do Not Commit Secrets
 
@@ -78,7 +73,8 @@ Do not commit:
 - `*.pem`
 - `*.key`
 - `.env`
-- `data/processed/audit/*.jsonl`
+- generated audit logs
+- runtime database artifacts
 
 ## Generated Data
 
@@ -87,6 +83,7 @@ Usually do not commit:
 - `data/raw/`
 - `data/interim/`
 - `data/indexes/`
-- `data/processed/fire_agent.db`
+- generated runtime records
 
-The curated processed JSON/JSONL assets under 4A, 4B, and 4C are the current demo contract.
+Do not modify `data/processed/` as part of documentation work.
+
