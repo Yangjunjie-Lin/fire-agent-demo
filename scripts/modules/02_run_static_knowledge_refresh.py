@@ -12,6 +12,7 @@ for path in (SCRIPTS_DIR, SRC_DIR):
         sys.path.insert(0, str(path))
 
 from _core_pipeline import dump_json
+from fire_agent_demo.foundation.static_asset_builder import process_approved_static_assets
 from fire_agent_demo.foundation.static_refresh_workflow import (
     decide_review_item,
     list_review_items,
@@ -25,14 +26,18 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Controlled Static Knowledge Refresh: crawl selected sources, "
             "generate update candidates, build a pending human-review queue, "
-            "and record approve/reject audit decisions."
+            "record approve/reject audit decisions, and optionally build draft "
+            "GraphRAG-ready evidence chunks for the offline-to-online pipeline."
         )
     )
     parser.add_argument(
         "action",
         nargs="?",
         default="refresh",
-        help="refresh/一键刷新, pending/待审核, approve/同意, reject/拒绝",
+        help=(
+            "refresh/一键刷新, pending/待审核, approve/同意, reject/拒绝, "
+            "process-approved/处理已批准"
+        ),
     )
     parser.add_argument(
         "--category",
@@ -84,6 +89,22 @@ def build_parser() -> argparse.ArgumentParser:
         default="pending",
         help="Status filter for pending/list action. Use empty string to show all.",
     )
+    parser.add_argument(
+        "--confirm-promote",
+        action="store_true",
+        help=(
+            "For process-approved only: also promote the generated evidence_chunks.jsonl "
+            "into data/processed/4B_fire_kg_graphrag. Without this flag, only data/interim is written."
+        ),
+    )
+    parser.add_argument(
+        "--all-raw",
+        action="store_true",
+        help=(
+            "For process-approved only: build from all available data/raw sources instead of "
+            "filtering to human-approved sources. Useful for demo bootstrapping."
+        ),
+    )
     return parser
 
 
@@ -91,6 +112,17 @@ def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
     action = normalize_action(args.action)
+
+    if action == "process-approved" or action == "处理已批准":
+        dump_json(
+            process_approved_static_assets(
+                approved_only=not args.all_raw,
+                fallback_to_all_when_no_approved=True,
+                promote_to_processed=args.confirm_promote,
+                confirm_promote=args.confirm_promote,
+            )
+        )
+        return
 
     if action == "refresh":
         dump_json(
