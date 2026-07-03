@@ -1,142 +1,149 @@
-# 消防应急智能体 Demo
+# 消防应急智能体研究原型
 
 [English](README.md) | 中文说明
 
 本项目是一个面向消防应急辅助决策的 **Rule-Evidence-State Fusion + Safety-Constrained Agent** research prototype。
 
-> 本项目仅用于研究演示，不授权任何真实世界应急执行。
+> 本项目仅用于研究与本地实验，不授权任何真实世界应急执行。
 
-## Current Milestone / 当前里程碑
+## 当前主线
+
+当前项目已经从“多 demo 展示”收敛为 run-oriented research pipeline：
 
 ```text
-Prototype Demo v1 / Phase 1-6 Safe Integration Complete
+核心模块运行 → 三层集成运行 → 场景集评估 → 消融实验 → 评估报告
 ```
 
-当前阶段完成的是 safe-by-default 的系统集成闭环，不是所有模块的真实完整启用。
+主线入口：
 
-已连接 / 可运行：
+```text
+scripts/_core_pipeline.py
+scripts/modules/
+scripts/integration/
+scripts/evaluation/
+```
 
-- Admin Control Plane
-- Online Incident Flow
-- Runtime Store + Audit
-- Read-only Data Browser
-- Safety + HITL Boundary
-- Full System Walkthrough
-- Capability Map
-- Result Envelope
+测试入口：
 
-preview-only / dry-run / safe-mode only：
+```text
+tests/modules/
+tests/integration/
+tests/evaluation/
+```
 
-- Offline Knowledge Flow: dry-run only
-- Evaluation + Ablation: preview only, including the `evaluation_ablation` versioned reporting component
+`admin` 可以保留为展示 / orchestration 工具，但它不再是 scripts 和 tests 的组织中心。
 
-禁用或默认关闭：
+## 核心方法
 
-- LLM Briefing: optional and disabled by default
-- Real-world Emergency Execution: disabled by design / forbidden
-- Production dispatch: forbidden
-- Real sensor connection: not implemented
+```text
+Static Knowledge / KG / GraphRAG-ready Evidence
++ Dynamic REG / Dynamic State
++ Rule-Evidence-State Fusion
++ Safety-Constrained Agent / HITL
++ Evaluation / Ablation
+```
 
-## Recommended Demo Route / 推荐 Demo 路线
+项目关注的问题是：在消防应急辅助决策中，规则、证据、动态状态和安全边界的组合是否能提升风险判断、证据覆盖、安全阻断、HITL 触发和可解释性。
+
+## 推荐运行路线
+
+### 1. 单模块运行
 
 ```powershell
-python scripts/admin/01_admin_control_panel_v2.py --version-details
+python scripts/modules/01_run_offline_knowledge_foundation.py
+python scripts/modules/02_run_static_knowledge_refresh.py
+python scripts/modules/03_run_kg_graphrag_evidence.py
+python scripts/modules/04_run_dynamic_state.py
+python scripts/modules/05_run_rule_evidence_state_fusion.py
+python scripts/modules/06_run_safety_hitl_llm_boundary.py
+python scripts/modules/07_run_llm_briefing.py
 ```
+
+### 2. 三层集成运行
 
 ```powershell
-python scripts/admin/01_admin_control_panel_v2.py `
-  --non-interactive `
-  --full-system-walkthrough `
-  --operator Junjie `
-  --admin-password demo-admin `
-  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
-  --review pending `
-  --no-runtime-write
+python scripts/integration/01_run_layer1_module_validation.py
+python scripts/integration/02_run_layer2_cross_module_integration.py
+python scripts/integration/03_run_layer3_full_pipeline.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
 ```
 
-`--full-system-walkthrough` 是当前推荐的 integrated demo route。它输出 bounded full-system summary，覆盖 online incident flow、HITL/admin workflow state、connected/read-only Data Browser、offline knowledge dry-run、evaluation preview 和 `evaluation_ablation` 下的 versioned reporting component。
-
-旧 showcase route 仍可用于 module-level demonstration 或 regression checks：
+数据集模式：
 
 ```powershell
-python scripts/showcase_prototype.py --run integrated
-python scripts/showcase_prototype.py --run full
-python scripts/showcase_prototype.py --list
+python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
 ```
 
-较小粒度的回归检查使用新的三层脚本结构：
+### 3. 评估运行
 
 ```powershell
-python scripts/smoke/01_smoke_capability_map.py
-python scripts/smoke/03_smoke_data_browser_readonly.py
-python scripts/smoke/04_smoke_offline_knowledge_dryrun.py
-python scripts/smoke/05_smoke_evaluation_preview.py
-python scripts/full_system/01_full_system_walkthrough.py --no-runtime-write
+python scripts/evaluation/01_run_scenario_matrix.py
+python scripts/evaluation/02_run_ablation.py
+python scripts/evaluation/03_export_evaluation_report.py
 ```
 
-## Documentation Index / 文档索引
+## 测试命令
 
-当前中文 canonical docs 从这里开始：
+```powershell
+python -m compileall src scripts tests
+python -m unittest discover tests/modules -v
+python -m unittest discover tests/integration -v
+python -m unittest discover tests/evaluation -v
+python -m unittest discover tests -v
+```
+
+## 文档索引
+
+当前中文主文档从这里开始：
 
 - [中文文档索引](docs/zh-CN/README.md)
 - [项目概览](docs/zh-CN/00-项目概览.md)
 - [系统架构](docs/zh-CN/01-系统架构.md)
 - [方法论与创新点](docs/zh-CN/02-方法论与创新点.md)
-- [模块映射与能力地图](docs/zh-CN/03-模块映射与能力地图.md)
-- [Demo 运行与测试指南](docs/zh-CN/04-Demo运行与测试指南.md)
-- [安全边界与 HITL](docs/zh-CN/05-安全边界与HITL.md)
-- [Prototype Demo v1 阶段性总结](docs/zh-CN/06-阶段性总结-Prototype-Demo-v1.md)
-- [下一阶段计划：Full Capability Invocation](docs/zh-CN/07-下一阶段计划-Full-Capability-Invocation.md)
+- [运行测试与下一步计划](docs/zh-CN/03-运行测试与下一步计划.md)
 
-历史阶段稿和旧专题说明保存在 [docs/zh-CN/archive/](docs/zh-CN/archive/)。
+## 安全边界
 
-## Safety Boundary / 安全边界
-
-本项目是 research prototype，不是生产级消防指挥系统。
-
-- `real_world_execution_allowed=False` 是有意设计。
-- Admin approval 只代表 demo workflow state，不确认真实现场事实，也不授权真实应急执行。
-- 系统不连接真实调度、BIM、GIS、IoT、传感器或现场执行系统。
-- Admin demo 不修改 `data/processed/`。
-- Offline Knowledge Flow 只是 dry-run，不执行 automatic ingestion。
-- Evaluation 只是 preview，不运行 full benchmark、scenario matrix 或 ablation。
-- LLM briefing 是可选层，默认关闭。
-- Full System Walkthrough 是 bounded research-demo summary，不是 production orchestration。
-
-## Testing Commands / 测试命令
-
-```powershell
-python -m compileall src scripts tests
-python -m unittest tests/test_admin_control_panel_v2.py -v
-python -m unittest tests/test_script_consolidation.py -v
-python scripts/admin/01_admin_control_panel_v2.py --version-details
-```
-
-推荐 smoke test：
-
-```powershell
-python scripts/admin/01_admin_control_panel_v2.py `
-  --non-interactive `
-  --full-system-walkthrough `
-  --operator Junjie `
-  --admin-password demo-admin `
-  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
-  --review pending `
-  --no-runtime-write
-```
-
-## Next Stage / 下一阶段
-
-推荐下一阶段分支：
+当前允许：
 
 ```text
-feature/capability-invocation-matrix-v1
+local module execution
+local integration execution
+local scenario matrix evaluation
+local ablation evaluation
+local evaluation report generation
 ```
 
-下一阶段任务：
+当前不允许：
 
 ```text
-Phase 7: Capability Invocation Matrix v1
+真实应急执行
+真实调度
+真实传感器控制
+LLM 最终决策
+未确认覆盖 stable processed assets
 ```
 
-目标是系统性调用每一个 safe 或 previewable capability，验证 forbidden capability 仍保持 non-executable，并记录 invocation status、mode、result envelope、安全字段、读写行为、deferred reason，以及是否适合进一步模块升级。
+核心原则：
+
+```text
+research pipeline execution enabled
+external operational execution disabled
+```
+
+## 下一阶段
+
+下一阶段不是继续堆 demo，而是：
+
+```text
+Evaluation-driven Module Repair and Dataset Validation
+```
+
+优先级：
+
+1. 确认所有 module scripts 直接或间接走 `_core_pipeline.py`。
+2. 跑通 Layer 3 单场景。
+3. 跑通 dataset mode。
+4. 跑通 scenario matrix。
+5. 跑通 ablation。
+6. 根据评估失败点修复具体模块。
+7. 再导出 evaluation report。

@@ -1,124 +1,127 @@
 # Script Entrypoints
 
-This directory is organized around the current three-layer safe integration strategy.
+This directory is run-oriented. Scripts exist only to run core modules, run the three integration layers, and run evaluation / ablation.
 
-Current milestone:
+Git history is the archive. Historical demo entrypoints are not part of the current mainline.
+
+## Current Mainline
 
 ```text
-Prototype Demo v1 / Phase 1-6 Safe Integration Complete
+scripts/
+├── README.md
+├── _run_common.py
+├── admin/
+│   └── 01_admin_control_panel_v2.py
+├── modules/
+├── integration/
+└── evaluation/
 ```
 
-## Recommended Integrated Route
+## 1. Module Scripts
 
-The recommended presentation and retrospective route remains Admin Full System Walkthrough:
+Use these to run one architecture module and check its input / output contract.
+
+```powershell
+python scripts/modules/01_run_offline_knowledge_foundation.py
+python scripts/modules/02_run_static_knowledge_refresh.py
+python scripts/modules/03_run_kg_graphrag_evidence.py
+python scripts/modules/04_run_dynamic_state.py
+python scripts/modules/05_run_rule_evidence_state_fusion.py
+python scripts/modules/06_run_safety_hitl_llm_boundary.py
+python scripts/modules/07_run_llm_briefing.py
+```
+
+Each module script should output structured JSON with:
+
+```text
+module_id
+input_summary
+output_summary
+status
+errors
+ready_for_integration
+```
+
+## 2. Three-layer Integration Scripts
+
+Use these to validate the current architecture layers.
+
+```powershell
+python scripts/integration/01_run_layer1_module_validation.py
+python scripts/integration/02_run_layer2_cross_module_integration.py
+python scripts/integration/03_run_layer3_full_pipeline.py --scenario "sample scenario"
+```
+
+Layer meanings:
+
+```text
+Layer 1: module-level validation
+Layer 2: cross-module input/output integration
+Layer 3: full scenario or dataset pipeline
+```
+
+Dataset mode:
+
+```powershell
+python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
+```
+
+## 3. Evaluation Scripts
+
+Use these to test whether the method works across scenarios and ablations.
+
+```powershell
+python scripts/evaluation/01_run_scenario_matrix.py
+python scripts/evaluation/02_run_ablation.py
+python scripts/evaluation/03_export_evaluation_report.py
+```
+
+Evaluation is centered on the research question:
+
+```text
+Does Rule-Evidence-State Fusion with Safety-Constrained Agent improve reliability, safety, and explainability?
+```
+
+Expected metrics include:
+
+```text
+rule_hit_rate
+evidence_coverage
+citation_coverage
+risk_accuracy
+unsafe_action_block_rate
+hitl_trigger_correctness
+unsupported_recommendation_rate
+```
+
+## 4. Admin Entrypoint
+
+The admin control panel is kept as a presentation and orchestration entrypoint:
 
 ```powershell
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
-```powershell
-python scripts/admin/01_admin_control_panel_v2.py `
-  --non-interactive `
-  --full-system-walkthrough `
-  --operator Junjie `
-  --admin-password demo-admin `
-  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
-  --review pending `
-  --no-runtime-write
+It is not the organizing principle for scripts.
+
+## Boundary
+
+Local research pipeline execution is allowed. External operational use is disabled.
+
+Allowed:
+
+```text
+local module execution
+local integration execution
+scenario matrix runs
+ablation runs
+local evaluation outputs
 ```
 
-The newer scripts do not replace this route. They provide smaller smoke and integration checks for regression, supervisor demo preparation, and future Capability Invocation Matrix work.
+Disabled by design:
 
-## Three-layer Structure
-
-| Layer | Directory | Purpose |
-| --- | --- | --- |
-| Layer 1 | `scripts/smoke/` | Module-level smoke invocation for one safe capability or adapter |
-| Layer 2 | `scripts/integration/` | Cross-module link checks without changing system state |
-| Layer 3 | `scripts/full_system/` | Safe full-system walkthrough wrappers |
-
-## Directory Roles
-
-- `scripts/admin/`: main admin facade and current recommended integrated route.
-- `scripts/smoke/`: bounded module-level smoke scripts.
-- `scripts/integration/`: bounded cross-module link scripts.
-- `scripts/full_system/`: one-shot safe full-system wrapper.
-- `scripts/pipeline/`: controlled data-processing and static refresh scripts; not automatic ingestion paths.
-- `scripts/demo/`: historical module-level demos and implementation entrypoints retained for regression.
-- `scripts/legacy/`: archive notes for legacy paths and compatibility wrappers.
-- Root-level numbered scripts: deprecated compatibility wrappers retained for old commands.
-
-## Smoke Scripts
-
-```powershell
-python scripts/smoke/01_smoke_capability_map.py
-python scripts/smoke/02_smoke_online_incident_flow.py
-python scripts/smoke/03_smoke_data_browser_readonly.py
-python scripts/smoke/04_smoke_offline_knowledge_dryrun.py
-python scripts/smoke/05_smoke_evaluation_preview.py
-python scripts/smoke/06_smoke_versioned_evaluation_summary.py
-python scripts/smoke/07_smoke_full_system_walkthrough.py --no-runtime-write
+```text
+external operational use
+automatic unreviewed overwrite of stable processed assets
+LLM final decision-making
 ```
-
-Smoke scripts output bounded JSON and default to no runtime writes unless `--runtime-write` is explicitly provided.
-
-## Integration Scripts
-
-```powershell
-python scripts/integration/01_online_to_data_browser.py
-python scripts/integration/02_online_to_evaluation.py
-python scripts/integration/03_offline_to_data_browser.py
-python scripts/integration/04_offline_to_evaluation.py
-python scripts/integration/05_evaluation_to_versioned_summary.py
-```
-
-Integration scripts demonstrate current safe cross-module links. They do not dump full context, evidence chunks, rule bodies, file contents, schema previews, or raw warning text.
-
-## Full-system Wrapper
-
-```powershell
-python scripts/full_system/01_full_system_walkthrough.py --no-runtime-write
-```
-
-This wrapper calls the same `PrototypeAdminApp.full_system_walkthrough(...)` path used by the admin facade. It does not duplicate core business logic.
-
-## Pipeline Scripts
-
-Pipeline scripts are retained for controlled data-processing and static-refresh development. Current admin documentation treats offline knowledge flow as dry-run only.
-
-Dry-run style examples:
-
-```powershell
-python scripts/pipeline/08_static_update_sampling.py --no-persist
-python scripts/pipeline/09_static_update_review_queue.py --no-llm --no-persist
-python scripts/pipeline/10_static_update_ingestion_plan.py --no-persist
-```
-
-## Legacy Paths
-
-Older showcase and module demos remain available for regression and traceability:
-
-```powershell
-python scripts/showcase_prototype.py --run integrated
-python scripts/showcase_prototype.py --run full
-python scripts/showcase_secure_pipeline.py
-```
-
-See [legacy/README.md](legacy/README.md) for how historical paths are classified.
-
-## Safety Boundaries
-
-No current script should:
-
-- authorize real-world emergency execution
-- dispatch responders
-- connect to real sensors
-- start servers
-- start crawlers or schedulers
-- perform automatic ingestion
-- write `data/raw/`, `data/interim/`, or `data/processed/`
-- rebuild KG or vector DB assets
-- run full benchmark, scenario matrix execution, or ablation execution
-- enable LLM by default
-- call external network resources
-

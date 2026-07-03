@@ -1,12 +1,17 @@
-"""Core building blocks for the fire emergency agent demo."""
+"""Fire emergency decision-support research prototype.
 
-from .agent.behavior import IncidentInput, QueryDecision, QueryRouter, RiskLevel, Route, run_behavior_demo
+The package root intentionally stays minimal. Import concrete functionality from
+its module packages, for example:
 
-__all__ = [
-    "IncidentInput",
-    "QueryDecision",
-    "QueryRouter",
-    "RiskLevel",
-    "Route",
-    "run_behavior_demo",
-]
+- fire_agent_demo.input
+- fire_agent_demo.foundation
+- fire_agent_demo.knowledge
+- fire_agent_demo.dynamic_state
+- fire_agent_demo.agent
+- fire_agent_demo.assessment
+- fire_agent_demo.llm
+- fire_agent_demo.security
+- fire_agent_demo.evaluation
+"""
+
+__all__: list[str] = []
