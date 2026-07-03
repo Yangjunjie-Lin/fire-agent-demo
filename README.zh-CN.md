@@ -8,6 +8,14 @@
 
 ## 当前状态
 
+当前里程碑：
+
+```text
+Prototype Demo v1 / Phase 1-6 Safe Integration Complete
+```
+
+本阶段完成的是 safe-by-default 的系统集成闭环，不是所有模块的真实完整启用。Admin demo 中，系统不授权真实应急执行，不启动生产调度，不连接真实传感器，不自动入库，不修改 processed assets，LLM 也默认关闭。
+
 项目已经从多个分散 demo 收敛为一个 safe-by-default research prototype。当前叙事重点是把静态规则、GraphRAG-ready evidence、动态现场状态、risk / confidence assessment、Safety Checker / HITL、Constrained LLM briefing、evaluation / ablation 和安全审计支撑设施整合为统一方法论。
 
 已完成能力包括：
@@ -23,9 +31,50 @@
 - Crypto Auth / Audit Layer / Key Management supporting infrastructure
 - Prototype Demo Control Panel 与 safe-by-default showcase launcher
 - Integrated Prototype Walkthrough v1
-- Prototype Admin Control Panel v2.0 online incident lifecycle shell
+- Prototype Admin Control Panel v2.0 / `PrototypeAdminApp`
+- Capability Map + Result Envelope
+- Data Browser 只读摘要
+- Offline Knowledge Flow dry-run adapter
+- Evaluation + Ablation preview adapter
+- Versioned Evaluation Summary v1
+- Admin Full System Walkthrough v1
 
-## 推荐总入口
+预览 / dry-run / 禁用状态必须分清：
+
+- Offline Knowledge Flow 只是 dry-run，不运行 crawler / scheduler / ingestion / KG rebuild / processed asset write。
+- Evaluation + Ablation 只是 preview，不运行 full benchmark、scenario matrix execution、ablation execution 或 experiment/report database。
+- Data Browser 只读资产元数据摘要。
+- LLM briefing 是可选层，默认关闭。
+- Real-world emergency execution / production dispatch 禁用。
+
+## Current Demo Entry Points / 当前 Demo 入口
+
+当前推荐的阶段性汇报 / retrospective demo 路线是 Admin Full System Walkthrough：
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py --version-details
+```
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py `
+  --non-interactive `
+  --full-system-walkthrough `
+  --operator Junjie `
+  --admin-password demo-admin `
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
+  --review pending `
+  --no-runtime-write
+```
+
+重点测试：
+
+```powershell
+python -m unittest tests/test_admin_control_panel_v2.py -v
+```
+
+`--full-system-walkthrough` 是当前推荐的 demo route。它输出 bounded full-system summary，覆盖 online incident flow、HITL/admin workflow state、read-only Data Browser、offline knowledge dry-run、evaluation preview 和 versioned evaluation summary。
+
+## 旧 showcase 入口仍可用
 
 推荐用 integrated walkthrough 跑一条真正可执行的端到端 trace：
 
@@ -33,7 +82,7 @@
 python scripts/showcase_prototype.py --run integrated
 ```
 
-如果要展示“登录操作员 -> 输入事件 -> 系统分析 -> HITL 审核 -> 保存 runtime 记录 -> 查看上下文 -> 审计追踪”的在线事件生命周期，使用 Admin Control Panel v2.0：
+如果要交互式探索登录、事件输入、integrated walkthrough、HITL 审核、Data Browser、offline dry-run、evaluation preview、capability map、full-system walkthrough、runtime 记录和审计追踪，使用 Admin Control Panel v2.0：
 
 ```powershell
 python scripts/admin/01_admin_control_panel_v2.py
@@ -59,7 +108,7 @@ python scripts/showcase_prototype.py --list
 
 `--run integrated` 会连接当前已有模块，输出一个 deterministic end-to-end prototype trace。它默认不自动入库、不修改 processed assets、不自动调用 LLM，也不授权真实世界执行。
 
-Admin Control Panel v2.0 只写 `data/runtime/` 下的运行时事件和审计 JSONL，不写 `data/processed/`，也不执行自动离线知识入库。
+Admin Control Panel v2.0 在 runtime writes 启用时只写 `data/runtime/` 下的运行时事件和审计 JSONL，不写 `data/processed/`，不执行自动离线知识入库，不运行生产调度，也不授权真实世界应急执行。
 
 安全链路专项展示入口是：
 
@@ -116,6 +165,8 @@ flowchart TD
 - [Demo 控制面板与展示路线](docs/zh-CN/12-Demo控制面板与展示路线.md)
 - [GraphRAG 证据追踪与融合](docs/zh-CN/13-GraphRAG证据追踪与融合.md)
 - [Prototype Admin Control Panel v2](docs/zh-CN/14-Prototype-Admin-Control-Panel-v2.md)
+- [Prototype Demo v1 阶段性总结](docs/zh-CN/16-阶段性结束总结-Prototype-Demo-v1.md)
+- [下一阶段计划：Full Capability Invocation](docs/zh-CN/17-下一阶段计划-Full-Capability-Invocation.md)
 
 中文方法论文档是当前最完整的 research narrative canonical version。
 
@@ -131,6 +182,7 @@ flowchart TD
 - Admin Control Panel v2.0 只写 runtime JSONL 管理记录，不修改 processed assets，不执行 automatic ingestion。
 - Admin HITL 审批只代表 demo workflow 状态流转，不确认真实现场事实，也不授权真实应急执行。
 - LLM 不生成 evidence id，不新增 unsupported action，不覆盖 Safety Checker，不绕过 HITL，也不授权真实执行。
+- Full System Walkthrough 只是 bounded research-demo summary，不是生产 orchestration。
 
 ## 开发与测试
 

@@ -1,5 +1,32 @@
 # Demo 运行指南
 
+## 当前推荐入口：Admin Full System Walkthrough
+
+当前里程碑是：
+
+```text
+Prototype Demo v1 / Phase 1-6 Safe Integration Complete
+```
+
+推荐用 Admin Full System Walkthrough 做阶段性汇报和 retrospective demo：
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py --version-details
+```
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py `
+  --non-interactive `
+  --full-system-walkthrough `
+  --operator Junjie `
+  --admin-password demo-admin `
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
+  --review pending `
+  --no-runtime-write
+```
+
+该入口会输出 bounded full-system summary，覆盖 online incident flow、HITL/admin workflow state、read-only Data Browser、offline knowledge dry-run、evaluation preview、versioned evaluation summary 和 safety boundary。它不执行真实调度、不连接真实传感器、不执行自动 ingestion、不修改 processed assets、不运行 full benchmark/ablation，LLM 也默认关闭。
+
 ## Prototype Showcase
 
 当前 research prototype 的推荐顶层展示入口是：

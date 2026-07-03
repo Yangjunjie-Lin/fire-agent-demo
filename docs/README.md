@@ -36,6 +36,8 @@ The Chinese methodology documents are the most complete current research narrati
 | [12 Demo 控制面板与展示路线](zh-CN/12-Demo控制面板与展示路线.md) | Prototype Demo Control Panel、integrated walkthrough 和推荐汇报路线 |
 | [13 GraphRAG 证据追踪与融合](zh-CN/13-GraphRAG证据追踪与融合.md) | GraphRAG-ready evidence traceability、evidence bundle、citation audit |
 | [14 Prototype Admin Control Panel v2](zh-CN/14-Prototype-Admin-Control-Panel-v2.md) | v2.0 在线事件生命周期总控制台、runtime 记录和 v2 full design 蓝图 |
+| [16 Prototype Demo v1 阶段性总结](zh-CN/16-阶段性结束总结-Prototype-Demo-v1.md) | Phase 1-6 safe integration retrospective and current capability status |
+| [17 下一阶段计划 Full Capability Invocation](zh-CN/17-下一阶段计划-Full-Capability-Invocation.md) | Phase 7+ capability invocation and systematic end-to-end integration plan |
 
 Recommended Chinese reading order:
 
@@ -50,6 +52,8 @@ Recommended Chinese reading order:
 -> 10 创新点与模块映射
 -> 12 Demo 控制面板与展示路线
 -> 14 Prototype Admin Control Panel v2
+-> 16 Prototype Demo v1 阶段性总结
+-> 17 Full Capability Invocation 下一阶段计划
 ```
 
 ## Recommended Demo Entrypoints
@@ -60,11 +64,19 @@ Executable integrated research prototype trace:
 python scripts/showcase_prototype.py --run integrated
 ```
 
-Admin control panel v2.0 online lifecycle shell:
+Admin full-system walkthrough and control panel v2.0:
 
 ```powershell
 python scripts/admin/01_admin_control_panel_v2.py
 python scripts/admin/01_admin_control_panel_v2.py --version-details
+python scripts/admin/01_admin_control_panel_v2.py `
+  --non-interactive `
+  --full-system-walkthrough `
+  --operator Junjie `
+  --admin-password demo-admin `
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
+  --review pending `
+  --no-runtime-write
 ```
 
 Top-level methodology summary and registry:

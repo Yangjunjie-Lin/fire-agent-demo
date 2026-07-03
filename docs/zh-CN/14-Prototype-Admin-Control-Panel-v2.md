@@ -6,12 +6,22 @@
 
 ```text
 Prototype Admin Control Panel v2.0
-= online incident lifecycle admin shell
+= PrototypeAdminApp admin facade
 = 登录 / 事件输入 / integrated walkthrough / HITL 状态流转 / runtime 记录 / 审计追踪
+= read-only Data Browser / offline dry-run / evaluation preview / capability map
+= versioned evaluation summary / full-system walkthrough
 ≠ 生产后台
 ≠ 真实应急指挥系统
 ≠ 自动离线知识入库系统
 ```
+
+当前里程碑：
+
+```text
+Prototype Demo v1 / Phase 1-6 Safe Integration Complete
+```
+
+它完成的是 safe-by-default 的 admin-facing integration loop，而不是所有模块的真实完整启用。
 
 ---
 
@@ -79,6 +89,8 @@ Session: authenticated
 Demo mode: true
 Real-world execution: false
 
+0. Full System Walkthrough / Full demo overview
+
 1. Online Incident Flow / 在线事件流程
    1.1 New incident input / 新事件输入
    1.2 Run integrated incident walkthrough / 运行集成事件流程
@@ -88,12 +100,13 @@ Real-world execution: false
 
 2. Offline Knowledge Flow / 离线知识流程
    2.1 Static knowledge refresh dry-run / 静态知识刷新 dry-run
-   2.2 Offline data browser preview / 离线数据只读预览
+   2.2 Data asset summary / 数据资产只读摘要
 
 3. Version + Evaluation / 版本控制与评估
    3.1 View version details / 查看版本详情
-   3.2 Run scenario matrix / 运行场景矩阵
-   3.3 Run ablation experiment preview / 消融实验预览
+   3.2 Scenario matrix preview / 场景矩阵预览
+   3.3 Ablation experiment preview / 消融实验预览
+   3.4 View capability map / 查看能力地图
 
 4. Audit Log / 审计日志
    4.1 View current session audit log / 查看当前 session 审计日志
@@ -102,19 +115,22 @@ Real-world execution: false
 5. Exit
 ```
 
-其中 v2.0 真正实现的核心闭环是：
+其中 v2.0 当前已实现的 safe integration loop 是：
 
 ```text
 Login / session
 -> New incident input
 -> Run integrated walkthrough
 -> Review HITL gate
--> Save incident record
--> Incident context browser
+-> Data Browser read-only summary
+-> Offline Knowledge dry-run
+-> Evaluation preview
+-> Versioned Evaluation Summary
+-> Full System Walkthrough
 -> Audit log
 ```
 
-Offline Knowledge Flow 和 Version + Evaluation 在 v2.0 中主要作为 preview / design placeholder，不启动真实爬虫、真实入库、真实调度器或实验数据库。
+Offline Knowledge Flow 和 Version + Evaluation 在当前 v2.0 中仍然是 dry-run / preview-only，不启动真实爬虫、真实入库、真实调度器、benchmark/ablation execution 或实验数据库。
 
 ---
 
@@ -142,6 +158,21 @@ python scripts/admin/01_admin_control_panel_v2.py `
 ```powershell
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
+
+推荐的阶段性汇报入口：
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py `
+  --non-interactive `
+  --full-system-walkthrough `
+  --operator Junjie `
+  --admin-password demo-admin `
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
+  --review pending `
+  --no-runtime-write
+```
+
+`--full-system-walkthrough` 会返回标准 result envelope 和 bounded full-system summary。它复用已有 app methods，不复制核心模块逻辑，也不修改 processed assets。
 
 预览一次生命周期但不写 runtime JSONL：
 
@@ -325,8 +356,8 @@ Prototype Admin Control Panel v2
 
 3. Version + Evaluation / 版本控制与评估
    3.1 View version details / 查看版本详情
-   3.2 Run scenario matrix / 运行场景矩阵
-   3.3 Run ablation experiment / 进行消融实验
+   3.2 Scenario matrix preview / 场景矩阵预览
+   3.3 Ablation experiment preview / 消融实验预览
    3.4 Experiment report directory / 实验报告目录
    3.5 Method registry / 方法检索
 

@@ -8,24 +8,66 @@ Fire Emergency Agent Demo is a **Rule-Evidence-State Fusion + Safety-Constrained
 
 ## Current Status
 
-The project has converged from separate demos into a safe-by-default research prototype. It combines static rules, GraphRAG-ready evidence, dynamic fireground state, risk / confidence assessment, Safety Checker / HITL, constrained LLM briefing, evaluation / ablation, and secure audit infrastructure.
+Current milestone:
+
+```text
+Prototype Demo v1 / Phase 1-6 Safe Integration Complete
+```
+
+The project has converged from separate demos into a safe-by-default research prototype. It combines static rules, GraphRAG-ready evidence, dynamic fireground state, risk / confidence assessment, Safety Checker / HITL, bounded admin data browsing, offline knowledge dry-run, preview-only evaluation, versioned evaluation summary, and a full-system admin walkthrough.
+
+This milestone completes a safe-by-default integration loop. It does not mean every module is fully enabled as a real workflow.
 
 Completed capability areas:
 
-- Static Knowledge Refresh Orchestrator v1
-- Dynamic REG / Dynamic State DB / Dynamic Tools
-- Threshold-triggered event simulation
-- Risk / confidence assessment with decision-readiness confidence
-- Safety Checker / HITL
-- Constrained LLM briefing and output safety
-- Scenario Matrix + Ablation Evaluation
-- GraphRAG-ready evidence traceability, evidence bundle, and citation audit
-- Crypto Auth / Audit Layer / Key Management supporting infrastructure
-- Prototype Demo Control Panel and safe-by-default showcase launcher
 - Integrated Prototype Walkthrough v1
-- Prototype Admin Control Panel v2.0 online incident lifecycle shell
+- Prototype Admin Control Panel v2.0 / `PrototypeAdminApp`
+- Capability Map + Result Envelope
+- Read-only Data Browser summary
+- Offline Knowledge Flow dry-run adapter
+- Evaluation + Ablation preview adapter
+- Online / offline cross-module links
+- Versioned Evaluation Summary v1
+- Admin Full System Walkthrough v1
+- Runtime Store + Audit JSONL records
+- Safety Checker / HITL boundary
+- GraphRAG-ready evidence traceability, evidence bundle, and citation audit
 
-## Recommended Entrypoint
+Preview, dry-run, or disabled-by-design areas:
+
+- Offline Knowledge Flow is dry-run only; it does not run crawlers, schedulers, ingestion, KG rebuilds, or processed asset writes.
+- Evaluation + Ablation is preview only; it does not execute full benchmark, scenario matrix, ablation, or experiment/report databases.
+- Data Browser is read-only metadata summary only.
+- LLM briefing is optional and disabled by default.
+- Real-world emergency execution and production dispatch are forbidden by design.
+- No real sensors, BIM, GIS, IoT, dispatch systems, Neo4j, vector DB, or UI server are started by the admin demo.
+
+## Current Demo Entry Points
+
+Recommended current route for retrospective/demo presentation:
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py --version-details
+```
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py `
+  --non-interactive `
+  --full-system-walkthrough `
+  --operator Junjie `
+  --admin-password demo-admin `
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
+  --review pending `
+  --no-runtime-write
+```
+
+Focused verification:
+
+```powershell
+python -m unittest tests/test_admin_control_panel_v2.py -v
+```
+
+`--full-system-walkthrough` is the recommended current demo route. It produces a bounded full-system summary across online incident flow, HITL/admin workflow state, read-only data browser, offline knowledge dry-run, evaluation preview, and versioned evaluation summary.
 
 Use the integrated walkthrough for an executable end-to-end prototype trace:
 
@@ -33,7 +75,7 @@ Use the integrated walkthrough for an executable end-to-end prototype trace:
 python scripts/showcase_prototype.py --run integrated
 ```
 
-Use Admin Control Panel v2.0 to demonstrate the online incident lifecycle: operator login, incident input, system analysis, HITL review, runtime record save, context browsing, and audit trace.
+Use Admin Control Panel v2.0 interactively to explore the same safe admin facade: operator login, incident input, integrated walkthrough, HITL review, read-only data browser, offline dry-run, evaluation preview, capability map, full-system walkthrough, runtime records, and audit trace.
 
 ```powershell
 python scripts/admin/01_admin_control_panel_v2.py
@@ -59,7 +101,7 @@ python scripts/showcase_prototype.py --list
 
 `--run integrated` executes one deterministic connected trace over the existing modules. It is safe by default: no automatic ingestion, no processed asset modification, no LLM unless explicitly allowed, and no real-world execution authorization.
 
-Admin Control Panel v2.0 writes only runtime JSONL management records under `data/runtime/`; it does not write `data/processed/` or perform automatic knowledge ingestion.
+Admin Control Panel v2.0 writes only runtime JSONL management records under `data/runtime/` when runtime writes are enabled; it does not write `data/processed/`, perform automatic knowledge ingestion, dispatch responders, or authorize real-world emergency execution.
 
 Security-specific showcase:
 
@@ -110,6 +152,8 @@ Recommended reading path:
 - [中文方法论整合与研究叙事](docs/zh-CN/09-方法论整合与研究叙事.md)
 - [中文 Demo 控制面板与展示路线](docs/zh-CN/12-Demo控制面板与展示路线.md)
 - [Prototype Admin Control Panel v2](docs/zh-CN/14-Prototype-Admin-Control-Panel-v2.md)
+- [Prototype Demo v1 retrospective](docs/zh-CN/16-阶段性结束总结-Prototype-Demo-v1.md)
+- [Next-stage plan: Full Capability Invocation](docs/zh-CN/17-下一阶段计划-Full-Capability-Invocation.md)
 
 The Chinese methodology documents are the most complete current research narrative.
 
@@ -125,6 +169,7 @@ This is a research prototype, not a production command system.
 - Admin Control Panel v2.0 only writes runtime JSONL management records; it does not modify processed assets or perform automatic ingestion.
 - Admin HITL approval only changes demo workflow state; it does not confirm real-world field facts or authorize emergency execution.
 - LLM output cannot create evidence IDs, add unsupported actions, override Safety Checker, bypass HITL, or authorize real-world execution.
+- Full System Walkthrough is a bounded research-demo summary, not production orchestration.
 
 ## Development And Tests
 

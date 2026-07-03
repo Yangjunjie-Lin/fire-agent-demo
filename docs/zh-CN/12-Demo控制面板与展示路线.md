@@ -4,6 +4,27 @@
 
 Prototype Demo Control Panel v1 用于把当前 research prototype 的模块级 demo 组织成可汇报、可自检的展示路线。
 
+当前阶段已经完成：
+
+```text
+Prototype Demo v1 / Phase 1-6 Safe Integration Complete
+```
+
+因此，当前推荐的阶段性集成展示入口是 Admin Full System Walkthrough：
+
+```powershell
+python scripts/admin/01_admin_control_panel_v2.py `
+  --non-interactive `
+  --full-system-walkthrough `
+  --operator Junjie `
+  --admin-password demo-admin `
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
+  --review pending `
+  --no-runtime-write
+```
+
+它输出 bounded full-system summary，连接 online incident flow、HITL/admin workflow state、read-only Data Browser、offline knowledge dry-run、evaluation preview 和 versioned evaluation summary。它不代表生产系统完成，也不授权真实世界应急执行。
+
 推荐可执行 integrated walkthrough 是：
 
 ```powershell
@@ -169,6 +190,8 @@ python scripts/showcase_prototype.py --run 4.3 --allow-llm
 - 默认不接 Neo4j。
 - 默认不接 vector database。
 - 默认不接真实 sensor。
+- Admin Full System Walkthrough 只输出 bounded research-demo summary，不 dump evidence chunks、rule bodies、final response text、file contents、schema previews 或 raw warnings。
+- 下一阶段是 Full Capability Invocation / Capability Invocation Matrix，而不是直接开启所有真实功能。
 
 Integrated walkthrough 也保持：
 
