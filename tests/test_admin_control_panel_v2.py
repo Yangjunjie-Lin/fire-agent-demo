@@ -3025,6 +3025,44 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertFalse((Path(tmpdir) / "admin_incidents.jsonl").exists())
             self.assertTrue((Path(tmpdir) / "admin_audit_log.jsonl").is_file())
             self.assertFalse(result["runtime_records_written"])
+            self.assertFalse(result["incident_record_saved"])
+            self.assertFalse(result["incident_record_runtime_records_written"])
+
+    def test_app_full_system_walkthrough_save_incident_reports_runtime_write(self):
+        self.module.run_integrated_for_admin = lambda scenario_text: dict(FAKE_CONTEXT)
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.full_system_walkthrough(
+                scenario_text="shopping mall electrical room fire",
+                review_choice="pending",
+                save_incident_record=True,
+            )
+
+            self.assertTrue((Path(tmpdir) / "admin_incidents.jsonl").is_file())
+            self.assertTrue(result["incident_record_saved"])
+            self.assertTrue(result["incident_record_runtime_records_written"])
+            self.assertTrue(result["runtime_records_written"])
+            self.assertTrue(result["writes_runtime"])
+            self.assertEqual(result["incident_record_save_status"], "written_to_runtime_jsonl")
+
+    def test_app_full_system_walkthrough_reuses_offline_dry_run_summary(self):
+        calls: list[object] = []
+
+        def fake_offline_dry_run(repo_root):
+            calls.append(repo_root)
+            return self.fake_offline_dry_run_summary()
+
+        self.module.run_integrated_for_admin = lambda scenario_text: dict(FAKE_CONTEXT)
+        self.module.build_offline_knowledge_dry_run = fake_offline_dry_run
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.full_system_walkthrough(
+                scenario_text="shopping mall electrical room fire",
+                review_choice="pending",
+            )
+
+        self.assertEqual(len(calls), 1)
 
     def test_preview_evaluation_backward_compatible(self):
         with tempfile.TemporaryDirectory() as tmpdir:

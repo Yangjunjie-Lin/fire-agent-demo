@@ -907,7 +907,7 @@ class PrototypeAdminApp:
         )
         return snapshot
 
-    def data_browser_summary(self) -> dict[str, Any]:
+    def data_browser_summary(self, *, offline_dry_run_summary: dict[str, Any] | None = None) -> dict[str, Any]:
         self.require_auth()
         summary = build_data_asset_summary(REPO_ROOT)
         online_link = build_online_data_browser_link(
@@ -918,7 +918,8 @@ class PrototypeAdminApp:
             latest_context=self.latest_context,
             latest_record=asdict(self.latest_record) if self.latest_record else None,
         )
-        offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        if offline_dry_run_summary is None:
+            offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
         offline_link = build_offline_data_browser_link(
             offline_dry_run_summary=offline_dry_run_summary,
         )
@@ -963,9 +964,13 @@ class PrototypeAdminApp:
         )
         return result
 
-    def offline_knowledge_dry_run(self) -> dict[str, Any]:
+    def offline_knowledge_dry_run(self, *, offline_dry_run_summary: dict[str, Any] | None = None) -> dict[str, Any]:
         self.require_auth()
-        summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        summary = (
+            build_offline_knowledge_dry_run(REPO_ROOT)
+            if offline_dry_run_summary is None
+            else offline_dry_run_summary
+        )
         result = build_capability_result(
             capability_id="offline_knowledge_flow",
             stage="admin_offline_knowledge_dryrun_v1",
@@ -1008,7 +1013,7 @@ class PrototypeAdminApp:
     def preview_offline(self) -> dict[str, Any]:
         return self.offline_knowledge_dry_run()
 
-    def evaluation_preview(self) -> dict[str, Any]:
+    def evaluation_preview(self, *, offline_dry_run_summary: dict[str, Any] | None = None) -> dict[str, Any]:
         self.require_auth()
         summary = build_evaluation_preview(REPO_ROOT)
         online_link = build_online_evaluation_link(
@@ -1016,7 +1021,8 @@ class PrototypeAdminApp:
             latest_context=self.latest_context,
             latest_record=asdict(self.latest_record) if self.latest_record else None,
         )
-        offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        if offline_dry_run_summary is None:
+            offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
         offline_link = build_offline_evaluation_link(
             offline_dry_run_summary=offline_dry_run_summary,
         )
@@ -1086,12 +1092,14 @@ class PrototypeAdminApp:
         self.new_incident(scenario_text)
         online_result = self.run_integrated()
         hitl_record = self.review_hitl(review_choice)
+        save_result: dict[str, Any] | None = None
         if save_incident_record:
-            self.save_incident()
+            save_result = self.save_incident()
 
-        data_browser_result = self.data_browser_summary()
-        offline_knowledge_result = self.offline_knowledge_dry_run()
-        evaluation_result = self.evaluation_preview()
+        offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        data_browser_result = self.data_browser_summary(offline_dry_run_summary=offline_dry_run_summary)
+        offline_knowledge_result = self.offline_knowledge_dry_run(offline_dry_run_summary=offline_dry_run_summary)
+        evaluation_result = self.evaluation_preview(offline_dry_run_summary=offline_dry_run_summary)
         summary = build_full_system_walkthrough_summary(
             scenario_text=scenario_text,
             online_result=online_result,
@@ -1100,6 +1108,7 @@ class PrototypeAdminApp:
             offline_knowledge_result=offline_knowledge_result,
             evaluation_result=evaluation_result,
         )
+        incident_record_runtime_written = bool((save_result or {}).get("runtime_records_written"))
         result = build_capability_result(
             capability_id="full_system_walkthrough",
             stage="admin_full_system_walkthrough_v1",
@@ -1109,9 +1118,9 @@ class PrototypeAdminApp:
             operation_risk="medium",
             enabled_in_current_run=True,
             executed_in_current_run=True,
-            writes_runtime=False,
+            writes_runtime=incident_record_runtime_written,
             writes_processed_assets=False,
-            runtime_records_written=False,
+            runtime_records_written=incident_record_runtime_written,
             summary=summary,
             warnings=list(summary.get("warnings") or []),
             research_demo_only=True,
@@ -1121,12 +1130,16 @@ class PrototypeAdminApp:
             automatic_ingestion_performed=False,
             processed_assets_modified=False,
         )
+        result["incident_record_saved"] = save_incident_record
+        result["incident_record_runtime_records_written"] = incident_record_runtime_written
+        result["incident_record_save_status"] = (save_result or {}).get("status")
         self.audit(
             action="full_system_walkthrough",
             target_type="admin_full_system_walkthrough",
             result="completed",
             details={
                 "save_incident_record": save_incident_record,
+                "incident_record_runtime_records_written": incident_record_runtime_written,
                 "ready_for_demo_presentation": (summary.get("readiness_summary") or {}).get(
                     "ready_for_demo_presentation"
                 ),
