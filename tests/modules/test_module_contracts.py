@@ -39,6 +39,22 @@ class TestModuleContracts(unittest.TestCase):
         self.assertIn("ready_for_integration", result)
         self.assertFalse(result.get("processed_assets_modified"))
 
+    def test_active_scripts_do_not_import_legacy_run_common(self):
+        active_script_roots = [
+            SCRIPTS_DIR / "modules",
+            SCRIPTS_DIR / "integration",
+            SCRIPTS_DIR / "evaluation",
+        ]
+        offenders: list[str] = []
+
+        for script_root in active_script_roots:
+            for path in sorted(script_root.glob("*.py")):
+                text = path.read_text(encoding="utf-8")
+                if "_run_common" in text:
+                    offenders.append(path.relative_to(REPO_ROOT).as_posix())
+
+        self.assertEqual([], offenders)
+
     def test_offline_knowledge_foundation_contract(self):
         result = self.pipeline.build_offline_knowledge_foundation_result()
         self.check_module_result(result, "offline_knowledge_foundation")
