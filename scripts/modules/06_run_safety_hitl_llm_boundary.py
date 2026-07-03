@@ -9,17 +9,14 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from _admin_smoke import DEFAULT_SCENARIO, build_online_result_summary, dump_json, load_admin_module
+from _run_common import DEFAULT_SCENARIO, build_safety_hitl_llm_boundary_result, dump_json
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Safe online incident flow smoke test.")
+    parser = argparse.ArgumentParser(description="Run safety checker and HITL boundary.")
     parser.add_argument("--scenario", default=DEFAULT_SCENARIO)
     args = parser.parse_args()
-
-    module = load_admin_module()
-    result = module.run_integrated_for_admin(args.scenario)
-    dump_json(build_online_result_summary(result))
+    dump_json(build_safety_hitl_llm_boundary_result(args.scenario))
 
 
 if __name__ == "__main__":
