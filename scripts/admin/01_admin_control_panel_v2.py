@@ -1377,7 +1377,7 @@ def run_interactive() -> None:
             print(json.dumps(rows, ensure_ascii=False, indent=2))
             continue
 
-        print("Unknown option. v2.0 only implements the online incident lifecycle shell.")
+        print("Unknown option. Please select a valid admin demo option.")
 
 
 def build_version_details() -> dict[str, Any]:
