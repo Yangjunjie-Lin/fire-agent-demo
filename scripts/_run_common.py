@@ -16,7 +16,6 @@ if hasattr(sys.stderr, "reconfigure"):
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
-ADMIN_CONTROL_PANEL_PATH = REPO_ROOT / "scripts" / "admin" / "01_admin_control_panel_v2.py"
 DEFAULT_SCENARIO = "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
 
 
@@ -27,20 +26,6 @@ def configure_import_paths() -> None:
 
 def dump_json(payload: dict[str, Any]) -> None:
     print(json.dumps(payload, ensure_ascii=False, indent=2))
-
-
-def load_admin_module() -> Any:
-    configure_import_paths()
-    module_name = "fire_agent_demo_admin_control_panel_v2_for_run_scripts"
-    if module_name in sys.modules:
-        return sys.modules[module_name]
-    spec = importlib.util.spec_from_file_location(module_name, ADMIN_CONTROL_PANEL_PATH)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"Unable to load admin control panel: {ADMIN_CONTROL_PANEL_PATH}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = module
-    spec.loader.exec_module(module)
-    return module
 
 
 def count_jsonl(path: Path) -> int:
@@ -177,8 +162,122 @@ def build_kg_graphrag_evidence_result() -> dict[str, Any]:
 
 
 def run_online_incident_flow(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
-    module = load_admin_module()
-    return module.run_integrated_for_admin(scenario)
+    """Run the current research pipeline directly.
+
+    This replaces the old dependency on scripts/demo/40_demo_integrated_prototype_walkthrough.py.
+    """
+    configure_import_paths()
+
+    from fire_agent_demo.agent.behavior import run_behavior_demo
+    from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
+    from fire_agent_demo.agent.final_response_composer import compose_final_response
+    from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
+    from fire_agent_demo.agent.response_composer import compose_response
+    from fire_agent_demo.agent.safety_checker import run_safety_checker
+    from fire_agent_demo.assessment.risk_assessment import run_risk_confidence_assessment
+    from fire_agent_demo.knowledge.evidence_bundle import build_evidence_bundles
+    from fire_agent_demo.knowledge.evidence_trace import build_graph_traces
+
+    behavior_payload = run_behavior_demo(scenario)
+
+    structured_incident = safe_dict(behavior_payload.get("structured_incident"))
+    rule_matches_payload = safe_dict(behavior_payload.get("rule_matches"))
+    evidence_payload = safe_dict(behavior_payload.get("evidence_results"))
+
+    matched_rules = [
+        item
+        for item in safe_list(rule_matches_payload.get("matches"))
+        if isinstance(item, dict)
+    ]
+    evidence_results = [
+        item
+        for item in safe_list(evidence_payload.get("matches"))
+        if isinstance(item, dict)
+    ]
+
+    dynamic_state_results = safe_dict(behavior_payload.get("tool_results"))
+
+    risk_assessment = run_risk_confidence_assessment(behavior_payload)
+
+    agent_output = run_agent_brain_with_mode(
+        behavior_payload,
+        mode="rule_based",
+        enable_llm=False,
+    )
+
+    graph_trace_result = build_graph_traces(max_traces=120)
+
+    bundle_payload = build_evidence_bundles(
+        agent_brain=safe_dict(agent_output),
+        structured_incident=structured_incident,
+        rule_matches=rule_matches_payload,
+        evidence_results=evidence_payload,
+        graph_traces=safe_list(graph_trace_result.get("traces")),
+    )
+
+    evidence_bundles = safe_list(bundle_payload.get("bundles"))
+    citation_audit = safe_dict(bundle_payload.get("citation_audit"))
+
+    try:
+        response_composer_output = compose_response(
+            safe_dict(agent_output),
+            input_text=scenario,
+        )
+    except Exception as exc:
+        response_composer_output = {
+            "stage": "response_composer_adapter",
+            "status": "degraded",
+            "reason": str(exc),
+        }
+
+    safety_result = run_safety_checker(safe_dict(agent_output))
+
+    hitl_result = run_human_in_the_loop(
+        safe_dict(safety_result),
+        human_responses={},
+    )
+
+    final_payload = {
+        "input": scenario,
+        "behavior": behavior_payload,
+        "agent_brain": agent_output,
+        "response_composer": response_composer_output,
+        "safety_checker": safety_result,
+        "human_in_the_loop": hitl_result,
+    }
+
+    deterministic_final_response = compose_final_response(
+        final_payload,
+        input_text=scenario,
+    )
+
+    return {
+        "stage": "run_oriented_full_pipeline_v1",
+        "scenario_input": scenario,
+        "structured_incident": structured_incident,
+        "matched_rules": matched_rules,
+        "evidence_results": evidence_results,
+        "dynamic_state_results": dynamic_state_results,
+        "risk_assessment": risk_assessment,
+        "agent_output": agent_output,
+        "response_composer_output": response_composer_output,
+        "graph_trace_result": graph_trace_result,
+        "evidence_bundles": evidence_bundles,
+        "citation_audit": citation_audit,
+        "safety_result": safety_result,
+        "hitl_result": hitl_result,
+        "deterministic_final_response": deterministic_final_response,
+        "run_summary": {
+            "status": "completed",
+            "matched_rule_count": len(matched_rules),
+            "evidence_result_count": len(evidence_results),
+            "evidence_bundle_count": len(evidence_bundles),
+            "citation_coverage": citation_audit.get("citation_coverage"),
+            "final_status": safe_dict(deterministic_final_response).get("final_status"),
+            "final_response_allowed": safe_dict(deterministic_final_response).get("final_response_allowed"),
+        },
+        **base_flags(),
+    }
 
 
 def build_dynamic_state_result(
