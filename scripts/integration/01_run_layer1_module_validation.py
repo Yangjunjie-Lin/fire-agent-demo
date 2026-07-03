@@ -8,7 +8,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from _run_common import (
+from _core_pipeline import (
     DEFAULT_SCENARIO,
     base_flags,
     build_dynamic_state_result,
@@ -19,20 +19,20 @@ from _run_common import (
     build_safety_hitl_llm_boundary_result,
     build_static_knowledge_refresh_result,
     dump_json,
-    run_online_incident_flow,
+    run_full_pipeline,
 )
 
 
 def main() -> None:
-    online_result = run_online_incident_flow(DEFAULT_SCENARIO)
+    pipeline = run_full_pipeline(DEFAULT_SCENARIO)
     module_results = [
         build_offline_knowledge_foundation_result(),
         build_static_knowledge_refresh_result(),
         build_kg_graphrag_evidence_result(),
-        build_dynamic_state_result(DEFAULT_SCENARIO, online_result=online_result),
-        build_rule_evidence_state_fusion_result(DEFAULT_SCENARIO, online_result=online_result),
-        build_safety_hitl_llm_boundary_result(DEFAULT_SCENARIO, online_result=online_result),
-        build_llm_briefing_result(DEFAULT_SCENARIO, online_result=online_result),
+        build_dynamic_state_result(DEFAULT_SCENARIO, pipeline=pipeline),
+        build_rule_evidence_state_fusion_result(DEFAULT_SCENARIO, pipeline=pipeline),
+        build_safety_hitl_llm_boundary_result(DEFAULT_SCENARIO, pipeline=pipeline),
+        build_llm_briefing_result(DEFAULT_SCENARIO, pipeline=pipeline),
     ]
     failed_modules = [
         item["module_id"]
@@ -54,4 +54,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
