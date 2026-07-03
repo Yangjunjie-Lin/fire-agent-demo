@@ -21,11 +21,31 @@ if hasattr(sys.stderr, "reconfigure"):
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+SRC_DIR = REPO_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from fire_agent_demo.admin.cross_module_link_adapter import (
+    build_offline_data_browser_link,
+    build_offline_evaluation_link,
+    build_online_data_browser_link,
+    build_online_evaluation_link,
+)
+from fire_agent_demo.admin.data_browser_adapter import build_data_asset_summary
+from fire_agent_demo.admin.evaluation_adapter import build_evaluation_preview
+from fire_agent_demo.admin.full_system_walkthrough_adapter import build_full_system_walkthrough_summary
+from fire_agent_demo.admin.offline_knowledge_adapter import build_offline_knowledge_dry_run
+from fire_agent_demo.admin.versioned_evaluation_summary_adapter import build_versioned_evaluation_summary
+
 RUNTIME_DIR = REPO_ROOT / "data" / "runtime"
 ADMIN_INCIDENTS_PATH = RUNTIME_DIR / "admin_incidents.jsonl"
 ADMIN_AUDIT_LOG_PATH = RUNTIME_DIR / "admin_audit_log.jsonl"
 INTEGRATED_WALKTHROUGH_PATH = (
     REPO_ROOT / "scripts" / "demo" / "40_demo_integrated_prototype_walkthrough.py"
+)
+DEFAULT_FULL_SYSTEM_SCENARIO = (
+    "\u8d2d\u7269\u4e2d\u5fc3\u4e09\u697c\u7535\u6c14\u95f4\u8d77\u706b\uff0c"
+    "\u6d53\u70df\u8f83\u5927\uff0c\u7591\u4f3c\u6709\u4eba\u88ab\u56f0\u3002"
 )
 DEMO_PASSWORD_SHA256 = hashlib.sha256("demo-admin".encode("utf-8")).hexdigest()
 DEMO_APPROVAL_BOUNDARY = (
@@ -34,6 +54,44 @@ DEMO_APPROVAL_BOUNDARY = (
     "该审批仅用于研究 demo 的流程状态流转，不代表真实现场事实已确认，不授权任何真实世界应急执行。"
 )
 CONFIRMED_HITL_STATUSES = {"human_confirmed", "human_confirmation_not_required"}
+CAPABILITY_STATUSES = (
+    "connected",
+    "partial_connected",
+    "connected_cross_cutting",
+    "preview_only",
+    "optional_disabled_by_default",
+    "disabled_by_design",
+    "not_yet_integrated",
+)
+CAPABILITY_RESULT_STATUSES = (
+    "completed",
+    "preview_only",
+    "skipped",
+    "disabled",
+    "forbidden",
+    "failed",
+)
+CAPABILITY_MODES = (
+    "run",
+    "read_only",
+    "preview",
+    "dry_run",
+    "off",
+    "forbidden",
+    "deferred",
+)
+CAPABILITY_REASONS = (
+    "enabled_by_default",
+    "selected_by_user",
+    "preview_only",
+    "read_only",
+    "dry_run_only",
+    "optional_disabled_by_default",
+    "disabled_by_design",
+    "not_yet_integrated",
+    "safety_boundary",
+)
+OPERATION_RISK_LEVELS = ("low", "medium", "high", "forbidden")
 
 
 @dataclass
@@ -234,6 +292,353 @@ def build_context_snapshot(context: dict[str, Any]) -> dict[str, Any]:
         "safety_result": context.get("safety_result"),
         "hitl_result": context.get("hitl_result"),
         "final_display": context.get("final_display"),
+    }
+
+
+def validate_capability_fields(*, status: str, mode: str, reason: str, operation_risk: str) -> None:
+    if status not in CAPABILITY_STATUSES:
+        raise ValueError(f"Invalid capability status: {status}")
+    if mode not in CAPABILITY_MODES:
+        raise ValueError(f"Invalid capability mode: {mode}")
+    if reason not in CAPABILITY_REASONS:
+        raise ValueError(f"Invalid capability reason: {reason}")
+    if operation_risk not in OPERATION_RISK_LEVELS:
+        raise ValueError(f"Invalid operation risk: {operation_risk}")
+
+
+def validate_capability_result_fields(*, status: str, mode: str, reason: str, operation_risk: str) -> None:
+    if status not in CAPABILITY_RESULT_STATUSES:
+        raise ValueError(f"Invalid capability result status: {status}")
+    if mode not in CAPABILITY_MODES:
+        raise ValueError(f"Invalid capability mode: {mode}")
+    if reason not in CAPABILITY_REASONS:
+        raise ValueError(f"Invalid capability reason: {reason}")
+    if operation_risk not in OPERATION_RISK_LEVELS:
+        raise ValueError(f"Invalid operation risk: {operation_risk}")
+
+
+def _capability_entry(
+    capability_id: str,
+    *,
+    display_name: str,
+    status: str,
+    mode: str,
+    reason: str,
+    operation_risk: str,
+    enabled_by_default: bool,
+    enabled_in_current_run: bool,
+    executed_in_current_run: bool,
+    writes_runtime: bool,
+    writes_processed_assets: bool = False,
+    depends_on: list[str] | None = None,
+    feeds_into: list[str] | None = None,
+    integration_phase: str = "phase_1_capability_visibility",
+    notes: list[str] | None = None,
+) -> dict[str, Any]:
+    validate_capability_fields(status=status, mode=mode, reason=reason, operation_risk=operation_risk)
+    return {
+        "capability_id": capability_id,
+        "display_name": display_name,
+        "status": status,
+        "mode": mode,
+        "reason": reason,
+        "operation_risk": operation_risk,
+        "enabled_by_default": enabled_by_default,
+        "enabled_in_current_run": enabled_in_current_run,
+        "executed_in_current_run": executed_in_current_run,
+        "writes_runtime": writes_runtime,
+        "writes_processed_assets": writes_processed_assets,
+        "research_demo_only": True,
+        "real_world_execution_allowed": False,
+        "allow_llm": False,
+        "allow_persist": False,
+        "automatic_ingestion_performed": False,
+        "processed_assets_modified": False,
+        "depends_on": depends_on or [],
+        "feeds_into": feeds_into or [],
+        "integration_phase": integration_phase,
+        "notes": notes or [],
+    }
+
+
+def build_capability_map() -> dict[str, Any]:
+    capabilities = {
+        "admin_control_plane": _capability_entry(
+            "admin_control_plane",
+            display_name="Prototype Admin Control Panel v2.0",
+            status="connected",
+            mode="run",
+            reason="enabled_by_default",
+            operation_risk="low",
+            enabled_by_default=True,
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=False,
+            feeds_into=["online_incident_flow", "runtime_store_audit", "data_browser", "full_system_walkthrough"],
+            notes=["Admin-facing facade for the research prototype lifecycle."],
+        ),
+        "online_incident_flow": _capability_entry(
+            "online_incident_flow",
+            display_name="Online Incident Flow",
+            status="connected",
+            mode="run",
+            reason="enabled_by_default",
+            operation_risk="medium",
+            enabled_by_default=True,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=True,
+            depends_on=["admin_control_plane", "safety_hitl_boundary"],
+            feeds_into=["runtime_store_audit", "data_browser", "full_system_walkthrough"],
+            notes=["Runs Integrated Prototype Walkthrough v1 through the admin facade when selected."],
+        ),
+        "runtime_store_audit": _capability_entry(
+            "runtime_store_audit",
+            display_name="Runtime Store and Audit JSONL",
+            status="connected_cross_cutting",
+            mode="run",
+            reason="enabled_by_default",
+            operation_risk="low",
+            enabled_by_default=True,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=True,
+            depends_on=["admin_control_plane"],
+            feeds_into=["data_browser"],
+            notes=["Writes only admin workflow records under data/runtime when runtime writes are enabled."],
+        ),
+        "data_browser": _capability_entry(
+            "data_browser",
+            display_name="Runtime Data Browser",
+            status="connected",
+            mode="read_only",
+            reason="read_only",
+            operation_risk="low",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            depends_on=["runtime_store_audit", "online_incident_flow", "offline_knowledge_flow"],
+            integration_phase="phase_5_offline_data_browser_link",
+            notes=[
+                "Read-only asset summary adapter is available; it does not modify processed assets.",
+                "Online incident flow link is available as a bounded read-only summary when session context exists.",
+                "Offline knowledge dry-run link is available as a bounded read-only summary of source categories, asset readiness, pipeline stages, and review gates.",
+            ],
+        ),
+        "offline_knowledge_flow": _capability_entry(
+            "offline_knowledge_flow",
+            display_name="Offline Knowledge Flow",
+            status="preview_only",
+            mode="dry_run",
+            reason="dry_run_only",
+            operation_risk="medium",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            integration_phase="phase_4_offline_knowledge_dryrun_adapter",
+            notes=[
+                "Offline knowledge dry-run adapter is available; it does not start crawlers, perform ingestion, or write processed assets."
+            ],
+        ),
+        "evaluation_ablation": _capability_entry(
+            "evaluation_ablation",
+            display_name="Evaluation and Ablation Preview",
+            status="preview_only",
+            mode="preview",
+            reason="preview_only",
+            operation_risk="low",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            depends_on=["online_incident_flow", "offline_knowledge_flow"],
+            integration_phase="phase_5_versioned_evaluation_summary",
+            notes=[
+                "Evaluation preview adapter is available; it does not execute full benchmark or write experiment databases.",
+                "Online incident flow link is available for bounded preview metric binding when latest_context exists.",
+                "Offline knowledge dry-run link is available for bounded preview metrics about source categories, asset readiness, pipeline stages, and review gates.",
+                "Versioned evaluation summary v1 is available for preview-only reporting across online and offline metric links.",
+            ],
+        ),
+        "full_system_walkthrough": _capability_entry(
+            "full_system_walkthrough",
+            display_name="Admin Full System Walkthrough",
+            status="connected",
+            mode="run",
+            reason="selected_by_user",
+            operation_risk="medium",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            depends_on=[
+                "online_incident_flow",
+                "data_browser",
+                "offline_knowledge_flow",
+                "evaluation_ablation",
+                "runtime_store_audit",
+                "safety_hitl_boundary",
+            ],
+            integration_phase="phase_6_full_system_walkthrough",
+            notes=[
+                "Admin full-system walkthrough is available as a demo orchestration across online flow, data browser, offline dry-run, and evaluation preview.",
+                "It does not enable real-world execution, LLM decision-making, offline ingestion, benchmark execution, or processed asset writes.",
+            ],
+        ),
+        "llm_briefing": _capability_entry(
+            "llm_briefing",
+            display_name="Optional LLM Briefing",
+            status="optional_disabled_by_default",
+            mode="off",
+            reason="optional_disabled_by_default",
+            operation_risk="medium",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            notes=["Disabled by default; admin v2.0 does not enable LLM briefing."],
+        ),
+        "safety_hitl_boundary": _capability_entry(
+            "safety_hitl_boundary",
+            display_name="Safety and HITL Boundary",
+            status="connected_cross_cutting",
+            mode="run",
+            reason="safety_boundary",
+            operation_risk="high",
+            enabled_by_default=True,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            depends_on=["online_incident_flow"],
+            feeds_into=["runtime_store_audit"],
+            notes=[
+                "Admin approval is demo workflow state only and does not confirm real-world field facts.",
+                "No final response authorizes real-world emergency execution.",
+            ],
+        ),
+        "real_world_execution": _capability_entry(
+            "real_world_execution",
+            display_name="Real-world Emergency Execution",
+            status="disabled_by_design",
+            mode="forbidden",
+            reason="disabled_by_design",
+            operation_risk="forbidden",
+            enabled_by_default=False,
+            enabled_in_current_run=False,
+            executed_in_current_run=False,
+            writes_runtime=False,
+            notes=["Forbidden by design in this research prototype."],
+        ),
+    }
+    return {
+        "stage": "admin_capability_map_v1",
+        "map_type": "static_integration_map",
+        "dynamic_execution_map": False,
+        "research_demo_only": True,
+        "real_world_execution_allowed": False,
+        "allow_llm": False,
+        "allow_persist": False,
+        "automatic_ingestion_performed": False,
+        "processed_assets_modified": False,
+        "capability_order": list(capabilities.keys()),
+        "capabilities": capabilities,
+    }
+
+
+def build_capability_map_summary(capability_map: dict[str, Any] | None = None) -> dict[str, Any]:
+    payload = capability_map or build_capability_map()
+    capabilities = payload.get("capabilities") or {}
+    entries = [entry for entry in capabilities.values() if isinstance(entry, dict)]
+    connected_count = sum(1 for entry in entries if "connected" in str(entry.get("status") or ""))
+    partial_connected_count = sum(1 for entry in entries if entry.get("status") == "partial_connected")
+    connected_cross_cutting_count = sum(1 for entry in entries if entry.get("status") == "connected_cross_cutting")
+    preview_only_count = sum(1 for entry in entries if entry.get("status") == "preview_only")
+    optional_disabled_count = sum(1 for entry in entries if entry.get("status") == "optional_disabled_by_default")
+    disabled_by_design_count = sum(1 for entry in entries if entry.get("status") == "disabled_by_design")
+    not_yet_integrated_count = sum(1 for entry in entries if entry.get("status") == "not_yet_integrated")
+    disabled_or_forbidden_count = sum(
+        1
+        for entry in entries
+        if entry.get("status") in {"optional_disabled_by_default", "disabled_by_design", "not_yet_integrated"}
+        or entry.get("mode") == "forbidden"
+    )
+    read_only_count = sum(1 for entry in entries if entry.get("mode") == "read_only")
+    run_mode_count = sum(1 for entry in entries if entry.get("mode") == "run")
+    preview_mode_count = sum(1 for entry in entries if entry.get("mode") == "preview")
+    dry_run_count = sum(1 for entry in entries if entry.get("mode") == "dry_run")
+    off_mode_count = sum(1 for entry in entries if entry.get("mode") == "off")
+    forbidden_count = sum(1 for entry in entries if entry.get("mode") == "forbidden")
+    writes_runtime_count = sum(1 for entry in entries if entry.get("writes_runtime") is True)
+    writes_processed_assets_count = sum(1 for entry in entries if entry.get("writes_processed_assets") is True)
+    return {
+        "total_capabilities": len(entries),
+        "connected_count": connected_count,
+        "partial_connected_count": partial_connected_count,
+        "connected_cross_cutting_count": connected_cross_cutting_count,
+        "preview_only_count": preview_only_count,
+        "optional_disabled_count": optional_disabled_count,
+        "disabled_by_design_count": disabled_by_design_count,
+        "not_yet_integrated_count": not_yet_integrated_count,
+        "disabled_or_forbidden_count": disabled_or_forbidden_count,
+        "read_only_count": read_only_count,
+        "run_mode_count": run_mode_count,
+        "preview_mode_count": preview_mode_count,
+        "dry_run_count": dry_run_count,
+        "off_mode_count": off_mode_count,
+        "forbidden_count": forbidden_count,
+        "writes_runtime_count": writes_runtime_count,
+        "writes_processed_assets_count": writes_processed_assets_count,
+        "llm_enabled_by_default": False,
+        "real_world_execution_allowed": False,
+        "processed_assets_modified": False,
+    }
+
+
+def build_capability_result(
+    *,
+    capability_id: str,
+    stage: str,
+    status: str,
+    mode: str,
+    reason: str,
+    operation_risk: str,
+    enabled_in_current_run: bool = False,
+    executed_in_current_run: bool = False,
+    writes_runtime: bool = False,
+    writes_processed_assets: bool = False,
+    runtime_records_written: bool = False,
+    summary: dict[str, Any] | None = None,
+    warnings: list[str] | None = None,
+    research_demo_only: bool = True,
+    real_world_execution_allowed: bool = False,
+    allow_llm: bool = False,
+    allow_persist: bool = False,
+    automatic_ingestion_performed: bool = False,
+    processed_assets_modified: bool = False,
+) -> dict[str, Any]:
+    validate_capability_result_fields(status=status, mode=mode, reason=reason, operation_risk=operation_risk)
+    return {
+        "capability_id": capability_id,
+        "stage": stage,
+        "status": status,
+        "mode": mode,
+        "reason": reason,
+        "operation_risk": operation_risk,
+        "enabled_in_current_run": enabled_in_current_run,
+        "executed_in_current_run": executed_in_current_run,
+        "research_demo_only": research_demo_only,
+        "real_world_execution_allowed": real_world_execution_allowed,
+        "allow_llm": allow_llm,
+        "allow_persist": allow_persist,
+        "automatic_ingestion_performed": automatic_ingestion_performed,
+        "processed_assets_modified": processed_assets_modified,
+        "writes_runtime": writes_runtime,
+        "writes_processed_assets": writes_processed_assets,
+        "runtime_records_written": runtime_records_written,
+        "summary": summary or {},
+        "warnings": warnings or [],
     }
 
 
@@ -502,52 +907,259 @@ class PrototypeAdminApp:
         )
         return snapshot
 
-    def preview_offline(self) -> dict[str, Any]:
+    def data_browser_summary(self, *, offline_dry_run_summary: dict[str, Any] | None = None) -> dict[str, Any]:
         self.require_auth()
-        payload = {
-            "stage": "admin_offline_knowledge_preview",
-            "status": "preview_only",
-            "research_demo_only": True,
-            "demo_mode": True,
-            "real_world_execution_allowed": False,
-            "allow_llm": False,
+        summary = build_data_asset_summary(REPO_ROOT)
+        online_link = build_online_data_browser_link(
+            repo_root=REPO_ROOT,
+            runtime_dir=self.runtime_dir,
+            session=asdict(self.session),
+            latest_scenario=self.latest_scenario,
+            latest_context=self.latest_context,
+            latest_record=asdict(self.latest_record) if self.latest_record else None,
+        )
+        if offline_dry_run_summary is None:
+            offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        offline_link = build_offline_data_browser_link(
+            offline_dry_run_summary=offline_dry_run_summary,
+        )
+        summary["cross_module_links"] = {
+            "online_incident_flow": online_link,
+            "offline_knowledge_flow": offline_link,
+        }
+        warnings = (
+            list(summary.get("warnings") or [])
+            + list(online_link.get("warnings") or [])
+            + list(offline_link.get("warnings") or [])
+        )
+        result = build_capability_result(
+            capability_id="data_browser",
+            stage="admin_data_browser_readonly_v1",
+            status="completed",
+            mode="read_only",
+            reason="read_only",
+            operation_risk="low",
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=False,
+            writes_processed_assets=False,
+            runtime_records_written=False,
+            summary=summary,
+            warnings=warnings,
+            research_demo_only=True,
+            real_world_execution_allowed=False,
+            allow_llm=False,
+            allow_persist=False,
+            automatic_ingestion_performed=False,
+            processed_assets_modified=False,
+        )
+        self.audit(
+            action="view_data_asset_summary",
+            target_type="admin_data_browser",
+            result="completed",
+            details={
+                "asset_group_count": len((summary.get("asset_groups") or {})),
+                "processed_assets_modified": False,
+            },
+        )
+        return result
+
+    def offline_knowledge_dry_run(self, *, offline_dry_run_summary: dict[str, Any] | None = None) -> dict[str, Any]:
+        self.require_auth()
+        summary = (
+            build_offline_knowledge_dry_run(REPO_ROOT)
+            if offline_dry_run_summary is None
+            else offline_dry_run_summary
+        )
+        result = build_capability_result(
+            capability_id="offline_knowledge_flow",
+            stage="admin_offline_knowledge_dryrun_v1",
+            status="preview_only",
+            mode="dry_run",
+            reason="dry_run_only",
+            operation_risk="medium",
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=False,
+            writes_processed_assets=False,
+            runtime_records_written=False,
+            summary=summary,
+            warnings=list(summary.get("warnings") or []),
+            research_demo_only=True,
+            real_world_execution_allowed=False,
+            allow_llm=False,
             # allow_persist=False means no processed knowledge asset write and no automatic ingestion.
             # Runtime JSONL under data/runtime/ is still allowed as admin workflow records.
-            "allow_persist": False,
-            "crawler_started": False,
-            "scheduler_started": False,
-            "automatic_ingestion_performed": False,
-            "processed_assets_modified": False,
-        }
+            allow_persist=False,
+            automatic_ingestion_performed=False,
+            processed_assets_modified=False,
+        )
         self.audit(
-            action="preview_offline_knowledge_flow",
+            action="offline_knowledge_dry_run",
             target_type="admin_preview",
             result="preview_only",
-            details=payload,
+            details={
+                "dry_run_only": True,
+                "crawler_started": False,
+                "scheduler_started": False,
+                "automatic_ingestion_performed": False,
+                "raw_assets_modified": False,
+                "interim_assets_modified": False,
+                "processed_assets_modified": False,
+            },
         )
-        return payload
+        return result
 
-    def preview_evaluation(self) -> dict[str, Any]:
+    def preview_offline(self) -> dict[str, Any]:
+        return self.offline_knowledge_dry_run()
+
+    def evaluation_preview(self, *, offline_dry_run_summary: dict[str, Any] | None = None) -> dict[str, Any]:
         self.require_auth()
-        payload = {
-            "stage": "admin_evaluation_preview",
-            "status": "preview_only",
-            "research_demo_only": True,
-            "demo_mode": True,
-            "real_world_execution_allowed": False,
-            "allow_llm": False,
-            "allow_persist": False,
-            "automatic_ingestion_performed": False,
-            "capabilities": ["scenario_matrix", "ablation_experiment_preview"],
-            "experiment_database_written": False,
-            "report_directory_database_created": False,
-            "processed_assets_modified": False,
+        summary = build_evaluation_preview(REPO_ROOT)
+        online_link = build_online_evaluation_link(
+            latest_scenario=self.latest_scenario,
+            latest_context=self.latest_context,
+            latest_record=asdict(self.latest_record) if self.latest_record else None,
+        )
+        if offline_dry_run_summary is None:
+            offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        offline_link = build_offline_evaluation_link(
+            offline_dry_run_summary=offline_dry_run_summary,
+        )
+        summary["cross_module_links"] = {
+            "online_incident_flow": online_link,
+            "offline_knowledge_flow": offline_link,
         }
+        versioned_summary = build_versioned_evaluation_summary(
+            evaluation_preview=summary,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+        summary["versioned_evaluation_summary"] = versioned_summary
+        warnings = (
+            list(summary.get("warnings") or [])
+            + list(online_link.get("warnings") or [])
+            + list(offline_link.get("warnings") or [])
+            + list(versioned_summary.get("warnings") or [])
+        )
+        result = build_capability_result(
+            capability_id="evaluation_ablation",
+            stage="admin_evaluation_preview_v1",
+            status="preview_only",
+            mode="preview",
+            reason="preview_only",
+            operation_risk="low",
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=False,
+            writes_processed_assets=False,
+            runtime_records_written=False,
+            summary=summary,
+            warnings=warnings,
+            research_demo_only=True,
+            real_world_execution_allowed=False,
+            allow_llm=False,
+            allow_persist=False,
+            automatic_ingestion_performed=False,
+            processed_assets_modified=False,
+        )
         self.audit(
             action="preview_evaluation_flow",
             target_type="admin_preview",
             result="preview_only",
-            details=payload,
+            details={
+                "preview_only": True,
+                "evaluation_executed": False,
+                "experiment_database_written": False,
+                "report_directory_database_created": False,
+                "processed_assets_modified": False,
+            },
+        )
+        return result
+
+    def preview_evaluation(self) -> dict[str, Any]:
+        return self.evaluation_preview()
+
+    def full_system_walkthrough(
+        self,
+        *,
+        scenario_text: str,
+        review_choice: str = "pending",
+        save_incident_record: bool = False,
+    ) -> dict[str, Any]:
+        self.require_auth()
+
+        self.new_incident(scenario_text)
+        online_result = self.run_integrated()
+        hitl_record = self.review_hitl(review_choice)
+        save_result: dict[str, Any] | None = None
+        if save_incident_record:
+            save_result = self.save_incident()
+
+        offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        data_browser_result = self.data_browser_summary(offline_dry_run_summary=offline_dry_run_summary)
+        offline_knowledge_result = self.offline_knowledge_dry_run(offline_dry_run_summary=offline_dry_run_summary)
+        evaluation_result = self.evaluation_preview(offline_dry_run_summary=offline_dry_run_summary)
+        summary = build_full_system_walkthrough_summary(
+            scenario_text=scenario_text,
+            online_result=online_result,
+            hitl_record=asdict(hitl_record),
+            data_browser_result=data_browser_result,
+            offline_knowledge_result=offline_knowledge_result,
+            evaluation_result=evaluation_result,
+        )
+        incident_record_runtime_written = bool((save_result or {}).get("runtime_records_written"))
+        result = build_capability_result(
+            capability_id="full_system_walkthrough",
+            stage="admin_full_system_walkthrough_v1",
+            status="completed",
+            mode="run",
+            reason="selected_by_user",
+            operation_risk="medium",
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
+            writes_runtime=incident_record_runtime_written,
+            writes_processed_assets=False,
+            runtime_records_written=incident_record_runtime_written,
+            summary=summary,
+            warnings=list(summary.get("warnings") or []),
+            research_demo_only=True,
+            real_world_execution_allowed=False,
+            allow_llm=False,
+            allow_persist=False,
+            automatic_ingestion_performed=False,
+            processed_assets_modified=False,
+        )
+        result["incident_record_saved"] = save_incident_record
+        result["incident_record_runtime_records_written"] = incident_record_runtime_written
+        result["incident_record_save_status"] = (save_result or {}).get("status")
+        self.audit(
+            action="full_system_walkthrough",
+            target_type="admin_full_system_walkthrough",
+            result="completed",
+            details={
+                "save_incident_record": save_incident_record,
+                "incident_record_runtime_records_written": incident_record_runtime_written,
+                "ready_for_demo_presentation": (summary.get("readiness_summary") or {}).get(
+                    "ready_for_demo_presentation"
+                ),
+                "real_world_execution_allowed": False,
+                "processed_assets_modified": False,
+            },
+        )
+        return result
+
+    def capability_map(self) -> dict[str, Any]:
+        self.require_auth()
+        payload = build_capability_map()
+        self.audit(
+            action="view_capability_map",
+            target_type="admin_capability_map",
+            result="completed",
+            details={
+                "total_capabilities": len(payload.get("capabilities") or {}),
+                "processed_assets_modified": False,
+            },
         )
         return payload
 
@@ -639,6 +1251,8 @@ def print_session_header(session: AdminSession) -> None:
 def print_menu(session: AdminSession) -> None:
     print_session_header(session)
     print("""
+0. Full System Walkthrough / Full demo overview
+
 1. Online Incident Flow / 在线事件流程
    1.1 New incident input / 新事件输入
    1.2 Run integrated incident walkthrough / 运行集成事件流程
@@ -648,12 +1262,13 @@ def print_menu(session: AdminSession) -> None:
 
 2. Offline Knowledge Flow / 离线知识流程
    2.1 Static knowledge refresh dry-run / 静态知识刷新 dry-run
-   2.2 Offline data browser preview / 离线数据只读预览
+   2.2 Data asset summary / 数据资产只读摘要
 
 3. Version + Evaluation / 版本控制与评估
    3.1 View version details / 查看版本详情
-   3.2 Run scenario matrix / 运行场景矩阵
-   3.3 Run ablation experiment preview / 消融实验预览
+   3.2 Scenario matrix preview / 场景矩阵预览
+   3.3 Ablation experiment preview / 消融实验预览
+   3.4 View capability map / 查看能力地图
 
 4. Audit Log / 审计日志
    4.1 View current session audit log / 查看当前 session 审计日志
@@ -681,6 +1296,20 @@ def run_interactive() -> None:
         if choice in {"5", "exit", "q", "quit"}:
             print("Exiting Prototype Admin Control Panel v2.0.")
             return
+
+        if choice in {"0", "full", "full system", "walkthrough"}:
+            scenario_text = app.latest_scenario or DEFAULT_FULL_SYSTEM_SCENARIO
+            try:
+                result = app.full_system_walkthrough(
+                    scenario_text=scenario_text,
+                    review_choice="pending",
+                    save_incident_record=False,
+                )
+            except ValueError as exc:
+                print(str(exc))
+                continue
+            print(json.dumps(result, ensure_ascii=False, indent=2, default=json_default))
+            continue
 
         if choice in {"1.1", "new", "new incident"}:
             try:
@@ -731,12 +1360,20 @@ def run_interactive() -> None:
             print(json.dumps(app.show_context(), ensure_ascii=False, indent=2, default=json_default))
             continue
 
-        if choice in {"2.1", "2.2"}:
-            print(json.dumps(app.preview_offline(), ensure_ascii=False, indent=2))
+        if choice == "2.1":
+            print(json.dumps(app.offline_knowledge_dry_run(), ensure_ascii=False, indent=2))
+            continue
+
+        if choice == "2.2":
+            print(json.dumps(app.data_browser_summary(), ensure_ascii=False, indent=2))
             continue
 
         if choice in {"3.2", "3.3"}:
-            print(json.dumps(app.preview_evaluation(), ensure_ascii=False, indent=2))
+            print(json.dumps(app.evaluation_preview(), ensure_ascii=False, indent=2))
+            continue
+
+        if choice == "3.4":
+            print(json.dumps(app.capability_map(), ensure_ascii=False, indent=2))
             continue
 
         if choice == "3.1":
@@ -753,7 +1390,7 @@ def run_interactive() -> None:
             print(json.dumps(rows, ensure_ascii=False, indent=2))
             continue
 
-        print("Unknown option. v2.0 only implements the online incident lifecycle shell.")
+        print("Unknown option. Please select a valid admin demo option.")
 
 
 def build_version_details() -> dict[str, Any]:
@@ -774,6 +1411,14 @@ def build_version_details() -> dict[str, Any]:
             "minimal runtime incident JSONL record",
             "incident context snapshot",
             "runtime audit JSONL log",
+            "evaluation preview adapter",
+            "offline knowledge dry-run adapter",
+            "online incident to data browser link",
+            "online incident to evaluation preview link",
+            "offline knowledge to data browser link",
+            "offline knowledge to evaluation preview link",
+            "versioned evaluation summary",
+            "admin full-system walkthrough",
         ],
         "deferred_scope": [
             "source registry",
@@ -785,6 +1430,7 @@ def build_version_details() -> dict[str, Any]:
         ],
         "processed_assets_modified": False,
         "automatic_ingestion_performed": False,
+        "capability_map_summary": build_capability_map_summary(),
     }
 
 
@@ -817,6 +1463,11 @@ def parse_args() -> argparse.Namespace:
         help="Run the full v2.0 online lifecycle once and print JSON.",
     )
     parser.add_argument(
+        "--full-system-walkthrough",
+        action="store_true",
+        help="Run the safe admin full-system walkthrough in non-interactive mode.",
+    )
+    parser.add_argument(
         "--version-details",
         action="store_true",
         help="Print implemented/deferred v2.0 scope and exit.",
@@ -846,6 +1497,21 @@ def main() -> None:
     ]
     if missing:
         raise SystemExit(f"Missing required non-interactive argument(s): {', '.join(missing)}")
+
+    if args.full_system_walkthrough:
+        app = create_app(
+            args.operator,
+            args.admin_password,
+            runtime_dir=Path(args.runtime_dir),
+            write_runtime_records=not args.no_runtime_write,
+        )
+        result = app.full_system_walkthrough(
+            scenario_text=args.scenario,
+            review_choice=args.review,
+            save_incident_record=False,
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2, default=json_default))
+        return
 
     result = run_online_lifecycle(
         operator_name=args.operator,
