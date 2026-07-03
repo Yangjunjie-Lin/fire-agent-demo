@@ -90,7 +90,7 @@ class TestModuleContracts(unittest.TestCase):
     def test_llm_briefing_contract(self):
         result = self.pipeline.build_llm_briefing_result(self.scenario, pipeline=self.run_result)
         self.check_module_result(result, "llm_briefing")
-        self.assertFalse(result["output_summary"].get("llm_enabled"))
+        self.assertTrue(result["output_summary"].get("llm_enabled"))
 
 
 if __name__ == "__main__":
