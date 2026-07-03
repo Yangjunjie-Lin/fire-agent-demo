@@ -27,6 +27,7 @@ if str(SRC_DIR) not in sys.path:
 
 from fire_agent_demo.admin.cross_module_link_adapter import (
     build_offline_data_browser_link,
+    build_offline_evaluation_link,
     build_online_data_browser_link,
     build_online_evaluation_link,
 )
@@ -446,11 +447,12 @@ def build_capability_map() -> dict[str, Any]:
             enabled_in_current_run=False,
             executed_in_current_run=False,
             writes_runtime=False,
-            depends_on=["online_incident_flow"],
-            integration_phase="phase_5_online_evaluation_link",
+            depends_on=["online_incident_flow", "offline_knowledge_flow"],
+            integration_phase="phase_5_offline_evaluation_link",
             notes=[
                 "Evaluation preview adapter is available; it does not execute full benchmark or write experiment databases.",
                 "Online incident flow link is available for bounded preview metric binding when latest_context exists.",
+                "Offline knowledge dry-run link is available for bounded preview metrics about source categories, asset readiness, pipeline stages, and review gates.",
             ],
         ),
         "llm_briefing": _capability_entry(
@@ -982,10 +984,19 @@ class PrototypeAdminApp:
             latest_context=self.latest_context,
             latest_record=asdict(self.latest_record) if self.latest_record else None,
         )
+        offline_dry_run_summary = build_offline_knowledge_dry_run(REPO_ROOT)
+        offline_link = build_offline_evaluation_link(
+            offline_dry_run_summary=offline_dry_run_summary,
+        )
         summary["cross_module_links"] = {
             "online_incident_flow": online_link,
+            "offline_knowledge_flow": offline_link,
         }
-        warnings = list(summary.get("warnings") or []) + list(online_link.get("warnings") or [])
+        warnings = (
+            list(summary.get("warnings") or [])
+            + list(online_link.get("warnings") or [])
+            + list(offline_link.get("warnings") or [])
+        )
         result = build_capability_result(
             capability_id="evaluation_ablation",
             stage="admin_evaluation_preview_v1",
@@ -1275,6 +1286,7 @@ def build_version_details() -> dict[str, Any]:
             "online incident to data browser link",
             "online incident to evaluation preview link",
             "offline knowledge to data browser link",
+            "offline knowledge to evaluation preview link",
         ],
         "deferred_scope": [
             "source registry",
