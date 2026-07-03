@@ -26,6 +26,9 @@ OFFLINE_KNOWLEDGE_ADAPTER_PATH = (
 VERSIONED_EVALUATION_SUMMARY_ADAPTER_PATH = (
     REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "versioned_evaluation_summary_adapter.py"
 )
+FULL_SYSTEM_WALKTHROUGH_ADAPTER_PATH = (
+    REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "full_system_walkthrough_adapter.py"
+)
 RAW_DATA_DIR = REPO_ROOT / "data" / "raw"
 INTERIM_DATA_DIR = REPO_ROOT / "data" / "interim"
 PROCESSED_DATA_DIR = REPO_ROOT / "data" / "processed"
@@ -36,6 +39,7 @@ EXPECTED_CAPABILITIES = {
     "data_browser",
     "offline_knowledge_flow",
     "evaluation_ablation",
+    "full_system_walkthrough",
     "llm_briefing",
     "safety_hitl_boundary",
     "real_world_execution",
@@ -184,6 +188,18 @@ def load_versioned_evaluation_summary_adapter_module():
     return module
 
 
+def load_full_system_walkthrough_adapter_module():
+    spec = importlib.util.spec_from_file_location(
+        "full_system_walkthrough_adapter",
+        FULL_SYSTEM_WALKTHROUGH_ADAPTER_PATH,
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 def data_asset_snapshot() -> dict[str, tuple[int, int]]:
     snapshot: dict[str, tuple[int, int]] = {}
     for data_dir in (RAW_DATA_DIR, INTERIM_DATA_DIR, PROCESSED_DATA_DIR):
@@ -219,6 +235,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         cls.evaluation_adapter = load_evaluation_adapter_module()
         cls.offline_adapter = load_offline_knowledge_adapter_module()
         cls.versioned_summary_adapter = load_versioned_evaluation_summary_adapter_module()
+        cls.full_system_adapter = load_full_system_walkthrough_adapter_module()
 
     def setUp(self):
         self.module = load_admin_module()
@@ -227,6 +244,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.evaluation_adapter = load_evaluation_adapter_module()
         self.offline_adapter = load_offline_knowledge_adapter_module()
         self.versioned_summary_adapter = load_versioned_evaluation_summary_adapter_module()
+        self.full_system_adapter = load_full_system_walkthrough_adapter_module()
 
     def create_fake_app(self, tmpdir: str, *, write_runtime_records: bool = True):
         return self.module.create_app(
@@ -383,6 +401,69 @@ class TestAdminControlPanelV2(unittest.TestCase):
         )
         return evaluation_preview, online_link, offline_link
 
+    def fake_full_system_inputs(self) -> dict[str, object]:
+        data_summary = self.fake_data_asset_summary()
+        data_summary["cross_module_links"] = {
+            "online_incident_flow": {
+                "stage": "admin_online_data_browser_link_v1",
+                "link_status": "context_available",
+            },
+            "offline_knowledge_flow": {
+                "stage": "admin_offline_data_browser_link_v1",
+                "link_status": "dry_run_summary_available",
+            },
+        }
+        data_browser_result = {
+            "stage": "admin_data_browser_readonly_v1",
+            "status": "completed",
+            "mode": "read_only",
+            "summary": data_summary,
+        }
+
+        offline_knowledge_result = {
+            "stage": "admin_offline_knowledge_dryrun_v1",
+            "status": "preview_only",
+            "mode": "dry_run",
+            "summary": self.fake_offline_dry_run_summary(),
+        }
+
+        evaluation_preview, online_link, offline_link = self.fake_versioned_evaluation_inputs()
+        evaluation_preview = dict(evaluation_preview)
+        evaluation_preview["cross_module_links"] = {
+            "online_incident_flow": online_link,
+            "offline_knowledge_flow": offline_link,
+        }
+        evaluation_preview["versioned_evaluation_summary"] = (
+            self.versioned_summary_adapter.build_versioned_evaluation_summary(
+                evaluation_preview=evaluation_preview,
+                online_evaluation_link=online_link,
+                offline_evaluation_link=offline_link,
+            )
+        )
+        evaluation_result = {
+            "stage": "admin_evaluation_preview_v1",
+            "status": "preview_only",
+            "mode": "preview",
+            "summary": evaluation_preview,
+        }
+
+        hitl_record = {
+            "status": "pending_approval",
+            "hitl_status": "awaiting_human_confirmation",
+            "final_status": "awaiting_human_confirmation",
+            "final_response_allowed": False,
+            "approval_boundary": "demo boundary",
+            "real_world_execution_allowed": False,
+        }
+        return {
+            "scenario_text": FAKE_CONTEXT["scenario_input"],
+            "online_result": dict(FAKE_CONTEXT),
+            "hitl_record": hitl_record,
+            "data_browser_result": data_browser_result,
+            "offline_knowledge_result": offline_knowledge_result,
+            "evaluation_result": evaluation_result,
+        }
+
     def test_admin_script_exists_and_compiles(self):
         self.assertTrue(ADMIN_SCRIPT_PATH.is_file())
         py_compile.compile(str(ADMIN_SCRIPT_PATH), doraise=True)
@@ -394,6 +475,8 @@ class TestAdminControlPanelV2(unittest.TestCase):
         py_compile.compile(str(OFFLINE_KNOWLEDGE_ADAPTER_PATH), doraise=True)
         self.assertTrue(VERSIONED_EVALUATION_SUMMARY_ADAPTER_PATH.is_file())
         py_compile.compile(str(VERSIONED_EVALUATION_SUMMARY_ADAPTER_PATH), doraise=True)
+        self.assertTrue(FULL_SYSTEM_WALKTHROUGH_ADAPTER_PATH.is_file())
+        py_compile.compile(str(FULL_SYSTEM_WALKTHROUGH_ADAPTER_PATH), doraise=True)
 
     def test_build_online_data_browser_link_no_context(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1356,6 +1439,190 @@ class TestAdminControlPanelV2(unittest.TestCase):
         }:
             self.assertNotIn(secret, payload)
 
+    def test_build_full_system_walkthrough_summary_returns_expected_structure(self):
+        inputs = self.fake_full_system_inputs()
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+
+        self.assertEqual(summary["stage"], "admin_full_system_walkthrough_summary_v1")
+        self.assertEqual(summary["walkthrough_version"], "v1")
+        self.assertEqual(summary["summary_type"], "admin_full_system_walkthrough")
+        self.assertTrue(summary["research_demo_only"])
+        self.assertFalse(summary["real_world_execution_allowed"])
+        for key in {
+            "scenario_summary",
+            "component_status_summary",
+            "online_flow_summary",
+            "hitl_summary",
+            "data_browser_summary",
+            "offline_knowledge_summary",
+            "evaluation_summary",
+            "versioned_evaluation_summary",
+            "cross_module_link_summary",
+            "safety_boundary_summary",
+            "readiness_summary",
+            "deferred_scope",
+            "warnings",
+        }:
+            self.assertIn(key, summary)
+
+    def test_build_full_system_walkthrough_summary_component_statuses(self):
+        inputs = self.fake_full_system_inputs()
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+        components = summary["component_status_summary"]
+
+        self.assertEqual(components["online_incident_flow"]["status"], "completed")
+        self.assertEqual(components["online_incident_flow"]["mode"], "run")
+        self.assertEqual(components["data_browser"]["stage"], "admin_data_browser_readonly_v1")
+        self.assertEqual(components["offline_knowledge_flow"]["mode"], "dry_run")
+        self.assertEqual(components["evaluation_ablation"]["mode"], "preview")
+
+    def test_build_full_system_walkthrough_summary_online_flow_is_bounded(self):
+        inputs = self.fake_full_system_inputs()
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+        online = summary["online_flow_summary"]
+
+        self.assertEqual(online["risk_level"], "high")
+        self.assertEqual(online["decision_gate"], "requires_human_confirmation")
+        self.assertEqual(online["hitl_status"], "awaiting_human_confirmation")
+        self.assertFalse(online["final_response_allowed"])
+        self.assertEqual(online["matched_rule_count"], 1)
+        self.assertEqual(online["evidence_result_count"], 1)
+        self.assertEqual(online["candidate_action_count"], 1)
+        self.assertEqual(online["blocked_action_count"], 0)
+        self.assertTrue(online["dynamic_state_present"])
+        payload = json.dumps(online, ensure_ascii=False)
+        self.assertNotIn("structured_incident", payload)
+        self.assertNotIn("Demo-only response", payload)
+
+    def test_build_full_system_walkthrough_summary_hitl_boundary(self):
+        inputs = self.fake_full_system_inputs()
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+        hitl = summary["hitl_summary"]
+
+        self.assertEqual(hitl["admin_workflow_status"], "pending_approval")
+        self.assertTrue(hitl["approval_boundary_present"])
+        self.assertEqual(hitl["underlying_hitl_status"], "awaiting_human_confirmation")
+        self.assertFalse(hitl["real_world_execution_authorized"])
+
+    def test_build_full_system_walkthrough_summary_bounded_component_references(self):
+        inputs = self.fake_full_system_inputs()
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+
+        data = summary["data_browser_summary"]
+        self.assertEqual(data["asset_group_count"], 7)
+        self.assertEqual(data["online_link_status"], "context_available")
+        self.assertEqual(data["offline_link_status"], "dry_run_summary_available")
+        self.assertTrue(data["read_only"])
+        offline = summary["offline_knowledge_summary"]
+        self.assertTrue(offline["dry_run_only"])
+        self.assertEqual(offline["source_category_count"], 3)
+        self.assertEqual(offline["asset_path_count"], 3)
+        self.assertEqual(offline["pipeline_stage_count"], 3)
+        self.assertEqual(offline["review_gate_count"], 2)
+
+    def test_build_full_system_walkthrough_summary_evaluation_reference(self):
+        inputs = self.fake_full_system_inputs()
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+        evaluation = summary["evaluation_summary"]
+        versioned = summary["versioned_evaluation_summary"]
+
+        self.assertTrue(evaluation["preview_only"])
+        self.assertFalse(evaluation["evaluation_executed"])
+        self.assertFalse(evaluation["scenario_matrix_executed"])
+        self.assertTrue(evaluation["versioned_summary_available"])
+        self.assertGreater(evaluation["combined_preview_metric_count"], 0)
+        self.assertTrue(versioned["available"])
+        self.assertEqual(versioned["stage"], "admin_versioned_evaluation_summary_v1")
+        self.assertEqual(versioned["summary_version"], "v1")
+        self.assertFalse(versioned["ready_for_full_benchmark"])
+
+    def test_build_full_system_walkthrough_summary_readiness_all_available(self):
+        inputs = self.fake_full_system_inputs()
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+        readiness = summary["readiness_summary"]
+
+        self.assertTrue(readiness["ready_for_demo_presentation"])
+        self.assertFalse(readiness["ready_for_full_benchmark"])
+        self.assertFalse(readiness["ready_for_real_world_operation"])
+        self.assertEqual(readiness["reason"], "all_preview_components_available_for_demo_walkthrough")
+
+    def test_build_full_system_walkthrough_summary_readiness_partial(self):
+        inputs = self.fake_full_system_inputs()
+        inputs["evaluation_result"] = None
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+        readiness = summary["readiness_summary"]
+
+        self.assertFalse(readiness["ready_for_demo_presentation"])
+        self.assertEqual(readiness["reason"], "partial_preview_components_available")
+        self.assertIn("partial_preview_components_available", summary["warnings"])
+        self.assertIn("component_summary_missing", summary["warnings"])
+
+    def test_build_full_system_walkthrough_summary_is_safe_by_default(self):
+        inputs = self.fake_full_system_inputs()
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+
+        self.assertTrue(summary["safe_by_default"])
+        self.assertFalse(summary["allow_llm"])
+        self.assertFalse(summary["allow_persist"])
+        self.assertFalse(summary["automatic_ingestion_performed"])
+        self.assertFalse(summary["processed_assets_modified"])
+        self.assertFalse(summary["raw_assets_modified"])
+        self.assertFalse(summary["interim_assets_modified"])
+        self.assertFalse(summary["writes_processed_assets"])
+        self.assertFalse(summary["evaluation_executed"])
+        self.assertFalse(summary["scenario_matrix_executed"])
+        self.assertFalse(summary["ablation_executed"])
+        self.assertFalse(summary["offline_refresh_executed"])
+        self.assertFalse(summary["crawler_started"])
+        self.assertFalse(summary["scheduler_started"])
+        self.assertIn("real_world_emergency_execution", summary["deferred_scope"])
+
+    def test_build_full_system_walkthrough_summary_does_not_dump_raw_payloads_or_secrets(self):
+        inputs = self.fake_full_system_inputs()
+        inputs["scenario_text"] = "FULL_SCENARIO_SECRET " + str(inputs["scenario_text"])
+        online = dict(inputs["online_result"])
+        online["structured_incident"] = {"secret": "STRUCTURED_INCIDENT_SECRET"}
+        online["matched_rules"] = [{"rule_body": "RULE_BODY_SECRET"}]
+        online["evidence_results"] = [{"content": "EVIDENCE_SECRET"}]
+        online["agent_output"] = {"candidate_actions": [{"text": "ACTION_TEXT_SECRET"}], "blocked_actions": []}
+        online["final_display"] = {"display_text": "FINAL_RESPONSE_SECRET"}
+        online["raw_context"] = "FULL_CONTEXT_SECRET"
+        inputs["online_result"] = online
+        offline_result = dict(inputs["offline_knowledge_result"])
+        offline_summary = dict(offline_result["summary"])
+        offline_summary["source_registry_preview"] = {"secret": "SOURCE_REGISTRY_SECRET"}
+        offline_summary["warnings"] = ["RAW_WARNING_SECRET"]
+        offline_result["summary"] = offline_summary
+        inputs["offline_knowledge_result"] = offline_result
+
+        summary = self.full_system_adapter.build_full_system_walkthrough_summary(**inputs)
+
+        payload = json.dumps(summary, ensure_ascii=False)
+        for secret in {
+            "FULL_SCENARIO_SECRET",
+            "FULL_CONTEXT_SECRET",
+            "STRUCTURED_INCIDENT_SECRET",
+            "EVIDENCE_SECRET",
+            "RULE_BODY_SECRET",
+            "ACTION_TEXT_SECRET",
+            "FINAL_RESPONSE_SECRET",
+            "FULL_FILE_LIST_SECRET",
+            "RAW_FILE_CONTENT_SECRET",
+            "SCHEMA_PREVIEW_SECRET",
+            "SOURCE_REGISTRY_SECRET",
+            "RAW_WARNING_SECRET",
+        }:
+            self.assertNotIn(secret, payload)
+
     def test_build_data_asset_summary_returns_expected_asset_groups(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             summary = self.adapter.build_data_asset_summary(Path(tmpdir))
@@ -1819,6 +2086,23 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("bounded preview metric binding", evaluation["notes"][1])
         self.assertIn("Offline knowledge dry-run link", evaluation["notes"][2])
         self.assertIn("Versioned evaluation summary v1", evaluation["notes"][3])
+
+    def test_capability_map_includes_full_system_walkthrough(self):
+        full_system = self.module.build_capability_map()["capabilities"]["full_system_walkthrough"]
+
+        self.assertEqual(full_system["status"], "connected")
+        self.assertEqual(full_system["mode"], "run")
+        self.assertEqual(full_system["reason"], "selected_by_user")
+        self.assertEqual(full_system["operation_risk"], "medium")
+        self.assertFalse(full_system["enabled_by_default"])
+        self.assertFalse(full_system["enabled_in_current_run"])
+        self.assertFalse(full_system["executed_in_current_run"])
+        self.assertFalse(full_system["writes_runtime"])
+        self.assertFalse(full_system["writes_processed_assets"])
+        self.assertEqual(full_system["integration_phase"], "phase_6_full_system_walkthrough")
+        self.assertIn("online_incident_flow", full_system["depends_on"])
+        self.assertIn("evaluation_ablation", full_system["depends_on"])
+        self.assertIn("full-system walkthrough", full_system["notes"][0])
 
     def test_static_capability_map_uses_conservative_current_run_flags(self):
         capabilities = self.module.build_capability_map()["capabilities"]
@@ -2623,6 +2907,125 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertIn("preview_evaluation_flow", {record.action for record in app.audit_records})
             self.assertIn("preview_evaluation_flow", {row["action"] for row in app.read_audit_log()})
 
+    def test_app_full_system_walkthrough_returns_result_envelope(self):
+        self.module.run_integrated_for_admin = lambda scenario_text: dict(FAKE_CONTEXT)
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.full_system_walkthrough(
+                scenario_text="shopping mall electrical room fire",
+                review_choice="pending",
+            )
+
+        self.assertEqual(result["capability_id"], "full_system_walkthrough")
+        self.assertEqual(result["stage"], "admin_full_system_walkthrough_v1")
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["mode"], "run")
+        self.assertEqual(result["reason"], "selected_by_user")
+        self.assertEqual(result["operation_risk"], "medium")
+        self.assertTrue(result["research_demo_only"])
+        self.assertFalse(result["real_world_execution_allowed"])
+        self.assertFalse(result["allow_llm"])
+        self.assertFalse(result["allow_persist"])
+        self.assertFalse(result["processed_assets_modified"])
+        self.assertFalse(result["writes_processed_assets"])
+        self.assertEqual(result["summary"]["stage"], "admin_full_system_walkthrough_summary_v1")
+
+    def test_app_full_system_walkthrough_runs_existing_capabilities(self):
+        self.module.run_integrated_for_admin = lambda scenario_text: dict(FAKE_CONTEXT)
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.full_system_walkthrough(
+                scenario_text="shopping mall electrical room fire",
+                review_choice="pending",
+            )
+
+        actions = {record.action for record in app.audit_records}
+        self.assertIn("new_incident_input", actions)
+        self.assertIn("run_integrated_incident_walkthrough", actions)
+        self.assertIn("review_hitl_gate", actions)
+        self.assertIn("view_data_asset_summary", actions)
+        self.assertIn("offline_knowledge_dry_run", actions)
+        self.assertIn("preview_evaluation_flow", actions)
+        self.assertIn("full_system_walkthrough", actions)
+        components = result["summary"]["component_status_summary"]
+        self.assertTrue(components["online_incident_flow"]["available"])
+        self.assertTrue(components["data_browser"]["available"])
+        self.assertTrue(components["offline_knowledge_flow"]["available"])
+        self.assertTrue(components["evaluation_ablation"]["available"])
+
+    def test_app_full_system_walkthrough_contains_versioned_evaluation_reference(self):
+        self.module.run_integrated_for_admin = lambda scenario_text: dict(FAKE_CONTEXT)
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.full_system_walkthrough(
+                scenario_text="shopping mall electrical room fire",
+                review_choice="pending",
+            )
+
+        summary = result["summary"]
+        self.assertTrue(summary["versioned_evaluation_summary"]["available"])
+        self.assertEqual(
+            summary["versioned_evaluation_summary"]["stage"],
+            "admin_versioned_evaluation_summary_v1",
+        )
+        self.assertTrue(summary["readiness_summary"]["ready_for_demo_presentation"])
+        self.assertFalse(summary["versioned_evaluation_summary"]["ready_for_full_benchmark"])
+
+    def test_app_full_system_walkthrough_safe_by_default(self):
+        self.module.run_integrated_for_admin = lambda scenario_text: dict(FAKE_CONTEXT)
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.full_system_walkthrough(
+                scenario_text="shopping mall electrical room fire",
+                review_choice="pending",
+            )
+
+        summary = result["summary"]
+        self.assertTrue(summary["research_demo_only"])
+        self.assertFalse(summary["real_world_execution_allowed"])
+        self.assertFalse(summary["allow_llm"])
+        self.assertFalse(summary["allow_persist"])
+        self.assertFalse(summary["automatic_ingestion_performed"])
+        self.assertFalse(summary["processed_assets_modified"])
+        self.assertFalse(summary["safety_boundary_summary"]["real_world_action_authorized"])
+        self.assertFalse(summary["safety_boundary_summary"]["benchmark_execution_allowed"])
+
+    def test_app_full_system_walkthrough_does_not_modify_processed_assets(self):
+        self.module.run_integrated_for_admin = lambda scenario_text: dict(FAKE_CONTEXT)
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = processed_snapshot()
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.full_system_walkthrough(
+                scenario_text="shopping mall electrical room fire",
+                review_choice="pending",
+            )
+            after = processed_snapshot()
+
+        self.assertEqual(before, after)
+        self.assertFalse(result["summary"]["processed_assets_modified"])
+        self.assertFalse(result["summary"]["writes_processed_assets"])
+        self.assertFalse(result["summary"]["evaluation_executed"])
+        self.assertFalse(result["summary"]["offline_refresh_executed"])
+
+    def test_app_full_system_walkthrough_does_not_save_incident_by_default(self):
+        self.module.run_integrated_for_admin = lambda scenario_text: dict(FAKE_CONTEXT)
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.full_system_walkthrough(
+                scenario_text="shopping mall electrical room fire",
+                review_choice="pending",
+            )
+
+            self.assertFalse((Path(tmpdir) / "admin_incidents.jsonl").exists())
+            self.assertTrue((Path(tmpdir) / "admin_audit_log.jsonl").is_file())
+            self.assertFalse(result["runtime_records_written"])
+
     def test_preview_evaluation_backward_compatible(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             app = self.create_fake_app(tmpdir, write_runtime_records=False)
@@ -2806,6 +3209,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("offline knowledge to data browser link", details["implemented_scope"])
         self.assertIn("offline knowledge to evaluation preview link", details["implemented_scope"])
         self.assertIn("versioned evaluation summary", details["implemented_scope"])
+        self.assertIn("admin full-system walkthrough", details["implemented_scope"])
         self.assertIn("source registry", details["deferred_scope"])
         self.assertFalse(details["real_world_execution_allowed"])
         self.assertFalse(details["allow_llm"])
@@ -2813,7 +3217,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(details["processed_assets_modified"])
         summary = details["capability_map_summary"]
         self.assertEqual(summary["total_capabilities"], len(EXPECTED_CAPABILITIES))
-        self.assertEqual(summary["connected_count"], 5)
+        self.assertEqual(summary["connected_count"], 6)
         self.assertEqual(summary["partial_connected_count"], 0)
         self.assertEqual(summary["connected_cross_cutting_count"], 2)
         self.assertEqual(summary["preview_only_count"], 2)
@@ -2822,7 +3226,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(summary["not_yet_integrated_count"], 0)
         self.assertEqual(summary["disabled_or_forbidden_count"], 2)
         self.assertEqual(summary["read_only_count"], 1)
-        self.assertEqual(summary["run_mode_count"], 4)
+        self.assertEqual(summary["run_mode_count"], 5)
         self.assertEqual(summary["preview_mode_count"], 1)
         self.assertEqual(summary["dry_run_count"], 1)
         self.assertEqual(summary["off_mode_count"], 1)
@@ -2859,11 +3263,24 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("3.3 Ablation experiment preview", text)
         self.assertIn("app.evaluation_preview()", text)
 
+    def test_menu_source_contains_full_system_walkthrough_option(self):
+        text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("0. Full System Walkthrough", text)
+        self.assertIn("app.full_system_walkthrough", text)
+        self.assertIn("--full-system-walkthrough", text)
+
     def test_admin_script_imports_versioned_evaluation_summary_adapter(self):
         text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
 
         self.assertIn("build_versioned_evaluation_summary", text)
         self.assertIn("versioned_evaluation_summary", text)
+
+    def test_admin_script_imports_full_system_walkthrough_adapter(self):
+        text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("build_full_system_walkthrough_summary", text)
+        self.assertIn("full_system_walkthrough", text)
 
     def test_admin_script_does_not_use_subprocess_or_server(self):
         text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
