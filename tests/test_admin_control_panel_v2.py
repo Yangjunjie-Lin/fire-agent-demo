@@ -23,6 +23,9 @@ EVALUATION_ADAPTER_PATH = REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "eva
 OFFLINE_KNOWLEDGE_ADAPTER_PATH = (
     REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "offline_knowledge_adapter.py"
 )
+VERSIONED_EVALUATION_SUMMARY_ADAPTER_PATH = (
+    REPO_ROOT / "src" / "fire_agent_demo" / "admin" / "versioned_evaluation_summary_adapter.py"
+)
 RAW_DATA_DIR = REPO_ROOT / "data" / "raw"
 INTERIM_DATA_DIR = REPO_ROOT / "data" / "interim"
 PROCESSED_DATA_DIR = REPO_ROOT / "data" / "processed"
@@ -169,6 +172,18 @@ def load_offline_knowledge_adapter_module():
     return module
 
 
+def load_versioned_evaluation_summary_adapter_module():
+    spec = importlib.util.spec_from_file_location(
+        "versioned_evaluation_summary_adapter",
+        VERSIONED_EVALUATION_SUMMARY_ADAPTER_PATH,
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 def data_asset_snapshot() -> dict[str, tuple[int, int]]:
     snapshot: dict[str, tuple[int, int]] = {}
     for data_dir in (RAW_DATA_DIR, INTERIM_DATA_DIR, PROCESSED_DATA_DIR):
@@ -203,6 +218,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         cls.adapter = load_data_browser_adapter_module()
         cls.evaluation_adapter = load_evaluation_adapter_module()
         cls.offline_adapter = load_offline_knowledge_adapter_module()
+        cls.versioned_summary_adapter = load_versioned_evaluation_summary_adapter_module()
 
     def setUp(self):
         self.module = load_admin_module()
@@ -210,6 +226,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.adapter = load_data_browser_adapter_module()
         self.evaluation_adapter = load_evaluation_adapter_module()
         self.offline_adapter = load_offline_knowledge_adapter_module()
+        self.versioned_summary_adapter = load_versioned_evaluation_summary_adapter_module()
 
     def create_fake_app(self, tmpdir: str, *, write_runtime_records: bool = True):
         return self.module.create_app(
@@ -354,6 +371,18 @@ class TestAdminControlPanelV2(unittest.TestCase):
             "warnings": [],
         }
 
+    def fake_versioned_evaluation_inputs(self):
+        evaluation_preview = self.evaluation_adapter.build_evaluation_preview(REPO_ROOT)
+        online_link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario=FAKE_CONTEXT["scenario_input"],
+            latest_context=dict(FAKE_CONTEXT),
+            latest_record=None,
+        )
+        offline_link = self.cross_module_link_adapter.build_offline_evaluation_link(
+            offline_dry_run_summary=self.fake_offline_dry_run_summary(),
+        )
+        return evaluation_preview, online_link, offline_link
+
     def test_admin_script_exists_and_compiles(self):
         self.assertTrue(ADMIN_SCRIPT_PATH.is_file())
         py_compile.compile(str(ADMIN_SCRIPT_PATH), doraise=True)
@@ -363,6 +392,8 @@ class TestAdminControlPanelV2(unittest.TestCase):
         py_compile.compile(str(EVALUATION_ADAPTER_PATH), doraise=True)
         self.assertTrue(OFFLINE_KNOWLEDGE_ADAPTER_PATH.is_file())
         py_compile.compile(str(OFFLINE_KNOWLEDGE_ADAPTER_PATH), doraise=True)
+        self.assertTrue(VERSIONED_EVALUATION_SUMMARY_ADAPTER_PATH.is_file())
+        py_compile.compile(str(VERSIONED_EVALUATION_SUMMARY_ADAPTER_PATH), doraise=True)
 
     def test_build_online_data_browser_link_no_context(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1099,6 +1130,232 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("source_warnings_truncated", link["warnings"])
         self.assertIn("source_warning_text_truncated", link["warnings"])
 
+    def test_build_versioned_evaluation_summary_returns_expected_structure(self):
+        evaluation_preview, online_link, offline_link = self.fake_versioned_evaluation_inputs()
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        self.assertEqual(summary["stage"], "admin_versioned_evaluation_summary_v1")
+        self.assertEqual(summary["summary_version"], "v1")
+        self.assertEqual(summary["schema_version"], "admin_versioned_evaluation_summary_schema_v1")
+        self.assertEqual(summary["summary_type"], "preview_only_evaluation_summary")
+        self.assertIn("source_link_summary", summary)
+        self.assertIn("online_preview_summary", summary)
+        self.assertIn("offline_preview_summary", summary)
+        self.assertIn("metric_group_summary", summary)
+        self.assertIn("readiness_summary", summary)
+        self.assertIn("safety_boundary_summary", summary)
+        self.assertIn("missing_inputs_summary", summary)
+
+    def test_build_versioned_evaluation_summary_is_preview_only(self):
+        evaluation_preview, online_link, offline_link = self.fake_versioned_evaluation_inputs()
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        self.assertTrue(summary["read_only"])
+        self.assertTrue(summary["preview_only"])
+        self.assertFalse(summary["real_world_execution_allowed"])
+        self.assertFalse(summary["allow_llm"])
+        self.assertFalse(summary["allow_persist"])
+        self.assertFalse(summary["evaluation_executed"])
+        self.assertFalse(summary["scenario_matrix_executed"])
+        self.assertFalse(summary["ablation_executed"])
+        self.assertFalse(summary["experiment_database_written"])
+        self.assertFalse(summary["report_directory_database_created"])
+        self.assertFalse(summary["processed_assets_modified"])
+        self.assertFalse(summary["writes_runtime"])
+        self.assertFalse(summary["runtime_records_written"])
+        self.assertFalse(summary["writes_processed_assets"])
+        self.assertFalse(summary["safety_boundary_summary"]["benchmark_execution_allowed"])
+
+    def test_build_versioned_evaluation_summary_uses_online_and_offline_links(self):
+        evaluation_preview, online_link, offline_link = self.fake_versioned_evaluation_inputs()
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        source_summary = summary["source_link_summary"]
+        self.assertEqual(source_summary["evaluation_preview_stage"], "admin_evaluation_preview_adapter_v1")
+        self.assertEqual(source_summary["online_link_stage"], "admin_online_evaluation_link_v1")
+        self.assertEqual(source_summary["offline_link_stage"], "admin_offline_evaluation_link_v1")
+        self.assertTrue(source_summary["online_link_available"])
+        self.assertTrue(source_summary["offline_link_available"])
+        self.assertEqual(
+            source_summary["cross_module_links_required"],
+            ["online_incident_flow", "offline_knowledge_flow"],
+        )
+
+    def test_build_versioned_evaluation_summary_metric_group_summary(self):
+        evaluation_preview, online_link, offline_link = self.fake_versioned_evaluation_inputs()
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        metric_group = summary["metric_group_summary"]
+        online_group = metric_group["online_incident_metrics"]
+        offline_group = metric_group["offline_knowledge_metrics"]
+        self.assertTrue(online_group["group_available"])
+        self.assertTrue(offline_group["group_available"])
+        self.assertEqual(online_group["metric_count"], 12)
+        self.assertEqual(offline_group["metric_count"], 15)
+        self.assertEqual(
+            metric_group["combined_preview_metric_count"],
+            online_group["metric_count"] + offline_group["metric_count"],
+        )
+        self.assertFalse(metric_group["benchmark_metrics_executed"])
+        self.assertEqual(metric_group["benchmark_metric_count"], 0)
+
+    def test_build_versioned_evaluation_summary_readiness_both_available(self):
+        evaluation_preview, online_link, offline_link = self.fake_versioned_evaluation_inputs()
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        readiness = summary["readiness_summary"]
+        self.assertTrue(readiness["ready_for_preview_report"])
+        self.assertFalse(readiness["ready_for_full_benchmark"])
+        self.assertFalse(readiness["ready_for_ablation"])
+        self.assertFalse(readiness["ready_for_scenario_matrix"])
+        self.assertTrue(readiness["online_preview_ready"])
+        self.assertTrue(readiness["offline_preview_ready"])
+        self.assertEqual(readiness["reason"], "online_and_offline_preview_metrics_available")
+
+    def test_build_versioned_evaluation_summary_readiness_online_only(self):
+        evaluation_preview, online_link, _offline_link = self.fake_versioned_evaluation_inputs()
+        offline_link = self.cross_module_link_adapter.build_offline_evaluation_link(offline_dry_run_summary=None)
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        readiness = summary["readiness_summary"]
+        self.assertTrue(readiness["ready_for_preview_report"])
+        self.assertTrue(readiness["online_preview_ready"])
+        self.assertFalse(readiness["offline_preview_ready"])
+        self.assertEqual(readiness["reason"], "online_preview_only")
+
+    def test_build_versioned_evaluation_summary_readiness_offline_only(self):
+        evaluation_preview, _online_link, offline_link = self.fake_versioned_evaluation_inputs()
+        online_link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario=None,
+            latest_context=None,
+            latest_record=None,
+        )
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        readiness = summary["readiness_summary"]
+        self.assertTrue(readiness["ready_for_preview_report"])
+        self.assertFalse(readiness["online_preview_ready"])
+        self.assertTrue(readiness["offline_preview_ready"])
+        self.assertEqual(readiness["reason"], "offline_preview_only")
+
+    def test_build_versioned_evaluation_summary_missing_inputs_summary(self):
+        evaluation_preview, _online_link, _offline_link = self.fake_versioned_evaluation_inputs()
+        online_link = self.cross_module_link_adapter.build_online_evaluation_link(
+            latest_scenario=None,
+            latest_context=None,
+            latest_record=None,
+        )
+        partial_summary = self.fake_offline_dry_run_summary()
+        partial_summary.pop("review_gates")
+        partial_summary.pop("deferred_scope")
+        offline_link = self.cross_module_link_adapter.build_offline_evaluation_link(
+            offline_dry_run_summary=partial_summary,
+        )
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        missing = summary["missing_inputs_summary"]
+        self.assertGreater(missing["online_missing_metric_count"], 0)
+        self.assertGreater(missing["offline_missing_metric_count"], 0)
+        self.assertEqual(
+            set(missing["offline_missing_evaluation_inputs"]),
+            {"review_gates", "deferred_scope"},
+        )
+        self.assertEqual(missing["offline_missing_evaluation_input_count"], 2)
+
+    def test_build_versioned_evaluation_summary_deferred_scope_is_bounded(self):
+        evaluation_preview, online_link, offline_link = self.fake_versioned_evaluation_inputs()
+        evaluation_preview["deferred_scope"] = [f"eval_deferred_{index}" for index in range(20)]
+        online_link["deferred_scope"] = [f"online_deferred_{index}" for index in range(20)]
+        offline_link["deferred_scope"] = [f"offline_deferred_{index}" for index in range(20)] + [
+            "data/raw/RAW_PATH_SECRET"
+        ]
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        self.assertLessEqual(len(summary["deferred_scope"]), 30)
+        self.assertIn("deferred_scope_truncated", summary["warnings"])
+        self.assertIn("deferred_scope_item_skipped", summary["warnings"])
+        self.assertIn("full_benchmark_execution", summary["deferred_scope"])
+        self.assertNotIn("RAW_PATH_SECRET", json.dumps(summary, ensure_ascii=False))
+
+    def test_build_versioned_evaluation_summary_does_not_dump_raw_links_or_secrets(self):
+        evaluation_preview, online_link, offline_link = self.fake_versioned_evaluation_inputs()
+        evaluation_preview["raw_preview_secret"] = "FULL_CONTEXT_SECRET"
+        online_link["scenario_summary"] = {"scenario_preview": "FULL_SCENARIO_SECRET"}
+        online_link["online_metric_preview"]["metrics"][0]["value"] = "EVIDENCE_SECRET"
+        online_link["latest_record_summary"] = {"rule_body": "RULE_BODY_SECRET"}
+        online_link["final_response_text"] = "FINAL_RESPONSE_SECRET"
+        offline_link["knowledge_asset_metric_preview"]["metrics"][0]["value"] = "FULL_FILE_LIST_SECRET"
+        offline_link["raw_content"] = "RAW_FILE_CONTENT_SECRET"
+        offline_link["schema_preview"] = "SCHEMA_PREVIEW_SECRET"
+        offline_link["source_registry"] = "SOURCE_REGISTRY_SECRET"
+        offline_link["warnings"] = ["RAW_WARNING_SECRET"]
+
+        summary = self.versioned_summary_adapter.build_versioned_evaluation_summary(
+            evaluation_preview=evaluation_preview,
+            online_evaluation_link=online_link,
+            offline_evaluation_link=offline_link,
+        )
+
+        payload = json.dumps(summary, ensure_ascii=False)
+        for secret in {
+            "FULL_SCENARIO_SECRET",
+            "FULL_CONTEXT_SECRET",
+            "EVIDENCE_SECRET",
+            "RULE_BODY_SECRET",
+            "FINAL_RESPONSE_SECRET",
+            "FULL_FILE_LIST_SECRET",
+            "RAW_FILE_CONTENT_SECRET",
+            "SCHEMA_PREVIEW_SECRET",
+            "SOURCE_REGISTRY_SECRET",
+            "RAW_WARNING_SECRET",
+        }:
+            self.assertNotIn(secret, payload)
+
     def test_build_data_asset_summary_returns_expected_asset_groups(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             summary = self.adapter.build_data_asset_summary(Path(tmpdir))
@@ -1544,7 +1801,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertEqual(offline["integration_phase"], "phase_4_offline_knowledge_dryrun_adapter")
         self.assertIn("does not start crawlers", offline["notes"][0])
 
-    def test_capability_map_marks_evaluation_phase_5_offline_link(self):
+    def test_capability_map_marks_evaluation_phase_5_versioned_summary(self):
         evaluation = self.module.build_capability_map()["capabilities"]["evaluation_ablation"]
 
         self.assertEqual(evaluation["status"], "preview_only")
@@ -1557,10 +1814,11 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertFalse(evaluation["writes_runtime"])
         self.assertFalse(evaluation["writes_processed_assets"])
         self.assertEqual(evaluation["depends_on"], ["online_incident_flow", "offline_knowledge_flow"])
-        self.assertEqual(evaluation["integration_phase"], "phase_5_offline_evaluation_link")
+        self.assertEqual(evaluation["integration_phase"], "phase_5_versioned_evaluation_summary")
         self.assertIn("does not execute full benchmark", evaluation["notes"][0])
         self.assertIn("bounded preview metric binding", evaluation["notes"][1])
         self.assertIn("Offline knowledge dry-run link", evaluation["notes"][2])
+        self.assertIn("Versioned evaluation summary v1", evaluation["notes"][3])
 
     def test_static_capability_map_uses_conservative_current_run_flags(self):
         capabilities = self.module.build_capability_map()["capabilities"]
@@ -2148,6 +2406,48 @@ class TestAdminControlPanelV2(unittest.TestCase):
             self.assertIn("cross_module_links", result["summary"])
             self.assertIn("online_incident_flow", result["summary"]["cross_module_links"])
             self.assertIn("offline_knowledge_flow", result["summary"]["cross_module_links"])
+            self.assertIn("versioned_evaluation_summary", result["summary"])
+
+    def test_app_evaluation_preview_includes_versioned_evaluation_summary(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            result = app.evaluation_preview()
+
+        versioned = result["summary"]["versioned_evaluation_summary"]
+        self.assertEqual(versioned["stage"], "admin_versioned_evaluation_summary_v1")
+        self.assertEqual(versioned["summary_version"], "v1")
+        self.assertTrue(versioned["preview_only"])
+        self.assertFalse(versioned["evaluation_executed"])
+        self.assertFalse(versioned["processed_assets_modified"])
+
+    def test_app_evaluation_preview_versioned_summary_uses_both_links(self):
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = self.create_fake_app(tmpdir, write_runtime_records=False)
+            app.latest_context = dict(FAKE_CONTEXT)
+            result = app.evaluation_preview()
+
+        versioned = result["summary"]["versioned_evaluation_summary"]
+        self.assertTrue(versioned["source_link_summary"]["online_link_available"])
+        self.assertTrue(versioned["source_link_summary"]["offline_link_available"])
+        self.assertIn("online_incident_metrics", versioned["metric_group_summary"])
+        self.assertIn("offline_knowledge_metrics", versioned["metric_group_summary"])
+
+    def test_app_evaluation_preview_versioned_summary_does_not_modify_assets(self):
+        self.module.build_offline_knowledge_dry_run = lambda repo_root: self.fake_offline_dry_run_summary()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = data_asset_snapshot()
+            app = self.create_fake_app(tmpdir, write_runtime_records=True)
+            result = app.evaluation_preview()
+            after = data_asset_snapshot()
+
+        versioned = result["summary"]["versioned_evaluation_summary"]
+        self.assertEqual(before, after)
+        self.assertFalse(versioned["processed_assets_modified"])
+        self.assertFalse(versioned["writes_processed_assets"])
+        self.assertFalse(versioned["evaluation_executed"])
+        self.assertFalse(versioned["scenario_matrix_executed"])
+        self.assertFalse(versioned["ablation_executed"])
 
     def test_app_evaluation_preview_is_preview_only_and_read_safe(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -2505,6 +2805,7 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("online incident to evaluation preview link", details["implemented_scope"])
         self.assertIn("offline knowledge to data browser link", details["implemented_scope"])
         self.assertIn("offline knowledge to evaluation preview link", details["implemented_scope"])
+        self.assertIn("versioned evaluation summary", details["implemented_scope"])
         self.assertIn("source registry", details["deferred_scope"])
         self.assertFalse(details["real_world_execution_allowed"])
         self.assertFalse(details["allow_llm"])
@@ -2557,6 +2858,12 @@ class TestAdminControlPanelV2(unittest.TestCase):
         self.assertIn("3.2 Scenario matrix preview", text)
         self.assertIn("3.3 Ablation experiment preview", text)
         self.assertIn("app.evaluation_preview()", text)
+
+    def test_admin_script_imports_versioned_evaluation_summary_adapter(self):
+        text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("build_versioned_evaluation_summary", text)
+        self.assertIn("versioned_evaluation_summary", text)
 
     def test_admin_script_does_not_use_subprocess_or_server(self):
         text = ADMIN_SCRIPT_PATH.read_text(encoding="utf-8")
