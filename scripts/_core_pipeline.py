@@ -16,6 +16,7 @@ if hasattr(sys.stderr, "reconfigure"):
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
 DEFAULT_SCENARIO = "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+DEFAULT_ALLOW_LLM = True
 
 
 def configure_import_paths() -> None:
@@ -48,7 +49,7 @@ def base_flags() -> dict[str, Any]:
     return {
         "research_demo_only": True,
         "real_world_execution_allowed": False,
-        "allow_llm": False,
+        "allow_llm": DEFAULT_ALLOW_LLM,
         "allow_persist": False,
         "automatic_ingestion_performed": False,
         "processed_assets_modified": False,
@@ -109,7 +110,7 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
     dynamic_state = safe_dict(behavior.get("tool_results"))
 
     risk = run_risk_confidence_assessment(behavior)
-    agent_output = run_agent_brain_with_mode(behavior, mode="llm_primary", enable_llm=False)
+    agent_output = run_agent_brain_with_mode(behavior, mode="llm_primary", enable_llm=DEFAULT_ALLOW_LLM)
     graph_trace = build_graph_traces(max_traces=120)
     bundle_payload = build_evidence_bundles(
         agent_brain=safe_dict(agent_output),
@@ -273,24 +274,25 @@ def build_safety_hitl_llm_boundary_result(scenario: str = DEFAULT_SCENARIO, pipe
     )
 
 
-def build_llm_briefing_result(scenario: str = DEFAULT_SCENARIO, allow_llm: bool = False, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
+def build_llm_briefing_result(scenario: str = DEFAULT_SCENARIO, allow_llm: bool = DEFAULT_ALLOW_LLM, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
     result = pipeline or run_full_pipeline(scenario)
     agent = safe_dict(result.get("agent_output"))
     final_response = safe_dict(result.get("deterministic_final_response"))
+    llm_status = agent.get("llm_status")
     return module_result(
         module_id="llm_briefing",
-        status="llm_primary_scaffold_used" if not allow_llm else "llm_not_enabled_by_core_safe_run",
+        status="llm_analysis_available" if llm_status == "ok" else "llm_fallback_or_skipped",
         input_summary={**scenario_summary(scenario), "allow_llm_requested": allow_llm},
         output_summary={
             "agent_brain_mode": agent.get("mode"),
-            "llm_status": agent.get("llm_status"),
+            "llm_status": llm_status,
             "fallback_used": agent.get("fallback_used"),
-            "llm_enabled": False,
+            "llm_enabled": DEFAULT_ALLOW_LLM,
             "deterministic_safety_scaffold_available": True,
             "final_status": final_response.get("final_status"),
             "llm_can_make_final_decision": False,
         },
-        errors=[] if not allow_llm else ["Core safe run does not enable external LLM calls by default."],
+        errors=[],
         ready_for_integration=True,
     )
 
