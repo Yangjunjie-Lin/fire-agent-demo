@@ -8,12 +8,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from fire_agent_demo.foundation.ingestion_plan import generate_approved_ingestion_plan
+from fire_agent_demo.foundation.ingestion_plan import (
+    DEFAULT_INGESTION_PLAN_PATH,
+    DEFAULT_INGESTION_PLAN_REPORT_PATH,
+    generate_approved_ingestion_plan,
+)
 from fire_agent_demo.foundation.review_queue import (
     DEFAULT_REVIEW_QUEUE_PATH,
+    generate_review_queue,
     load_review_queue,
     update_review_queue_decision,
-    generate_review_queue,
 )
 from fire_agent_demo.foundation.static_update import (
     DEFAULT_UPDATE_CANDIDATES_PATH,
@@ -87,9 +91,8 @@ def normalize_categories(categories: Iterable[str] | None) -> list[str] | None:
     for item in categories:
         for token in str(item).replace("，", ",").split(","):
             token = token.strip()
-            if not token:
-                continue
-            normalized.append(CATEGORY_ALIASES.get(token, token))
+            if token:
+                normalized.append(CATEGORY_ALIASES.get(token, token))
 
     return sorted(set(normalized)) or None
 
@@ -137,7 +140,6 @@ def selected_watchlist_items(
         if spider_set and item.get("spider_name") not in spider_set:
             continue
         output.append(item)
-
     return output
 
 
@@ -156,7 +158,6 @@ def run_scrapy_spider(spider_name: str, *, timeout_seconds: int = 180) -> dict[s
 
     env = dict(os.environ)
     env["PYTHONIOENCODING"] = "utf-8"
-
     completed = subprocess.run(
         [sys.executable, "-m", "scrapy", "crawl", spider_name],
         cwd=SCRAPER_PROJECT_DIR,
@@ -168,7 +169,6 @@ def run_scrapy_spider(spider_name: str, *, timeout_seconds: int = 180) -> dict[s
         env=env,
         check=False,
     )
-
     return {
         "spider_name": spider_name,
         "status": "completed" if completed.returncode == 0 else "error",
@@ -191,13 +191,8 @@ def run_selected_crawlers(
         spiders=spiders,
     )
     selected_spiders = spider_names_from_watchlist(selected_items)
-
-    results = [
-        run_scrapy_spider(spider_name, timeout_seconds=timeout_seconds)
-        for spider_name in selected_spiders
-    ]
+    results = [run_scrapy_spider(name, timeout_seconds=timeout_seconds) for name in selected_spiders]
     failed = [item for item in results if item.get("status") != "completed"]
-
     return {
         "stage": "static_refresh_crawler_run_v1",
         "selected_source_count": len(selected_items),
@@ -250,7 +245,6 @@ def list_review_items(
         if normalized:
             items = [item for item in items if item.get("category") in normalized]
 
-    previews = [review_item_preview(item) for item in items]
     result = {
         "stage": "static_refresh_review_list_v1",
         "mode": "pending_review_listing",
@@ -258,13 +252,11 @@ def list_review_items(
         "status_filter": status,
         "category_filter": category,
         "summary": summarize_review_items(items),
-        "items": previews,
+        "items": [review_item_preview(item) for item in items],
         "next_actions": ["approve", "reject"],
     }
-
     if persist_audit:
         append_audit_event(action="pending", status="completed", summary=result, audit_log_path=audit_log_path)
-
     return result
 
 
@@ -276,11 +268,7 @@ def find_review_item(review_items: list[dict[str, Any]], candidate_id: str) -> d
 
 
 def merge_by_candidate_id(existing: list[dict[str, Any]], new_item: dict[str, Any]) -> list[dict[str, Any]]:
-    output: dict[str, dict[str, Any]] = {
-        str(item.get("candidate_id")): dict(item)
-        for item in existing
-        if item.get("candidate_id")
-    }
+    output = {str(item.get("candidate_id")): dict(item) for item in existing if item.get("candidate_id")}
     candidate_id = str(new_item.get("candidate_id") or "")
     if not candidate_id:
         raise StaticRefreshError("approved item missing candidate_id")
@@ -296,7 +284,6 @@ def write_approved_processed_item(
 ) -> dict[str, Any]:
     approved_items_path = Path(approved_items_path)
     manifest_path = Path(manifest_path)
-
     processed_record = {
         "record_type": "human_approved_static_knowledge_candidate_v1",
         "written_at": utc_now_iso(),
@@ -321,7 +308,6 @@ def write_approved_processed_item(
             "A later ingestion step may consume this approved manifest.",
         ],
     }
-
     existing = read_jsonl(approved_items_path)
     merged = merge_by_candidate_id(existing, processed_record)
     write_jsonl(approved_items_path, merged)
@@ -336,7 +322,6 @@ def write_approved_processed_item(
         "actual_graphrag_rebuild_performed": False,
     }
     write_json(manifest_path, manifest)
-
     return {
         "approved_items_path": str(approved_items_path),
         "manifest_path": str(manifest_path),
@@ -361,7 +346,6 @@ def refresh_static_knowledge(
         "selected_spiders": [],
         "crawler_results": [],
     }
-
     if crawl:
         crawler_summary = run_selected_crawlers(
             categories=categories,
@@ -371,7 +355,6 @@ def refresh_static_knowledge(
 
     sampling_summary = run_static_update_sampling(persist=persist)
     review_summary = generate_review_queue(use_llm=use_llm, persist=persist)
-
     result = {
         "stage": "controlled_static_knowledge_refresh_workflow_v1",
         "action": "refresh",
@@ -406,10 +389,8 @@ def refresh_static_knowledge(
         },
         "next_actions": ["pending", "approve", "reject"],
     }
-
     if persist:
         append_audit_event(action="refresh", status="completed", summary=result, audit_log_path=audit_log_path)
-
     return result
 
 
@@ -423,14 +404,11 @@ def decide_review_item(
     audit_log_path: Path | str = DEFAULT_AUDIT_LOG_PATH,
     approved_items_path: Path | str = DEFAULT_APPROVED_ITEMS_PATH,
     approved_manifest_path: Path | str = DEFAULT_APPROVED_MANIFEST_PATH,
+    ingestion_plan_path: Path | str = DEFAULT_INGESTION_PLAN_PATH,
+    ingestion_plan_report_path: Path | str = DEFAULT_INGESTION_PLAN_REPORT_PATH,
 ) -> dict[str, Any]:
     normalized_decision = normalize_action(decision)
-    decision_map = {
-        "approve": "approved",
-        "reject": "rejected",
-        "needs_revision": "needs_revision",
-    }
-
+    decision_map = {"approve": "approved", "reject": "rejected", "needs_revision": "needs_revision"}
     if normalized_decision not in decision_map:
         raise StaticRefreshError("decision must be approve/同意 or reject/拒绝")
 
@@ -454,6 +432,8 @@ def decide_review_item(
         )
         ingestion_plan_summary = generate_approved_ingestion_plan(
             review_queue_path=review_queue_path,
+            plan_path=ingestion_plan_path,
+            report_path=ingestion_plan_report_path,
             persist=True,
         )
 
@@ -476,11 +456,5 @@ def decide_review_item(
             "actual_graphrag_rebuild_performed": False,
         },
     }
-
-    append_audit_event(
-        action=normalized_decision,
-        status="completed",
-        summary=result,
-        audit_log_path=audit_log_path,
-    )
+    append_audit_event(action=normalized_decision, status="completed", summary=result, audit_log_path=audit_log_path)
     return result
