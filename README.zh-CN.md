@@ -28,9 +28,7 @@ Prototype Demo v1 / Phase 1-6 Safe Integration Complete
 preview-only / dry-run / safe-mode only：
 
 - Offline Knowledge Flow: dry-run only
-- Evaluation + Ablation: preview only
-- Versioned Evaluation Summary: preview-only reporting
-- Data Browser: read-only metadata summary only
+- Evaluation + Ablation: preview only, including the `evaluation_ablation` versioned reporting component
 
 禁用或默认关闭：
 
@@ -56,7 +54,7 @@ python scripts/admin/01_admin_control_panel_v2.py `
   --no-runtime-write
 ```
 
-`--full-system-walkthrough` 是当前推荐的 integrated demo route。它输出 bounded full-system summary，覆盖 online incident flow、HITL/admin workflow state、read-only Data Browser、offline knowledge dry-run、evaluation preview 和 versioned evaluation summary。
+`--full-system-walkthrough` 是当前推荐的 integrated demo route。它输出 bounded full-system summary，覆盖 online incident flow、HITL/admin workflow state、connected/read-only Data Browser、offline knowledge dry-run、evaluation preview 和 `evaluation_ablation` 下的 versioned reporting component。
 
 旧 showcase route 仍可用于 module-level demonstration 或 regression checks：
 
@@ -130,5 +128,4 @@ feature/capability-invocation-matrix-v1
 Phase 7: Capability Invocation Matrix v1
 ```
 
-目标是系统性调用每一个 safe、previewable 或 disabled-by-design capability，记录 invocation status、mode、result envelope、安全字段、读写行为、deferred reason，以及是否适合进一步模块升级。
-
+目标是系统性调用每一个 safe 或 previewable capability，验证 forbidden capability 仍保持 non-executable，并记录 invocation status、mode、result envelope、安全字段、读写行为、deferred reason，以及是否适合进一步模块升级。

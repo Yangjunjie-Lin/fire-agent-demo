@@ -28,9 +28,7 @@ Currently enabled / connected:
 Preview-only / dry-run / safe-mode only:
 
 - Offline Knowledge Flow: dry-run only
-- Evaluation + Ablation: preview only
-- Versioned Evaluation Summary: preview-only reporting
-- Data Browser: read-only metadata summary only
+- Evaluation + Ablation: preview only, including the `evaluation_ablation` versioned reporting component
 
 Disabled by design or optional off:
 
@@ -56,7 +54,7 @@ python scripts/admin/01_admin_control_panel_v2.py `
   --no-runtime-write
 ```
 
-`--full-system-walkthrough` is the recommended current demo route. It produces a bounded full-system summary across online incident flow, HITL/admin workflow state, read-only Data Browser, offline knowledge dry-run, evaluation preview, and versioned evaluation summary.
+`--full-system-walkthrough` is the recommended current demo route. It produces a bounded full-system summary across online incident flow, HITL/admin workflow state, connected/read-only Data Browser, offline knowledge dry-run, evaluation preview, and the `evaluation_ablation` versioned reporting component.
 
 Older showcase routes are still available for module-level demonstration or regression checks:
 
@@ -130,5 +128,4 @@ Next task:
 Phase 7: Capability Invocation Matrix v1
 ```
 
-Goal: systematically invoke every safe, previewable, or disabled-by-design capability and record invocation status, mode, result envelope, safety flags, read/write behavior, deferred reason, and readiness for deeper module upgrade.
-
+Goal: systematically invoke every safe or previewable capability, verify forbidden capabilities remain non-executable, and record invocation status, mode, result envelope, safety flags, read/write behavior, deferred reason, and readiness for deeper module upgrade.

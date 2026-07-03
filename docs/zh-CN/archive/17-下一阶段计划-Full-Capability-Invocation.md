@@ -8,7 +8,7 @@
 Full Capability Invocation and Systematic End-to-End Integration
 ```
 
-目标不是立即开启所有真实功能，而是系统性调用每一个 safe、read-only、preview-only 或 dry-run capability，记录它在当前 research prototype 中的真实行为。
+目标不是立即开启所有真实功能，而是系统性调用每一个 safe、read-only、preview-only 或 dry-run capability，并验证 disabled-by-design / forbidden capability 仍保持 non-executable。
 
 推荐下一阶段：
 
@@ -74,8 +74,8 @@ Offline Knowledge Flow：
 Evaluation + Ablation：
 必须 preview only，不运行 full benchmark、scenario matrix execution、ablation execution、experiment database 或 report database。
 
-Versioned Evaluation Summary：
-必须只做 preview-only reporting，不复制 raw link payload，不泄露 file contents 或 raw warnings。
+Evaluation + Ablation versioned reporting component：
+必须作为 `evaluation_ablation` 下的 preview-only reporting component，不复制 raw link payload，不泄露 file contents 或 raw warnings。
 
 Full System Walkthrough：
 必须复用 app facade 方法，输出 bounded summary，不复制核心模块逻辑。
@@ -111,7 +111,7 @@ feature/capability-invocation-matrix-v1
 - capability matrix 包含所有 capability
 - 每个 capability 有状态、模式、风险、写入边界
 - read-only / preview-only / dry-run 能力不会改 raw/interim/processed assets
-- disabled_by_design 能力不能被调用成执行状态
+- disabled_by_design / forbidden 能力必须保持 non-executable，不能被调用成执行状态
 - full-system walkthrough 仍保持 bounded summary
 - non-interactive admin CLI 仍兼容
 

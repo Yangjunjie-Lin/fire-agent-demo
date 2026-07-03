@@ -17,7 +17,7 @@
 - Phase 5.2: Online Incident Flow -> Evaluation Preview Link
 - Phase 5.3: Offline Knowledge Flow -> Data Browser Link
 - Phase 5.4: Offline Knowledge Flow -> Evaluation Preview Link
-- Phase 5.5: Versioned Evaluation Summary v1
+- Phase 5.5: Versioned Evaluation Summary v1 as the `evaluation_ablation` reporting component
 - Phase 6: Admin Full System Walkthrough v1
 
 ## 3. 当前系统能力地图
@@ -29,8 +29,7 @@
 | Runtime Store + Audit | connected_cross_cutting | run | runtime JSONL 审计可用 |
 | Data Browser | connected | read_only | 只读资产摘要 |
 | Offline Knowledge Flow | preview_only | dry_run | 只做 dry-run，不执行 ingestion |
-| Evaluation + Ablation | preview_only | preview | 只做评估预览，不跑 benchmark/ablation |
-| Versioned Evaluation Summary | preview-only reporting | preview | 汇总 online/offline preview metrics |
+| Evaluation + Ablation | preview_only | preview | 只做评估预览，不跑 benchmark/ablation；包含 versioned reporting component |
 | Full System Walkthrough | connected | run | 一键安全集成总览 |
 | LLM Briefing | optional_disabled_by_default | off | 默认关闭 |
 | Real-world Execution | disabled_by_design | forbidden | 禁止真实应急执行 |
@@ -39,7 +38,7 @@
 
 已连接并可在 demo 中执行的是 Admin Control Plane、Online Incident Flow、Runtime Store + Audit、Safety + HITL Boundary、Capability Map、Result Envelope 和 Full System Walkthrough。
 
-只读或 preview-only 的能力包括 Data Browser、Offline Knowledge Flow、Evaluation + Ablation 和 Versioned Evaluation Summary。它们能暴露结构化摘要、连接状态、预览指标和 deferred scope，但不执行真实 ingestion、benchmark、ablation 或 processed asset write。
+Data Browser 是 connected/read_only 能力。Offline Knowledge Flow 是 dry-run only；Evaluation + Ablation 是 preview-only，并包含 versioned reporting component。它们能暴露结构化摘要、连接状态、预览指标和 deferred scope，但不执行真实 ingestion、benchmark、ablation 或 processed asset write。
 
 禁用或默认关闭的能力包括 LLM Briefing、real-world emergency execution、production dispatch 和 real sensor connection。
 
@@ -50,10 +49,10 @@ Full System Walkthrough 是当前阶段的推荐展示入口。它复用 `Protot
 - new incident input
 - integrated online incident flow
 - admin HITL workflow review state
-- read-only Data Browser
+- connected/read-only Data Browser
 - offline knowledge dry-run
 - evaluation preview
-- versioned evaluation summary
+- `evaluation_ablation` versioned reporting component
 - bounded full-system summary
 
 它输出的是 bounded summary，不 dump scenario 全文、structured incident 全文、evidence chunks、rule bodies、action text、final response text、file list、schema preview 或 raw warnings。

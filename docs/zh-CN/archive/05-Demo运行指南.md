@@ -25,7 +25,7 @@ python scripts/admin/01_admin_control_panel_v2.py `
   --no-runtime-write
 ```
 
-该入口会输出 bounded full-system summary，覆盖 online incident flow、HITL/admin workflow state、read-only Data Browser、offline knowledge dry-run、evaluation preview、versioned evaluation summary 和 safety boundary。它不执行真实调度、不连接真实传感器、不执行自动 ingestion、不修改 processed assets、不运行 full benchmark/ablation，LLM 也默认关闭。
+该入口会输出 bounded full-system summary，覆盖 online incident flow、HITL/admin workflow state、connected/read-only Data Browser、offline knowledge dry-run、evaluation preview、`evaluation_ablation` versioned reporting component 和 safety boundary。它不执行真实调度、不连接真实传感器、不执行 automatic ingestion、不修改 processed assets、不运行 full benchmark/ablation，LLM 也默认关闭。
 
 ## Prototype Showcase
 

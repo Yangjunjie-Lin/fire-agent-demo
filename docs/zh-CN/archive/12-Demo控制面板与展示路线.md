@@ -23,7 +23,7 @@ python scripts/admin/01_admin_control_panel_v2.py `
   --no-runtime-write
 ```
 
-它输出 bounded full-system summary，连接 online incident flow、HITL/admin workflow state、read-only Data Browser、offline knowledge dry-run、evaluation preview 和 versioned evaluation summary。它不代表生产系统完成，也不授权真实世界应急执行。
+它输出 bounded full-system summary，连接 online incident flow、HITL/admin workflow state、connected/read-only Data Browser、offline knowledge dry-run、evaluation preview 和 `evaluation_ablation` versioned reporting component。它不代表生产系统完成，也不授权真实世界应急执行。
 
 推荐可执行 integrated walkthrough 是：
 

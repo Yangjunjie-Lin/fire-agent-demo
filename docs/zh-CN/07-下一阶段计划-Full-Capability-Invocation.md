@@ -20,7 +20,7 @@ Phase 7: Capability Invocation Matrix v1
 feature/capability-invocation-matrix-v1
 ```
 
-目标不是立即开启所有真实功能，而是系统性调用每一个 safe、read-only、preview-only、dry-run、disabled-by-design 或 forbidden capability，记录它在当前 research prototype 中的真实行为。
+目标不是立即开启所有真实功能，而是系统性调用每一个 safe、read-only、preview-only 或 dry-run capability，并验证 disabled-by-design / forbidden capability 仍保持 non-executable。
 
 ## 为什么不是直接开启所有功能
 
@@ -72,7 +72,7 @@ Phase 7 应记录每个 capability：
 - Matrix 包含所有 admin capability。
 - 每个 capability 有 status、mode、risk、read/write boundary。
 - read-only / preview-only / dry-run capability 不改 raw / interim / processed assets。
-- disabled_by_design capability 不能被调用成 execution。
+- disabled_by_design / forbidden capability 必须保持 non-executable，不能被调用成 execution。
 - full-system walkthrough 仍保持 bounded summary。
 - non-interactive admin CLI 仍兼容。
 
@@ -121,4 +121,3 @@ python scripts/admin/01_admin_control_panel_v2.py --version-details
 - report_directory_database_creation
 - ui_server
 - JWT/OAuth/RBAC
-

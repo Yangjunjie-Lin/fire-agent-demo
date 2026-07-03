@@ -28,9 +28,7 @@ Enabled / connected:
 Preview-only / dry-run / safe-mode only:
 
 - Offline Knowledge Flow: dry-run only
-- Evaluation + Ablation: preview only
-- Versioned Evaluation Summary: preview-only reporting
-- Data Browser: read-only metadata summary only
+- Evaluation + Ablation: preview only, including the `evaluation_ablation` versioned reporting component
 
 Disabled by design or optional off:
 
@@ -76,4 +74,3 @@ python scripts/showcase_prototype.py --list
 - LLM briefing is optional and disabled by default.
 
 The Chinese documentation under [../zh-CN/README.md](../zh-CN/README.md) is the current canonical research narrative.
-

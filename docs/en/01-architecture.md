@@ -59,7 +59,7 @@ flowchart TD
     subgraph EV["Evaluation / Admin Preview Layer"]
         EP["Evaluation preview"]
         DL["Data Browser links"]
-        VE["Versioned Evaluation Summary"]
+        VE["evaluation_ablation versioned reporting"]
         FS["Admin Full System Walkthrough"]
         EP --> VE --> FS
         DL --> VE

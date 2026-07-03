@@ -45,7 +45,7 @@ The admin facade exposes:
 - offline knowledge dry-run
 - evaluation preview
 - capability map
-- versioned evaluation summary
+- `evaluation_ablation` versioned reporting component
 - full-system walkthrough
 - runtime audit / incident JSONL logs
 
@@ -84,4 +84,3 @@ python scripts/pipeline/10_static_update_ingestion_plan.py --no-persist
 ## Compatibility Wrappers
 
 Numbered root-level demo and pipeline scripts are compatibility wrappers for older commands. New scripts should be added to `scripts/demo/`, `scripts/admin/`, or `scripts/pipeline/` first.
-

@@ -22,7 +22,7 @@ Prototype Demo v1 / Phase 1-6 Safe Integration Complete
 - Phase 5.2: Online Incident Flow -> Evaluation Preview Link
 - Phase 5.3: Offline Knowledge Flow -> Data Browser Link
 - Phase 5.4: Offline Knowledge Flow -> Evaluation Preview Link
-- Phase 5.5: Versioned Evaluation Summary v1
+- Phase 5.5: Versioned Evaluation Summary v1 as the `evaluation_ablation` reporting component
 - Phase 6: Admin Full System Walkthrough v1
 
 ## 当前能力地图
@@ -34,8 +34,7 @@ Prototype Demo v1 / Phase 1-6 Safe Integration Complete
 | Runtime Store + Audit | connected_cross_cutting | run | runtime JSONL 审计可用 |
 | Data Browser | connected | read_only | 只读资产摘要 |
 | Offline Knowledge Flow | preview_only | dry_run | 只做 dry-run，不执行 ingestion |
-| Evaluation + Ablation | preview_only | preview | 只做评估预览，不跑 benchmark / ablation |
-| Versioned Evaluation Summary | preview-only reporting | preview | 汇总 online / offline preview metrics |
+| Evaluation + Ablation | preview_only | preview | 只做评估预览，不跑 benchmark / ablation；包含 versioned reporting component |
 | Full System Walkthrough | connected | run | 一键安全集成总览 |
 | LLM Briefing | optional_disabled_by_default | off | 默认关闭 |
 | Real-world Execution | disabled_by_design | forbidden | 禁止真实应急执行 |
@@ -47,10 +46,10 @@ Full System Walkthrough 是当前阶段的推荐展示入口。它复用 `Protot
 - new incident input
 - integrated online incident flow
 - admin HITL workflow review state
-- read-only Data Browser
+- connected/read-only Data Browser
 - offline knowledge dry-run
 - evaluation preview
-- versioned evaluation summary
+- `evaluation_ablation` versioned reporting component
 - bounded full-system summary
 
 推荐命令：
@@ -101,4 +100,3 @@ python scripts/admin/01_admin_control_panel_v2.py `
 - JWT/OAuth/RBAC deferred
 - real sensor connection not implemented
 - production dispatch forbidden
-

@@ -9,7 +9,7 @@ Prototype Admin Control Panel v2.0
 = PrototypeAdminApp admin facade
 = 登录 / 事件输入 / integrated walkthrough / HITL 状态流转 / runtime 记录 / 审计追踪
 = read-only Data Browser / offline dry-run / evaluation preview / capability map
-= versioned evaluation summary / full-system walkthrough
+= evaluation_ablation versioned reporting component / full-system walkthrough
 ≠ 生产后台
 ≠ 真实应急指挥系统
 ≠ 自动离线知识入库系统
@@ -125,7 +125,7 @@ Login / session
 -> Data Browser read-only summary
 -> Offline Knowledge dry-run
 -> Evaluation preview
--> Versioned Evaluation Summary
+-> evaluation_ablation versioned reporting component
 -> Full System Walkthrough
 -> Audit log
 ```
