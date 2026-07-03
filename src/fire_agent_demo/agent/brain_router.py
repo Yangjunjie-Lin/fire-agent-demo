@@ -51,12 +51,7 @@ def run_agent_brain_with_mode(
     mode: str = "llm_primary",
     enable_llm: bool = True,
 ) -> dict[str, Any]:
-    """Run the LLM-primary reasoning path.
-
-    The deterministic component is kept only as a structured safety scaffold so
-    that Safety Checker and HITL can verify required fields. It is not exposed as
-    a separate active brain route.
-    """
+    """Run the LLM-primary reasoning path."""
     normalized_mode = normalize_agent_brain_mode(mode)
 
     if normalized_mode != "llm_primary":
@@ -67,11 +62,14 @@ def run_agent_brain_with_mode(
         )
 
     safety_scaffold = run_agent_brain(behavior_payload)
-    return run_llm_agent_brain(
+    result = run_llm_agent_brain(
         behavior_payload,
         baseline_brain=safety_scaffold,
-        enabled=enable_llm,
+        enabled=True,
     )
+    result["llm_primary_enabled_by_default"] = True
+    result["llm_enable_flag_received"] = bool(enable_llm)
+    return result
 
 
 class AgentBrainRouter:
