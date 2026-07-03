@@ -64,6 +64,16 @@ python scripts/showcase_prototype.py --run full
 python scripts/showcase_prototype.py --list
 ```
 
+较小粒度的回归检查使用新的三层脚本结构：
+
+```powershell
+python scripts/smoke/01_smoke_capability_map.py
+python scripts/smoke/03_smoke_data_browser_readonly.py
+python scripts/smoke/04_smoke_offline_knowledge_dryrun.py
+python scripts/smoke/05_smoke_evaluation_preview.py
+python scripts/full_system/01_full_system_walkthrough.py --no-runtime-write
+```
+
 ## Documentation Index / 文档索引
 
 当前中文 canonical docs 从这里开始：
@@ -98,6 +108,7 @@ python scripts/showcase_prototype.py --list
 ```powershell
 python -m compileall src scripts tests
 python -m unittest tests/test_admin_control_panel_v2.py -v
+python -m unittest tests/test_script_consolidation.py -v
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 

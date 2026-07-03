@@ -58,6 +58,24 @@ python scripts/demo/38_demo_graphrag_evidence_trace.py
 
 它们不是当前文档叙事的主路线。当前 integrated presentation route 应优先使用 admin full-system walkthrough。
 
+## 三层脚本结构
+
+当前脚本按三层整理：
+
+1. `scripts/smoke/`: 单个 safe capability / adapter 的 bounded smoke。
+2. `scripts/integration/`: online/offline/evaluation cross-module link 检查。
+3. `scripts/full_system/`: safe full-system walkthrough wrapper。
+
+推荐快速检查：
+
+```powershell
+python scripts/smoke/01_smoke_capability_map.py
+python scripts/smoke/03_smoke_data_browser_readonly.py
+python scripts/smoke/04_smoke_offline_knowledge_dryrun.py
+python scripts/smoke/05_smoke_evaluation_preview.py
+python scripts/full_system/01_full_system_walkthrough.py --no-runtime-write
+```
+
 ## 测试命令
 
 建议每次文档/脚本整理后运行：
@@ -65,6 +83,8 @@ python scripts/demo/38_demo_graphrag_evidence_trace.py
 ```powershell
 python -m compileall src scripts tests
 python -m unittest tests/test_admin_control_panel_v2.py -v
+python -m unittest tests/test_script_entrypoints.py -v
+python -m unittest tests/test_script_consolidation.py -v
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
@@ -111,4 +131,3 @@ allow_persist=False
 automatic_ingestion_performed=False
 processed_assets_modified=False
 ```
-

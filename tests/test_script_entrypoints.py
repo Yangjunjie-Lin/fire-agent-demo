@@ -13,6 +13,10 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 DEMO_DIR = SCRIPTS_DIR / "demo"
 PIPELINE_DIR = SCRIPTS_DIR / "pipeline"
 ADMIN_DIR = SCRIPTS_DIR / "admin"
+SMOKE_DIR = SCRIPTS_DIR / "smoke"
+INTEGRATION_DIR = SCRIPTS_DIR / "integration"
+FULL_SYSTEM_DIR = SCRIPTS_DIR / "full_system"
+LEGACY_DIR = SCRIPTS_DIR / "legacy"
 SHOWCASE_PROTOTYPE_PATH = SCRIPTS_DIR / "showcase_prototype.py"
 CONTROL_PANEL_PATH = DEMO_DIR / "39_demo_prototype_control_panel.py"
 INTEGRATED_WALKTHROUGH_PATH = DEMO_DIR / "40_demo_integrated_prototype_walkthrough.py"
@@ -104,6 +108,10 @@ class TestScriptEntrypoints(unittest.TestCase):
         self.assertTrue(DEMO_DIR.is_dir())
         self.assertTrue(PIPELINE_DIR.is_dir())
         self.assertTrue(ADMIN_DIR.is_dir())
+        self.assertTrue(SMOKE_DIR.is_dir())
+        self.assertTrue(INTEGRATION_DIR.is_dir())
+        self.assertTrue(FULL_SYSTEM_DIR.is_dir())
+        self.assertTrue(LEGACY_DIR.is_dir())
 
     def test_showcase_control_panel_and_admin_entrypoints_compile(self):
         for path in (
@@ -144,24 +152,24 @@ class TestScriptEntrypoints(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 self.assertIsNone(OLD_ROOT_ENTRYPOINT_PATTERN.search(text))
 
-    def test_readmes_and_docs_mention_integrated_walkthrough(self):
+    def test_readmes_and_docs_mention_admin_full_system_walkthrough(self):
         docs = [
             REPO_ROOT / "README.md",
             REPO_ROOT / "README.zh-CN.md",
             REPO_ROOT / "docs" / "README.md",
-            REPO_ROOT / "docs" / "zh-CN" / "12-Demo控制面板与展示路线.md",
+            REPO_ROOT / "docs" / "zh-CN" / "04-Demo运行与测试指南.md",
         ]
         for path in docs:
             with self.subTest(path=path):
                 text = path.read_text(encoding="utf-8")
-                self.assertIn("--run integrated", text)
+                self.assertIn("--full-system-walkthrough", text)
 
     def test_readmes_and_docs_mention_admin_control_panel_v2(self):
         docs = [
             REPO_ROOT / "README.md",
             REPO_ROOT / "README.zh-CN.md",
             REPO_ROOT / "docs" / "README.md",
-            REPO_ROOT / "docs" / "zh-CN" / "14-Prototype-Admin-Control-Panel-v2.md",
+            REPO_ROOT / "docs" / "zh-CN" / "04-Demo运行与测试指南.md",
         ]
         for path in docs:
             with self.subTest(path=path):
@@ -170,11 +178,14 @@ class TestScriptEntrypoints(unittest.TestCase):
 
     def test_scripts_readme_documents_entrypoint_rules(self):
         text = (SCRIPTS_DIR / "README.md").read_text(encoding="utf-8")
-        self.assertIn("scripts/showcase_prototype.py", text)
+        self.assertIn("scripts/admin/01_admin_control_panel_v2.py", text)
+        self.assertIn("scripts/smoke/", text)
+        self.assertIn("scripts/integration/", text)
+        self.assertIn("scripts/full_system/", text)
+        self.assertIn("scripts/legacy/", text)
         self.assertIn("scripts/demo/", text)
         self.assertIn("scripts/pipeline/", text)
         self.assertIn("deprecated compatibility wrappers", text)
-        self.assertIn("top-level showcase entrypoints", text)
 
     def test_showcase_prototype_is_thin_launcher(self):
         text = SHOWCASE_PROTOTYPE_PATH.read_text(encoding="utf-8")

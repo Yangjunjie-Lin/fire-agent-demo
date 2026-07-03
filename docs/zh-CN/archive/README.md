@@ -4,6 +4,8 @@
 
 当前项目状态请从 [../README.md](../README.md) 开始阅读。
 
+脚本历史入口和 compatibility wrapper 的说明见 [../../../scripts/legacy/README.md](../../../scripts/legacy/README.md)。
+
 | Archived File | Reason for Archive | Replaced / Summarized By |
 | --- | --- | --- |
 | `02-数据底座.md` | 旧数据底座专题，已合并为当前架构和安全边界的一部分 | `../01-系统架构.md`, `../05-安全边界与HITL.md` |
@@ -21,4 +23,3 @@
 | `14-Prototype-Admin-Control-Panel-v2.md` | 旧 Admin Panel v2 专题，当前主线改为 consolidated docs + full-system walkthrough | `../01-系统架构.md`, `../04-Demo运行与测试指南.md` |
 | `16-阶段性结束总结-Prototype-Demo-v1.md` | 上一版 retrospective，已重命名并压缩为 canonical 06 | `../06-阶段性总结-Prototype-Demo-v1.md` |
 | `17-下一阶段计划-Full-Capability-Invocation.md` | 上一版 next-stage plan，已重命名并压缩为 canonical 07 | `../07-下一阶段计划-Full-Capability-Invocation.md` |
-
