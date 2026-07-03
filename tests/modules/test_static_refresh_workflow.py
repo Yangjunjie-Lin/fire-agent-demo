@@ -75,6 +75,8 @@ class TestStaticRefreshWorkflow(unittest.TestCase):
             audit_path = tmp / "audit.jsonl"
             approved_path = tmp / "processed" / "approved_items.jsonl"
             manifest_path = tmp / "processed" / "manifest.json"
+            plan_path = tmp / "interim" / "approved_ingestion_plan.json"
+            report_path = tmp / "interim" / "approved_ingestion_plan.md"
             write_jsonl(queue_path, [sample_review_item()])
 
             result = decide_review_item(
@@ -86,11 +88,15 @@ class TestStaticRefreshWorkflow(unittest.TestCase):
                 audit_log_path=audit_path,
                 approved_items_path=approved_path,
                 approved_manifest_path=manifest_path,
+                ingestion_plan_path=plan_path,
+                ingestion_plan_report_path=report_path,
             )
 
             self.assertEqual("approved", result["decision"])
             self.assertTrue(approved_path.exists())
             self.assertTrue(manifest_path.exists())
+            self.assertTrue(plan_path.exists())
+            self.assertTrue(report_path.exists())
             approved_lines = [json.loads(line) for line in approved_path.read_text(encoding="utf-8").splitlines()]
             self.assertEqual(1, len(approved_lines))
             self.assertTrue(approved_lines[0]["approved_for_ingestion"])
@@ -103,6 +109,8 @@ class TestStaticRefreshWorkflow(unittest.TestCase):
             audit_path = tmp / "audit.jsonl"
             approved_path = tmp / "processed" / "approved_items.jsonl"
             manifest_path = tmp / "processed" / "manifest.json"
+            plan_path = tmp / "interim" / "approved_ingestion_plan.json"
+            report_path = tmp / "interim" / "approved_ingestion_plan.md"
             write_jsonl(queue_path, [sample_review_item("UPD_TEST_REJECT")])
 
             result = decide_review_item(
@@ -114,11 +122,15 @@ class TestStaticRefreshWorkflow(unittest.TestCase):
                 audit_log_path=audit_path,
                 approved_items_path=approved_path,
                 approved_manifest_path=manifest_path,
+                ingestion_plan_path=plan_path,
+                ingestion_plan_report_path=report_path,
             )
 
             self.assertEqual("rejected", result["decision"])
             self.assertFalse(approved_path.exists())
             self.assertFalse(manifest_path.exists())
+            self.assertFalse(plan_path.exists())
+            self.assertFalse(report_path.exists())
             self.assertTrue(audit_path.exists())
 
 
