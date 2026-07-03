@@ -218,7 +218,7 @@ root-level old demo files 是 deprecated compatibility wrappers，只为旧命�
 关系可以概括为：
 
 ```text
-scripts/showcase_prototype.py = recommended top-level showcase
+scripts/showcase_prototype.py = historical showcase entrypoint
 scripts/demo/39_demo_prototype_control_panel.py = control panel implementation
 scripts/demo/40_demo_integrated_prototype_walkthrough.py = integrated executable trace
 scripts/demo/ = module-level demos

@@ -36,7 +36,7 @@ python scripts/showcase_prototype.py --run full
 python scripts/showcase_prototype.py --list
 ```
 
-`scripts/showcase_prototype.py` 是 safe-by-default showcase launcher。它委托 `scripts/demo/39_demo_prototype_control_panel.py` 这个 control panel implementation 输出推荐展示路线。默认情况下，它不自动入库、不修改 processed assets、不自动调用 LLM，也不授权真实世界执行。
+历史版本中，`scripts/showcase_prototype.py` 曾作为 safe-by-default showcase 入口。它委托 `scripts/demo/39_demo_prototype_control_panel.py` 这个 control panel implementation 输出当时的展示路线。默认情况下，它不自动入库、不修改 processed assets、不自动调用 LLM，也不授权真实世界执行。
 
 推荐展示路线：
 

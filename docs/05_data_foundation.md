@@ -1,6 +1,6 @@
 # 数据底座说明
 
-> 迁移提示：新的数据底座文档见 [docs/zh-CN/02-数据底座.md](zh-CN/02-数据底座.md) 和 [docs/en/02-data-foundation.md](en/02-data-foundation.md)。本文保留为早期数据底座说明。
+> 迁移提示：当前中文 canonical 文档见 [docs/zh-CN/01-系统架构.md](zh-CN/01-系统架构.md) 和 [docs/zh-CN/05-安全边界与HITL.md](zh-CN/05-安全边界与HITL.md)。旧数据底座专题已归档到 [docs/zh-CN/archive/02-数据底座.md](zh-CN/archive/02-数据底座.md)。本文保留为早期数据底座说明。
 
 本文档说明当前 1-4 阶段的数据底座、使用方式、质量门槛和后续开发规划。数据底座的目标是把法规、SOP、案例和 mock 动态状态整理成可被 Agent 调用、可追溯、可复盘的数据资产。
 

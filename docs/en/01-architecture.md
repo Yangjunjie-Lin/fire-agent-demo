@@ -56,13 +56,13 @@ flowchart TD
         AU --> SP
     end
 
-    subgraph EV["Evaluation / Showcase Layer"]
-        SM["Scenario Matrix"]
-        AE["Ablation Evaluation"]
-        CR["Compact Evaluation Report"]
-        CP["Prototype Control Panel"]
-        SH["scripts/showcase_prototype.py"]
-        SM --> AE --> CR --> CP --> SH
+    subgraph EV["Evaluation / Admin Preview Layer"]
+        EP["Evaluation preview"]
+        DL["Data Browser links"]
+        VE["Versioned Evaluation Summary"]
+        FS["Admin Full System Walkthrough"]
+        EP --> VE --> FS
+        DL --> VE
     end
 
     A4 --> RM
@@ -118,14 +118,14 @@ This layer fuses:
 
 Crypto Auth, Key Management, Audit Layer, and Secure Full Pipeline are supporting infrastructure. They protect and audit demo requests and responses, but they are not GraphRAG evidence, not Agent reasoning, and not execution authority.
 
-## Evaluation / Showcase Layer
+## Evaluation / Admin Preview Layer
 
 Scenario Matrix and Ablation Evaluation provide designed-case deterministic validation. They should not be described as a real-world benchmark or deployment-grade accuracy evaluation.
 
-The recommended top-level showcase is:
+The recommended current integrated demo route is:
 
 ```powershell
-python scripts/showcase_prototype.py --run full
+python scripts/admin/01_admin_control_panel_v2.py --non-interactive --full-system-walkthrough --operator Junjie --admin-password demo-admin --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" --review pending --no-runtime-write
 ```
 
 The final response remains:

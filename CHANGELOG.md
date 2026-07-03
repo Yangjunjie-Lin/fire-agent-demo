@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Consolidated documentation around Prototype Demo v1 / Phase 1-6 Safe Integration Complete and archived superseded Chinese phase notes.
 - Added demo-level SQLite dynamic state database for simulated fireground updates.
 - Added DB-backed dynamic state query wrappers and `29_demo_dynamic_state_db.py`.
 - Connected SQLite-backed dynamic state to the 4C behavior and secure pipeline tools.
