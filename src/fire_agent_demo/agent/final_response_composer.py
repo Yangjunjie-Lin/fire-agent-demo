@@ -21,6 +21,21 @@ BLOCKED_TITLE_ZH = {
 }
 
 
+FEATURE_TITLE_ZH = {
+    "fire_detected": "火情识别",
+    "smoke_detected": "烟雾识别",
+    "trapped_people": "被困人员线索",
+    "people_at_risk": "人员风险",
+    "blocked_route": "通道阻塞风险",
+    "electrical_risk": "电气/电池风险",
+    "dynamic_state_needed": "需要动态状态",
+    "evidence_needed": "需要证据支撑",
+    "human_confirmation_required": "需要人工确认",
+    "visual_requested": "视觉输入请求",
+    "building_plan_requested": "建筑/疏散图请求",
+}
+
+
 def _as_list(value: Any) -> list[Any]:
     if value is None:
         return []
@@ -53,6 +68,9 @@ def _extract_sections(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
         else {},
         "agent_brain": payload.get("agent_brain", {})
         if isinstance(payload.get("agent_brain"), dict)
+        else {},
+        "supervisor_plan": payload.get("supervisor_plan", {})
+        if isinstance(payload.get("supervisor_plan"), dict)
         else {},
     }
 
@@ -150,6 +168,50 @@ def _get_dynamic_state(briefing: dict[str, Any]) -> dict[str, Any]:
     return {}
 
 
+def _build_supervisor_summary(supervisor_plan: dict[str, Any]) -> dict[str, Any]:
+    if not supervisor_plan:
+        return {
+            "available": False,
+            "stage": "not_available",
+            "mode": "not_available",
+            "required_tools": [],
+            "optional_tools": [],
+            "deferred_tools": [],
+            "routing_decisions": [],
+            "active_features": [],
+        }
+
+    required_tools: list[str] = []
+    optional_tools: list[str] = []
+    for tool in _as_list(supervisor_plan.get("selected_tools")):
+        if not isinstance(tool, dict):
+            continue
+        tool_id = str(tool.get("tool_id"))
+        if tool.get("required"):
+            required_tools.append(tool_id)
+        else:
+            optional_tools.append(tool_id)
+
+    features = supervisor_plan.get("incident_features", {})
+    active_features: list[str] = []
+    if isinstance(features, dict):
+        for key, value in features.items():
+            if isinstance(value, bool) and value:
+                active_features.append(FEATURE_TITLE_ZH.get(key, key))
+
+    return {
+        "available": True,
+        "stage": supervisor_plan.get("stage"),
+        "mode": supervisor_plan.get("mode"),
+        "next_stage": supervisor_plan.get("next_stage"),
+        "required_tools": required_tools,
+        "optional_tools": optional_tools,
+        "deferred_tools": _as_list(supervisor_plan.get("deferred_tools")),
+        "routing_decisions": _as_list(supervisor_plan.get("routing_decisions")),
+        "active_features": active_features,
+    }
+
+
 def determine_final_status(
     safety_result: dict[str, Any],
     hitl_result: dict[str, Any],
@@ -192,6 +254,7 @@ def determine_final_status(
 
 def build_final_sections(
     input_text: str | None,
+    supervisor: dict[str, Any],
     situation: dict[str, Any],
     candidate_actions: list[dict[str, Any]],
     blocked_actions: list[dict[str, Any]],
@@ -252,6 +315,7 @@ def build_final_sections(
 
     return {
         "input": input_text,
+        "supervisor": supervisor,
         "situation": situation,
         "approved_assistive_actions": approved_actions,
         "enforced_safety_boundaries": enforced_blocked_actions,
@@ -293,6 +357,32 @@ def build_display_text(
     lines.append(f"- final_response_allowed: {final_response_allowed}")
     lines.append("- real_world_execution_allowed: False")
     lines.append(f"- gate_reason: {gate_reason}")
+
+    supervisor = sections.get("supervisor", {})
+    if isinstance(supervisor, dict) and supervisor.get("available"):
+        lines.append("")
+        lines.append("零、Supervisor Agent 调度摘要")
+        lines.append(f"- stage: {supervisor.get('stage')}")
+        lines.append(f"- mode: {supervisor.get('mode')}")
+        lines.append(f"- next_stage: {supervisor.get('next_stage')}")
+        if supervisor.get("active_features"):
+            lines.append("- 触发特征：" + "、".join(str(item) for item in supervisor.get("active_features", [])))
+        if supervisor.get("required_tools"):
+            lines.append("- required tools: " + " → ".join(str(item) for item in supervisor.get("required_tools", [])))
+        if supervisor.get("optional_tools"):
+            lines.append("- optional tools: " + "、".join(str(item) for item in supervisor.get("optional_tools", [])))
+        decisions = supervisor.get("routing_decisions", [])
+        if decisions:
+            lines.append("- routing decisions:")
+            for decision in decisions[:5]:
+                if isinstance(decision, dict):
+                    lines.append(f"  - {decision.get('decision_id')}: {decision.get('decision')}")
+        deferred = supervisor.get("deferred_tools", [])
+        if deferred:
+            lines.append("- deferred tools:")
+            for item in deferred[:3]:
+                if isinstance(item, dict):
+                    lines.append(f"  - {item.get('tool_id')}: {item.get('reason')}")
 
     if not final_response_allowed:
         lines.append("")
@@ -448,6 +538,7 @@ def compose_final_response(
 
     final_sections = build_final_sections(
         input_text=input_text or payload.get("input"),
+        supervisor=_build_supervisor_summary(sections["supervisor_plan"]),
         situation=_get_situation(briefing),
         candidate_actions=_get_candidate_actions(sections, briefing),
         blocked_actions=_get_blocked_actions(sections, briefing),
@@ -458,7 +549,7 @@ def compose_final_response(
     )
 
     return {
-        "stage": "final_response_composer_v1",
+        "stage": "final_response_composer_v2",
         "mode": "final_assistive_response_after_safety_and_human_gate",
         "final_status": final_status,
         "final_response_allowed": final_response_allowed,
