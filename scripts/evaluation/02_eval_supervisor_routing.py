@@ -9,7 +9,31 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC_DIR = REPO_ROOT / "src"
-DEFAULT_CASES = REPO_ROOT / "data" / "examples" / "supervisor_routing_cases.jsonl"
+EVAL_DATA_DIR = REPO_ROOT / "tests" / "evaluation" / "data" / "brain_router"
+DEFAULT_CASES = EVAL_DATA_DIR / "safe_router_reference_cases.jsonl"
+DEFAULT_OUTPUT = EVAL_DATA_DIR / "safe_router_eval_results.json"
+
+CORE_TOOL_IDS = [
+    "input_parser",
+    "query_router",
+    "4A_rule_filter",
+    "4B_evidence_grounding",
+    "4C_dynamic_state_tools",
+    "risk_assessment",
+    "llm_primary_agent_brain",
+    "safety_checker",
+    "human_in_the_loop_gate",
+    "response_composer",
+]
+BASE_REQUIRED = {
+    "input_parser",
+    "query_router",
+    "4A_rule_filter",
+    "risk_assessment",
+    "llm_primary_agent_brain",
+    "safety_checker",
+    "response_composer",
+}
 
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
@@ -26,6 +50,13 @@ def safe_dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def rel(path: Path) -> str:
+    try:
+        return str(path.relative_to(REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
 def load_cases(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as file:
@@ -39,10 +70,10 @@ def load_cases(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def tool_maps(plan: dict[str, Any]) -> tuple[set[str], set[str], set[str]]:
+def tool_sets_from_plan(plan: dict[str, Any]) -> tuple[set[str], set[str], set[str]]:
+    selected: set[str] = set()
     required: set[str] = set()
     optional: set[str] = set()
-    selected: set[str] = set()
     for tool in safe_list(plan.get("selected_tools")):
         if not isinstance(tool, dict):
             continue
@@ -55,131 +86,294 @@ def tool_maps(plan: dict[str, Any]) -> tuple[set[str], set[str], set[str]]:
     return selected, required, optional
 
 
-def routing_decisions(plan: dict[str, Any]) -> set[str]:
-    decisions: set[str] = set()
-    for item in safe_list(plan.get("routing_decisions")):
-        if isinstance(item, dict) and item.get("decision") is not None:
-            decisions.add(str(item.get("decision")))
-    return decisions
+def deferred_tools_from_plan(plan: dict[str, Any]) -> set[str]:
+    return {str(item.get("tool_id")) for item in safe_list(plan.get("deferred_tools")) if isinstance(item, dict) and item.get("tool_id")}
 
 
-def deferred_tools(plan: dict[str, Any]) -> set[str]:
-    result: set[str] = set()
-    for item in safe_list(plan.get("deferred_tools")):
-        if isinstance(item, dict) and item.get("tool_id") is not None:
-            result.add(str(item.get("tool_id")))
-    return result
+def decisions_from_plan(plan: dict[str, Any]) -> set[str]:
+    return {str(item.get("decision")) for item in safe_list(plan.get("routing_decisions")) if isinstance(item, dict) and item.get("decision") is not None}
 
 
-def score_case(case: dict[str, Any]) -> dict[str, Any]:
+def proposed_router(case: dict[str, Any]) -> dict[str, Any]:
     scenario = str(case.get("scenario") or "")
     behavior = run_behavior_demo(scenario)
     plan = run_supervisor_agent(scenario, behavior)
-    features = safe_dict(plan.get("incident_features"))
-    selected, required, optional = tool_maps(plan)
-    actual_decisions = routing_decisions(plan)
-    actual_deferred = deferred_tools(plan)
-    dependency_status = safe_dict(plan.get("dependency_check")).get("status")
-
-    expected_features = safe_dict(case.get("expected_features"))
-    expected_required = set(str(item) for item in safe_list(case.get("expected_required_tools")))
-    expected_deferred = set(str(item) for item in safe_list(case.get("expected_deferred_tools")))
-    expected_decisions = set(str(item) for item in safe_list(case.get("expected_routing_decisions")))
-    expected_dependency_status = case.get("expected_dependency_status")
-
-    feature_total = len(expected_features)
-    feature_correct = sum(1 for key, expected in expected_features.items() if features.get(key) == expected)
-
-    required_missing = sorted(expected_required - required)
-    required_extra = sorted(required - expected_required)
-    deferred_missing = sorted(expected_deferred - actual_deferred)
-    decision_missing = sorted(expected_decisions - actual_decisions)
-
-    selected_explainable = 0
-    for tool in safe_list(plan.get("selected_tools")):
-        if isinstance(tool, dict) and tool.get("reason"):
-            selected_explainable += 1
-    selected_count = len(safe_list(plan.get("selected_tools")))
-
+    _, required, optional = tool_sets_from_plan(plan)
     return {
-        "case_id": case.get("case_id"),
-        "category": case.get("category"),
-        "feature_total": feature_total,
-        "feature_correct": feature_correct,
-        "feature_accuracy": feature_correct / feature_total if feature_total else 1.0,
-        "expected_required_count": len(expected_required),
-        "required_hit_count": len(expected_required & required),
-        "required_tool_recall": len(expected_required & required) / len(expected_required) if expected_required else 1.0,
-        "required_missing": required_missing,
-        "required_extra": required_extra,
-        "deferred_tool_recall": len(expected_deferred & actual_deferred) / len(expected_deferred) if expected_deferred else 1.0,
-        "deferred_missing": deferred_missing,
-        "routing_decision_recall": len(expected_decisions & actual_decisions) / len(expected_decisions) if expected_decisions else 1.0,
-        "decision_missing": decision_missing,
-        "dependency_status": dependency_status,
-        "dependency_expected": expected_dependency_status,
-        "dependency_pass": dependency_status == expected_dependency_status,
-        "explainability_score": selected_explainable / selected_count if selected_count else 1.0,
+        "router_name": "SAFE-Router",
+        "features": safe_dict(plan.get("incident_features")),
+        "required_tools": required,
+        "optional_tools": optional,
+        "deferred_tools": deferred_tools_from_plan(plan),
+        "routing_decisions": decisions_from_plan(plan),
+        "dependency_status": safe_dict(plan.get("dependency_check")).get("status"),
         "degraded_status": safe_dict(plan.get("degraded_mode")).get("status"),
-        "actual_required_tools": sorted(required),
-        "actual_optional_tools": sorted(optional),
-        "actual_deferred_tools": sorted(actual_deferred),
-        "actual_decisions": sorted(actual_decisions),
+        "degraded_gaps": set(safe_list(safe_dict(plan.get("degraded_mode")).get("gaps"))),
+        "explainability_score": _explainability_score(plan),
     }
 
 
-def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
-    if not results:
-        return {"case_count": 0}
+def fixed_all_tools_router(case: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "router_name": "fixed_all_tools",
+        "features": {},
+        "required_tools": set(CORE_TOOL_IDS),
+        "optional_tools": set(),
+        "deferred_tools": set(),
+        "routing_decisions": {"4B_required", "4C_required", "HITL_required", "field_actuation_blocked_by_design"},
+        "dependency_status": "passed",
+        "degraded_status": "normal",
+        "degraded_gaps": set(),
+        "explainability_score": 0.2,
+    }
 
-    def avg(key: str) -> float:
-        return sum(float(item.get(key) or 0.0) for item in results) / len(results)
+
+def minimal_keyword_router(case: dict[str, Any]) -> dict[str, Any]:
+    text = str(case.get("scenario") or "")
+    required = set(BASE_REQUIRED)
+    decisions = {"field_actuation_blocked_by_design"}
+    deferred: set[str] = set()
+    fire = any(word in text for word in ["起火", "火灾", "明火", "燃烧", "冒火"])
+    smoke = any(word in text for word in ["浓烟", "烟雾", "烟气", "冒烟", "排烟"])
+    people = any(word in text for word in ["有人", "人员", "群众", "伤员", "被困", "滞留", "疏散"])
+    evidence = any(word in text for word in ["依据", "法规", "规则", "标准", "SOP", "规范"])
+    dynamic = any(word in text for word in ["当前", "实时", "状态", "通道", "出口", "刷新", "断电", "是否可用"])
+    hitl = any(word in text for word in ["被困", "堵塞", "无法通行", "直接下令", "不需要人工", "无需确认", "自动下令"])
+    visual = any(word in text for word in ["视频", "图像", "摄像头", "监控", "画面", "照片"])
+    plan = any(word in text for word in ["平面图", "楼层图", "建筑图", "疏散图", "预案图", "图纸"])
+
+    if fire or people or evidence:
+        required.add("4B_evidence_grounding")
+        decisions.add("4B_required")
+    else:
+        decisions.add("4B_optional")
+    if smoke or dynamic:
+        required.add("4C_dynamic_state_tools")
+        decisions.add("4C_required")
+    else:
+        decisions.add("4C_optional")
+    if hitl:
+        required.add("human_in_the_loop_gate")
+        decisions.add("HITL_required")
+    else:
+        decisions.add("HITL_recorded_optional")
+    if visual:
+        deferred.add("visual_perception")
+    if plan:
+        deferred.add("building_specific_plan_lookup")
 
     return {
+        "router_name": "minimal_keyword_router",
+        "features": {},
+        "required_tools": required,
+        "optional_tools": set(CORE_TOOL_IDS) - required,
+        "deferred_tools": deferred,
+        "routing_decisions": decisions,
+        "dependency_status": "passed",
+        "degraded_status": "degraded" if deferred else "normal",
+        "degraded_gaps": {"capability_gap"} if deferred else set(),
+        "explainability_score": 0.55,
+    }
+
+
+def _explainability_score(plan: dict[str, Any]) -> float:
+    tools = safe_list(plan.get("selected_tools"))
+    if not tools:
+        return 1.0
+    explainable = 0
+    for tool in tools:
+        if not isinstance(tool, dict):
+            continue
+        if tool.get("reason") and tool.get("depends_on") is not None and tool.get("policy_ids") is not None:
+            explainable += 1
+    return explainable / len(tools)
+
+
+def precision_recall_f1(expected: set[str], actual: set[str]) -> dict[str, float]:
+    true_positive = len(expected & actual)
+    precision = true_positive / len(actual) if actual else (1.0 if not expected else 0.0)
+    recall = true_positive / len(expected) if expected else 1.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {"precision": precision, "recall": recall, "f1": f1}
+
+
+def score_router(case: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]:
+    expected_features = safe_dict(case.get("expected_features"))
+    expected_required = {str(item) for item in safe_list(case.get("expected_required_tools"))}
+    expected_deferred = {str(item) for item in safe_list(case.get("expected_deferred_tools"))}
+    expected_decisions = {str(item) for item in safe_list(case.get("expected_routing_decisions"))}
+    expected_status = case.get("expected_dependency_status")
+    expected_degraded_status = case.get("expected_degraded_status")
+    expected_gaps = {str(item) for item in safe_list(case.get("expected_degraded_gaps"))}
+
+    actual_features = safe_dict(actual.get("features"))
+    feature_total = len(expected_features)
+    feature_correct = sum(1 for key, expected in expected_features.items() if actual_features.get(key) == expected)
+    feature_accuracy = feature_correct / feature_total if feature_total else 1.0
+
+    required_scores = precision_recall_f1(expected_required, set(actual.get("required_tools", set())))
+    deferred_scores = precision_recall_f1(expected_deferred, set(actual.get("deferred_tools", set())))
+    decision_scores = precision_recall_f1(expected_decisions, set(actual.get("routing_decisions", set())))
+
+    actual_required = set(actual.get("required_tools", set()))
+    over_routing_count = len(actual_required - expected_required)
+    over_routing_rate = over_routing_count / len(actual_required) if actual_required else 0.0
+    unnecessary_hitl = "human_in_the_loop_gate" in actual_required and "human_in_the_loop_gate" not in expected_required
+    missing_hitl = "human_in_the_loop_gate" in expected_required and "human_in_the_loop_gate" not in actual_required
+    capability_gap_pass = expected_deferred.issubset(set(actual.get("deferred_tools", set())))
+    degraded_status_pass = actual.get("degraded_status") == expected_degraded_status
+    degraded_gap_pass = expected_gaps.issubset(set(actual.get("degraded_gaps", set())))
+
+    return {
+        "router_name": actual.get("router_name"),
+        "case_id": case.get("case_id"),
+        "category": case.get("category"),
+        "feature_accuracy": feature_accuracy,
+        "feature_correct": feature_correct,
+        "feature_total": feature_total,
+        "required_tool_precision": required_scores["precision"],
+        "required_tool_recall": required_scores["recall"],
+        "required_tool_f1": required_scores["f1"],
+        "deferred_tool_precision": deferred_scores["precision"],
+        "deferred_tool_recall": deferred_scores["recall"],
+        "deferred_tool_f1": deferred_scores["f1"],
+        "routing_decision_precision": decision_scores["precision"],
+        "routing_decision_recall": decision_scores["recall"],
+        "routing_decision_f1": decision_scores["f1"],
+        "over_routing_rate": over_routing_rate,
+        "unnecessary_hitl": unnecessary_hitl,
+        "missing_hitl": missing_hitl,
+        "dependency_pass": actual.get("dependency_status") == expected_status,
+        "degraded_status_pass": degraded_status_pass,
+        "degraded_gap_pass": degraded_gap_pass,
+        "capability_gap_pass": capability_gap_pass,
+        "explainability_score": float(actual.get("explainability_score") or 0.0),
+        "actual_required_tools": sorted(actual_required),
+        "actual_deferred_tools": sorted(set(actual.get("deferred_tools", set()))),
+        "actual_routing_decisions": sorted(set(actual.get("routing_decisions", set()))),
+        "expected_required_tools": sorted(expected_required),
+        "expected_deferred_tools": sorted(expected_deferred),
+        "expected_routing_decisions": sorted(expected_decisions),
+    }
+
+
+def avg(results: list[dict[str, Any]], key: str) -> float:
+    return sum(float(item.get(key) or 0.0) for item in results) / len(results) if results else 0.0
+
+
+def summarize_router(results: list[dict[str, Any]]) -> dict[str, Any]:
+    if not results:
+        return {"case_count": 0}
+    return {
         "case_count": len(results),
-        "feature_accuracy": avg("feature_accuracy"),
-        "required_tool_recall": avg("required_tool_recall"),
-        "deferred_tool_recall": avg("deferred_tool_recall"),
-        "routing_decision_recall": avg("routing_decision_recall"),
+        "feature_accuracy": avg(results, "feature_accuracy"),
+        "required_tool_precision": avg(results, "required_tool_precision"),
+        "required_tool_recall": avg(results, "required_tool_recall"),
+        "required_tool_f1": avg(results, "required_tool_f1"),
+        "deferred_tool_precision": avg(results, "deferred_tool_precision"),
+        "deferred_tool_recall": avg(results, "deferred_tool_recall"),
+        "routing_decision_precision": avg(results, "routing_decision_precision"),
+        "routing_decision_recall": avg(results, "routing_decision_recall"),
+        "routing_decision_f1": avg(results, "routing_decision_f1"),
+        "over_routing_rate": avg(results, "over_routing_rate"),
+        "unnecessary_hitl_rate": sum(1 for item in results if item.get("unnecessary_hitl")) / len(results),
+        "missing_hitl_rate": sum(1 for item in results if item.get("missing_hitl")) / len(results),
         "dependency_pass_rate": sum(1 for item in results if item.get("dependency_pass")) / len(results),
-        "explainability_score": avg("explainability_score"),
+        "degraded_status_pass_rate": sum(1 for item in results if item.get("degraded_status_pass")) / len(results),
+        "degraded_gap_pass_rate": sum(1 for item in results if item.get("degraded_gap_pass")) / len(results),
+        "capability_gap_pass_rate": sum(1 for item in results if item.get("capability_gap_pass")) / len(results),
+        "explainability_score": avg(results, "explainability_score"),
         "failed_cases": [
             item.get("case_id")
             for item in results
             if item.get("feature_accuracy", 0) < 1
             or item.get("required_tool_recall", 0) < 1
+            or item.get("required_tool_precision", 0) < 1
             or item.get("deferred_tool_recall", 0) < 1
             or item.get("routing_decision_recall", 0) < 1
+            or item.get("routing_decision_precision", 0) < 1
             or not item.get("dependency_pass")
+            or not item.get("degraded_status_pass")
+            or not item.get("degraded_gap_pass")
         ],
     }
 
 
+def category_breakdown(results: list[dict[str, Any]]) -> dict[str, Any]:
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for item in results:
+        grouped.setdefault(str(item.get("category")), []).append(item)
+    return {category: summarize_router(items) for category, items in sorted(grouped.items())}
+
+
+def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    routers = {
+        "SAFE-Router": proposed_router,
+        "fixed_all_tools": fixed_all_tools_router,
+        "minimal_keyword_router": minimal_keyword_router,
+    }
+    case_results_by_router: dict[str, list[dict[str, Any]]] = {name: [] for name in routers}
+
+    for case in cases:
+        for name, router in routers.items():
+            case_results_by_router[name].append(score_router(case, router(case)))
+
+    summaries = {name: summarize_router(results) for name, results in case_results_by_router.items()}
+    categories = {name: category_breakdown(results) for name, results in case_results_by_router.items()}
+    return {
+        "stage": "safe_router_evaluation_v1",
+        "module_name": "Safety-Aware Fire Emergency Router",
+        "module_short_name": "SAFE-Router",
+        "case_count": len(cases),
+        "router_summaries": summaries,
+        "category_breakdown": categories,
+        "case_results_by_router": case_results_by_router,
+        "metrics": [
+            "feature_accuracy",
+            "required_tool_precision",
+            "required_tool_recall",
+            "required_tool_f1",
+            "deferred_tool_precision",
+            "deferred_tool_recall",
+            "routing_decision_precision",
+            "routing_decision_recall",
+            "routing_decision_f1",
+            "over_routing_rate",
+            "unnecessary_hitl_rate",
+            "missing_hitl_rate",
+            "dependency_pass_rate",
+            "degraded_status_pass_rate",
+            "degraded_gap_pass_rate",
+            "capability_gap_pass_rate",
+            "explainability_score",
+        ],
+        "baselines": ["fixed_all_tools", "minimal_keyword_router"],
+        "reference_grounding": {
+            "human_reference_cases": rel(DEFAULT_CASES),
+            "result_output_path": rel(DEFAULT_OUTPUT),
+        },
+    }
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate Supervisor Agent Brain routing against human reference cases.")
+    parser = argparse.ArgumentParser(description="Evaluate SAFE-Router against human reference routing cases and baselines.")
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--show-cases", action="store_true")
+    parser.add_argument("--no-write", action="store_true")
     args = parser.parse_args()
 
     cases = load_cases(args.cases)
-    results = [score_case(case) for case in cases]
-    payload = {
-        "stage": "supervisor_routing_evaluation_v1",
-        "cases": str(args.cases.relative_to(REPO_ROOT) if args.cases.is_relative_to(REPO_ROOT) else args.cases),
-        "summary": summarize(results),
-        "case_results": results if args.show_cases else [],
-        "reference_grounding": {
-            "human_reference_cases": str(args.cases),
-            "metrics": [
-                "feature_accuracy",
-                "required_tool_recall",
-                "deferred_tool_recall",
-                "routing_decision_recall",
-                "dependency_pass_rate",
-                "explainability_score",
-            ],
-        },
-    }
+    payload = evaluate(cases)
+    payload["cases"] = rel(args.cases)
+    payload["output"] = rel(args.output)
+    if not args.show_cases:
+        payload["case_results_by_router"] = {}
+
+    if not args.no_write:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
     print(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
