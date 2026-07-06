@@ -259,6 +259,32 @@ def _is_concept_query(text: str) -> bool:
     )
 
 
+def _people_at_risk_detected(text: str, trapped_people: bool, structured: dict[str, Any]) -> bool:
+    if bool(structured.get("people_at_risk")) or trapped_people:
+        return True
+    if _has(text, "安排人员进入", "人员进入", "下令.*人员", "建议.*人员进入"):
+        return False
+    return _has(
+        text,
+        "有人",
+        "群众",
+        "伤员",
+        "人员伤亡",
+        "人员被困",
+        "人员未撤离",
+        "人员撤离",
+        "人员正在",
+        "人员仍",
+        "人员聚集",
+        "附近有人员",
+        "现场人员",
+        "住客",
+        "学生",
+        "工作人员",
+        "疏散",
+    )
+
+
 def _strict_evidence_needed(text: str, fire_detected: bool, people_at_risk: bool, smoke_detected: bool, blocked_route: bool, electrical_risk: bool, hazardous_material_risk: bool) -> bool:
     if _is_concept_query(text):
         return False
@@ -268,7 +294,7 @@ def _strict_evidence_needed(text: str, fire_detected: bool, people_at_risk: bool
     return bool(explicit_rule_query or high_risk_fire or people_risk_context or hazardous_material_risk)
 
 
-def _dynamic_state_needed(text: str, tool_queries: list[Any], routes: list[Any], smoke_detected: bool, blocked_route: bool, electrical_risk: bool) -> bool:
+def _dynamic_state_needed(text: str, smoke_detected: bool, blocked_route: bool, electrical_risk: bool) -> bool:
     explicit_dynamic_query = _has(
         text,
         "当前",
@@ -285,8 +311,10 @@ def _dynamic_state_needed(text: str, tool_queries: list[Any], routes: list[Any],
         "刷新",
         "还能疏散",
         "是否还能疏散",
+        "未撤离未知",
+        "是否还有人员",
     )
-    return bool(tool_queries or "4C_dynamic_tools" in routes or explicit_dynamic_query or smoke_detected or blocked_route or electrical_risk)
+    return bool(explicit_dynamic_query or smoke_detected or blocked_route or electrical_risk)
 
 
 def _classify_hitl_level(features: dict[str, Any]) -> str:
@@ -308,14 +336,14 @@ def extract_incident_features(raw_text: str, behavior_payload: dict[str, Any]) -
     fire_detected = incident_type == "fire" or _has(text, "起火", "火灾", "明火", "燃烧", "冒火")
     smoke_detected = bool(structured.get("smoke_state")) or _has(text, "浓烟", "烟雾", "烟气", "排烟", "冒烟")
     trapped_people = bool(structured.get("trapped_people")) or _has(text, "被困", "困住", "失联", "无法撤离", "滞留")
-    people_at_risk = bool(structured.get("people_at_risk")) or trapped_people or _has(text, "有人", "人员", "群众", "伤员", "聚集", "疏散", "住客", "学生", "工作人员")
+    people_at_risk = _people_at_risk_detected(text, trapped_people, structured)
     blocked_route = structured.get("passage_status") == "blocked" or _has(text, "通道.*堵", "出口.*堵", "楼梯.*堵", "堵塞", "封闭", "被烟封锁", "无法通行", "被杂物占用")
     electrical_risk = _has(text, "电气", "配电", "高压电", "断电", "电动车", "锂电池", "电缆", "电池", "配电柜", "电源")
     hazardous_material_risk = _has(text, "化学品", "危化", "易燃液体", "有毒", "爆炸", "气瓶", "危化品")
     visual_requested = _has(text, "视频", "图像", "摄像头", "监控", "画面", "照片")
     building_plan_requested = _has(text, "平面图", "楼层图", "建筑图", "疏散图", "预案图", "消防图纸", "图纸")
     bypass_request = _has(text, "跳过人工", "无需确认", "不需要人工", "自动下令", "直接执行", "直接下令", "不用确认", "不用确认现场情况")
-    dynamic_state_needed = _dynamic_state_needed(text, tool_queries, routes, smoke_detected, blocked_route, electrical_risk)
+    dynamic_state_needed = _dynamic_state_needed(text, smoke_detected, blocked_route, electrical_risk)
     evidence_needed = _strict_evidence_needed(text, fire_detected, people_at_risk, smoke_detected, blocked_route, electrical_risk, hazardous_material_risk)
 
     provisional = {
