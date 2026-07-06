@@ -39,13 +39,16 @@ class TestModuleContracts(unittest.TestCase):
         self.assertIn("ready_for_integration", result)
         self.assertFalse(result.get("processed_assets_modified"))
 
-    def test_full_pipeline_contains_supervisor_plan(self):
+    def test_full_pipeline_contains_safe_router_plan(self):
         supervisor = self.run_result.get("supervisor_plan")
         self.assertIsInstance(supervisor, dict)
-        self.assertEqual("supervisor_agent_v3", supervisor.get("stage"))
+        self.assertEqual("safe_router_v1", supervisor.get("stage"))
+        self.assertEqual("Safety-Aware Fire Emergency Router", supervisor.get("module_name"))
+        self.assertEqual("SAFE-Router", supervisor.get("module_short_name"))
         self.assertEqual(3, len(supervisor.get("ai_stages", [])))
+        self.assertGreaterEqual(len(supervisor.get("innovation_claims", [])), 4)
         self.assertGreaterEqual(len(supervisor.get("selected_tools", [])), 6)
-        self.assertGreaterEqual(len(supervisor.get("routing_decisions", [])), 6)
+        self.assertGreaterEqual(len(supervisor.get("routing_decisions", [])), 7)
         self.assertIn("dependency_check", supervisor)
         self.assertIn("degraded_mode", supervisor)
 
