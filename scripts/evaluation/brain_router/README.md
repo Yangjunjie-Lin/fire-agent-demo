@@ -22,9 +22,42 @@ Output:
 tests/evaluation/data/brain_router/safe_router_eval_results.json
 ```
 
-## Step 1 evaluation calibration
+## Step 3 decision metric calibration
 
-The evaluation now separates legacy broad metrics from calibrated module metrics.
+The evaluation now separates three decision types:
+
+```text
+required routing decisions
+optional status decisions
+audit trace decisions
+```
+
+Required routing decisions are the primary decision-precision target:
+
+```text
+4B_required
+4C_required
+HITL_required
+```
+
+Optional status decisions are treated as audit-friendly state records rather than critical false positives:
+
+```text
+4B_optional
+4C_optional
+HITL_recorded_optional
+```
+
+Audit decisions are checked through completeness, not precision:
+
+```text
+stage_1_must_run_first
+4A_rule_filter_required
+field_actuation_blocked_by_design
+normal / degraded
+```
+
+## Metric groups
 
 Legacy metrics are kept for backward comparison:
 
@@ -34,14 +67,27 @@ routing_decision_precision / recall / f1
 over_routing_rate
 ```
 
-Calibrated metrics are the primary metrics for SAFE-Router precision tuning:
+Calibrated tool metrics remain the primary tool-routing metrics:
 
 ```text
 scenario_tool_precision / recall / f1
 scenario_over_routing_rate
 core_tool_completeness
-critical_routing_decision_precision / recall / f1
+```
+
+Calibrated decision metrics are now:
+
+```text
+required_routing_decision_precision / recall / f1
+optional_decision_consistency
+optional_decision_recall
 audit_trace_completeness
+```
+
+Backward-compatible decision metrics are still reported but are not the v3 primary target:
+
+```text
+critical_routing_decision_precision / recall / f1
 ```
 
 Safety metrics remain separate:
@@ -58,14 +104,7 @@ explainability_score
 
 ## Why this calibration exists
 
-SAFE-Router always emits core pipeline tools and audit trace decisions. Penalizing these as ordinary scenario-specific routing predictions makes precision look artificially low. The calibrated metrics separate:
-
-```text
-core tools vs scenario-activated tools
-audit decisions vs critical routing decisions
-```
-
-This makes the next precision-improvement step easier to diagnose.
+SAFE-Router intentionally emits optional status records such as `4B_optional`, `4C_optional`, and `HITL_recorded_optional` to make the routing trace reviewable. Treating those optional records as false-positive critical decisions makes precision look artificially low. The v3 metric split keeps positive required decisions strict while evaluating optional records through consistency.
 
 ## Run
 
@@ -90,5 +129,7 @@ python scripts/evaluation/brain_router/eval_safe_router.py --no-write
 1. Read the reference cases.
 2. Run `eval_safe_router.py`.
 3. Inspect the generated result JSON.
-4. Compare legacy metrics and calibrated metrics separately.
-5. Compare the calibrated summary against `safe_router_quality_targets.json`.
+4. Use `scenario_tool_*` for tool-routing quality.
+5. Use `required_routing_decision_*` and `optional_decision_consistency` for decision quality.
+6. Use legacy and critical metrics only for backward comparison.
+7. Compare the calibrated summary against `safe_router_quality_targets.json`.
