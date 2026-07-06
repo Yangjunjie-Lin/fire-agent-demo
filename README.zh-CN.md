@@ -18,7 +18,7 @@ Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent
 面向消防应急辅助决策的 SAFE-Router 调度、规则-证据-状态融合与安全约束 Agent 框架
 ```
 
-核心思想是：消防应急辅助决策不能只依赖 LLM 的自然语言判断，也不能只依赖静态规则。系统需要把 supervisor routing、规则、证据、动态状态、风险评估、Safety Checker、HITL 和 final gated briefing 组织成一条可审计、可测试、可评估的链路。
+核心思想是：消防应急辅助决策不能只依赖 LLM 的自然语言判断，也不能只依赖静态规则。系统需要把 supervisor routing、受控静态知识刷新、规则、证据、动态状态、风险评估、Safety Checker、HITL 和 final gated briefing 组织成一条可审计、可测试、可评估的链路。
 
 ## 当前主线
 
@@ -29,9 +29,9 @@ Scenario Input
 → SAFE-Router / Safety-Aware Fire Emergency Router
 → Stage 1 Input Understanding
 → 4A Rule Filtering
-→ 4B Evidence Grounding / GraphRAG-ready Evidence
-→ 4C Dynamic State
-→ Risk Assessment
+→ 4B Evidence Grounding / Action-level Evidence Bundle
+→ 4C Dynamic State / Event-driven Dynamic REG
+→ Risk Assessment: Severity + Confidence
 → Stage 2 LLM-primary Constrained Evidence Reasoning
 → Safety Checker
 → HITL Gate
@@ -65,38 +65,21 @@ capability_gap_pass_rate = 1.0
 explainability_score = 1.0
 ```
 
-当前比较方法：
-
-```text
-Method 0: fixed_all_tools
-Method 1: minimal_keyword_router
-Method 2: legacy_query_router
-Method 3: SAFE-Router ablation family
-```
-
-Ablation family 包括：
-
-```text
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
-```
-
-解释：SAFE-Router 当前作为稳定 supervisor routing layer 使用。后续不再继续调 routing policy，除非新增 reference cases 暴露明确失败；下一步重点转向下游证据 grounding、动态状态展示、安全/HITL 展示、final briefing 和更大范围 scenario matrix evaluation。
-
 ## 核心方法
 
 ```text
-Static Knowledge / KG / GraphRAG-ready Evidence
+Controlled Static Knowledge Refresh / Scrapy-based Update Pipeline
++ Static Knowledge / KG / GraphRAG-ready Evidence
++ Action-level GraphRAG Evidence Traceability
 + SAFE-Router / Supervisor Agent Brain
-+ Dynamic REG / Dynamic State
++ Dynamic REG / Event-driven Dynamic State
 + Rule-Evidence-State Fusion Risk Assessment
 + LLM-primary Safety-Constrained Agent / HITL
 + Bounded Final Briefing
 + Evaluation / Baseline / Ablation
 ```
 
-项目关注的问题是：在消防应急辅助决策中，规则、证据、动态状态、Supervisor routing 和安全边界的组合是否能提升风险判断、证据覆盖、安全阻断、HITL 触发和可解释性。
+项目关注的问题是：在消防应急辅助决策中，规则、证据、动态状态、Supervisor routing 和安全边界的组合是否能提升风险判断、证据覆盖、安全阻断、HITL 触发、知识更新可控性、动态不确定性处理和可解释性。
 
 ## 主线入口
 
@@ -173,8 +156,9 @@ python -m unittest discover tests -v
 - [中文文档索引](docs/zh-CN/README.md)
 - [项目概览](docs/zh-CN/00-项目概览.md)
 - [系统架构](docs/zh-CN/01-系统架构.md)
-- [方法论与创新点](docs/zh-CN/02-方法论与创新点.md)
-- [运行测试与下一步计划](docs/zh-CN/03-运行测试与下一步计划.md)
+- [方法论与研究叙事](docs/zh-CN/02-方法论与研究叙事.md)
+- [创新点与模块映射](docs/zh-CN/03-创新点与模块映射.md)
+- [运行测试与下一步计划](docs/zh-CN/04-运行测试与下一步计划.md)
 - [专项突破日志](docs/zh-CN/专项突破日志/README.md)
 
 ## 安全边界
@@ -221,7 +205,7 @@ Online Demo Mainline Enhancement with SAFE-Router-enabled Supervisor Trace
 1. 保持 SAFE-Router 模块冻结，作为在线主线的 supervisor routing layer。
 2. 本地复跑 module / integration / evaluation 命令，确认整体流程稳定。
 3. 在 online demo report 中清晰展示 `supervisor_plan`、selected tools、skipped tools、deferred tools 和 routing decisions。
-4. 提升 evidence-action binding、citation / provenance 展示。
+4. 提升 action-level evidence binding、citation / provenance 展示。
 5. 提升 dynamic state freshness / confidence / stale handling 展示。
 6. 强化 Safety Checker、HITL 和 final gate 在最终 briefing 中的可见性。
 7. 用 scenario matrix 和 ablation 评估下游模块贡献。
