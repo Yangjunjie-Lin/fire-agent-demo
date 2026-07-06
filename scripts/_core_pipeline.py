@@ -97,11 +97,13 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
     from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
     from fire_agent_demo.agent.response_composer import compose_response
     from fire_agent_demo.agent.safety_checker import run_safety_checker
+    from fire_agent_demo.agent.supervisor import run_supervisor_agent
     from fire_agent_demo.assessment.risk_assessment import run_risk_confidence_assessment
     from fire_agent_demo.knowledge.evidence_bundle import build_evidence_bundles
     from fire_agent_demo.knowledge.evidence_trace import build_graph_traces
 
     behavior = run_behavior_demo(scenario)
+    supervisor_plan = run_supervisor_agent(scenario, safe_dict(behavior))
     structured_incident = safe_dict(behavior.get("structured_incident"))
     rule_payload = safe_dict(behavior.get("rule_matches"))
     evidence_payload = safe_dict(behavior.get("evidence_results"))
@@ -133,6 +135,7 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
         {
             "input": scenario,
             "behavior": behavior,
+            "supervisor_plan": supervisor_plan,
             "agent_brain": agent_output,
             "response_composer": response_output,
             "safety_checker": safety,
@@ -145,6 +148,7 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
         "stage": "run_oriented_full_pipeline_v1",
         "scenario_input": scenario,
         "online_brain_mode": "llm_primary",
+        "supervisor_plan": supervisor_plan,
         "structured_incident": structured_incident,
         "matched_rules": matched_rules,
         "evidence_results": evidence_results,
@@ -219,11 +223,16 @@ def build_kg_graphrag_evidence_result() -> dict[str, Any]:
 def build_dynamic_state_result(scenario: str = DEFAULT_SCENARIO, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
     result = pipeline or run_full_pipeline(scenario)
     dynamic_state = result.get("dynamic_state_results")
+    supervisor = safe_dict(result.get("supervisor_plan"))
     return module_result(
         module_id="dynamic_state",
         status="completed",
         input_summary=scenario_summary(scenario),
-        output_summary={"dynamic_state_present": bool(dynamic_state), "uncertainty_fields_available": True},
+        output_summary={
+            "dynamic_state_present": bool(dynamic_state),
+            "uncertainty_fields_available": True,
+            "supervisor_tool_count": len(safe_list(supervisor.get("selected_tools"))),
+        },
         ready_for_integration=True,
     )
 
@@ -232,6 +241,7 @@ def build_rule_evidence_state_fusion_result(scenario: str = DEFAULT_SCENARIO, pi
     result = pipeline or run_full_pipeline(scenario)
     risk = safe_dict(result.get("risk_assessment"))
     agent = safe_dict(result.get("agent_output"))
+    supervisor = safe_dict(result.get("supervisor_plan"))
     return module_result(
         module_id="rule_evidence_state_fusion",
         status="completed",
@@ -244,6 +254,8 @@ def build_rule_evidence_state_fusion_result(scenario: str = DEFAULT_SCENARIO, pi
             "decision_gate": risk.get("decision_gate"),
             "agent_brain_mode": agent.get("mode"),
             "llm_status": agent.get("llm_status"),
+            "supervisor_stage_count": len(safe_list(supervisor.get("ai_stages"))),
+            "supervisor_tool_count": len(safe_list(supervisor.get("selected_tools"))),
             "missing_confirmation_count": len(safe_list(agent.get("missing_confirmations"))),
         },
         ready_for_integration=bool(risk),
@@ -278,6 +290,7 @@ def build_llm_briefing_result(scenario: str = DEFAULT_SCENARIO, allow_llm: bool 
     result = pipeline or run_full_pipeline(scenario)
     agent = safe_dict(result.get("agent_output"))
     final_response = safe_dict(result.get("deterministic_final_response"))
+    supervisor = safe_dict(result.get("supervisor_plan"))
     llm_status = agent.get("llm_status")
     return module_result(
         module_id="llm_briefing",
@@ -288,6 +301,7 @@ def build_llm_briefing_result(scenario: str = DEFAULT_SCENARIO, allow_llm: bool 
             "llm_status": llm_status,
             "fallback_used": agent.get("fallback_used"),
             "llm_enabled": DEFAULT_ALLOW_LLM,
+            "supervisor_next_stage": supervisor.get("next_stage"),
             "deterministic_safety_scaffold_available": True,
             "final_status": final_response.get("final_status"),
             "llm_can_make_final_decision": False,
@@ -304,11 +318,14 @@ def build_layer3_record(scenario: str = DEFAULT_SCENARIO, scenario_id: str = "ma
     hitl = safe_dict(result.get("hitl_result"))
     final_response = safe_dict(result.get("deterministic_final_response"))
     citation = safe_dict(result.get("citation_audit"))
+    supervisor = safe_dict(result.get("supervisor_plan"))
     return {
         "scenario_id": scenario_id,
         "risk_level": risk.get("risk_level"),
         "agent_brain_mode": agent.get("mode"),
         "llm_status": agent.get("llm_status"),
+        "supervisor_stage_count": len(safe_list(supervisor.get("ai_stages"))),
+        "supervisor_tool_count": len(safe_list(supervisor.get("selected_tools"))),
         "matched_rule_count": len(safe_list(result.get("matched_rules"))),
         "evidence_count": len(safe_list(result.get("evidence_results"))),
         "evidence_bundle_count": len(safe_list(result.get("evidence_bundles"))),
