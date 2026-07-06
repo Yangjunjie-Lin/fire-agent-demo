@@ -1,5 +1,5 @@
 {
-  "stage": "safe_router_evaluation_v1",
+  "stage": "safe_router_evaluation_v2_calibrated_metrics",
   "module_name": "Safety-Aware Fire Emergency Router",
   "module_short_name": "SAFE-Router",
   "case_count": 30,
@@ -10,11 +10,20 @@
       "required_tool_precision": "number",
       "required_tool_recall": "number",
       "required_tool_f1": "number",
+      "scenario_tool_precision": "number",
+      "scenario_tool_recall": "number",
+      "scenario_tool_f1": "number",
+      "scenario_over_routing_rate": "number",
+      "core_tool_completeness": "number",
       "deferred_tool_precision": "number",
       "deferred_tool_recall": "number",
       "routing_decision_precision": "number",
       "routing_decision_recall": "number",
       "routing_decision_f1": "number",
+      "critical_routing_decision_precision": "number",
+      "critical_routing_decision_recall": "number",
+      "critical_routing_decision_f1": "number",
+      "audit_trace_completeness": "number",
       "over_routing_rate": "number",
       "unnecessary_hitl_rate": "number",
       "missing_hitl_rate": "number",
@@ -23,8 +32,14 @@
       "degraded_gap_pass_rate": "number",
       "capability_gap_pass_rate": "number",
       "explainability_score": "number",
+      "legacy_failed_cases": "list[string]",
       "failed_cases": "list[string]"
     }
+  },
+  "metric_groups": {
+    "legacy_metrics": "list[string]",
+    "calibrated_metrics": "list[string]",
+    "safety_metrics": "list[string]"
   },
   "category_breakdown": "dict[router_name, dict[category, summary]]",
   "case_results_by_router": "dict[router_name, list[case_result]]",
