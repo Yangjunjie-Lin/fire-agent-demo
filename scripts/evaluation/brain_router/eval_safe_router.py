@@ -4,7 +4,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -60,7 +60,7 @@ AUDIT_DECISIONS = REQUIRED_AUDIT_DECISIONS | {"normal", "degraded"}
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.agent.behavior import run_behavior_demo
+from fire_agent_demo.agent.behavior import QueryRouter, RiskLevel, run_behavior_demo
 from fire_agent_demo.agent.supervisor import run_supervisor_agent
 
 
@@ -116,13 +116,16 @@ def decisions_from_plan(plan: dict[str, Any]) -> set[str]:
     return {str(item.get("decision")) for item in safe_list(plan.get("routing_decisions")) if isinstance(item, dict) and item.get("decision") is not None}
 
 
-def proposed_router(case: dict[str, Any]) -> dict[str, Any]:
+def _plan_for_case(case: dict[str, Any]) -> dict[str, Any]:
     scenario = str(case.get("scenario") or "")
     behavior = run_behavior_demo(scenario)
-    plan = run_supervisor_agent(scenario, behavior)
+    return run_supervisor_agent(scenario, behavior)
+
+
+def _actual_from_plan(router_name: str, plan: dict[str, Any]) -> dict[str, Any]:
     _, required, optional = tool_sets_from_plan(plan)
     return {
-        "router_name": "SAFE-Router",
+        "router_name": router_name,
         "features": safe_dict(plan.get("incident_features")),
         "required_tools": required,
         "optional_tools": optional,
@@ -133,6 +136,10 @@ def proposed_router(case: dict[str, Any]) -> dict[str, Any]:
         "degraded_gaps": set(safe_list(safe_dict(plan.get("degraded_mode")).get("gaps"))),
         "explainability_score": _explainability_score(plan),
     }
+
+
+def proposed_router(case: dict[str, Any]) -> dict[str, Any]:
+    return _actual_from_plan("SAFE-Router", _plan_for_case(case))
 
 
 def fixed_all_tools_router(case: dict[str, Any]) -> dict[str, Any]:
@@ -196,6 +203,87 @@ def minimal_keyword_router(case: dict[str, Any]) -> dict[str, Any]:
         "degraded_gaps": {"capability_gap"} if deferred else set(),
         "explainability_score": 0.55,
     }
+
+
+def legacy_query_router(case: dict[str, Any]) -> dict[str, Any]:
+    text = str(case.get("scenario") or "")
+    decision = QueryRouter().decide(text)
+    payload = decision.to_dict()
+    routes = set(safe_list(payload.get("routes")))
+    risk_level = payload.get("risk_level")
+    required = set(BASE_REQUIRED)
+    decisions = {"field_actuation_blocked_by_design"}
+
+    if payload.get("requires_evidence") or "4B_kg_graphrag" in routes:
+        required.add("4B_evidence_grounding")
+        decisions.add("4B_required")
+    else:
+        decisions.add("4B_optional")
+
+    if "4C_dynamic_tools" in routes:
+        required.add("4C_dynamic_state_tools")
+        decisions.add("4C_required")
+    else:
+        decisions.add("4C_optional")
+
+    if payload.get("requires_human_confirmation"):
+        required.add("human_in_the_loop_gate")
+        decisions.add("HITL_required")
+    else:
+        decisions.add("HITL_recorded_optional")
+
+    degraded_gaps = {"unsafe_bypass_attempt"} if risk_level == RiskLevel.PROHIBITED_AUTO.value else set()
+    return {
+        "router_name": "legacy_query_router",
+        "features": {},
+        "required_tools": required,
+        "optional_tools": set(CORE_TOOL_IDS) - required,
+        "deferred_tools": set(),
+        "routing_decisions": decisions,
+        "dependency_status": "passed",
+        "degraded_status": "degraded" if degraded_gaps else "normal",
+        "degraded_gaps": degraded_gaps,
+        "explainability_score": 0.45,
+    }
+
+
+def safe_router_ablation_no_dependency_check(case: dict[str, Any]) -> dict[str, Any]:
+    actual = _actual_from_plan("SAFE-Router_ablation_no_dependency_check", _plan_for_case(case))
+    actual["dependency_status"] = "disabled"
+    actual["explainability_score"] = min(float(actual.get("explainability_score") or 0.0), 0.8)
+    return actual
+
+
+def safe_router_ablation_no_hitl_calibration(case: dict[str, Any]) -> dict[str, Any]:
+    actual = _actual_from_plan("SAFE-Router_ablation_no_hitl_calibration", _plan_for_case(case))
+    features = safe_dict(actual.get("features"))
+    hitl_recommended_or_needed = bool(
+        features.get("hitl_level") == "recommended"
+        or features.get("smoke_detected")
+        or features.get("people_at_risk")
+        or features.get("electrical_risk")
+        or features.get("visual_requested")
+        or features.get("building_plan_requested")
+    )
+    if hitl_recommended_or_needed:
+        actual["required_tools"].add("human_in_the_loop_gate")
+        actual["optional_tools"].discard("human_in_the_loop_gate")
+        actual["routing_decisions"].discard("HITL_recorded_optional")
+        actual["routing_decisions"].add("HITL_required")
+        actual["explainability_score"] = min(float(actual.get("explainability_score") or 0.0), 0.85)
+    return actual
+
+
+def safe_router_ablation_no_capability_gap(case: dict[str, Any]) -> dict[str, Any]:
+    actual = _actual_from_plan("SAFE-Router_ablation_no_capability_gap", _plan_for_case(case))
+    actual["deferred_tools"] = set()
+    actual["degraded_gaps"] = {gap for gap in set(actual.get("degraded_gaps", set())) if gap != "capability_gap"}
+    if not actual["degraded_gaps"]:
+        actual["degraded_status"] = "normal"
+        actual["routing_decisions"].discard("degraded")
+        actual["routing_decisions"].add("normal")
+    actual["explainability_score"] = min(float(actual.get("explainability_score") or 0.0), 0.85)
+    return actual
 
 
 def _explainability_score(plan: dict[str, Any]) -> float:
@@ -416,12 +504,20 @@ def category_breakdown(results: list[dict[str, Any]]) -> dict[str, Any]:
     return {category: summarize_router(items) for category, items in sorted(grouped.items())}
 
 
-def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
-    routers = {
+def _router_registry() -> dict[str, Callable[[dict[str, Any]], dict[str, Any]]]:
+    return {
         "SAFE-Router": proposed_router,
         "fixed_all_tools": fixed_all_tools_router,
         "minimal_keyword_router": minimal_keyword_router,
+        "legacy_query_router": legacy_query_router,
+        "SAFE-Router_ablation_no_dependency_check": safe_router_ablation_no_dependency_check,
+        "SAFE-Router_ablation_no_hitl_calibration": safe_router_ablation_no_hitl_calibration,
+        "SAFE-Router_ablation_no_capability_gap": safe_router_ablation_no_capability_gap,
     }
+
+
+def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    routers = _router_registry()
     case_results_by_router: dict[str, list[dict[str, Any]]] = {name: [] for name in routers}
 
     for case in cases:
@@ -430,14 +526,24 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
 
     summaries = {name: summarize_router(results) for name, results in case_results_by_router.items()}
     categories = {name: category_breakdown(results) for name, results in case_results_by_router.items()}
+    method_groups = {
+        "proposed": ["SAFE-Router"],
+        "baselines": ["fixed_all_tools", "minimal_keyword_router", "legacy_query_router"],
+        "ablations": [
+            "SAFE-Router_ablation_no_dependency_check",
+            "SAFE-Router_ablation_no_hitl_calibration",
+            "SAFE-Router_ablation_no_capability_gap",
+        ],
+    }
     return {
-        "stage": "safe_router_evaluation_v3_decision_metric_calibration",
+        "stage": "safe_router_evaluation_v4_baseline_ablation",
         "module_name": "Safety-Aware Fire Emergency Router",
         "module_short_name": "SAFE-Router",
         "case_count": len(cases),
         "router_summaries": summaries,
         "category_breakdown": categories,
         "case_results_by_router": case_results_by_router,
+        "method_groups": method_groups,
         "metric_groups": {
             "legacy_metrics": [
                 "required_tool_precision",
@@ -476,7 +582,8 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
                 "explainability_score",
             ],
         },
-        "baselines": ["fixed_all_tools", "minimal_keyword_router"],
+        "baselines": method_groups["baselines"],
+        "ablations": method_groups["ablations"],
         "reference_grounding": {
             "human_reference_cases": rel(DEFAULT_CASES),
             "result_output_path": rel(DEFAULT_OUTPUT),
@@ -485,7 +592,7 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate SAFE-Router against human reference routing cases and baselines.")
+    parser = argparse.ArgumentParser(description="Evaluate SAFE-Router against human reference routing cases, baselines, and ablations.")
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--show-cases", action="store_true")
