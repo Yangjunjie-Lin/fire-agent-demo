@@ -23,13 +23,39 @@
     "capability_gap_pass_rate": 0.95,
     "explainability_score": 0.95
   },
+  "baseline_ablation_expectations": {
+    "fixed_all_tools": {
+      "expected_failure_mode": "over-routing and unnecessary HITL",
+      "should_underperform_safe_router_on": ["scenario_over_routing_rate", "unnecessary_hitl_rate", "explainability_score"]
+    },
+    "minimal_keyword_router": {
+      "expected_failure_mode": "weaker safety and scenario recall than SAFE-Router",
+      "should_underperform_safe_router_on": ["scenario_tool_recall", "missing_hitl_rate", "explainability_score"]
+    },
+    "legacy_query_router": {
+      "expected_failure_mode": "old mainline routing without SAFE-Router capability-gap and HITL calibration",
+      "should_underperform_safe_router_on": ["capability_gap_pass_rate", "unnecessary_hitl_rate", "explainability_score"]
+    },
+    "SAFE-Router_ablation_no_dependency_check": {
+      "expected_failure_mode": "dependency validation removed",
+      "target_metric_degradation": "dependency_pass_rate"
+    },
+    "SAFE-Router_ablation_no_hitl_calibration": {
+      "expected_failure_mode": "recommended HITL is treated as required",
+      "target_metric_degradation": "unnecessary_hitl_rate"
+    },
+    "SAFE-Router_ablation_no_capability_gap": {
+      "expected_failure_mode": "unsupported visual or building-plan requests are not surfaced as capability gaps",
+      "target_metric_degradation": "capability_gap_pass_rate"
+    }
+  },
   "metric_interpretation": {
     "legacy_required_tool_precision": "Kept for backward compatibility. It includes always-on pipeline tools and can underestimate scenario routing quality.",
     "scenario_tool_precision": "Primary precision target for whether scenario-triggered tools such as 4B, 4C, and HITL are activated accurately.",
     "required_routing_decision_precision": "Primary decision precision target for positive required routing decisions such as 4B_required, 4C_required, and HITL_required.",
     "optional_decision_consistency": "Checks whether expected optional status records are present. Extra optional status records are treated as audit-friendly state reporting, not as critical false positives.",
     "audit_trace_completeness": "Checks whether mandatory audit decisions are present; this is not used as a precision penalty.",
-    "critical_routing_decision_precision": "Backward-compatible legacy decision metric. It mixes required and optional status records, so it is not the primary v3 target."
+    "critical_routing_decision_precision": "Backward-compatible legacy decision metric. It mixes required and optional status records, so it is not the primary v4 target."
   },
   "interpretation": {
     "prototype_pass": "Meets core demo-level reliability and explainability requirements.",
