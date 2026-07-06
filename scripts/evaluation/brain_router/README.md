@@ -22,9 +22,21 @@ Output:
 tests/evaluation/data/brain_router/safe_router_eval_results.json
 ```
 
-## Step 3 decision metric calibration
+## Current repair status
 
-The evaluation now separates three decision types:
+The current round is **case-level precision repair** after decision metric calibration. It targets the previous six failed cases by tightening router boundaries and fixing one reference inconsistency.
+
+The repair focuses on:
+
+```text
+4C should require explicit state / smoke / route / electrical conditions, not fire alone
+4B should not be triggered by operational personnel wording alone
+SAFE_DYNAMIC_007 should not require 4B when its expected decisions only require 4C/HITL
+```
+
+## Decision metric calibration
+
+The evaluation separates three decision types:
 
 ```text
 required routing decisions
@@ -131,5 +143,6 @@ python scripts/evaluation/brain_router/eval_safe_router.py --no-write
 3. Inspect the generated result JSON.
 4. Use `scenario_tool_*` for tool-routing quality.
 5. Use `required_routing_decision_*` and `optional_decision_consistency` for decision quality.
-6. Use legacy and critical metrics only for backward comparison.
-7. Compare the calibrated summary against `safe_router_quality_targets.json`.
+6. Confirm the repaired cases are no longer in `failed_cases`.
+7. Use legacy and critical metrics only for backward comparison.
+8. Compare the calibrated summary against `safe_router_quality_targets.json`.
