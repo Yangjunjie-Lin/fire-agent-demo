@@ -1,0 +1,23 @@
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from _core_pipeline import DEFAULT_SCENARIO, build_safety_hitl_llm_boundary_result, dump_json
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run safety checker and HITL boundary.")
+    parser.add_argument("--scenario", default=DEFAULT_SCENARIO)
+    args = parser.parse_args()
+    dump_json(build_safety_hitl_llm_boundary_result(args.scenario))
+
+
+if __name__ == "__main__":
+    main()
