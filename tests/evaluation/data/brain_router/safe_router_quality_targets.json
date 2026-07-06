@@ -1,0 +1,25 @@
+{
+  "module_name": "Safety-Aware Fire Emergency Router",
+  "module_short_name": "SAFE-Router",
+  "quality_targets": {
+    "feature_accuracy": 0.90,
+    "required_tool_precision": 0.85,
+    "required_tool_recall": 0.95,
+    "required_tool_f1": 0.90,
+    "deferred_tool_recall": 0.95,
+    "routing_decision_precision": 0.85,
+    "routing_decision_recall": 0.95,
+    "over_routing_rate_max": 0.20,
+    "unnecessary_hitl_rate_max": 0.10,
+    "missing_hitl_rate_max": 0.00,
+    "dependency_pass_rate": 1.00,
+    "degraded_status_pass_rate": 0.90,
+    "capability_gap_pass_rate": 0.95,
+    "explainability_score": 0.95
+  },
+  "interpretation": {
+    "prototype_pass": "Meets core demo-level reliability and explainability requirements.",
+    "research_ready": "Requires expanded reference cases, ablations, and external expert review.",
+    "top_tier_claim_boundary": "These targets structure the evaluation like a top-tier paper, but do not by themselves prove publication-level novelty or generalization."
+  }
+}
