@@ -16,8 +16,8 @@
 
 | Order | Log | Status | Purpose |
 | --- | --- | --- | --- |
-| 01 | [SAFE-Router：Supervisor Agent Brain v3 专项突破日志](01-SAFE-Router-Supervisor-Agent-Brain-v3.md) | frozen | 记录 SAFE-Router 的模块定位、创新点、policy table、评估方式和冻结边界 |
-| 02 | [整体流程运行核对日志：SAFE-Router-enabled Online Mainline](02-整体流程运行核对-2026-07-06.md) | current audit | 记录当前分支的整体流程核对、可运行入口、现有评估结果和本地复跑命令 |
+| 01 | [SAFE-Router：Supervisor Agent Brain v3/v4 专项突破与冻结日志](01-SAFE-Router-Supervisor-Agent-Brain-v3.md) | frozen | 记录 SAFE-Router 的模块定位、创新点、policy table、baseline / ablation、评估结果和冻结边界 |
+| 02 | [整体流程运行核对日志：SAFE-Router-enabled Online Mainline](02-整体流程运行核对-2026-07-06.md) | current audit | 记录 develop 当前主线的整体流程核对、可运行入口、现有评估结果和本地复跑命令 |
 
 ## 后续建议日志命名
 
@@ -33,7 +33,15 @@
 
 ```text
 SAFE-Router module frozen
+baseline / ablation precision testing complete
 online demo mainline enhancement active
 core architecture not rewritten
 real-world execution disabled
 ```
+
+## 冻结后的工作原则
+
+- 不继续调 SAFE-Router 核心 routing policy，除非新增 reference cases 暴露明确 failure。
+- 后续重点转向 4A / 4B / 4C / Risk / Safety / HITL / Briefing 下游模块。
+- 新增板块突破应先写专项日志，再同步主文档摘要。
+- 所有 benchmark 结果必须区分真实本地运行、repository-state audit 和 best-effort 文档核对。
