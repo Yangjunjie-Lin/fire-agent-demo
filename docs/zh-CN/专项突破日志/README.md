@@ -18,15 +18,16 @@
 | --- | --- | --- | --- |
 | 01 | [SAFE-Router：Supervisor Agent Brain v3/v4 专项突破与冻结日志](01-SAFE-Router-Supervisor-Agent-Brain-v3.md) | frozen | 记录 SAFE-Router 的模块定位、创新点、policy table、baseline / ablation、评估结果和冻结边界 |
 | 02 | [整体流程运行核对日志：SAFE-Router-enabled Online Mainline](02-整体流程运行核对-2026-07-06.md) | current audit | 记录 develop 当前主线的整体流程核对、可运行入口、现有评估结果和本地复跑命令 |
+| 03 | [Scenario Matrix Evaluation Scope Note](03-Scenario-Matrix-Evaluation-Scope-Note.md) | scope note | 说明当前 scenario matrix evaluation 的覆盖范围，并把完整 SAFE-Router-enabled full-pipeline evaluation 留作后续变体 |
 
 ## 后续建议日志命名
 
 ```text
-03-4B-Evidence-Grounding-专项突破日志.md
-04-4C-Dynamic-State-专项突破日志.md
-05-Online-Demo-Report-专项突破日志.md
-06-Safety-HITL-Final-Gate-专项突破日志.md
-07-Evaluation-Ablation-专项突破日志.md
+04-4B-Evidence-Grounding-专项突破日志.md
+05-4C-Dynamic-State-专项突破日志.md
+06-Online-Demo-Report-专项突破日志.md
+07-Safety-HITL-Final-Gate-专项突破日志.md
+08-Evaluation-Ablation-专项突破日志.md
 ```
 
 ## 当前阶段边界
