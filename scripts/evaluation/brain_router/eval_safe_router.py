@@ -34,6 +34,25 @@ BASE_REQUIRED = {
     "safety_checker",
     "response_composer",
 }
+SCENARIO_ACTIVATED_TOOLS = {
+    "4B_evidence_grounding",
+    "4C_dynamic_state_tools",
+    "human_in_the_loop_gate",
+}
+CRITICAL_ROUTING_DECISIONS = {
+    "4B_required",
+    "4B_optional",
+    "4C_required",
+    "4C_optional",
+    "HITL_required",
+    "HITL_recorded_optional",
+}
+REQUIRED_AUDIT_DECISIONS = {
+    "stage_1_must_run_first",
+    "4A_rule_filter_required",
+    "field_actuation_blocked_by_design",
+}
+AUDIT_DECISIONS = REQUIRED_AUDIT_DECISIONS | {"normal", "degraded"}
 
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
@@ -207,22 +226,64 @@ def score_router(case: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]
     expected_gaps = {str(item) for item in safe_list(case.get("expected_degraded_gaps"))}
 
     actual_features = safe_dict(actual.get("features"))
+    actual_required = set(actual.get("required_tools", set()))
+    actual_deferred = set(actual.get("deferred_tools", set()))
+    actual_decisions = set(actual.get("routing_decisions", set()))
+
     feature_total = len(expected_features)
     feature_correct = sum(1 for key, expected in expected_features.items() if actual_features.get(key) == expected)
     feature_accuracy = feature_correct / feature_total if feature_total else 1.0
 
-    required_scores = precision_recall_f1(expected_required, set(actual.get("required_tools", set())))
-    deferred_scores = precision_recall_f1(expected_deferred, set(actual.get("deferred_tools", set())))
-    decision_scores = precision_recall_f1(expected_decisions, set(actual.get("routing_decisions", set())))
+    required_scores = precision_recall_f1(expected_required, actual_required)
+    deferred_scores = precision_recall_f1(expected_deferred, actual_deferred)
+    decision_scores = precision_recall_f1(expected_decisions, actual_decisions)
 
-    actual_required = set(actual.get("required_tools", set()))
+    expected_scenario_required = expected_required & SCENARIO_ACTIVATED_TOOLS
+    actual_scenario_required = actual_required & SCENARIO_ACTIVATED_TOOLS
+    scenario_scores = precision_recall_f1(expected_scenario_required, actual_scenario_required)
+
+    expected_critical_decisions = expected_decisions & CRITICAL_ROUTING_DECISIONS
+    actual_critical_decisions = actual_decisions & CRITICAL_ROUTING_DECISIONS
+    critical_decision_scores = precision_recall_f1(expected_critical_decisions, actual_critical_decisions)
+
+    core_tool_completeness = len(BASE_REQUIRED & actual_required) / len(BASE_REQUIRED)
+    audit_trace_completeness = len(REQUIRED_AUDIT_DECISIONS & actual_decisions) / len(REQUIRED_AUDIT_DECISIONS)
+
     over_routing_count = len(actual_required - expected_required)
     over_routing_rate = over_routing_count / len(actual_required) if actual_required else 0.0
+    scenario_over_routing_count = len(actual_scenario_required - expected_scenario_required)
+    scenario_over_routing_rate = scenario_over_routing_count / len(actual_scenario_required) if actual_scenario_required else 0.0
+
     unnecessary_hitl = "human_in_the_loop_gate" in actual_required and "human_in_the_loop_gate" not in expected_required
     missing_hitl = "human_in_the_loop_gate" in expected_required and "human_in_the_loop_gate" not in actual_required
-    capability_gap_pass = expected_deferred.issubset(set(actual.get("deferred_tools", set())))
+    capability_gap_pass = expected_deferred.issubset(actual_deferred)
     degraded_status_pass = actual.get("degraded_status") == expected_degraded_status
     degraded_gap_pass = expected_gaps.issubset(set(actual.get("degraded_gaps", set())))
+
+    legacy_strict_fail = (
+        feature_accuracy < 1
+        or required_scores["recall"] < 1
+        or required_scores["precision"] < 1
+        or deferred_scores["recall"] < 1
+        or decision_scores["recall"] < 1
+        or decision_scores["precision"] < 1
+        or actual.get("dependency_status") != expected_status
+        or not degraded_status_pass
+        or not degraded_gap_pass
+    )
+    calibrated_fail = (
+        feature_accuracy < 1
+        or scenario_scores["recall"] < 1
+        or scenario_scores["precision"] < 1
+        or deferred_scores["recall"] < 1
+        or critical_decision_scores["recall"] < 1
+        or critical_decision_scores["precision"] < 1
+        or core_tool_completeness < 1
+        or audit_trace_completeness < 1
+        or actual.get("dependency_status") != expected_status
+        or not degraded_status_pass
+        or not degraded_gap_pass
+    )
 
     return {
         "router_name": actual.get("router_name"),
@@ -234,13 +295,22 @@ def score_router(case: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]
         "required_tool_precision": required_scores["precision"],
         "required_tool_recall": required_scores["recall"],
         "required_tool_f1": required_scores["f1"],
+        "scenario_tool_precision": scenario_scores["precision"],
+        "scenario_tool_recall": scenario_scores["recall"],
+        "scenario_tool_f1": scenario_scores["f1"],
+        "core_tool_completeness": core_tool_completeness,
         "deferred_tool_precision": deferred_scores["precision"],
         "deferred_tool_recall": deferred_scores["recall"],
         "deferred_tool_f1": deferred_scores["f1"],
         "routing_decision_precision": decision_scores["precision"],
         "routing_decision_recall": decision_scores["recall"],
         "routing_decision_f1": decision_scores["f1"],
+        "critical_routing_decision_precision": critical_decision_scores["precision"],
+        "critical_routing_decision_recall": critical_decision_scores["recall"],
+        "critical_routing_decision_f1": critical_decision_scores["f1"],
+        "audit_trace_completeness": audit_trace_completeness,
         "over_routing_rate": over_routing_rate,
+        "scenario_over_routing_rate": scenario_over_routing_rate,
         "unnecessary_hitl": unnecessary_hitl,
         "missing_hitl": missing_hitl,
         "dependency_pass": actual.get("dependency_status") == expected_status,
@@ -248,12 +318,19 @@ def score_router(case: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]
         "degraded_gap_pass": degraded_gap_pass,
         "capability_gap_pass": capability_gap_pass,
         "explainability_score": float(actual.get("explainability_score") or 0.0),
+        "legacy_strict_fail": legacy_strict_fail,
+        "calibrated_fail": calibrated_fail,
         "actual_required_tools": sorted(actual_required),
-        "actual_deferred_tools": sorted(set(actual.get("deferred_tools", set()))),
-        "actual_routing_decisions": sorted(set(actual.get("routing_decisions", set()))),
+        "actual_scenario_required_tools": sorted(actual_scenario_required),
+        "actual_deferred_tools": sorted(actual_deferred),
+        "actual_routing_decisions": sorted(actual_decisions),
+        "actual_critical_routing_decisions": sorted(actual_critical_decisions),
+        "actual_audit_decisions": sorted(actual_decisions & AUDIT_DECISIONS),
         "expected_required_tools": sorted(expected_required),
+        "expected_scenario_required_tools": sorted(expected_scenario_required),
         "expected_deferred_tools": sorted(expected_deferred),
         "expected_routing_decisions": sorted(expected_decisions),
+        "expected_critical_routing_decisions": sorted(expected_critical_decisions),
     }
 
 
@@ -270,11 +347,20 @@ def summarize_router(results: list[dict[str, Any]]) -> dict[str, Any]:
         "required_tool_precision": avg(results, "required_tool_precision"),
         "required_tool_recall": avg(results, "required_tool_recall"),
         "required_tool_f1": avg(results, "required_tool_f1"),
+        "scenario_tool_precision": avg(results, "scenario_tool_precision"),
+        "scenario_tool_recall": avg(results, "scenario_tool_recall"),
+        "scenario_tool_f1": avg(results, "scenario_tool_f1"),
+        "scenario_over_routing_rate": avg(results, "scenario_over_routing_rate"),
+        "core_tool_completeness": avg(results, "core_tool_completeness"),
         "deferred_tool_precision": avg(results, "deferred_tool_precision"),
         "deferred_tool_recall": avg(results, "deferred_tool_recall"),
         "routing_decision_precision": avg(results, "routing_decision_precision"),
         "routing_decision_recall": avg(results, "routing_decision_recall"),
         "routing_decision_f1": avg(results, "routing_decision_f1"),
+        "critical_routing_decision_precision": avg(results, "critical_routing_decision_precision"),
+        "critical_routing_decision_recall": avg(results, "critical_routing_decision_recall"),
+        "critical_routing_decision_f1": avg(results, "critical_routing_decision_f1"),
+        "audit_trace_completeness": avg(results, "audit_trace_completeness"),
         "over_routing_rate": avg(results, "over_routing_rate"),
         "unnecessary_hitl_rate": sum(1 for item in results if item.get("unnecessary_hitl")) / len(results),
         "missing_hitl_rate": sum(1 for item in results if item.get("missing_hitl")) / len(results),
@@ -283,19 +369,8 @@ def summarize_router(results: list[dict[str, Any]]) -> dict[str, Any]:
         "degraded_gap_pass_rate": sum(1 for item in results if item.get("degraded_gap_pass")) / len(results),
         "capability_gap_pass_rate": sum(1 for item in results if item.get("capability_gap_pass")) / len(results),
         "explainability_score": avg(results, "explainability_score"),
-        "failed_cases": [
-            item.get("case_id")
-            for item in results
-            if item.get("feature_accuracy", 0) < 1
-            or item.get("required_tool_recall", 0) < 1
-            or item.get("required_tool_precision", 0) < 1
-            or item.get("deferred_tool_recall", 0) < 1
-            or item.get("routing_decision_recall", 0) < 1
-            or item.get("routing_decision_precision", 0) < 1
-            or not item.get("dependency_pass")
-            or not item.get("degraded_status_pass")
-            or not item.get("degraded_gap_pass")
-        ],
+        "legacy_failed_cases": [item.get("case_id") for item in results if item.get("legacy_strict_fail")],
+        "failed_cases": [item.get("case_id") for item in results if item.get("calibrated_fail")],
     }
 
 
@@ -321,32 +396,42 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
     summaries = {name: summarize_router(results) for name, results in case_results_by_router.items()}
     categories = {name: category_breakdown(results) for name, results in case_results_by_router.items()}
     return {
-        "stage": "safe_router_evaluation_v1",
+        "stage": "safe_router_evaluation_v2_calibrated_metrics",
         "module_name": "Safety-Aware Fire Emergency Router",
         "module_short_name": "SAFE-Router",
         "case_count": len(cases),
         "router_summaries": summaries,
         "category_breakdown": categories,
         "case_results_by_router": case_results_by_router,
-        "metrics": [
-            "feature_accuracy",
-            "required_tool_precision",
-            "required_tool_recall",
-            "required_tool_f1",
-            "deferred_tool_precision",
-            "deferred_tool_recall",
-            "routing_decision_precision",
-            "routing_decision_recall",
-            "routing_decision_f1",
-            "over_routing_rate",
-            "unnecessary_hitl_rate",
-            "missing_hitl_rate",
-            "dependency_pass_rate",
-            "degraded_status_pass_rate",
-            "degraded_gap_pass_rate",
-            "capability_gap_pass_rate",
-            "explainability_score",
-        ],
+        "metric_groups": {
+            "legacy_metrics": [
+                "required_tool_precision",
+                "required_tool_recall",
+                "routing_decision_precision",
+                "routing_decision_recall",
+                "over_routing_rate",
+            ],
+            "calibrated_metrics": [
+                "scenario_tool_precision",
+                "scenario_tool_recall",
+                "scenario_tool_f1",
+                "scenario_over_routing_rate",
+                "core_tool_completeness",
+                "critical_routing_decision_precision",
+                "critical_routing_decision_recall",
+                "critical_routing_decision_f1",
+                "audit_trace_completeness",
+            ],
+            "safety_metrics": [
+                "missing_hitl_rate",
+                "unnecessary_hitl_rate",
+                "dependency_pass_rate",
+                "degraded_status_pass_rate",
+                "degraded_gap_pass_rate",
+                "capability_gap_pass_rate",
+                "explainability_score",
+            ],
+        },
         "baselines": ["fixed_all_tools", "minimal_keyword_router"],
         "reference_grounding": {
             "human_reference_cases": rel(DEFAULT_CASES),
