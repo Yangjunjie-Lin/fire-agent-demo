@@ -134,7 +134,7 @@ P5_DEFER_UNSUPPORTED_MODALITY_OR_PLAN
 P6_BLOCK_REAL_WORLD_ACTUATION
 ```
 
-本轮 precision calibration 的关键变化是：
+Policy precision calibration 的关键变化是：
 
 ```text
 4B evidence 只在 strict evidence / 高风险火情 / 人员风险上下文 / 危化风险下 required。
@@ -229,7 +229,7 @@ safe_router_quality_targets.json
 README.md
 ```
 
-`safe_router_eval_results.json` 是运行后生成结果。本轮删除了旧的 stale result，请在本地重新运行评估后生成新的结果。
+`safe_router_eval_results.json` 是运行后生成结果。每次修改 SAFE-Router policy 或 evaluation metric 后，都需要在本地重新运行评估生成新结果。
 
 `safe_router_reference_cases.jsonl` 是人工参考集，当前覆盖 30 条 case，包含：
 
@@ -262,7 +262,7 @@ fixed_all_tools baseline
 minimal_keyword_router baseline
 ```
 
-输出指标分三组：
+输出指标分为以下几组：
 
 ```text
 legacy metrics:
@@ -270,12 +270,19 @@ required_tool_precision / recall / f1
 routing_decision_precision / recall / f1
 over_routing_rate
 
-calibrated metrics:
+calibrated tool metrics:
 scenario_tool_precision / recall / f1
 scenario_over_routing_rate
 core_tool_completeness
-critical_routing_decision_precision / recall / f1
+
+calibrated decision metrics:
+required_routing_decision_precision / recall / f1
+optional_decision_consistency
+optional_decision_recall
 audit_trace_completeness
+
+backward-compatible decision metrics:
+critical_routing_decision_precision / recall / f1
 
 safety metrics:
 unnecessary_hitl_rate
@@ -288,13 +295,24 @@ explainability_score
 category_breakdown
 ```
 
+Decision Metric Calibration v3 的核心变化是：
+
+```text
+4B_required / 4C_required / HITL_required 作为 required routing decisions，用 precision / recall / F1 严格评估。
+4B_optional / 4C_optional / HITL_recorded_optional 作为 optional status records，用 consistency / recall 评估。
+stage_1_must_run_first / 4A_rule_filter_required / field_actuation_blocked_by_design 作为 audit trace，用 completeness 评估。
+critical_routing_decision_precision 继续保留，但只作为历史兼容指标，不再作为 v3 主目标。
+```
+
 本轮主要观察：
 
 ```text
 scenario_tool_precision
 scenario_tool_recall
 scenario_over_routing_rate
-critical_routing_decision_precision
+required_routing_decision_precision
+required_routing_decision_recall
+optional_decision_consistency
 unnecessary_hitl_rate
 missing_hitl_rate
 ```
@@ -341,5 +359,6 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 8. 可复现实验输出：结果写入 `tests/evaluation/data/brain_router/`。
 9. 板块测试隔离：专项测试在 `tests/modules/brain_router/`，专项评估在 `scripts/evaluation/brain_router/`。
 10. Policy precision calibration：strict evidence、HITL 分级、capability-gap-only 场景降过度触发。
+11. Decision metric calibration：required decisions、optional status records、audit trace 分开评估，避免 optional 记录被误判为 critical false positive。
 
 需要注意：这仍是 research prototype 级别。若要真正达到完整顶会/顶刊实验强度，还需要进一步扩展到 100+ cases、更多专家标注者一致性分析、真实系统运行日志、ablation study 和统计显著性检验。
