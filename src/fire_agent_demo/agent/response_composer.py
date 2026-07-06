@@ -31,6 +31,21 @@ FINDING_TITLE_ZH = {
 }
 
 
+FEATURE_TITLE_ZH = {
+    "fire_detected": "火情识别",
+    "smoke_detected": "烟雾识别",
+    "trapped_people": "被困人员线索",
+    "people_at_risk": "人员风险",
+    "blocked_route": "通道阻塞风险",
+    "electrical_risk": "电气/电池风险",
+    "dynamic_state_needed": "需要动态状态",
+    "evidence_needed": "需要证据支撑",
+    "human_confirmation_required": "需要人工确认",
+    "visual_requested": "视觉输入请求",
+    "building_plan_requested": "建筑/疏散图请求",
+}
+
+
 def _as_list(value: Any) -> list[Any]:
     if value is None:
         return []
@@ -41,11 +56,26 @@ def _as_list(value: Any) -> list[Any]:
     return [value]
 
 
+def _as_dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
 def _unwrap_agent_brain(payload: dict[str, Any]) -> dict[str, Any]:
     if "agent_brain" in payload and isinstance(payload["agent_brain"], dict):
         return payload["agent_brain"]
 
     return payload
+
+
+def _extract_supervisor_plan(payload: dict[str, Any]) -> dict[str, Any]:
+    if "supervisor_plan" in payload and isinstance(payload["supervisor_plan"], dict):
+        return payload["supervisor_plan"]
+
+    supervisor = payload.get("supervisor")
+    if isinstance(supervisor, dict):
+        return supervisor
+
+    return {}
 
 
 def _unique(values: list[str]) -> list[str]:
@@ -108,6 +138,73 @@ def build_situation_brief(summary: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def build_supervisor_brief(supervisor_plan: dict[str, Any]) -> dict[str, Any]:
+    if not supervisor_plan:
+        return {
+            "available": False,
+            "stage": "not_available",
+            "selected_tools": [],
+            "required_tools": [],
+            "optional_tools": [],
+            "deferred_tools": [],
+            "skipped_tools": [],
+            "routing_decisions": [],
+            "incident_features": {},
+            "demo_report_sections": [],
+            "routing_summary": {},
+        }
+
+    selected_tools: list[dict[str, Any]] = []
+    required_tools: list[str] = []
+    optional_tools: list[str] = []
+
+    for tool in _as_list(supervisor_plan.get("selected_tools")):
+        if not isinstance(tool, dict):
+            continue
+
+        tool_item = {
+            "tool_id": tool.get("tool_id"),
+            "stage": tool.get("stage"),
+            "status": tool.get("status") or ("required" if tool.get("required") else "optional"),
+            "required": bool(tool.get("required")),
+            "purpose": tool.get("purpose"),
+            "reason": tool.get("reason"),
+            "depends_on": _as_list(tool.get("depends_on")),
+        }
+        selected_tools.append(tool_item)
+
+        if tool_item["required"]:
+            required_tools.append(str(tool_item["tool_id"]))
+        else:
+            optional_tools.append(str(tool_item["tool_id"]))
+
+    features = _as_dict(supervisor_plan.get("incident_features"))
+    active_features = {
+        key: value
+        for key, value in features.items()
+        if isinstance(value, bool) and value
+    }
+
+    return {
+        "available": True,
+        "stage": supervisor_plan.get("stage"),
+        "mode": supervisor_plan.get("mode"),
+        "orchestration_role": supervisor_plan.get("orchestration_role"),
+        "next_stage": supervisor_plan.get("next_stage"),
+        "ai_stages": _as_list(supervisor_plan.get("ai_stages")),
+        "incident_features": features,
+        "active_features": active_features,
+        "selected_tools": selected_tools,
+        "required_tools": _unique(required_tools),
+        "optional_tools": _unique(optional_tools),
+        "deferred_tools": _as_list(supervisor_plan.get("deferred_tools")),
+        "skipped_tools": _as_list(supervisor_plan.get("skipped_tools")),
+        "routing_decisions": _as_list(supervisor_plan.get("routing_decisions")),
+        "demo_report_sections": _as_list(supervisor_plan.get("demo_report_sections")),
+        "routing_summary": _as_dict(supervisor_plan.get("routing_summary")),
+    }
+
+
 def build_risk_brief(agent_brain: dict[str, Any]) -> list[dict[str, Any]]:
     risks: list[dict[str, Any]] = []
 
@@ -116,7 +213,7 @@ def build_risk_brief(agent_brain: dict[str, Any]) -> list[dict[str, Any]]:
             continue
 
         finding_id = finding.get("finding_id")
-        
+
         if isinstance(finding_id, str) and finding_id.startswith("FINDING_BLOCKED_ROUTE_"):
             route_id = finding_id.replace("FINDING_BLOCKED_ROUTE_", "")
             title = f"疏散通道堵塞：{route_id}"
@@ -311,13 +408,14 @@ def build_display_text(
     briefing: dict[str, Any],
     input_text: str | None = None,
 ) -> str:
+    supervisor = briefing.get("supervisor", {})
     situation = briefing["situation"]
     dynamic_state = briefing["dynamic_state"]
     evidence = briefing["evidence"]
 
     lines: list[str] = []
 
-    lines.append("消防应急 Agent Brain 展示摘要")
+    lines.append("消防应急 Online Demo 展示摘要")
     lines.append("=" * 36)
 
     if input_text:
@@ -326,7 +424,45 @@ def build_display_text(
         lines.append(input_text)
 
     lines.append("")
-    lines.append("一、态势摘要")
+    lines.append("一、Supervisor Agent 工具调度")
+    if supervisor.get("available"):
+        lines.append(f"- supervisor_stage: {supervisor.get('stage')}")
+        lines.append(f"- routing_mode: {supervisor.get('mode')}")
+        lines.append(f"- next_stage: {supervisor.get('next_stage')}")
+
+        active_features = supervisor.get("active_features", {})
+        if isinstance(active_features, dict) and active_features:
+            feature_labels = [FEATURE_TITLE_ZH.get(key, key) for key in active_features.keys()]
+            lines.append("- 触发特征：" + "、".join(feature_labels))
+
+        required_tools = supervisor.get("required_tools", [])
+        optional_tools = supervisor.get("optional_tools", [])
+        if required_tools:
+            lines.append("- required tools: " + " → ".join(str(item) for item in required_tools))
+        if optional_tools:
+            lines.append("- optional tools: " + "、".join(str(item) for item in optional_tools))
+
+        deferred_tools = supervisor.get("deferred_tools", [])
+        if deferred_tools:
+            lines.append("- deferred tools:")
+            for item in deferred_tools[:3]:
+                if isinstance(item, dict):
+                    lines.append(f"  - {item.get('tool_id')}: {item.get('reason')}")
+
+        routing_decisions = supervisor.get("routing_decisions", [])
+        if routing_decisions:
+            lines.append("- routing decisions:")
+            for decision in routing_decisions[:5]:
+                if not isinstance(decision, dict):
+                    continue
+                lines.append(
+                    f"  - {decision.get('decision_id')}: {decision.get('decision')}"
+                )
+    else:
+        lines.append("- 未接入 Supervisor Agent 调度摘要。")
+
+    lines.append("")
+    lines.append("二、态势摘要")
     lines.append(
         f"- 场景位置：{situation['location']} "
         f"({situation['building_type']})"
@@ -342,7 +478,7 @@ def build_display_text(
     lines.append(f"- 风险等级：{situation['risk_level']}")
 
     lines.append("")
-    lines.append("二、关键风险发现")
+    lines.append("三、关键风险发现")
     for index, risk in enumerate(briefing["risks"], start=1):
         lines.append(
             f"{index}. [{risk.get('severity')}] {risk.get('title')} "
@@ -350,7 +486,7 @@ def build_display_text(
         )
 
     lines.append("")
-    lines.append("三、候选行动")
+    lines.append("四、候选行动")
     for index, action in enumerate(briefing["candidate_actions"], start=1):
         targets = _format_targets(action.get("targets"))
         lines.append(
@@ -359,7 +495,7 @@ def build_display_text(
         )
 
     lines.append("")
-    lines.append("四、禁止行动 / 安全边界")
+    lines.append("五、禁止行动 / 安全边界")
     for index, action in enumerate(briefing["blocked_actions"], start=1):
         targets = _format_targets(action.get("targets"))
         lines.append(
@@ -368,12 +504,12 @@ def build_display_text(
         )
 
     lines.append("")
-    lines.append("五、待人工确认")
+    lines.append("六、待人工确认")
     for index, item in enumerate(briefing["required_confirmations"], start=1):
         lines.append(f"{index}. [{item.get('priority')}] {item.get('question')}")
 
     lines.append("")
-    lines.append("六、证据摘要")
+    lines.append("七、证据摘要")
     if evidence["rules"]:
         lines.append("- 命中规则：")
         for rule in evidence["rules"][:3]:
@@ -385,7 +521,7 @@ def build_display_text(
             lines.append(f"  - {triple}")
 
     lines.append("")
-    lines.append("七、动态状态摘要")
+    lines.append("八、动态状态摘要")
     for route in dynamic_state["routes"]:
         stale_label = "stale" if route["is_stale"] else "fresh"
         lines.append(
@@ -419,7 +555,9 @@ def compose_response(
     input_text: str | None = None,
 ) -> dict[str, Any]:
     agent_brain = _unwrap_agent_brain(payload)
+    supervisor_plan = _extract_supervisor_plan(payload)
 
+    supervisor = build_supervisor_brief(supervisor_plan)
     situation = build_situation_brief(agent_brain.get("situation_summary", {}))
     risks = build_risk_brief(agent_brain)
     candidate_actions = build_action_brief(agent_brain)
@@ -429,6 +567,7 @@ def compose_response(
     dynamic_state = build_dynamic_state_brief(agent_brain)
 
     briefing = {
+        "supervisor": supervisor,
         "situation": situation,
         "risks": risks,
         "candidate_actions": candidate_actions,
@@ -443,8 +582,8 @@ def compose_response(
     }
 
     return {
-        "stage": "response_composer_v1",
-        "mode": "structured_commander_briefing",
+        "stage": "response_composer_v2",
+        "mode": "structured_auditable_demo_briefing",
         "briefing": briefing,
         "display_text": build_display_text(briefing, input_text=input_text),
     }
