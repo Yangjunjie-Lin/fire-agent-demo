@@ -39,6 +39,13 @@ class TestModuleContracts(unittest.TestCase):
         self.assertIn("ready_for_integration", result)
         self.assertFalse(result.get("processed_assets_modified"))
 
+    def test_full_pipeline_contains_supervisor_plan(self):
+        supervisor = self.run_result.get("supervisor_plan")
+        self.assertIsInstance(supervisor, dict)
+        self.assertEqual("supervisor_agent_v1", supervisor.get("stage"))
+        self.assertEqual(3, len(supervisor.get("ai_stages", [])))
+        self.assertGreaterEqual(len(supervisor.get("selected_tools", [])), 6)
+
     def test_active_scripts_do_not_import_legacy_run_common(self):
         active_script_roots = [
             SCRIPTS_DIR / "modules",
@@ -74,12 +81,14 @@ class TestModuleContracts(unittest.TestCase):
         result = self.pipeline.build_dynamic_state_result(self.scenario, pipeline=self.run_result)
         self.check_module_result(result, "dynamic_state")
         self.assertIn("dynamic_state_present", result["output_summary"])
+        self.assertIn("supervisor_tool_count", result["output_summary"])
 
     def test_rule_evidence_state_fusion_contract(self):
         result = self.pipeline.build_rule_evidence_state_fusion_result(self.scenario, pipeline=self.run_result)
         self.check_module_result(result, "rule_evidence_state_fusion")
         self.assertIn("matched_rule_count", result["output_summary"])
         self.assertIn("evidence_result_count", result["output_summary"])
+        self.assertIn("supervisor_stage_count", result["output_summary"])
 
     def test_safety_hitl_boundary_contract(self):
         result = self.pipeline.build_safety_hitl_llm_boundary_result(self.scenario, pipeline=self.run_result)
@@ -91,6 +100,7 @@ class TestModuleContracts(unittest.TestCase):
         result = self.pipeline.build_llm_briefing_result(self.scenario, pipeline=self.run_result)
         self.check_module_result(result, "llm_briefing")
         self.assertTrue(result["output_summary"].get("llm_enabled"))
+        self.assertEqual("llm_primary_agent_brain", result["output_summary"].get("supervisor_next_stage"))
 
 
 if __name__ == "__main__":
