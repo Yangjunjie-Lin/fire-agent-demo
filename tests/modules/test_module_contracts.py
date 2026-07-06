@@ -42,10 +42,12 @@ class TestModuleContracts(unittest.TestCase):
     def test_full_pipeline_contains_supervisor_plan(self):
         supervisor = self.run_result.get("supervisor_plan")
         self.assertIsInstance(supervisor, dict)
-        self.assertEqual("supervisor_agent_v2", supervisor.get("stage"))
+        self.assertEqual("supervisor_agent_v3", supervisor.get("stage"))
         self.assertEqual(3, len(supervisor.get("ai_stages", [])))
         self.assertGreaterEqual(len(supervisor.get("selected_tools", [])), 6)
-        self.assertGreaterEqual(len(supervisor.get("routing_decisions", [])), 5)
+        self.assertGreaterEqual(len(supervisor.get("routing_decisions", [])), 6)
+        self.assertIn("dependency_check", supervisor)
+        self.assertIn("degraded_mode", supervisor)
 
     def test_active_scripts_do_not_import_legacy_run_common(self):
         active_script_roots = [
