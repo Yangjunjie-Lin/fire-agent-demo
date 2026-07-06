@@ -33,8 +33,22 @@ safe_router_eval_results.json
 Generated evaluation result. It is written by:
 
 ```powershell
-python scripts/evaluation/02_eval_supervisor_routing.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 ```
+
+```text
+safe_router_eval_results.schema.json
+```
+
+Review schema for the generated result file.
+
+```text
+safe_router_quality_targets.json
+```
+
+Target thresholds used to judge whether the current SAFE-Router result is acceptable for the research prototype.
+
+## Evaluation comparison
 
 The evaluation compares:
 
@@ -61,6 +75,14 @@ capability_gap_pass_rate
 explainability_score
 category_breakdown
 ```
+
+## Review path
+
+1. Read this README.
+2. Inspect `safe_router_reference_cases.jsonl`.
+3. Run `python scripts/evaluation/brain_router/eval_safe_router.py --show-cases`.
+4. Inspect `safe_router_eval_results.json`.
+5. Compare summary metrics against `safe_router_quality_targets.json`.
 
 ## Why this directory exists
 
