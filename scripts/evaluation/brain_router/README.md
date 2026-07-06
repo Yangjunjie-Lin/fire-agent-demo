@@ -22,11 +22,34 @@ Output:
 tests/evaluation/data/brain_router/safe_router_eval_results.json
 ```
 
-## Current evaluation focus
+## Current status
 
-The current round is **baseline and ablation precision testing** before moving to the next module.
+SAFE-Router is frozen for the current project phase. The evaluation script is kept as a regression and reporting tool, not as an invitation to keep tuning the routing policy.
 
-The evaluation now compares four method groups:
+The current checked-in result stage is:
+
+```text
+safe_router_evaluation_v4_baseline_ablation
+```
+
+The expected proposed-method result is:
+
+```text
+SAFE-Router.failed_cases = []
+SAFE-Router.scenario_tool_f1 = 1.0
+SAFE-Router.required_routing_decision_f1 = 1.0
+SAFE-Router.missing_hitl_rate = 0.0
+SAFE-Router.unnecessary_hitl_rate = 0.0
+SAFE-Router.dependency_pass_rate = 1.0
+SAFE-Router.capability_gap_pass_rate = 1.0
+SAFE-Router.explainability_score = 1.0
+```
+
+If future reference cases expose failures, fix the concrete failure with case-level evidence. Do not retune the policy only to optimize the current 30-case benchmark.
+
+## Method groups
+
+The evaluation compares four method groups:
 
 ```text
 Method 0: fixed_all_tools
@@ -176,3 +199,4 @@ python scripts/evaluation/brain_router/eval_safe_router.py --no-write
 7. Use `required_routing_decision_*` and `optional_decision_consistency` for decision quality.
 8. Use legacy and critical metrics only for backward comparison.
 9. Compare the calibrated summary against `safe_router_quality_targets.json`.
+10. Treat this evaluation as a frozen-module regression check before moving to downstream modules.

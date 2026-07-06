@@ -2,13 +2,19 @@
 
 [中文说明](README.zh-CN.md) | English
 
-This project is a **Rule-Evidence-State Fusion + Safety-Constrained Agent** research prototype for fire emergency decision support.
+This project is a **Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent** research prototype for fire emergency decision support.
 
-> Research use only. This repository does not authorize real-world operational use.
+> Research use only. This repository does not authorize real-world operational use, field-device control, or autonomous emergency response.
+
+## One-line Methodology
+
+```text
+Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent
+```
+
+The core idea is that fire emergency decision support should not rely only on unconstrained LLM judgment or static rules. The system organizes supervisor routing, deterministic rules, traceable evidence, dynamic state, risk assessment, Safety Checker, HITL, and final gated briefing into an auditable and testable pipeline.
 
 ## Current Mainline
-
-The project is now in the **Online Demo Mainline Enhancement with Supervisor Agent** stage.
 
 The current online mainline is:
 
@@ -25,11 +31,68 @@ Scenario Input
 → HITL Gate
 → Stage 3 Natural Language Composition
 → Final Gated Briefing
+→ Evaluation Record
 ```
 
-The SAFE-Router module is treated as frozen for the current phase: it is used as a safety-aware routing and audit layer, not as a new final decision-making brain.
+SAFE-Router is now treated as a **frozen supervisor-routing module** for the current phase. It is used as a safety-aware routing, dependency-validation, capability-gap, and audit layer. It is not a final decision-making brain.
 
-Main entrypoints:
+## SAFE-Router Freeze Status
+
+SAFE-Router has been frozen after module-level reference evaluation, baseline comparison, and targeted ablation testing.
+
+Current SAFE-Router evaluation:
+
+```text
+case_count = 30
+failed_cases = []
+scenario_tool_precision = 1.0
+scenario_tool_recall = 1.0
+scenario_tool_f1 = 1.0
+scenario_over_routing_rate = 0.0
+required_routing_decision_precision = 1.0
+required_routing_decision_recall = 1.0
+required_routing_decision_f1 = 1.0
+missing_hitl_rate = 0.0
+unnecessary_hitl_rate = 0.0
+dependency_pass_rate = 1.0
+capability_gap_pass_rate = 1.0
+explainability_score = 1.0
+```
+
+The evaluation compares SAFE-Router against:
+
+```text
+Method 0: fixed_all_tools
+Method 1: minimal_keyword_router
+Method 2: legacy_query_router
+Method 3: SAFE-Router ablation family
+```
+
+The ablation family contains:
+
+```text
+SAFE-Router_ablation_no_dependency_check
+SAFE-Router_ablation_no_hitl_calibration
+SAFE-Router_ablation_no_capability_gap
+```
+
+Interpretation: SAFE-Router is frozen as the current supervisor layer. Future work should improve downstream evidence grounding, dynamic-state display, safety/HITL presentation, final briefing, and broader scenario-matrix evaluation rather than continuing to tune the SAFE-Router routing policy.
+
+## Core Method
+
+```text
+Static Knowledge / KG / GraphRAG-ready Evidence
++ SAFE-Router / Supervisor Agent Brain
++ Dynamic REG / Dynamic State
++ Rule-Evidence-State Fusion Risk Assessment
++ LLM-primary Safety-Constrained Agent / HITL
++ Bounded Final Briefing
++ Evaluation / Baseline / Ablation
+```
+
+The research question is whether combining rules, evidence, dynamic state, supervisor routing, and safety boundaries can improve risk judgment, evidence coverage, unsafe action blocking, HITL triggering, and explainability in fire emergency decision support.
+
+## Main Entrypoints
 
 ```text
 scripts/_core_pipeline.py
@@ -47,19 +110,6 @@ tests/evaluation/
 ```
 
 The `admin` entrypoint may remain as a presentation / orchestration tool, but it is no longer the organizing center for scripts and tests.
-
-## Core Method
-
-```text
-Static Knowledge / KG / GraphRAG-ready Evidence
-+ SAFE-Router / Supervisor Agent Brain
-+ Dynamic REG / Dynamic State
-+ Rule-Evidence-State Fusion
-+ LLM-primary Safety-Constrained Agent / HITL
-+ Evaluation / Ablation
-```
-
-The research question is whether combining rules, evidence, dynamic state, supervisor routing, and safety boundaries can improve risk judgment, evidence coverage, unsafe action blocking, HITL triggering, and explainability in fire emergency decision support.
 
 ## Run Commands
 
@@ -167,4 +217,4 @@ Priorities:
 4. Improve evidence-action binding and citation/provenance display.
 5. Improve dynamic-state freshness and confidence display.
 6. Keep Safety Checker, HITL, and final gate explicit in the final briefing.
-7. Use scenario matrix and ablation to validate module contribution.
+7. Use scenario matrix and ablation to validate downstream module contribution.

@@ -30,7 +30,7 @@ The file is intended for manual review and regression testing. It is not generat
 safe_router_eval_results.json
 ```
 
-Generated evaluation result. It is intentionally not treated as stable source data. Recreate it after each SAFE-Router policy or metric change with:
+Generated evaluation result. It records the current frozen SAFE-Router baseline / ablation evaluation output. Recreate it after each SAFE-Router policy, metric, or reference-case change with:
 
 ```powershell
 python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
@@ -40,7 +40,7 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 safe_router_eval_results.schema.json
 ```
 
-Review schema for the generated result file. The schema now expects baseline and ablation method groups in addition to calibrated metrics.
+Review schema for the generated result file. The schema expects baseline and ablation method groups in addition to calibrated metrics.
 
 ```text
 safe_router_quality_targets.json
@@ -48,34 +48,22 @@ safe_router_quality_targets.json
 
 Target thresholds used to judge whether the current SAFE-Router result is acceptable for the research prototype.
 
-## Current precision-test focus
+## Frozen-module status
 
-This round performs final baseline and ablation testing before moving to the next module.
-
-The evaluation contains:
+SAFE-Router is frozen for the current phase. The expected proposed-method result is:
 
 ```text
-Method 0: fixed_all_tools
-Method 1: minimal_keyword_router
-Method 2: legacy_query_router
-Method 3: SAFE-Router ablations
+SAFE-Router.failed_cases = []
+SAFE-Router.scenario_tool_f1 = 1.0
+SAFE-Router.required_routing_decision_f1 = 1.0
+SAFE-Router.missing_hitl_rate = 0.0
+SAFE-Router.unnecessary_hitl_rate = 0.0
+SAFE-Router.dependency_pass_rate = 1.0
+SAFE-Router.capability_gap_pass_rate = 1.0
+SAFE-Router.explainability_score = 1.0
 ```
 
-SAFE-Router ablations:
-
-```text
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
-```
-
-Expected ablation behavior:
-
-```text
-no_dependency_check should reduce dependency_pass_rate.
-no_hitl_calibration should increase unnecessary_hitl_rate.
-no_capability_gap should reduce capability_gap_pass_rate and degraded gap quality.
-```
+This result supports the current module-freeze decision. Future work should expand reference cases and downstream module evaluation rather than continuing to tune the current routing policy.
 
 ## Evaluation comparison
 
@@ -101,7 +89,21 @@ minimal_keyword_router
 legacy_query_router
 ```
 
-Ablations should include the three SAFE-Router ablation methods listed above.
+Ablations should include:
+
+```text
+SAFE-Router_ablation_no_dependency_check
+SAFE-Router_ablation_no_hitl_calibration
+SAFE-Router_ablation_no_capability_gap
+```
+
+Expected ablation behavior:
+
+```text
+no_dependency_check should reduce dependency_pass_rate.
+no_hitl_calibration should increase unnecessary_hitl_rate.
+no_capability_gap should reduce capability_gap_pass_rate and degraded gap quality.
+```
 
 ## Metric groups
 
@@ -160,6 +162,7 @@ category_breakdown
 7. Confirm baselines and ablations degrade on their target metrics.
 8. Compare `scenario_tool_*`, `required_routing_decision_*`, and `optional_decision_consistency` against `safe_router_quality_targets.json`.
 9. Use legacy and critical metrics only for backward comparison with earlier evaluation runs.
+10. Treat changes to reference cases as research-data changes, not casual test updates.
 
 ## Why this directory exists
 
