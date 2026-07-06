@@ -54,7 +54,8 @@ data/raw/*_download_log.jsonl
 # Raw and intermediate data
 # =========================
 data/raw/
-data/interim/
+data/interim/*
+!data/interim/README.md
 data/text/
 
 # =========================

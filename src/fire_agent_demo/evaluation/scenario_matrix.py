@@ -20,7 +20,7 @@ from fire_agent_demo.events.threshold_event_simulation import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SCENARIO_MATRIX_PATH = (
-    REPO_ROOT / "data" / "examples" / "scenario_matrix.json"
+    REPO_ROOT / "data" / "examples" / "scenario_matrix_v2.json"
 )
 
 
