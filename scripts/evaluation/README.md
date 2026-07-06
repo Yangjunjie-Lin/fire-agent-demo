@@ -2,11 +2,36 @@
 
 Run-oriented evaluation and ablation entrypoints.
 
+## Structure rule
+
+Module-specific evaluation scripts must live in their own folder:
+
+```text
+scripts/evaluation/<module_name>/
+```
+
+The root of `scripts/evaluation/` should only contain cross-module or large-scale evaluation scripts.
+
+## Current module folders
+
+```text
+brain_router/
+```
+
+SAFE-Router / Safety-Aware Fire Emergency Router evaluation scripts.
+
+Run:
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+```
+
+## Root-level evaluation scripts
+
 ```powershell
 python scripts/evaluation/01_run_scenario_matrix.py
 python scripts/evaluation/02_run_ablation.py
 python scripts/evaluation/03_export_evaluation_report.py
 ```
 
-These scripts execute local deterministic research evaluation. They do not authorize real-world execution.
-
+These root-level scripts are cross-module or large-scale deterministic research evaluation entrypoints. They do not authorize real-world execution.

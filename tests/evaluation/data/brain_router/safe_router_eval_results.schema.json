@@ -1,0 +1,74 @@
+{
+  "stage": "safe_router_evaluation_v4_baseline_ablation",
+  "module_name": "Safety-Aware Fire Emergency Router",
+  "module_short_name": "SAFE-Router",
+  "case_count": 30,
+  "router_summaries": {
+    "SAFE-Router": {
+      "case_count": "number",
+      "feature_accuracy": "number",
+      "required_tool_precision": "number",
+      "required_tool_recall": "number",
+      "required_tool_f1": "number",
+      "scenario_tool_precision": "number",
+      "scenario_tool_recall": "number",
+      "scenario_tool_f1": "number",
+      "scenario_over_routing_rate": "number",
+      "core_tool_completeness": "number",
+      "deferred_tool_precision": "number",
+      "deferred_tool_recall": "number",
+      "routing_decision_precision": "number",
+      "routing_decision_recall": "number",
+      "routing_decision_f1": "number",
+      "required_routing_decision_precision": "number",
+      "required_routing_decision_recall": "number",
+      "required_routing_decision_f1": "number",
+      "optional_decision_precision": "number",
+      "optional_decision_recall": "number",
+      "optional_decision_f1": "number",
+      "optional_decision_consistency": "number",
+      "critical_routing_decision_precision": "number",
+      "critical_routing_decision_recall": "number",
+      "critical_routing_decision_f1": "number",
+      "audit_trace_completeness": "number",
+      "over_routing_rate": "number",
+      "unnecessary_hitl_rate": "number",
+      "missing_hitl_rate": "number",
+      "dependency_pass_rate": "number",
+      "degraded_status_pass_rate": "number",
+      "degraded_gap_pass_rate": "number",
+      "capability_gap_pass_rate": "number",
+      "explainability_score": "number",
+      "legacy_failed_cases": "list[string]",
+      "failed_cases": "list[string]"
+    }
+  },
+  "method_groups": {
+    "proposed": ["SAFE-Router"],
+    "baselines": ["fixed_all_tools", "minimal_keyword_router", "legacy_query_router"],
+    "ablations": [
+      "SAFE-Router_ablation_no_dependency_check",
+      "SAFE-Router_ablation_no_hitl_calibration",
+      "SAFE-Router_ablation_no_capability_gap"
+    ]
+  },
+  "metric_groups": {
+    "legacy_metrics": "list[string]",
+    "calibrated_tool_metrics": "list[string]",
+    "calibrated_decision_metrics": "list[string]",
+    "backward_compatible_decision_metrics": "list[string]",
+    "safety_metrics": "list[string]"
+  },
+  "category_breakdown": "dict[router_name, dict[category, summary]]",
+  "case_results_by_router": "dict[router_name, list[case_result]]",
+  "baselines": ["fixed_all_tools", "minimal_keyword_router", "legacy_query_router"],
+  "ablations": [
+    "SAFE-Router_ablation_no_dependency_check",
+    "SAFE-Router_ablation_no_hitl_calibration",
+    "SAFE-Router_ablation_no_capability_gap"
+  ],
+  "reference_grounding": {
+    "human_reference_cases": "tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl",
+    "result_output_path": "tests/evaluation/data/brain_router/safe_router_eval_results.json"
+  }
+}
