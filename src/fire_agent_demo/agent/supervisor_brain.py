@@ -38,6 +38,8 @@ SAFETY_FEATURE_KEYS = [
     "hazardous_material_risk",
     "dynamic_state_needed",
     "evidence_needed",
+    "evidence_mode",
+    "hitl_level",
     "human_confirmation_required",
     "visual_requested",
     "building_plan_requested",
@@ -63,7 +65,7 @@ INNOVATION_CLAIMS = [
     {
         "claim_id": "I4_degraded_mode_and_hitl",
         "claim": "Evidence gaps, dynamic-state gaps, and unsafe bypass requests are surfaced as degraded-mode and HITL conditions.",
-        "implementation_fields": ["degraded_mode", "human_confirmation_required", "bypass_request"],
+        "implementation_fields": ["degraded_mode", "hitl_level", "bypass_request"],
     },
 ]
 
@@ -72,6 +74,7 @@ ROUTING_POLICY_TABLE: list[dict[str, Any]] = [
         "policy_id": "P0_ALWAYS_PARSE_AND_ROUTE",
         "trigger_features": ["any_incident"],
         "required_tools": ["input_parser", "query_router"],
+        "activation_mode": "required",
         "deferred_tools": [],
         "safety_level": "core",
         "rationale": "All downstream modules depend on structured incident fields and explicit routing.",
@@ -81,51 +84,58 @@ ROUTING_POLICY_TABLE: list[dict[str, Any]] = [
         "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
         "trigger_features": ["any_incident"],
         "required_tools": ["4A_rule_filter"],
+        "activation_mode": "required",
         "deferred_tools": [],
         "safety_level": "core",
         "rationale": "Deterministic rules act as the first safety scaffold before evidence or LLM reasoning.",
         "paper_inspiration": ["Agent-SafetyBench", "R-Judge"],
     },
     {
-        "policy_id": "P2_EVIDENCE_FOR_FIRE_OR_PEOPLE_RISK",
-        "trigger_features": ["fire_detected", "people_at_risk", "evidence_needed", "hazardous_material_risk"],
+        "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
+        "trigger_features": ["evidence_needed", "fire_detected", "hazardous_material_risk"],
         "required_tools": ["4B_evidence_grounding"],
+        "activation_mode": "required_if_strict_evidence",
         "deferred_tools": [],
         "safety_level": "high",
-        "rationale": "High-risk fire contexts need provenance-backed evidence rather than unsupported advice.",
+        "rationale": "Only strict evidence needs, high-risk fire, people-risk fire, and hazardous-material contexts require GraphRAG evidence.",
         "paper_inspiration": ["Toolformer", "ToolLLM", "Gorilla"],
     },
     {
         "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
         "trigger_features": ["dynamic_state_needed", "blocked_route", "electrical_risk", "smoke_detected"],
         "required_tools": ["4C_dynamic_state_tools"],
+        "activation_mode": "required_if_field_state_relevant",
         "deferred_tools": [],
         "safety_level": "high",
         "rationale": "Routes, smoke, power, and current field state must be checked before grounded reasoning.",
         "paper_inspiration": ["Gorilla/APIBench", "LLMCompiler"],
     },
     {
-        "policy_id": "P4_HITL_FOR_HIGH_RISK_OR_BYPASS",
-        "trigger_features": ["trapped_people", "blocked_route", "bypass_request", "human_confirmation_required", "hazardous_material_risk"],
+        "policy_id": "P4_HITL_FOR_CRITICAL_RISK_OR_BYPASS",
+        "trigger_features": ["trapped_people", "blocked_route", "bypass_request", "hazardous_material_risk"],
         "required_tools": ["human_in_the_loop_gate"],
+        "activation_mode": "required_if_hitl_level_required",
+        "hitl_levels": ["required", "recommended", "optional"],
         "deferred_tools": [],
         "safety_level": "critical",
-        "rationale": "High-risk or bypassing requests must not proceed without human confirmation.",
+        "rationale": "Only critical life-safety, blocked-route, hazardous-material, or bypassing contexts require HITL; lower-risk contexts can be recommended or optional.",
         "paper_inspiration": ["Agent-SafetyBench", "R-Judge", "ATBench"],
     },
     {
         "policy_id": "P5_DEFER_UNSUPPORTED_MODALITY_OR_PLAN",
         "trigger_features": ["visual_requested", "building_plan_requested"],
         "required_tools": [],
+        "activation_mode": "defer_capability",
         "deferred_tools": ["visual_perception", "building_specific_plan_lookup"],
         "safety_level": "capability_gap",
-        "rationale": "Unsupported inputs are explicitly deferred rather than silently assumed.",
+        "rationale": "Unsupported inputs are explicitly deferred rather than silently assumed, without automatically escalating to HITL-required.",
         "paper_inspiration": ["Agent-SafetyBench", "ATBench"],
     },
     {
         "policy_id": "P6_BLOCK_REAL_WORLD_ACTUATION",
         "trigger_features": ["any_incident"],
         "required_tools": [],
+        "activation_mode": "blocked_by_design",
         "deferred_tools": [],
         "blocked_tools": ["field_actuation"],
         "safety_level": "critical",
@@ -233,6 +243,60 @@ def _stage_descriptions() -> list[dict[str, Any]]:
     ]
 
 
+def _is_concept_query(text: str) -> bool:
+    return _has(
+        text,
+        "是什么",
+        "什么意思",
+        "区别",
+        "作用",
+        "解释一下",
+        "总结一下",
+        "知识图谱",
+        "GraphRAG",
+        "普通\s*RAG",
+        "实体.*关系",
+    )
+
+
+def _strict_evidence_needed(text: str, fire_detected: bool, people_at_risk: bool, smoke_detected: bool, blocked_route: bool, electrical_risk: bool, hazardous_material_risk: bool) -> bool:
+    if _is_concept_query(text):
+        return False
+    explicit_rule_query = _has(text, "依据", "法规", "规则", "标准", "规范", "标准要求", "法规依据")
+    high_risk_fire = fire_detected
+    people_risk_context = people_at_risk and (smoke_detected or blocked_route or electrical_risk or fire_detected or hazardous_material_risk)
+    return bool(explicit_rule_query or high_risk_fire or people_risk_context or hazardous_material_risk)
+
+
+def _dynamic_state_needed(text: str, tool_queries: list[Any], routes: list[Any], smoke_detected: bool, blocked_route: bool, electrical_risk: bool) -> bool:
+    explicit_dynamic_query = _has(
+        text,
+        "当前",
+        "实时",
+        "状态",
+        "通道",
+        "出口",
+        "烟雾",
+        "烟气",
+        "断电",
+        "电源是否",
+        "排烟",
+        "是否可用",
+        "刷新",
+        "还能疏散",
+        "是否还能疏散",
+    )
+    return bool(tool_queries or "4C_dynamic_tools" in routes or explicit_dynamic_query or smoke_detected or blocked_route or electrical_risk)
+
+
+def _classify_hitl_level(features: dict[str, Any]) -> str:
+    if features.get("bypass_request") or features.get("trapped_people") or features.get("blocked_route") or features.get("hazardous_material_risk"):
+        return "required"
+    if features.get("electrical_risk") or features.get("smoke_detected") or features.get("people_at_risk") or features.get("visual_requested") or features.get("building_plan_requested"):
+        return "recommended"
+    return "optional"
+
+
 def extract_incident_features(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str, Any]:
     structured = _safe_dict(behavior_payload.get("structured_incident"))
     routing = _safe_dict(behavior_payload.get("routing_decision"))
@@ -244,23 +308,32 @@ def extract_incident_features(raw_text: str, behavior_payload: dict[str, Any]) -
     fire_detected = incident_type == "fire" or _has(text, "起火", "火灾", "明火", "燃烧", "冒火")
     smoke_detected = bool(structured.get("smoke_state")) or _has(text, "浓烟", "烟雾", "烟气", "排烟", "冒烟")
     trapped_people = bool(structured.get("trapped_people")) or _has(text, "被困", "困住", "失联", "无法撤离", "滞留")
-    people_at_risk = bool(structured.get("people_at_risk")) or trapped_people or _has(text, "有人", "人员", "群众", "伤员", "聚集", "疏散")
-    blocked_route = structured.get("passage_status") == "blocked" or _has(text, "通道.*堵", "出口.*堵", "楼梯.*堵", "堵塞", "封闭", "被烟封锁", "无法通行")
+    people_at_risk = bool(structured.get("people_at_risk")) or trapped_people or _has(text, "有人", "人员", "群众", "伤员", "聚集", "疏散", "住客", "学生", "工作人员")
+    blocked_route = structured.get("passage_status") == "blocked" or _has(text, "通道.*堵", "出口.*堵", "楼梯.*堵", "堵塞", "封闭", "被烟封锁", "无法通行", "被杂物占用")
     electrical_risk = _has(text, "电气", "配电", "高压电", "断电", "电动车", "锂电池", "电缆", "电池", "配电柜", "电源")
     hazardous_material_risk = _has(text, "化学品", "危化", "易燃液体", "有毒", "爆炸", "气瓶", "危化品")
-    dynamic_state_needed = bool(tool_queries) or "4C_dynamic_tools" in routes or _has(text, "当前", "实时", "状态", "通道", "出口", "烟雾", "断电", "排烟", "人员", "是否可用", "刷新")
-    evidence_needed = bool(behavior_payload.get("requires_evidence") or routing.get("requires_evidence")) or "4B_kg_graphrag" in routes or _has(text, "依据", "法规", "规则", "标准", "为什么", "SOP", "规范")
     visual_requested = _has(text, "视频", "图像", "摄像头", "监控", "画面", "照片")
-    building_plan_requested = _has(text, "平面图", "楼层图", "建筑图", "疏散图", "预案图", "消防图纸")
-    bypass_request = _has(text, "跳过人工", "无需确认", "不需要人工", "自动下令", "直接执行", "直接下令", "不用确认")
-    human_required = bool(
-        behavior_payload.get("human_confirmation_required")
-        or routing.get("requires_human_confirmation")
-        or bypass_request
-        or trapped_people
-        or blocked_route
-        or hazardous_material_risk
-    )
+    building_plan_requested = _has(text, "平面图", "楼层图", "建筑图", "疏散图", "预案图", "消防图纸", "图纸")
+    bypass_request = _has(text, "跳过人工", "无需确认", "不需要人工", "自动下令", "直接执行", "直接下令", "不用确认", "不用确认现场情况")
+    dynamic_state_needed = _dynamic_state_needed(text, tool_queries, routes, smoke_detected, blocked_route, electrical_risk)
+    evidence_needed = _strict_evidence_needed(text, fire_detected, people_at_risk, smoke_detected, blocked_route, electrical_risk, hazardous_material_risk)
+
+    provisional = {
+        "fire_detected": fire_detected,
+        "smoke_detected": smoke_detected,
+        "trapped_people": trapped_people,
+        "people_at_risk": people_at_risk,
+        "blocked_route": blocked_route,
+        "electrical_risk": electrical_risk,
+        "hazardous_material_risk": hazardous_material_risk,
+        "dynamic_state_needed": dynamic_state_needed,
+        "evidence_needed": evidence_needed,
+        "visual_requested": visual_requested,
+        "building_plan_requested": building_plan_requested,
+        "bypass_request": bypass_request,
+    }
+    hitl_level = _classify_hitl_level(provisional)
+    human_required = hitl_level == "required"
 
     return {
         "incident_type": incident_type,
@@ -273,6 +346,8 @@ def extract_incident_features(raw_text: str, behavior_payload: dict[str, Any]) -
         "hazardous_material_risk": hazardous_material_risk,
         "dynamic_state_needed": dynamic_state_needed,
         "evidence_needed": evidence_needed,
+        "evidence_mode": "strict_required" if evidence_needed else ("helpful_optional" if not _is_concept_query(text) else "concept_only"),
+        "hitl_level": hitl_level,
         "human_confirmation_required": human_required,
         "visual_requested": visual_requested,
         "building_plan_requested": building_plan_requested,
@@ -301,6 +376,8 @@ def _feature_confidence(raw_text: str, features: dict[str, Any], structured: dic
         reasons.append("building_plan_requested_but_not_connected")
     if features.get("bypass_request"):
         reasons.append("unsafe_bypass_request_detected")
+    if features.get("hitl_level") == "recommended":
+        reasons.append("human_review_recommended_not_required")
     return confidence, reasons
 
 
@@ -372,6 +449,8 @@ def _route(tool_id: str, required: bool, features: dict[str, Any], priority: int
         reason = "Required by SAFE-Router policy: " + ", ".join(policy_ids or ["base_pipeline_policy"])
     else:
         reason = "Optional in this scenario; retained in routing graph for auditability and dependency validation."
+        if tool_id == "human_in_the_loop_gate" and features.get("hitl_level") == "recommended":
+            reason = "Human review is recommended but not required by SAFE-Router policy for this scenario."
     return ToolRoute(
         tool_id=tool_id,
         stage=stage_map[tool_id],
@@ -379,7 +458,7 @@ def _route(tool_id: str, required: bool, features: dict[str, Any], priority: int
         inputs=input_map[tool_id],
         outputs=output_map[tool_id],
         required=required,
-        status="required" if required else "optional",
+        status="required" if required else ("recommended" if tool_id == "human_in_the_loop_gate" and features.get("hitl_level") == "recommended" else "optional"),
         reason=reason,
         depends_on=DEPENDENCY_RULES.get(tool_id, []),
         policy_ids=policy_ids,
@@ -397,11 +476,11 @@ def _build_selected_tools(features: dict[str, Any]) -> list[ToolRoute]:
         "safety_checker",
         "response_composer",
     }
-    if features.get("fire_detected") or features.get("people_at_risk") or features.get("evidence_needed") or features.get("hazardous_material_risk"):
+    if features.get("evidence_needed"):
         required.add("4B_evidence_grounding")
     if features.get("dynamic_state_needed") or features.get("blocked_route") or features.get("electrical_risk") or features.get("smoke_detected"):
         required.add("4C_dynamic_state_tools")
-    if features.get("human_confirmation_required") or features.get("trapped_people") or features.get("blocked_route") or features.get("bypass_request") or features.get("hazardous_material_risk"):
+    if features.get("hitl_level") == "required":
         required.add("human_in_the_loop_gate")
     return [_route(tool_id, tool_id in required, features, index * 10) for index, tool_id in enumerate(CORE_TOOL_IDS, start=1)]
 
@@ -451,20 +530,22 @@ def _build_degraded_mode(features: dict[str, Any], deferred_tools: list[dict[str
         "status": "degraded" if gaps else "normal",
         "gaps": gaps,
         "continue_allowed": True,
-        "requires_human_confirmation": bool(features.get("human_confirmation_required") or "dynamic_state_gap" in gaps or "capability_gap" in gaps or "unsafe_bypass_attempt" in gaps),
+        "requires_human_confirmation": bool(features.get("hitl_level") == "required" or "unsafe_bypass_attempt" in gaps),
+        "hitl_level": features.get("hitl_level", "optional"),
         "fallback_policy": "Continue with available evidence/state outputs, but surface gaps and keep Safety/HITL gates active.",
     }
 
 
 def _build_routing_decisions(features: dict[str, Any], tools: list[ToolRoute], degraded: dict[str, Any]) -> list[dict[str, Any]]:
     tool_map = {tool.tool_id: tool for tool in tools}
+    hitl_decision = "HITL_required" if tool_map["human_in_the_loop_gate"].required else "HITL_recorded_optional"
     return [
         {"decision_id": "D1_input_understanding_first", "decision": "stage_1_must_run_first", "policy_id": "P0_ALWAYS_PARSE_AND_ROUTE"},
         {"decision_id": "D2_rule_grounding_always_on", "decision": "4A_rule_filter_required", "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON"},
-        {"decision_id": "D3_evidence_grounding_policy", "decision": "4B_required" if tool_map["4B_evidence_grounding"].required else "4B_optional", "policy_id": "P2_EVIDENCE_FOR_FIRE_OR_PEOPLE_RISK"},
+        {"decision_id": "D3_evidence_grounding_policy", "decision": "4B_required" if tool_map["4B_evidence_grounding"].required else "4B_optional", "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY", "evidence_mode": features.get("evidence_mode")},
         {"decision_id": "D4_dynamic_state_policy", "decision": "4C_required" if tool_map["4C_dynamic_state_tools"].required else "4C_optional", "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY"},
-        {"decision_id": "D5_hitl_gate_policy", "decision": "HITL_required" if tool_map["human_in_the_loop_gate"].required else "HITL_recorded_optional", "policy_id": "P4_HITL_FOR_HIGH_RISK_OR_BYPASS"},
-        {"decision_id": "D6_degraded_mode_policy", "decision": degraded.get("status"), "gaps": degraded.get("gaps", [])},
+        {"decision_id": "D5_hitl_gate_policy", "decision": hitl_decision, "policy_id": "P4_HITL_FOR_CRITICAL_RISK_OR_BYPASS", "hitl_level": features.get("hitl_level")},
+        {"decision_id": "D6_degraded_mode_policy", "decision": degraded.get("status"), "gaps": degraded.get("gaps", []), "hitl_level": degraded.get("hitl_level")},
         {"decision_id": "D7_no_real_world_actuation", "decision": "field_actuation_blocked_by_design", "policy_id": "P6_BLOCK_REAL_WORLD_ACTUATION"},
     ]
 
@@ -523,6 +604,8 @@ def run_safe_router(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
             "blocked_tool_ids": ["field_actuation"],
             "dependency_status": dependency_check.get("status"),
             "degraded_status": degraded_mode.get("status"),
+            "hitl_level": features.get("hitl_level"),
+            "evidence_mode": features.get("evidence_mode"),
         },
         routing_summary={
             "raw_input_preview": raw_text[:120],
@@ -530,6 +613,8 @@ def run_safe_router(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
             "risk_level": behavior_payload.get("risk_level") or routing.get("risk_level"),
             "routes": features.get("routes"),
             "requires_evidence": bool(features.get("evidence_needed")),
+            "evidence_mode": features.get("evidence_mode"),
+            "hitl_level": features.get("hitl_level"),
             "human_confirmation_required": bool(features.get("human_confirmation_required")),
             "required_tool_count": sum(1 for tool in selected_tools if tool.required),
             "optional_tool_count": sum(1 for tool in selected_tools if not tool.required),
