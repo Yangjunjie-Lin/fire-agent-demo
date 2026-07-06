@@ -30,7 +30,7 @@ The file is intended for manual review and regression testing. It is not generat
 safe_router_eval_results.json
 ```
 
-Generated evaluation result. It is intentionally not treated as stable source data. Recreate it after each SAFE-Router policy change with:
+Generated evaluation result. It is intentionally not treated as stable source data. Recreate it after each SAFE-Router policy or metric change with:
 
 ```powershell
 python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
@@ -40,7 +40,7 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 safe_router_eval_results.schema.json
 ```
 
-Review schema for the generated result file. The schema expects calibrated metrics in addition to legacy metrics.
+Review schema for the generated result file. The schema now expects v3 decision-calibrated metrics in addition to legacy metrics.
 
 ```text
 safe_router_quality_targets.json
@@ -50,13 +50,13 @@ Target thresholds used to judge whether the current SAFE-Router result is accept
 
 ## Current calibration focus
 
-This round calibrates the router policy itself, not the metric definitions:
+This round calibrates decision metrics, not the router policy itself:
 
 ```text
-strict evidence routing
-HITL required / recommended / optional levels
-unsupported capability deferral without automatic HITL-required escalation
-reduced 4B / 4C over-routing on low-risk or capability-gap-only scenarios
+required routing decisions are evaluated with precision / recall / F1
+optional routing state records are evaluated with consistency
+mandatory audit trace decisions are evaluated with completeness
+legacy critical-routing metrics remain only for backward comparison
 ```
 
 ## Evaluation comparison
@@ -79,14 +79,27 @@ routing_decision_precision / recall / f1
 over_routing_rate
 ```
 
-Calibrated module metrics are the primary precision-tuning metrics:
+Calibrated tool metrics remain the primary tool-routing metrics:
 
 ```text
 scenario_tool_precision / recall / f1
 scenario_over_routing_rate
 core_tool_completeness
-critical_routing_decision_precision / recall / f1
+```
+
+Calibrated decision metrics are the primary decision-routing metrics:
+
+```text
+required_routing_decision_precision / recall / f1
+optional_decision_consistency
+optional_decision_recall
 audit_trace_completeness
+```
+
+Backward-compatible mixed decision metrics are still reported but are not the v3 primary target:
+
+```text
+critical_routing_decision_precision / recall / f1
 ```
 
 Safety and reliability metrics remain separate:
@@ -108,8 +121,8 @@ category_breakdown
 2. Inspect `safe_router_reference_cases.jsonl`.
 3. Run `python scripts/evaluation/brain_router/eval_safe_router.py --show-cases`.
 4. Inspect the regenerated `safe_router_eval_results.json`.
-5. Compare calibrated summary metrics against `safe_router_quality_targets.json`.
-6. Use legacy metrics only for backward comparison with earlier evaluation runs.
+5. Compare `scenario_tool_*`, `required_routing_decision_*`, and `optional_decision_consistency` against `safe_router_quality_targets.json`.
+6. Use legacy and critical metrics only for backward comparison with earlier evaluation runs.
 
 ## Why this directory exists
 
