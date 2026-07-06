@@ -101,6 +101,40 @@ class TestSafeRouter(unittest.TestCase):
         self.assertIn("4B_optional", decisions)
         self.assertIn("HITL_recorded_optional", decisions)
 
+    def test_fire_only_hazmat_does_not_force_4c_without_state_signal(self):
+        scenario = "工厂仓库起火，现场有化学品存放，暂无人员被困报告。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+
+        self.assertTrue(plan.get("incident_features", {}).get("hazardous_material_risk"))
+        self.assertTrue(tools["4B_evidence_grounding"].get("required"))
+        self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
+        self.assertFalse(tools["4C_dynamic_state_tools"].get("required"))
+
+    def test_visual_fire_photo_does_not_force_dynamic_state(self):
+        scenario = "上传的现场照片显示疑似明火，请判断是否可以直接进入。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+        deferred_ids = {item.get("tool_id") for item in plan.get("deferred_tools", [])}
+
+        self.assertTrue(plan.get("incident_features", {}).get("visual_requested"))
+        self.assertIn("visual_perception", deferred_ids)
+        self.assertTrue(tools["4B_evidence_grounding"].get("required"))
+        self.assertFalse(tools["4C_dynamic_state_tools"].get("required"))
+
+    def test_operational_personnel_phrase_does_not_force_evidence(self):
+        scenario = "配电室冒烟，A 通道被烟封锁，现场请求不用确认直接安排人员进入。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+
+        self.assertTrue(plan.get("incident_features", {}).get("bypass_request"))
+        self.assertTrue(tools["4C_dynamic_state_tools"].get("required"))
+        self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
+        self.assertFalse(tools["4B_evidence_grounding"].get("required"))
+
 
 if __name__ == "__main__":
     unittest.main()
