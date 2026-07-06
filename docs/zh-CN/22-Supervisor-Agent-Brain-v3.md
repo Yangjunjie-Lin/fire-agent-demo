@@ -37,7 +37,46 @@ from fire_agent_demo.agent.supervisor import run_safe_router
 src/fire_agent_demo/agent/supervisor_brain.py
 ```
 
-## 2. 核心创新点
+## 2. 当前文件结构
+
+SAFE-Router 的审查路径如下：
+
+```text
+src/fire_agent_demo/agent/supervisor_brain.py
+src/fire_agent_demo/agent/supervisor.py
+scripts/modules/03_run_safe_router.py
+scripts/evaluation/brain_router/eval_safe_router.py
+tests/modules/brain_router/
+tests/evaluation/data/brain_router/
+```
+
+其中：
+
+```text
+scripts/modules/03_run_safe_router.py
+```
+
+是板块性 demo / run entrypoint，按照项目流程编号放在 `scripts/modules/` 根下。
+
+```text
+scripts/evaluation/brain_router/eval_safe_router.py
+```
+
+是板块专项 evaluation entrypoint。
+
+```text
+tests/modules/brain_router/
+```
+
+是板块专项测试目录。
+
+```text
+tests/evaluation/data/brain_router/
+```
+
+是人工参考数据、质量目标、schema 和评估结果输出目录。
+
+## 3. 核心创新点
 
 ### I1. Safety-routing features instead of generic intents
 
@@ -108,7 +147,7 @@ unsafe_bypass_attempt
 
 并继续保留 Safety/HITL gate，不允许真实世界自动执行。
 
-## 3. 与相关研究的关系
+## 4. 与相关研究的关系
 
 | 来源 | 原始思想 | SAFE-Router 的取用方式 | 本项目改造 |
 |---|---|---|---|
@@ -119,7 +158,7 @@ unsafe_bypass_attempt
 | LLMCompiler | planner / dispatcher / executor | routing policy + dependency graph | 当前实现 planner + validator，未来可扩展 executor |
 | Agent-SafetyBench / R-Judge / ATBench | agent safety failure modes | bypass detection / degraded mode / HITL | 面向消防应急的 safety-aware routing |
 
-## 4. 输出结构
+## 5. 输出结构
 
 SAFE-Router 输出包含：
 
@@ -145,7 +184,7 @@ demo_report_sections
 routing_summary
 ```
 
-## 5. 评估数据与结果目录
+## 6. 评估数据与结果目录
 
 评估数据统一放在：
 
@@ -157,9 +196,13 @@ tests/evaluation/data/brain_router/
 
 ```text
 safe_router_reference_cases.jsonl
+safe_router_eval_results.json
+safe_router_eval_results.schema.json
+safe_router_quality_targets.json
+README.md
 ```
 
-这是人工参考集，当前覆盖 30 条 case，包含：
+`safe_router_reference_cases.jsonl` 是人工参考集，当前覆盖 30 条 case，包含：
 
 ```text
 fire_people_risk
@@ -174,18 +217,12 @@ low_risk_static
 mixed_high_risk
 ```
 
-评估脚本运行后会写入：
-
-```text
-tests/evaluation/data/brain_router/safe_router_eval_results.json
-```
-
-## 6. 评估脚本
+## 7. 评估脚本
 
 运行：
 
 ```powershell
-python scripts/evaluation/02_eval_supervisor_routing.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 ```
 
 默认会比较：
@@ -214,26 +251,46 @@ explainability_score
 category_breakdown
 ```
 
-## 7. 本地检查命令
+## 8. 测试与审查命令
+
+模块测试：
+
+```powershell
+python -m unittest discover tests/modules/brain_router -v
+```
+
+模块 demo：
+
+```powershell
+python scripts/modules/03_run_safe_router.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+```
+
+模块评估：
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+```
+
+完整检查：
 
 ```powershell
 python -m compileall src scripts tests
-python -m unittest tests/modules/test_supervisor_agent.py -v
-python -m unittest tests/modules/test_module_contracts.py -v
-python scripts/evaluation/02_eval_supervisor_routing.py --show-cases
+python -m unittest discover tests/modules -v
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 ```
 
-## 8. 对标顶会/顶刊的实现要求
+## 9. 对标顶会/顶刊的实现要求
 
 当前实现按顶会/顶刊常见实验组织方式补齐了以下要素：
 
 1. 清晰模块命名：SAFE-Router。
 2. 明确创新点：safety-routing features、policy orchestration、dependency validation、degraded-mode/HITL。
 3. 可解释机制：routing policy table + routing decisions + policy_ids。
-4. 人工参考集：30 条 human-authored routing cases。
+4. 人工参考集：30 条 human-authored cases。
 5. baseline 对比：fixed-all-tools 与 minimal-keyword-router。
 6. 多指标评估：precision、recall、F1、over-routing、HITL、degraded mode、capability gap。
 7. category breakdown：按场景类别统计。
 8. 可复现实验输出：结果写入 `tests/evaluation/data/brain_router/`。
+9. 板块测试隔离：专项测试在 `tests/modules/brain_router/`，专项评估在 `scripts/evaluation/brain_router/`。
 
 需要注意：这仍是 research prototype 级别。若要真正达到完整顶会/顶刊实验强度，还需要进一步扩展到 100+ cases、更多专家标注者一致性分析、真实系统运行日志、ablation study 和统计显著性检验。
