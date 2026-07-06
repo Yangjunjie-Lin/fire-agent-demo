@@ -40,7 +40,7 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 safe_router_eval_results.schema.json
 ```
 
-Review schema for the generated result file. The schema now expects v3 decision-calibrated metrics in addition to legacy metrics.
+Review schema for the generated result file. The schema now expects baseline and ablation method groups in addition to calibrated metrics.
 
 ```text
 safe_router_quality_targets.json
@@ -48,37 +48,60 @@ safe_router_quality_targets.json
 
 Target thresholds used to judge whether the current SAFE-Router result is acceptable for the research prototype.
 
-## Current repair focus
+## Current precision-test focus
 
-This round performs case-level precision repair after v3 decision metric calibration:
+This round performs final baseline and ablation testing before moving to the next module.
+
+The evaluation contains:
 
 ```text
-fix SAFE_DYNAMIC_007 reference inconsistency between expected tools and expected decisions
-reduce false 4C activation caused by generic parser tool queries or fire-only scenes
-reduce false 4B activation caused by operational personnel wording such as arranging personnel to enter
-preserve missing_hitl_rate = 0 and unnecessary_hitl_rate = 0
+Method 0: fixed_all_tools
+Method 1: minimal_keyword_router
+Method 2: legacy_query_router
+Method 3: SAFE-Router ablations
 ```
 
-The repair targets the remaining failed cases from the previous run:
+SAFE-Router ablations:
 
 ```text
-SAFE_DYNAMIC_007
-SAFE_UNSUPPORTED_017
-SAFE_HAZMAT_022
-SAFE_HAZMAT_023
-SAFE_KITCHEN_025
-SAFE_MIXED_030
+SAFE-Router_ablation_no_dependency_check
+SAFE-Router_ablation_no_hitl_calibration
+SAFE-Router_ablation_no_capability_gap
+```
+
+Expected ablation behavior:
+
+```text
+no_dependency_check should reduce dependency_pass_rate.
+no_hitl_calibration should increase unnecessary_hitl_rate.
+no_capability_gap should reduce capability_gap_pass_rate and degraded gap quality.
 ```
 
 ## Evaluation comparison
 
-The evaluation compares:
+The generated result groups methods under:
+
+```text
+method_groups.proposed
+method_groups.baselines
+method_groups.ablations
+```
+
+The proposed method should remain:
 
 ```text
 SAFE-Router
-fixed_all_tools baseline
-minimal_keyword_router baseline
 ```
+
+Baselines should include:
+
+```text
+fixed_all_tools
+minimal_keyword_router
+legacy_query_router
+```
+
+Ablations should include the three SAFE-Router ablation methods listed above.
 
 ## Metric groups
 
@@ -107,7 +130,7 @@ optional_decision_recall
 audit_trace_completeness
 ```
 
-Backward-compatible mixed decision metrics are still reported but are not the v3 primary target:
+Backward-compatible mixed decision metrics are still reported but are not the v4 primary target:
 
 ```text
 critical_routing_decision_precision / recall / f1
@@ -132,8 +155,11 @@ category_breakdown
 2. Inspect `safe_router_reference_cases.jsonl`.
 3. Run `python scripts/evaluation/brain_router/eval_safe_router.py --show-cases`.
 4. Inspect the regenerated `safe_router_eval_results.json`.
-5. Compare `scenario_tool_*`, `required_routing_decision_*`, and `optional_decision_consistency` against `safe_router_quality_targets.json`.
-6. Use legacy and critical metrics only for backward comparison with earlier evaluation runs.
+5. Confirm `method_groups` contains proposed, baselines, and ablations.
+6. Confirm SAFE-Router still has `failed_cases = []`.
+7. Confirm baselines and ablations degrade on their target metrics.
+8. Compare `scenario_tool_*`, `required_routing_decision_*`, and `optional_decision_consistency` against `safe_router_quality_targets.json`.
+9. Use legacy and critical metrics only for backward comparison with earlier evaluation runs.
 
 ## Why this directory exists
 
