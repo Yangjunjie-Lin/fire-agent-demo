@@ -16,6 +16,7 @@ from _core_pipeline import (
     build_llm_briefing_result,
     build_offline_knowledge_foundation_result,
     build_rule_evidence_state_fusion_result,
+    build_safe_router_result,
     build_safety_hitl_llm_boundary_result,
     build_static_knowledge_refresh_result,
     dump_json,
@@ -28,6 +29,7 @@ def main() -> None:
     module_results = [
         build_offline_knowledge_foundation_result(),
         build_static_knowledge_refresh_result(),
+        build_safe_router_result(DEFAULT_SCENARIO, pipeline=pipeline),
         build_kg_graphrag_evidence_result(),
         build_dynamic_state_result(DEFAULT_SCENARIO, pipeline=pipeline),
         build_rule_evidence_state_fusion_result(DEFAULT_SCENARIO, pipeline=pipeline),

@@ -12,7 +12,7 @@ This project is a **Rule-Evidence-State Fusion with SAFE-Router and Safety-Const
 Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent
 ```
 
-The core idea is that fire emergency decision support should not rely only on unconstrained LLM judgment or static rules. The system organizes supervisor routing, deterministic rules, traceable evidence, dynamic state, risk assessment, Safety Checker, HITL, and final gated briefing into an auditable and testable pipeline.
+The core idea is that fire emergency decision support should not rely only on unconstrained LLM judgment or static rules. The system organizes supervisor routing, controlled static knowledge refresh, deterministic rules, traceable evidence, dynamic state, risk assessment, Safety Checker, HITL, and final gated briefing into an auditable and testable pipeline.
 
 ## Current Mainline
 
@@ -23,9 +23,9 @@ Scenario Input
 → SAFE-Router / Safety-Aware Fire Emergency Router
 → Stage 1 Input Understanding
 → 4A Rule Filtering
-→ 4B Evidence Grounding / GraphRAG-ready Evidence
-→ 4C Dynamic State
-→ Risk Assessment
+→ 4B Evidence Grounding / Action-level Evidence Bundle
+→ 4C Dynamic State / Event-driven Dynamic REG
+→ Risk Assessment: Severity + Confidence
 → Stage 2 LLM-primary Constrained Evidence Reasoning
 → Safety Checker
 → HITL Gate
@@ -68,29 +68,19 @@ Method 2: legacy_query_router
 Method 3: SAFE-Router ablation family
 ```
 
-The ablation family contains:
-
-```text
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
-```
-
-Interpretation: SAFE-Router is frozen as the current supervisor layer. Future work should improve downstream evidence grounding, dynamic-state display, safety/HITL presentation, final briefing, and broader scenario-matrix evaluation rather than continuing to tune the SAFE-Router routing policy.
-
 ## Core Method
 
 ```text
-Static Knowledge / KG / GraphRAG-ready Evidence
+Controlled Static Knowledge Refresh / Scrapy-based Update Pipeline
++ Static Knowledge / KG / GraphRAG-ready Evidence
++ Action-level GraphRAG Evidence Traceability
 + SAFE-Router / Supervisor Agent Brain
-+ Dynamic REG / Dynamic State
++ Dynamic REG / Event-driven Dynamic State
 + Rule-Evidence-State Fusion Risk Assessment
 + LLM-primary Safety-Constrained Agent / HITL
 + Bounded Final Briefing
 + Evaluation / Baseline / Ablation
 ```
-
-The research question is whether combining rules, evidence, dynamic state, supervisor routing, and safety boundaries can improve risk judgment, evidence coverage, unsafe action blocking, HITL triggering, and explainability in fire emergency decision support.
 
 ## Main Entrypoints
 
@@ -167,8 +157,9 @@ Start from the Chinese documentation index:
 - [docs/zh-CN/README.md](docs/zh-CN/README.md)
 - [Project overview](docs/zh-CN/00-项目概览.md)
 - [Architecture](docs/zh-CN/01-系统架构.md)
-- [Methodology and innovation points](docs/zh-CN/02-方法论与创新点.md)
-- [Run, test, and next-stage plan](docs/zh-CN/03-运行测试与下一步计划.md)
+- [Methodology and research narrative](docs/zh-CN/02-方法论与研究叙事.md)
+- [Innovation points and module mapping](docs/zh-CN/03-创新点与模块映射.md)
+- [Run, test, and next-stage plan](docs/zh-CN/04-运行测试与下一步计划.md)
 - [Specialized breakthrough logs](docs/zh-CN/专项突破日志/README.md)
 
 ## Boundary
@@ -214,7 +205,7 @@ Priorities:
 1. Keep SAFE-Router frozen as the supervisor routing layer.
 2. Run the module, integration, and evaluation commands locally.
 3. Surface `supervisor_plan` clearly in the online demo report.
-4. Improve evidence-action binding and citation/provenance display.
-5. Improve dynamic-state freshness and confidence display.
+4. Improve action-level evidence binding and citation/provenance display.
+5. Improve dynamic-state freshness, confidence, event, and stale-state display.
 6. Keep Safety Checker, HITL, and final gate explicit in the final briefing.
 7. Use scenario matrix and ablation to validate downstream module contribution.
