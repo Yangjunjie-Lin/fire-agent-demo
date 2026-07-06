@@ -33,7 +33,7 @@ degraded_mode
 real_world_execution_allowed = false
 ```
 
-It also checks key safety behavior such as visual capability deferral and manual-confirmation routing.
+It also checks key safety behavior such as visual capability deferral, HITL routing, low-risk concept handling, and case-level precision repairs.
 
 ```text
 test_safe_router_evaluation_data.py
@@ -46,6 +46,24 @@ tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl
 ```
 
 It verifies case count, schema, category coverage, and critical guard expectations.
+
+```text
+test_safe_router_baseline_ablation_eval.py
+```
+
+Checks that the evaluation script includes the required proposed / baseline / ablation method groups:
+
+```text
+SAFE-Router
+fixed_all_tools
+minimal_keyword_router
+legacy_query_router
+SAFE-Router_ablation_no_dependency_check
+SAFE-Router_ablation_no_hitl_calibration
+SAFE-Router_ablation_no_capability_gap
+```
+
+It also verifies that the targeted ablations degrade the expected metrics.
 
 ## How to run
 
@@ -64,4 +82,5 @@ python -m unittest discover tests/modules -v
 1. Read this README.
 2. Inspect `test_safe_router_contract.py` for runtime behavior.
 3. Inspect `test_safe_router_evaluation_data.py` for reference-data quality checks.
-4. Inspect `tests/evaluation/data/brain_router/README.md` for evaluation data and output files.
+4. Inspect `test_safe_router_baseline_ablation_eval.py` for baseline and ablation coverage.
+5. Inspect `tests/evaluation/data/brain_router/README.md` for evaluation data and output files.
