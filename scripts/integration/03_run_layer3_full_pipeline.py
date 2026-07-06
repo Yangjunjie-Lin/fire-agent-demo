@@ -15,6 +15,7 @@ from _core_pipeline import (
     build_layer3_record,
     dump_json,
     load_jsonl_scenarios,
+    run_full_pipeline,
     scenario_text_from_record,
 )
 
@@ -24,6 +25,7 @@ def main() -> None:
     parser.add_argument("--scenario", default=DEFAULT_SCENARIO)
     parser.add_argument("--dataset", type=Path)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--full", action="store_true", help="Return the full online pipeline payload, including supervisor_plan.")
     args = parser.parse_args()
 
     if args.dataset:
@@ -45,6 +47,10 @@ def main() -> None:
                 **base_flags(),
             }
         )
+        return
+
+    if args.full:
+        dump_json({"stage": "layer3_full_pipeline_full_v1", "layer": 3, **run_full_pipeline(args.scenario)})
         return
 
     record = build_layer3_record(args.scenario)
