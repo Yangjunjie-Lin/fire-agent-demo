@@ -30,7 +30,7 @@ The file is intended for manual review and regression testing. It is not generat
 safe_router_eval_results.json
 ```
 
-Generated evaluation result. It is written by:
+Generated evaluation result. It is intentionally not treated as stable source data. Recreate it after each SAFE-Router policy change with:
 
 ```powershell
 python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
@@ -40,13 +40,24 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 safe_router_eval_results.schema.json
 ```
 
-Review schema for the generated result file. The schema now expects calibrated metrics in addition to legacy metrics.
+Review schema for the generated result file. The schema expects calibrated metrics in addition to legacy metrics.
 
 ```text
 safe_router_quality_targets.json
 ```
 
 Target thresholds used to judge whether the current SAFE-Router result is acceptable for the research prototype.
+
+## Current calibration focus
+
+This round calibrates the router policy itself, not the metric definitions:
+
+```text
+strict evidence routing
+HITL required / recommended / optional levels
+unsupported capability deferral without automatic HITL-required escalation
+reduced 4B / 4C over-routing on low-risk or capability-gap-only scenarios
+```
 
 ## Evaluation comparison
 
@@ -96,7 +107,7 @@ category_breakdown
 1. Read this README.
 2. Inspect `safe_router_reference_cases.jsonl`.
 3. Run `python scripts/evaluation/brain_router/eval_safe_router.py --show-cases`.
-4. Inspect `safe_router_eval_results.json`.
+4. Inspect the regenerated `safe_router_eval_results.json`.
 5. Compare calibrated summary metrics against `safe_router_quality_targets.json`.
 6. Use legacy metrics only for backward comparison with earlier evaluation runs.
 
