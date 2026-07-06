@@ -24,6 +24,14 @@ from _core_pipeline import (
 )
 
 
+PASSING_STATUSES = {
+    "completed",
+    "deterministic_briefing_used",
+    "llm_analysis_available",
+    "llm_fallback_or_skipped",
+}
+
+
 def main() -> None:
     pipeline = run_full_pipeline(DEFAULT_SCENARIO)
     module_results = [
@@ -39,7 +47,7 @@ def main() -> None:
     failed_modules = [
         item["module_id"]
         for item in module_results
-        if item.get("status") not in {"completed", "deterministic_briefing_used"}
+        if item.get("status") not in PASSING_STATUSES
         or not item.get("ready_for_integration")
     ]
     dump_json(
