@@ -10,6 +10,10 @@ The online path should primarily depend on:
 4C_dynamic_tools/      dynamic state tool assets and mock online tool outputs
 ```
 
+In the online demo, the Supervisor Agent and downstream reasoning stages should
+treat `processed/4A`, `processed/4B`, and `processed/4C` as the stable grounding
+sources.
+
 Additional processed assets:
 
 ```text
@@ -47,4 +51,3 @@ explicitly confirms promotion.
 
 Do not treat `data/runtime/` logs, admin incidents, or local audit JSONL files as
 processed knowledge assets.
-

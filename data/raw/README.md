@@ -36,7 +36,6 @@ Do not delete raw source material casually. Do not move raw metadata into
 `data/processed/`, and do not treat download logs as evaluation results or
 runtime audit records.
 
-Only this README is intended to be tracked by git. Raw downloaded documents,
-metadata, and logs should generally remain local or be stored in a separate data
-artifact channel.
-
+Only this README and deliberate small sample fixtures should be tracked by git.
+Raw downloaded documents, metadata, and logs should generally remain local or be
+stored in a separate data artifact channel.
