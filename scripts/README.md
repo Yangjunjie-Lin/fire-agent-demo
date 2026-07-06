@@ -1,6 +1,6 @@
 # Script Entrypoints
 
-This directory is run-oriented. Scripts exist only to run core modules, run the three integration layers, and run evaluation / ablation.
+This directory is run-oriented. Scripts exist only to run core modules, run the integration layers, and run evaluation / ablation.
 
 Git history is the archive. Historical demo entrypoints are not part of the current mainline.
 
@@ -9,7 +9,7 @@ Git history is the archive. Historical demo entrypoints are not part of the curr
 ```text
 scripts/
 ├── README.md
-├── _run_common.py
+├── _core_pipeline.py
 ├── admin/
 │   └── 01_admin_control_panel_v2.py
 ├── modules/
@@ -24,23 +24,17 @@ Use these to run one architecture module and check its input / output contract.
 ```powershell
 python scripts/modules/01_run_offline_knowledge_foundation.py
 python scripts/modules/02_run_static_knowledge_refresh.py
-python scripts/modules/03_run_kg_graphrag_evidence.py
-python scripts/modules/04_run_dynamic_state.py
-python scripts/modules/05_run_rule_evidence_state_fusion.py
-python scripts/modules/06_run_safety_hitl_llm_boundary.py
-python scripts/modules/07_run_llm_briefing.py
+python scripts/modules/03_run_safe_router.py
+python scripts/modules/04_run_kg_graphrag_evidence.py
+python scripts/modules/05_run_dynamic_state.py
+python scripts/modules/06_run_rule_evidence_state_fusion.py
+python scripts/modules/07_run_safety_hitl_llm_boundary.py
+python scripts/modules/08_run_llm_briefing.py
 ```
 
-Each module script should output structured JSON with:
+Module demo entrypoints stay directly under `scripts/modules/` and use numeric ordering. Do not create per-module demo folders there.
 
-```text
-module_id
-input_summary
-output_summary
-status
-errors
-ready_for_integration
-```
+Each module script should output structured JSON with module identity, input summary, output summary, status, errors, and integration readiness.
 
 ## 2. Three-layer Integration Scripts
 
@@ -70,10 +64,18 @@ python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluat
 
 Use these to test whether the method works across scenarios and ablations.
 
+Root-level scripts are cross-module or large-scale evaluations:
+
 ```powershell
 python scripts/evaluation/01_run_scenario_matrix.py
 python scripts/evaluation/02_run_ablation.py
 python scripts/evaluation/03_export_evaluation_report.py
+```
+
+Module-specific evaluation scripts live under their own folder. Current example:
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 ```
 
 Evaluation is centered on the research question:
@@ -82,7 +84,7 @@ Evaluation is centered on the research question:
 Does Rule-Evidence-State Fusion with Safety-Constrained Agent improve reliability, safety, and explainability?
 ```
 
-Expected metrics include:
+Expected cross-module metrics include:
 
 ```text
 rule_hit_rate
