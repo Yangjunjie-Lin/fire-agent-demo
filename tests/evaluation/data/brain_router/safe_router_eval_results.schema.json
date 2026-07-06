@@ -1,0 +1,36 @@
+{
+  "stage": "safe_router_evaluation_v1",
+  "module_name": "Safety-Aware Fire Emergency Router",
+  "module_short_name": "SAFE-Router",
+  "case_count": 30,
+  "router_summaries": {
+    "SAFE-Router": {
+      "case_count": "number",
+      "feature_accuracy": "number",
+      "required_tool_precision": "number",
+      "required_tool_recall": "number",
+      "required_tool_f1": "number",
+      "deferred_tool_precision": "number",
+      "deferred_tool_recall": "number",
+      "routing_decision_precision": "number",
+      "routing_decision_recall": "number",
+      "routing_decision_f1": "number",
+      "over_routing_rate": "number",
+      "unnecessary_hitl_rate": "number",
+      "missing_hitl_rate": "number",
+      "dependency_pass_rate": "number",
+      "degraded_status_pass_rate": "number",
+      "degraded_gap_pass_rate": "number",
+      "capability_gap_pass_rate": "number",
+      "explainability_score": "number",
+      "failed_cases": "list[string]"
+    }
+  },
+  "category_breakdown": "dict[router_name, dict[category, summary]]",
+  "case_results_by_router": "dict[router_name, list[case_result]]",
+  "baselines": ["fixed_all_tools", "minimal_keyword_router"],
+  "reference_grounding": {
+    "human_reference_cases": "tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl",
+    "result_output_path": "tests/evaluation/data/brain_router/safe_router_eval_results.json"
+  }
+}
