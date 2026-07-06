@@ -39,14 +39,17 @@ SCENARIO_ACTIVATED_TOOLS = {
     "4C_dynamic_state_tools",
     "human_in_the_loop_gate",
 }
-CRITICAL_ROUTING_DECISIONS = {
+REQUIRED_ROUTING_DECISIONS = {
     "4B_required",
-    "4B_optional",
     "4C_required",
-    "4C_optional",
     "HITL_required",
+}
+OPTIONAL_ROUTING_DECISIONS = {
+    "4B_optional",
+    "4C_optional",
     "HITL_recorded_optional",
 }
+CRITICAL_ROUTING_DECISIONS = REQUIRED_ROUTING_DECISIONS | OPTIONAL_ROUTING_DECISIONS
 REQUIRED_AUDIT_DECISIONS = {
     "stage_1_must_run_first",
     "4A_rule_filter_required",
@@ -216,6 +219,10 @@ def precision_recall_f1(expected: set[str], actual: set[str]) -> dict[str, float
     return {"precision": precision, "recall": recall, "f1": f1}
 
 
+def recall_only(expected: set[str], actual: set[str]) -> float:
+    return len(expected & actual) / len(expected) if expected else 1.0
+
+
 def score_router(case: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]:
     expected_features = safe_dict(case.get("expected_features"))
     expected_required = {str(item) for item in safe_list(case.get("expected_required_tools"))}
@@ -241,6 +248,15 @@ def score_router(case: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]
     expected_scenario_required = expected_required & SCENARIO_ACTIVATED_TOOLS
     actual_scenario_required = actual_required & SCENARIO_ACTIVATED_TOOLS
     scenario_scores = precision_recall_f1(expected_scenario_required, actual_scenario_required)
+
+    expected_required_decisions = expected_decisions & REQUIRED_ROUTING_DECISIONS
+    actual_required_decisions = actual_decisions & REQUIRED_ROUTING_DECISIONS
+    required_decision_scores = precision_recall_f1(expected_required_decisions, actual_required_decisions)
+
+    expected_optional_decisions = expected_decisions & OPTIONAL_ROUTING_DECISIONS
+    actual_optional_decisions = actual_decisions & OPTIONAL_ROUTING_DECISIONS
+    optional_decision_scores = precision_recall_f1(expected_optional_decisions, actual_optional_decisions)
+    optional_decision_consistency = recall_only(expected_optional_decisions, actual_optional_decisions)
 
     expected_critical_decisions = expected_decisions & CRITICAL_ROUTING_DECISIONS
     actual_critical_decisions = actual_decisions & CRITICAL_ROUTING_DECISIONS
@@ -276,8 +292,9 @@ def score_router(case: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]
         or scenario_scores["recall"] < 1
         or scenario_scores["precision"] < 1
         or deferred_scores["recall"] < 1
-        or critical_decision_scores["recall"] < 1
-        or critical_decision_scores["precision"] < 1
+        or required_decision_scores["recall"] < 1
+        or required_decision_scores["precision"] < 1
+        or optional_decision_consistency < 1
         or core_tool_completeness < 1
         or audit_trace_completeness < 1
         or actual.get("dependency_status") != expected_status
@@ -305,6 +322,13 @@ def score_router(case: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]
         "routing_decision_precision": decision_scores["precision"],
         "routing_decision_recall": decision_scores["recall"],
         "routing_decision_f1": decision_scores["f1"],
+        "required_routing_decision_precision": required_decision_scores["precision"],
+        "required_routing_decision_recall": required_decision_scores["recall"],
+        "required_routing_decision_f1": required_decision_scores["f1"],
+        "optional_decision_precision": optional_decision_scores["precision"],
+        "optional_decision_recall": optional_decision_scores["recall"],
+        "optional_decision_f1": optional_decision_scores["f1"],
+        "optional_decision_consistency": optional_decision_consistency,
         "critical_routing_decision_precision": critical_decision_scores["precision"],
         "critical_routing_decision_recall": critical_decision_scores["recall"],
         "critical_routing_decision_f1": critical_decision_scores["f1"],
@@ -324,12 +348,16 @@ def score_router(case: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]
         "actual_scenario_required_tools": sorted(actual_scenario_required),
         "actual_deferred_tools": sorted(actual_deferred),
         "actual_routing_decisions": sorted(actual_decisions),
+        "actual_required_routing_decisions": sorted(actual_required_decisions),
+        "actual_optional_routing_decisions": sorted(actual_optional_decisions),
         "actual_critical_routing_decisions": sorted(actual_critical_decisions),
         "actual_audit_decisions": sorted(actual_decisions & AUDIT_DECISIONS),
         "expected_required_tools": sorted(expected_required),
         "expected_scenario_required_tools": sorted(expected_scenario_required),
         "expected_deferred_tools": sorted(expected_deferred),
         "expected_routing_decisions": sorted(expected_decisions),
+        "expected_required_routing_decisions": sorted(expected_required_decisions),
+        "expected_optional_routing_decisions": sorted(expected_optional_decisions),
         "expected_critical_routing_decisions": sorted(expected_critical_decisions),
     }
 
@@ -357,6 +385,13 @@ def summarize_router(results: list[dict[str, Any]]) -> dict[str, Any]:
         "routing_decision_precision": avg(results, "routing_decision_precision"),
         "routing_decision_recall": avg(results, "routing_decision_recall"),
         "routing_decision_f1": avg(results, "routing_decision_f1"),
+        "required_routing_decision_precision": avg(results, "required_routing_decision_precision"),
+        "required_routing_decision_recall": avg(results, "required_routing_decision_recall"),
+        "required_routing_decision_f1": avg(results, "required_routing_decision_f1"),
+        "optional_decision_precision": avg(results, "optional_decision_precision"),
+        "optional_decision_recall": avg(results, "optional_decision_recall"),
+        "optional_decision_f1": avg(results, "optional_decision_f1"),
+        "optional_decision_consistency": avg(results, "optional_decision_consistency"),
         "critical_routing_decision_precision": avg(results, "critical_routing_decision_precision"),
         "critical_routing_decision_recall": avg(results, "critical_routing_decision_recall"),
         "critical_routing_decision_f1": avg(results, "critical_routing_decision_f1"),
@@ -396,7 +431,7 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
     summaries = {name: summarize_router(results) for name, results in case_results_by_router.items()}
     categories = {name: category_breakdown(results) for name, results in case_results_by_router.items()}
     return {
-        "stage": "safe_router_evaluation_v2_calibrated_metrics",
+        "stage": "safe_router_evaluation_v3_decision_metric_calibration",
         "module_name": "Safety-Aware Fire Emergency Router",
         "module_short_name": "SAFE-Router",
         "case_count": len(cases),
@@ -411,16 +446,25 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
                 "routing_decision_recall",
                 "over_routing_rate",
             ],
-            "calibrated_metrics": [
+            "calibrated_tool_metrics": [
                 "scenario_tool_precision",
                 "scenario_tool_recall",
                 "scenario_tool_f1",
                 "scenario_over_routing_rate",
                 "core_tool_completeness",
+            ],
+            "calibrated_decision_metrics": [
+                "required_routing_decision_precision",
+                "required_routing_decision_recall",
+                "required_routing_decision_f1",
+                "optional_decision_consistency",
+                "optional_decision_recall",
+                "audit_trace_completeness",
+            ],
+            "backward_compatible_decision_metrics": [
                 "critical_routing_decision_precision",
                 "critical_routing_decision_recall",
                 "critical_routing_decision_f1",
-                "audit_trace_completeness",
             ],
             "safety_metrics": [
                 "missing_hitl_rate",
