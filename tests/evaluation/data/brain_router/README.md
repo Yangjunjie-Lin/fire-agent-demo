@@ -40,7 +40,7 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 safe_router_eval_results.schema.json
 ```
 
-Review schema for the generated result file.
+Review schema for the generated result file. The schema now expects calibrated metrics in addition to legacy metrics.
 
 ```text
 safe_router_quality_targets.json
@@ -58,14 +58,29 @@ fixed_all_tools baseline
 minimal_keyword_router baseline
 ```
 
-Metrics include:
+## Metric groups
+
+Legacy broad metrics are kept for continuity:
 
 ```text
-feature_accuracy
 required_tool_precision / recall / f1
-deferred_tool_precision / recall / f1
 routing_decision_precision / recall / f1
 over_routing_rate
+```
+
+Calibrated module metrics are the primary precision-tuning metrics:
+
+```text
+scenario_tool_precision / recall / f1
+scenario_over_routing_rate
+core_tool_completeness
+critical_routing_decision_precision / recall / f1
+audit_trace_completeness
+```
+
+Safety and reliability metrics remain separate:
+
+```text
 unnecessary_hitl_rate
 missing_hitl_rate
 dependency_pass_rate
@@ -82,7 +97,8 @@ category_breakdown
 2. Inspect `safe_router_reference_cases.jsonl`.
 3. Run `python scripts/evaluation/brain_router/eval_safe_router.py --show-cases`.
 4. Inspect `safe_router_eval_results.json`.
-5. Compare summary metrics against `safe_router_quality_targets.json`.
+5. Compare calibrated summary metrics against `safe_router_quality_targets.json`.
+6. Use legacy metrics only for backward comparison with earlier evaluation runs.
 
 ## Why this directory exists
 
