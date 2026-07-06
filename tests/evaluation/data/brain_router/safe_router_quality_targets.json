@@ -11,9 +11,10 @@
     "scenario_over_routing_rate_max": 0.20,
     "core_tool_completeness": 1.00,
     "deferred_tool_recall": 0.95,
-    "critical_routing_decision_precision": 0.85,
-    "critical_routing_decision_recall": 0.95,
-    "critical_routing_decision_f1": 0.90,
+    "required_routing_decision_precision": 0.95,
+    "required_routing_decision_recall": 0.95,
+    "required_routing_decision_f1": 0.95,
+    "optional_decision_consistency": 0.95,
     "audit_trace_completeness": 1.00,
     "unnecessary_hitl_rate_max": 0.10,
     "missing_hitl_rate_max": 0.00,
@@ -25,8 +26,10 @@
   "metric_interpretation": {
     "legacy_required_tool_precision": "Kept for backward compatibility. It includes always-on pipeline tools and can underestimate scenario routing quality.",
     "scenario_tool_precision": "Primary precision target for whether scenario-triggered tools such as 4B, 4C, and HITL are activated accurately.",
-    "critical_routing_decision_precision": "Primary decision precision target after separating audit trace decisions from scenario-specific routing decisions.",
-    "audit_trace_completeness": "Checks whether mandatory audit decisions are present; this is not used as a precision penalty."
+    "required_routing_decision_precision": "Primary decision precision target for positive required routing decisions such as 4B_required, 4C_required, and HITL_required.",
+    "optional_decision_consistency": "Checks whether expected optional status records are present. Extra optional status records are treated as audit-friendly state reporting, not as critical false positives.",
+    "audit_trace_completeness": "Checks whether mandatory audit decisions are present; this is not used as a precision penalty.",
+    "critical_routing_decision_precision": "Backward-compatible legacy decision metric. It mixes required and optional status records, so it is not the primary v3 target."
   },
   "interpretation": {
     "prototype_pass": "Meets core demo-level reliability and explainability requirements.",
