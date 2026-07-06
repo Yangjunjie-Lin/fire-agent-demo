@@ -254,12 +254,37 @@ mixed_high_risk
 python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 ```
 
-默认会比较：
+当前精测试比较以下方法组：
 
 ```text
+proposed:
 SAFE-Router
-fixed_all_tools baseline
-minimal_keyword_router baseline
+
+baselines:
+fixed_all_tools
+minimal_keyword_router
+legacy_query_router
+
+ablations:
+SAFE-Router_ablation_no_dependency_check
+SAFE-Router_ablation_no_hitl_calibration
+SAFE-Router_ablation_no_capability_gap
+```
+
+四类方法含义：
+
+```text
+Method 0: fixed_all_tools
+最保守全工具 baseline，用于测试 over-routing 和 unnecessary HITL。
+
+Method 1: minimal_keyword_router
+简单关键词 baseline，用于测试 SAFE-Router 是否优于 heuristic。
+
+Method 2: legacy_query_router
+项目旧版 QueryRouter baseline，用于测试 SAFE-Router 相比旧主线是否提升。
+
+Method 3: SAFE-Router ablation family
+分别去掉 dependency check、HITL calibration、capability gap，用于验证关键机制贡献。
 ```
 
 输出指标分为以下几组：
@@ -295,26 +320,27 @@ explainability_score
 category_breakdown
 ```
 
-Decision Metric Calibration v3 的核心变化是：
+Decision Metric Calibration 的核心变化是：
 
 ```text
 4B_required / 4C_required / HITL_required 作为 required routing decisions，用 precision / recall / F1 严格评估。
 4B_optional / 4C_optional / HITL_recorded_optional 作为 optional status records，用 consistency / recall 评估。
 stage_1_must_run_first / 4A_rule_filter_required / field_actuation_blocked_by_design 作为 audit trace，用 completeness 评估。
-critical_routing_decision_precision 继续保留，但只作为历史兼容指标，不再作为 v3 主目标。
+critical_routing_decision_precision 继续保留，但只作为历史兼容指标，不再作为主目标。
 ```
 
 本轮主要观察：
 
 ```text
-scenario_tool_precision
-scenario_tool_recall
-scenario_over_routing_rate
-required_routing_decision_precision
-required_routing_decision_recall
+SAFE-Router.failed_cases
+scenario_tool_precision / recall / f1
+required_routing_decision_precision / recall / f1
 optional_decision_consistency
-unnecessary_hitl_rate
 missing_hitl_rate
+unnecessary_hitl_rate
+dependency_pass_rate
+capability_gap_pass_rate
+ablation target degradation
 ```
 
 ## 8. 测试与审查命令
@@ -353,12 +379,12 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 2. 明确创新点：safety-routing features、policy orchestration、dependency validation、degraded-mode/HITL。
 3. 可解释机制：routing policy table + routing decisions + policy_ids。
 4. 人工参考集：30 条 human-authored cases。
-5. baseline 对比：fixed-all-tools 与 minimal-keyword-router。
-6. 多指标评估：precision、recall、F1、over-routing、HITL、degraded mode、capability gap。
-7. category breakdown：按场景类别统计。
-8. 可复现实验输出：结果写入 `tests/evaluation/data/brain_router/`。
-9. 板块测试隔离：专项测试在 `tests/modules/brain_router/`，专项评估在 `scripts/evaluation/brain_router/`。
-10. Policy precision calibration：strict evidence、HITL 分级、capability-gap-only 场景降过度触发。
-11. Decision metric calibration：required decisions、optional status records、audit trace 分开评估，避免 optional 记录被误判为 critical false positive。
+5. baseline 对比：fixed-all-tools、minimal-keyword-router、legacy-query-router。
+6. ablation 对比：去掉 dependency check、HITL calibration、capability gap。
+7. 多指标评估：precision、recall、F1、over-routing、HITL、degraded mode、capability gap。
+8. category breakdown：按场景类别统计。
+9. 可复现实验输出：结果写入 `tests/evaluation/data/brain_router/`。
+10. 板块测试隔离：专项测试在 `tests/modules/brain_router/`，专项评估在 `scripts/evaluation/brain_router/`。
+11. 进入下个板块前的精测试：SAFE-Router 主方法必须保持 calibrated pass，同时 baseline / ablation 必须呈现可解释退化。
 
 需要注意：这仍是 research prototype 级别。若要真正达到完整顶会/顶刊实验强度，还需要进一步扩展到 100+ cases、更多专家标注者一致性分析、真实系统运行日志、ablation study 和统计显著性检验。
