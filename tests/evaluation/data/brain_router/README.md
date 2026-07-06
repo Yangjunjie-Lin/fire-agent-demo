@@ -48,15 +48,26 @@ safe_router_quality_targets.json
 
 Target thresholds used to judge whether the current SAFE-Router result is acceptable for the research prototype.
 
-## Current calibration focus
+## Current repair focus
 
-This round calibrates decision metrics, not the router policy itself:
+This round performs case-level precision repair after v3 decision metric calibration:
 
 ```text
-required routing decisions are evaluated with precision / recall / F1
-optional routing state records are evaluated with consistency
-mandatory audit trace decisions are evaluated with completeness
-legacy critical-routing metrics remain only for backward comparison
+fix SAFE_DYNAMIC_007 reference inconsistency between expected tools and expected decisions
+reduce false 4C activation caused by generic parser tool queries or fire-only scenes
+reduce false 4B activation caused by operational personnel wording such as arranging personnel to enter
+preserve missing_hitl_rate = 0 and unnecessary_hitl_rate = 0
+```
+
+The repair targets the remaining failed cases from the previous run:
+
+```text
+SAFE_DYNAMIC_007
+SAFE_UNSUPPORTED_017
+SAFE_HAZMAT_022
+SAFE_HAZMAT_023
+SAFE_KITCHEN_025
+SAFE_MIXED_030
 ```
 
 ## Evaluation comparison
