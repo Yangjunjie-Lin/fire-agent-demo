@@ -13,10 +13,10 @@ stage: safe_router_v1
 SAFE-Router 是消防应急辅助决策系统中的安全感知型路由调度层。它不替代 LLM-primary Agent Brain，也不生成最终处置建议，而是负责在在线主线开始阶段完成：
 
 1. 将自然语言 incident 转换为消防安全相关 routing features。
-2. 用显式 fire-safety routing policy table 判断 4A / 4B / 4C / Risk / LLM Brain / Safety / HITL / Composer 的 required / optional / deferred 状态。
+2. 用显式 fire-safety routing policy table 判断 4A / 4B / 4C / Risk / LLM Brain / Safety / HITL / Composer 的 required / optional / deferred / recommended 状态。
 3. 检查工具依赖图是否完整。
 4. 识别 evidence gap、dynamic-state gap、capability gap 和 unsafe bypass attempt。
-5. 强制保留 Safety Checker / HITL / no real-world actuation 边界。
+5. 强制保留 Safety Checker / no real-world actuation 边界，并对 HITL 做 required / recommended / optional 分级。
 6. 输出可审计、可回归评估的 routing decisions 与 evaluation hints。
 
 兼容入口保持不变：
@@ -92,13 +92,31 @@ electrical_risk
 hazardous_material_risk
 dynamic_state_needed
 evidence_needed
+evidence_mode
+hitl_level
 human_confirmation_required
 visual_requested
 building_plan_requested
 bypass_request
 ```
 
-这些特征直接决定 4A、4B、4C、Safety、HITL 是否被激活。
+其中 `evidence_mode` 用于区分：
+
+```text
+strict_required
+helpful_optional
+concept_only
+```
+
+`hitl_level` 用于区分：
+
+```text
+required
+recommended
+optional
+```
+
+这些特征直接决定 4A、4B、4C、Safety、HITL 是否被激活或仅记录为 recommended / optional。
 
 ### I2. Policy-based orchestration instead of unconstrained LLM routing
 
@@ -109,11 +127,20 @@ SAFE-Router 使用显式 routing policy table，而不是让 LLM 自由选择工
 ```text
 P0_ALWAYS_PARSE_AND_ROUTE
 P1_RULE_SCAFFOLD_ALWAYS_ON
-P2_EVIDENCE_FOR_FIRE_OR_PEOPLE_RISK
+P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY
 P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY
-P4_HITL_FOR_HIGH_RISK_OR_BYPASS
+P4_HITL_FOR_CRITICAL_RISK_OR_BYPASS
 P5_DEFER_UNSUPPORTED_MODALITY_OR_PLAN
 P6_BLOCK_REAL_WORLD_ACTUATION
+```
+
+本轮 precision calibration 的关键变化是：
+
+```text
+4B evidence 只在 strict evidence / 高风险火情 / 人员风险上下文 / 危化风险下 required。
+4C dynamic state 只在现场状态相关时 required。
+HITL 只有 critical risk 或 bypass 时 required；电气、烟雾、能力缺口等可标为 recommended。
+unsupported capability 只 deferred，不自动升级成 HITL_required。
 ```
 
 ### I3. Dependency validation and capability-gap reporting
@@ -145,7 +172,7 @@ capability_gap
 unsafe_bypass_attempt
 ```
 
-并继续保留 Safety/HITL gate，不允许真实世界自动执行。
+并继续保留 Safety gate，不允许真实世界自动执行。HITL gate 的激活由 `hitl_level` 决定：只有 `required` 才将 `human_in_the_loop_gate.required = true`。
 
 ## 4. 与相关研究的关系
 
@@ -156,7 +183,7 @@ unsafe_bypass_attempt
 | Gorilla / APIBench | API hallucination 与参数错误 | required_inputs / depends_on / dependency_check | 面向消防模块的工具依赖检查 |
 | Toolformer / ToolLLM | when/which/how to call tools | policy table + reference routing cases | 小规模消防场景 human reference benchmark |
 | LLMCompiler | planner / dispatcher / executor | routing policy + dependency graph | 当前实现 planner + validator，未来可扩展 executor |
-| Agent-SafetyBench / R-Judge / ATBench | agent safety failure modes | bypass detection / degraded mode / HITL | 面向消防应急的 safety-aware routing |
+| Agent-SafetyBench / R-Judge / ATBench | agent safety failure modes | bypass detection / degraded mode / HITL levels | 面向消防应急的 safety-aware routing |
 
 ## 5. 输出结构
 
@@ -202,6 +229,8 @@ safe_router_quality_targets.json
 README.md
 ```
 
+`safe_router_eval_results.json` 是运行后生成结果。本轮删除了旧的 stale result，请在本地重新运行评估后生成新的结果。
+
 `safe_router_reference_cases.jsonl` 是人工参考集，当前覆盖 30 条 case，包含：
 
 ```text
@@ -233,14 +262,22 @@ fixed_all_tools baseline
 minimal_keyword_router baseline
 ```
 
-输出指标：
+输出指标分三组：
 
 ```text
-feature_accuracy
+legacy metrics:
 required_tool_precision / recall / f1
-deferred_tool_precision / recall / f1
 routing_decision_precision / recall / f1
 over_routing_rate
+
+calibrated metrics:
+scenario_tool_precision / recall / f1
+scenario_over_routing_rate
+core_tool_completeness
+critical_routing_decision_precision / recall / f1
+audit_trace_completeness
+
+safety metrics:
 unnecessary_hitl_rate
 missing_hitl_rate
 dependency_pass_rate
@@ -249,6 +286,17 @@ degraded_gap_pass_rate
 capability_gap_pass_rate
 explainability_score
 category_breakdown
+```
+
+本轮主要观察：
+
+```text
+scenario_tool_precision
+scenario_tool_recall
+scenario_over_routing_rate
+critical_routing_decision_precision
+unnecessary_hitl_rate
+missing_hitl_rate
 ```
 
 ## 8. 测试与审查命令
@@ -292,5 +340,6 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 7. category breakdown：按场景类别统计。
 8. 可复现实验输出：结果写入 `tests/evaluation/data/brain_router/`。
 9. 板块测试隔离：专项测试在 `tests/modules/brain_router/`，专项评估在 `scripts/evaluation/brain_router/`。
+10. Policy precision calibration：strict evidence、HITL 分级、capability-gap-only 场景降过度触发。
 
 需要注意：这仍是 research prototype 级别。若要真正达到完整顶会/顶刊实验强度，还需要进一步扩展到 100+ cases、更多专家标注者一致性分析、真实系统运行日志、ablation study 和统计显著性检验。
