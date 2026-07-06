@@ -8,7 +8,7 @@ This folder contains evaluation scripts for the Safety-Aware Fire Emergency Rout
 eval_safe_router.py
 ```
 
-Runs SAFE-Router against the human-reference routing dataset and compares it with simple baselines.
+Runs SAFE-Router against the human-reference routing dataset and compares it with baselines and ablations.
 
 Input:
 
@@ -22,16 +22,49 @@ Output:
 tests/evaluation/data/brain_router/safe_router_eval_results.json
 ```
 
-## Current repair status
+## Current evaluation focus
 
-The current round is **case-level precision repair** after decision metric calibration. It targets the previous six failed cases by tightening router boundaries and fixing one reference inconsistency.
+The current round is **baseline and ablation precision testing** before moving to the next module.
 
-The repair focuses on:
+The evaluation now compares four method groups:
 
 ```text
-4C should require explicit state / smoke / route / electrical conditions, not fire alone
-4B should not be triggered by operational personnel wording alone
-SAFE_DYNAMIC_007 should not require 4B when its expected decisions only require 4C/HITL
+Method 0: fixed_all_tools
+Method 1: minimal_keyword_router
+Method 2: legacy_query_router
+Method 3: SAFE-Router ablation family
+```
+
+## Method definitions
+
+### Method 0: fixed_all_tools
+
+A conservative all-tools baseline. It activates every core tool and is mainly used to expose over-routing and unnecessary HITL.
+
+### Method 1: minimal_keyword_router
+
+A simple keyword heuristic baseline. It tests whether SAFE-Router is better than a lightweight rule-of-thumb router.
+
+### Method 2: legacy_query_router
+
+The old project QueryRouter baseline from `fire_agent_demo.agent.behavior.QueryRouter`. It tests whether SAFE-Router improves over the previous mainline routing behavior.
+
+### Method 3: SAFE-Router ablation family
+
+Ablations remove one key mechanism at a time:
+
+```text
+SAFE-Router_ablation_no_dependency_check
+SAFE-Router_ablation_no_hitl_calibration
+SAFE-Router_ablation_no_capability_gap
+```
+
+Interpretation:
+
+```text
+no_dependency_check should reduce dependency_pass_rate.
+no_hitl_calibration should increase unnecessary_hitl_rate.
+no_capability_gap should reduce capability_gap_pass_rate and degraded gap quality.
 ```
 
 ## Decision metric calibration
@@ -96,7 +129,7 @@ optional_decision_recall
 audit_trace_completeness
 ```
 
-Backward-compatible decision metrics are still reported but are not the v3 primary target:
+Backward-compatible decision metrics are still reported but are not the v4 primary target:
 
 ```text
 critical_routing_decision_precision / recall / f1
@@ -113,10 +146,6 @@ degraded_gap_pass_rate
 capability_gap_pass_rate
 explainability_score
 ```
-
-## Why this calibration exists
-
-SAFE-Router intentionally emits optional status records such as `4B_optional`, `4C_optional`, and `HITL_recorded_optional` to make the routing trace reviewable. Treating those optional records as false-positive critical decisions makes precision look artificially low. The v3 metric split keeps positive required decisions strict while evaluating optional records through consistency.
 
 ## Run
 
@@ -140,9 +169,10 @@ python scripts/evaluation/brain_router/eval_safe_router.py --no-write
 
 1. Read the reference cases.
 2. Run `eval_safe_router.py`.
-3. Inspect the generated result JSON.
-4. Use `scenario_tool_*` for tool-routing quality.
-5. Use `required_routing_decision_*` and `optional_decision_consistency` for decision quality.
-6. Confirm the repaired cases are no longer in `failed_cases`.
-7. Use legacy and critical metrics only for backward comparison.
-8. Compare the calibrated summary against `safe_router_quality_targets.json`.
+3. Inspect `method_groups` to confirm proposed / baselines / ablations are all present.
+4. Confirm SAFE-Router has `failed_cases = []`.
+5. Confirm all baselines and ablations show meaningful degradation on their target metrics.
+6. Use `scenario_tool_*` for tool-routing quality.
+7. Use `required_routing_decision_*` and `optional_decision_consistency` for decision quality.
+8. Use legacy and critical metrics only for backward comparison.
+9. Compare the calibrated summary against `safe_router_quality_targets.json`.
