@@ -8,12 +8,21 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from _core_pipeline import DEFAULT_SCENARIO, base_flags, dump_json, run_full_pipeline
+from _core_pipeline import DEFAULT_SCENARIO, base_flags, dump_json, safe_dict, safe_list, run_full_pipeline
 
 
 def main() -> None:
     result = run_full_pipeline(DEFAULT_SCENARIO)
+    supervisor = safe_dict(result.get("supervisor_plan"))
     edges = [
+        {
+            "edge_id": "supervisor_routing_trace",
+            "passed": bool(
+                supervisor.get("stage") == "safe_router_v1"
+                and safe_list(supervisor.get("selected_tools"))
+                and safe_list(supervisor.get("routing_decisions"))
+            ),
+        },
         {"edge_id": "rules_and_evidence", "passed": bool(result.get("matched_rules") and result.get("evidence_results"))},
         {"edge_id": "state_and_fusion", "passed": bool(result.get("dynamic_state_results") and result.get("risk_assessment"))},
         {"edge_id": "fusion_and_boundary", "passed": bool(result.get("agent_output") and result.get("safety_result"))},
