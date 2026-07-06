@@ -203,6 +203,54 @@ def build_static_knowledge_refresh_result(mode: str = "controlled_run") -> dict[
     )
 
 
+def build_safe_router_result(scenario: str = DEFAULT_SCENARIO, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
+    result = pipeline or run_full_pipeline(scenario)
+    supervisor = safe_dict(result.get("supervisor_plan"))
+    features = safe_dict(supervisor.get("incident_features"))
+    dependency = safe_dict(supervisor.get("dependency_check"))
+    degraded = safe_dict(supervisor.get("degraded_mode"))
+    selected_tools = [tool for tool in safe_list(supervisor.get("selected_tools")) if isinstance(tool, dict)]
+    required_tools = [tool for tool in selected_tools if tool.get("required")]
+    optional_tools = [tool for tool in selected_tools if not tool.get("required")]
+    deferred_tools = [item for item in safe_list(supervisor.get("deferred_tools")) if isinstance(item, dict)]
+    skipped_tools = [item for item in safe_list(supervisor.get("skipped_tools")) if isinstance(item, dict)]
+    routing_decisions = [item for item in safe_list(supervisor.get("routing_decisions")) if isinstance(item, dict)]
+    ready = bool(
+        supervisor.get("stage") == "safe_router_v1"
+        and selected_tools
+        and routing_decisions
+        and dependency.get("status") == "passed"
+    )
+    return module_result(
+        module_id="safe_router",
+        status="completed" if ready else "missing_or_invalid_supervisor_plan",
+        input_summary=scenario_summary(scenario),
+        output_summary={
+            "stage": supervisor.get("stage"),
+            "module_name": supervisor.get("module_name"),
+            "module_short_name": supervisor.get("module_short_name"),
+            "mode": supervisor.get("mode"),
+            "next_stage": supervisor.get("next_stage"),
+            "feature_count": len(features),
+            "active_feature_count": sum(1 for value in features.values() if value is True),
+            "selected_tool_count": len(selected_tools),
+            "required_tool_count": len(required_tools),
+            "optional_tool_count": len(optional_tools),
+            "deferred_tool_count": len(deferred_tools),
+            "skipped_tool_count": len(skipped_tools),
+            "routing_decision_count": len(routing_decisions),
+            "dependency_status": dependency.get("status"),
+            "degraded_status": degraded.get("status"),
+            "hitl_level": features.get("hitl_level"),
+            "evidence_mode": features.get("evidence_mode"),
+            "real_world_execution_allowed": False,
+            "safe_router_final_decision_making": False,
+        },
+        errors=[] if ready else ["SAFE-Router supervisor_plan is missing, incomplete, or dependency_check did not pass"],
+        ready_for_integration=ready,
+    )
+
+
 def build_kg_graphrag_evidence_result() -> dict[str, Any]:
     kg_dir = REPO_ROOT / "data" / "processed" / "4B_fire_kg_graphrag"
     counts = {
