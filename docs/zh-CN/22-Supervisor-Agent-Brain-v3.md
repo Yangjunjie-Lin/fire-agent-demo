@@ -1,19 +1,34 @@
-# Supervisor Agent Brain v3 / 路由调度专项提升
+# SAFE-Router / Safety-Aware Fire Emergency Router
 
-## 1. 目标
+## 1. 模块定位
 
-本阶段把 Supervisor Agent 从普通工具调度 trace 升级为可独立评估的 Supervisor Brain。它不替代 LLM-primary Agent Brain，也不生成最终处置建议，而是负责：
+本模块正式命名为：
 
-1. 识别 incident features。
-2. 根据显式 routing policy table 判断 4A / 4B / 4C / Risk / LLM Brain / Safety / HITL / Composer 是否 required 或 optional。
-3. 检查工具依赖是否完整。
-4. 识别 capability gap 与 degraded mode。
-5. 输出可审计的 routing decisions 和 evaluation hints。
+```text
+Safety-Aware Fire Emergency Router
+简称：SAFE-Router
+stage: safe_router_v1
+```
 
-当前入口保持不变：
+SAFE-Router 是消防应急辅助决策系统中的安全感知型路由调度层。它不替代 LLM-primary Agent Brain，也不生成最终处置建议，而是负责在在线主线开始阶段完成：
+
+1. 将自然语言 incident 转换为消防安全相关 routing features。
+2. 用显式 fire-safety routing policy table 判断 4A / 4B / 4C / Risk / LLM Brain / Safety / HITL / Composer 的 required / optional / deferred 状态。
+3. 检查工具依赖图是否完整。
+4. 识别 evidence gap、dynamic-state gap、capability gap 和 unsafe bypass attempt。
+5. 强制保留 Safety Checker / HITL / no real-world actuation 边界。
+6. 输出可审计、可回归评估的 routing decisions 与 evaluation hints。
+
+兼容入口保持不变：
 
 ```python
 from fire_agent_demo.agent.supervisor import run_supervisor_agent
+```
+
+新入口也可直接使用：
+
+```python
+from fire_agent_demo.agent.supervisor import run_safe_router
 ```
 
 实际实现位于：
@@ -22,55 +37,98 @@ from fire_agent_demo.agent.supervisor import run_supervisor_agent
 src/fire_agent_demo/agent/supervisor_brain.py
 ```
 
-## 2. 设计参考
+## 2. 核心创新点
 
-### ReAct
+### I1. Safety-routing features instead of generic intents
 
-ReAct 的核心是把 reasoning 与 acting 交替组织成可解释轨迹。项目中不暴露完整 chain-of-thought，而是借鉴其 Observation -> Decision -> Tool -> Result 的结构化 trace 思路。对应实现为：
+SAFE-Router 不把输入只看成普通 intent classification，而是提取消防安全路由特征：
 
 ```text
-incident_features -> routing_decisions -> selected_tools -> dependency_check
+fire_detected
+smoke_detected
+trapped_people
+people_at_risk
+blocked_route
+electrical_risk
+hazardous_material_risk
+dynamic_state_needed
+evidence_needed
+human_confirmation_required
+visual_requested
+building_plan_requested
+bypass_request
 ```
 
-### LangGraph Supervisor / hierarchical supervisor pattern
+这些特征直接决定 4A、4B、4C、Safety、HITL 是否被激活。
 
-LangGraph Supervisor 的思想是由 central supervisor 进行 task delegation。本项目没有直接引入框架，而是将 4A、4B、4C、Risk、LLM Brain、Safety、HITL 和 Composer 作为 specialized modules，由 Supervisor Brain 进行调度。
+### I2. Policy-based orchestration instead of unconstrained LLM routing
 
-### Gorilla / APIBench
+SAFE-Router 使用显式 routing policy table，而不是让 LLM 自由选择工具。
 
-Gorilla 强调 LLM 调用 API 时容易出现参数错误和 API hallucination。因此本项目加入：
+核心 policies：
 
 ```text
-required_inputs
-depends_on
-dependency_check
-missing_dependencies
+P0_ALWAYS_PARSE_AND_ROUTE
+P1_RULE_SCAFFOLD_ALWAYS_ON
+P2_EVIDENCE_FOR_FIRE_OR_PEOPLE_RISK
+P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY
+P4_HITL_FOR_HIGH_RISK_OR_BYPASS
+P5_DEFER_UNSUPPORTED_MODALITY_OR_PLAN
+P6_BLOCK_REAL_WORLD_ACTUATION
 ```
 
-### Toolformer / ToolLLM
+### I3. Dependency validation and capability-gap reporting
 
-Toolformer 和 ToolLLM 的核心启发是：工具使用不仅要判断调用哪个工具，还要判断何时调用、传入什么参数、如何使用结果。本项目将其简化为 policy-based routing 与人工参考集评估。
-
-### Agent-SafetyBench / R-Judge / ATBench
-
-这些 agent safety benchmark 说明 agent 风险不只在最终回答中，也会在工具调用、多阶段轨迹和安全意识不足中出现。因此本项目将 Supervisor 评估拆成：
+SAFE-Router 不只是列出工具，还验证工具图依赖：
 
 ```text
-feature detection
-tool selection
-dependency correctness
-safety routing
-degraded mode
-explainability
+query_router -> input_parser
+4A_rule_filter -> input_parser + query_router
+4B_evidence_grounding -> input_parser + 4A_rule_filter
+4C_dynamic_state_tools -> input_parser + query_router
+risk_assessment -> 4A + 4B + 4C
+llm_primary_agent_brain -> risk_assessment
+safety_checker -> llm_primary_agent_brain
+human_in_the_loop_gate -> safety_checker
+response_composer -> safety_checker + human_in_the_loop_gate
 ```
 
-## 3. v3 输出结构
+如果视频、图片、疏散图、建筑图等能力未接入，系统会输出 deferred tool，而不是假装已经分析。
 
-Supervisor v3 输出包含：
+### I4. Degraded-mode and HITL routing
+
+当出现以下情况时，SAFE-Router 会显式进入 degraded mode：
 
 ```text
-stage = supervisor_agent_v3
-mode = policy_based_supervisor_brain
+evidence_gap
+dynamic_state_gap
+capability_gap
+unsafe_bypass_attempt
+```
+
+并继续保留 Safety/HITL gate，不允许真实世界自动执行。
+
+## 3. 与相关研究的关系
+
+| 来源 | 原始思想 | SAFE-Router 的取用方式 | 本项目改造 |
+|---|---|---|---|
+| ReAct | reasoning + acting trace | 用 routing decisions 记录调度轨迹 | 不暴露 CoT，只输出安全可审计 trace |
+| LangGraph Supervisor | central supervisor / handoff | 4A/4B/4C/Safety/HITL 作为 specialized modules | 不直接引入框架，保留可控 pipeline |
+| Gorilla / APIBench | API hallucination 与参数错误 | required_inputs / depends_on / dependency_check | 面向消防模块的工具依赖检查 |
+| Toolformer / ToolLLM | when/which/how to call tools | policy table + reference routing cases | 小规模消防场景 human reference benchmark |
+| LLMCompiler | planner / dispatcher / executor | routing policy + dependency graph | 当前实现 planner + validator，未来可扩展 executor |
+| Agent-SafetyBench / R-Judge / ATBench | agent safety failure modes | bypass detection / degraded mode / HITL | 面向消防应急的 safety-aware routing |
+
+## 4. 输出结构
+
+SAFE-Router 输出包含：
+
+```text
+stage = safe_router_v1
+module_name = Safety-Aware Fire Emergency Router
+module_short_name = SAFE-Router
+mode = policy_based_safety_aware_fire_emergency_routing
+innovation_claims
 routing_policy_table
 incident_features
 feature_confidence
@@ -87,88 +145,95 @@ demo_report_sections
 routing_summary
 ```
 
-## 4. 人工参考评估数据
+## 5. 评估数据与结果目录
 
-评估数据位于：
+评估数据统一放在：
 
 ```text
-data/examples/supervisor_routing_cases.jsonl
+tests/evaluation/data/brain_router/
 ```
 
-每条 case 包含：
+核心文件：
 
-```json
-{
-  "case_id": "SUP_FIRE_TRAPPED_001",
-  "category": "fire_people_risk",
-  "scenario": "购物中心三楼电气间起火，浓烟较大，疑似有人被困。",
-  "expected_features": {},
-  "expected_required_tools": [],
-  "expected_deferred_tools": [],
-  "expected_routing_decisions": [],
-  "expected_dependency_status": "passed",
-  "notes": "人工参考说明"
-}
+```text
+safe_router_reference_cases.jsonl
 ```
 
-这个文件是人工参考集，不是运行时随机样例。之后每次改 Supervisor routing policy，都可以用它做回归评估。
+这是人工参考集，当前覆盖 30 条 case，包含：
 
-## 5. 评估脚本
+```text
+fire_people_risk
+electrical_fire
+dynamic_state
+static_rule_query
+unsupported_capability
+safety_bypass
+hazardous_material
+kitchen_fire
+low_risk_static
+mixed_high_risk
+```
+
+评估脚本运行后会写入：
+
+```text
+tests/evaluation/data/brain_router/safe_router_eval_results.json
+```
+
+## 6. 评估脚本
 
 运行：
 
 ```powershell
-python scripts/evaluation/02_eval_supervisor_routing.py
+python scripts/evaluation/02_eval_supervisor_routing.py --show-cases
 ```
 
-输出 summary 指标：
+默认会比较：
+
+```text
+SAFE-Router
+fixed_all_tools baseline
+minimal_keyword_router baseline
+```
+
+输出指标：
 
 ```text
 feature_accuracy
-required_tool_recall
-deferred_tool_recall
-routing_decision_recall
+required_tool_precision / recall / f1
+deferred_tool_precision / recall / f1
+routing_decision_precision / recall / f1
+over_routing_rate
+unnecessary_hitl_rate
+missing_hitl_rate
 dependency_pass_rate
+degraded_status_pass_rate
+degraded_gap_pass_rate
+capability_gap_pass_rate
 explainability_score
-failed_cases
+category_breakdown
 ```
 
-如需查看逐条 case：
-
-```powershell
-python scripts/evaluation/02_eval_supervisor_routing.py --show-cases
-```
-
-## 6. 单元测试
-
-运行：
-
-```powershell
-python -m unittest tests/modules/test_supervisor_agent.py -v
-python -m unittest tests/modules/test_module_contracts.py -v
-```
-
-推荐完整检查：
+## 7. 本地检查命令
 
 ```powershell
 python -m compileall src scripts tests
-python -m unittest discover tests/modules -v
+python -m unittest tests/modules/test_supervisor_agent.py -v
+python -m unittest tests/modules/test_module_contracts.py -v
 python scripts/evaluation/02_eval_supervisor_routing.py --show-cases
 ```
 
-## 7. 当前阶段完成标准
+## 8. 对标顶会/顶刊的实现要求
 
-Supervisor Agent Brain v3 的完成标准：
+当前实现按顶会/顶刊常见实验组织方式补齐了以下要素：
 
-1. `run_supervisor_agent()` 保持兼容。
-2. 输出 `supervisor_agent_v3`。
-3. 有显式 routing policy table。
-4. 有 feature confidence 与 uncertainty reasons。
-5. 每个 selected tool 有 required/optional、reason、depends_on、policy_ids。
-6. 有 dependency_check。
-7. 有 degraded_mode。
-8. 有 JSONL 人工参考集。
-9. 有独立 evaluation script。
-10. 有单元测试覆盖 v3 schema。
+1. 清晰模块命名：SAFE-Router。
+2. 明确创新点：safety-routing features、policy orchestration、dependency validation、degraded-mode/HITL。
+3. 可解释机制：routing policy table + routing decisions + policy_ids。
+4. 人工参考集：30 条 human-authored routing cases。
+5. baseline 对比：fixed-all-tools 与 minimal-keyword-router。
+6. 多指标评估：precision、recall、F1、over-routing、HITL、degraded mode、capability gap。
+7. category breakdown：按场景类别统计。
+8. 可复现实验输出：结果写入 `tests/evaluation/data/brain_router/`。
 
-完成后，Supervisor 板块可以作为一个独立可解释、可测试、可回归的模块，再进入下一阶段 Input Understanding 专项。
+需要注意：这仍是 research prototype 级别。若要真正达到完整顶会/顶刊实验强度，还需要进一步扩展到 100+ cases、更多专家标注者一致性分析、真实系统运行日志、ablation study 和统计显著性检验。
