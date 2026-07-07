@@ -2,7 +2,7 @@
   "stage": "safe_router_evaluation_v4_baseline_ablation",
   "module_name": "Safety-Aware Fire Emergency Router",
   "module_short_name": "SAFE-Router",
-  "case_count": 30,
+  "case_count": 40,
   "router_summaries": {
     "SAFE-Router": {
       "case_count": "number",
