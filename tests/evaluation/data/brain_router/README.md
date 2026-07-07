@@ -2,13 +2,19 @@
 
 This directory stores reviewable data for the **Safety-Aware Fire Emergency Router (SAFE-Router)** module.
 
-## Files
+## Files and fixed paths
 
 ```text
 safe_router_reference_cases.jsonl
 ```
 
-Human-authored reference benchmark cases. Each JSONL row contains:
+Human-authored reference benchmark cases. This path is the single default input used by:
+
+```text
+scripts/evaluation/brain_router/eval_safe_router.py
+```
+
+Each JSONL row contains:
 
 ```text
 case_id
@@ -30,17 +36,29 @@ The file is intended for manual review and regression testing. It is not generat
 safe_router_eval_results.json
 ```
 
-Generated evaluation result. It records the current frozen SAFE-Router baseline / ablation evaluation output. Recreate it after each SAFE-Router policy, metric, or reference-case change with:
+Generated evaluation result. This path is the single default output used by:
+
+```text
+scripts/evaluation/brain_router/eval_safe_router.py
+```
+
+Recreate it after each SAFE-Router policy, metric, or reference-case change with:
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py
+```
+
+Use `--show-cases` only when detailed case-level output is needed; for large case sets, redirect it to a file rather than printing it directly in PowerShell.
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
 ```
 
 ```text
 safe_router_eval_results.schema.json
 ```
 
-Review schema for the generated result file. The schema expects baseline and ablation method groups in addition to calibrated metrics.
+Review schema for the generated result file. `case_count` is generated from the current reference-case file rather than hard-coded.
 
 ```text
 safe_router_quality_targets.json
@@ -48,22 +66,15 @@ safe_router_quality_targets.json
 
 Target thresholds used to judge whether the current SAFE-Router result is acceptable for the research prototype.
 
-## Frozen-module status
+## Case-count consistency rule
 
-SAFE-Router is frozen for the current phase. The expected proposed-method result is:
+The authoritative case count is the number of non-empty JSONL rows in:
 
 ```text
-SAFE-Router.failed_cases = []
-SAFE-Router.scenario_tool_f1 = 1.0
-SAFE-Router.required_routing_decision_f1 = 1.0
-SAFE-Router.missing_hitl_rate = 0.0
-SAFE-Router.unnecessary_hitl_rate = 0.0
-SAFE-Router.dependency_pass_rate = 1.0
-SAFE-Router.capability_gap_pass_rate = 1.0
-SAFE-Router.explainability_score = 1.0
+tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl
 ```
 
-This result supports the current module-freeze decision. Future work should expand reference cases and downstream module evaluation rather than continuing to tune the current routing policy.
+The evaluator derives `payload["case_count"]` from `len(cases)`. The module tests also derive expected method-level counts from the same file. Therefore, expanding from 40 cases to 300 cases should not require changing test constants or evaluator paths.
 
 ## Evaluation comparison
 
@@ -153,15 +164,15 @@ category_breakdown
 
 ## Review path
 
-1. Read this README.
-2. Inspect `safe_router_reference_cases.jsonl`.
-3. Run `python scripts/evaluation/brain_router/eval_safe_router.py --show-cases`.
+1. Inspect `safe_router_reference_cases.jsonl`.
+2. Run `python -m unittest discover tests/modules/brain_router -v`.
+3. Run `python scripts/evaluation/brain_router/eval_safe_router.py`.
 4. Inspect the regenerated `safe_router_eval_results.json`.
-5. Confirm `method_groups` contains proposed, baselines, and ablations.
-6. Confirm SAFE-Router still has `failed_cases = []`.
-7. Confirm baselines and ablations degrade on their target metrics.
-8. Compare `scenario_tool_*`, `required_routing_decision_*`, and `optional_decision_consistency` against `safe_router_quality_targets.json`.
-9. Use legacy and critical metrics only for backward comparison with earlier evaluation runs.
+5. Confirm `case_count` equals the number of reference cases.
+6. Confirm `method_groups` contains proposed, baselines, and ablations.
+7. Confirm SAFE-Router has no unexpected failed cases, or use failed cases for second-pass optimization.
+8. Confirm baselines and ablations degrade on their target metrics.
+9. Compare `scenario_tool_*`, `required_routing_decision_*`, and `optional_decision_consistency` against `safe_router_quality_targets.json`.
 10. Treat changes to reference cases as research-data changes, not casual test updates.
 
 ## Why this directory exists
