@@ -22,8 +22,6 @@ Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent
 
 ## 当前主线
 
-当前在线主线为：
-
 ```text
 Scenario Input
 → SAFE-Router / Safety-Aware Fire Emergency Router
@@ -40,30 +38,51 @@ Scenario Input
 → Evaluation Record
 ```
 
-SAFE-Router / Supervisor Agent Brain 当前已经视为 **冻结模块**：它负责安全感知路由、工具调度、依赖检查、能力缺口暴露、degraded mode 和 HITL 分级，不负责生成最终应急处置建议。
+SAFE-Router / Supervisor Agent Brain 当前作为安全感知型 supervisor routing layer：它负责安全感知路由、工具调度、依赖检查、能力缺口暴露、degraded mode 和 HITL 分级，不负责生成最终应急处置建议。
 
-## SAFE-Router 冻结状态
+## SAFE-Router 大样本评估分支
 
-SAFE-Router 已完成模块化冻结。冻结依据包括：30 条人工 reference cases、fixed_all_tools / minimal_keyword_router / legacy_query_router 三类 baseline，以及 no_dependency_check / no_hitl_calibration / no_capability_gap 三类 ablation。
-
-当前 SAFE-Router 专项评估结果：
+本分支将 SAFE-Router 模块级 reference cases 从原来的 30 条扩展为 **40 条人工构造 routing cases**。
 
 ```text
-case_count = 30
-failed_cases = []
-scenario_tool_precision = 1.0
-scenario_tool_recall = 1.0
-scenario_tool_f1 = 1.0
-scenario_over_routing_rate = 0.0
-required_routing_decision_precision = 1.0
-required_routing_decision_recall = 1.0
-required_routing_decision_f1 = 1.0
-missing_hitl_rate = 0.0
-unnecessary_hitl_rate = 0.0
-dependency_pass_rate = 1.0
-capability_gap_pass_rate = 1.0
-explainability_score = 1.0
+case_count = 40
+category_count = 10
+cases_per_category = 4
 ```
+
+覆盖类别：
+
+```text
+fire_people_risk
+electrical_fire
+dynamic_state
+static_rule_query
+unsupported_capability
+safety_bypass
+hazardous_material
+kitchen_fire
+low_risk_static
+mixed_high_risk
+```
+
+Baseline / ablation 设计保持不变：
+
+```text
+proposed:
+SAFE-Router
+
+baselines:
+fixed_all_tools
+minimal_keyword_router
+legacy_query_router
+
+ablations:
+SAFE-Router_ablation_no_dependency_check
+SAFE-Router_ablation_no_hitl_calibration
+SAFE-Router_ablation_no_capability_gap
+```
+
+拉取本分支后，需要在本地重新运行 SAFE-Router 专项评估，用 40 条 reference cases 重新生成 `safe_router_eval_results.json`。
 
 ## 核心方法
 
@@ -194,18 +213,4 @@ external operational execution disabled
 
 ## 下一阶段
 
-下一阶段不是继续重写 SAFE-Router，也不是继续堆 demo，而是：
-
-```text
-Online Demo Mainline Enhancement with SAFE-Router-enabled Supervisor Trace
-```
-
-优先级：
-
-1. 保持 SAFE-Router 模块冻结，作为在线主线的 supervisor routing layer。
-2. 本地复跑 module / integration / evaluation 命令，确认整体流程稳定。
-3. 在 online demo report 中清晰展示 `supervisor_plan`、selected tools、skipped tools、deferred tools 和 routing decisions。
-4. 提升 action-level evidence binding、citation / provenance 展示。
-5. 提升 dynamic state freshness / confidence / stale handling 展示。
-6. 强化 Safety Checker、HITL 和 final gate 在最终 briefing 中的可见性。
-7. 用 scenario matrix 和 ablation 评估下游模块贡献。
+当前优先进入 SAFE-Router 大样本专项评估。如果 40 条 reference cases 暴露 failure cases，则先做 SAFE-Router 二次优化并重新冻结；之后再进入完整流程端到端量化测试，最后做模块级 ablation study。
