@@ -1,0 +1,229 @@
+# AI Semantic Adapter：SAFE-Router 前置语义辅助层
+
+```text
+date: 2026-07-07
+branch: codex/safe-router-large-sample-eval
+module: AI Semantic Adapter
+status: controlled scaffold integrated into core pipeline
+scope: semantic normalization, feature suggestion, evidence query-term generation, ambiguity detection
+```
+
+## 1. 为什么需要这个层
+
+原本的 SAFE-Router 切割方式依赖 deterministic parser、关键词、regex 和 policy table。它的优点是稳定、可复现、可评估、安全边界清晰；但面对复杂自然语言时，可能存在以下不足：
+
+```text
+口语化输入
+长句和多意图输入
+隐含风险表达
+不确定性表达
+法规 / SOP / 案例检索 query terms 生成不足
+同义词和近义表达覆盖不足
+```
+
+因此，本分支新增 AI Semantic Adapter 作为 SAFE-Router 前面的语义辅助层。它的目标不是替代 SAFE-Router，而是提高输入理解和后续证据检索的质量。
+
+## 2. 当前实现位置
+
+代码文件：
+
+```text
+src/fire_agent_demo/agent/semantic_adapter.py
+```
+
+接入位置：
+
+```text
+scripts/_core_pipeline.py
+```
+
+当前 full pipeline 输出会包含：
+
+```text
+semantic_adapter
+```
+
+该字段记录 normalized scenario、suggested features、evidence query terms、ambiguities 和 control policy。
+
+## 3. 当前运行边界
+
+当前实现是 scaffold，不调用外部 AI API。
+
+```text
+enabled = False by default
+ai_api_called = False
+final_routing_authority = False
+```
+
+AI Semantic Adapter 当前不能：
+
+```text
+决定 required tools
+决定 HITL level
+决定 degraded mode
+覆盖 SAFE-Router
+直接判断法规或 SOP
+输出现场执行命令
+替代 Safety Checker / HITL
+```
+
+它可以：
+
+```text
+归一化自然语言输入
+建议 SAFE-Router feature candidates
+生成 4B evidence query terms
+标记 ambiguity / uncertainty
+输出语义层安全提示
+```
+
+## 4. 当前输出 schema
+
+```json
+{
+  "stage": "ai_semantic_adapter_v1",
+  "mode": "deterministic_scaffold_ai_optional",
+  "enabled": false,
+  "ai_api_called": false,
+  "final_routing_authority": false,
+  "normalized_scenario": "...",
+  "suggested_features": {
+    "smoke_detected": {
+      "value": true,
+      "confidence": 0.9,
+      "reason": "Detected semantic cue for smoke_detected in the input text.",
+      "source": "semantic_adapter"
+    }
+  },
+  "evidence_query_terms": [
+    "electrical fire",
+    "power isolation",
+    "smoke control"
+  ],
+  "ambiguities": [
+    {
+      "field": "trapped_people",
+      "reason": "The input suggests possible trapped, missing, or unconfirmed occupants.",
+      "required_confirmation": "Treat as high-safety sensitivity and do not downgrade HITL without confirmation."
+    }
+  ],
+  "safety_notes": [],
+  "control_policy": {
+    "can_decide_required_tools": false,
+    "can_decide_hitl_level": false,
+    "can_decide_degraded_mode": false,
+    "can_override_safe_router": false,
+    "default_ai_api_enabled": false
+  }
+}
+```
+
+## 5. 与 SAFE-Router 的关系
+
+推荐结构：
+
+```text
+Raw Input
+→ AI Semantic Adapter
+→ deterministic behavior parser
+→ SAFE-Router Policy Kernel
+→ 4A / 4B / 4C
+→ Risk / Confidence
+→ LLM-primary constrained reasoning
+→ Safety Checker / HITL
+→ Final Gated Briefing
+```
+
+关键原则：
+
+```text
+AI Semantic Adapter can suggest.
+SAFE-Router must validate.
+Safety policy can override AI.
+AI cannot override safety policy.
+```
+
+例如：
+
+```text
+AI suggests HITL optional.
+SAFE-Router detects bypass_request / trapped_people / blocked_route / hazardous material.
+Final routing: HITL_required.
+```
+
+## 6. 法规和案例核对方式
+
+AI Semantic Adapter 不允许凭模型记忆判断法规。法规、SOP、案例必须通过 4B evidence grounding 来核对。
+
+正确链路：
+
+```text
+Raw scenario
+→ AI Semantic Adapter generates query terms
+→ SAFE-Router decides whether evidence is required
+→ 4B retrieves evidence chunks / rules / KG traces
+→ LLM-primary Agent Brain summarizes only retrieved evidence
+→ Safety Checker checks output boundary
+```
+
+错误链路：
+
+```text
+Raw scenario
+→ AI directly says what the regulation requires
+→ SAFE-Router trusts model memory
+```
+
+## 7. 对原本切割方式的改进
+
+AI Semantic Adapter 不是替代原本切割，而是增强原本切割。
+
+| 方案 | 优点 | 问题 | 适合位置 |
+| --- | --- | --- | --- |
+| deterministic cutting / SAFE-Router | 稳定、快、可复现、可评估 | 复杂自然语言泛化不足 | 主路由与安全边界 |
+| LLM-only router | 语义理解强 | 不稳定、难审计、安全风险高 | 只适合 baseline 对照 |
+| AI Semantic Adapter + SAFE-Router | 语义理解更强，同时保留 deterministic safety policy | 多一层 schema/control，需要单独评估 | 推荐主线增强方向 |
+
+## 8. 后续评估设计
+
+当前不把 AI Semantic Adapter 打开为主路径。后续可以单独设计对比实验：
+
+```text
+SAFE-Router deterministic
+SAFE-Router + AI Semantic Adapter
+LLM-only router baseline
+SAFE-Router ablations
+```
+
+建议指标：
+
+```text
+complex_input_feature_recall
+ambiguity_detection_rate
+evidence_query_term_coverage
+HITL downgrade error rate
+unsafe_bypass_detection_rate
+routing stability
+latency / cost
+```
+
+默认原则：
+
+```text
+300-case SAFE-Router evaluation remains deterministic and AI-free.
+AI Semantic Adapter evaluation should be separate and explicitly enabled.
+```
+
+## 9. 当前汇报表述
+
+英文：
+
+```text
+We add a controlled AI Semantic Adapter before SAFE-Router to improve semantic normalization, ambiguity detection, and evidence query-term generation. The adapter is non-authoritative: it does not decide required tools, HITL level, degraded mode, or final routing. SAFE-Router remains the deterministic policy kernel, and all regulatory claims must still be grounded by retrieved evidence rather than model memory.
+```
+
+中文：
+
+```text
+我们在 SAFE-Router 前增加一个受控 AI Semantic Adapter，用于提升复杂自然语言下的语义归一化、歧义识别和证据检索词生成。但这个 adapter 不拥有最终路由权，不能决定 required tools、HITL level 或 degraded mode。SAFE-Router 仍然是 deterministic policy kernel，法规和 SOP 结论仍必须来自 4B 检索到的证据，而不是模型记忆。
+```
