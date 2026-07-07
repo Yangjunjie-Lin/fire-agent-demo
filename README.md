@@ -32,17 +32,25 @@ Scenario Input
 → Evaluation Record
 ```
 
-SAFE-Router is treated as a supervisor-routing module for the current phase. It is used as a safety-aware routing, dependency-validation, capability-gap, and audit layer. It is not a final decision-making brain.
+SAFE-Router is treated as a supervisor-routing module for the current phase. It is used as a safety-aware routing, dependency-validation, capability-gap, degraded-mode, and audit layer. It is not a final decision-making brain.
 
 ## SAFE-Router Large-sample Evaluation Branch
 
-This branch expands the SAFE-Router module-level reference set from the previous 30 cases to **40 human-authored routing cases**.
+This branch expands the SAFE-Router module-level reference set to **300 human-authored routing cases**.
 
 ```text
-case_count = 40
-category_count = 10
-cases_per_category = 4
+case_count = 300
+category_count = 20
+cases_per_category = 15
 ```
+
+The benchmark is stored at the fixed default path:
+
+```text
+tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl
+```
+
+The evaluator derives `case_count` from the number of non-empty JSONL rows. Tests also derive expected case counts from the same file, so future reference-set expansion should not require hard-coded test-constant edits.
 
 Covered categories:
 
@@ -57,6 +65,16 @@ hazardous_material
 kitchen_fire
 low_risk_static
 mixed_high_risk
+high_rise_fire
+underground_space
+warehouse_fire
+battery_ev_fire
+evacuation_route
+alarm_system
+smoke_control
+public_assembly_fire
+residential_fire
+transport_hub_fire
 ```
 
 The baseline and ablation design is unchanged:
@@ -76,7 +94,7 @@ SAFE-Router_ablation_no_hitl_calibration
 SAFE-Router_ablation_no_capability_gap
 ```
 
-After pulling this branch locally, rerun the SAFE-Router evaluation to regenerate `safe_router_eval_results.json` from the expanded 40-case reference set.
+The SAFE-Router evaluator now uses a lightweight router-only evaluation payload. It does not run the full downstream evidence retrieval / dynamic tools path for each reference case.
 
 ## Core Method
 
@@ -126,7 +144,20 @@ python scripts/modules/07_run_safety_hitl_llm_boundary.py
 python scripts/modules/08_run_llm_briefing.py
 ```
 
-### 2. Three-layer Integration
+### 2. SAFE-Router Evaluation
+
+```powershell
+python -m unittest discover tests/modules/brain_router -v
+python scripts/evaluation/brain_router/eval_safe_router.py
+```
+
+Use `--show-cases` only when detailed case-level output is needed. For large reference sets, redirect the output:
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
+```
+
+### 3. Three-layer Integration
 
 ```powershell
 python scripts/integration/01_run_layer1_module_validation.py
@@ -140,21 +171,20 @@ Dataset mode:
 python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
 ```
 
-### 3. Evaluation
+### 4. General Evaluation
 
 ```powershell
 python scripts/evaluation/01_run_scenario_matrix.py
 python scripts/evaluation/02_run_ablation.py
 python scripts/evaluation/03_export_evaluation_report.py
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 ```
 
 ## Tests
 
 ```powershell
 python -m compileall src scripts tests
-python -m unittest discover tests/modules -v
 python -m unittest discover tests/modules/brain_router -v
+python -m unittest discover tests/modules -v
 python -m unittest discover tests/integration -v
 python -m unittest discover tests/evaluation -v
 python -m unittest discover tests -v
