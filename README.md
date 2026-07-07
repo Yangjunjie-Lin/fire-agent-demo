@@ -2,37 +2,54 @@
 
 [中文说明](README.zh-CN.md) | English
 
-This project is a **Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent** research prototype for fire emergency decision support.
+This project is a **Rule-Evidence-State Fusion with AI Semantic Adapter, SAFE-Router, and Safety-Constrained Agent** research prototype for fire emergency decision support.
 
 > Research use only. This repository does not authorize real-world operational use, field-device control, or autonomous emergency response.
 
 ## One-line Methodology
 
 ```text
-Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent
+AI-assisted semantic normalization + deterministic SAFE-Router + rule-evidence-state fusion + safety-constrained LLM briefing
 ```
 
-The core idea is that fire emergency decision support should not rely only on unconstrained LLM judgment or static rules. The system organizes supervisor routing, controlled static knowledge refresh, deterministic rules, traceable evidence, dynamic state, risk assessment, Safety Checker, HITL, and final gated briefing into an auditable and testable pipeline.
+The core idea is that fire emergency decision support should not rely only on unconstrained LLM judgment or static rules. The system combines controlled natural-language normalization, deterministic supervisor routing, controlled static knowledge refresh, rules, traceable evidence, dynamic state, risk assessment, Safety Checker, HITL, and final gated briefing into an auditable and testable pipeline.
 
 ## Current Mainline
 
 ```text
 Scenario Input
+→ AI Semantic Adapter scaffold
+→ deterministic behavior parsing / input understanding
 → SAFE-Router / Safety-Aware Fire Emergency Router
-→ Stage 1 Input Understanding
 → 4A Rule Filtering
 → 4B Evidence Grounding / Action-level Evidence Bundle
 → 4C Dynamic State / Event-driven Dynamic REG
 → Risk Assessment: Severity + Confidence
-→ Stage 2 LLM-primary Constrained Evidence Reasoning
+→ LLM-primary Constrained Evidence Reasoning
 → Safety Checker
 → HITL Gate
-→ Stage 3 Natural Language Composition
+→ Natural Language Composition
 → Final Gated Briefing
 → Evaluation Record
 ```
 
-SAFE-Router is treated as a supervisor-routing module for the current phase. It is used as a safety-aware routing, dependency-validation, capability-gap, degraded-mode, and audit layer. It is not a final decision-making brain.
+The AI Semantic Adapter is an optional non-authoritative semantic layer. In the current branch it is implemented as a controlled scaffold and does **not** call an external AI API by default. It can produce normalized scenario text, advisory feature suggestions, evidence query terms, and ambiguity notes. It cannot decide required tools, HITL level, degraded mode, or final routing.
+
+SAFE-Router remains the deterministic policy kernel. It validates routing features, applies the explicit fire-safety policy table, checks dependencies, exposes capability gaps, classifies HITL level, and blocks real-world actuation. It is not a final decision-making brain.
+
+## AI-call Boundary
+
+For one full scenario pipeline, the current intended API-call count is:
+
+```text
+AI Semantic Adapter: 0 by default
+SAFE-Router: 0
+4A / 4B / 4C / Risk: 0
+LLM-primary Agent Brain: up to 1, only when LLM config is available
+Safety Checker / HITL / Composer: 0
+```
+
+SAFE-Router 300-case evaluation remains router-only and does not call an AI API.
 
 ## SAFE-Router Large-sample Evaluation Branch
 
@@ -44,7 +61,7 @@ category_count = 20
 cases_per_category = 15
 ```
 
-The benchmark is stored at the fixed default path:
+The benchmark is stored at:
 
 ```text
 tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl
@@ -52,32 +69,7 @@ tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl
 
 The evaluator derives `case_count` from the number of non-empty JSONL rows. Tests also derive expected case counts from the same file, so future reference-set expansion should not require hard-coded test-constant edits.
 
-Covered categories:
-
-```text
-fire_people_risk
-electrical_fire
-dynamic_state
-static_rule_query
-unsupported_capability
-safety_bypass
-hazardous_material
-kitchen_fire
-low_risk_static
-mixed_high_risk
-high_rise_fire
-underground_space
-warehouse_fire
-battery_ev_fire
-evacuation_route
-alarm_system
-smoke_control
-public_assembly_fire
-residential_fire
-transport_hub_fire
-```
-
-The baseline and ablation design is unchanged:
+Baseline and ablation design:
 
 ```text
 proposed:
@@ -94,15 +86,16 @@ SAFE-Router_ablation_no_hitl_calibration
 SAFE-Router_ablation_no_capability_gap
 ```
 
-The SAFE-Router evaluator now uses a lightweight router-only evaluation payload. It does not run the full downstream evidence retrieval / dynamic tools path for each reference case.
+The SAFE-Router evaluator uses a lightweight router-only evaluation payload and does not run the full downstream evidence retrieval / dynamic tools path for each reference case.
 
 ## Core Method
 
 ```text
 Controlled Static Knowledge Refresh / Scrapy-based Update Pipeline
 + Static Knowledge / KG / GraphRAG-ready Evidence
++ AI Semantic Adapter scaffold for semantic normalization and query-term generation
++ SAFE-Router / deterministic supervisor policy kernel
 + Action-level GraphRAG Evidence Traceability
-+ SAFE-Router / Supervisor Agent Brain
 + Dynamic REG / Event-driven Dynamic State
 + Rule-Evidence-State Fusion Risk Assessment
 + LLM-primary Safety-Constrained Agent / HITL
@@ -110,41 +103,24 @@ Controlled Static Knowledge Refresh / Scrapy-based Update Pipeline
 + Evaluation / Baseline / Ablation
 ```
 
-## Main Entrypoints
+## Current Code Mapping
 
 ```text
-scripts/_core_pipeline.py
-scripts/modules/
-scripts/integration/
-scripts/evaluation/
-```
-
-Test entrypoints:
-
-```text
-tests/modules/
-tests/integration/
-tests/evaluation/
+scripts/_core_pipeline.py                         current full-pipeline glue
+src/fire_agent_demo/agent/semantic_adapter.py     AI Semantic Adapter scaffold
+src/fire_agent_demo/agent/supervisor_brain.py     SAFE-Router policy kernel
+src/fire_agent_demo/agent/llm_brain.py            optional LLM-primary analysis layer
+scripts/modules/                                  module-level review entrypoints
+scripts/integration/                              integration entrypoints
+scripts/evaluation/                               evaluation / ablation entrypoints
+tests/evaluation/data/brain_router/               SAFE-Router reference benchmark
 ```
 
 The `admin` entrypoint may remain as a presentation / orchestration tool, but it is no longer the organizing center for scripts and tests.
 
 ## Run Commands
 
-### 1. Module Runs
-
-```powershell
-python scripts/modules/01_run_offline_knowledge_foundation.py
-python scripts/modules/02_run_static_knowledge_refresh.py
-python scripts/modules/03_run_safe_router.py
-python scripts/modules/04_run_kg_graphrag_evidence.py
-python scripts/modules/05_run_dynamic_state.py
-python scripts/modules/06_run_rule_evidence_state_fusion.py
-python scripts/modules/07_run_safety_hitl_llm_boundary.py
-python scripts/modules/08_run_llm_briefing.py
-```
-
-### 2. SAFE-Router Evaluation
+### 1. SAFE-Router Evaluation
 
 ```powershell
 python -m unittest discover tests/modules/brain_router -v
@@ -155,6 +131,19 @@ Use `--show-cases` only when detailed case-level output is needed. For large ref
 
 ```powershell
 python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
+```
+
+### 2. Module Runs
+
+```powershell
+python scripts/modules/01_run_offline_knowledge_foundation.py
+python scripts/modules/02_run_static_knowledge_refresh.py
+python scripts/modules/03_run_safe_router.py
+python scripts/modules/04_run_kg_graphrag_evidence.py
+python scripts/modules/05_run_dynamic_state.py
+python scripts/modules/06_run_rule_evidence_state_fusion.py
+python scripts/modules/07_run_safety_hitl_llm_boundary.py
+python scripts/modules/08_run_llm_briefing.py
 ```
 
 ### 3. Three-layer Integration
@@ -197,10 +186,10 @@ Start from the Chinese documentation index:
 - [docs/zh-CN/README.md](docs/zh-CN/README.md)
 - [Project overview](docs/zh-CN/00-项目概览.md)
 - [Architecture](docs/zh-CN/01-系统架构.md)
+- [AI Semantic Adapter design note](docs/zh-CN/专项突破日志/04-AI-Semantic-Adapter.md)
 - [Methodology and research narrative](docs/zh-CN/02-方法论与研究叙事.md)
 - [Innovation points and module mapping](docs/zh-CN/03-创新点与模块映射.md)
 - [Run, test, and next-stage plan](docs/zh-CN/04-运行测试与下一步计划.md)
-- [Specialized breakthrough logs](docs/zh-CN/专项突破日志/README.md)
 
 ## Boundary
 
@@ -222,16 +211,19 @@ external operational use
 field-device control
 LLM final decision-making
 SAFE-Router final decision-making
+AI Semantic Adapter final routing authority
 unreviewed overwrite of stable processed assets
 ```
 
 Core principle:
 
 ```text
-research pipeline execution enabled
-external operational execution disabled
+AI may assist semantic normalization.
+SAFE-Router decides routing under explicit policy.
+Evidence claims must be grounded by retrieved evidence.
+Final briefing remains safety-gated and non-operational.
 ```
 
 ## Next Stage
 
-The immediate next stage is SAFE-Router large-sample evaluation and second-pass optimization if the expanded reference cases expose failure cases. After SAFE-Router is re-frozen, the project should continue with full-pipeline quantitative evaluation and then module-level ablation analysis.
+The immediate next stage is to keep SAFE-Router deterministic evaluation stable, then optionally compare deterministic SAFE-Router against SAFE-Router + AI Semantic Adapter and LLM-only router baselines. The AI Semantic Adapter should remain advisory unless a separate controlled evaluation shows clear benefit without weakening safety guarantees.
