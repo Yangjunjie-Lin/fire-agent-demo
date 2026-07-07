@@ -4,7 +4,9 @@ from typing import Any
 
 from fire_agent_demo.safe_router.constants import INNOVATION_CLAIMS, ROUTING_POLICY_TABLE, SAFETY_FEATURE_KEYS
 from fire_agent_demo.safe_router.evidence_requirement_detection import detect_evidence_requirements
+from fire_agent_demo.safe_router.input_consistency_checker import check_and_merge_normalized_input
 from fire_agent_demo.safe_router.input_normalization import normalize_input
+from fire_agent_demo.safe_router.llm_input_interpreter import interpret_input_with_llm
 from fire_agent_demo.safe_router.module_routing import build_module_routing
 from fire_agent_demo.safe_router.risk_tagging import tag_risks
 from fire_agent_demo.safe_router.scenario_classification import classify_scenario
@@ -12,13 +14,59 @@ from fire_agent_demo.safe_router.schemas import SupervisorPlan
 from fire_agent_demo.safe_router.utils import safe_dict, safe_list
 
 
-def extract_incident_features(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str, Any]:
+def _stage_1_normalized_input(
+    raw_text: str,
+    behavior_payload: dict[str, Any],
+    *,
+    input_llm_mode: str = "off",
+    semantic_adapter_payload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    semantic_adapter = safe_dict(semantic_adapter_payload)
+    if semantic_adapter:
+        input_llm_mode = "off"
+    deterministic_normalized = normalize_input(raw_text, behavior_payload)
+    llm_interpretation = interpret_input_with_llm(
+        raw_text,
+        deterministic_normalized,
+        mode=input_llm_mode,
+    )
+    merged = check_and_merge_normalized_input(deterministic_normalized, llm_interpretation)
+    if semantic_adapter:
+        merged["semantic_adapter_stage_1"] = semantic_adapter
+        merged["llm_input_interpretation"] = safe_dict(semantic_adapter.get("llm_input_interpretation"))
+        merged["input_consistency_check"] = safe_dict(semantic_adapter.get("input_consistency_check"))
+        merged["merged_normalized_input"] = safe_dict(semantic_adapter.get("merged_normalized_input"))
+        if semantic_adapter.get("evidence_signal_profile"):
+            merged["evidence_signal_profile"] = safe_dict(semantic_adapter.get("evidence_signal_profile"))
+        trace = safe_list(merged.get("normalization_trace"))
+        merged["normalization_trace"] = list(dict.fromkeys(trace + ["ai_semantic_adapter_stage_1_pre_behavior_completed"]))
+        summary = dict(safe_dict(merged.get("normalized_summary")))
+        summary["semantic_adapter_stage"] = semantic_adapter.get("stage")
+        summary["input_llm_mode"] = semantic_adapter.get("input_llm_mode")
+        summary["llm_query_accepted"] = safe_dict(semantic_adapter.get("input_consistency_check")).get("accepted")
+        merged["normalized_summary"] = summary
+    return merged
+
+
+def extract_incident_features(
+    raw_text: str,
+    behavior_payload: dict[str, Any],
+    *,
+    input_llm_mode: str = "off",
+    semantic_adapter_payload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Backward-compatible feature extraction API for legacy imports/tests."""
 
-    normalized = normalize_input(raw_text, safe_dict(behavior_payload))
-    classification = classify_scenario(raw_text, normalized)
-    risk_profile = tag_risks(raw_text, normalized, classification)
-    evidence_requirements = detect_evidence_requirements(raw_text, risk_profile, normalized)
+    normalized = _stage_1_normalized_input(
+        raw_text,
+        safe_dict(behavior_payload),
+        input_llm_mode=input_llm_mode,
+        semantic_adapter_payload=semantic_adapter_payload,
+    )
+    router_input_text = str(normalized.get("query") or raw_text or "")
+    classification = classify_scenario(router_input_text, normalized)
+    risk_profile = tag_risks(router_input_text, normalized, classification)
+    evidence_requirements = detect_evidence_requirements(router_input_text, risk_profile, normalized)
     features = dict(evidence_requirements.get("features", {}))
     features["routes"] = normalized.get("routes_from_behavior", [])
     features["tool_query_count"] = int(normalized.get("tool_query_count") or 0)
@@ -29,9 +77,9 @@ def _stage_descriptions() -> list[dict[str, Any]]:
     return [
         {
             "stage_id": "stage_1_input_normalization",
-            "name": "Input Normalization",
-            "purpose": "Convert raw natural-language incident text into bounded normalized incident fields without inventing facts.",
-            "primary_outputs": ["normalized_incident", "missing_information", "normalization_trace"],
+            "name": "AI Semantic Adapter / Input Normalization",
+            "purpose": "Normalize raw natural-language incident text before deterministic behavior parsing when a Stage-1 semantic adapter payload is provided; otherwise fall back to local bounded normalization. Optional LLM wording normalization must pass consistency checking and has no routing authority.",
+            "primary_outputs": ["semantic_adapter_stage_1", "normalized_incident", "llm_input_interpretation", "input_consistency_check", "merged_normalized_input"],
         },
         {
             "stage_id": "stage_2_scenario_classification",
@@ -84,14 +132,27 @@ def _build_demo_report_sections(features: dict[str, Any]) -> list[str]:
     return sections
 
 
-def run_safe_router(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str, Any]:
+def run_safe_router(
+    raw_text: str,
+    behavior_payload: dict[str, Any],
+    *,
+    input_llm_mode: str = "off",
+    semantic_adapter_payload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     behavior_payload = safe_dict(behavior_payload)
     routing = safe_dict(behavior_payload.get("routing_decision"))
 
-    normalized = normalize_input(raw_text, behavior_payload)
-    scenario_classification = classify_scenario(raw_text, normalized)
-    risk_profile = tag_risks(raw_text, normalized, scenario_classification)
-    evidence_requirements = detect_evidence_requirements(raw_text, risk_profile, normalized)
+    semantic_adapter = safe_dict(semantic_adapter_payload)
+    normalized = _stage_1_normalized_input(
+        raw_text,
+        behavior_payload,
+        input_llm_mode=input_llm_mode,
+        semantic_adapter_payload=semantic_adapter,
+    )
+    router_input_text = str(normalized.get("query") or raw_text or "")
+    scenario_classification = classify_scenario(router_input_text, normalized)
+    risk_profile = tag_risks(router_input_text, normalized, scenario_classification)
+    evidence_requirements = detect_evidence_requirements(router_input_text, risk_profile, normalized)
 
     features = dict(evidence_requirements.get("features", {}))
     features["routes"] = normalized.get("routes_from_behavior", [])
@@ -107,7 +168,11 @@ def run_safe_router(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
 
     required_inputs = [
         "raw_input",
+        "semantic_adapter_stage_1",
         "normalized_incident",
+        "llm_input_interpretation",
+        "input_consistency_check",
+        "merged_normalized_input",
         "scenario_classification",
         "risk_profile",
         "evidence_requirements",
@@ -142,6 +207,9 @@ def run_safe_router(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
         evaluation_hints={
             "feature_keys": SAFETY_FEATURE_KEYS,
             "submodule_names": [stage["name"] for stage in _stage_descriptions()],
+            "semantic_adapter_stage": semantic_adapter.get("stage"),
+            "input_llm_mode": semantic_adapter.get("input_llm_mode", input_llm_mode),
+            "llm_query_accepted": safe_dict(normalized.get("input_consistency_check")).get("accepted"),
             "required_tool_ids": [tool.tool_id for tool in selected_tools if tool.required],
             "optional_tool_ids": [tool.tool_id for tool in selected_tools if not tool.required],
             "deferred_tool_ids": [item.get("tool_id") for item in deferred_tools],
@@ -153,6 +221,10 @@ def run_safe_router(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
         },
         routing_summary={
             "raw_input_preview": (raw_text or "")[:120],
+            "semantic_adapter_stage": semantic_adapter.get("stage"),
+            "router_input_preview": router_input_text[:120],
+            "input_llm_mode": semantic_adapter.get("input_llm_mode", input_llm_mode),
+            "llm_query_accepted": safe_dict(normalized.get("input_consistency_check")).get("accepted"),
             "incident_type": features.get("incident_type"),
             "scenario_type": scenario_classification.get("primary_type"),
             "risk_level": behavior_payload.get("risk_level") or routing.get("risk_level"),
@@ -173,5 +245,16 @@ def run_safe_router(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
     return plan.to_dict()
 
 
-def run_supervisor_agent(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str, Any]:
-    return run_safe_router(raw_text, behavior_payload)
+def run_supervisor_agent(
+    raw_text: str,
+    behavior_payload: dict[str, Any],
+    *,
+    input_llm_mode: str = "off",
+    semantic_adapter_payload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return run_safe_router(
+        raw_text,
+        behavior_payload,
+        input_llm_mode=input_llm_mode,
+        semantic_adapter_payload=semantic_adapter_payload,
+    )

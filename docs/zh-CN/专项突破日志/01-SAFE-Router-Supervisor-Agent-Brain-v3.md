@@ -121,9 +121,9 @@ residential_fire
 transport_hub_fire
 ```
 
-## 5. Baseline / Ablation 设计保持不变
+## 5. Baseline / Ablation 设计
 
-本轮没有修改消融实验方法，只扩展 reference cases 并将评估路径改为轻量 router-only evaluation。
+当前保留三类 baseline，并将 ablation 对齐为 SAFE-Router pipeline stage ablations。Stage-1 现在由 AI Semantic Adapter 承担，后续 Stage 2-5 仍是 deterministic policy stages。
 
 ```text
 proposed:
@@ -135,9 +135,11 @@ minimal_keyword_router
 legacy_query_router
 
 ablations:
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
+SAFE-Router_ablation_no_input_normalization
+SAFE-Router_ablation_no_scenario_classification
+SAFE-Router_ablation_no_risk_tagging
+SAFE-Router_ablation_no_evidence_requirement_detection
+SAFE-Router_ablation_no_module_routing_policy
 ```
 
 四类方法含义：
@@ -153,7 +155,7 @@ legacy_query_router
 → 项目旧版 QueryRouter baseline，用于测试 SAFE-Router 相比旧主线是否提升。
 
 SAFE-Router ablation family
-→ 分别去掉 dependency check、HITL calibration、capability gap，用于验证关键机制贡献。
+→ 分别去掉 input normalization、scenario classification、risk tagging、evidence requirement detection、module routing policy，用于验证各 routing stage 的贡献。
 ```
 
 ## 6. 当前评估目标
@@ -182,13 +184,13 @@ SAFE-Router 专项评估：
 
 ```powershell
 python -m unittest discover tests/modules/brain_router -v
-python scripts/evaluation/brain_router/eval_safe_router.py
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
 ```
 
 需要完整 case-level 输出时：
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases > safe_router_eval_verbose.json
 ```
 
 完整检查：
@@ -196,7 +198,8 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_r
 ```powershell
 python -m compileall src scripts tests
 python -m unittest discover tests/modules/brain_router -v
-python scripts/evaluation/brain_router/eval_safe_router.py
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 ## 8. 冻结与后续路线

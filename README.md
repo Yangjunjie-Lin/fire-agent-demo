@@ -9,7 +9,9 @@ This project is a **Rule-Evidence-State Fusion with AI Semantic Adapter, SAFE-Ro
 ## One-line Methodology
 
 ```text
-AI-assisted semantic normalization + deterministic SAFE-Router + rule-evidence-state fusion + safety-constrained LLM briefing
+AI Semantic Adapter / SAFE-Router Stage-1 input normalization
++ optional input LLM interpreter + 4B-backed signal profile
++ deterministic SAFE-Router + rule-evidence-state fusion + safety-constrained LLM briefing
 ```
 
 The core idea is that fire emergency decision support should not rely only on unconstrained LLM judgment or static rules. The system combines controlled natural-language normalization, deterministic supervisor routing, controlled static knowledge refresh, rules, traceable evidence, dynamic state, risk assessment, Safety Checker, HITL, and final gated briefing into an auditable and testable pipeline.
@@ -18,9 +20,12 @@ The core idea is that fire emergency decision support should not rely only on un
 
 ```text
 Scenario Input
-→ AI Semantic Adapter scaffold
+→ AI Semantic Adapter / SAFE-Router Stage-1
+  → optional input LLM interpreter off / mock / api
+  → input consistency checker
+  → 4B evidence signal profile
 → deterministic behavior parsing / input understanding
-→ SAFE-Router / Safety-Aware Fire Emergency Router
+→ SAFE-Router Stage 2-5 / Safety-Aware Fire Emergency Router
 → 4A Rule Filtering
 → 4B Evidence Grounding / Action-level Evidence Bundle
 → 4C Dynamic State / Event-driven Dynamic REG
@@ -33,23 +38,23 @@ Scenario Input
 → Evaluation Record
 ```
 
-The AI Semantic Adapter is an optional non-authoritative semantic layer. In the current branch it is implemented as a controlled scaffold and does **not** call an external AI API by default. It can produce normalized scenario text, advisory feature suggestions, evidence query terms, and ambiguity notes. It cannot decide required tools, HITL level, degraded mode, or final routing.
+The AI Semantic Adapter is the current SAFE-Router Stage-1. It runs before deterministic behavior parsing so messy or colloquial input is normalized before deterministic semantic cutting occurs. It can produce normalized scenario text, advisory feature suggestions, evidence query terms, ambiguity notes, LLM input interpretation, consistency checks, and a 4B evidence signal profile. It cannot decide required tools, HITL level, degraded mode, or final routing.
 
-SAFE-Router remains the deterministic policy kernel. It validates routing features, applies the explicit fire-safety policy table, checks dependencies, exposes capability gaps, classifies HITL level, and blocks real-world actuation. It is not a final decision-making brain.
+SAFE-Router Stage 2-5 remains the deterministic policy kernel. The Stage-1 LLM input interpreter can only propose normalized text and must pass the consistency checker. It cannot override deterministic fields or make routing decisions.
 
 ## AI-call Boundary
 
 For one full scenario pipeline, the current intended API-call count is:
 
 ```text
-AI Semantic Adapter: 0 by default
-SAFE-Router: 0
+AI Semantic Adapter / SAFE-Router Stage-1 input LLM: 0 by default; up to 1 per scenario with `--input-llm-mode api`
+SAFE-Router policy kernel: 0
 4A / 4B / 4C / Risk: 0
 LLM-primary Agent Brain: up to 1, only when LLM config is available
 Safety Checker / HITL / Composer: 0
 ```
 
-SAFE-Router 300-case evaluation remains router-only and does not call an AI API.
+SAFE-Router 300-case evaluation remains router-only by default and does not call an AI API. `--input-llm-mode mock` runs the reproducible pre-behavior Stage-1 LLM mock; `--input-llm-mode api` is only for explicit real-API probing.
 
 ## SAFE-Router Large-sample Evaluation Branch
 
@@ -81,20 +86,30 @@ minimal_keyword_router
 legacy_query_router
 
 ablations:
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
+SAFE-Router_ablation_no_input_normalization
+SAFE-Router_ablation_no_scenario_classification
+SAFE-Router_ablation_no_risk_tagging
+SAFE-Router_ablation_no_evidence_requirement_detection
+SAFE-Router_ablation_no_module_routing_policy
 ```
 
 The SAFE-Router evaluator uses a lightweight router-only evaluation payload and does not run the full downstream evidence retrieval / dynamic tools path for each reference case.
+
+Current three-state rerun:
+
+| State | feature_accuracy | scenario_tool_f1 | required_decision_f1 | failed_cases |
+| --- | ---: | ---: | ---: | ---: |
+| no 4B profile + LLM off | 0.9941 | 0.994 | 0.994 | 9 / 300 |
+| current 4B profile + LLM off | 1.000 | 1.000 | 1.000 | 0 / 300 |
+| current 4B profile + Stage-1 LLM mock before behavior parser | 1.000 | 1.000 | 1.000 | 0 / 300 |
 
 ## Core Method
 
 ```text
 Controlled Static Knowledge Refresh / Scrapy-based Update Pipeline
 + Static Knowledge / KG / GraphRAG-ready Evidence
-+ AI Semantic Adapter scaffold for semantic normalization and query-term generation
-+ SAFE-Router / deterministic supervisor policy kernel
++ AI Semantic Adapter / SAFE-Router Stage-1 for pre-parser semantic normalization
++ SAFE-Router Stage 2-5 / deterministic supervisor policy kernel
 + Action-level GraphRAG Evidence Traceability
 + Dynamic REG / Event-driven Dynamic State
 + Rule-Evidence-State Fusion Risk Assessment
@@ -107,8 +122,10 @@ Controlled Static Knowledge Refresh / Scrapy-based Update Pipeline
 
 ```text
 scripts/_core_pipeline.py                         current full-pipeline glue
-src/fire_agent_demo/agent/semantic_adapter.py     AI Semantic Adapter scaffold
-src/fire_agent_demo/agent/supervisor_brain.py     SAFE-Router policy kernel
+src/fire_agent_demo/agent/semantic_adapter.py     AI Semantic Adapter / SAFE-Router Stage-1
+src/fire_agent_demo/safe_router/orchestrator.py   SAFE-Router modular orchestrator
+src/fire_agent_demo/safe_router/*.py              Stage-1/2/3/4/5 submodules
+src/fire_agent_demo/agent/supervisor.py           SAFE-Router compatibility export
 src/fire_agent_demo/agent/llm_brain.py            optional LLM-primary analysis layer
 scripts/modules/                                  module-level review entrypoints
 scripts/integration/                              integration entrypoints
@@ -124,13 +141,14 @@ The `admin` entrypoint may remain as a presentation / orchestration tool, but it
 
 ```powershell
 python -m unittest discover tests/modules/brain_router -v
-python scripts/evaluation/brain_router/eval_safe_router.py
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 Use `--show-cases` only when detailed case-level output is needed. For large reference sets, redirect the output:
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases > safe_router_eval_verbose.json
 ```
 
 ### 2. Module Runs
@@ -220,10 +238,11 @@ Core principle:
 ```text
 AI may assist semantic normalization.
 SAFE-Router decides routing under explicit policy.
+Stage-1 LLM input interpretation can only normalize input text and must pass consistency checking.
 Evidence claims must be grounded by retrieved evidence.
 Final briefing remains safety-gated and non-operational.
 ```
 
 ## Next Stage
 
-The immediate next stage is to keep SAFE-Router deterministic evaluation stable, then optionally compare deterministic SAFE-Router against SAFE-Router + AI Semantic Adapter and LLM-only router baselines. The AI Semantic Adapter should remain advisory unless a separate controlled evaluation shows clear benefit without weakening safety guarantees.
+The immediate next stage is to keep SAFE-Router 300-case evaluation stable, retain the 4B evidence signal profile in the mainline, and add a separate messy-input benchmark for Stage-1 LLM normalization.

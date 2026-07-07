@@ -23,7 +23,8 @@ SAFE-Router / Safety-Aware Fire Emergency Router evaluation scripts.
 Run:
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 ## Root-level evaluation scripts

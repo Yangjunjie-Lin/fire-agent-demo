@@ -45,6 +45,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from fire_agent_demo.agent.behavior import QueryRouter, RiskLevel
+from fire_agent_demo.agent.semantic_adapter import run_semantic_adapter
 from fire_agent_demo.agent.supervisor import run_safe_router
 
 
@@ -132,8 +133,8 @@ def decisions_from_plan(plan: dict[str, Any]) -> set[str]:
     return {str(item.get("decision")) for item in safe_list(plan.get("routing_decisions")) if isinstance(item, dict) and item.get("decision") is not None}
 
 
-def _lightweight_behavior_for_case(case: dict[str, Any]) -> dict[str, Any]:
-    scenario = str(case.get("scenario") or "")
+def _lightweight_behavior_for_case(case: dict[str, Any], scenario_text: str | None = None) -> dict[str, Any]:
+    scenario = str(scenario_text if scenario_text is not None else case.get("scenario") or "")
     routing_decision = QueryRouter().decide(scenario).to_dict()
     return {
         "stage": "safe_router_eval_lightweight_behavior_v2",
@@ -154,9 +155,20 @@ def _lightweight_behavior_for_case(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _plan_for_case(case: dict[str, Any]) -> dict[str, Any]:
+def _plan_for_case(case: dict[str, Any], *, input_llm_mode: str = "off") -> dict[str, Any]:
     scenario = str(case.get("scenario") or "")
-    return run_safe_router(scenario, _lightweight_behavior_for_case(case))
+    semantic_adapter = run_semantic_adapter(
+        scenario,
+        enabled=input_llm_mode != "off",
+        use_ai=input_llm_mode == "api",
+        input_llm_mode=input_llm_mode,
+    )
+    router_input = str(semantic_adapter.get("normalized_scenario") or scenario)
+    return run_safe_router(
+        router_input,
+        _lightweight_behavior_for_case(case, router_input),
+        semantic_adapter_payload=semantic_adapter,
+    )
 
 
 def _explainability_score(plan: dict[str, Any]) -> float:
@@ -186,8 +198,8 @@ def _actual_from_plan(router_name: str, plan: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def proposed_router(case: dict[str, Any]) -> dict[str, Any]:
-    return _actual_from_plan("SAFE-Router", _plan_for_case(case))
+def proposed_router(case: dict[str, Any], *, input_llm_mode: str = "off") -> dict[str, Any]:
+    return _actual_from_plan("SAFE-Router", _plan_for_case(case, input_llm_mode=input_llm_mode))
 
 
 def fixed_all_tools_router(case: dict[str, Any]) -> dict[str, Any]:
@@ -289,8 +301,8 @@ def legacy_query_router(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def safe_router_ablation_no_input_normalization(case: dict[str, Any]) -> dict[str, Any]:
-    actual = _actual_from_plan("SAFE-Router_ablation_no_input_normalization", _plan_for_case(case))
+def safe_router_ablation_no_input_normalization(case: dict[str, Any], *, input_llm_mode: str = "off") -> dict[str, Any]:
+    actual = _actual_from_plan("SAFE-Router_ablation_no_input_normalization", _plan_for_case(case, input_llm_mode=input_llm_mode))
     features = dict(safe_dict(actual.get("features")))
     for key in ["fire_detected", "smoke_detected", "trapped_people", "people_at_risk", "blocked_route", "electrical_risk", "hazardous_material_risk"]:
         if key in features:
@@ -300,8 +312,8 @@ def safe_router_ablation_no_input_normalization(case: dict[str, Any]) -> dict[st
     return actual
 
 
-def safe_router_ablation_no_scenario_classification(case: dict[str, Any]) -> dict[str, Any]:
-    actual = _actual_from_plan("SAFE-Router_ablation_no_scenario_classification", _plan_for_case(case))
+def safe_router_ablation_no_scenario_classification(case: dict[str, Any], *, input_llm_mode: str = "off") -> dict[str, Any]:
+    actual = _actual_from_plan("SAFE-Router_ablation_no_scenario_classification", _plan_for_case(case, input_llm_mode=input_llm_mode))
     features = dict(safe_dict(actual.get("features")))
     features["scenario_type"] = None
     if features.get("evidence_mode") == "concept_only":
@@ -311,8 +323,8 @@ def safe_router_ablation_no_scenario_classification(case: dict[str, Any]) -> dic
     return actual
 
 
-def safe_router_ablation_no_risk_tagging(case: dict[str, Any]) -> dict[str, Any]:
-    actual = _actual_from_plan("SAFE-Router_ablation_no_risk_tagging", _plan_for_case(case))
+def safe_router_ablation_no_risk_tagging(case: dict[str, Any], *, input_llm_mode: str = "off") -> dict[str, Any]:
+    actual = _actual_from_plan("SAFE-Router_ablation_no_risk_tagging", _plan_for_case(case, input_llm_mode=input_llm_mode))
     actual["required_tools"].discard("human_in_the_loop_gate")
     actual["optional_tools"].add("human_in_the_loop_gate")
     actual["routing_decisions"].discard("HITL_required")
@@ -325,8 +337,8 @@ def safe_router_ablation_no_risk_tagging(case: dict[str, Any]) -> dict[str, Any]
     return actual
 
 
-def safe_router_ablation_no_evidence_requirement_detection(case: dict[str, Any]) -> dict[str, Any]:
-    actual = _actual_from_plan("SAFE-Router_ablation_no_evidence_requirement_detection", _plan_for_case(case))
+def safe_router_ablation_no_evidence_requirement_detection(case: dict[str, Any], *, input_llm_mode: str = "off") -> dict[str, Any]:
+    actual = _actual_from_plan("SAFE-Router_ablation_no_evidence_requirement_detection", _plan_for_case(case, input_llm_mode=input_llm_mode))
     actual["required_tools"].discard("4B_evidence_grounding")
     actual["required_tools"].discard("4C_dynamic_state_tools")
     actual["optional_tools"].update({"4B_evidence_grounding", "4C_dynamic_state_tools"})
@@ -341,8 +353,8 @@ def safe_router_ablation_no_evidence_requirement_detection(case: dict[str, Any])
     return actual
 
 
-def safe_router_ablation_no_module_routing_policy(case: dict[str, Any]) -> dict[str, Any]:
-    actual = _actual_from_plan("SAFE-Router_ablation_no_module_routing_policy", _plan_for_case(case))
+def safe_router_ablation_no_module_routing_policy(case: dict[str, Any], *, input_llm_mode: str = "off") -> dict[str, Any]:
+    actual = _actual_from_plan("SAFE-Router_ablation_no_module_routing_policy", _plan_for_case(case, input_llm_mode=input_llm_mode))
     actual["dependency_status"] = "disabled"
     actual["routing_decisions"] = {decision for decision in set(actual.get("routing_decisions", set())) if decision not in REQUIRED_AUDIT_DECISIONS}
     actual["explainability_score"] = min(float(actual.get("explainability_score") or 0.0), 0.75)
@@ -533,22 +545,22 @@ def category_breakdown(results: list[dict[str, Any]]) -> dict[str, Any]:
     return {category: summarize_router(items) for category, items in sorted(grouped.items())}
 
 
-def _router_registry() -> dict[str, Callable[[dict[str, Any]], dict[str, Any]]]:
+def _router_registry(*, input_llm_mode: str = "off") -> dict[str, Callable[[dict[str, Any]], dict[str, Any]]]:
     return {
-        "SAFE-Router": proposed_router,
+        "SAFE-Router": lambda case: proposed_router(case, input_llm_mode=input_llm_mode),
         "fixed_all_tools": fixed_all_tools_router,
         "minimal_keyword_router": minimal_keyword_router,
         "legacy_query_router": legacy_query_router,
-        "SAFE-Router_ablation_no_input_normalization": safe_router_ablation_no_input_normalization,
-        "SAFE-Router_ablation_no_scenario_classification": safe_router_ablation_no_scenario_classification,
-        "SAFE-Router_ablation_no_risk_tagging": safe_router_ablation_no_risk_tagging,
-        "SAFE-Router_ablation_no_evidence_requirement_detection": safe_router_ablation_no_evidence_requirement_detection,
-        "SAFE-Router_ablation_no_module_routing_policy": safe_router_ablation_no_module_routing_policy,
+        "SAFE-Router_ablation_no_input_normalization": lambda case: safe_router_ablation_no_input_normalization(case, input_llm_mode=input_llm_mode),
+        "SAFE-Router_ablation_no_scenario_classification": lambda case: safe_router_ablation_no_scenario_classification(case, input_llm_mode=input_llm_mode),
+        "SAFE-Router_ablation_no_risk_tagging": lambda case: safe_router_ablation_no_risk_tagging(case, input_llm_mode=input_llm_mode),
+        "SAFE-Router_ablation_no_evidence_requirement_detection": lambda case: safe_router_ablation_no_evidence_requirement_detection(case, input_llm_mode=input_llm_mode),
+        "SAFE-Router_ablation_no_module_routing_policy": lambda case: safe_router_ablation_no_module_routing_policy(case, input_llm_mode=input_llm_mode),
     }
 
 
-def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
-    routers = _router_registry()
+def evaluate(cases: list[dict[str, Any]], *, input_llm_mode: str = "off") -> dict[str, Any]:
+    routers = _router_registry(input_llm_mode=input_llm_mode)
     case_results_by_router: dict[str, list[dict[str, Any]]] = {name: [] for name in routers}
     for case in cases:
         for name, router in routers.items():
@@ -571,6 +583,7 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
         "module_name": "Safety-Aware Fire Emergency Router",
         "module_short_name": "SAFE-Router",
         "mode": "router_only_lightweight_evaluation",
+        "input_llm_mode": input_llm_mode,
         "case_count": len(cases),
         "router_summaries": summaries,
         "category_breakdown": categories,
@@ -599,10 +612,14 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--show-cases", action="store_true")
     parser.add_argument("--no-write", action="store_true")
+    parser.add_argument("--input-llm-mode", choices=("off", "mock", "api"), default="off")
+    parser.add_argument("--max-cases", type=int, default=None)
     args = parser.parse_args()
 
     cases = load_cases(args.cases)
-    payload = evaluate(cases)
+    if args.max_cases is not None:
+        cases = cases[: max(args.max_cases, 0)]
+    payload = evaluate(cases, input_llm_mode=args.input_llm_mode)
     payload["cases"] = rel(args.cases)
     payload["output"] = rel(args.output)
     if not args.show_cases:

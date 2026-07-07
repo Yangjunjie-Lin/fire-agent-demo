@@ -45,13 +45,19 @@ scripts/evaluation/brain_router/eval_safe_router.py
 Recreate it after each SAFE-Router policy, metric, or reference-case change with:
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
 ```
 
 Use `--show-cases` only when detailed case-level output is needed; for large case sets, redirect it to a file rather than printing it directly in PowerShell.
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases > safe_router_eval_verbose.json
+```
+
+Use the reproducible pre-behavior Stage-1 mock LLM path only when explicitly comparing input normalization modes:
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 ```text
@@ -103,17 +109,21 @@ legacy_query_router
 Ablations should include:
 
 ```text
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
+SAFE-Router_ablation_no_input_normalization
+SAFE-Router_ablation_no_scenario_classification
+SAFE-Router_ablation_no_risk_tagging
+SAFE-Router_ablation_no_evidence_requirement_detection
+SAFE-Router_ablation_no_module_routing_policy
 ```
 
 Expected ablation behavior:
 
 ```text
-no_dependency_check should reduce dependency_pass_rate.
-no_hitl_calibration should increase unnecessary_hitl_rate.
-no_capability_gap should reduce capability_gap_pass_rate and degraded gap quality.
+no_input_normalization should reduce feature extraction quality.
+no_scenario_classification should reduce scenario-type and evidence-mode calibration.
+no_risk_tagging should weaken HITL calibration.
+no_evidence_requirement_detection should under-route 4B / 4C.
+no_module_routing_policy should reduce audit trace and dependency policy completeness.
 ```
 
 ## Metric groups
@@ -143,7 +153,7 @@ optional_decision_recall
 audit_trace_completeness
 ```
 
-Backward-compatible mixed decision metrics are still reported but are not the v4 primary target:
+Backward-compatible mixed decision metrics are still reported but are not the current v5 primary target:
 
 ```text
 critical_routing_decision_precision / recall / f1
@@ -166,7 +176,7 @@ category_breakdown
 
 1. Inspect `safe_router_reference_cases.jsonl`.
 2. Run `python -m unittest discover tests/modules/brain_router -v`.
-3. Run `python scripts/evaluation/brain_router/eval_safe_router.py`.
+3. Run `python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off`.
 4. Inspect the regenerated `safe_router_eval_results.json`.
 5. Confirm `case_count` equals the number of reference cases.
 6. Confirm `method_groups` contains proposed, baselines, and ablations.

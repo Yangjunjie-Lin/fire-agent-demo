@@ -89,7 +89,7 @@ def count_jsonl(path: Path) -> int:
         return sum(1 for line in file if line.strip())
 
 
-def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
+def run_full_pipeline(scenario: str = DEFAULT_SCENARIO, *, input_llm_mode: str = "off") -> dict[str, Any]:
     configure_import_paths()
     from fire_agent_demo.agent.behavior import run_behavior_demo
     from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
@@ -103,9 +103,19 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
     from fire_agent_demo.knowledge.evidence_bundle import build_evidence_bundles
     from fire_agent_demo.knowledge.evidence_trace import build_graph_traces
 
-    semantic_adapter = run_semantic_adapter(scenario, enabled=False, use_ai=False)
-    behavior = run_behavior_demo(scenario)
-    supervisor_plan = run_supervisor_agent(scenario, safe_dict(behavior))
+    semantic_adapter = run_semantic_adapter(
+        scenario,
+        enabled=input_llm_mode != "off",
+        use_ai=input_llm_mode == "api",
+        input_llm_mode=input_llm_mode,
+    )
+    router_input = str(semantic_adapter.get("normalized_scenario") or scenario)
+    behavior = run_behavior_demo(router_input)
+    supervisor_plan = run_supervisor_agent(
+        router_input,
+        safe_dict(behavior),
+        semantic_adapter_payload=semantic_adapter,
+    )
     structured_incident = safe_dict(behavior.get("structured_incident"))
     rule_payload = safe_dict(behavior.get("rule_matches"))
     evidence_payload = safe_dict(behavior.get("evidence_results"))
@@ -150,6 +160,8 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
     return {
         "stage": "run_oriented_full_pipeline_v1",
         "scenario_input": scenario,
+        "router_input": router_input,
+        "input_llm_mode": input_llm_mode,
         "online_brain_mode": "llm_primary",
         "semantic_adapter": semantic_adapter,
         "supervisor_plan": supervisor_plan,
@@ -238,6 +250,8 @@ def build_safe_router_result(scenario: str = DEFAULT_SCENARIO, pipeline: dict[st
             "semantic_adapter_stage": semantic.get("stage"),
             "semantic_adapter_enabled": semantic.get("enabled"),
             "semantic_adapter_ai_api_called": semantic.get("ai_api_called"),
+            "semantic_adapter_input_llm_mode": semantic.get("input_llm_mode"),
+            "semantic_adapter_llm_query_accepted": safe_dict(semantic.get("input_consistency_check")).get("accepted"),
             "semantic_adapter_final_routing_authority": semantic.get("final_routing_authority"),
             "semantic_adapter_suggested_feature_count": len(safe_dict(semantic.get("suggested_features"))),
             "semantic_adapter_evidence_query_term_count": len(safe_list(semantic.get("evidence_query_terms"))),

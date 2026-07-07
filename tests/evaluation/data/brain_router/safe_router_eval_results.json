@@ -3,6 +3,7 @@
   "module_name": "Safety-Aware Fire Emergency Router",
   "module_short_name": "SAFE-Router",
   "mode": "router_only_lightweight_evaluation",
+  "input_llm_mode": "off",
   "case_count": 300,
   "router_summaries": {
     "SAFE-Router": {

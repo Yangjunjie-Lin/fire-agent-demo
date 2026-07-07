@@ -21,20 +21,20 @@ Rule-Evidence-State Fusion with AI Semantic Adapter, SAFE-Router and Safety-Cons
 当前阶段已经从“整体流程能否跑通”转为：
 
 ```text
-SAFE-Router large-sample evaluation + controlled AI Semantic Adapter scaffold
+SAFE-Router large-sample evaluation + AI Semantic Adapter / SAFE-Router Stage-1
 ```
 
 当前关键状态：
 
 ```text
 SAFE-Router reference cases = 300
-AI Semantic Adapter = scaffold integrated, advisory only
-AI Semantic Adapter API calls = 0 by default
+AI Semantic Adapter = SAFE-Router Stage-1, runs before deterministic behavior parsing
+Stage-1 input LLM API calls = 0 by default
 SAFE-Router API calls = 0
 LLM-primary Agent Brain API calls = at most 1 per scenario when config is available
 ```
 
-SAFE-Router 仍然是 deterministic policy kernel。AI Semantic Adapter 只负责语义整理、歧义识别和 evidence query terms，不拥有 final routing authority。
+SAFE-Router Stage 2-5 仍然是 deterministic policy kernel。AI Semantic Adapter / Stage-1 只负责前置语义整理、歧义识别、evidence query terms、input consistency check 和 4B evidence signal profile，不拥有 final routing authority。
 
 ## 推荐阅读顺序
 
@@ -66,9 +66,11 @@ tests/evaluation/
 
 ```text
 Scenario Input
-→ AI Semantic Adapter scaffold
+→ AI Semantic Adapter / SAFE-Router Stage-1
+→ optional input LLM interpreter + consistency checker
+→ 4B evidence signal profile
 → deterministic behavior parsing / input understanding
-→ SAFE-Router / Safety-Aware Fire Emergency Router
+→ SAFE-Router Stage 2-5 / Safety-Aware Fire Emergency Router
 → 4A Rule Filtering
 → 4B Evidence Grounding / Action-level Evidence Bundle
 → 4C Dynamic State / Event-driven Dynamic REG

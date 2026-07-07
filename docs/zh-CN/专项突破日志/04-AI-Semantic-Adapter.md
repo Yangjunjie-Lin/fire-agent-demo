@@ -3,9 +3,9 @@
 ```text
 date: 2026-07-07
 branch: codex/safe-router-large-sample-eval
-module: AI Semantic Adapter
-status: controlled scaffold integrated into core pipeline
-scope: semantic normalization, feature suggestion, evidence query-term generation, ambiguity detection
+module: AI Semantic Adapter / SAFE-Router Stage-1
+status: pre-behavior Stage-1 integrated into core pipeline
+scope: semantic normalization, optional input LLM interpreter, consistency checking, 4B evidence signal profile
 ```
 
 ## 1. 为什么需要这个层
@@ -21,7 +21,7 @@ scope: semantic normalization, feature suggestion, evidence query-term generatio
 同义词和近义表达覆盖不足
 ```
 
-因此，本分支新增 AI Semantic Adapter 作为 SAFE-Router 前面的语义辅助层。它的目标不是替代 SAFE-Router，而是提高输入理解和后续证据检索的质量。
+因此，本分支将 AI Semantic Adapter 明确为 SAFE-Router Stage-1。它的目标不是替代 SAFE-Router，而是在 deterministic behavior parser 之前先处理输入语义，提高输入理解和后续证据检索的质量，避免先切割再补救。
 
 ## 2. 当前实现位置
 
@@ -47,11 +47,11 @@ semantic_adapter
 
 ## 3. 当前运行边界
 
-当前实现是 scaffold，不调用外部 AI API。
+当前实现默认不调用外部 AI API，但已经支持 `input_llm_mode = off / mock / api`。其中 `mock` 是可复现的 deterministic mock；`api` 只有在 LLM config 和依赖可用时才会调用真实 API。
 
 ```text
-enabled = False by default
-ai_api_called = False
+input_llm_mode = off by default
+ai_api_called = False by default
 final_routing_authority = False
 ```
 
@@ -71,6 +71,10 @@ AI Semantic Adapter 当前不能：
 
 ```text
 归一化自然语言输入
+在 deterministic behavior parser 前运行
+可选调用 input LLM interpreter 生成 normalized text candidate
+通过 input consistency checker 拒绝越权或行动授权式改写
+生成 4B evidence signal profile
 建议 SAFE-Router feature candidates
 生成 4B evidence query terms
 标记 ambiguity / uncertainty
@@ -86,7 +90,13 @@ AI Semantic Adapter 当前不能：
   "enabled": false,
   "ai_api_called": false,
   "final_routing_authority": false,
+  "input_llm_mode": "off",
   "normalized_scenario": "...",
+  "raw_input_preserved": "...",
+  "llm_input_interpretation": {},
+  "input_consistency_check": {},
+  "merged_normalized_input": {},
+  "evidence_signal_profile": {},
   "suggested_features": {
     "smoke_detected": {
       "value": true,
@@ -124,9 +134,11 @@ AI Semantic Adapter 当前不能：
 
 ```text
 Raw Input
-→ AI Semantic Adapter
+→ AI Semantic Adapter / SAFE-Router Stage-1
+→ optional input LLM interpreter + consistency checker
+→ 4B evidence signal profile
 → deterministic behavior parser
-→ SAFE-Router Policy Kernel
+→ SAFE-Router Stage 2-5 Policy Kernel
 → 4A / 4B / 4C
 → Risk / Confidence
 → LLM-primary constrained reasoning
@@ -137,8 +149,8 @@ Raw Input
 关键原则：
 
 ```text
-AI Semantic Adapter can suggest.
-SAFE-Router must validate.
+AI Semantic Adapter / Stage-1 can normalize and suggest.
+SAFE-Router Stage 2-5 must validate.
 Safety policy can override AI.
 AI cannot override safety policy.
 ```
@@ -159,7 +171,8 @@ AI Semantic Adapter 不允许凭模型记忆判断法规。法规、SOP、案例
 
 ```text
 Raw scenario
-→ AI Semantic Adapter generates query terms
+→ AI Semantic Adapter / Stage-1 normalizes input and generates query terms
+→ deterministic behavior parser uses normalized scenario
 → SAFE-Router decides whether evidence is required
 → 4B retrieves evidence chunks / rules / KG traces
 → LLM-primary Agent Brain summarizes only retrieved evidence
@@ -182,15 +195,16 @@ AI Semantic Adapter 不是替代原本切割，而是增强原本切割。
 | --- | --- | --- | --- |
 | deterministic cutting / SAFE-Router | 稳定、快、可复现、可评估 | 复杂自然语言泛化不足 | 主路由与安全边界 |
 | LLM-only router | 语义理解强 | 不稳定、难审计、安全风险高 | 只适合 baseline 对照 |
-| AI Semantic Adapter + SAFE-Router | 语义理解更强，同时保留 deterministic safety policy | 多一层 schema/control，需要单独评估 | 推荐主线增强方向 |
+| AI Semantic Adapter / Stage-1 + SAFE-Router Stage 2-5 | 语义理解更强，同时保留 deterministic safety policy | 多一层 schema/control，需要单独评估 | 当前主线增强方向 |
 
 ## 8. 后续评估设计
 
-当前不把 AI Semantic Adapter 打开为主路径。后续可以单独设计对比实验：
+当前把 AI Semantic Adapter 作为 SAFE-Router Stage-1 主路径，但默认 `input_llm_mode=off`。后续可以单独设计对比实验：
 
 ```text
-SAFE-Router deterministic
-SAFE-Router + AI Semantic Adapter
+SAFE-Router deterministic + Stage-1 LLM off
+SAFE-Router + Stage-1 LLM mock
+SAFE-Router + Stage-1 LLM api
 LLM-only router baseline
 SAFE-Router ablations
 ```
@@ -210,8 +224,8 @@ latency / cost
 默认原则：
 
 ```text
-300-case SAFE-Router evaluation remains deterministic and AI-free.
-AI Semantic Adapter evaluation should be separate and explicitly enabled.
+300-case SAFE-Router evaluation remains AI-free by default.
+Stage-1 LLM mock/api evaluation must be explicitly enabled with `--input-llm-mode`.
 ```
 
 ## 9. 当前汇报表述
@@ -219,11 +233,11 @@ AI Semantic Adapter evaluation should be separate and explicitly enabled.
 英文：
 
 ```text
-We add a controlled AI Semantic Adapter before SAFE-Router to improve semantic normalization, ambiguity detection, and evidence query-term generation. The adapter is non-authoritative: it does not decide required tools, HITL level, degraded mode, or final routing. SAFE-Router remains the deterministic policy kernel, and all regulatory claims must still be grounded by retrieved evidence rather than model memory.
+We make the controlled AI Semantic Adapter the SAFE-Router Stage-1 input layer. It runs before deterministic behavior parsing, optionally normalizes messy incident wording through an input LLM interpreter, checks consistency, and attaches a 4B evidence signal profile. The adapter is non-authoritative: it does not decide required tools, HITL level, degraded mode, or final routing. SAFE-Router Stage 2-5 remains the deterministic policy kernel, and all regulatory claims must still be grounded by retrieved evidence rather than model memory.
 ```
 
 中文：
 
 ```text
-我们在 SAFE-Router 前增加一个受控 AI Semantic Adapter，用于提升复杂自然语言下的语义归一化、歧义识别和证据检索词生成。但这个 adapter 不拥有最终路由权，不能决定 required tools、HITL level 或 degraded mode。SAFE-Router 仍然是 deterministic policy kernel，法规和 SOP 结论仍必须来自 4B 检索到的证据，而不是模型记忆。
+我们将受控 AI Semantic Adapter 明确为 SAFE-Router Stage-1 输入层。它在 deterministic behavior parser 之前运行，可选用 input LLM interpreter 归一化口语化输入，并通过 consistency checker 和 4B evidence signal profile 约束输出。但这个 adapter 不拥有最终路由权，不能决定 required tools、HITL level 或 degraded mode。SAFE-Router Stage 2-5 仍然是 deterministic policy kernel，法规和 SOP 结论仍必须来自 4B 检索到的证据，而不是模型记忆。
 ```

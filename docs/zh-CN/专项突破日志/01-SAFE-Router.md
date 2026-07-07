@@ -38,7 +38,9 @@ from fire_agent_demo.agent.supervisor import run_safe_router
 实际实现位于：
 
 ```text
-src/fire_agent_demo/agent/supervisor_brain.py
+src/fire_agent_demo/safe_router/orchestrator.py
+src/fire_agent_demo/safe_router/*.py
+src/fire_agent_demo/agent/supervisor.py
 ```
 
 ## 2. 当前文件结构
@@ -46,7 +48,9 @@ src/fire_agent_demo/agent/supervisor_brain.py
 SAFE-Router 的审查路径如下：
 
 ```text
-src/fire_agent_demo/agent/supervisor_brain.py
+src/fire_agent_demo/safe_router/orchestrator.py
+src/fire_agent_demo/safe_router/*.py
+src/fire_agent_demo/agent/supervisor.py
 src/fire_agent_demo/agent/supervisor.py
 scripts/modules/03_run_safe_router.py
 scripts/evaluation/brain_router/eval_safe_router.py
@@ -167,13 +171,13 @@ transport_hub_fire
 运行：
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
 ```
 
 需要 case-level 输出时：
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases > safe_router_eval_verbose.json
 ```
 
 当前评估脚本比较以下方法组，保持原设计不变：
@@ -188,9 +192,11 @@ minimal_keyword_router
 legacy_query_router
 
 ablations:
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
+SAFE-Router_ablation_no_input_normalization
+SAFE-Router_ablation_no_scenario_classification
+SAFE-Router_ablation_no_risk_tagging
+SAFE-Router_ablation_no_evidence_requirement_detection
+SAFE-Router_ablation_no_module_routing_policy
 ```
 
 本轮主要观察：
@@ -218,13 +224,14 @@ python -m unittest discover tests/modules/brain_router -v
 模块 demo：
 
 ```powershell
-python scripts/modules/03_run_safe_router.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+python scripts/modules/03_run_safe_router.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" --input-llm-mode off
 ```
 
 模块评估：
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 完整检查：
@@ -232,7 +239,8 @@ python scripts/evaluation/brain_router/eval_safe_router.py
 ```powershell
 python -m compileall src scripts tests
 python -m unittest discover tests/modules/brain_router -v
-python scripts/evaluation/brain_router/eval_safe_router.py
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 ## 7. 当前阶段路线

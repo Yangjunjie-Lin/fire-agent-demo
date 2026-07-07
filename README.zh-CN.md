@@ -9,7 +9,9 @@
 ## 一句话方法论
 
 ```text
-AI 语义辅助归一化 + deterministic SAFE-Router + 规则-证据-状态融合 + 安全约束 LLM briefing
+AI Semantic Adapter / SAFE-Router Stage-1 input normalization
++ optional LLM input interpreter + 4B-backed signal profile
++ deterministic SAFE-Router + 规则-证据-状态融合 + 安全约束 LLM briefing
 ```
 
 核心思想是：消防应急辅助决策不能只依赖 LLM 的自由判断，也不能只依赖静态规则。系统需要把受控自然语言语义整理、deterministic supervisor routing、受控静态知识刷新、规则、证据、动态状态、风险评估、Safety Checker、HITL 和 final gated briefing 组织成一条可审计、可测试、可评估的链路。
@@ -18,9 +20,12 @@ AI 语义辅助归一化 + deterministic SAFE-Router + 规则-证据-状态融�
 
 ```text
 Scenario Input
-→ AI Semantic Adapter scaffold
+→ AI Semantic Adapter / SAFE-Router Stage-1
+  → optional LLM input interpreter off / mock / api
+  → input consistency checker
+  → 4B evidence signal profile
 → deterministic behavior parsing / input understanding
-→ SAFE-Router / Safety-Aware Fire Emergency Router
+→ SAFE-Router Stage 2-5 / Safety-Aware Fire Emergency Router
 → 4A Rule Filtering
 → 4B Evidence Grounding / Action-level Evidence Bundle
 → 4C Dynamic State / Event-driven Dynamic REG
@@ -33,23 +38,23 @@ Scenario Input
 → Evaluation Record
 ```
 
-AI Semantic Adapter 是一个可选、非最终决策的语义辅助层。当前分支里它是一个受控 scaffold，默认 **不调用外部 AI API**。它可以输出 normalized scenario、suggested features、evidence query terms 和 ambiguity notes；但它不能决定 required tools、HITL level、degraded mode 或 final routing。
+AI Semantic Adapter 就是当前 SAFE-Router Stage-1。它必须发生在 deterministic behavior parsing / input understanding 之前，用于先处理口语化、含混、多意图输入，避免后续 deterministic parser 在原始文本上过早语义切割。它可以输出 normalized scenario、suggested features、evidence query terms、ambiguity notes、LLM input interpretation、consistency check 和 4B evidence signal profile；但它不能决定 required tools、HITL level、degraded mode 或 final routing。
 
-SAFE-Router 仍然是 deterministic policy kernel。它负责验证 routing features、应用显式 fire-safety policy table、检查依赖、暴露 capability gap、分类 HITL level、阻断 real-world actuation。它不是最终决策器。
+SAFE-Router Stage 2-5 仍然是最终 routing policy authority。Stage-1 LLM input interpreter 只允许改写 query text 以提升口语化输入鲁棒性，必须通过 consistency checker，不能覆盖 deterministic fields，也不能决定 required tools、HITL、degraded mode 或最终输出。
 
 ## AI 调用边界
 
 按一个完整 scenario pipeline 计算，当前预期 API 调用次数是：
 
 ```text
-AI Semantic Adapter: 默认 0 次
-SAFE-Router: 0 次
+AI Semantic Adapter / SAFE-Router Stage-1 input LLM: 默认 0 次；`--input-llm-mode api` 时最多 1 次 / scenario
+SAFE-Router policy kernel: 0 次
 4A / 4B / 4C / Risk: 0 次
 LLM-primary Agent Brain: 最多 1 次，仅在 LLM config 可用时触发
 Safety Checker / HITL / Composer: 0 次
 ```
 
-SAFE-Router 300-case 专项评估仍然是 router-only evaluation，不调用 AI API。
+SAFE-Router 300-case 专项评估默认仍然是 router-only evaluation，不调用 AI API。`--input-llm-mode mock` 用 deterministic mock 复现 Stage-1 LLM 接入效果；`--input-llm-mode api` 只用于单独探测真实 API 模式，且 LLM 不拥有 routing authority。
 
 ## SAFE-Router 大样本评估分支
 
@@ -81,19 +86,31 @@ minimal_keyword_router
 legacy_query_router
 
 ablations:
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
+SAFE-Router_ablation_no_input_normalization
+SAFE-Router_ablation_no_scenario_classification
+SAFE-Router_ablation_no_risk_tagging
+SAFE-Router_ablation_no_evidence_requirement_detection
+SAFE-Router_ablation_no_module_routing_policy
 ```
 
 SAFE-Router 评估脚本使用轻量 router-only evaluation payload，不再为每条 reference case 运行完整的下游 evidence retrieval / dynamic tools 路径。
+
+当前三状态复测结果：
+
+| 状态 | feature_accuracy | scenario_tool_f1 | required_decision_f1 | failed_cases |
+| --- | ---: | ---: | ---: | ---: |
+| 无 4B profile + LLM off | 0.9941 | 0.994 | 0.994 | 9 / 300 |
+| 当前 4B profile + LLM off | 1.000 | 1.000 | 1.000 | 0 / 300 |
+| 当前 4B profile + Stage-1 LLM mock before behavior parser | 1.000 | 1.000 | 1.000 | 0 / 300 |
+
+这说明当前 4B processed corpus 的 evidence signal profile 对 SAFE-Router 有可量化提升；Stage-1 LLM mock 已按新顺序前置到 behavior parser 之前，在标准集上没有继续抬高指标，也没有削弱安全指标。
 
 ## 核心方法
 
 ```text
 Controlled Static Knowledge Refresh / Scrapy-based Update Pipeline
 + Static Knowledge / KG / GraphRAG-ready Evidence
-+ AI Semantic Adapter scaffold for semantic normalization and query-term generation
++ AI Semantic Adapter / SAFE-Router Stage-1 for semantic normalization
 + SAFE-Router / deterministic supervisor policy kernel
 + Action-level GraphRAG Evidence Traceability
 + Dynamic REG / Event-driven Dynamic State
@@ -109,8 +126,10 @@ Controlled Static Knowledge Refresh / Scrapy-based Update Pipeline
 
 ```text
 scripts/_core_pipeline.py                         当前 full-pipeline glue
-src/fire_agent_demo/agent/semantic_adapter.py     AI Semantic Adapter scaffold
-src/fire_agent_demo/agent/supervisor_brain.py     SAFE-Router policy kernel
+src/fire_agent_demo/agent/semantic_adapter.py     AI Semantic Adapter / SAFE-Router Stage-1
+src/fire_agent_demo/safe_router/orchestrator.py   SAFE-Router modular orchestrator
+src/fire_agent_demo/safe_router/*.py              Stage-1/2/3/4/5 submodules
+src/fire_agent_demo/agent/supervisor.py           SAFE-Router compatibility export
 src/fire_agent_demo/agent/llm_brain.py            optional LLM-primary analysis layer
 scripts/modules/                                  模块级 review entrypoints
 scripts/integration/                              集成运行入口
@@ -126,13 +145,14 @@ tests/evaluation/data/brain_router/               SAFE-Router reference benchmar
 
 ```powershell
 python -m unittest discover tests/modules/brain_router -v
-python scripts/evaluation/brain_router/eval_safe_router.py
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 需要完整 case-level 输出时再加 `--show-cases`。大样本下建议重定向到文件：
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases > safe_router_eval_verbose.json
 ```
 
 ### 2. 单模块运行
@@ -223,10 +243,11 @@ AI Semantic Adapter 最终路由权
 ```text
 AI 可以辅助语义整理。
 SAFE-Router 基于显式 policy 做最终 routing。
+Stage-1 LLM input interpreter 只能做受控输入归一化，且必须通过 consistency checker。
 法规与 SOP 结论必须来自 4B retrieved evidence，不能来自模型记忆。
 最终 briefing 必须经过 safety-gated 且保持非执行属性。
 ```
 
 ## 下一阶段
 
-当前优先保持 SAFE-Router deterministic evaluation 稳定；之后可以单独比较 deterministic SAFE-Router、SAFE-Router + AI Semantic Adapter、LLM-only router baseline。AI Semantic Adapter 在没有单独受控评估之前只作为 advisory layer，不接管主路由。
+当前优先保持 SAFE-Router 300-case evaluation 稳定，并把 4B evidence signal profile 作为主线输入画像能力保留。Stage-1 LLM input interpreter 可以继续作为受控对照组评估；在没有新增脏输入 benchmark 证明收益前，默认仍保持 `off`。
