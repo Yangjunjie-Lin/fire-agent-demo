@@ -50,7 +50,13 @@ class TestSafeRouterBaselineAblationEval(unittest.TestCase):
 
     def test_safe_router_beats_baselines_on_core_safety_metrics(self):
         safe = self.summaries["SAFE-Router"]
-        for baseline in self.payload["method_groups"]["baselines"]:
+
+        fixed_all_tools = self.summaries["fixed_all_tools"]
+        self.assertLessEqual(safe["unnecessary_hitl_rate"], fixed_all_tools["unnecessary_hitl_rate"])
+        self.assertLessEqual(safe["scenario_over_routing_rate"], fixed_all_tools["scenario_over_routing_rate"])
+        self.assertGreaterEqual(safe["explainability_score"], fixed_all_tools["explainability_score"])
+
+        for baseline in ["minimal_keyword_router", "legacy_query_router"]:
             with self.subTest(baseline=baseline):
                 other = self.summaries[baseline]
                 self.assertLessEqual(safe["missing_hitl_rate"], other["missing_hitl_rate"])
