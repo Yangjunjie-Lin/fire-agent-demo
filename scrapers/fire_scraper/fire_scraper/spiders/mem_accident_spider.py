@@ -61,7 +61,38 @@ class MemAccidentSpider(scrapy.Spider):
         }
     ]
 
-    keywords = ["火灾", "爆炸", "燃气", "商贸", "医院"]
+    include_keywords = [
+        "火灾",
+        "消防",
+        "防火",
+        "灭火",
+        "疏散",
+        "逃生",
+        "火警",
+        "烟气",
+        "爆炸",
+        "燃气",
+        "危险品",
+        "危化品",
+        "易燃",
+        "公众聚集场所",
+        "高层建筑",
+        "仓库",
+        "厂房",
+        "养老院",
+        "医院",
+        "餐饮场所",
+        "施工现场",
+    ]
+    exclude_keywords = [
+        "煤矿",
+        "透水",
+        "坍塌",
+        "交通事故",
+        "船舶碰撞",
+        "地震",
+        "洪水",
+    ]
 
     max_reports = 10
     count = 0
@@ -90,6 +121,7 @@ class MemAccidentSpider(scrapy.Spider):
 
         source_id = "MEM_ACCIDENT_REPORT_LISTING"
         title = "应急管理部特别重大事故调查报告列表"
+        listing_title = title
         category = response.meta["category"]
         target_folder = resolve_project_path(
             self.settings,
@@ -148,7 +180,10 @@ class MemAccidentSpider(scrapy.Spider):
             if not title or not href:
                 continue
 
-            if not any(k in title for k in self.keywords):
+            if not any(k in title for k in self.include_keywords):
+                continue
+
+            if any(k in title for k in self.exclude_keywords):
                 continue
 
             if self.count >= self.max_reports:
@@ -162,6 +197,8 @@ class MemAccidentSpider(scrapy.Spider):
                 callback=self.parse_report,
                 meta={
                     "source_id": f"SRC_CASE_{self.count:03d}",
+                    "parent_source_id": source_id,
+                    "source_group": listing_title,
                     "title": title,
                     "category": response.meta["category"],
                     "target_folder": response.meta["target_folder"],
@@ -188,6 +225,8 @@ class MemAccidentSpider(scrapy.Spider):
 
         metadata = {
             "source_id": source_id,
+            "parent_source_id": response.meta.get("parent_source_id"),
+            "source_group": response.meta.get("source_group"),
             "title": title,
             "category": category,
             "source_url": response.url,

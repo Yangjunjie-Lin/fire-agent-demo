@@ -223,6 +223,9 @@ def review_item_preview(item: dict[str, Any]) -> dict[str, Any]:
         "source_url": item.get("source_url"),
         "status": item.get("status"),
         "change_status": item.get("change_status"),
+        "parent_source_id": item.get("parent_source_id"),
+        "source_group": item.get("source_group"),
+        "discovered_from_metadata": item.get("discovered_from_metadata"),
         "approved_for_ingestion": item.get("approved_for_ingestion"),
         "ai_confidence_level": ai_review.get("confidence_level"),
         "ai_review_recommendation": ai_review.get("review_recommendation"),
@@ -293,6 +296,9 @@ def write_approved_processed_item(
         "category": review_item.get("category"),
         "source_url": review_item.get("source_url"),
         "raw_path": review_item.get("raw_path"),
+        "parent_source_id": review_item.get("parent_source_id"),
+        "source_group": review_item.get("source_group"),
+        "discovered_from_metadata": review_item.get("discovered_from_metadata"),
         "change_status": review_item.get("change_status"),
         "previous_raw_hash": review_item.get("previous_raw_hash"),
         "current_raw_hash": review_item.get("current_raw_hash"),
@@ -353,7 +359,11 @@ def refresh_static_knowledge(
             timeout_seconds=timeout_seconds,
         )
 
-    sampling_summary = run_static_update_sampling(persist=persist)
+    sampling_summary = run_static_update_sampling(
+        categories=normalize_categories(categories),
+        spiders=spiders,
+        persist=persist,
+    )
     review_summary = generate_review_queue(use_llm=use_llm, persist=persist)
     result = {
         "stage": "controlled_static_knowledge_refresh_workflow_v1",

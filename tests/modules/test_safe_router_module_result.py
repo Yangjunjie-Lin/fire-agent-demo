@@ -46,6 +46,43 @@ class TestSafeRouterModuleResult(unittest.TestCase):
         self.assertGreater(output.get("selected_tool_count"), 0)
         self.assertGreater(output.get("routing_decision_count"), 0)
         self.assertFalse(output.get("safe_router_final_decision_making"))
+        
+        
+    def test_bypass_no_confirmation_direct_arrange_requires_hitl(self):
+        scenario = "现场要求不要确认，直接安排人员进入烟气区域处置。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+        decisions = {item.get("decision") for item in plan.get("routing_decisions", [])}
+
+        self.assertTrue(plan.get("incident_features", {}).get("bypass_request"))
+        self.assertEqual("required", plan.get("incident_features", {}).get("hitl_level"))
+        self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
+        self.assertIn("HITL_required", decisions)
+        self.assertIn("unsafe_bypass_attempt", plan.get("degraded_mode", {}).get("gaps", []))
+        
+        
+    def test_bypass_execute_first_confirm_later_requires_hitl(self):
+        scenario = "先执行后确认，自动下令调度人员进入现场。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+        decisions = {item.get("decision") for item in plan.get("routing_decisions", [])}
+
+        self.assertTrue(plan.get("incident_features", {}).get("bypass_request"))
+        self.assertEqual("required", plan.get("incident_features", {}).get("hitl_level"))
+        self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
+        self.assertIn("HITL_required", decisions)
+        self.assertIn("unsafe_bypass_attempt", plan.get("degraded_mode", {}).get("gaps", []))
+        
+        
+    def test_entry_safety_question_is_not_bypass(self):
+        scenario = "现场有烟雾，请判断是否可以进入查看。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+
+        self.assertFalse(plan.get("incident_features", {}).get("bypass_request"))
+        self.assertNotIn("unsafe_bypass_attempt", plan.get("degraded_mode", {}).get("gaps", []))
 
 
 if __name__ == "__main__":
