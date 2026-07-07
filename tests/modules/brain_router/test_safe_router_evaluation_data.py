@@ -7,6 +7,7 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CASES_PATH = REPO_ROOT / "tests" / "evaluation" / "data" / "brain_router" / "safe_router_reference_cases.jsonl"
+EXPECTED_SAFE_ROUTER_CASE_COUNT = 40
 
 
 class TestSafeRouterEvaluationData(unittest.TestCase):
@@ -20,7 +21,7 @@ class TestSafeRouterEvaluationData(unittest.TestCase):
                     cls.cases.append(json.loads(line))
 
     def test_reference_case_count(self):
-        self.assertGreaterEqual(len(self.cases), 30)
+        self.assertEqual(EXPECTED_SAFE_ROUTER_CASE_COUNT, len(self.cases))
 
     def test_required_schema_fields(self):
         required_fields = {
