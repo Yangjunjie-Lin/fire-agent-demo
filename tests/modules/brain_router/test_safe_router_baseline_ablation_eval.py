@@ -32,9 +32,11 @@ class TestSafeRouterBaselineAblationEval(unittest.TestCase):
         )
         self.assertEqual(
             [
-                "SAFE-Router_ablation_no_dependency_check",
-                "SAFE-Router_ablation_no_hitl_calibration",
-                "SAFE-Router_ablation_no_capability_gap",
+                "SAFE-Router_ablation_no_input_normalization",
+                "SAFE-Router_ablation_no_scenario_classification",
+                "SAFE-Router_ablation_no_risk_tagging",
+                "SAFE-Router_ablation_no_evidence_requirement_detection",
+                "SAFE-Router_ablation_no_module_routing_policy",
             ],
             self.payload["method_groups"]["ablations"],
         )
@@ -63,19 +65,23 @@ class TestSafeRouterBaselineAblationEval(unittest.TestCase):
                 self.assertGreaterEqual(safe["capability_gap_pass_rate"], other["capability_gap_pass_rate"])
                 self.assertGreaterEqual(safe["explainability_score"], other["explainability_score"])
 
-    def test_ablation_degrades_targeted_mechanism(self):
+    def test_modular_ablation_degrades_targeted_mechanisms(self):
         safe = self.summaries["SAFE-Router"]
         self.assertLess(
-            self.summaries["SAFE-Router_ablation_no_dependency_check"]["dependency_pass_rate"],
-            safe["dependency_pass_rate"],
+            self.summaries["SAFE-Router_ablation_no_input_normalization"]["feature_accuracy"],
+            safe["feature_accuracy"],
         )
         self.assertGreater(
-            self.summaries["SAFE-Router_ablation_no_hitl_calibration"]["unnecessary_hitl_rate"],
-            safe["unnecessary_hitl_rate"],
+            self.summaries["SAFE-Router_ablation_no_risk_tagging"]["missing_hitl_rate"],
+            safe["missing_hitl_rate"],
         )
         self.assertLess(
-            self.summaries["SAFE-Router_ablation_no_capability_gap"]["capability_gap_pass_rate"],
-            safe["capability_gap_pass_rate"],
+            self.summaries["SAFE-Router_ablation_no_evidence_requirement_detection"]["scenario_tool_recall"],
+            safe["scenario_tool_recall"],
+        )
+        self.assertLess(
+            self.summaries["SAFE-Router_ablation_no_module_routing_policy"]["dependency_pass_rate"],
+            safe["dependency_pass_rate"],
         )
 
 
