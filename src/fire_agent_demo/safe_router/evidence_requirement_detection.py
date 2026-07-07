@@ -19,12 +19,38 @@ def _concept(text: str) -> bool:
 def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], normalized_incident: dict[str, Any]) -> dict[str, Any]:
     text = raw_text or str(normalized_incident.get("raw_input") or "")
     features = dict(risk_profile.get("features", {}))
+    evidence_profile_groups = {
+        str(group)
+        for group in features.get("evidence_profile_groups", [])
+        if isinstance(group, str)
+    }
 
     explicit_rule_query = _has(text, "依据", "法规", "规则", "标准", "规范", "标准要求", "法规依据")
+    life_safety_blocked_route_context = bool(features.get("blocked_route")) and bool(features.get("people_at_risk")) and (
+        "evacuation_or_life_safety" in evidence_profile_groups
+        or "high_risk_place_context" in evidence_profile_groups
+        or _has(
+            text,
+            "群众",
+            "顾客",
+            "学生",
+            "工作人员",
+            "住户",
+            "有人.*被困",
+            "被困",
+            "被烟封锁",
+            "地下商街",
+            "商场",
+            "学校",
+            "写字楼",
+            "公寓楼",
+        )
+    )
     people_context = bool(features.get("people_at_risk")) and any(
         bool(features.get(key))
-        for key in ("smoke_detected", "blocked_route", "electrical_risk", "fire_detected", "hazardous_material_risk")
+        for key in ("smoke_detected", "electrical_risk", "fire_detected", "hazardous_material_risk")
     )
+    people_context = people_context or life_safety_blocked_route_context
     evidence_needed = False if _concept(text) else bool(explicit_rule_query or features.get("fire_detected") or people_context or features.get("hazardous_material_risk"))
     dynamic_state_needed = bool(
         _has(text, "当前", "实时", "状态", "通道", "出口", "烟雾", "烟气", "断电", "电源是否", "排烟", "是否可用", "刷新", "还能疏散", "未撤离未知", "是否还有人员")

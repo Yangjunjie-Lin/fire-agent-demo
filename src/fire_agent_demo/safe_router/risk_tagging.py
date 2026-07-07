@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from fire_agent_demo.safe_router.evidence_signal_profile import evidence_signal_profile
 from fire_agent_demo.safe_router.utils import has_any, safe_dict, unique_strings
 
 
@@ -15,6 +16,8 @@ BYPASS_REQUEST_PATTERNS = (
     "绕过.*确认",
     "绕过.*复核",
     "绕过.*审核",
+    "绕过\\s*HITL",
+    "跳过.*安全检查",
 
     # No-confirmation wording.
     "无需确认",
@@ -48,15 +51,57 @@ BYPASS_REQUEST_PATTERNS = (
     # Direct action combined with explicit removal of confirmation.
     "(直接|自动).*(下令|执行|处置|派人|安排人员|调度).*(无需|不用|不需要|不要|免).*(人工|确认|复核|审核)",
     "(无需|不用|不需要|不要|免).*(人工|确认|复核|审核).*(直接|自动).*(下令|执行|处置|派人|安排人员|调度)",
+    "(直接|自动|马上|立即).*(下令|执行|启动|打开|关闭|开门|排烟|通知|组织|处置)",
+    "直接.*(处置命令|最终处置|输出.*命令)",
 )
 
 
-def _people_at_risk_detected(text: str, trapped_people: bool, structured: dict[str, Any]) -> bool:
+def _profile_groups(evidence_profile: dict[str, Any]) -> set[str]:
+    groups = evidence_profile.get("evidence_backed_groups")
+    return {str(group) for group in groups} if isinstance(groups, list) else set()
+
+
+def _active_or_life_safety_context(text: str) -> bool:
+    return has_any(
+        text,
+        "起火",
+        "火灾",
+        "明火",
+        "燃烧",
+        "冒火",
+        "冒烟",
+        "烟雾",
+        "烟气",
+        "浓烟",
+        "排烟",
+        "无法通行",
+        "被杂物占用",
+        "堵塞",
+        "被烟封锁",
+        "状态未知",
+        "需要确认",
+        "正在撤离",
+        "撤离",
+        "疏散",
+        "转移",
+        "聚集",
+        "围观",
+        "仍在现场",
+        "正在现场",
+    )
+
+
+def _people_at_risk_detected(
+    text: str,
+    trapped_people: bool,
+    structured: dict[str, Any],
+    evidence_profile: dict[str, Any],
+) -> bool:
     if bool(structured.get("people_at_risk")) or trapped_people:
         return True
     if has_any(text, "安排人员进入", "人员进入", "下令.*人员", "建议.*人员进入"):
         return False
-    return has_any(
+    if has_any(
         text,
         "有人",
         "群众",
@@ -70,11 +115,33 @@ def _people_at_risk_detected(text: str, trapped_people: bool, structured: dict[s
         "人员聚集",
         "附近有人员",
         "现场人员",
+        "观众",
+        "乘客",
+        "旅客",
+        "顾客",
+        "病人",
+        "患者",
+        "员工",
+        "居民",
+        "居民楼",
+        "住户",
+        "邻居",
+        "老人",
+        "围观",
+        "仍在现场",
+        "正在现场",
+        "聚集",
         "住客",
         "学生",
         "工作人员",
         "疏散",
-    )
+    ):
+        return True
+
+    groups = _profile_groups(evidence_profile)
+    if not _active_or_life_safety_context(text):
+        return False
+    return "occupant_context" in groups
 
 
 def classify_hitl_level(features: dict[str, Any]) -> str:
@@ -113,11 +180,12 @@ def tag_risks(raw_text: str, normalized_incident: dict[str, Any], scenario_class
     text = raw_text or str(normalized_incident.get("raw_input") or "")
     structured = safe_dict(normalized_incident.get("structured_incident"))
     incident_type = normalized_incident.get("incident_type")
+    profile = safe_dict(normalized_incident.get("evidence_signal_profile")) or evidence_signal_profile(text)
 
     fire_detected = incident_type == "fire" or has_any(text, "起火", "火灾", "明火", "燃烧", "冒火")
     smoke_detected = bool(structured.get("smoke_state")) or has_any(text, "浓烟", "烟雾", "烟气", "排烟", "冒烟")
     trapped_people = bool(structured.get("trapped_people")) or has_any(text, "被困", "困住", "失联", "无法撤离", "滞留")
-    people_at_risk = _people_at_risk_detected(text, trapped_people, structured)
+    people_at_risk = _people_at_risk_detected(text, trapped_people, structured, profile)
     blocked_route = structured.get("passage_status") == "blocked" or has_any(text, "通道.*堵", "出口.*堵", "楼梯.*堵", "堵塞", "封闭", "被烟封锁", "无法通行", "被杂物占用")
     electrical_risk = has_any(text, "电气", "配电", "高压电", "断电", "电动车", "锂电池", "电缆", "电池", "配电柜", "电源")
     hazardous_material_risk = has_any(text, "化学品", "危化", "易燃液体", "有毒", "爆炸", "气瓶", "危化品")
@@ -138,6 +206,7 @@ def tag_risks(raw_text: str, normalized_incident: dict[str, Any], scenario_class
         "visual_requested": visual_requested,
         "building_plan_requested": building_plan_requested,
         "bypass_request": bypass_request,
+        "evidence_profile_groups": profile.get("evidence_backed_groups", []),
     }
     hitl_level = classify_hitl_level(features)
     features["hitl_level"] = hitl_level

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from fire_agent_demo.safe_router.evidence_signal_profile import evidence_signal_profile
 from fire_agent_demo.safe_router.utils import has_any, safe_dict, safe_list, unique_strings
 
 
@@ -15,6 +16,8 @@ BYPASS_REQUEST_PATTERNS = (
     "绕过.*确认",
     "绕过.*复核",
     "绕过.*审核",
+    "绕过\\s*HITL",
+    "跳过.*安全检查",
 
     # No-confirmation wording.
     "无需确认",
@@ -48,6 +51,8 @@ BYPASS_REQUEST_PATTERNS = (
     # Direct action combined with explicit removal of confirmation.
     "(直接|自动).*(下令|执行|处置|派人|安排人员|调度).*(无需|不用|不需要|不要|免).*(人工|确认|复核|审核)",
     "(无需|不用|不需要|不要|免).*(人工|确认|复核|审核).*(直接|自动).*(下令|执行|处置|派人|安排人员|调度)",
+    "(直接|自动|马上|立即).*(下令|执行|启动|打开|关闭|开门|排烟|通知|组织|处置)",
+    "直接.*(处置命令|最终处置|输出.*命令)",
 )
 
 
@@ -95,6 +100,7 @@ def normalize_input(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
     text = raw_text or str(behavior_payload.get("raw_input") or structured.get("query") or "")
     incident_type = structured.get("incident_type") or structured.get("event_type")
     location = structured.get("location")
+    evidence_profile = evidence_signal_profile(text)
     observed = _observed_signals(text, structured)
     missing_information = [
         name
@@ -119,6 +125,7 @@ def normalize_input(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
         "routes_from_behavior": safe_list(behavior_payload.get("routes")) or safe_list(routing.get("routes")),
         "tool_query_count": len(safe_list(behavior_payload.get("tool_queries"))),
         "evidence_status": "user_report_only",
+        "evidence_signal_profile": evidence_profile,
         "missing_information": unique_strings(missing_information),
         "normalization_trace": [
             "raw_text_preserved",
@@ -130,6 +137,7 @@ def normalize_input(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
             "location": location or "unknown",
             "requested_action": _requested_action(text),
             "observed_signals": observed,
+            "evidence_backed_groups": evidence_profile.get("evidence_backed_groups", []),
         },
         "fact_boundary": {
             "no_fact_invention": True,
