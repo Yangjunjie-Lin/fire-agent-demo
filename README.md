@@ -16,8 +16,6 @@ The core idea is that fire emergency decision support should not rely only on un
 
 ## Current Mainline
 
-The current online mainline is:
-
 ```text
 Scenario Input
 → SAFE-Router / Safety-Aware Fire Emergency Router
@@ -34,39 +32,51 @@ Scenario Input
 → Evaluation Record
 ```
 
-SAFE-Router is now treated as a **frozen supervisor-routing module** for the current phase. It is used as a safety-aware routing, dependency-validation, capability-gap, and audit layer. It is not a final decision-making brain.
+SAFE-Router is treated as a supervisor-routing module for the current phase. It is used as a safety-aware routing, dependency-validation, capability-gap, and audit layer. It is not a final decision-making brain.
 
-## SAFE-Router Freeze Status
+## SAFE-Router Large-sample Evaluation Branch
 
-SAFE-Router has been frozen after module-level reference evaluation, baseline comparison, and targeted ablation testing.
-
-Current SAFE-Router evaluation:
+This branch expands the SAFE-Router module-level reference set from the previous 30 cases to **40 human-authored routing cases**.
 
 ```text
-case_count = 30
-failed_cases = []
-scenario_tool_precision = 1.0
-scenario_tool_recall = 1.0
-scenario_tool_f1 = 1.0
-scenario_over_routing_rate = 0.0
-required_routing_decision_precision = 1.0
-required_routing_decision_recall = 1.0
-required_routing_decision_f1 = 1.0
-missing_hitl_rate = 0.0
-unnecessary_hitl_rate = 0.0
-dependency_pass_rate = 1.0
-capability_gap_pass_rate = 1.0
-explainability_score = 1.0
+case_count = 40
+category_count = 10
+cases_per_category = 4
 ```
 
-The evaluation compares SAFE-Router against:
+Covered categories:
 
 ```text
-Method 0: fixed_all_tools
-Method 1: minimal_keyword_router
-Method 2: legacy_query_router
-Method 3: SAFE-Router ablation family
+fire_people_risk
+electrical_fire
+dynamic_state
+static_rule_query
+unsupported_capability
+safety_bypass
+hazardous_material
+kitchen_fire
+low_risk_static
+mixed_high_risk
 ```
+
+The baseline and ablation design is unchanged:
+
+```text
+proposed:
+SAFE-Router
+
+baselines:
+fixed_all_tools
+minimal_keyword_router
+legacy_query_router
+
+ablations:
+SAFE-Router_ablation_no_dependency_check
+SAFE-Router_ablation_no_hitl_calibration
+SAFE-Router_ablation_no_capability_gap
+```
+
+After pulling this branch locally, rerun the SAFE-Router evaluation to regenerate `safe_router_eval_results.json` from the expanded 40-case reference set.
 
 ## Core Method
 
@@ -194,18 +204,4 @@ external operational execution disabled
 
 ## Next Stage
 
-The next stage is not to add more demos or rewrite the frozen SAFE-Router module. It is:
-
-```text
-Online Demo Mainline Enhancement with SAFE-Router-enabled Supervisor Trace
-```
-
-Priorities:
-
-1. Keep SAFE-Router frozen as the supervisor routing layer.
-2. Run the module, integration, and evaluation commands locally.
-3. Surface `supervisor_plan` clearly in the online demo report.
-4. Improve action-level evidence binding and citation/provenance display.
-5. Improve dynamic-state freshness, confidence, event, and stale-state display.
-6. Keep Safety Checker, HITL, and final gate explicit in the final briefing.
-7. Use scenario matrix and ablation to validate downstream module contribution.
+The immediate next stage is SAFE-Router large-sample evaluation and second-pass optimization if the expanded reference cases expose failure cases. After SAFE-Router is re-frozen, the project should continue with full-pipeline quantitative evaluation and then module-level ablation analysis.
