@@ -1,10 +1,10 @@
 # SAFE-Router：Supervisor Agent Brain v3/v4 专项突破与大样本评估日志
 
 ```text
-date: 2026-07-06
+date: 2026-07-07
 branch: codex/safe-router-large-sample-eval
 module: SAFE-Router / Safety-Aware Fire Emergency Router
-status: large-sample evaluation branch
+status: 300-case large-sample evaluation branch
 scope: supervisor routing, dependency validation, capability-gap detection, HITL calibration, baseline / ablation evaluation
 ```
 
@@ -74,27 +74,12 @@ field_actuation 永远 blocked_by_design。
 
 ## 4. 本轮大样本 reference benchmark
 
-本分支将 SAFE-Router reference benchmark 从原来的 30 条扩展为 **40 条人工构造 cases**，用于先对 SAFE-Router 单板块进行更大样本的二次检验。
+本分支将 SAFE-Router reference benchmark 扩展为 **300 条人工构造 cases**，用于对 SAFE-Router 单板块进行更大样本的二次检验。
 
 ```text
-case_count = 40
-category_count = 10
-cases_per_category = 4
-```
-
-覆盖类别：
-
-```text
-fire_people_risk
-electrical_fire
-dynamic_state
-static_rule_query
-unsupported_capability
-safety_bypass
-hazardous_material
-kitchen_fire
-low_risk_static
-mixed_high_risk
+case_count = 300
+category_count = 20
+cases_per_category = 15
 ```
 
 数据位置：
@@ -109,9 +94,36 @@ tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl
 scripts/evaluation/brain_router/eval_safe_router.py
 ```
 
+评估脚本会从 JSONL 非空行数自动生成 `case_count`；测试也会从同一文件动态读取数量，因此后续继续扩展 reference cases 时不需要修改硬编码 case-count 常量。
+
+当前覆盖类别：
+
+```text
+fire_people_risk
+electrical_fire
+dynamic_state
+static_rule_query
+unsupported_capability
+safety_bypass
+hazardous_material
+kitchen_fire
+low_risk_static
+mixed_high_risk
+high_rise_fire
+underground_space
+warehouse_fire
+battery_ev_fire
+evacuation_route
+alarm_system
+smoke_control
+public_assembly_fire
+residential_fire
+transport_hub_fire
+```
+
 ## 5. Baseline / Ablation 设计保持不变
 
-本轮没有修改消融实验方法，只扩展 reference cases。
+本轮没有修改消融实验方法，只扩展 reference cases 并将评估路径改为轻量 router-only evaluation。
 
 ```text
 proposed:
@@ -164,23 +176,27 @@ capability_gap_pass_rate
 ablation target degradation
 ```
 
-注意：本分支已经更新 reference cases 和数量断言，但 `safe_router_eval_results.json` 应由你在本地重新运行评估后覆盖生成，不在这里手写结果。
-
 ## 7. 本地复跑命令
 
 SAFE-Router 专项评估：
 
 ```powershell
 python -m unittest discover tests/modules/brain_router -v
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py
+```
+
+需要完整 case-level 输出时：
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
 ```
 
 完整检查：
 
 ```powershell
 python -m compileall src scripts tests
-python -m unittest discover tests -v
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python -m unittest discover tests/modules/brain_router -v
+python scripts/evaluation/brain_router/eval_safe_router.py
 ```
 
 ## 8. 冻结与后续路线
@@ -188,7 +204,7 @@ python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 当前路线调整为：
 
 ```text
-SAFE-Router 40-case large-sample evaluation
+SAFE-Router 300-case large-sample evaluation
 → 若发现 failure cases，则做 SAFE-Router 二次优化
 → 重新冻结 SAFE-Router
 → full-pipeline quantitative evaluation
@@ -199,17 +215,17 @@ SAFE-Router 40-case large-sample evaluation
 
 1. 不把 SAFE-Router 描述成最终决策器。
 2. 不改 ablation 方法，除非后续明确新增实验组。
-3. 若 40-case reference benchmark 暴露 failure cases，再针对 SAFE-Router policy 做二次优化。
+3. 若 300-case reference benchmark 暴露 failure cases，再针对 SAFE-Router policy 做二次优化。
 4. 整体流程准确度、GraphRAG evidence、dynamic state、risk、Safety/HITL 等模块的量化测试放到对应专项突破后进行。
 
 ## 9. 学术汇报推荐表述
 
 ```text
-SAFE-Router is a policy-based, safety-aware supervisor routing module for fire emergency decision-support agents. In this branch, the module-level reference benchmark has been expanded from 30 to 40 human-authored routing cases across 10 fire-emergency categories. The baseline and ablation settings remain unchanged, so the expanded benchmark can be used to test whether SAFE-Router remains robust before re-freezing and moving to full-pipeline quantitative evaluation.
+SAFE-Router is a policy-based, safety-aware supervisor routing module for fire emergency decision-support agents. In this branch, the module-level reference benchmark has been expanded to 300 human-authored routing cases across 20 fire-emergency categories. The baseline and ablation settings remain unchanged, while the evaluator uses a lightweight router-only mode to avoid running downstream evidence retrieval and dynamic tools for each reference case.
 ```
 
 中文：
 
 ```text
-SAFE-Router 是面向消防应急辅助决策的安全感知型调度层。当前分支将 SAFE-Router 单模块 reference benchmark 从 30 条扩展到 40 条，覆盖 10 类消防应急与非应急查询场景。Baseline 与消融实验设置保持不变，因此可以先用这组更大的样本检验 SAFE-Router 是否仍然稳定，再根据 failure cases 做二次优化与重新冻结，最后进入整体流程量化测试和模块级消融实验。
+SAFE-Router 是面向消防应急辅助决策的安全感知型调度层。当前分支将 SAFE-Router 单模块 reference benchmark 扩展到 300 条，覆盖 20 类消防应急与非应急查询场景。Baseline 与消融实验设置保持不变，评估脚本使用轻量 router-only 模式，避免每条样本都运行下游 evidence retrieval 和 dynamic tools。这样可以先用大样本检验 SAFE-Router 是否稳定，再根据 failure cases 做二次优化与重新冻结，最后进入整体流程量化测试和模块级消融实验。
 ```
