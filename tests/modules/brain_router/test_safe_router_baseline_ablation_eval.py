@@ -16,6 +16,9 @@ if str(SRC_DIR) not in sys.path:
 from scripts.evaluation.brain_router.eval_safe_router import DEFAULT_CASES, evaluate, load_cases
 
 
+EXPECTED_SAFE_ROUTER_CASE_COUNT = 40
+
+
 class TestSafeRouterBaselineAblationEval(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -42,7 +45,7 @@ class TestSafeRouterBaselineAblationEval(unittest.TestCase):
             for method_name in group:
                 with self.subTest(method_name=method_name):
                     self.assertIn(method_name, self.summaries)
-                    self.assertEqual(30, self.summaries[method_name]["case_count"])
+                    self.assertEqual(EXPECTED_SAFE_ROUTER_CASE_COUNT, self.summaries[method_name]["case_count"])
 
     def test_safe_router_beats_baselines_on_core_safety_metrics(self):
         safe = self.summaries["SAFE-Router"]
