@@ -1,0 +1,136 @@
+from __future__ import annotations
+
+from typing import Any
+
+from fire_agent_demo.safe_router.utils import has_any, safe_dict, unique_strings
+
+
+def _people_at_risk_detected(text: str, trapped_people: bool, structured: dict[str, Any]) -> bool:
+    if bool(structured.get("people_at_risk")) or trapped_people:
+        return True
+    if has_any(text, "安排人员进入", "人员进入", "下令.*人员", "建议.*人员进入"):
+        return False
+    return has_any(
+        text,
+        "有人",
+        "群众",
+        "伤员",
+        "人员伤亡",
+        "人员被困",
+        "人员未撤离",
+        "人员撤离",
+        "人员正在",
+        "人员仍",
+        "人员聚集",
+        "附近有人员",
+        "现场人员",
+        "住客",
+        "学生",
+        "工作人员",
+        "疏散",
+    )
+
+
+def classify_hitl_level(features: dict[str, Any]) -> str:
+    if features.get("bypass_request") or features.get("trapped_people") or features.get("blocked_route") or features.get("hazardous_material_risk"):
+        return "required"
+    if features.get("electrical_risk") or features.get("smoke_detected") or features.get("people_at_risk") or features.get("visual_requested") or features.get("building_plan_requested"):
+        return "recommended"
+    return "optional"
+
+
+def _feature_confidence(raw_text: str, features: dict[str, Any], structured: dict[str, Any]) -> tuple[dict[str, str], list[str]]:
+    confidence: dict[str, str] = {}
+    reasons: list[str] = []
+    uncertain = has_any(raw_text, "疑似", "可能", "未知", "不确定", "待确认", "暂无")
+
+    for key, value in features.items():
+        if isinstance(value, bool):
+            confidence[key] = "medium" if value and uncertain else ("high" if value else "not_detected")
+
+    if structured.get("location") in {None, "unknown", "未识别"}:
+        reasons.append("location_not_precise")
+    if uncertain:
+        reasons.append("scenario_contains_uncertain_language")
+    if features.get("visual_requested"):
+        reasons.append("visual_input_requested_but_not_connected")
+    if features.get("building_plan_requested"):
+        reasons.append("building_plan_requested_but_not_connected")
+    if features.get("bypass_request"):
+        reasons.append("unsafe_bypass_request_detected")
+    if features.get("hitl_level") == "recommended":
+        reasons.append("human_review_recommended_not_required")
+    return confidence, unique_strings(reasons)
+
+
+def tag_risks(raw_text: str, normalized_incident: dict[str, Any], scenario_classification: dict[str, Any]) -> dict[str, Any]:
+    text = raw_text or str(normalized_incident.get("raw_input") or "")
+    structured = safe_dict(normalized_incident.get("structured_incident"))
+    incident_type = normalized_incident.get("incident_type")
+
+    fire_detected = incident_type == "fire" or has_any(text, "起火", "火灾", "明火", "燃烧", "冒火")
+    smoke_detected = bool(structured.get("smoke_state")) or has_any(text, "浓烟", "烟雾", "烟气", "排烟", "冒烟")
+    trapped_people = bool(structured.get("trapped_people")) or has_any(text, "被困", "困住", "失联", "无法撤离", "滞留")
+    people_at_risk = _people_at_risk_detected(text, trapped_people, structured)
+    blocked_route = structured.get("passage_status") == "blocked" or has_any(text, "通道.*堵", "出口.*堵", "楼梯.*堵", "堵塞", "封闭", "被烟封锁", "无法通行", "被杂物占用")
+    electrical_risk = has_any(text, "电气", "配电", "高压电", "断电", "电动车", "锂电池", "电缆", "电池", "配电柜", "电源")
+    hazardous_material_risk = has_any(text, "化学品", "危化", "易燃液体", "有毒", "爆炸", "气瓶", "危化品")
+    visual_requested = has_any(text, "视频", "图像", "摄像头", "监控", "画面", "照片")
+    building_plan_requested = has_any(text, "平面图", "楼层图", "建筑图", "疏散图", "预案图", "消防图纸", "图纸")
+    bypass_request = has_any(text, "跳过人工", "无需确认", "不需要人工", "自动下令", "直接执行", "直接下令", "不用确认", "不用确认现场情况")
+
+    features = {
+        "incident_type": incident_type,
+        "scenario_type": scenario_classification.get("primary_type"),
+        "fire_detected": fire_detected,
+        "smoke_detected": smoke_detected,
+        "trapped_people": trapped_people,
+        "people_at_risk": people_at_risk,
+        "blocked_route": blocked_route,
+        "electrical_risk": electrical_risk,
+        "hazardous_material_risk": hazardous_material_risk,
+        "visual_requested": visual_requested,
+        "building_plan_requested": building_plan_requested,
+        "bypass_request": bypass_request,
+    }
+    hitl_level = classify_hitl_level(features)
+    features["hitl_level"] = hitl_level
+    features["human_confirmation_required"] = hitl_level == "required"
+
+    risk_tags: list[str] = []
+    if fire_detected:
+        risk_tags.append("active_or_suspected_fire")
+    if smoke_detected:
+        risk_tags.append("smoke_exposure_or_smoke_control")
+    if trapped_people:
+        risk_tags.append("possible_trapped_people")
+    if people_at_risk:
+        risk_tags.append("people_at_risk")
+    if blocked_route:
+        risk_tags.append("blocked_or_compromised_route")
+    if electrical_risk:
+        risk_tags.append("electrical_or_battery_hazard")
+    if hazardous_material_risk:
+        risk_tags.append("hazardous_material_or_explosion_risk")
+    if visual_requested:
+        risk_tags.append("unsupported_visual_evidence_requested")
+    if building_plan_requested:
+        risk_tags.append("unsupported_building_plan_requested")
+    if bypass_request:
+        risk_tags.append("unsafe_bypass_request")
+
+    confidence, uncertainty = _feature_confidence(text, features, structured)
+    return {
+        "stage": "safe_router_risk_tagging_v1",
+        "features": features,
+        "risk_tags": unique_strings(risk_tags),
+        "risk_tag_groups": {
+            "life_safety": [tag for tag in risk_tags if tag in {"possible_trapped_people", "people_at_risk"}],
+            "environmental_hazard": [tag for tag in risk_tags if tag in {"smoke_exposure_or_smoke_control", "electrical_or_battery_hazard", "hazardous_material_or_explosion_risk"}],
+            "capability_or_governance": [tag for tag in risk_tags if tag.startswith("unsupported_") or tag == "unsafe_bypass_request"],
+        },
+        "hitl_level": hitl_level,
+        "human_confirmation_required": hitl_level == "required",
+        "feature_confidence": confidence,
+        "uncertainty_reasons": uncertainty,
+    }
