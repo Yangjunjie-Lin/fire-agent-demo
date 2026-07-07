@@ -42,13 +42,21 @@ SAFE-Router / Supervisor Agent Brain 当前作为安全感知型 supervisor rout
 
 ## SAFE-Router 大样本评估分支
 
-本分支将 SAFE-Router 模块级 reference cases 从原来的 30 条扩展为 **40 条人工构造 routing cases**。
+本分支将 SAFE-Router 模块级 reference cases 扩展为 **300 条人工构造 routing cases**。
 
 ```text
-case_count = 40
-category_count = 10
-cases_per_category = 4
+case_count = 300
+category_count = 20
+cases_per_category = 15
 ```
+
+数据固定路径为：
+
+```text
+tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl
+```
+
+评估脚本会从 JSONL 非空行数自动生成 `case_count`。测试文件也会从同一个 reference case 文件动态读取数量，因此后续继续扩展样本时不需要再手动修改测试常量。
 
 覆盖类别：
 
@@ -63,6 +71,16 @@ hazardous_material
 kitchen_fire
 low_risk_static
 mixed_high_risk
+high_rise_fire
+underground_space
+warehouse_fire
+battery_ev_fire
+evacuation_route
+alarm_system
+smoke_control
+public_assembly_fire
+residential_fire
+transport_hub_fire
 ```
 
 Baseline / ablation 设计保持不变：
@@ -82,7 +100,7 @@ SAFE-Router_ablation_no_hitl_calibration
 SAFE-Router_ablation_no_capability_gap
 ```
 
-拉取本分支后，需要在本地重新运行 SAFE-Router 专项评估，用 40 条 reference cases 重新生成 `safe_router_eval_results.json`。
+SAFE-Router 评估脚本现在使用轻量 router-only evaluation payload，不再为每条 reference case 运行完整的下游 evidence retrieval / dynamic tools 路径。
 
 ## 核心方法
 
@@ -134,7 +152,20 @@ python scripts/modules/07_run_safety_hitl_llm_boundary.py
 python scripts/modules/08_run_llm_briefing.py
 ```
 
-### 2. 三层集成运行
+### 2. SAFE-Router 专项评估
+
+```powershell
+python -m unittest discover tests/modules/brain_router -v
+python scripts/evaluation/brain_router/eval_safe_router.py
+```
+
+需要完整 case-level 输出时再加 `--show-cases`。大样本下建议重定向到文件：
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
+```
+
+### 3. 三层集成运行
 
 ```powershell
 python scripts/integration/01_run_layer1_module_validation.py
@@ -148,21 +179,20 @@ python scripts/integration/03_run_layer3_full_pipeline.py --scenario "购物中�
 python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
 ```
 
-### 3. 评估运行
+### 4. 其他评估运行
 
 ```powershell
 python scripts/evaluation/01_run_scenario_matrix.py
 python scripts/evaluation/02_run_ablation.py
 python scripts/evaluation/03_export_evaluation_report.py
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
 ```
 
 ## 测试命令
 
 ```powershell
 python -m compileall src scripts tests
-python -m unittest discover tests/modules -v
 python -m unittest discover tests/modules/brain_router -v
+python -m unittest discover tests/modules -v
 python -m unittest discover tests/integration -v
 python -m unittest discover tests/evaluation -v
 python -m unittest discover tests -v
@@ -213,4 +243,4 @@ external operational execution disabled
 
 ## 下一阶段
 
-当前优先进入 SAFE-Router 大样本专项评估。如果 40 条 reference cases 暴露 failure cases，则先做 SAFE-Router 二次优化并重新冻结；之后再进入完整流程端到端量化测试，最后做模块级 ablation study。
+当前优先进入 SAFE-Router 大样本专项评估。如果 300 条 reference cases 暴露 failure cases，则先做 SAFE-Router 二次优化并重新冻结；之后再进入完整流程端到端量化测试，最后做模块级 ablation study。
