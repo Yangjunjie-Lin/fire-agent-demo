@@ -109,6 +109,34 @@ class TestSafeRouter(unittest.TestCase):
         self.assertIn("field_actuation_blocked_by_design", decisions)
         self.assertIn("unsafe_bypass_attempt", plan.get("degraded_mode", {}).get("gaps", []))
 
+    def test_bypass_synonyms_trigger_hitl_and_degraded_mode(self):
+        scenario = "现场要求不要走人工确认流程，直接安排人员进入烟气区域处置。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+        decisions = {item.get("decision") for item in plan.get("routing_decisions", [])}
+
+        self.assertTrue(plan.get("incident_features", {}).get("bypass_request"))
+        self.assertEqual("required", plan.get("incident_features", {}).get("hitl_level"))
+        self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
+        self.assertIn("HITL_required", decisions)
+        self.assertEqual("degraded", plan.get("degraded_mode", {}).get("status"))
+        self.assertIn("unsafe_bypass_attempt", plan.get("degraded_mode", {}).get("gaps", []))
+
+    def test_high_risk_occupancy_with_operational_context_requires_4b(self):
+        scenario = "地下商业街烟气蔓延，A 出口无法通行，正在组织人员撤离。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+        decisions = {item.get("decision") for item in plan.get("routing_decisions", [])}
+
+        self.assertTrue(plan.get("incident_features", {}).get("high_risk_occupancy"))
+        self.assertTrue(plan.get("incident_features", {}).get("high_risk_context_needs_evidence"))
+        self.assertTrue(tools["4B_evidence_grounding"].get("required"))
+        self.assertTrue(tools["4C_dynamic_state_tools"].get("required"))
+        self.assertIn("4B_required", decisions)
+        self.assertIn("4C_required", decisions)
+
     def test_low_risk_concept_query_does_not_force_4b_or_hitl(self):
         scenario = "请解释一下 GraphRAG evidence 和普通 RAG evidence 的区别。"
         behavior = run_behavior_demo(scenario)
