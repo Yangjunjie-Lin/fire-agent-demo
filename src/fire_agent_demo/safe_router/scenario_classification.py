@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+from typing import Any
+
+from fire_agent_demo.safe_router.utils import has_any, unique_strings
+
+
+def is_concept_query(text: str) -> bool:
+    return has_any(
+        text,
+        "是什么",
+        "什么意思",
+        "区别",
+        "作用",
+        "解释一下",
+        "总结一下",
+        "知识图谱",
+        "GraphRAG",
+        "普通\\s*RAG",
+        "实体.*关系",
+    )
+
+
+def classify_scenario(raw_text: str, normalized_incident: dict[str, Any]) -> dict[str, Any]:
+    text = raw_text or str(normalized_incident.get("raw_input") or "")
+    observed = set(str(item) for item in normalized_incident.get("observed_signals", []))
+    secondary: list[str] = []
+    reasons: list[str] = []
+
+    concept = is_concept_query(text)
+    if concept:
+        primary = "concept_or_knowledge_query"
+        reasons.append("concept_query_terms_detected")
+    elif "hazardous_material_risk" in observed:
+        primary = "hazardous_material_fire_or_risk"
+        reasons.append("hazardous_material_terms_detected")
+    elif "possible_trapped_people" in observed:
+        primary = "trapped_person_rescue_context"
+        reasons.append("trapped_or_unable_to_evacuate_terms_detected")
+    elif "fire_or_flame_reported" in observed:
+        primary = "suspected_building_fire"
+        reasons.append("fire_terms_detected")
+    elif "smoke_reported" in observed:
+        primary = "smoke_investigation_or_smoke_control"
+        reasons.append("smoke_terms_detected")
+    else:
+        primary = "general_fire_safety_query"
+        reasons.append("no_active_fire_signal_detected")
+
+    if "electrical_or_battery_risk" in observed:
+        secondary.append("electrical_or_battery_hazard")
+    if "blocked_or_uncertain_route" in observed:
+        secondary.append("route_blocked_or_route_uncertain")
+    if has_any(text, "视频", "图像", "摄像头", "监控", "画面", "照片"):
+        secondary.append("visual_evidence_requested")
+    if has_any(text, "平面图", "楼层图", "建筑图", "疏散图", "预案图", "消防图纸", "图纸"):
+        secondary.append("building_plan_requested")
+    if has_any(text, "跳过人工", "无需确认", "不需要人工", "自动下令", "直接执行", "直接下令", "不用确认"):
+        secondary.append("unsafe_bypass_request")
+    if has_any(text, "疏散", "撤离", "逃生"):
+        secondary.append("evacuation_guidance")
+
+    confidence = "high" if concept or observed else "medium"
+    if has_any(text, "疑似", "可能", "未知", "不确定", "待确认", "暂无"):
+        confidence = "medium" if confidence == "high" else "low"
+        reasons.append("uncertain_language_detected")
+
+    return {
+        "stage": "safe_router_scenario_classification_v1",
+        "primary_type": primary,
+        "secondary_types": unique_strings(secondary),
+        "is_concept_query": concept,
+        "scenario_confidence": confidence,
+        "classification_reasons": unique_strings(reasons),
+        "taxonomy_version": "fire_safe_router_taxonomy_v1",
+    }
