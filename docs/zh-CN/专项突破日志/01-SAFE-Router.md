@@ -3,14 +3,14 @@
 ## 0. 当前状态
 
 ```text
-status: large-sample evaluation branch
+status: 300-case large-sample evaluation branch
 stage: safe_router_v1
 module_name: Safety-Aware Fire Emergency Router
 module_short_name: SAFE-Router
 branch: codex/safe-router-large-sample-eval
 ```
 
-本日志用于记录 SAFE-Router / Supervisor Agent Brain v3 的模块定位、评估路径和当前大样本 reference benchmark 状态。当前分支不是继续堆 demo，而是先对 SAFE-Router 单板块进行更大样本的专项检验。
+本日志用于记录 SAFE-Router / Supervisor Agent Brain v3 的模块定位、评估路径和当前 300-case reference benchmark 状态。当前分支不是继续堆 demo，而是先对 SAFE-Router 单板块进行更大样本的专项检验。
 
 ## 1. 模块定位
 
@@ -127,12 +127,12 @@ safe_router_quality_targets.json
 README.md
 ```
 
-`safe_router_reference_cases.jsonl` 当前已扩展为 **40 条人工 reference cases**，覆盖 10 类场景，每类 4 条。
+`safe_router_reference_cases.jsonl` 当前已扩展为 **300 条人工 reference cases**，覆盖 20 类场景，每类 15 条。
 
 ```text
-case_count = 40
-category_count = 10
-cases_per_category = 4
+case_count = 300
+category_count = 20
+cases_per_category = 15
 ```
 
 覆盖类别：
@@ -148,6 +148,16 @@ hazardous_material
 kitchen_fire
 low_risk_static
 mixed_high_risk
+high_rise_fire
+underground_space
+warehouse_fire
+battery_ev_fire
+evacuation_route
+alarm_system
+smoke_control
+public_assembly_fire
+residential_fire
+transport_hub_fire
 ```
 
 `safe_router_eval_results.json` 是运行后生成结果。每次修改 SAFE-Router policy、reference cases 或 evaluation metric 后，都需要在本地重新运行评估生成新结果。
@@ -157,10 +167,16 @@ mixed_high_risk
 运行：
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py
 ```
 
-当前精测试比较以下方法组，保持原设计不变：
+需要 case-level 输出时：
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --show-cases > safe_router_eval_verbose.json
+```
+
+当前评估脚本比较以下方法组，保持原设计不变：
 
 ```text
 proposed:
@@ -208,21 +224,21 @@ python scripts/modules/03_run_safe_router.py --scenario "购物中心三楼电�
 模块评估：
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py
 ```
 
 完整检查：
 
 ```powershell
 python -m compileall src scripts tests
-python -m unittest discover tests/modules -v
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python -m unittest discover tests/modules/brain_router -v
+python scripts/evaluation/brain_router/eval_safe_router.py
 ```
 
 ## 7. 当前阶段路线
 
 ```text
-SAFE-Router 40-case large-sample evaluation
+SAFE-Router 300-case large-sample evaluation
 → 若发现 failure cases，则做 SAFE-Router 二次优化
 → 重新冻结 SAFE-Router
 → full-pipeline quantitative evaluation
