@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.agent.supervisor_brain import (
+from fire_agent_demo.safe_router import (
     DEPENDENCY_RULES,
     INNOVATION_CLAIMS,
     ROUTING_POLICY_TABLE,
