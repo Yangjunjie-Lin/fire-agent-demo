@@ -26,11 +26,33 @@ class TestSafeRouter(unittest.TestCase):
         self.assertEqual("SAFE-Router", plan.get("module_short_name"))
         self.assertEqual("policy_based_safety_aware_fire_emergency_routing", plan.get("mode"))
         self.assertEqual("llm_primary_agent_brain", plan.get("next_stage"))
-        self.assertEqual(3, len(plan.get("ai_stages", [])))
-        self.assertGreaterEqual(len(plan.get("innovation_claims", [])), 4)
+        self.assertEqual(5, len(plan.get("ai_stages", [])))
+        self.assertGreaterEqual(len(plan.get("innovation_claims", [])), 5)
         self.assertGreaterEqual(len(plan.get("routing_policy_table", [])), 6)
         self.assertGreaterEqual(len(plan.get("selected_tools", [])), 6)
         self.assertGreaterEqual(len(plan.get("routing_decisions", [])), 7)
+
+        for key in [
+            "normalized_incident",
+            "scenario_classification",
+            "risk_profile",
+            "evidence_requirements",
+            "module_routing",
+        ]:
+            self.assertIn(key, plan)
+            self.assertIsInstance(plan[key], dict)
+
+        stage_names = [stage.get("name") for stage in plan.get("ai_stages", [])]
+        self.assertEqual(
+            [
+                "Input Normalization",
+                "Scenario Classification",
+                "Risk Tagging",
+                "Evidence Requirement Detection",
+                "Module Routing",
+            ],
+            stage_names,
+        )
 
         features = plan.get("incident_features", {})
         self.assertTrue(features.get("fire_detected"))
