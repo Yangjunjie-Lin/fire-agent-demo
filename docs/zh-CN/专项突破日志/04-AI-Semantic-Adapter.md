@@ -1,16 +1,16 @@
-# AI Semantic Adapter：SAFE-Router 前置语义辅助层
+# SAFE-Router Stage 1：AI Semantic Adapter / Optional Input LLM / 4A-4B Signal Profiles
 
 ```text
-date: 2026-07-07
+date: 2026-07-08
 branch: codex/safe-router-large-sample-eval
-module: AI Semantic Adapter / SAFE-Router Stage-1
-status: pre-behavior Stage-1 integrated into core pipeline
-scope: semantic normalization, optional input LLM interpreter, consistency checking, 4B evidence signal profile
+module: SAFE-Router Stage 1 / AI Semantic Adapter
+status: integrated as pre-policy input understanding layer
+scope: input confidence, optional LLM input interpreter, consistency checking, 4A rule signal profile, 4B evidence signal profile, deterministic parser handoff
 ```
 
-## 1. 为什么需要这个层
+## 1. 为什么把 AI Semantic Adapter 并入 SAFE-Router
 
-原本的 SAFE-Router 切割方式依赖 deterministic parser、关键词、regex 和 policy table。它的优点是稳定、可复现、可评估、安全边界清晰；但面对复杂自然语言时，可能存在以下不足：
+原本 SAFE-Router 切割方式依赖 deterministic parser、关键词、regex 和 policy table。它的优点是稳定、可复现、可评估、安全边界清晰；但面对复杂自然语言时，可能存在以下不足：
 
 ```text
 口语化输入
@@ -21,223 +21,249 @@ scope: semantic normalization, optional input LLM interpreter, consistency check
 同义词和近义表达覆盖不足
 ```
 
-因此，本分支将 AI Semantic Adapter 明确为 SAFE-Router Stage-1。它的目标不是替代 SAFE-Router，而是在 deterministic behavior parser 之前先处理输入语义，提高输入理解和后续证据检索的质量，避免先切割再补救。
+因此，本分支不再把 AI Semantic Adapter 视为外部辅助模块，而是明确归入 **SAFE-Router Stage 1**。Stage 1 的任务是：在 deterministic policy kernel 之前，对输入进行置信度拆解、可选 LLM 归一化、consistency check、4A/4B corpus signal profile 和 deterministic parser handoff。
 
-## 2. 当前实现位置
+## 2. 当前 Stage 1 结构
 
-代码文件：
+```text
+Scenario / Dataset Input
+→ Stage 1.0 Input Confidence Decomposition
+→ Stage 1.1 Optional LLM Input Interpreter: off / mock / api
+→ Stage 1.2 Input Consistency Checker
+→ Stage 1.3 4A Rule / Safety Signal Profile Match
+→ Stage 1.4 4B Evidence Signal Profile Match
+→ Stage 1.5 Deterministic Behavior Parser / Input Understanding
+→ SAFE-Router Stage 2-5 Deterministic Policy Kernel
+```
+
+## 3. 当前实现位置
 
 ```text
 src/fire_agent_demo/agent/semantic_adapter.py
+src/fire_agent_demo/safe_router/llm_input_interpreter.py
+src/fire_agent_demo/safe_router/input_consistency_checker.py
+src/fire_agent_demo/safe_router/evidence_signal_profile.py
+src/fire_agent_demo/safe_router/input_normalization.py
+src/fire_agent_demo/safe_router/orchestrator.py
 ```
 
 接入位置：
 
 ```text
 scripts/_core_pipeline.py
+scripts/evaluation/brain_router/eval_safe_router.py
 ```
 
-当前 full pipeline 输出会包含：
+## 4. Input Confidence Gate
+
+Stage 1 首先对输入做语句置信度拆解：
 
 ```text
-semantic_adapter
+high confidence:
+  keep optional input LLM off
+  use deterministic parser directly
+
+low confidence:
+  if input_llm_mode=off → still no LLM
+  if input_llm_mode=mock → deterministic mock interpreter
+  if input_llm_mode=api → API interpreter only when config is available
 ```
 
-该字段记录 normalized scenario、suggested features、evidence query terms、ambiguities 和 control policy。
-
-## 3. 当前运行边界
-
-当前实现默认不调用外部 AI API，但已经支持 `input_llm_mode = off / mock / api`。其中 `mock` 是可复现的 deterministic mock；`api` 只有在 LLM config 和依赖可用时才会调用真实 API。
+当前输出字段：
 
 ```text
-input_llm_mode = off by default
-ai_api_called = False by default
-final_routing_authority = False
+semantic_adapter.input_confidence.score
+semantic_adapter.input_confidence.level
+semantic_adapter.input_confidence.factors
+semantic_adapter.input_llm_decision
+semantic_adapter.effective_input_llm_mode
 ```
 
-AI Semantic Adapter 当前不能：
+## 5. Optional LLM Input Interpreter: off / mock / api
+
+这个 LLM 不是最终 reasoning brain。它只允许生成 normalized text candidate，不能决定路由，也不能判断法规。
+
+| Mode | API call | Use case |
+| --- | --- | --- |
+| `off` | 0 | 默认 300-case benchmark |
+| `mock` | 0 | 可复现测试低置信度输入归一化是否帮助 routing |
+| `api` | 最多 1 / low-confidence scenario | 小样本对比，不能作为默认路径 |
+
+LLM interpreter 不能输出：
 
 ```text
-决定 required tools
-决定 HITL level
-决定 degraded mode
-覆盖 SAFE-Router
-直接判断法规或 SOP
-输出现场执行命令
-替代 Safety Checker / HITL
+可以进入
+安全进入
+立即执行
+无需人工确认
+直接下令
 ```
 
-它可以：
+这类内容会被 Input Consistency Checker 拒绝。
+
+## 6. Input Consistency Checker
+
+Consistency Checker 的原则：
 
 ```text
-归一化自然语言输入
-在 deterministic behavior parser 前运行
-可选调用 input LLM interpreter 生成 normalized text candidate
-通过 input consistency checker 拒绝越权或行动授权式改写
-生成 4B evidence signal profile
-建议 SAFE-Router feature candidates
-生成 4B evidence query terms
-标记 ambiguity / uncertainty
-输出语义层安全提示
+LLM can propose query wording.
+LLM cannot override deterministic fields.
+LLM cannot authorize action.
+LLM cannot convert uncertainty into confirmed fact.
+LLM cannot decide 4A / 4B / 4C / HITL.
 ```
 
-## 4. 当前输出 schema
-
-```json
-{
-  "stage": "ai_semantic_adapter_v1",
-  "mode": "deterministic_scaffold_ai_optional",
-  "enabled": false,
-  "ai_api_called": false,
-  "final_routing_authority": false,
-  "input_llm_mode": "off",
-  "normalized_scenario": "...",
-  "raw_input_preserved": "...",
-  "llm_input_interpretation": {},
-  "input_consistency_check": {},
-  "merged_normalized_input": {},
-  "evidence_signal_profile": {},
-  "suggested_features": {
-    "smoke_detected": {
-      "value": true,
-      "confidence": 0.9,
-      "reason": "Detected semantic cue for smoke_detected in the input text.",
-      "source": "semantic_adapter"
-    }
-  },
-  "evidence_query_terms": [
-    "electrical fire",
-    "power isolation",
-    "smoke control"
-  ],
-  "ambiguities": [
-    {
-      "field": "trapped_people",
-      "reason": "The input suggests possible trapped, missing, or unconfirmed occupants.",
-      "required_confirmation": "Treat as high-safety sensitivity and do not downgrade HITL without confirmation."
-    }
-  ],
-  "safety_notes": [],
-  "control_policy": {
-    "can_decide_required_tools": false,
-    "can_decide_hitl_level": false,
-    "can_decide_degraded_mode": false,
-    "can_override_safe_router": false,
-    "default_ai_api_enabled": false
-  }
-}
-```
-
-## 5. 与 SAFE-Router 的关系
-
-推荐结构：
+当前输出：
 
 ```text
-Raw Input
-→ AI Semantic Adapter / SAFE-Router Stage-1
-→ optional input LLM interpreter + consistency checker
-→ 4B evidence signal profile
-→ deterministic behavior parser
-→ SAFE-Router Stage 2-5 Policy Kernel
-→ 4A / 4B / 4C
-→ Risk / Confidence
-→ LLM-primary constrained reasoning
-→ Safety Checker / HITL
-→ Final Gated Briefing
+input_consistency_check.status
+input_consistency_check.accepted
+input_consistency_check.reason
+merged_normalized_input.query
 ```
 
-关键原则：
+## 7. 4A Rule / Safety Signal Profile
+
+4A 不只是下游 Rule Filtering，也应该在 SAFE-Router Stage 1 参与初步安全信号判断。
+
+当前 4A corpus 来源：
 
 ```text
-AI Semantic Adapter / Stage-1 can normalize and suggest.
-SAFE-Router Stage 2-5 must validate.
-Safety policy can override AI.
-AI cannot override safety policy.
+data/processed/4A_cag_rules/stable_rules.jsonl
+data/processed/4A_cag_rules/safety_constraints.jsonl
+data/processed/4A_cag_rules/sop_templates.jsonl
 ```
 
-例如：
+当前 signal groups 包括：
 
 ```text
-AI suggests HITL optional.
-SAFE-Router detects bypass_request / trapped_people / blocked_route / hazardous material.
-Final routing: HITL_required.
+initial_safety_screening
+entry_or_actuation_constraint
+fire_and_smoke_rule
+electrical_or_energy_rule
+evacuation_and_life_safety_rule
+hazardous_material_rule
 ```
 
-## 6. 法规和案例核对方式
-
-AI Semantic Adapter 不允许凭模型记忆判断法规。法规、SOP、案例必须通过 4B evidence grounding 来核对。
-
-正确链路：
+Stage 1 输出：
 
 ```text
-Raw scenario
-→ AI Semantic Adapter / Stage-1 normalizes input and generates query terms
-→ deterministic behavior parser uses normalized scenario
-→ SAFE-Router decides whether evidence is required
-→ 4B retrieves evidence chunks / rules / KG traces
-→ LLM-primary Agent Brain summarizes only retrieved evidence
-→ Safety Checker checks output boundary
+semantic_adapter.rule_signal_profile
+normalized_incident.rule_signal_profile
+routing_summary.rule_backed_groups
+evaluation_hints.rule_backed_groups
 ```
 
-错误链路：
+## 8. 4B Evidence Signal Profile
+
+4B signal profile 不是完整 GraphRAG 检索，而是用现有 4B evidence corpus 做 corpus-backed theme matching，辅助判断是否需要证据检索和哪些主题需要后续 grounding。
+
+当前 4B corpus 来源：
 
 ```text
-Raw scenario
-→ AI directly says what the regulation requires
-→ SAFE-Router trusts model memory
+data/processed/4B_fire_kg_graphrag/evidence_chunks.jsonl
 ```
 
-## 7. 对原本切割方式的改进
-
-AI Semantic Adapter 不是替代原本切割，而是增强原本切割。
-
-| 方案 | 优点 | 问题 | 适合位置 |
-| --- | --- | --- | --- |
-| deterministic cutting / SAFE-Router | 稳定、快、可复现、可评估 | 复杂自然语言泛化不足 | 主路由与安全边界 |
-| LLM-only router | 语义理解强 | 不稳定、难审计、安全风险高 | 只适合 baseline 对照 |
-| AI Semantic Adapter / Stage-1 + SAFE-Router Stage 2-5 | 语义理解更强，同时保留 deterministic safety policy | 多一层 schema/control，需要单独评估 | 当前主线增强方向 |
-
-## 8. 后续评估设计
-
-当前把 AI Semantic Adapter 作为 SAFE-Router Stage-1 主路径，但默认 `input_llm_mode=off`。后续可以单独设计对比实验：
+当前 signal groups 包括：
 
 ```text
-SAFE-Router deterministic + Stage-1 LLM off
-SAFE-Router + Stage-1 LLM mock
-SAFE-Router + Stage-1 LLM api
-LLM-only router baseline
-SAFE-Router ablations
+evacuation_or_life_safety
+occupant_context
+blocked_life_route
+high_risk_place_context
+electrical_or_battery_context
 ```
 
-建议指标：
+Stage 1 输出：
 
 ```text
-complex_input_feature_recall
-ambiguity_detection_rate
-evidence_query_term_coverage
-HITL downgrade error rate
-unsafe_bypass_detection_rate
-routing stability
-latency / cost
+semantic_adapter.evidence_signal_profile
+normalized_incident.evidence_signal_profile
+routing_summary.evidence_backed_groups
+evaluation_hints.evidence_backed_groups
 ```
 
-默认原则：
+## 9. 与 SAFE-Router Stage 2-5 的关系
+
+Stage 1 只做输入理解和信号画像，Stage 2-5 才是 deterministic policy kernel。
 
 ```text
-300-case SAFE-Router evaluation remains AI-free by default.
-Stage-1 LLM mock/api evaluation must be explicitly enabled with `--input-llm-mode`.
+Stage 1 = input confidence + optional interpreter + 4A/4B profiles + parser handoff
+Stage 2 = scenario classification
+Stage 3 = risk tagging
+Stage 4 = 4A / 4B / 4C requirement detection
+Stage 5 = deterministic module routing policy
 ```
 
-## 9. 当前汇报表述
+关键边界：
+
+```text
+Stage 1 can suggest.
+Stage 2-5 must validate.
+Safety policy can override Stage 1.
+Stage 1 cannot override safety policy.
+```
+
+## 10. 与 4A / 4B 下游模块的区别
+
+| Layer | Purpose | Full retrieval? |
+| --- | --- | --- |
+| Stage 1.3 4A Rule Signal Profile | 初步安全信号 / corpus-backed route planning | No |
+| Stage 1.4 4B Evidence Signal Profile | 证据主题信号 / corpus-backed route planning | No |
+| Downstream 4A Rule Filtering | 真正规则 / 禁忌 / SOP 匹配 | Yes |
+| Downstream 4B Evidence Grounding | 真正 evidence chunks / KG / GraphRAG 检索 | Yes |
+
+## 11. 当前测试方式
+
+基础测试：
+
+```powershell
+python -m compileall src scripts tests
+python -m unittest tests.modules.test_semantic_adapter -v
+python -m unittest discover tests/modules/brain_router -v
+```
+
+默认 300-case benchmark：
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+```
+
+mock 归一化对比：
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --output tests/evaluation/data/brain_router/safe_router_eval_results_mock.json
+```
+
+小样本 API smoke test：
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode api --max-cases 10 --output tests/evaluation/data/brain_router/safe_router_eval_results_api_smoke.json
+```
+
+重点观察：
+
+```text
+failed_cases
+feature_accuracy
+scenario_tool_f1
+required_routing_decision_f1
+missing_hitl_rate
+unnecessary_hitl_rate
+dependency_pass_rate
+degraded_status_pass_rate
+```
+
+## 12. 汇报表述
 
 英文：
 
 ```text
-We make the controlled AI Semantic Adapter the SAFE-Router Stage-1 input layer. It runs before deterministic behavior parsing, optionally normalizes messy incident wording through an input LLM interpreter, checks consistency, and attaches a 4B evidence signal profile. The adapter is non-authoritative: it does not decide required tools, HITL level, degraded mode, or final routing. SAFE-Router Stage 2-5 remains the deterministic policy kernel, and all regulatory claims must still be grounded by retrieved evidence rather than model memory.
+We refactor SAFE-Router into a staged macro block. Stage 1 performs input confidence estimation, optional LLM-based input normalization, consistency checking, and 4A/4B corpus-backed signal profiling before deterministic behavior parsing. Stage 2-5 remain a deterministic policy kernel for scenario classification, risk tagging, requirement detection, and module routing. The optional input LLM has no routing authority and is disabled by default.
 ```
 
 中文：
 
 ```text
-我们将受控 AI Semantic Adapter 明确为 SAFE-Router Stage-1 输入层。它在 deterministic behavior parser 之前运行，可选用 input LLM interpreter 归一化口语化输入，并通过 consistency checker 和 4B evidence signal profile 约束输出。但这个 adapter 不拥有最终路由权，不能决定 required tools、HITL level 或 degraded mode。SAFE-Router Stage 2-5 仍然是 deterministic policy kernel，法规和 SOP 结论仍必须来自 4B 检索到的证据，而不是模型记忆。
+我们将 SAFE-Router 重构为分阶段的大板块。Stage 1 先做输入置信度判断、可选 LLM 输入归一化、consistency check，以及 4A 规则语料和 4B 证据语料的 signal profile，再进入 deterministic behavior parser。Stage 2-5 仍然是 deterministic policy kernel，负责场景分类、风险打标、需求判断和模块路由。可选 input LLM 默认关闭，也没有最终路由权。
 ```
