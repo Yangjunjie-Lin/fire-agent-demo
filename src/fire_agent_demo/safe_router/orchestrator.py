@@ -5,7 +5,7 @@ from typing import Any
 from fire_agent_demo.safe_router.constants import INNOVATION_CLAIMS, ROUTING_POLICY_TABLE, SAFETY_FEATURE_KEYS
 from fire_agent_demo.safe_router.evidence_requirement_detection import detect_evidence_requirements
 from fire_agent_demo.safe_router.input_consistency_checker import check_and_merge_normalized_input
-from fire_agent_demo.safe_router.input_normalization import normalize_input
+from fire_agent_demo.safe_router.input_normalization import _observed_signals, _requested_action, normalize_input
 from fire_agent_demo.safe_router.llm_input_interpreter import interpret_input_with_llm
 from fire_agent_demo.safe_router.module_routing import build_module_routing
 from fire_agent_demo.safe_router.risk_tagging import tag_risks
@@ -32,10 +32,16 @@ def _stage_1_normalized_input(
     )
     merged = check_and_merge_normalized_input(deterministic_normalized, llm_interpretation)
     if semantic_adapter:
+        adapter_merged = safe_dict(semantic_adapter.get("merged_normalized_input"))
+        adapter_query = str(adapter_merged.get("query") or semantic_adapter.get("normalized_scenario") or "").strip()
+        if adapter_query:
+            merged["query"] = adapter_query
+            merged["requested_action"] = _requested_action(adapter_query)
+            merged["observed_signals"] = _observed_signals(adapter_query, safe_dict(merged.get("structured_incident")))
         merged["semantic_adapter_stage_1"] = semantic_adapter
         merged["llm_input_interpretation"] = safe_dict(semantic_adapter.get("llm_input_interpretation"))
         merged["input_consistency_check"] = safe_dict(semantic_adapter.get("input_consistency_check"))
-        merged["merged_normalized_input"] = safe_dict(semantic_adapter.get("merged_normalized_input"))
+        merged["merged_normalized_input"] = adapter_merged or safe_dict(semantic_adapter.get("merged_normalized_input"))
         if semantic_adapter.get("rule_signal_profile"):
             merged["rule_signal_profile"] = safe_dict(semantic_adapter.get("rule_signal_profile"))
         if semantic_adapter.get("evidence_signal_profile"):
@@ -48,6 +54,7 @@ def _stage_1_normalized_input(
                 trace
                 + [
                     "ai_semantic_adapter_stage_1_pre_behavior_completed",
+                    "semantic_adapter_query_used_before_safe_router_policy" if adapter_query else "deterministic_query_preserved",
                     "4a_rule_signal_profile_received_from_stage_1",
                     "4b_evidence_signal_profile_received_from_stage_1",
                 ]
