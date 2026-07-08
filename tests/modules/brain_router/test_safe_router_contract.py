@@ -45,14 +45,20 @@ class TestSafeRouter(unittest.TestCase):
         stage_names = [stage.get("name") for stage in plan.get("ai_stages", [])]
         self.assertEqual(
             [
-                "Input Normalization",
-                "Scenario Classification",
-                "Risk Tagging",
-                "Evidence Requirement Detection",
-                "Module Routing",
+                "SAFE-Router Stage 1: Input Understanding, Confidence Gate, Optional LLM Interpreter, 4A/4B Signal Profiles",
+                "SAFE-Router Stage 2: Scenario Classification",
+                "SAFE-Router Stage 3: Risk Tagging",
+                "SAFE-Router Stage 4: 4A / 4B / 4C Requirement Detection",
+                "SAFE-Router Stage 5: Deterministic Module Routing",
             ],
             stage_names,
         )
+
+        normalized = plan.get("normalized_incident", {})
+        self.assertIn("rule_signal_profile", normalized)
+        self.assertIn("evidence_signal_profile", normalized)
+        self.assertIn("rule_backed_groups", plan.get("routing_summary", {}))
+        self.assertIn("evidence_backed_groups", plan.get("routing_summary", {}))
 
         features = plan.get("incident_features", {})
         self.assertTrue(features.get("fire_detected"))
