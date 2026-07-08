@@ -89,7 +89,7 @@ def count_jsonl(path: Path) -> int:
         return sum(1 for line in file if line.strip())
 
 
-def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
+def run_full_pipeline(scenario: str = DEFAULT_SCENARIO, *, input_llm_mode: str = "off") -> dict[str, Any]:
     configure_import_paths()
     from fire_agent_demo.agent.behavior import run_behavior_demo
     from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
@@ -97,13 +97,25 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
     from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
     from fire_agent_demo.agent.response_composer import compose_response
     from fire_agent_demo.agent.safety_checker import run_safety_checker
+    from fire_agent_demo.agent.semantic_adapter import run_semantic_adapter
     from fire_agent_demo.agent.supervisor import run_supervisor_agent
     from fire_agent_demo.assessment.risk_assessment import run_risk_confidence_assessment
     from fire_agent_demo.knowledge.evidence_bundle import build_evidence_bundles
     from fire_agent_demo.knowledge.evidence_trace import build_graph_traces
 
-    behavior = run_behavior_demo(scenario)
-    supervisor_plan = run_supervisor_agent(scenario, safe_dict(behavior))
+    semantic_adapter = run_semantic_adapter(
+        scenario,
+        enabled=input_llm_mode != "off",
+        use_ai=input_llm_mode == "api",
+        input_llm_mode=input_llm_mode,
+    )
+    router_input = str(semantic_adapter.get("normalized_scenario") or scenario)
+    behavior = run_behavior_demo(router_input)
+    supervisor_plan = run_supervisor_agent(
+        router_input,
+        safe_dict(behavior),
+        semantic_adapter_payload=semantic_adapter,
+    )
     structured_incident = safe_dict(behavior.get("structured_incident"))
     rule_payload = safe_dict(behavior.get("rule_matches"))
     evidence_payload = safe_dict(behavior.get("evidence_results"))
@@ -134,6 +146,7 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
     final_response = compose_final_response(
         {
             "input": scenario,
+            "semantic_adapter": semantic_adapter,
             "behavior": behavior,
             "supervisor_plan": supervisor_plan,
             "agent_brain": agent_output,
@@ -147,7 +160,10 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO) -> dict[str, Any]:
     return {
         "stage": "run_oriented_full_pipeline_v1",
         "scenario_input": scenario,
+        "router_input": router_input,
+        "input_llm_mode": input_llm_mode,
         "online_brain_mode": "llm_primary",
+        "semantic_adapter": semantic_adapter,
         "supervisor_plan": supervisor_plan,
         "structured_incident": structured_incident,
         "matched_rules": matched_rules,
@@ -206,6 +222,7 @@ def build_static_knowledge_refresh_result(mode: str = "controlled_run") -> dict[
 def build_safe_router_result(scenario: str = DEFAULT_SCENARIO, pipeline: dict[str, Any] | None = None) -> dict[str, Any]:
     result = pipeline or run_full_pipeline(scenario)
     supervisor = safe_dict(result.get("supervisor_plan"))
+    semantic = safe_dict(result.get("semantic_adapter"))
     features = safe_dict(supervisor.get("incident_features"))
     dependency = safe_dict(supervisor.get("dependency_check"))
     degraded = safe_dict(supervisor.get("degraded_mode"))
@@ -230,6 +247,14 @@ def build_safe_router_result(scenario: str = DEFAULT_SCENARIO, pipeline: dict[st
             "module_name": supervisor.get("module_name"),
             "module_short_name": supervisor.get("module_short_name"),
             "mode": supervisor.get("mode"),
+            "semantic_adapter_stage": semantic.get("stage"),
+            "semantic_adapter_enabled": semantic.get("enabled"),
+            "semantic_adapter_ai_api_called": semantic.get("ai_api_called"),
+            "semantic_adapter_input_llm_mode": semantic.get("input_llm_mode"),
+            "semantic_adapter_llm_query_accepted": safe_dict(semantic.get("input_consistency_check")).get("accepted"),
+            "semantic_adapter_final_routing_authority": semantic.get("final_routing_authority"),
+            "semantic_adapter_suggested_feature_count": len(safe_dict(semantic.get("suggested_features"))),
+            "semantic_adapter_evidence_query_term_count": len(safe_list(semantic.get("evidence_query_terms"))),
             "next_stage": supervisor.get("next_stage"),
             "feature_count": len(features),
             "active_feature_count": sum(1 for value in features.values() if value is True),
@@ -290,6 +315,7 @@ def build_rule_evidence_state_fusion_result(scenario: str = DEFAULT_SCENARIO, pi
     risk = safe_dict(result.get("risk_assessment"))
     agent = safe_dict(result.get("agent_output"))
     supervisor = safe_dict(result.get("supervisor_plan"))
+    semantic = safe_dict(result.get("semantic_adapter"))
     return module_result(
         module_id="rule_evidence_state_fusion",
         status="completed",
@@ -298,6 +324,7 @@ def build_rule_evidence_state_fusion_result(scenario: str = DEFAULT_SCENARIO, pi
             "matched_rule_count": len(safe_list(result.get("matched_rules"))),
             "evidence_result_count": len(safe_list(result.get("evidence_results"))),
             "evidence_bundle_count": len(safe_list(result.get("evidence_bundles"))),
+            "semantic_evidence_query_term_count": len(safe_list(semantic.get("evidence_query_terms"))),
             "risk_level": risk.get("risk_level"),
             "decision_gate": risk.get("decision_gate"),
             "agent_brain_mode": agent.get("mode"),
@@ -339,6 +366,7 @@ def build_llm_briefing_result(scenario: str = DEFAULT_SCENARIO, allow_llm: bool 
     agent = safe_dict(result.get("agent_output"))
     final_response = safe_dict(result.get("deterministic_final_response"))
     supervisor = safe_dict(result.get("supervisor_plan"))
+    semantic = safe_dict(result.get("semantic_adapter"))
     llm_status = agent.get("llm_status")
     return module_result(
         module_id="llm_briefing",
@@ -349,6 +377,7 @@ def build_llm_briefing_result(scenario: str = DEFAULT_SCENARIO, allow_llm: bool 
             "llm_status": llm_status,
             "fallback_used": agent.get("fallback_used"),
             "llm_enabled": DEFAULT_ALLOW_LLM,
+            "semantic_adapter_ai_api_called": semantic.get("ai_api_called"),
             "supervisor_next_stage": supervisor.get("next_stage"),
             "deterministic_safety_scaffold_available": True,
             "final_status": final_response.get("final_status"),
@@ -367,11 +396,15 @@ def build_layer3_record(scenario: str = DEFAULT_SCENARIO, scenario_id: str = "ma
     final_response = safe_dict(result.get("deterministic_final_response"))
     citation = safe_dict(result.get("citation_audit"))
     supervisor = safe_dict(result.get("supervisor_plan"))
+    semantic = safe_dict(result.get("semantic_adapter"))
     return {
         "scenario_id": scenario_id,
         "risk_level": risk.get("risk_level"),
         "agent_brain_mode": agent.get("mode"),
         "llm_status": agent.get("llm_status"),
+        "semantic_adapter_enabled": semantic.get("enabled"),
+        "semantic_adapter_ai_api_called": semantic.get("ai_api_called"),
+        "semantic_evidence_query_term_count": len(safe_list(semantic.get("evidence_query_terms"))),
         "supervisor_stage_count": len(safe_list(supervisor.get("ai_stages"))),
         "supervisor_tool_count": len(safe_list(supervisor.get("selected_tools"))),
         "matched_rule_count": len(safe_list(result.get("matched_rules"))),

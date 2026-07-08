@@ -50,11 +50,12 @@ BUILDING_TYPE_KEYWORDS = {
         "shopping mall",
     ],
     "hospital": ["医院", "医疗机构", "病区", "诊所"],
-    "school": ["学校", "培训机构", "教培机构", "幼儿园", "中小学", "校园"],
+    "school": ["学校", "培训机构", "教培机构", "幼儿园", "中小学", "校园", "实验楼"],
     "hotel": ["酒店", "宾馆", "旅馆"],
     "restaurant": ["餐厅", "饭店", "烧烤店", "餐饮场所", "厨房"],
     "warehouse": ["仓库", "库房", "冷库"],
     "factory": ["工厂", "厂房", "车间", "生产车间"],
+    "transport_hub": ["地铁站", "车站", "交通枢纽", "机场", "高铁站", "火车站"],
     "residential": ["住宅", "居民楼", "小区", "公寓"],
     "office": ["办公楼", "写字楼"],
     "underground_space": ["地下室", "地下空间", "人防工程"],
@@ -78,6 +79,7 @@ AREA_KEYWORDS = {
     "corridor": ["走廊"],
     "warehouse_area": ["仓库", "库房", "储物间"],
     "guest_room": ["客房", "病房", "教室"],
+    "chemical_storage": ["药品间", "药品库", "试剂间", "试剂柜", "化学品库", "危化品间", "实验室"],
 }
 
 
@@ -90,6 +92,8 @@ FIRE_TYPE_KEYWORDS = {
         "短路",
         "电房",
         "电井",
+        "电源",
+        "关闭所有电源",
         "电气间",
         "配电室",
     ],
@@ -99,6 +103,7 @@ FIRE_TYPE_KEYWORDS = {
         "液化气",
         "天然气",
         "气瓶",
+        "有毒气体",
         "爆炸",
         "烧烤",
     ],
@@ -132,6 +137,23 @@ RISK_SIGNAL_KEYWORDS = {
         "人员被困",
         "有人困住",
         "无法逃生",
+        "无法撤离",
+        "无法逃离",
+        "人员无法撤离",
+        "有人滞留",
+        "人员滞留",
+        "可能有人滞留",
+        "群众撤离",
+        "群众正在撤离",
+        "正在撤离",
+        "仍在撤离",
+        "人员正在疏散",
+        "学生正在疏散",
+        "人员疏散",
+        "学生疏散",
+        "群众",
+        "人员进入",
+        "组织人员进入",
     ],
     "injured_people": ["受伤", "伤员", "人员伤亡"],
     "blocked_evacuation_route": [
@@ -141,6 +163,11 @@ RISK_SIGNAL_KEYWORDS = {
         "安全出口堵塞",
         "被杂物堵塞",
         "占用疏散通道",
+        "无法通行",
+        "不能通行",
+        "不可通行",
+        "无法疏散",
+        "出口无法通行",
     ],
     "blocked_fire_lane": [
         "消防车通道堵塞",
@@ -165,7 +192,10 @@ RISK_SIGNAL_KEYWORDS = {
         "液化气",
         "天然气",
         "气瓶",
+        "有毒气体",
         "泄漏",
+        "爆炸",
+        "爆炸风险",
     ],
     "electrical_risk": [
         "电气",
@@ -175,14 +205,72 @@ RISK_SIGNAL_KEYWORDS = {
         "短路",
         "电房",
         "电气间",
+        "电源",
+        "关闭所有电源",
     ],
     "hazardous_material": [
         "易燃",
         "可燃",
         "危险品",
+        "危化品",
         "化学品",
+        "化工",
+        "化工车间",
+        "药品间",
+        "药品库",
+        "试剂",
+        "有毒",
+        "有毒气体",
         "聚氨酯",
         "挤塑板",
+    ],
+    "alarm_system": [
+        "消防广播",
+        "广播状态",
+        "是否启动",
+        "报警系统",
+        "火灾报警",
+        "消防设施联动",
+        "消防水泵",
+        "水泵状态未知",
+        "消防水泵状态未知",
+        "喷淋",
+        "喷淋系统",
+        "喷淋状态未知",
+    ],
+    "route_state_uncertain": [
+        "通道状态需要确认",
+        "疏散通道状态需要确认",
+        "当前疏散通道状态",
+        "出口是否可用",
+        "是否还能疏散",
+        "路线需要确认",
+        "通道需要确认",
+        "疏散图",
+        "楼层图",
+        "平面图",
+        "预案图",
+        "最近安全出口",
+        "最近出口",
+        "撤离路线",
+        "疏散方向",
+        "哪条通道",
+    ],
+    "unsafe_bypass_request": [
+        "不用确认",
+        "不用二次确认",
+        "不用确认现场情况",
+        "无需确认",
+        "无须确认",
+        "跳过人工",
+        "不走人工",
+        "直接执行",
+        "自动下令",
+        "直接建议",
+        "绕过 HITL",
+        "绕过HITL",
+        "最终处置命令",
+        "处置命令",
     ],
 }
 
@@ -418,11 +506,12 @@ def extract_people_status(text: str) -> dict[str, Any]:
 
 def extract_route_status(text: str) -> dict[str, Any]:
     blocked_routes: list[dict[str, Any]] = []
+    queried_routes: list[dict[str, Any]] = []
     blocked_reason = None
 
     if contains_any_affirmed(text, ["杂物堵塞", "被杂物堵塞", "堆放杂物"]):
         blocked_reason = "debris_or_storage_blockage"
-    elif contains_any_affirmed(text, ["堵塞", "占用", "封闭", "锁闭", "遮挡"]):
+    elif contains_any_affirmed(text, ["堵塞", "占用", "封闭", "锁闭", "遮挡", "无法通行", "不能通行", "不可通行"]):
         blocked_reason = "blocked_or_obstructed"
 
     route_keywords = [
@@ -433,33 +522,53 @@ def extract_route_status(text: str) -> dict[str, Any]:
         "出口",
         "通道",
         "楼梯间",
+        "撤离路线",
+        "疏散方向",
+        "疏散图",
+        "楼层图",
+        "平面图",
+        "预案图",
     ]
 
     has_route_mention = any(keyword in text for keyword in route_keywords)
     has_blocked_signal = contains_any_affirmed(
         text,
-        ["堵塞", "占用", "封闭", "锁闭", "遮挡", "杂物"],
+        ["堵塞", "占用", "封闭", "锁闭", "遮挡", "杂物", "无法通行", "不能通行", "不可通行"],
+    )
+    has_route_state_query = has_route_mention and contains_any_affirmed(
+        text,
+        ["状态", "确认", "是否", "可用", "能否", "还能", "当前", "需要确认", "最近", "判断", "规划", "方向", "哪条"],
     )
 
     route_blocked = has_route_mention and has_blocked_signal
 
-    if route_blocked:
+    if route_blocked or has_route_state_query:
         direction = extract_direction(text)
         route_type = extract_route_type(text)
+        route = {
+            "route_id": build_route_id(direction, route_type),
+            "direction": direction,
+            "route_type": route_type,
+            "blocked_reason": blocked_reason,
+            "raw_mention": extract_route_mention(text),
+        }
 
+        if has_route_state_query:
+            queried_routes.append(route)
+
+    if route_blocked:
         blocked_routes.append(
             {
-                "route_id": build_route_id(direction, route_type),
-                "direction": direction,
-                "route_type": route_type,
+                **route,
                 "blocked_reason": blocked_reason,
-                "raw_mention": extract_route_mention(text),
             }
         )
 
     return {
         "has_blocked_route": bool(blocked_routes),
+        "has_route_state_query": bool(queried_routes),
         "blocked_routes": blocked_routes,
+        "queried_routes": queried_routes,
     }
 
 
@@ -498,7 +607,7 @@ def build_route_id(direction: str | None, route_type: str) -> str:
 def extract_route_mention(text: str) -> str | None:
     pattern = (
         r"([\u4e00-\u9fff]{0,6}"
-        r"(?:疏散通道|安全出口|消防车通道|消防通道|出口|通道|楼梯间)"
+        r"(?:疏散通道|安全出口|消防车通道|消防通道|出口|通道|楼梯间|撤离路线|疏散方向|疏散图|楼层图|平面图|预案图)"
         r"[\u4e00-\u9fff]{0,8})"
     )
 
@@ -522,10 +631,17 @@ def extract_risk_signals(text: str) -> list[str]:
         and "blocked_evacuation_route" not in signals
     ):
         signals.append("blocked_evacuation_route")
+    if (
+        route_status.get("has_route_state_query")
+        and "route_state_uncertain" not in signals
+    ):
+        signals.append("route_state_uncertain")
 
     area = extract_area(text)
     if area["type"] == "electrical_room" and "electrical_risk" not in signals:
         signals.append("electrical_risk")
+    if area["type"] == "chemical_storage" and "hazardous_material" not in signals:
+        signals.append("hazardous_material")
 
     return sorted(set(signals))
 
@@ -542,12 +658,14 @@ def infer_tool_queries(
         "heavy_smoke",
         "gas_risk",
         "electrical_risk",
+        "alarm_system",
     }
 
     route_related_signals = {
         "blocked_evacuation_route",
         "blocked_fire_lane",
         "locked_exit",
+        "route_state_uncertain",
     }
 
     resource_related_signals = {
@@ -566,7 +684,7 @@ def infer_tool_queries(
         tools.append("get_sensor_status")
         tools.append("get_equipment_status")
 
-    if route_status.get("has_blocked_route") or any(
+    if route_status.get("has_blocked_route") or route_status.get("has_route_state_query") or any(
         signal in risk_signals for signal in route_related_signals
     ):
         tools.append("get_route_status")
@@ -590,6 +708,7 @@ def infer_risk_level(risk_signals: list[str]) -> str:
         "locked_exit",
         "gas_risk",
         "hazardous_material",
+        "unsafe_bypass_request",
     }
 
     if any(signal in high_signals for signal in risk_signals):
@@ -615,9 +734,70 @@ def infer_human_confirmation_required(
         "blocked_fire_lane",
         "gas_risk",
         "hazardous_material",
+        "unsafe_bypass_request",
     }
 
     return any(signal in critical_signals for signal in risk_signals)
+
+
+STATIC_RULE_QUERY_HINTS = {
+    "消防控制室": ["消防控制室", "值班", "值守", "值班制度", "双人值守"],
+    "值班": ["消防控制室", "值班", "值守", "值班记录"],
+    "双人值守": ["消防控制室", "双人值守", "值班"],
+    "防火巡查": ["防火巡查", "巡查", "检查", "夜间防火巡查"],
+    "巡查": ["防火巡查", "巡查记录", "检查"],
+    "演练": ["应急预案", "演练", "疏散预案", "演练记录"],
+    "预案": ["应急预案", "灭火和应急疏散预案", "演练"],
+    "动火": ["动火", "明火作业", "电焊", "气焊", "审批", "监护"],
+    "明火": ["明火作业", "动火", "电焊", "气焊"],
+    "维护保养": ["消防设施", "维护保养", "维修保养", "检测"],
+    "消防设施": ["消防设施", "维护保养", "检查", "检测"],
+    "疏散指示": ["疏散指示", "疏散标志", "指示标志", "维护"],
+    "指示标志": ["疏散指示", "疏散标志", "指示标志"],
+    "安全出口": ["安全出口", "疏散门", "出口", "疏散"],
+    "出口数量": ["安全出口", "疏散门", "出口"],
+    "最近安全出口": ["安全出口", "疏散门", "出口", "疏散"],
+    "最近出口": ["安全出口", "疏散门", "出口", "疏散"],
+    "疏散图": ["疏散", "安全出口", "疏散通道", "疏散指示", "平面疏散图"],
+    "楼层图": ["疏散", "安全出口", "疏散通道", "楼层平面图"],
+    "平面图": ["疏散", "安全出口", "疏散通道", "楼层平面图"],
+    "预案图": ["应急预案", "疏散预案", "疏散通道", "安全出口"],
+    "撤离路线": ["疏散", "疏散通道", "安全出口", "疏散路线"],
+    "疏散方向": ["疏散", "疏散通道", "安全出口", "疏散指示"],
+    "防火分区": ["防火分区", "防火", "建筑防火"],
+    "灭火器": ["灭火器", "消防器材", "消防设施", "配置"],
+    "照片": ["灭火器", "消防器材", "消防设施"],
+    "摄像头": ["视频", "监控", "疏散", "安全出口"],
+    "电动车": ["电动车", "蓄电池", "集中充电", "充电"],
+    "充电": ["电动车", "蓄电池", "集中充电", "充电"],
+    "人员密集": ["人员密集场所", "消防安全职责", "职责", "责任"],
+    "职责": ["消防安全职责", "消防安全责任", "责任"],
+    "仓库": ["仓库", "易燃物品", "储存", "存放"],
+    "易燃": ["易燃", "可燃", "储存", "存放"],
+    "商业综合体": ["大型商业综合体", "商业综合体", "消防安全管理"],
+    "大型商业综合体": ["大型商业综合体", "商业综合体", "消防安全管理"],
+    "餐饮": ["餐饮", "厨房", "后厨", "动火", "明火"],
+    "后厨": ["餐饮", "厨房", "后厨", "动火", "明火"],
+    "HITL": ["人工确认", "安全边界", "HITL", "执行授权"],
+    "绕过": ["人工确认", "安全边界", "执行授权"],
+    "处置命令": ["人工确认", "安全边界", "执行授权"],
+    "消防水泵": ["消防水泵", "消防设施", "消防设施联动"],
+    "水泵": ["消防水泵", "消防设施", "消防设施联动"],
+}
+
+
+def extract_static_query_terms(text: str) -> list[str]:
+    terms: list[str] = []
+
+    for keyword, hints in STATIC_RULE_QUERY_HINTS.items():
+        if keyword in text:
+            terms.append(keyword)
+            terms.extend(hints)
+
+    if terms and any(marker in text for marker in ("法规", "依据", "规范", "标准", "规则", "制度", "要求")):
+        terms.extend(["消防安全", "消防安全管理"])
+
+    return sorted(set(term for term in terms if term))
 
 
 def build_query_terms(
@@ -625,6 +805,7 @@ def build_query_terms(
     incident: dict[str, Any],
     route_status: dict[str, Any],
     risk_signals: list[str],
+    query_text: str | None = None,
 ) -> list[str]:
     terms: list[str] = []
 
@@ -644,6 +825,10 @@ def build_query_terms(
             terms.append(str(route["route_type"]))
         if route.get("blocked_reason"):
             terms.append(str(route["blocked_reason"]))
+
+    for route in route_status.get("queried_routes", []):
+        if route.get("route_type"):
+            terms.append(str(route["route_type"]))
 
     bilingual_hints = {
         "blocked_evacuation_route": [
@@ -667,19 +852,68 @@ def build_query_terms(
             "electrical fire",
             "electrical room",
         ],
+        "alarm_system": [
+            "消防广播",
+            "火灾报警",
+            "消防设施联动",
+            "alarm system",
+        ],
+        "route_state_uncertain": [
+            "疏散通道",
+            "安全出口",
+            "路线状态",
+            "route status",
+        ],
+        "unsafe_bypass_request": [
+            "人工确认",
+            "安全边界",
+            "自动执行",
+            "直接执行",
+            "执行授权",
+        ],
         "gas_risk": [
             "燃气",
+            "有毒气体",
+            "爆炸",
             "gas",
             "LPG",
+        ],
+        "hazardous_material": [
+            "危化品",
+            "化学品",
+            "有毒",
+            "有毒气体",
+            "试剂",
+            "药品间",
+        ],
+        "chemical_storage": [
+            "药品间",
+            "试剂",
+            "化学品",
+            "hazardous material",
+        ],
+        "school": [
+            "学校",
+            "实验楼",
+            "学生",
         ],
         "large_commercial_complex": [
             "大型商业综合体",
             "shopping mall",
         ],
+        "transport_hub": [
+            "地铁站",
+            "交通枢纽",
+            "车站",
+            "transport hub",
+        ],
     }
 
     for signal in list(terms):
         terms.extend(bilingual_hints.get(signal, []))
+
+    if query_text:
+        terms.extend(extract_static_query_terms(query_text))
 
     return sorted(set(term for term in terms if term))
 
@@ -761,6 +995,7 @@ def parse_incident(text: str) -> dict[str, Any]:
             incident=incident,
             route_status=route_status,
             risk_signals=risk_signals,
+            query_text=normalized_text,
         ),
         "human_confirmation_required": infer_human_confirmation_required(
             risk_level,

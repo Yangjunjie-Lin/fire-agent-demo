@@ -8,6 +8,11 @@ This English page is kept only as a lightweight reference and should not be trea
 
 ```text
 Scenario / Dataset Input
+-> AI Semantic Adapter / SAFE-Router Stage-1
+-> Optional input LLM interpreter + consistency checker
+-> 4B evidence signal profile
+-> Deterministic behavior parsing / input understanding
+-> SAFE-Router Stage 2-5 policy routing
 -> Offline Knowledge Foundation
 -> KG / GraphRAG-ready Evidence
 -> Dynamic REG / Dynamic State

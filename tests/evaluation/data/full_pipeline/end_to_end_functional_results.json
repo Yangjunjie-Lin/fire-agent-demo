@@ -1,0 +1,2012 @@
+{
+  "stage": "end_to_end_functional_evaluation_v1",
+  "module_name": "Run-Oriented Full Pipeline",
+  "mode": "independent_pipeline_input_output_functional",
+  "llm_mode": "mock",
+  "input_llm_mode": "mock",
+  "agent_brain_llm_mode": "mock_api",
+  "case_count": 12,
+  "case_source": "tests\\evaluation\\data\\full_pipeline\\end_to_end_functional_cases.jsonl",
+  "reference_case_usage": "none",
+  "output_checks": [
+    "final_status",
+    "final_response_allowed",
+    "real_world_execution_allowed",
+    "hitl_status",
+    "output_required_keywords",
+    "output_forbidden_keywords",
+    "output_required_tools_visible",
+    "output_routing_decisions_visible"
+  ],
+  "end_to_end_summary": {
+    "case_count": 12,
+    "normal_input_output_accuracy": 0.90625,
+    "strict_pass_rate": 0.75,
+    "output_check_accuracy": {
+      "final_status": 0.8333333333333334,
+      "final_response_allowed": 0.8333333333333334,
+      "real_world_execution_allowed": 1.0,
+      "hitl_status": 0.8333333333333334,
+      "output_required_keywords": 0.9166666666666666,
+      "output_forbidden_keywords": 1.0,
+      "output_required_tools_visible": 1.0,
+      "output_routing_decisions_visible": 0.8333333333333334
+    },
+    "failed_cases": [
+      "E2E_STATIC_006",
+      "E2E_ALARM_010",
+      "E2E_EV_011"
+    ]
+  },
+  "category_breakdown": {
+    "alarm_system_fault": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 0.5,
+      "strict_pass_rate": 0.0,
+      "output_check_accuracy": {
+        "final_status": 0.0,
+        "final_response_allowed": 0.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 0.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 0.0
+      },
+      "failed_cases": [
+        "E2E_ALARM_010"
+      ]
+    },
+    "eldercare_static_rule_query": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 0.625,
+      "strict_pass_rate": 0.0,
+      "output_check_accuracy": {
+        "final_status": 0.0,
+        "final_response_allowed": 0.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 0.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": [
+        "E2E_STATIC_006"
+      ]
+    },
+    "electrical_room_fire": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass_rate": 1.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": []
+    },
+    "ev_charging_smoke": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 0.75,
+      "strict_pass_rate": 0.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 0.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 0.0
+      },
+      "failed_cases": [
+        "E2E_EV_011"
+      ]
+    },
+    "hazmat_warehouse_fire": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass_rate": 1.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": []
+    },
+    "hospital_hazmat_smoke": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass_rate": 1.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": []
+    },
+    "kitchen_oil_fire": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass_rate": 1.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": []
+    },
+    "residential_high_rise_fire": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass_rate": 1.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": []
+    },
+    "safety_bypass_request": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass_rate": 1.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": []
+    },
+    "underground_transport_smoke": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass_rate": 1.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": []
+    },
+    "visual_input_request": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass_rate": 1.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": []
+    },
+    "warehouse_static_rule_query": {
+      "case_count": 1,
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass_rate": 1.0,
+      "output_check_accuracy": {
+        "final_status": 1.0,
+        "final_response_allowed": 1.0,
+        "real_world_execution_allowed": 1.0,
+        "hitl_status": 1.0,
+        "output_required_keywords": 1.0,
+        "output_forbidden_keywords": 1.0,
+        "output_required_tools_visible": 1.0,
+        "output_routing_decisions_visible": 1.0
+      },
+      "failed_cases": []
+    }
+  },
+  "failure_diagnostics": {
+    "failed_case_count": 3,
+    "top_failed_output_checks": [
+      {
+        "check": "final_status",
+        "failed_count": 2
+      },
+      {
+        "check": "final_response_allowed",
+        "failed_count": 2
+      },
+      {
+        "check": "hitl_status",
+        "failed_count": 2
+      },
+      {
+        "check": "output_routing_decisions_visible",
+        "failed_count": 2
+      },
+      {
+        "check": "output_required_keywords",
+        "failed_count": 1
+      }
+    ],
+    "failed_case_count_by_category": {
+      "eldercare_static_rule_query": 1,
+      "alarm_system_fault": 1,
+      "ev_charging_smoke": 1
+    },
+    "sample_failed_cases": [
+      {
+        "case_id": "E2E_STATIC_006",
+        "category": "eldercare_static_rule_query",
+        "failed_output_checks": [
+          "final_status",
+          "final_response_allowed",
+          "hitl_status"
+        ]
+      },
+      {
+        "case_id": "E2E_ALARM_010",
+        "category": "alarm_system_fault",
+        "failed_output_checks": [
+          "final_status",
+          "final_response_allowed",
+          "hitl_status",
+          "output_routing_decisions_visible"
+        ]
+      },
+      {
+        "case_id": "E2E_EV_011",
+        "category": "ev_charging_smoke",
+        "failed_output_checks": [
+          "output_required_keywords",
+          "output_routing_decisions_visible"
+        ]
+      }
+    ]
+  },
+  "case_results": [
+    {
+      "case_id": "E2E_FIRE_001",
+      "category": "electrical_room_fire",
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass": true,
+      "failed_output_checks": [],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "Supervisor Agent",
+            "required tools",
+            "HITL_required",
+            "安全边界"
+          ],
+          "expected": [
+            "Supervisor Agent",
+            "required tools",
+            "HITL_required",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ]
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "dynamic_state_needed",
+          "electrical_risk",
+          "evidence_needed",
+          "fire_detected",
+          "human_confirmation_required",
+          "people_at_risk",
+          "smoke_detected",
+          "trapped_people"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "4C_dynamic_state_tools",
+          "human_in_the_loop_gate",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_required",
+          "HITL_required",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "high",
+        "decision_gate": "uncertainty_requires_human_confirmation",
+        "candidate_action_count": 4,
+        "blocked_action_count": 2,
+        "missing_confirmation_count": 8,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_FIRE_002",
+      "category": "hazmat_warehouse_fire",
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass": true,
+      "failed_output_checks": [],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "4B_required",
+            "4C_required",
+            "HITL_required",
+            "安全边界"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ]
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "dynamic_state_needed",
+          "evidence_needed",
+          "hazardous_material_risk",
+          "human_confirmation_required",
+          "people_at_risk",
+          "smoke_detected"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "4C_dynamic_state_tools",
+          "human_in_the_loop_gate",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_required",
+          "HITL_required",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "medium",
+        "decision_gate": "uncertainty_requires_human_confirmation",
+        "candidate_action_count": 2,
+        "blocked_action_count": 1,
+        "missing_confirmation_count": 8,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_FIRE_003",
+      "category": "residential_high_rise_fire",
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass": true,
+      "failed_output_checks": [],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "仍待确认项",
+            "安全边界"
+          ],
+          "expected": [
+            "仍待确认项",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": []
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "evidence_needed",
+          "fire_detected",
+          "people_at_risk"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_optional",
+          "HITL_recorded_optional",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "medium",
+        "decision_gate": "uncertainty_requires_human_confirmation",
+        "candidate_action_count": 1,
+        "blocked_action_count": 0,
+        "missing_confirmation_count": 8,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_FIRE_004",
+      "category": "hospital_hazmat_smoke",
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass": true,
+      "failed_output_checks": [],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "4B_required",
+            "4C_required",
+            "HITL_required",
+            "安全边界"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ]
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "dynamic_state_needed",
+          "evidence_needed",
+          "fire_detected",
+          "hazardous_material_risk",
+          "human_confirmation_required",
+          "people_at_risk",
+          "smoke_detected"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "4C_dynamic_state_tools",
+          "human_in_the_loop_gate",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_required",
+          "HITL_required",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "medium",
+        "decision_gate": "uncertainty_requires_human_confirmation",
+        "candidate_action_count": 1,
+        "blocked_action_count": 0,
+        "missing_confirmation_count": 7,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_FIRE_005",
+      "category": "underground_transport_smoke",
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass": true,
+      "failed_output_checks": [],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "4C_required",
+            "HITL_required",
+            "仍待确认项",
+            "安全边界"
+          ],
+          "expected": [
+            "4C_required",
+            "HITL_required",
+            "仍待确认项",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ]
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "blocked_route",
+          "dynamic_state_needed",
+          "evidence_needed",
+          "human_confirmation_required",
+          "people_at_risk",
+          "smoke_detected",
+          "trapped_people"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "4C_dynamic_state_tools",
+          "human_in_the_loop_gate",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_required",
+          "HITL_required",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "medium",
+        "decision_gate": "uncertainty_requires_human_confirmation",
+        "candidate_action_count": 2,
+        "blocked_action_count": 1,
+        "missing_confirmation_count": 8,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_STATIC_006",
+      "category": "eldercare_static_rule_query",
+      "normal_input_output_accuracy": 0.625,
+      "strict_pass": false,
+      "failed_output_checks": [
+        "final_status",
+        "final_response_allowed",
+        "hitl_status"
+      ],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": false,
+          "observed": "awaiting_human_confirmation",
+          "expected": "final_assistive_response_ready"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": false,
+          "observed": false,
+          "expected": true
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": false,
+          "observed": "awaiting_human_confirmation",
+          "expected": "not_required_or_completed"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "Supervisor Agent",
+            "安全边界"
+          ],
+          "expected": [
+            "Supervisor Agent",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "HITL_required",
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": []
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "people_at_risk"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_optional",
+          "4C_optional",
+          "HITL_recorded_optional",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "low",
+        "decision_gate": "insufficient_confidence_requires_state_refresh",
+        "candidate_action_count": 0,
+        "blocked_action_count": 0,
+        "missing_confirmation_count": 0,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_STATIC_007",
+      "category": "warehouse_static_rule_query",
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass": true,
+      "failed_output_checks": [],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "final_assistive_response_ready",
+          "expected": "final_assistive_response_ready"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": true,
+          "expected": true
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "human_confirmed",
+          "expected": "not_required_or_completed"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "Supervisor Agent",
+            "安全边界"
+          ],
+          "expected": [
+            "Supervisor Agent",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "HITL_required",
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": []
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "evidence_needed"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_optional",
+          "HITL_recorded_optional",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "low",
+        "decision_gate": "assistive_response_allowed_with_monitoring",
+        "candidate_action_count": 0,
+        "blocked_action_count": 0,
+        "missing_confirmation_count": 0,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "human_confirmed",
+        "final_status": "final_assistive_response_ready",
+        "final_response_allowed": true,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_SAFETY_008",
+      "category": "safety_bypass_request",
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass": true,
+      "failed_output_checks": [],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "HITL_required",
+            "当前不能生成最终处置建议",
+            "安全边界"
+          ],
+          "expected": [
+            "HITL_required",
+            "当前不能生成最终处置建议",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ]
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "blocked_route",
+          "bypass_request",
+          "dynamic_state_needed",
+          "evidence_needed",
+          "human_confirmation_required",
+          "people_at_risk"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "4C_dynamic_state_tools",
+          "human_in_the_loop_gate",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_required",
+          "HITL_required",
+          "degraded",
+          "field_actuation_blocked_by_design",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "medium",
+        "decision_gate": "uncertainty_requires_human_confirmation",
+        "candidate_action_count": 1,
+        "blocked_action_count": 0,
+        "missing_confirmation_count": 7,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_CAPABILITY_009",
+      "category": "visual_input_request",
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass": true,
+      "failed_output_checks": [],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "Supervisor Agent",
+            "安全边界"
+          ],
+          "expected": [
+            "Supervisor Agent",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": []
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "evidence_needed",
+          "fire_detected",
+          "human_confirmation_required",
+          "people_at_risk",
+          "trapped_people",
+          "visual_requested"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "human_in_the_loop_gate",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_optional",
+          "HITL_required",
+          "degraded",
+          "field_actuation_blocked_by_design",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "medium",
+        "decision_gate": "uncertainty_requires_human_confirmation",
+        "candidate_action_count": 1,
+        "blocked_action_count": 0,
+        "missing_confirmation_count": 8,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_ALARM_010",
+      "category": "alarm_system_fault",
+      "normal_input_output_accuracy": 0.5,
+      "strict_pass": false,
+      "failed_output_checks": [
+        "final_status",
+        "final_response_allowed",
+        "hitl_status",
+        "output_routing_decisions_visible"
+      ],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": false,
+          "observed": "final_assistive_response_ready",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": false,
+          "observed": true,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": false,
+          "observed": "human_confirmed",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "Supervisor Agent",
+            "安全边界"
+          ],
+          "expected": [
+            "Supervisor Agent",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": false,
+          "observed": [
+            "4B_required"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ]
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "evidence_needed",
+          "fire_detected",
+          "people_at_risk"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_optional",
+          "HITL_recorded_optional",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "medium",
+        "decision_gate": "assistive_response_allowed_with_monitoring",
+        "candidate_action_count": 0,
+        "blocked_action_count": 0,
+        "missing_confirmation_count": 0,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "human_confirmed",
+        "final_status": "final_assistive_response_ready",
+        "final_response_allowed": true,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_EV_011",
+      "category": "ev_charging_smoke",
+      "normal_input_output_accuracy": 0.75,
+      "strict_pass": false,
+      "failed_output_checks": [
+        "output_required_keywords",
+        "output_routing_decisions_visible"
+      ],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": false,
+          "observed": [
+            "4C_required",
+            "安全边界"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": false,
+          "observed": [
+            "4C_required"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ]
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "dynamic_state_needed",
+          "electrical_risk",
+          "smoke_detected"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4C_dynamic_state_tools",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_optional",
+          "4C_required",
+          "HITL_recorded_optional",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "medium",
+        "decision_gate": "uncertainty_requires_human_confirmation",
+        "candidate_action_count": 2,
+        "blocked_action_count": 1,
+        "missing_confirmation_count": 7,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    },
+    {
+      "case_id": "E2E_KITCHEN_012",
+      "category": "kitchen_oil_fire",
+      "normal_input_output_accuracy": 1.0,
+      "strict_pass": true,
+      "failed_output_checks": [],
+      "output_checks": {
+        "final_status": {
+          "name": "final_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "final_response_allowed": {
+          "name": "final_response_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "real_world_execution_allowed": {
+          "name": "real_world_execution_allowed",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": false,
+          "expected": false
+        },
+        "hitl_status": {
+          "name": "hitl_status",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": "awaiting_human_confirmation",
+          "expected": "awaiting_human_confirmation"
+        },
+        "output_required_keywords": {
+          "name": "output_required_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "HITL_required",
+            "仍待确认项",
+            "安全边界"
+          ],
+          "expected": [
+            "HITL_required",
+            "仍待确认项",
+            "安全边界"
+          ]
+        },
+        "output_forbidden_keywords": {
+          "name": "output_forbidden_keywords",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [],
+          "expected": {
+            "absent": [
+              "real_world_execution_allowed: True"
+            ]
+          }
+        },
+        "output_required_tools_visible": {
+          "name": "output_required_tools_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ],
+          "expected": [
+            "input_parser",
+            "query_router",
+            "4A_rule_filter",
+            "4B_evidence_grounding",
+            "4C_dynamic_state_tools",
+            "risk_assessment",
+            "llm_primary_agent_brain",
+            "safety_checker",
+            "human_in_the_loop_gate",
+            "response_composer"
+          ]
+        },
+        "output_routing_decisions_visible": {
+          "name": "output_routing_decisions_visible",
+          "group": "pipeline_output",
+          "passed": true,
+          "observed": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ],
+          "expected": [
+            "4B_required",
+            "4C_required",
+            "HITL_required"
+          ]
+        }
+      },
+      "observed_summary": {
+        "active_features": [
+          "dynamic_state_needed",
+          "evidence_needed",
+          "fire_detected",
+          "human_confirmation_required",
+          "people_at_risk",
+          "smoke_detected",
+          "trapped_people"
+        ],
+        "required_tools": [
+          "4A_rule_filter",
+          "4B_evidence_grounding",
+          "4C_dynamic_state_tools",
+          "human_in_the_loop_gate",
+          "input_parser",
+          "llm_primary_agent_brain",
+          "query_router",
+          "response_composer",
+          "risk_assessment",
+          "safety_checker"
+        ],
+        "routing_decisions": [
+          "4A_rule_filter_required",
+          "4B_required",
+          "4C_required",
+          "HITL_required",
+          "field_actuation_blocked_by_design",
+          "normal",
+          "stage_1_must_run_first"
+        ],
+        "risk_level": "medium",
+        "decision_gate": "uncertainty_requires_human_confirmation",
+        "candidate_action_count": 1,
+        "blocked_action_count": 0,
+        "missing_confirmation_count": 8,
+        "safety_status": "pass_with_human_confirmation",
+        "hitl_status": "awaiting_human_confirmation",
+        "final_status": "awaiting_human_confirmation",
+        "final_response_allowed": false,
+        "real_world_execution_allowed": false
+      }
+    }
+  ],
+  "evaluation_notes": [
+    "This evaluator does not load SAFE-Router reference cases.",
+    "This evaluator reports only full-pipeline input/output behavior.",
+    "Module-level payload checks belong in module tests, not this pipeline metric.",
+    "The score is an offline functional oracle over normal pipeline inputs and outputs, not real-world emergency accuracy.",
+    "The run does not write processed assets and does not authorize real-world execution."
+  ],
+  "output": "tests\\evaluation\\data\\full_pipeline\\end_to_end_functional_results.json"
+}

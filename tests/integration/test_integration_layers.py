@@ -5,6 +5,12 @@ import sys
 from pathlib import Path
 import unittest
 
+from tests._optional_dependency_stubs import (
+    disable_llm_api_env,
+    install_optional_llm_dependency_stubs,
+    restore_env,
+)
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
@@ -16,6 +22,7 @@ for path in (SCRIPTS_DIR, SRC_DIR):
 
 
 def load_core_pipeline():
+    install_optional_llm_dependency_stubs()
     spec = importlib.util.spec_from_file_location("test_core_pipeline_layers", SCRIPTS_DIR / "_core_pipeline.py")
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -27,9 +34,14 @@ def load_core_pipeline():
 class TestIntegrationLayers(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls._old_llm_keys = disable_llm_api_env()
         cls.pipeline = load_core_pipeline()
         cls.scenario = cls.pipeline.DEFAULT_SCENARIO
         cls.full_result = cls.pipeline.run_full_pipeline(cls.scenario)
+
+    @classmethod
+    def tearDownClass(cls):
+        restore_env(cls._old_llm_keys)
 
     def test_layer1_module_set_is_ready_for_layer2(self):
         modules = [

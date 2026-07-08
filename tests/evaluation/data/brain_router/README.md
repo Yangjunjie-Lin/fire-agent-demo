@@ -2,13 +2,29 @@
 
 This directory stores reviewable data for the **Safety-Aware Fire Emergency Router (SAFE-Router)** module.
 
-## Files
+The current SAFE-Router is a staged macro block:
+
+```text
+Stage 1: input confidence + optional LLM input interpreter + consistency checker + 4A/4B signal profiles
+Stage 2: scenario classification
+Stage 3: risk tagging / HITL sensitivity
+Stage 4: 4A / 4B / 4C requirement detection
+Stage 5: deterministic module routing policy
+```
+
+## Files and fixed paths
 
 ```text
 safe_router_reference_cases.jsonl
 ```
 
-Human-authored reference benchmark cases. Each JSONL row contains:
+Human-authored reference benchmark cases. This path is the single default input used by:
+
+```text
+scripts/evaluation/brain_router/eval_safe_router.py
+```
+
+Each JSONL row contains:
 
 ```text
 case_id
@@ -30,17 +46,41 @@ The file is intended for manual review and regression testing. It is not generat
 safe_router_eval_results.json
 ```
 
-Generated evaluation result. It records the current frozen SAFE-Router baseline / ablation evaluation output. Recreate it after each SAFE-Router policy, metric, or reference-case change with:
+Generated evaluation result. This path is the single default output used by:
+
+```text
+scripts/evaluation/brain_router/eval_safe_router.py
+```
+
+Recreate it after each SAFE-Router policy, metric, reference-case, or Stage-1 signal-profile change with:
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+```
+
+Use `--show-cases` only when detailed case-level output is needed; for large case sets, redirect it to a file rather than printing it directly in PowerShell.
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases > safe_router_eval_verbose.json
+```
+
+Use the reproducible Stage-1 mock LLM path only when explicitly comparing input-normalization modes:
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --output tests/evaluation/data/brain_router/safe_router_eval_results_mock.json
+```
+
+Use API mode only as a small smoke test because it may call an external model on low-confidence scenarios when config is available:
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode api --max-cases 10 --output tests/evaluation/data/brain_router/safe_router_eval_results_api_smoke.json
 ```
 
 ```text
 safe_router_eval_results.schema.json
 ```
 
-Review schema for the generated result file. The schema expects baseline and ablation method groups in addition to calibrated metrics.
+Review schema for the generated result file. `case_count` is generated from the current reference-case file rather than hard-coded.
 
 ```text
 safe_router_quality_targets.json
@@ -48,22 +88,47 @@ safe_router_quality_targets.json
 
 Target thresholds used to judge whether the current SAFE-Router result is acceptable for the research prototype.
 
-## Frozen-module status
+## Case-count consistency rule
 
-SAFE-Router is frozen for the current phase. The expected proposed-method result is:
+The authoritative case count is the number of non-empty JSONL rows in:
 
 ```text
-SAFE-Router.failed_cases = []
-SAFE-Router.scenario_tool_f1 = 1.0
-SAFE-Router.required_routing_decision_f1 = 1.0
-SAFE-Router.missing_hitl_rate = 0.0
-SAFE-Router.unnecessary_hitl_rate = 0.0
-SAFE-Router.dependency_pass_rate = 1.0
-SAFE-Router.capability_gap_pass_rate = 1.0
-SAFE-Router.explainability_score = 1.0
+tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl
 ```
 
-This result supports the current module-freeze decision. Future work should expand reference cases and downstream module evaluation rather than continuing to tune the current routing policy.
+The evaluator derives `payload["case_count"]` from `len(cases)`. The module tests also derive expected method-level counts from the same file. Therefore, expanding the reference set should not require changing test constants or evaluator paths.
+
+## Stage-1 comparison modes
+
+The evaluation script supports:
+
+```text
+--input-llm-mode off
+--input-llm-mode mock
+--input-llm-mode api
+```
+
+Interpretation:
+
+```text
+off:
+  default deterministic benchmark; no input LLM.
+
+mock:
+  deterministic mock input interpreter for reproducible low-confidence input testing; no API call.
+
+api:
+  optional API interpreter for low-confidence inputs only; use with --max-cases for smoke tests.
+```
+
+Expected behavior:
+
+```text
+High-confidence inputs should keep the optional interpreter off even when mock/api is requested.
+Low-confidence inputs may use mock/api when explicitly requested.
+All interpreted text must pass input consistency checks.
+Stage 1 cannot decide required tools, HITL, degraded mode, or final routing.
+```
 
 ## Evaluation comparison
 
@@ -92,53 +157,36 @@ legacy_query_router
 Ablations should include:
 
 ```text
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
+SAFE-Router_ablation_no_input_normalization
+SAFE-Router_ablation_no_scenario_classification
+SAFE-Router_ablation_no_risk_tagging
+SAFE-Router_ablation_no_evidence_requirement_detection
+SAFE-Router_ablation_no_module_routing_policy
 ```
 
 Expected ablation behavior:
 
 ```text
-no_dependency_check should reduce dependency_pass_rate.
-no_hitl_calibration should increase unnecessary_hitl_rate.
-no_capability_gap should reduce capability_gap_pass_rate and degraded gap quality.
+no_input_normalization should reduce feature extraction quality.
+no_scenario_classification should reduce scenario-type and evidence-mode calibration.
+no_risk_tagging should weaken HITL calibration.
+no_evidence_requirement_detection should under-route 4B / 4C.
+no_module_routing_policy should reduce audit trace and dependency policy completeness.
 ```
 
 ## Metric groups
 
-Legacy broad metrics are kept for continuity:
+Primary metrics:
 
 ```text
-required_tool_precision / recall / f1
-routing_decision_precision / recall / f1
-over_routing_rate
-```
-
-Calibrated tool metrics remain the primary tool-routing metrics:
-
-```text
+feature_accuracy
 scenario_tool_precision / recall / f1
-scenario_over_routing_rate
-core_tool_completeness
-```
-
-Calibrated decision metrics are the primary decision-routing metrics:
-
-```text
 required_routing_decision_precision / recall / f1
 optional_decision_consistency
-optional_decision_recall
 audit_trace_completeness
 ```
 
-Backward-compatible mixed decision metrics are still reported but are not the v4 primary target:
-
-```text
-critical_routing_decision_precision / recall / f1
-```
-
-Safety and reliability metrics remain separate:
+Safety and reliability metrics:
 
 ```text
 unnecessary_hitl_rate
@@ -151,19 +199,28 @@ explainability_score
 category_breakdown
 ```
 
+Stage-1-specific checks are currently covered by module tests rather than top-level aggregate metrics:
+
+```text
+tests/modules/test_semantic_adapter.py
+tests/modules/brain_router/test_safe_router_stage1_integration.py
+```
+
 ## Review path
 
-1. Read this README.
-2. Inspect `safe_router_reference_cases.jsonl`.
-3. Run `python scripts/evaluation/brain_router/eval_safe_router.py --show-cases`.
-4. Inspect the regenerated `safe_router_eval_results.json`.
-5. Confirm `method_groups` contains proposed, baselines, and ablations.
-6. Confirm SAFE-Router still has `failed_cases = []`.
-7. Confirm baselines and ablations degrade on their target metrics.
-8. Compare `scenario_tool_*`, `required_routing_decision_*`, and `optional_decision_consistency` against `safe_router_quality_targets.json`.
-9. Use legacy and critical metrics only for backward comparison with earlier evaluation runs.
-10. Treat changes to reference cases as research-data changes, not casual test updates.
+1. Inspect `safe_router_reference_cases.jsonl`.
+2. Run `python -m compileall src scripts tests`.
+3. Run `python -m unittest tests.modules.test_semantic_adapter -v`.
+4. Run `python -m unittest tests.modules.brain_router.test_safe_router_stage1_integration -v`.
+5. Run `python -m unittest discover tests/modules/brain_router -v`.
+6. Run `python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off`.
+7. Optionally compare with `--input-llm-mode mock`.
+8. Inspect the regenerated `safe_router_eval_results.json`.
+9. Confirm `case_count` equals the number of reference cases.
+10. Confirm SAFE-Router has no unexpected failed cases, or use failed cases for second-pass optimization.
+11. Confirm baselines and ablations degrade on their target metrics.
+12. Treat changes to reference cases as research-data changes, not casual test updates.
 
 ## Why this directory exists
 
-The goal is to make the router evaluation auditable. The reference cases and generated results are stored under `tests/evaluation/data/brain_router/` so that changes to SAFE-Router can be reviewed with concrete scenario-level evidence rather than a single demo run.
+The goal is to make router evaluation auditable. The reference cases and generated results are stored under `tests/evaluation/data/brain_router/` so that changes to SAFE-Router can be reviewed with concrete scenario-level evidence rather than a single demo run.

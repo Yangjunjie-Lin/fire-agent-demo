@@ -45,12 +45,26 @@ class TestModuleContracts(unittest.TestCase):
         self.assertEqual("safe_router_v1", supervisor.get("stage"))
         self.assertEqual("Safety-Aware Fire Emergency Router", supervisor.get("module_name"))
         self.assertEqual("SAFE-Router", supervisor.get("module_short_name"))
-        self.assertEqual(3, len(supervisor.get("ai_stages", [])))
+        self.assertEqual(5, len(supervisor.get("ai_stages", [])))
         self.assertGreaterEqual(len(supervisor.get("innovation_claims", [])), 4)
         self.assertGreaterEqual(len(supervisor.get("selected_tools", [])), 6)
         self.assertGreaterEqual(len(supervisor.get("routing_decisions", [])), 7)
         self.assertIn("dependency_check", supervisor)
         self.assertIn("degraded_mode", supervisor)
+
+    def test_safe_router_module_result_contract(self):
+        result = self.pipeline.build_safe_router_result(self.scenario, pipeline=self.run_result)
+        self.check_module_result(result, "safe_router")
+        output = result.get("output_summary", {})
+
+        self.assertEqual("completed", result.get("status"))
+        self.assertTrue(result.get("ready_for_integration"))
+        self.assertEqual("safe_router_v1", output.get("stage"))
+        self.assertEqual("SAFE-Router", output.get("module_short_name"))
+        self.assertEqual("passed", output.get("dependency_status"))
+        self.assertGreater(output.get("selected_tool_count"), 0)
+        self.assertGreater(output.get("routing_decision_count"), 0)
+        self.assertFalse(output.get("safe_router_final_decision_making"))
 
     def test_active_scripts_do_not_import_legacy_run_common(self):
         active_script_roots = [

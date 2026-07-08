@@ -51,6 +51,13 @@ HTTP_METADATA_FIELDS = (
     "raw_body_sha256",
 )
 
+SKIP_DISCOVERED_TITLES = {
+    "skip to content",
+    "skip directly to search",
+    "skip directly to site content",
+    "here's how you know",
+}
+
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -87,6 +94,18 @@ def resolve_repo_path(path_value: str | Path | None) -> Path | None:
         return path
 
     return REPO_ROOT / path
+
+
+def canonical_url(url_value: str | None) -> str:
+    if not url_value:
+        return ""
+    try:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(str(url_value))
+        return parsed._replace(fragment="").geturl()
+    except Exception:
+        return str(url_value)
 
 
 def read_json_any(path: Path | str) -> Any:
@@ -216,6 +235,88 @@ def metadata_by_source_id(
     return output
 
 
+def discovered_watchlist_items_from_metadata(
+    watchlist: list[dict[str, Any]],
+    metadata_records: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Turn crawler-discovered child documents into reviewable sources.
+
+    Static watchlist entries are the control surface for periodic crawling, but
+    case-listing and document-index spiders often discover the actual reports
+    only at crawl time. Those discovered documents still need human review, so
+    the update sampler treats downloaded metadata records as synthetic,
+    one-off watchlist items.
+    """
+
+    known_source_ids = {
+        str(item.get("source_id"))
+        for item in watchlist
+        if item.get("source_id")
+    }
+    watchlist_by_source_id = {
+        str(item.get("source_id")): item
+        for item in watchlist
+        if item.get("source_id")
+    }
+    discovered: list[dict[str, Any]] = []
+
+    for record in metadata_records:
+        source_id = str(record.get("source_id") or "")
+        if not source_id or source_id in known_source_ids:
+            continue
+
+        title = str(record.get("title") or source_id)
+        if title.strip().lower() in SKIP_DISCOVERED_TITLES:
+            continue
+
+        parent_source_id = str(record.get("parent_source_id") or "")
+        parent = watchlist_by_source_id.get(parent_source_id)
+        if parent and canonical_url(record.get("source_url")) == canonical_url(
+            parent.get("source_url")
+        ):
+            continue
+
+        raw_path = resolve_repo_path(record.get("raw_path"))
+        if raw_path is None or not raw_path.exists():
+            continue
+
+        category = str(record.get("category") or "unknown")
+        if category not in {"regulation", "case", "sop", "unknown"}:
+            category = "unknown"
+
+        discovered.append(
+            {
+                "source_id": source_id,
+                "title": title,
+                "category": category,
+                "source_url": record.get("source_url")
+                or record.get("source_page_url"),
+                "spider_name": record.get("spider_name") or "metadata_discovered",
+                "target_folder": repo_relative(raw_path.parent),
+                "sample_frequency": "ad_hoc",
+                "priority": record.get("priority") or "medium",
+                "requires_human_review": True,
+                "discovered_from_metadata": True,
+                "parent_source_id": record.get("parent_source_id"),
+                "source_group": record.get("source_group"),
+            }
+        )
+        known_source_ids.add(source_id)
+
+    return sorted(discovered, key=lambda item: str(item.get("source_id")))
+
+
+def expand_watchlist_with_discovered_metadata(
+    watchlist: list[dict[str, Any]],
+    metadata_records: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], int]:
+    discovered_items = discovered_watchlist_items_from_metadata(
+        watchlist,
+        metadata_records,
+    )
+    return [*watchlist, *discovered_items], len(discovered_items)
+
+
 def select_http_metadata(record: dict[str, Any]) -> dict[str, Any]:
     return {
         field: record.get(field)
@@ -225,6 +326,7 @@ def select_http_metadata(record: dict[str, Any]) -> dict[str, Any]:
 
 def build_extracted_source_index(
     raw_root: Path | str = DEFAULT_RAW_ROOT,
+    source_ids: set[str] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Build source samples by reusing the existing offline extraction pipeline.
 
@@ -234,7 +336,7 @@ def build_extracted_source_index(
     """
     raw_root = Path(raw_root)
 
-    documents, pages = extract_corpus(raw_root)
+    documents, pages = extract_corpus(raw_root, source_ids=source_ids)
 
     pages_by_source: dict[str, list[dict[str, Any]]] = {}
 
@@ -355,7 +457,14 @@ def build_current_source_samples(
     raw_root = Path(raw_root)
 
     if extracted_index is None:
-        extracted_index = build_extracted_source_index(raw_root)
+        extracted_index = build_extracted_source_index(
+            raw_root,
+            source_ids={
+                str(item["source_id"])
+                for item in watchlist
+                if item.get("source_id")
+            },
+        )
 
     if metadata_records is None:
         metadata_records = load_raw_metadata_records(raw_root)
@@ -378,6 +487,11 @@ def build_current_source_samples(
             "priority": watch_item.get("priority"),
             "requires_human_review": bool(
                 watch_item.get("requires_human_review", True)
+            ),
+            "parent_source_id": watch_item.get("parent_source_id"),
+            "source_group": watch_item.get("source_group"),
+            "discovered_from_metadata": bool(
+                watch_item.get("discovered_from_metadata", False)
             ),
             "sampled_at": sampled_at,
         }
@@ -531,6 +645,9 @@ def build_update_candidate(change: dict[str, Any]) -> dict[str, Any]:
         "etag": change.get("etag"),
         "last_modified": change.get("last_modified"),
         "raw_body_sha256": change.get("raw_body_sha256"),
+        "parent_source_id": change.get("parent_source_id"),
+        "source_group": change.get("source_group"),
+        "discovered_from_metadata": bool(change.get("discovered_from_metadata")),
         "previous_etag": change.get("previous_etag"),
         "previous_last_modified": change.get("previous_last_modified"),
         "current_etag": change.get("current_etag"),
@@ -670,6 +787,9 @@ def build_source_state(
             "etag": sample.get("etag"),
             "last_modified": sample.get("last_modified"),
             "raw_body_sha256": sample.get("raw_body_sha256"),
+            "parent_source_id": sample.get("parent_source_id"),
+            "source_group": sample.get("source_group"),
+            "discovered_from_metadata": sample.get("discovered_from_metadata"),
         }
 
     return {
@@ -684,13 +804,22 @@ def summarize_static_update(
     watchlist: list[dict[str, Any]],
     changes: list[dict[str, Any]],
     candidates: list[dict[str, Any]],
+    base_watchlist_source_count: int | None = None,
+    discovered_source_count: int = 0,
     candidates_path: Path | str = DEFAULT_UPDATE_CANDIDATES_PATH,
     state_path: Path | str = DEFAULT_STATE_PATH,
 ) -> dict[str, Any]:
+    base_watchlist_source_count = (
+        len(watchlist)
+        if base_watchlist_source_count is None
+        else base_watchlist_source_count
+    )
     return {
         "stage": "static_knowledge_refresh_v1",
         "mode": "offline_static_update_orchestration",
         "watchlist_source_count": len(watchlist),
+        "base_watchlist_source_count": base_watchlist_source_count,
+        "discovered_metadata_source_count": discovered_source_count,
         "sampled_source_count": sum(
             change.get("change_status") != "error"
             for change in changes
@@ -728,11 +857,45 @@ def run_static_update_sampling(
     raw_root: Path | str = DEFAULT_RAW_ROOT,
     state_path: Path | str = DEFAULT_STATE_PATH,
     candidates_path: Path | str = DEFAULT_UPDATE_CANDIDATES_PATH,
+    categories: Iterable[str] | None = None,
+    spiders: Iterable[str] | None = None,
     previous_state: dict[str, Any] | None = None,
     current_samples: list[dict[str, Any]] | None = None,
     persist: bool = True,
 ) -> dict[str, Any]:
-    watchlist = load_static_watchlist(watchlist_path)
+    base_watchlist = load_static_watchlist(watchlist_path)
+    metadata_records = load_raw_metadata_records(raw_root)
+    watchlist, discovered_source_count = expand_watchlist_with_discovered_metadata(
+        base_watchlist,
+        metadata_records,
+    )
+    category_set = {
+        str(item)
+        for item in categories or []
+        if str(item).strip()
+    }
+    spider_set = {
+        str(item)
+        for item in spiders or []
+        if str(item).strip()
+    }
+    if category_set or spider_set:
+        watchlist = [
+            item
+            for item in watchlist
+            if (
+                not category_set
+                or str(item.get("category")) in category_set
+            )
+            and (
+                not spider_set
+                or str(item.get("spider_name")) in spider_set
+            )
+        ]
+        discovered_source_count = sum(
+            bool(item.get("discovered_from_metadata"))
+            for item in watchlist
+        )
 
     if previous_state is None:
         previous_state = load_source_state(state_path)
@@ -741,6 +904,7 @@ def run_static_update_sampling(
         current_samples = build_current_source_samples(
             watchlist,
             raw_root=raw_root,
+            metadata_records=metadata_records,
         )
 
     changes = detect_source_changes(
@@ -770,6 +934,8 @@ def run_static_update_sampling(
         watchlist=watchlist,
         changes=changes,
         candidates=candidates,
+        base_watchlist_source_count=len(base_watchlist),
+        discovered_source_count=discovered_source_count,
         candidates_path=candidates_path,
         state_path=state_path,
     )

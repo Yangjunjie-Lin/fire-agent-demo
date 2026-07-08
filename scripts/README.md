@@ -75,7 +75,8 @@ python scripts/evaluation/03_export_evaluation_report.py
 Module-specific evaluation scripts live under their own folder. Current example:
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 Evaluation is centered on the research question:

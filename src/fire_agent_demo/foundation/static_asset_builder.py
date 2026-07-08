@@ -57,6 +57,35 @@ def write_json(path: Path | str, payload: dict[str, Any]) -> None:
     )
 
 
+def merge_evidence_records(
+    existing_records: list[dict[str, Any]],
+    new_records: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Append approved evidence without dropping the existing 4B corpus."""
+
+    merged: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+
+    for record in [*existing_records, *new_records]:
+        key = str(
+            record.get("chunk_id")
+            or "|".join(
+                [
+                    str(record.get("source_id") or ""),
+                    str(record.get("content_sha256") or ""),
+                    str(record.get("page_start") or ""),
+                ]
+            )
+        )
+        if not key:
+            continue
+        if key not in merged:
+            order.append(key)
+        merged[key] = dict(record)
+
+    return [merged[key] for key in order]
+
+
 def approved_source_ids(approved_items_path: Path | str = DEFAULT_APPROVED_ITEMS_PATH) -> set[str]:
     source_ids: set[str] = set()
     for item in read_jsonl(approved_items_path):
@@ -152,22 +181,26 @@ def process_approved_static_assets(
     raw_root = Path(raw_root)
     build_root = Path(build_root)
 
-    documents, pages = extract_corpus(raw_root)
-    chunks = chunk_pages(pages)
-
     selected_source_ids: set[str] = set()
     fallback_used = False
+    source_filter: set[str] | None = None
     if approved_only:
         selected_source_ids = approved_source_ids(approved_items_path)
         if not selected_source_ids and fallback_to_all_when_no_approved:
             fallback_used = True
         elif selected_source_ids:
-            documents, pages, chunks = filter_documents_pages_chunks(
-                documents,
-                pages,
-                chunks,
-                selected_source_ids=selected_source_ids,
-            )
+            source_filter = selected_source_ids
+
+    documents, pages = extract_corpus(raw_root, source_ids=source_filter)
+    chunks = chunk_pages(pages)
+
+    if approved_only and selected_source_ids:
+        documents, pages, chunks = filter_documents_pages_chunks(
+            documents,
+            pages,
+            chunks,
+            selected_source_ids=selected_source_ids,
+        )
 
     evidence_records = build_evidence_records(documents, chunks)
     quality_report = build_quality_report(documents, chunks)
@@ -187,12 +220,19 @@ def process_approved_static_assets(
 
     promoted_path: str | None = None
     processed_assets_modified = False
+    promoted_evidence_record_count: int | None = None
     if promote_to_processed and confirm_promote:
         processed_4b_dir = DEFAULT_PROCESSED_4B_DIR
         processed_4b_dir.mkdir(parents=True, exist_ok=True)
         promoted_evidence_path = processed_4b_dir / "evidence_chunks.jsonl"
-        write_jsonl(promoted_evidence_path, evidence_records)
+        existing_evidence_records = read_jsonl(promoted_evidence_path)
+        promoted_records = merge_evidence_records(
+            existing_evidence_records,
+            evidence_records,
+        )
+        write_jsonl(promoted_evidence_path, promoted_records)
         promoted_path = str(promoted_evidence_path)
+        promoted_evidence_record_count = len(promoted_records)
         processed_assets_modified = True
 
     manifest = {
@@ -214,6 +254,7 @@ def process_approved_static_assets(
             "clean_text_dir": str(clean_text_dir),
             "promoted_evidence_chunks_path": promoted_path,
         },
+        "promoted_evidence_record_count": promoted_evidence_record_count,
         "safety_boundary": {
             "processed_assets_modified": processed_assets_modified,
             "promote_to_processed_requested": promote_to_processed,

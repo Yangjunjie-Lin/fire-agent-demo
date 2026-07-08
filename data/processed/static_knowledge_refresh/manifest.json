@@ -1,0 +1,9 @@
+{
+  "stage": "processed_static_refresh_approval_manifest_v1",
+  "updated_at": "2026-07-07T07:19:00.109881+00:00",
+  "approved_item_count": 7,
+  "approved_items_path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo\\data\\processed\\static_knowledge_refresh\\approved_items.jsonl",
+  "processed_scope": "approval_manifest_only",
+  "actual_4a_4b_rebuild_performed": false,
+  "actual_graphrag_rebuild_performed": false
+}

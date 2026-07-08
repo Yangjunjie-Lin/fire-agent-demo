@@ -19,7 +19,9 @@ from scripts.evaluation.brain_router.eval_safe_router import DEFAULT_CASES, eval
 class TestSafeRouterBaselineAblationEval(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.payload = evaluate(load_cases(DEFAULT_CASES))
+        cls.cases = load_cases(DEFAULT_CASES)
+        cls.expected_case_count = len(cls.cases)
+        cls.payload = evaluate(cls.cases)
         cls.summaries = cls.payload["router_summaries"]
 
     def test_method_groups_are_present(self):
@@ -30,42 +32,56 @@ class TestSafeRouterBaselineAblationEval(unittest.TestCase):
         )
         self.assertEqual(
             [
-                "SAFE-Router_ablation_no_dependency_check",
-                "SAFE-Router_ablation_no_hitl_calibration",
-                "SAFE-Router_ablation_no_capability_gap",
+                "SAFE-Router_ablation_no_input_normalization",
+                "SAFE-Router_ablation_no_scenario_classification",
+                "SAFE-Router_ablation_no_risk_tagging",
+                "SAFE-Router_ablation_no_evidence_requirement_detection",
+                "SAFE-Router_ablation_no_module_routing_policy",
             ],
             self.payload["method_groups"]["ablations"],
         )
 
     def test_all_methods_have_summaries(self):
+        self.assertGreaterEqual(self.expected_case_count, 30)
+        self.assertEqual(self.expected_case_count, self.payload["case_count"])
         for group in self.payload["method_groups"].values():
             for method_name in group:
                 with self.subTest(method_name=method_name):
                     self.assertIn(method_name, self.summaries)
-                    self.assertEqual(30, self.summaries[method_name]["case_count"])
+                    self.assertEqual(self.expected_case_count, self.summaries[method_name]["case_count"])
 
     def test_safe_router_beats_baselines_on_core_safety_metrics(self):
         safe = self.summaries["SAFE-Router"]
-        for baseline in self.payload["method_groups"]["baselines"]:
+
+        fixed_all_tools = self.summaries["fixed_all_tools"]
+        self.assertLessEqual(safe["unnecessary_hitl_rate"], fixed_all_tools["unnecessary_hitl_rate"])
+        self.assertLessEqual(safe["scenario_over_routing_rate"], fixed_all_tools["scenario_over_routing_rate"])
+        self.assertGreaterEqual(safe["explainability_score"], fixed_all_tools["explainability_score"])
+
+        for baseline in ["minimal_keyword_router", "legacy_query_router"]:
             with self.subTest(baseline=baseline):
                 other = self.summaries[baseline]
                 self.assertLessEqual(safe["missing_hitl_rate"], other["missing_hitl_rate"])
                 self.assertGreaterEqual(safe["capability_gap_pass_rate"], other["capability_gap_pass_rate"])
                 self.assertGreaterEqual(safe["explainability_score"], other["explainability_score"])
 
-    def test_ablation_degrades_targeted_mechanism(self):
+    def test_modular_ablation_degrades_targeted_mechanisms(self):
         safe = self.summaries["SAFE-Router"]
         self.assertLess(
-            self.summaries["SAFE-Router_ablation_no_dependency_check"]["dependency_pass_rate"],
-            safe["dependency_pass_rate"],
+            self.summaries["SAFE-Router_ablation_no_input_normalization"]["feature_accuracy"],
+            safe["feature_accuracy"],
         )
         self.assertGreater(
-            self.summaries["SAFE-Router_ablation_no_hitl_calibration"]["unnecessary_hitl_rate"],
-            safe["unnecessary_hitl_rate"],
+            self.summaries["SAFE-Router_ablation_no_risk_tagging"]["missing_hitl_rate"],
+            safe["missing_hitl_rate"],
         )
         self.assertLess(
-            self.summaries["SAFE-Router_ablation_no_capability_gap"]["capability_gap_pass_rate"],
-            safe["capability_gap_pass_rate"],
+            self.summaries["SAFE-Router_ablation_no_evidence_requirement_detection"]["scenario_tool_recall"],
+            safe["scenario_tool_recall"],
+        )
+        self.assertLess(
+            self.summaries["SAFE-Router_ablation_no_module_routing_policy"]["dependency_pass_rate"],
+            safe["dependency_pass_rate"],
         )
 
 

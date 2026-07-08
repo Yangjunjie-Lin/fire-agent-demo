@@ -10,6 +10,18 @@ eval_safe_router.py
 
 Runs SAFE-Router against the human-reference routing dataset and compares it with baselines and ablations.
 
+The evaluator follows the current input order:
+
+```text
+raw scenario
+→ AI Semantic Adapter / SAFE-Router Stage-1
+→ optional input LLM interpreter: off / mock / api
+→ input consistency checker
+→ 4B evidence signal profile
+→ deterministic lightweight behavior payload
+→ SAFE-Router Stage 2-5 policy routing
+```
+
 Input:
 
 ```text
@@ -29,7 +41,7 @@ SAFE-Router is frozen for the current project phase. The evaluation script is ke
 The current checked-in result stage is:
 
 ```text
-safe_router_evaluation_v4_baseline_ablation
+safe_router_evaluation_v5_modular_baseline_ablation
 ```
 
 The expected proposed-method result is:
@@ -45,7 +57,17 @@ SAFE-Router.capability_gap_pass_rate = 1.0
 SAFE-Router.explainability_score = 1.0
 ```
 
-If future reference cases expose failures, fix the concrete failure with case-level evidence. Do not retune the policy only to optimize the current 30-case benchmark.
+If future reference cases expose failures, fix the concrete failure with case-level evidence. Do not retune the policy only to optimize the current 300-case benchmark.
+
+Current three-state rerun:
+
+| State | feature_accuracy | scenario_tool_f1 | required_decision_f1 | failed_cases |
+| --- | ---: | ---: | ---: | ---: |
+| no 4B profile + LLM off | 0.9941 | 0.994 | 0.994 | 9 / 300 |
+| current 4B profile + LLM off | 1.000 | 1.000 | 1.000 | 0 / 300 |
+| current 4B profile + Stage-1 LLM mock before behavior parser | 1.000 | 1.000 | 1.000 | 0 / 300 |
+
+The measurable lift comes from the 4B evidence signal profile. The mock Stage-1 LLM is now correctly placed before deterministic behavior parsing; on the current clean 300-case benchmark it neither improves nor weakens the score.
 
 ## Method groups
 
@@ -77,17 +99,21 @@ The old project QueryRouter baseline from `fire_agent_demo.agent.behavior.QueryR
 Ablations remove one key mechanism at a time:
 
 ```text
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
+SAFE-Router_ablation_no_input_normalization
+SAFE-Router_ablation_no_scenario_classification
+SAFE-Router_ablation_no_risk_tagging
+SAFE-Router_ablation_no_evidence_requirement_detection
+SAFE-Router_ablation_no_module_routing_policy
 ```
 
 Interpretation:
 
 ```text
-no_dependency_check should reduce dependency_pass_rate.
-no_hitl_calibration should increase unnecessary_hitl_rate.
-no_capability_gap should reduce capability_gap_pass_rate and degraded gap quality.
+no_input_normalization should reduce feature extraction quality.
+no_scenario_classification should reduce scenario-type and evidence-mode calibration.
+no_risk_tagging should weaken HITL calibration.
+no_evidence_requirement_detection should under-route 4B / 4C.
+no_module_routing_policy should reduce audit trace and dependency policy completeness.
 ```
 
 ## Decision metric calibration
@@ -152,7 +178,7 @@ optional_decision_recall
 audit_trace_completeness
 ```
 
-Backward-compatible decision metrics are still reported but are not the v4 primary target:
+Backward-compatible decision metrics are still reported but are not the current v5 primary target:
 
 ```text
 critical_routing_decision_precision / recall / f1
@@ -173,25 +199,31 @@ explainability_score
 ## Run
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases
 ```
 
 Summary only:
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
 ```
 
 No output write:
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --no-write
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --no-write
+```
+
+Pre-behavior Stage-1 mock LLM check:
+
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 ## Review
 
 1. Read the reference cases.
-2. Run `eval_safe_router.py`.
+2. Run `eval_safe_router.py --input-llm-mode off`, then optionally `--input-llm-mode mock --no-write` for the pre-parser Stage-1 LLM check.
 3. Inspect `method_groups` to confirm proposed / baselines / ablations are all present.
 4. Confirm SAFE-Router has `failed_cases = []`.
 5. Confirm all baselines and ablations show meaningful degradation on their target metrics.

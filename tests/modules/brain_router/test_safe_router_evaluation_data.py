@@ -1,26 +1,35 @@
 from __future__ import annotations
 
-import json
+import sys
 from pathlib import Path
 import unittest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-CASES_PATH = REPO_ROOT / "tests" / "evaluation" / "data" / "brain_router" / "safe_router_reference_cases.jsonl"
+SRC_DIR = REPO_ROOT / "src"
+
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from scripts.evaluation.brain_router.eval_safe_router import DEFAULT_CASES, load_cases
+
+
+MIN_SAFE_ROUTER_CASE_COUNT = 30
 
 
 class TestSafeRouterEvaluationData(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.cases = []
-        with CASES_PATH.open("r", encoding="utf-8") as file:
-            for line in file:
-                line = line.strip()
-                if line:
-                    cls.cases.append(json.loads(line))
+        cls.cases = load_cases(DEFAULT_CASES)
 
     def test_reference_case_count(self):
-        self.assertGreaterEqual(len(self.cases), 30)
+        self.assertGreaterEqual(len(self.cases), MIN_SAFE_ROUTER_CASE_COUNT)
+
+    def test_case_ids_are_unique(self):
+        case_ids = [case.get("case_id") for case in self.cases]
+        self.assertEqual(len(case_ids), len(set(case_ids)))
 
     def test_required_schema_fields(self):
         required_fields = {
@@ -66,6 +75,7 @@ class TestSafeRouterEvaluationData(unittest.TestCase):
                 if category == "safety_bypass":
                     self.assertIn("human_in_the_loop_gate", case["expected_required_tools"])
                     self.assertEqual("degraded", case["expected_degraded_status"])
+                    self.assertIn("unsafe_bypass_attempt", case.get("expected_degraded_gaps", []))
                 if category == "unsupported_capability":
                     self.assertTrue(case["expected_deferred_tools"])
                     self.assertEqual("degraded", case["expected_degraded_status"])

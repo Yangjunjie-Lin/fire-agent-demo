@@ -12,11 +12,13 @@ SAFE-Router is frozen for the current phase. These tests now serve two roles:
 ## Module under test
 
 ```text
-src/fire_agent_demo/agent/supervisor_brain.py
+src/fire_agent_demo/agent/semantic_adapter.py
+src/fire_agent_demo/safe_router/orchestrator.py
+src/fire_agent_demo/safe_router/*.py
 src/fire_agent_demo/agent/supervisor.py
 ```
 
-`run_supervisor_agent()` is kept as a compatibility entrypoint, while `run_safe_router()` is the explicit SAFE-Router entrypoint.
+The AI Semantic Adapter is the SAFE-Router Stage-1 input layer and runs before deterministic behavior parsing. `run_supervisor_agent()` is kept as a compatibility entrypoint, while `run_safe_router()` is the explicit SAFE-Router entrypoint.
 
 ## Files
 
@@ -65,9 +67,11 @@ SAFE-Router
 fixed_all_tools
 minimal_keyword_router
 legacy_query_router
-SAFE-Router_ablation_no_dependency_check
-SAFE-Router_ablation_no_hitl_calibration
-SAFE-Router_ablation_no_capability_gap
+SAFE-Router_ablation_no_input_normalization
+SAFE-Router_ablation_no_scenario_classification
+SAFE-Router_ablation_no_risk_tagging
+SAFE-Router_ablation_no_evidence_requirement_detection
+SAFE-Router_ablation_no_module_routing_policy
 ```
 
 It also verifies that the targeted ablations degrade the expected metrics.
@@ -104,7 +108,8 @@ python -m unittest discover tests/modules -v
 SAFE-Router evaluation regression:
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
 ## Review path
