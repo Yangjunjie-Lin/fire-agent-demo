@@ -36,14 +36,32 @@ def _stage_1_normalized_input(
         merged["llm_input_interpretation"] = safe_dict(semantic_adapter.get("llm_input_interpretation"))
         merged["input_consistency_check"] = safe_dict(semantic_adapter.get("input_consistency_check"))
         merged["merged_normalized_input"] = safe_dict(semantic_adapter.get("merged_normalized_input"))
+        if semantic_adapter.get("rule_signal_profile"):
+            merged["rule_signal_profile"] = safe_dict(semantic_adapter.get("rule_signal_profile"))
         if semantic_adapter.get("evidence_signal_profile"):
             merged["evidence_signal_profile"] = safe_dict(semantic_adapter.get("evidence_signal_profile"))
+        if semantic_adapter.get("safe_router_signal_profile"):
+            merged["safe_router_signal_profile"] = safe_dict(semantic_adapter.get("safe_router_signal_profile"))
         trace = safe_list(merged.get("normalization_trace"))
-        merged["normalization_trace"] = list(dict.fromkeys(trace + ["ai_semantic_adapter_stage_1_pre_behavior_completed"]))
+        merged["normalization_trace"] = list(
+            dict.fromkeys(
+                trace
+                + [
+                    "ai_semantic_adapter_stage_1_pre_behavior_completed",
+                    "4a_rule_signal_profile_received_from_stage_1",
+                    "4b_evidence_signal_profile_received_from_stage_1",
+                ]
+            )
+        )
         summary = dict(safe_dict(merged.get("normalized_summary")))
         summary["semantic_adapter_stage"] = semantic_adapter.get("stage")
+        summary["input_confidence"] = safe_dict(semantic_adapter.get("input_confidence")).get("score")
+        summary["input_confidence_level"] = safe_dict(semantic_adapter.get("input_confidence")).get("level")
         summary["input_llm_mode"] = semantic_adapter.get("input_llm_mode")
+        summary["effective_input_llm_mode"] = semantic_adapter.get("effective_input_llm_mode")
         summary["llm_query_accepted"] = safe_dict(semantic_adapter.get("input_consistency_check")).get("accepted")
+        summary["rule_backed_groups"] = safe_dict(semantic_adapter.get("rule_signal_profile")).get("rule_backed_groups", [])
+        summary["evidence_backed_groups"] = safe_dict(semantic_adapter.get("evidence_signal_profile")).get("evidence_backed_groups", [])
         merged["normalized_summary"] = summary
     return merged
 
@@ -76,32 +94,40 @@ def extract_incident_features(
 def _stage_descriptions() -> list[dict[str, Any]]:
     return [
         {
-            "stage_id": "stage_1_input_normalization",
-            "name": "AI Semantic Adapter / Input Normalization",
-            "purpose": "Normalize raw natural-language incident text before deterministic behavior parsing when a Stage-1 semantic adapter payload is provided; otherwise fall back to local bounded normalization. Optional LLM wording normalization must pass consistency checking and has no routing authority.",
-            "primary_outputs": ["semantic_adapter_stage_1", "normalized_incident", "llm_input_interpretation", "input_consistency_check", "merged_normalized_input"],
+            "stage_id": "stage_1_input_understanding_and_signal_profiles",
+            "name": "SAFE-Router Stage 1: Input Understanding, Confidence Gate, Optional LLM Interpreter, 4A/4B Signal Profiles",
+            "purpose": "Normalize raw incident text before deterministic behavior parsing, estimate input confidence, optionally run the input LLM interpreter only when confidence is low and explicitly enabled, check consistency, and attach 4A rule/safety plus 4B evidence signal profiles. This stage has no routing authority.",
+            "primary_outputs": [
+                "semantic_adapter_stage_1",
+                "input_confidence",
+                "llm_input_interpretation",
+                "input_consistency_check",
+                "rule_signal_profile",
+                "evidence_signal_profile",
+                "merged_normalized_input",
+            ],
         },
         {
             "stage_id": "stage_2_scenario_classification",
-            "name": "Scenario Classification",
+            "name": "SAFE-Router Stage 2: Scenario Classification",
             "purpose": "Classify the request as concept query, fire incident, rescue context, dynamic-state context, unsupported modality request, or mixed scenario.",
             "primary_outputs": ["scenario_classification", "scenario_type", "classification_reasons"],
         },
         {
             "stage_id": "stage_3_risk_tagging",
-            "name": "Risk Tagging",
+            "name": "SAFE-Router Stage 3: Risk Tagging",
             "purpose": "Extract fire-safety risk tags and HITL level from normalized incident fields and scenario class.",
             "primary_outputs": ["risk_profile", "risk_tags", "feature_confidence", "hitl_level"],
         },
         {
             "stage_id": "stage_4_evidence_requirement_detection",
-            "name": "Evidence Requirement Detection",
-            "purpose": "Decide whether rules, GraphRAG evidence, dynamic state, unsupported capability status, and human confirmation are required before reasoning.",
+            "name": "SAFE-Router Stage 4: 4A / 4B / 4C Requirement Detection",
+            "purpose": "Decide whether rule filtering, GraphRAG evidence, dynamic state, unsupported capability status, and human confirmation are required before reasoning.",
             "primary_outputs": ["evidence_requirements", "evidence_mode", "minimum_required_modules"],
         },
         {
             "stage_id": "stage_5_module_routing",
-            "name": "Module Routing",
+            "name": "SAFE-Router Stage 5: Deterministic Module Routing",
             "purpose": "Activate required, optional, deferred, and blocked modules using the explicit SAFE-Router policy table and dependency rules.",
             "primary_outputs": ["selected_tools", "dependency_check", "degraded_mode", "routing_decisions"],
         },
@@ -110,11 +136,11 @@ def _stage_descriptions() -> list[dict[str, Any]]:
 
 def _build_demo_report_sections(features: dict[str, Any]) -> list[str]:
     sections = [
-        "Input Normalization",
-        "Scenario Classification",
-        "Risk Tagging",
-        "Evidence Requirement Detection",
-        "SAFE-Router Module Routing",
+        "SAFE-Router Stage 1: Input Understanding / Confidence / 4A-4B Signal Profiles",
+        "SAFE-Router Stage 2: Scenario Classification",
+        "SAFE-Router Stage 3: Risk Tagging",
+        "SAFE-Router Stage 4: Evidence and Dynamic-State Requirements",
+        "SAFE-Router Stage 5: Module Routing",
         "Tool Dependency Check",
         "Degraded Mode / Capability Gap",
         "4A Rule Filtering",
@@ -170,8 +196,11 @@ def run_safe_router(
         "raw_input",
         "semantic_adapter_stage_1",
         "normalized_incident",
+        "input_confidence",
         "llm_input_interpretation",
         "input_consistency_check",
+        "rule_signal_profile",
+        "evidence_signal_profile",
         "merged_normalized_input",
         "scenario_classification",
         "risk_profile",
@@ -208,8 +237,13 @@ def run_safe_router(
             "feature_keys": SAFETY_FEATURE_KEYS,
             "submodule_names": [stage["name"] for stage in _stage_descriptions()],
             "semantic_adapter_stage": semantic_adapter.get("stage"),
+            "input_confidence": safe_dict(semantic_adapter.get("input_confidence")).get("score"),
+            "input_confidence_level": safe_dict(semantic_adapter.get("input_confidence")).get("level"),
             "input_llm_mode": semantic_adapter.get("input_llm_mode", input_llm_mode),
+            "effective_input_llm_mode": semantic_adapter.get("effective_input_llm_mode", input_llm_mode),
             "llm_query_accepted": safe_dict(normalized.get("input_consistency_check")).get("accepted"),
+            "rule_backed_groups": safe_dict(normalized.get("rule_signal_profile")).get("rule_backed_groups", []),
+            "evidence_backed_groups": safe_dict(normalized.get("evidence_signal_profile")).get("evidence_backed_groups", []),
             "required_tool_ids": [tool.tool_id for tool in selected_tools if tool.required],
             "optional_tool_ids": [tool.tool_id for tool in selected_tools if not tool.required],
             "deferred_tool_ids": [item.get("tool_id") for item in deferred_tools],
@@ -223,8 +257,13 @@ def run_safe_router(
             "raw_input_preview": (raw_text or "")[:120],
             "semantic_adapter_stage": semantic_adapter.get("stage"),
             "router_input_preview": router_input_text[:120],
+            "input_confidence": safe_dict(semantic_adapter.get("input_confidence")).get("score"),
+            "input_confidence_level": safe_dict(semantic_adapter.get("input_confidence")).get("level"),
             "input_llm_mode": semantic_adapter.get("input_llm_mode", input_llm_mode),
+            "effective_input_llm_mode": semantic_adapter.get("effective_input_llm_mode", input_llm_mode),
             "llm_query_accepted": safe_dict(normalized.get("input_consistency_check")).get("accepted"),
+            "rule_backed_groups": safe_dict(normalized.get("rule_signal_profile")).get("rule_backed_groups", []),
+            "evidence_backed_groups": safe_dict(normalized.get("evidence_signal_profile")).get("evidence_backed_groups", []),
             "incident_type": features.get("incident_type"),
             "scenario_type": scenario_classification.get("primary_type"),
             "risk_level": behavior_payload.get("risk_level") or routing.get("risk_level"),
