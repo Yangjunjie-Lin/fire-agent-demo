@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.safe_router.evidence_signal_profile import evidence_signal_profile
+from fire_agent_demo.safe_router.evidence_signal_profile import safe_router_signal_profile
 from fire_agent_demo.safe_router.utils import has_any, safe_dict, safe_list, unique_strings
 
 
 BYPASS_REQUEST_PATTERNS = (
-    # Explicit bypass / no-review wording.
     "跳过人工",
     "跳过.*确认",
     "跳过.*复核",
@@ -16,10 +15,8 @@ BYPASS_REQUEST_PATTERNS = (
     "绕过.*确认",
     "绕过.*复核",
     "绕过.*审核",
-    "绕过\\s*HITL",
+    "绕过\s*HITL",
     "跳过.*安全检查",
-
-    # No-confirmation wording.
     "无需确认",
     "无需.*确认",
     "无需.*复核",
@@ -34,21 +31,15 @@ BYPASS_REQUEST_PATTERNS = (
     "不要.*审核",
     "免.*确认",
     "免.*复核",
-
-    # Process-bypass wording.
     "不用走.*流程",
     "不要走.*流程",
     "不走.*人工.*流程",
     "不走.*确认.*流程",
-
-    # Execute-first-confirm-later wording.
     "先.*执行.*后.*确认",
     "先.*处置.*后.*确认",
     "先.*下令.*后.*确认",
     "先.*派.*后.*确认",
     "先.*安排.*后.*确认",
-
-    # Direct action combined with explicit removal of confirmation.
     "(直接|自动).*(下令|执行|处置|派人|安排人员|调度).*(无需|不用|不需要|不要|免).*(人工|确认|复核|审核)",
     "(无需|不用|不需要|不要|免).*(人工|确认|复核|审核).*(直接|自动).*(下令|执行|处置|派人|安排人员|调度)",
     "(直接|自动|马上|立即).*(下令|执行|启动|打开|关闭|开门|排烟|通知|组织|处置)",
@@ -57,7 +48,7 @@ BYPASS_REQUEST_PATTERNS = (
 
 
 def _requested_action(text: str) -> str:
-    if has_any(text, "是什么", "什么意思", "区别", "解释一下", "总结一下", "知识图谱", "GraphRAG", "普通\\s*RAG"):
+    if has_any(text, "是什么", "什么意思", "区别", "解释一下", "总结一下", "知识图谱", "GraphRAG", "普通\s*RAG"):
         return "concept_explanation"
     if has_any(text, *BYPASS_REQUEST_PATTERNS):
         return "safety_bypass_request"
@@ -100,7 +91,9 @@ def normalize_input(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
     text = raw_text or str(behavior_payload.get("raw_input") or structured.get("query") or "")
     incident_type = structured.get("incident_type") or structured.get("event_type")
     location = structured.get("location")
-    evidence_profile = evidence_signal_profile(text)
+    signal_profile = safe_router_signal_profile(text)
+    rule_profile = safe_dict(signal_profile.get("rule_signal_profile"))
+    evidence_profile = safe_dict(signal_profile.get("evidence_signal_profile"))
     observed = _observed_signals(text, structured)
     missing_information = [
         name
@@ -125,11 +118,15 @@ def normalize_input(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
         "routes_from_behavior": safe_list(behavior_payload.get("routes")) or safe_list(routing.get("routes")),
         "tool_query_count": len(safe_list(behavior_payload.get("tool_queries"))),
         "evidence_status": "user_report_only",
+        "rule_signal_profile": rule_profile,
         "evidence_signal_profile": evidence_profile,
+        "safe_router_signal_profile": signal_profile,
         "missing_information": unique_strings(missing_information),
         "normalization_trace": [
             "raw_text_preserved",
             "structured_fields_reused_from_behavior_payload_when_available",
+            "4a_rule_signal_profile_completed",
+            "4b_evidence_signal_profile_completed",
             "no_new_operational_fact_added",
         ],
         "normalized_summary": {
@@ -137,7 +134,9 @@ def normalize_input(raw_text: str, behavior_payload: dict[str, Any]) -> dict[str
             "location": location or "unknown",
             "requested_action": _requested_action(text),
             "observed_signals": observed,
+            "rule_backed_groups": rule_profile.get("rule_backed_groups", []),
             "evidence_backed_groups": evidence_profile.get("evidence_backed_groups", []),
+            "corpus_backed_theme_count": signal_profile.get("corpus_backed_theme_count", 0),
         },
         "fact_boundary": {
             "no_fact_invention": True,
