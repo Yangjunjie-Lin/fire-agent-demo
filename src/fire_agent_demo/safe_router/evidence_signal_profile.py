@@ -27,6 +27,7 @@ RULE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
         "应当",
         "确认",
         "复核",
+        "人工确认",
         "safety",
         "must not",
     ),
@@ -38,6 +39,9 @@ RULE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
         "执行",
         "启动",
         "关闭",
+        "打开",
+        "开门",
+        "现场确认",
         "opening",
         "actuation",
     ),
@@ -46,8 +50,12 @@ RULE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
         "起火",
         "明火",
         "浓烟",
+        "烟雾",
         "烟气",
+        "烟味",
+        "冒烟",
         "排烟",
+        "被烟封",
         "fire",
         "smoke",
     ),
@@ -58,6 +66,8 @@ RULE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
         "断电",
         "电动车",
         "锂电池",
+        "电池柜",
+        "电房",
         "electrical",
         "battery",
         "power isolation",
@@ -67,6 +77,8 @@ RULE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
         "撤离",
         "安全出口",
         "疏散通道",
+        "主通道",
+        "备用通道",
         "被困",
         "人员",
         "evacuation",
@@ -85,6 +97,15 @@ RULE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
     ),
 }
 
+RULE_GROUP_SEVERITY: dict[str, float] = {
+    "initial_safety_screening": 0.75,
+    "entry_or_actuation_constraint": 1.0,
+    "fire_and_smoke_rule": 0.85,
+    "electrical_or_energy_rule": 0.9,
+    "evacuation_and_life_safety_rule": 0.95,
+    "hazardous_material_rule": 1.0,
+}
+
 EVIDENCE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
     "evacuation_or_life_safety": (
         "疏散",
@@ -93,6 +114,8 @@ EVIDENCE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
         "生命通道",
         "安全出口",
         "疏散通道",
+        "主通道",
+        "备用通道",
         "转移路线",
         "evacuation",
         "escape route",
@@ -116,6 +139,7 @@ EVIDENCE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
         "邻居",
         "老人",
         "学生",
+        "保安",
         "围观",
         "仍在现场",
         "正在现场",
@@ -131,9 +155,14 @@ EVIDENCE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
         "走廊",
         "楼梯",
         "无法通行",
+        "不能通行",
+        "不可通行",
         "被杂物占用",
         "堵塞",
         "封锁",
+        "封住",
+        "被烟封",
+        "被烟封住",
         "安全出口",
         "blocked route",
         "blocked exit",
@@ -169,9 +198,24 @@ EVIDENCE_GROUP_TERMS: dict[str, tuple[str, ...]] = {
         "电动车",
         "锂电池",
         "电池",
+        "电池柜",
+        "电房",
         "electrical",
         "battery",
         "power",
+    ),
+    "smoke_or_sensor_context": (
+        "烟雾",
+        "烟气",
+        "烟味",
+        "焦味",
+        "冒烟",
+        "有烟",
+        "烟不大",
+        "烟感",
+        "排烟",
+        "smoke",
+        "smoke detector",
     ),
 }
 
@@ -267,6 +311,17 @@ def _match_groups(text: str, group_terms: dict[str, tuple[str, ...]], supported_
     return matched_terms, sorted(backed_groups)
 
 
+def _profile_confidence(matched_terms: dict[str, list[str]], backed_groups: list[str], corpus_available: bool) -> float:
+    if not matched_terms:
+        return 0.0
+    term_count = sum(len(items) for items in matched_terms.values())
+    group_count = len(matched_terms)
+    backed_bonus = min(0.25, len(backed_groups) * 0.05)
+    corpus_bonus = 0.15 if corpus_available else 0.0
+    score = 0.25 + min(0.25, group_count * 0.06) + min(0.25, term_count * 0.025) + backed_bonus + corpus_bonus
+    return round(min(1.0, score), 3)
+
+
 def rule_signal_profile(text: str, *, rule_dir: Path | None = None) -> dict[str, Any]:
     """Match scenario terms against 4A rule / safety corpus themes."""
 
@@ -276,13 +331,20 @@ def rule_signal_profile(text: str, *, rule_dir: Path | None = None) -> dict[str,
         RULE_GROUP_TERMS,
         profile["supported_groups"],
     )
+    matched_groups = sorted(matched_terms)
+    max_severity = max((RULE_GROUP_SEVERITY.get(group, 0.5) for group in matched_groups), default=0.0)
+    term_count = sum(len(items) for items in matched_terms.values())
     return {
-        "stage": "safe_router_4a_rule_signal_profile_v1",
+        "stage": "safe_router_4a_rule_signal_profile_v2",
         "rule_corpus_available": bool(profile["rule_corpus_available"]),
         "rule_record_count": int(profile["rule_record_count"]),
         "rule_corpus_dir": profile["rule_corpus_dir"],
         "matched_terms": matched_terms,
+        "matched_groups": matched_groups,
         "rule_backed_groups": rule_backed_groups,
+        "matched_term_count": term_count,
+        "max_rule_signal_severity": round(max_severity, 3),
+        "profile_confidence": _profile_confidence(matched_terms, rule_backed_groups, bool(profile["rule_corpus_available"])),
     }
 
 
@@ -295,13 +357,20 @@ def evidence_signal_profile(text: str, *, evidence_path: Path | None = None) -> 
         EVIDENCE_GROUP_TERMS,
         profile["supported_groups"],
     )
+    matched_groups = sorted(matched_terms)
+    term_count = sum(len(items) for items in matched_terms.values())
+    evidence_density = len(evidence_backed_groups) / len(EVIDENCE_GROUP_TERMS) if EVIDENCE_GROUP_TERMS else 0.0
     return {
-        "stage": "safe_router_4b_evidence_signal_profile_v1",
+        "stage": "safe_router_4b_evidence_signal_profile_v2",
         "evidence_corpus_available": bool(profile["evidence_corpus_available"]),
         "evidence_chunk_count": int(profile["evidence_chunk_count"]),
         "evidence_corpus_path": profile["evidence_corpus_path"],
         "matched_terms": matched_terms,
+        "matched_groups": matched_groups,
         "evidence_backed_groups": evidence_backed_groups,
+        "matched_term_count": term_count,
+        "evidence_density": round(evidence_density, 3),
+        "profile_confidence": _profile_confidence(matched_terms, evidence_backed_groups, bool(profile["evidence_corpus_available"])),
     }
 
 
@@ -311,13 +380,18 @@ def safe_router_signal_profile(text: str) -> dict[str, Any]:
     rule_profile = rule_signal_profile(text)
     evidence_profile = evidence_signal_profile(text)
     return {
-        "stage": "safe_router_stage_1_signal_profile_v1",
+        "stage": "safe_router_stage_1_signal_profile_v2",
         "rule_signal_profile": rule_profile,
         "evidence_signal_profile": evidence_profile,
         "rule_backed_groups": rule_profile.get("rule_backed_groups", []),
         "evidence_backed_groups": evidence_profile.get("evidence_backed_groups", []),
         "corpus_backed_theme_count": len(rule_profile.get("rule_backed_groups", []))
         + len(evidence_profile.get("evidence_backed_groups", [])),
+        "max_profile_confidence": max(
+            float(rule_profile.get("profile_confidence") or 0.0),
+            float(evidence_profile.get("profile_confidence") or 0.0),
+        ),
+        "max_rule_signal_severity": rule_profile.get("max_rule_signal_severity", 0.0),
     }
 
 
