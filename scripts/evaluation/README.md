@@ -16,6 +16,7 @@ The root of `scripts/evaluation/` should only contain cross-module or large-scal
 
 ```text
 brain_router/
+full_pipeline/
 ```
 
 SAFE-Router / Safety-Aware Fire Emergency Router evaluation scripts.
@@ -25,6 +26,12 @@ Run:
 ```powershell
 python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases
 python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
+```
+
+Full run-oriented pipeline ablation over the same 300 reference scenarios:
+
+```powershell
+python scripts/evaluation/full_pipeline/eval_full_pipeline_ablation.py --llm-mode mock
 ```
 
 ## Root-level evaluation scripts
