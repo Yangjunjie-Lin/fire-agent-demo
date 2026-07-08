@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.safe_router.evidence_signal_profile import evidence_signal_profile
+from fire_agent_demo.safe_router.evidence_signal_profile import safe_router_signal_profile
 from fire_agent_demo.safe_router.input_normalization import _observed_signals, _requested_action
 from fire_agent_demo.safe_router.utils import has_any, safe_dict, safe_list, unique_strings
 
@@ -47,7 +47,12 @@ def check_and_merge_normalized_input(
     deterministic_normalized: dict[str, Any],
     llm_interpretation: dict[str, Any],
 ) -> dict[str, Any]:
-    """Merge accepted LLM-normalized wording into stage-1 input only."""
+    """Merge accepted LLM-normalized wording into stage-1 input only.
+
+    The merged text is still only a query candidate for deterministic parsing. The
+    LLM never receives authority to set routing features, required tools, HITL, or
+    degraded mode.
+    """
 
     base = dict(safe_dict(deterministic_normalized))
     llm = safe_dict(llm_interpretation)
@@ -67,13 +72,17 @@ def check_and_merge_normalized_input(
 
     merged_query = candidate if consistency["accepted"] else str(base.get("query") or raw_input)
     structured = safe_dict(base.get("structured_incident"))
-    evidence_profile = evidence_signal_profile(merged_query)
+    signal_profile = safe_router_signal_profile(merged_query)
+    rule_profile = safe_dict(signal_profile.get("rule_signal_profile"))
+    evidence_profile = safe_dict(signal_profile.get("evidence_signal_profile"))
     observed = _observed_signals(merged_query, structured)
 
     base["query"] = merged_query
     base["requested_action"] = _requested_action(merged_query)
     base["observed_signals"] = observed
+    base["rule_signal_profile"] = rule_profile
     base["evidence_signal_profile"] = evidence_profile
+    base["safe_router_signal_profile"] = signal_profile
     base["llm_input_interpretation"] = llm
     base["input_consistency_check"] = consistency
     base["merged_normalized_input"] = {
@@ -81,7 +90,9 @@ def check_and_merge_normalized_input(
         "raw_input_preserved": raw_input,
         "llm_query_accepted": bool(consistency["accepted"]),
         "observed_signals": observed,
+        "rule_backed_groups": rule_profile.get("rule_backed_groups", []),
         "evidence_backed_groups": evidence_profile.get("evidence_backed_groups", []),
+        "corpus_backed_theme_count": signal_profile.get("corpus_backed_theme_count", 0),
     }
 
     base["normalization_trace"] = unique_strings(
@@ -89,6 +100,8 @@ def check_and_merge_normalized_input(
         + [
             "optional_llm_input_interpreter_completed",
             "input_consistency_checker_completed",
+            "4a_rule_signal_profile_completed",
+            "4b_evidence_signal_profile_completed",
             "llm_used_as_query_text_only" if consistency["accepted"] else "deterministic_query_preserved",
         ]
     )
@@ -96,7 +109,9 @@ def check_and_merge_normalized_input(
     summary = dict(safe_dict(base.get("normalized_summary")))
     summary["requested_action"] = base["requested_action"]
     summary["observed_signals"] = observed
+    summary["rule_backed_groups"] = rule_profile.get("rule_backed_groups", [])
     summary["evidence_backed_groups"] = evidence_profile.get("evidence_backed_groups", [])
     summary["llm_query_accepted"] = bool(consistency["accepted"])
+    summary["corpus_backed_theme_count"] = signal_profile.get("corpus_backed_theme_count", 0)
     base["normalized_summary"] = summary
     return base
