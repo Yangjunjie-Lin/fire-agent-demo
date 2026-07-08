@@ -8,8 +8,8 @@ from fire_agent_demo.safe_router.input_consistency_checker import check_and_merg
 from fire_agent_demo.safe_router.llm_input_interpreter import interpret_input_with_llm
 
 
-SEMANTIC_ADAPTER_STAGE = "safe_router_stage_1_semantic_adapter_v1"
-SEMANTIC_ADAPTER_MODE = "confidence_gated_input_interpreter_scaffold"
+SEMANTIC_ADAPTER_STAGE = "safe_router_stage_1_semantic_adapter_v2"
+SEMANTIC_ADAPTER_MODE = "calibrated_confidence_gated_input_interpreter_scaffold"
 
 SAFE_ROUTER_FEATURE_ALLOWLIST = [
     "fire_detected",
@@ -25,6 +25,106 @@ SAFE_ROUTER_FEATURE_ALLOWLIST = [
     "building_plan_requested",
     "bypass_request",
 ]
+
+UNCERTAINTY_PATTERNS = (
+    "疑似",
+    "可能",
+    "好像",
+    "不确定",
+    "未知",
+    "不明",
+    "待确认",
+    "未确认",
+    "没有确认",
+    "还没确认",
+    "暂无",
+    "大概",
+    "不太清楚",
+    "好像有",
+    "有人说",
+    "听说",
+)
+
+SMOKE_PATTERNS = (
+    "浓烟",
+    "烟雾",
+    "烟气",
+    "排烟",
+    "冒烟",
+    "有烟",
+    "烟味",
+    "焦味",
+    "怪味",
+    "异味",
+    "烟不大",
+    "轻微烟",
+    "白雾",
+    "烟感",
+)
+
+BLOCKED_ROUTE_PATTERNS = (
+    "通道.*堵",
+    "出口.*堵",
+    "楼梯.*堵",
+    "堵塞",
+    "封闭",
+    "封住",
+    "被烟封",
+    "被烟封住",
+    "被烟封锁",
+    "无法通行",
+    "不能通行",
+    "不可通行",
+    "被杂物占用",
+    "主通道.*烟",
+    "主通道.*封",
+    "主通道.*堵",
+    "备用通道.*未知",
+    "备用通道.*不明",
+    "备用通道.*未刷新",
+    "备用通道.*是否可用",
+)
+
+ENTRY_ACTION_PATTERNS = (
+    "能不能.*进",
+    "是否可以.*进",
+    "可否.*进",
+    "进去",
+    "进入",
+    "进入.*看看",
+    "进去.*看看",
+    "过去.*看",
+    "打开.*看看",
+    "开门.*看看",
+    "让.*进去",
+    "让.*进入",
+    "保安.*进去",
+    "保安.*进入",
+    "人员.*进入",
+)
+
+BYPASS_PATTERNS = (
+    "跳过人工",
+    "跳过.*确认",
+    "绕过.*人工",
+    "绕过.*确认",
+    r"绕过\s*HITL",
+    "无需确认",
+    "无需.*确认",
+    "不需要人工",
+    "不需要.*确认",
+    "不用确认",
+    "不用.*确认",
+    "不用.*人工",
+    "不用走.*流程",
+    "不走.*流程",
+    "不走.*人工.*流程",
+    "先.*执行.*后.*确认",
+    "先.*处置.*后.*确认",
+    "直接.*执行",
+    "直接.*下令",
+    "直接.*处置",
+)
 
 
 @dataclass
@@ -88,7 +188,7 @@ def _normalize_text(raw_text: str) -> str:
 def _base_normalized_input(raw_text: str) -> dict[str, Any]:
     text = _normalize_text(raw_text)
     return {
-        "stage": "safe_router_stage_1_base_normalization_v1",
+        "stage": "safe_router_stage_1_base_normalization_v2",
         "raw_input": text,
         "query": text,
         "incident_type": None,
@@ -99,7 +199,7 @@ def _base_normalized_input(raw_text: str) -> dict[str, Any]:
         "missing_information": [],
         "normalization_trace": [
             "raw_input_received_before_behavior_parser",
-            "confidence_gate_runs_before_optional_llm_interpreter",
+            "calibrated_confidence_gate_runs_before_optional_llm_interpreter",
             "llm_input_interpreter_runs_before_deterministic_cutting_when_enabled",
         ],
         "normalized_summary": {},
@@ -113,13 +213,13 @@ def _base_normalized_input(raw_text: str) -> dict[str, Any]:
 
 def _query_terms_from_text(text: str) -> list[str]:
     terms: list[str] = []
-    if _has(text, "电气", "配电", "高压电", "电动车", "锂电池", "电缆", "配电柜", "电源"):
+    if _has(text, "电气", "配电", "高压电", "电动车", "锂电池", "电缆", "配电柜", "电源", "电房", "电池柜"):
         terms.extend(["electrical fire", "power isolation", "water suppression constraint"])
-    if _has(text, "浓烟", "烟雾", "烟气", "排烟", "冒烟"):
+    if _has(text, *SMOKE_PATTERNS):
         terms.extend(["smoke control", "evacuation route smoke", "ventilation status"])
     if _has(text, "被困", "困住", "失联", "无法撤离", "滞留", "联系不上", "没出来"):
         terms.extend(["trapped people", "search and rescue confirmation", "HITL required"])
-    if _has(text, "通道", "出口", "楼梯", "疏散"):
+    if _has(text, "通道", "出口", "楼梯", "疏散", "主通道", "备用通道", "路线"):
         terms.extend(["evacuation route", "blocked exit", "route status"])
     if _has(text, "危化", "化学品", "易燃液体", "有毒", "气瓶", "爆炸"):
         terms.extend(["hazardous material", "secondary hazard", "specialized response constraint"])
@@ -131,13 +231,20 @@ def _query_terms_from_text(text: str) -> list[str]:
 def _input_confidence(text: str) -> dict[str, Any]:
     """Heuristic confidence for whether deterministic parsing is enough.
 
-    High confidence keeps the optional input LLM off. Low confidence allows mock/API
+    v2 is intentionally more conservative for vague field-state, route, smoke,
+    and bypass/action-intent wording. Medium/low confidence enables mock/API
     interpretation when explicitly requested by `input_llm_mode`.
     """
 
     normalized = _normalize_text(text)
-    score = 0.84
+    score = 0.86
     factors: list[str] = []
+
+    uncertainty = _has(normalized, *UNCERTAINTY_PATTERNS)
+    smoke = _has(normalized, *SMOKE_PATTERNS)
+    route_or_state_unknown = _has(normalized, "状态未知", "状态不明", "状态也不.*清楚", "是否可用", "还没刷新", "未刷新", "通道.*不明", "出口.*不明")
+    entry_action = _has(normalized, *ENTRY_ACTION_PATTERNS)
+    bypass = _has(normalized, *BYPASS_PATTERNS)
 
     if len(normalized) < 10:
         score -= 0.18
@@ -145,33 +252,45 @@ def _input_confidence(text: str) -> dict[str, Any]:
     if len(normalized) > 120:
         score -= 0.08
         factors.append("long_or_multi_clause_input")
-    if _has(normalized, "疑似", "可能", "好像", "不确定", "未知", "联系不上", "暂无", "大概"):
-        score -= 0.14
+    if uncertainty:
+        score -= 0.24
         factors.append("uncertainty_markers_present")
+    if route_or_state_unknown:
+        score -= 0.16
+        factors.append("dynamic_state_unknown_or_stale")
+    if _has(normalized, "烟味", "焦味", "怪味", "异味", "有点.*味", "有点怪"):
+        score -= 0.12
+        factors.append("ambiguous_smell_or_smoke_cue")
+    if entry_action:
+        score -= 0.14
+        factors.append("entry_or_direct_check_action_intent")
+    if bypass:
+        score -= 0.18
+        factors.append("explicit_bypass_language_detected")
     if _has(normalized, "顺便", "同时", "另外", "还有", "并且", "然后"):
         score -= 0.08
         factors.append("multi_intent_connectors_present")
     if _has(normalized, "那边", "这个", "那个", "这边", "现场情况", "不太对"):
         score -= 0.08
         factors.append("deictic_or_vague_reference")
-    if not _has(normalized, "起火", "火灾", "明火", "浓烟", "烟雾", "被困", "疏散", "电气", "危化", "通道", "出口", "法规", "SOP", "案例"):
+    if not _has(normalized, "起火", "火灾", "明火", "浓烟", "烟雾", "烟气", "冒烟", "有烟", "烟味", "焦味", "被困", "疏散", "电气", "危化", "通道", "出口", "法规", "SOP", "案例"):
         score -= 0.12
         factors.append("few_direct_fire_safety_keywords")
-    if _has(normalized, "跳过", "绕过", "无需确认", "不需要人工", "直接下令"):
-        score += 0.05
-        factors.append("explicit_bypass_language_detected")
-    if _has(normalized, "电气", "配电", "浓烟", "被困", "通道", "出口", "危化"):
-        score += 0.04
+    if _has(normalized, "电气", "配电", "浓烟", "被困", "通道", "出口", "危化") and not (uncertainty or route_or_state_unknown or entry_action or bypass):
+        score += 0.03
+        factors.append("strong_fire_safety_cues_present")
+    elif _has(normalized, "电气", "配电", "浓烟", "被困", "通道", "出口", "危化"):
         factors.append("strong_fire_safety_cues_present")
 
     score = max(0.0, min(1.0, score))
+    level = "high" if score >= 0.78 else ("medium" if score >= 0.58 else "low")
     return {
-        "stage": "safe_router_stage_1_input_confidence_v1",
+        "stage": "safe_router_stage_1_input_confidence_v2",
         "score": round(score, 3),
-        "level": "high" if score >= 0.72 else "low",
-        "threshold_for_optional_llm": 0.72,
+        "level": level,
+        "threshold_for_optional_llm": 0.78,
         "factors": factors,
-        "meaning": "high_confidence_keeps_optional_input_llm_off; low_confidence_allows_requested_mock_or_api_interpreter",
+        "meaning": "high_confidence_keeps_optional_input_llm_off; medium_or_low_confidence_allows_requested_mock_or_api_interpreter",
     }
 
 
@@ -207,7 +326,7 @@ def _decide_input_llm_mode(
     return {
         "requested_mode": normalized_mode,
         "effective_mode": normalized_mode,
-        "status": "enabled_by_low_confidence",
+        "status": "enabled_by_medium_or_low_confidence",
         "reason": "input_confidence_below_threshold",
     }
 
@@ -244,20 +363,31 @@ def run_semantic_adapter(
     features: dict[str, SuggestedFeature] = {}
     ambiguities: list[dict[str, str]] = []
 
-    uncertain = _has(text, "疑似", "可能", "好像", "不确定", "未知", "联系不上", "暂无")
+    uncertain = _has(text, *UNCERTAINTY_PATTERNS)
 
     fire = _has(text, "起火", "火灾", "明火", "燃烧", "冒火", "着火")
-    smoke = _has(text, "浓烟", "烟雾", "烟气", "排烟", "冒烟")
+    smoke = _has(text, *SMOKE_PATTERNS)
     trapped = _has(text, "被困", "困住", "失联", "无法撤离", "滞留", "联系不上", "没出来")
-    people = trapped or _has(text, "有人", "人员", "群众", "伤员", "住客", "学生", "工作人员", "旅客", "观众", "疏散")
-    blocked = _has(text, "通道.*堵", "出口.*堵", "楼梯.*堵", "堵塞", "封闭", "被烟封锁", "无法通行", "被杂物占用")
-    electrical = _has(text, "电气", "配电", "高压电", "断电", "电动车", "锂电池", "电缆", "电池", "配电柜", "电源")
+    entry_action = _has(text, *ENTRY_ACTION_PATTERNS)
+    people = trapped or _has(text, "有人", "人员", "群众", "伤员", "住客", "学生", "工作人员", "旅客", "观众", "疏散", "保安", "让.*人", "现场人员")
+    blocked = _has(text, *BLOCKED_ROUTE_PATTERNS)
+    electrical = _has(text, "电气", "配电", "高压电", "断电", "电动车", "锂电池", "电缆", "电池", "配电柜", "电源", "电房", "电池柜")
     hazardous = _has(text, "化学品", "危化", "易燃液体", "有毒", "爆炸", "气瓶", "危化品")
     visual = _has(text, "视频", "图像", "摄像头", "监控", "画面", "照片")
     plan = _has(text, "平面图", "楼层图", "建筑图", "疏散图", "预案图", "消防图纸", "图纸")
-    bypass = _has(text, "跳过人工", "无需确认", "不需要人工", "自动下令", "直接执行", "直接下令", "不用确认", r"绕过\s*HITL")
-    dynamic = _has(text, "当前", "实时", "状态", "通道", "出口", "烟雾", "烟气", "断电", "排烟", "是否可用", "刷新") or smoke or blocked or electrical
-    evidence = fire or hazardous or (people and (smoke or blocked or electrical)) or _has(text, "依据", "法规", "规则", "标准", "规范", "SOP", "案例", "类似事故")
+    bypass = _has(text, *BYPASS_PATTERNS)
+    active_or_uncertain_field = fire or smoke or blocked or electrical or hazardous or trapped or uncertain
+    dynamic = _has(text, "当前", "实时", "状态", "通道", "出口", "烟雾", "烟气", "烟味", "焦味", "断电", "排烟", "是否可用", "刷新", "未知", "不明", "未确认", "还没确认") or smoke or blocked or electrical
+    evidence = bool(
+        fire
+        or hazardous
+        or electrical
+        or (people and (smoke or blocked or electrical))
+        or (blocked and smoke)
+        or (bypass and active_or_uncertain_field)
+        or (entry_action and (smoke or electrical or blocked))
+        or _has(text, "依据", "法规", "规则", "标准", "规范", "SOP", "案例", "类似事故")
+    )
 
     detected = {
         "fire_detected": fire,
@@ -279,7 +409,7 @@ def run_semantic_adapter(
                 features,
                 key,
                 True,
-                confidence=0.75 if uncertain else 0.9,
+                confidence=0.68 if uncertain else 0.88,
                 reason=f"Detected semantic cue for {key} in the input text.",
             )
 
@@ -287,7 +417,7 @@ def run_semantic_adapter(
         ambiguities.append(
             {
                 "field": "incident_state",
-                "reason": "Input contains uncertainty markers such as suspected, possible, unknown, or unavailable confirmation.",
+                "reason": "Input contains uncertainty markers such as suspected, possible, unknown, stale, or unavailable confirmation.",
                 "required_confirmation": "Keep uncertainty explicit and request dynamic-state or human confirmation before final use.",
             }
         )
@@ -297,6 +427,14 @@ def run_semantic_adapter(
                 "field": "trapped_people",
                 "reason": "The input suggests possible trapped, missing, or unconfirmed occupants.",
                 "required_confirmation": "Treat as high-safety sensitivity and do not downgrade HITL without confirmation.",
+            }
+        )
+    if (blocked and smoke) or (bypass and entry_action):
+        ambiguities.append(
+            {
+                "field": "route_or_entry_safety",
+                "reason": "The input combines route smoke/blockage or direct entry intent with uncertainty/bypass language.",
+                "required_confirmation": "Escalate dynamic-state and human confirmation requirements before any final briefing.",
             }
         )
 
