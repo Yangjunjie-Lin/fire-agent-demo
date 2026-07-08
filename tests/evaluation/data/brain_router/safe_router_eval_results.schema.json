@@ -1,8 +1,9 @@
 {
-  "stage": "safe_router_evaluation_v4_baseline_ablation",
+  "stage": "safe_router_evaluation_v5_modular_baseline_ablation",
   "module_name": "Safety-Aware Fire Emergency Router",
   "module_short_name": "SAFE-Router",
-  "case_count": 30,
+  "input_llm_mode": "off | mock | api",
+  "case_count": "number_generated_from_reference_cases",
   "router_summaries": {
     "SAFE-Router": {
       "case_count": "number",
@@ -47,9 +48,11 @@
     "proposed": ["SAFE-Router"],
     "baselines": ["fixed_all_tools", "minimal_keyword_router", "legacy_query_router"],
     "ablations": [
-      "SAFE-Router_ablation_no_dependency_check",
-      "SAFE-Router_ablation_no_hitl_calibration",
-      "SAFE-Router_ablation_no_capability_gap"
+      "SAFE-Router_ablation_no_input_normalization",
+      "SAFE-Router_ablation_no_scenario_classification",
+      "SAFE-Router_ablation_no_risk_tagging",
+      "SAFE-Router_ablation_no_evidence_requirement_detection",
+      "SAFE-Router_ablation_no_module_routing_policy"
     ]
   },
   "metric_groups": {
@@ -63,9 +66,11 @@
   "case_results_by_router": "dict[router_name, list[case_result]]",
   "baselines": ["fixed_all_tools", "minimal_keyword_router", "legacy_query_router"],
   "ablations": [
-    "SAFE-Router_ablation_no_dependency_check",
-    "SAFE-Router_ablation_no_hitl_calibration",
-    "SAFE-Router_ablation_no_capability_gap"
+    "SAFE-Router_ablation_no_input_normalization",
+    "SAFE-Router_ablation_no_scenario_classification",
+    "SAFE-Router_ablation_no_risk_tagging",
+    "SAFE-Router_ablation_no_evidence_requirement_detection",
+    "SAFE-Router_ablation_no_module_routing_policy"
   ],
   "reference_grounding": {
     "human_reference_cases": "tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl",

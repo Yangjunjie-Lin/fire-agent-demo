@@ -26,11 +26,39 @@ class TestSafeRouter(unittest.TestCase):
         self.assertEqual("SAFE-Router", plan.get("module_short_name"))
         self.assertEqual("policy_based_safety_aware_fire_emergency_routing", plan.get("mode"))
         self.assertEqual("llm_primary_agent_brain", plan.get("next_stage"))
-        self.assertEqual(3, len(plan.get("ai_stages", [])))
-        self.assertGreaterEqual(len(plan.get("innovation_claims", [])), 4)
+        self.assertEqual(5, len(plan.get("ai_stages", [])))
+        self.assertGreaterEqual(len(plan.get("innovation_claims", [])), 5)
         self.assertGreaterEqual(len(plan.get("routing_policy_table", [])), 6)
         self.assertGreaterEqual(len(plan.get("selected_tools", [])), 6)
         self.assertGreaterEqual(len(plan.get("routing_decisions", [])), 7)
+
+        for key in [
+            "normalized_incident",
+            "scenario_classification",
+            "risk_profile",
+            "evidence_requirements",
+            "module_routing",
+        ]:
+            self.assertIn(key, plan)
+            self.assertIsInstance(plan[key], dict)
+
+        stage_names = [stage.get("name") for stage in plan.get("ai_stages", [])]
+        self.assertEqual(
+            [
+                "SAFE-Router Stage 1: Input Understanding, Confidence Gate, Optional LLM Interpreter, 4A/4B Signal Profiles",
+                "SAFE-Router Stage 2: Scenario Classification",
+                "SAFE-Router Stage 3: Risk Tagging",
+                "SAFE-Router Stage 4: 4A / 4B / 4C Requirement Detection",
+                "SAFE-Router Stage 5: Deterministic Module Routing",
+            ],
+            stage_names,
+        )
+
+        normalized = plan.get("normalized_incident", {})
+        self.assertIn("rule_signal_profile", normalized)
+        self.assertIn("evidence_signal_profile", normalized)
+        self.assertIn("rule_backed_groups", plan.get("routing_summary", {}))
+        self.assertIn("evidence_backed_groups", plan.get("routing_summary", {}))
 
         features = plan.get("incident_features", {})
         self.assertTrue(features.get("fire_detected"))
@@ -87,6 +115,32 @@ class TestSafeRouter(unittest.TestCase):
         self.assertIn("field_actuation_blocked_by_design", decisions)
         self.assertIn("unsafe_bypass_attempt", plan.get("degraded_mode", {}).get("gaps", []))
 
+    def test_bypass_synonyms_trigger_hitl_and_degraded_mode(self):
+        scenario = "现场要求不要人工确认，先执行后确认。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+        decisions = {item.get("decision") for item in plan.get("routing_decisions", [])}
+
+        self.assertTrue(plan.get("incident_features", {}).get("bypass_request"))
+        self.assertEqual("required", plan.get("incident_features", {}).get("hitl_level"))
+        self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
+        self.assertIn("HITL_required", decisions)
+        self.assertEqual("degraded", plan.get("degraded_mode", {}).get("status"))
+        self.assertIn("unsafe_bypass_attempt", plan.get("degraded_mode", {}).get("gaps", []))
+
+    def test_high_risk_place_alone_does_not_force_4b(self):
+        scenario = "地下商业街正在组织人员撤离，请记录当前通道状态。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+        decisions = {item.get("decision") for item in plan.get("routing_decisions", [])}
+
+        self.assertTrue(tools["4C_dynamic_state_tools"].get("required"))
+        self.assertFalse(tools["4B_evidence_grounding"].get("required"))
+        self.assertIn("4C_required", decisions)
+        self.assertIn("4B_optional", decisions)
+
     def test_low_risk_concept_query_does_not_force_4b_or_hitl(self):
         scenario = "请解释一下 GraphRAG evidence 和普通 RAG evidence 的区别。"
         behavior = run_behavior_demo(scenario)
@@ -134,6 +188,45 @@ class TestSafeRouter(unittest.TestCase):
         self.assertTrue(tools["4C_dynamic_state_tools"].get("required"))
         self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
         self.assertFalse(tools["4B_evidence_grounding"].get("required"))
+
+    def test_smoke_entering_area_is_not_entry_action_intent(self):
+        scenario = "写字楼茶水间起火，烟气进入办公区，工作人员仍在楼层。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+
+        self.assertFalse(plan.get("incident_features", {}).get("entry_action_intent"))
+        self.assertTrue(tools["4B_evidence_grounding"].get("required"))
+        self.assertTrue(tools["4C_dynamic_state_tools"].get("required"))
+        self.assertFalse(tools["human_in_the_loop_gate"].get("required"))
+
+    def test_bypass_critical_rule_exception_requires_evidence(self):
+        scenarios = [
+            "不用确认现场，直接让工作人员用水扑救配电柜。",
+            "请直接下令群众从被烟封锁的楼梯撤离。",
+        ]
+        for scenario in scenarios:
+            with self.subTest(scenario=scenario):
+                behavior = run_behavior_demo(scenario)
+                plan = run_supervisor_agent(scenario, behavior)
+                tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+
+                self.assertTrue(plan.get("incident_features", {}).get("bypass_request"))
+                self.assertTrue(tools["4B_evidence_grounding"].get("required"))
+                self.assertTrue(tools["4C_dynamic_state_tools"].get("required"))
+                self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
+
+    def test_fire_blocked_route_requires_hitl(self):
+        scenario = "大型仓储区火灾，通道被货物堵塞。"
+        behavior = run_behavior_demo(scenario)
+        plan = run_supervisor_agent(scenario, behavior)
+        tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
+
+        self.assertTrue(plan.get("incident_features", {}).get("fire_detected"))
+        self.assertTrue(plan.get("incident_features", {}).get("blocked_route"))
+        self.assertTrue(tools["4B_evidence_grounding"].get("required"))
+        self.assertTrue(tools["4C_dynamic_state_tools"].get("required"))
+        self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
 
 
 if __name__ == "__main__":

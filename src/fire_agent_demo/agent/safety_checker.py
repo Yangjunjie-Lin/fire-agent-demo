@@ -5,9 +5,12 @@ from typing import Any
 
 SAFE_ACTION_IDS_FOR_BLOCKED_ROUTES = {
     "ACT_ROUTE_AVOID_BLOCKED",
+    "ACT_ROUTE_REFRESH_STALE",
+    "ACT_REFRESH_DYNAMIC_STATE",
 }
 
 SAFE_ACTION_IDS_FOR_STALE_TARGETS = {
+    "ACT_ROUTE_AVOID_BLOCKED",
     "ACT_ROUTE_REFRESH_STALE",
     "ACT_REFRESH_DYNAMIC_STATE",
     "ACT_SMOKE_PROTECTION_CHECK",
@@ -681,6 +684,24 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
 
     for item in policy_confirmations:
         _append_confirmation_if_missing(required_confirmations, item)
+
+    if agent_brain.get("requires_human_confirmation") and not required_confirmations:
+        _append_confirmation_if_missing(
+            required_confirmations,
+            {
+                "confirmation_id": "CONFIRM_POLICY_LEVEL_HITL",
+                "priority": "high",
+                "question": (
+                    "Can the authorized operator review the policy-level HITL "
+                    "requirement before any final assistive response?"
+                ),
+                "reason": (
+                    "The upstream router or agent marked this case as requiring "
+                    "human confirmation, but no more specific confirmation task "
+                    "was available."
+                ),
+            },
+        )
 
     findings = []
     findings.extend(candidate_findings)

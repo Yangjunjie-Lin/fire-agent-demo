@@ -10,7 +10,9 @@ Module-specific tests must live in their own folder:
 tests/modules/<module_name>/
 ```
 
-The root of `tests/modules/` should only contain cross-module contract tests or high-level module-suite files.
+The root of `tests/modules/` should contain only module-internal tests or
+small module-suite tests that do not run the full pipeline. Cross-module and
+full-pipeline contract tests belong under `tests/integration/`.
 
 ## Current folders
 
@@ -21,10 +23,15 @@ brain_router/
 Tests for the Safety-Aware Fire Emergency Router / SAFE-Router module.
 
 ```text
-test_module_contracts.py
+test_response_composer_supervisor.py
+test_semantic_adapter.py
+test_static_refresh_workflow.py
+test_static_source_quality.py
+test_static_update_discovered_sources.py
 ```
 
-Cross-module contract test for the full prototype pipeline. This file is intentionally kept at the root because it checks module interoperability rather than one module's internal behavior.
+Root-level files here are direct module tests. They should not import
+`scripts/_core_pipeline.py` or call `run_full_pipeline()`.
 
 ## Review guideline
 

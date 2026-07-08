@@ -16,32 +16,34 @@
 
 | Order | Log | Status | Purpose |
 | --- | --- | --- | --- |
-| 01 | [SAFE-Router：Supervisor Agent Brain v3/v4 专项突破与冻结日志](01-SAFE-Router-Supervisor-Agent-Brain-v3.md) | frozen | 记录 SAFE-Router 的模块定位、创新点、policy table、baseline / ablation、评估结果和冻结边界 |
-| 02 | [整体流程运行核对日志：SAFE-Router-enabled Online Mainline](02-整体流程运行核对-2026-07-06.md) | current audit | 记录 develop 当前主线的整体流程核对、可运行入口、现有评估结果和本地复跑命令 |
+| 01 | [SAFE-Router：Supervisor Agent Brain v3/v4 专项突破与大样本评估日志](01-SAFE-Router-Supervisor-Agent-Brain-v3.md) | 300-case evaluation branch | 记录 SAFE-Router 的模块定位、创新点、policy table、baseline / ablation、300-case evaluation 和边界 |
+| 02 | [整体流程运行核对日志：SAFE-Router-enabled Online Mainline](02-整体流程运行核对-2026-07-06.md) | current audit | 记录当前主线的整体流程核对、可运行入口、现有评估结果和本地复跑命令 |
 | 03 | [Scenario Matrix Evaluation Scope Note](03-Scenario-Matrix-Evaluation-Scope-Note.md) | scope note | 说明当前 scenario matrix evaluation 的覆盖范围，并把完整 SAFE-Router-enabled full-pipeline evaluation 留作后续变体 |
+| 04 | [AI Semantic Adapter：SAFE-Router 前置语义辅助层](04-AI-Semantic-Adapter.md) | Stage-1 integrated | 说明 AI Semantic Adapter 作为 SAFE-Router Stage-1 的目的、schema、控制边界、与后续 deterministic policy stages 的关系 |
+| 05 | [SAFE-Router Calibration / 路由校准记录](05-SAFE-Router-Calibration.md) | calibrated | 记录 4B evidence signal profile、Stage-1 LLM 前置顺序和 300-case 三状态复测结果 |
 
 ## 后续建议日志命名
 
 ```text
-04-4B-Evidence-Grounding-专项突破日志.md
-05-4C-Dynamic-State-专项突破日志.md
-06-Online-Demo-Report-专项突破日志.md
-07-Safety-HITL-Final-Gate-专项突破日志.md
-08-Evaluation-Ablation-专项突破日志.md
+06-4C-Dynamic-State-专项突破日志.md
+07-Online-Demo-Report-专项突破日志.md
+08-Safety-HITL-Final-Gate-专项突破日志.md
+09-Evaluation-Ablation-专项突破日志.md
 ```
 
 ## 当前阶段边界
 
 ```text
-SAFE-Router module frozen
-baseline / ablation precision testing complete
-online demo mainline enhancement active
-core architecture not rewritten
+SAFE-Router deterministic policy kernel remains authoritative
+AI Semantic Adapter is SAFE-Router Stage-1 and runs before deterministic behavior parsing
+Stage-1 LLM input interpreter is off by default and non-authoritative
+SAFE-Router 300-case router-only evaluation active
 real-world execution disabled
 ```
 
 ## 冻结后的工作原则
 
+- 不让 AI Semantic Adapter 接管 SAFE-Router 的 required tools、HITL level、degraded mode 或 final routing。
 - 不继续调 SAFE-Router 核心 routing policy，除非新增 reference cases 暴露明确 failure。
 - 后续重点转向 4A / 4B / 4C / Risk / Safety / HITL / Briefing 下游模块。
 - 新增板块突破应先写专项日志，再同步主文档摘要。

@@ -18,10 +18,20 @@ from fire_agent_demo.agent.final_response_composer import (
     FinalResponseComposer,
     compose_final_response,
 )
-from fire_agent_demo.agent.secure_orchestrator import (
-    SecureOrchestrator,
-    run_secure_full_pipeline_demo,
-)
+def __getattr__(name: str):
+    if name in {"SecureOrchestrator", "run_secure_full_pipeline_demo"}:
+        from fire_agent_demo.agent.secure_orchestrator import (
+            SecureOrchestrator,
+            run_secure_full_pipeline_demo,
+        )
+
+        values = {
+            "SecureOrchestrator": SecureOrchestrator,
+            "run_secure_full_pipeline_demo": run_secure_full_pipeline_demo,
+        }
+        globals().update(values)
+        return values[name]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
     "IncidentInput",

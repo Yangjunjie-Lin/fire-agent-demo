@@ -383,7 +383,11 @@ def iter_source_files(raw_root: Path) -> Iterator[Path]:
     )
 
 
-def extract_corpus(raw_root: Path) -> tuple[list[DocumentRecord], list[PageRecord]]:
+def extract_corpus(
+    raw_root: Path,
+    *,
+    source_ids: set[str] | None = None,
+) -> tuple[list[DocumentRecord], list[PageRecord]]:
     try:
         from pypdf import PdfReader
     except ImportError as exc:
@@ -403,6 +407,8 @@ def extract_corpus(raw_root: Path) -> tuple[list[DocumentRecord], list[PageRecor
     for path in iter_source_files(raw_root):
         metadata = _metadata_for(path, metadata_records)
         source_id = str(metadata.get("source_id") or _infer_source_id(path))
+        if source_ids is not None and source_id not in source_ids:
+            continue
         title = str(metadata.get("title") or path.stem)
         category = str(metadata.get("category") or _infer_category(path))
         file_hash = sha256_file(path)
