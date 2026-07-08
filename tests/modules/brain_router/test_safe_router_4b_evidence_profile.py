@@ -12,7 +12,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from fire_agent_demo.agent.supervisor import run_safe_router
-from fire_agent_demo.safe_router.evidence_signal_profile import evidence_signal_profile
+from fire_agent_demo.safe_router.evidence_signal_profile import evidence_signal_profile, rule_signal_profile, safe_router_signal_profile
 
 
 def lightweight_behavior(scenario: str) -> dict[str, object]:
@@ -31,7 +31,15 @@ def lightweight_behavior(scenario: str) -> dict[str, object]:
     }
 
 
-class TestSafeRouter4BEvidenceProfile(unittest.TestCase):
+class TestSafeRouter4A4BSignalProfiles(unittest.TestCase):
+    def test_4a_profile_is_loaded_and_matches_initial_safety_context(self):
+        profile = rule_signal_profile("电气火灾现场浓烟较大，人员可能被困，不能直接进入。")
+
+        self.assertTrue(profile["rule_corpus_available"])
+        self.assertGreaterEqual(profile["rule_record_count"], 1)
+        self.assertTrue(profile["matched_terms"])
+        self.assertTrue(profile["rule_backed_groups"])
+
     def test_4b_profile_is_loaded_and_matches_occupant_context(self):
         profile = evidence_signal_profile("候车厅排烟系统状态未知，旅客仍在现场。")
 
@@ -39,6 +47,15 @@ class TestSafeRouter4BEvidenceProfile(unittest.TestCase):
         self.assertGreaterEqual(profile["evidence_chunk_count"], 1)
         self.assertIn("occupant_context", profile["evidence_backed_groups"])
         self.assertIn("high_risk_place_context", profile["evidence_backed_groups"])
+
+    def test_combined_profile_contains_4a_and_4b_outputs(self):
+        profile = safe_router_signal_profile("商场出口堵塞，有人员滞留，走廊有浓烟。")
+
+        self.assertEqual("safe_router_stage_1_signal_profile_v1", profile["stage"])
+        self.assertIn("rule_signal_profile", profile)
+        self.assertIn("evidence_signal_profile", profile)
+        self.assertIn("rule_backed_groups", profile)
+        self.assertIn("evidence_backed_groups", profile)
 
     def test_4b_profile_promotes_transport_occupant_smoke_context(self):
         scenario = "候车厅排烟系统状态未知，旅客仍在现场。"
