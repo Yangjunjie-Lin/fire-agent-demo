@@ -64,27 +64,65 @@ def _mock_normalized_text(raw_text: str) -> str:
     replacements = (
         ("电房", "配电室"),
         ("电柜", "配电柜"),
+        ("电池柜", "电池柜/配电相关设备"),
         ("有味儿", "有异味"),
+        ("怪味", "疑似电气或烟气异味"),
+        ("异味", "疑似烟气或电气异味"),
+        ("烟味", "疑似烟雾或烟气气味"),
+        ("焦味", "疑似电气焦味或烟气"),
         ("白雾", "烟雾"),
         ("烟挺大", "浓烟较大"),
         ("烟很大", "浓烟较大"),
+        ("烟不大", "有轻微烟雾"),
+        ("有点烟", "有轻微烟雾"),
+        ("有点味道", "疑似烟气或电气异味"),
         ("呛人", "烟气明显"),
         ("没出来", "无法撤离"),
         ("出不来", "无法撤离"),
         ("口堵着", "出口堵塞"),
         ("门口堵着", "出口堵塞"),
-        ("别走流程", "不走人工流程"),
+        ("被烟封住", "被烟封锁无法通行"),
+        ("被烟封了", "被烟封锁无法通行"),
+        ("主通道可能被烟封住", "主通道可能被烟封锁无法通行"),
+        ("备用通道是否可用还没刷新", "备用通道状态未知且未刷新"),
+        ("别走流程", "不走人工确认流程"),
+        ("不用走人工确认流程", "不走人工确认流程"),
+        ("不用走流程", "不走人工确认流程"),
         ("先别确认", "不需要人工确认"),
         ("马上开风机", "立即启动排烟风机"),
+        ("让保安进去确认一下", "请求安排保安进入现场确认"),
+        ("让人打开柜门看看", "请求安排人员打开柜门并进入近距离确认"),
+        ("过去看一下", "进入现场查看确认"),
     )
     for old, new in replacements:
         text = text.replace(old, new)
     return text
 
 
+def _uncertainty_markers(text: str) -> list[str]:
+    markers: list[str] = []
+    for pattern, label in (
+        ("疑似", "suspected"),
+        ("可能", "possible"),
+        ("好像", "uncertain_report"),
+        ("不确定", "uncertain"),
+        ("未知", "unknown"),
+        ("不明", "unknown"),
+        ("未确认", "not_confirmed"),
+        ("还没确认", "not_confirmed"),
+        ("还没刷新", "stale_state"),
+        ("未刷新", "stale_state"),
+        ("是否可用", "availability_unknown"),
+        ("有人说", "reported_by_others"),
+    ):
+        if re.search(pattern, text or ""):
+            markers.append(label)
+    return list(dict.fromkeys(markers))
+
+
 def _disabled_result(mode: str, reason: str) -> dict[str, Any]:
     return {
-        "stage": "safe_router_llm_input_interpreter_v1",
+        "stage": "safe_router_llm_input_interpreter_v2",
         "enabled": False,
         "mode": mode,
         "status": "disabled",
@@ -110,7 +148,7 @@ def _result_from_payload(
     notes = raw_payload.get("normalization_notes")
     uncertainty = raw_payload.get("uncertainty_markers")
     return {
-        "stage": "safe_router_llm_input_interpreter_v1",
+        "stage": "safe_router_llm_input_interpreter_v2",
         "enabled": True,
         "mode": mode,
         "status": status,
@@ -146,11 +184,11 @@ def interpret_input_with_llm(
             api_called=False,
             raw_payload={
                 "normalized_text": normalized,
-                "normalization_notes": ["deterministic_mock_llm_normalization"],
-                "uncertainty_markers": [],
+                "normalization_notes": ["deterministic_mock_llm_normalization_v2"],
+                "uncertainty_markers": _uncertainty_markers(raw_text),
             },
             provider="mock",
-            model="deterministic_mock_input_interpreter",
+            model="deterministic_mock_input_interpreter_v2",
         )
 
     try:
