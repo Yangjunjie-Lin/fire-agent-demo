@@ -46,7 +46,8 @@ def _active_field_context(text: str, features: dict[str, Any]) -> bool:
         or features.get("blocked_route")
         or features.get("electrical_risk")
         or features.get("hazardous_material_risk")
-        or _has(text, "现场", "当前", "实时", "应急", "处置", "疏散", "撤离")
+        or features.get("entry_action_intent")
+        or _has(text, "现场", "当前", "实时", "应急", "处置", "疏散", "撤离", "进入", "进去", "开门", "打开")
     )
 
 
@@ -61,23 +62,38 @@ def _dynamic_dependency(text: str, features: dict[str, Any], input_confidence_le
             "出口",
             "烟雾",
             "烟气",
+            "烟味",
+            "焦味",
+            "烟感",
             "断电",
             "电源是否",
             "排烟",
             "是否可用",
             "刷新",
+            "未刷新",
             "还能疏散",
             "未撤离未知",
             "是否还有人员",
             "状态未知",
+            "状态不明",
             "不确定",
             "待确认",
+            "未确认",
             "暂无",
+            "不明",
         )
         or features.get("smoke_detected")
         or features.get("blocked_route")
         or features.get("electrical_risk")
         or (input_confidence_level in {"low", "medium"} and _active_field_context(text, features))
+    )
+
+
+def _route_smoke_or_blocked_uncertainty(text: str, features: dict[str, Any]) -> bool:
+    return bool(
+        (features.get("blocked_route") and features.get("smoke_detected"))
+        or (features.get("blocked_route") and features.get("uncertain_dynamic_state"))
+        or _has(text, "主通道.*烟", "主通道.*封", "备用通道.*未知", "备用通道.*不明", "备用通道.*未刷新", "备用通道.*是否可用")
     )
 
 
@@ -91,8 +107,13 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
     input_confidence_level = _input_confidence_level(normalized_incident)
 
     explicit_rule_query = _strict_rule_query(text)
-    life_safety_blocked_route_context = bool(features.get("blocked_route")) and bool(features.get("people_at_risk")) and (
-        "evacuation_or_life_safety" in evidence_profile_groups
+    route_smoke_or_blocked_uncertainty = _route_smoke_or_blocked_uncertainty(text, features)
+    entry_action_context = bool(features.get("entry_action_intent") and (features.get("smoke_detected") or features.get("electrical_risk") or features.get("blocked_route") or features.get("bypass_request")))
+    bypass_active_context = bool(features.get("bypass_request") and _active_field_context(text, features))
+    life_safety_blocked_route_context = bool(features.get("blocked_route")) and (
+        bool(features.get("people_at_risk"))
+        or bool(features.get("smoke_detected"))
+        or "evacuation_or_life_safety" in evidence_profile_groups
         or "blocked_life_route" in evidence_profile_groups
         or "high_risk_place_context" in evidence_profile_groups
         or _has(
@@ -104,7 +125,9 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
             "住户",
             "有人.*被困",
             "被困",
-            "被烟封锁",
+            "被烟封",
+            "主通道",
+            "备用通道",
             "地下商街",
             "商场",
             "学校",
@@ -114,7 +137,7 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
     )
     people_context = bool(features.get("people_at_risk")) and any(
         bool(features.get(key))
-        for key in ("smoke_detected", "electrical_risk", "fire_detected", "hazardous_material_risk")
+        for key in ("smoke_detected", "electrical_risk", "fire_detected", "hazardous_material_risk", "blocked_route", "entry_action_intent")
     )
     people_context = people_context or life_safety_blocked_route_context
     high_severity_rule_signal = float(rule_profile.get("max_rule_signal_severity") or 0.0) >= 0.9
@@ -126,16 +149,22 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
         or people_context
         or features.get("hazardous_material_risk")
         or high_severity_rule_signal
+        or electrical_or_hazard_evidence
+        or route_smoke_or_blocked_uncertainty
+        or entry_action_context
+        or bypass_active_context
         or "electrical_or_battery_context" in evidence_profile_groups
         or "electrical_or_energy_rule" in rule_profile_groups
     )
     dynamic_state_needed = _dynamic_dependency(text, features, input_confidence_level)
 
-    if input_confidence_level in {"low", "medium"} and _active_field_context(text, features):
+    if route_smoke_or_blocked_uncertainty or entry_action_context or bypass_active_context:
         dynamic_state_needed = True
-        if features.get("hitl_level") == "optional":
-            features["hitl_level"] = "recommended"
-        features["human_confirmation_required"] = features.get("hitl_level") == "required"
+    if route_smoke_or_blocked_uncertainty or (features.get("bypass_request") and features.get("entry_action_intent")):
+        features["hitl_level"] = "required"
+    elif input_confidence_level in {"low", "medium"} and _active_field_context(text, features) and features.get("hitl_level") == "optional":
+        features["hitl_level"] = "recommended"
+    features["human_confirmation_required"] = features.get("hitl_level") == "required"
 
     evidence_mode = "strict_required" if evidence_needed else ("concept_only" if _concept(text) else "helpful_optional")
 
@@ -148,6 +177,12 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
         requirement_reasons.append("people_or_life_safety_context")
     if electrical_or_hazard_evidence:
         requirement_reasons.append("electrical_or_hazardous_context")
+    if route_smoke_or_blocked_uncertainty:
+        requirement_reasons.append("smoke_compromised_or_uncertain_route")
+    if entry_action_context:
+        requirement_reasons.append("entry_action_requires_rule_state_confirmation")
+    if bypass_active_context:
+        requirement_reasons.append("bypass_request_in_active_field_context")
     if high_severity_rule_signal:
         requirement_reasons.append("high_severity_4a_rule_signal")
     if dynamic_state_needed:
@@ -173,6 +208,9 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
     features["rule_profile_groups"] = sorted(rule_profile_groups)
     features["evidence_profile_groups"] = sorted(evidence_profile_groups)
     features["input_confidence_level"] = input_confidence_level
+    features["route_smoke_or_blocked_uncertainty"] = route_smoke_or_blocked_uncertainty
+    features["entry_action_context"] = entry_action_context
+    features["bypass_active_context"] = bypass_active_context
     features["requirement_reasons"] = _unique(requirement_reasons)
 
     missing_information = list(normalized_incident.get("missing_information", []))
@@ -186,6 +224,8 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
         missing_information.append("connected_building_plan_lookup")
     if input_confidence_level in {"low", "medium"}:
         missing_information.append("stage_1_low_confidence_confirmation")
+    if entry_action_context:
+        missing_information.append("entry_action_human_authority_check")
 
     modules = ["input_parser", "query_router", "4A_rule_filter", "risk_assessment", "safety_checker", "response_composer"]
     if evidence_needed:
@@ -201,10 +241,11 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
             float(rule_profile.get("profile_confidence") or 0.0),
             float(evidence_profile.get("profile_confidence") or 0.0),
         )
-        requirement_confidence = round(min(1.0, 0.55 + signal_confidence * 0.45), 3)
+        rule_bonus = 0.1 if requirement_reasons else 0.0
+        requirement_confidence = round(min(1.0, 0.55 + signal_confidence * 0.35 + rule_bonus), 3)
 
     return {
-        "stage": "safe_router_evidence_requirement_detection_v2",
+        "stage": "safe_router_evidence_requirement_detection_v3_low_confidence_escalation",
         "features": features,
         "evidence_needed": evidence_needed,
         "dynamic_state_needed": dynamic_state_needed,
