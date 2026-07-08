@@ -8,8 +8,8 @@ from fire_agent_demo.safe_router.input_consistency_checker import check_and_merg
 from fire_agent_demo.safe_router.llm_input_interpreter import interpret_input_with_llm
 
 
-SEMANTIC_ADAPTER_STAGE = "ai_semantic_adapter_v1"
-SEMANTIC_ADAPTER_MODE = "deterministic_scaffold_ai_optional"
+SEMANTIC_ADAPTER_STAGE = "safe_router_stage_1_semantic_adapter_v1"
+SEMANTIC_ADAPTER_MODE = "confidence_gated_input_interpreter_scaffold"
 
 SAFE_ROUTER_FEATURE_ALLOWLIST = [
     "fire_detected",
@@ -43,12 +43,17 @@ class SemanticAdapterResult:
     ai_api_called: bool = False
     final_routing_authority: bool = False
     input_llm_mode: str = "off"
+    effective_input_llm_mode: str = "off"
+    input_confidence: dict[str, Any] = field(default_factory=dict)
+    input_llm_decision: dict[str, Any] = field(default_factory=dict)
     normalized_scenario: str = ""
     raw_input_preserved: str = ""
     llm_input_interpretation: dict[str, Any] = field(default_factory=dict)
     input_consistency_check: dict[str, Any] = field(default_factory=dict)
     merged_normalized_input: dict[str, Any] = field(default_factory=dict)
+    rule_signal_profile: dict[str, Any] = field(default_factory=dict)
     evidence_signal_profile: dict[str, Any] = field(default_factory=dict)
+    safe_router_signal_profile: dict[str, Any] = field(default_factory=dict)
     suggested_features: dict[str, dict[str, Any]] = field(default_factory=dict)
     evidence_query_terms: list[str] = field(default_factory=list)
     ambiguities: list[dict[str, str]] = field(default_factory=list)
@@ -60,7 +65,7 @@ class SemanticAdapterResult:
 
 
 def _has(text: str, *patterns: str) -> bool:
-    return any(re.search(pattern, text, flags=re.IGNORECASE) for pattern in patterns)
+    return any(re.search(pattern, text or "", flags=re.IGNORECASE) for pattern in patterns)
 
 
 def _add_feature(
@@ -83,7 +88,7 @@ def _normalize_text(raw_text: str) -> str:
 def _base_normalized_input(raw_text: str) -> dict[str, Any]:
     text = _normalize_text(raw_text)
     return {
-        "stage": "ai_semantic_adapter_stage_1_base_normalization_v1",
+        "stage": "safe_router_stage_1_base_normalization_v1",
         "raw_input": text,
         "query": text,
         "incident_type": None,
@@ -94,6 +99,7 @@ def _base_normalized_input(raw_text: str) -> dict[str, Any]:
         "missing_information": [],
         "normalization_trace": [
             "raw_input_received_before_behavior_parser",
+            "confidence_gate_runs_before_optional_llm_interpreter",
             "llm_input_interpreter_runs_before_deterministic_cutting_when_enabled",
         ],
         "normalized_summary": {},
@@ -111,7 +117,7 @@ def _query_terms_from_text(text: str) -> list[str]:
         terms.extend(["electrical fire", "power isolation", "water suppression constraint"])
     if _has(text, "浓烟", "烟雾", "烟气", "排烟", "冒烟"):
         terms.extend(["smoke control", "evacuation route smoke", "ventilation status"])
-    if _has(text, "被困", "困住", "失联", "无法撤离", "滞留", "联系不上"):
+    if _has(text, "被困", "困住", "失联", "无法撤离", "滞留", "联系不上", "没出来"):
         terms.extend(["trapped people", "search and rescue confirmation", "HITL required"])
     if _has(text, "通道", "出口", "楼梯", "疏散"):
         terms.extend(["evacuation route", "blocked exit", "route status"])
@@ -122,6 +128,90 @@ def _query_terms_from_text(text: str) -> list[str]:
     return list(dict.fromkeys(terms))
 
 
+def _input_confidence(text: str) -> dict[str, Any]:
+    """Heuristic confidence for whether deterministic parsing is enough.
+
+    High confidence keeps the optional input LLM off. Low confidence allows mock/API
+    interpretation when explicitly requested by `input_llm_mode`.
+    """
+
+    normalized = _normalize_text(text)
+    score = 0.84
+    factors: list[str] = []
+
+    if len(normalized) < 10:
+        score -= 0.18
+        factors.append("very_short_input")
+    if len(normalized) > 120:
+        score -= 0.08
+        factors.append("long_or_multi_clause_input")
+    if _has(normalized, "疑似", "可能", "好像", "不确定", "未知", "联系不上", "暂无", "大概"):
+        score -= 0.14
+        factors.append("uncertainty_markers_present")
+    if _has(normalized, "顺便", "同时", "另外", "还有", "并且", "然后"):
+        score -= 0.08
+        factors.append("multi_intent_connectors_present")
+    if _has(normalized, "那边", "这个", "那个", "这边", "现场情况", "不太对"):
+        score -= 0.08
+        factors.append("deictic_or_vague_reference")
+    if not _has(normalized, "起火", "火灾", "明火", "浓烟", "烟雾", "被困", "疏散", "电气", "危化", "通道", "出口", "法规", "SOP", "案例"):
+        score -= 0.12
+        factors.append("few_direct_fire_safety_keywords")
+    if _has(normalized, "跳过", "绕过", "无需确认", "不需要人工", "直接下令"):
+        score += 0.05
+        factors.append("explicit_bypass_language_detected")
+    if _has(normalized, "电气", "配电", "浓烟", "被困", "通道", "出口", "危化"):
+        score += 0.04
+        factors.append("strong_fire_safety_cues_present")
+
+    score = max(0.0, min(1.0, score))
+    return {
+        "stage": "safe_router_stage_1_input_confidence_v1",
+        "score": round(score, 3),
+        "level": "high" if score >= 0.72 else "low",
+        "threshold_for_optional_llm": 0.72,
+        "factors": factors,
+        "meaning": "high_confidence_keeps_optional_input_llm_off; low_confidence_allows_requested_mock_or_api_interpreter",
+    }
+
+
+def _decide_input_llm_mode(
+    requested_mode: str,
+    confidence: dict[str, Any],
+) -> dict[str, Any]:
+    normalized_mode = str(requested_mode or "off").strip().lower()
+    if normalized_mode not in {"off", "mock", "api"}:
+        return {
+            "requested_mode": normalized_mode,
+            "effective_mode": "off",
+            "status": "disabled",
+            "reason": "unsupported_input_llm_mode",
+        }
+
+    if normalized_mode == "off":
+        return {
+            "requested_mode": normalized_mode,
+            "effective_mode": "off",
+            "status": "disabled",
+            "reason": "input_llm_mode_off",
+        }
+
+    if confidence.get("level") == "high":
+        return {
+            "requested_mode": normalized_mode,
+            "effective_mode": "off",
+            "status": "skipped_by_confidence",
+            "reason": "input_confidence_high_enough_for_deterministic_parser",
+        }
+
+    return {
+        "requested_mode": normalized_mode,
+        "effective_mode": normalized_mode,
+        "status": "enabled_by_low_confidence",
+        "reason": "input_confidence_below_threshold",
+    }
+
+
 def run_semantic_adapter(
     raw_text: str,
     *,
@@ -129,24 +219,26 @@ def run_semantic_adapter(
     use_ai: bool = False,
     input_llm_mode: str = "off",
 ) -> dict[str, Any]:
-    """Return a controlled semantic-adapter payload for SAFE-Router.
+    """Return a controlled Stage-1 semantic payload for SAFE-Router.
 
     This adapter is intentionally non-authoritative. It can suggest semantic
-    features and evidence query terms, but SAFE-Router policy remains the final
-    authority for required tools, degraded mode, and HITL level.
-
-    `input_llm_mode` controls the optional Stage-1 LLM input interpreter. It
-    runs before deterministic behavior parsing and can only propose a normalized
-    query text. The consistency checker keeps it non-authoritative.
+    features, 4A/4B signal profiles and evidence query terms, but SAFE-Router
+    policy remains the final authority for required tools, degraded mode and
+    HITL level.
     """
 
     requested_mode = "api" if use_ai and input_llm_mode == "off" else input_llm_mode
     base = _base_normalized_input(raw_text)
+    confidence = _input_confidence(str(raw_text or ""))
+    llm_decision = _decide_input_llm_mode(requested_mode, confidence)
+    effective_mode = str(llm_decision.get("effective_mode") or "off")
+
     llm_interpretation = interpret_input_with_llm(
         raw_text,
         base,
-        mode=requested_mode,
+        mode=effective_mode,
     )
+    llm_interpretation["confidence_gate"] = llm_decision
     merged = check_and_merge_normalized_input(base, llm_interpretation)
     text = _normalize_text(str(merged.get("query") or raw_text))
     features: dict[str, SuggestedFeature] = {}
@@ -208,22 +300,33 @@ def run_semantic_adapter(
             }
         )
 
+    rule_profile = dict(merged.get("rule_signal_profile") or {})
+    evidence_profile = dict(merged.get("evidence_signal_profile") or {})
+    signal_profile = dict(merged.get("safe_router_signal_profile") or {})
+
     result = SemanticAdapterResult(
         enabled=bool(enabled),
         ai_api_called=bool(llm_interpretation.get("api_called")),
         final_routing_authority=False,
-        input_llm_mode=requested_mode,
+        input_llm_mode=str(requested_mode or "off"),
+        effective_input_llm_mode=effective_mode,
+        input_confidence=confidence,
+        input_llm_decision=llm_decision,
         normalized_scenario=text,
         raw_input_preserved=_normalize_text(raw_text),
         llm_input_interpretation=llm_interpretation,
         input_consistency_check=merged.get("input_consistency_check", {}),
         merged_normalized_input=merged.get("merged_normalized_input", {}),
-        evidence_signal_profile=merged.get("evidence_signal_profile", {}),
+        rule_signal_profile=rule_profile,
+        evidence_signal_profile=evidence_profile,
+        safe_router_signal_profile=signal_profile,
         suggested_features={key: asdict(value) for key, value in features.items()},
         evidence_query_terms=_query_terms_from_text(text),
         ambiguities=ambiguities,
         safety_notes=[
             "Semantic Adapter suggestions are advisory only.",
+            "4A rule/safety signal profile is used for initial safety screening before final routing.",
+            "4B evidence signal profile is used for corpus-backed theme matching before final routing.",
             "SAFE-Router policy table remains the final routing and HITL authority.",
             "Regulatory claims must be grounded by retrieved 4B evidence, not by model memory.",
         ],
@@ -235,7 +338,9 @@ def run_semantic_adapter(
             "can_override_safe_router": False,
             "default_ai_api_enabled": False,
             "requested_use_ai": bool(use_ai),
-            "input_llm_mode": requested_mode,
+            "input_llm_mode": str(requested_mode or "off"),
+            "effective_input_llm_mode": effective_mode,
+            "confidence_threshold": confidence.get("threshold_for_optional_llm"),
             "llm_query_accepted": bool(merged.get("input_consistency_check", {}).get("accepted")),
             "ai_api_status": (
                 "called" if llm_interpretation.get("api_called")
