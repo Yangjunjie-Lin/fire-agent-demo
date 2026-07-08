@@ -28,7 +28,14 @@ python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off 
 python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
-Full run-oriented pipeline ablation over the same 300 reference scenarios:
+Preferred full-pipeline input/output functional evaluation:
+
+```powershell
+python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode mock
+```
+
+Legacy router-grounded full-pipeline diagnostic over the same 300 SAFE-Router
+reference scenarios:
 
 ```powershell
 python scripts/evaluation/full_pipeline/eval_full_pipeline_ablation.py --llm-mode mock

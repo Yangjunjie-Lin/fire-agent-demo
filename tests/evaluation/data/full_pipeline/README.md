@@ -1,6 +1,40 @@
-# Full Pipeline Ablation Evaluation Data
+# Full Pipeline Evaluation Data
 
-Default result:
+Preferred independent end-to-end functional result:
+
+```text
+tests/evaluation/data/full_pipeline/end_to_end_functional_results.json
+```
+
+Generate it with:
+
+```powershell
+python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode mock
+```
+
+Input oracle cases:
+
+```text
+tests/evaluation/data/full_pipeline/end_to_end_functional_cases.jsonl
+```
+
+This result does not use SAFE-Router reference cases. It runs normal input
+scenarios through the whole pipeline and reports only the final pipeline
+input/output metric:
+
+```text
+end_to_end_summary.normal_input_output_accuracy
+end_to_end_summary.strict_pass_rate
+```
+
+Current mock-LLM independent functional summary:
+
+| Metric | Value |
+| --- | ---: |
+| end_to_end_summary.normal_input_output_accuracy | 0.8854 |
+| end_to_end_summary.strict_pass_rate | 0.6667 |
+
+Historical router-grounded ablation result:
 
 ```text
 tests/evaluation/data/full_pipeline/full_pipeline_ablation_results.json
