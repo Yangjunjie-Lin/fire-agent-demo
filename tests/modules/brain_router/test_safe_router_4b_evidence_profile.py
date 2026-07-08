@@ -51,7 +51,7 @@ class TestSafeRouter4A4BSignalProfiles(unittest.TestCase):
     def test_combined_profile_contains_4a_and_4b_outputs(self):
         profile = safe_router_signal_profile("商场出口堵塞，有人员滞留，走廊有浓烟。")
 
-        self.assertEqual("safe_router_stage_1_signal_profile_v1", profile["stage"])
+        self.assertEqual("safe_router_stage_1_signal_profile_v2", profile["stage"])
         self.assertIn("rule_signal_profile", profile)
         self.assertIn("evidence_signal_profile", profile)
         self.assertIn("rule_backed_groups", profile)

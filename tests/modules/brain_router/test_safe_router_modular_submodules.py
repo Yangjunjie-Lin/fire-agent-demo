@@ -36,10 +36,10 @@ class TestSafeRouterModularSubmodules(unittest.TestCase):
         evidence = detect_evidence_requirements(scenario, risk, normalized)
         routing = build_module_routing(evidence["features"], behavior)
 
-        self.assertEqual("safe_router_input_normalization_v1", normalized["stage"])
+        self.assertEqual("safe_router_input_normalization_v2", normalized["stage"])
         self.assertEqual("safe_router_scenario_classification_v1", classification["stage"])
-        self.assertEqual("safe_router_risk_tagging_v1", risk["stage"])
-        self.assertEqual("safe_router_evidence_requirement_detection_v1", evidence["stage"])
+        self.assertEqual("safe_router_risk_tagging_v2", risk["stage"])
+        self.assertEqual("safe_router_evidence_requirement_detection_v3_low_confidence_escalation", evidence["stage"])
         self.assertEqual("safe_router_module_routing_v1", routing["stage"])
         self.assertTrue(normalized["fact_boundary"]["no_fact_invention"])
         self.assertIn(classification["primary_type"], {"suspected_building_fire", "trapped_person_rescue_context"})

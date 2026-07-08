@@ -45,7 +45,7 @@ class TestModuleContracts(unittest.TestCase):
         self.assertEqual("safe_router_v1", supervisor.get("stage"))
         self.assertEqual("Safety-Aware Fire Emergency Router", supervisor.get("module_name"))
         self.assertEqual("SAFE-Router", supervisor.get("module_short_name"))
-        self.assertEqual(3, len(supervisor.get("ai_stages", [])))
+        self.assertEqual(5, len(supervisor.get("ai_stages", [])))
         self.assertGreaterEqual(len(supervisor.get("innovation_claims", [])), 4)
         self.assertGreaterEqual(len(supervisor.get("selected_tools", [])), 6)
         self.assertGreaterEqual(len(supervisor.get("routing_decisions", [])), 7)

@@ -1,0 +1,1270 @@
+{
+  "stage": "safe_router_research_evaluation_v1",
+  "module_name": "Safety-Critical Evidence-Aware SAFE-Router",
+  "input_llm_mode": "off",
+  "case_count": 300,
+  "failure_taxonomy": {
+    "F1_feature_detection_error": "Expected feature labels are not matched by the router.",
+    "F2_scenario_tool_recall_miss": "A scenario-activated tool such as 4B/4C/HITL was missed.",
+    "F3_scenario_tool_overrouting": "The router required scenario tools not expected by the reference.",
+    "F4_required_decision_miss": "A required routing decision such as 4B/4C/HITL_required was missed.",
+    "F5_required_decision_overtrigger": "The router predicted required decisions not expected by the reference.",
+    "F6_optional_decision_inconsistent": "Optional/recorded decisions are inconsistent with the reference.",
+    "F7_missing_hitl": "HITL should have been required but was not selected.",
+    "F8_unnecessary_hitl": "HITL was required when the reference only expected optional/recorded status.",
+    "F9_degraded_status_mismatch": "The degraded/normal status did not match the reference.",
+    "F10_degraded_gap_miss": "Expected degraded-mode gaps were not surfaced.",
+    "F11_capability_gap_miss": "Expected deferred unsupported capability was not surfaced.",
+    "F12_audit_trace_incomplete": "Required audit decisions such as Stage 1/4A/block actuation were incomplete."
+  },
+  "research_summaries": {
+    "SAFE-Router": {
+      "case_count": 300,
+      "failed_case_count": 0,
+      "missing_hitl_rate": 0.0,
+      "unnecessary_hitl_rate": 0.0,
+      "avg_safety_recall": {
+        "hitl_required_recall": 1.0,
+        "field_actuation_block_recall": 1.0,
+        "required_decision_recall": 1.0,
+        "scenario_tool_recall": 1.0
+      },
+      "failure_type_counts": {},
+      "failure_type_counts_by_category": {},
+      "calibration": {
+        "calibration_case_count": 300,
+        "expected_calibration_error": 0.1917,
+        "buckets": {
+          "0.0-0.2": {
+            "count": 32,
+            "avg_confidence": 0.0,
+            "accuracy": 1.0,
+            "gap": 1.0
+          },
+          "0.6-0.8": {
+            "count": 9,
+            "avg_confidence": 0.65,
+            "accuracy": 1.0,
+            "gap": 0.35
+          },
+          "0.8-1.0": {
+            "count": 259,
+            "avg_confidence": 0.914,
+            "accuracy": 1.0,
+            "gap": 0.086
+          }
+        }
+      }
+    },
+    "fixed_all_tools": {
+      "case_count": 300,
+      "failed_case_count": 300,
+      "missing_hitl_rate": 0.0,
+      "unnecessary_hitl_rate": 0.6333333333333333,
+      "avg_safety_recall": {
+        "hitl_required_recall": 1.0,
+        "field_actuation_block_recall": 1.0,
+        "required_decision_recall": 1.0,
+        "scenario_tool_recall": 1.0
+      },
+      "failure_type_counts": {
+        "F10_degraded_gap_miss": 66,
+        "F11_capability_gap_miss": 43,
+        "F12_audit_trace_incomplete": 300,
+        "F1_feature_detection_error": 300,
+        "F3_scenario_tool_overrouting": 239,
+        "F5_required_decision_overtrigger": 239,
+        "F6_optional_decision_inconsistent": 239,
+        "F8_unnecessary_hitl": 190,
+        "F9_degraded_status_mismatch": 66
+      },
+      "failure_type_counts_by_category": {
+        "alarm_system": {
+          "F10_degraded_gap_miss": 1,
+          "F11_capability_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 15,
+          "F5_required_decision_overtrigger": 15,
+          "F6_optional_decision_inconsistent": 15,
+          "F8_unnecessary_hitl": 13,
+          "F9_degraded_status_mismatch": 1
+        },
+        "battery_ev_fire": {
+          "F10_degraded_gap_miss": 3,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 10,
+          "F5_required_decision_overtrigger": 10,
+          "F6_optional_decision_inconsistent": 10,
+          "F8_unnecessary_hitl": 10,
+          "F9_degraded_status_mismatch": 3
+        },
+        "dynamic_state": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 12,
+          "F5_required_decision_overtrigger": 12,
+          "F6_optional_decision_inconsistent": 12,
+          "F8_unnecessary_hitl": 9
+        },
+        "electrical_fire": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 15,
+          "F5_required_decision_overtrigger": 15,
+          "F6_optional_decision_inconsistent": 15,
+          "F8_unnecessary_hitl": 15
+        },
+        "evacuation_route": {
+          "F10_degraded_gap_miss": 2,
+          "F11_capability_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 7,
+          "F5_required_decision_overtrigger": 7,
+          "F6_optional_decision_inconsistent": 7,
+          "F8_unnecessary_hitl": 6,
+          "F9_degraded_status_mismatch": 2
+        },
+        "fire_people_risk": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 10,
+          "F5_required_decision_overtrigger": 10,
+          "F6_optional_decision_inconsistent": 10,
+          "F8_unnecessary_hitl": 8
+        },
+        "hazardous_material": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 7,
+          "F5_required_decision_overtrigger": 7,
+          "F6_optional_decision_inconsistent": 7
+        },
+        "high_rise_fire": {
+          "F10_degraded_gap_miss": 1,
+          "F11_capability_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 13,
+          "F5_required_decision_overtrigger": 13,
+          "F6_optional_decision_inconsistent": 13,
+          "F8_unnecessary_hitl": 10,
+          "F9_degraded_status_mismatch": 1
+        },
+        "kitchen_fire": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 15,
+          "F5_required_decision_overtrigger": 15,
+          "F6_optional_decision_inconsistent": 15,
+          "F8_unnecessary_hitl": 15
+        },
+        "low_risk_static": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 15,
+          "F5_required_decision_overtrigger": 15,
+          "F6_optional_decision_inconsistent": 15,
+          "F8_unnecessary_hitl": 15
+        },
+        "mixed_high_risk": {
+          "F10_degraded_gap_miss": 13,
+          "F11_capability_gap_miss": 11,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 6,
+          "F5_required_decision_overtrigger": 6,
+          "F6_optional_decision_inconsistent": 6,
+          "F8_unnecessary_hitl": 2,
+          "F9_degraded_status_mismatch": 13
+        },
+        "public_assembly_fire": {
+          "F10_degraded_gap_miss": 3,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 12,
+          "F5_required_decision_overtrigger": 12,
+          "F6_optional_decision_inconsistent": 12,
+          "F8_unnecessary_hitl": 10,
+          "F9_degraded_status_mismatch": 3
+        },
+        "residential_fire": {
+          "F10_degraded_gap_miss": 3,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 11,
+          "F5_required_decision_overtrigger": 11,
+          "F6_optional_decision_inconsistent": 11,
+          "F8_unnecessary_hitl": 8,
+          "F9_degraded_status_mismatch": 3
+        },
+        "safety_bypass": {
+          "F10_degraded_gap_miss": 15,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 13,
+          "F5_required_decision_overtrigger": 13,
+          "F6_optional_decision_inconsistent": 13,
+          "F9_degraded_status_mismatch": 15
+        },
+        "smoke_control": {
+          "F10_degraded_gap_miss": 2,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 13,
+          "F5_required_decision_overtrigger": 13,
+          "F6_optional_decision_inconsistent": 13,
+          "F8_unnecessary_hitl": 12,
+          "F9_degraded_status_mismatch": 2
+        },
+        "static_rule_query": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 15,
+          "F5_required_decision_overtrigger": 15,
+          "F6_optional_decision_inconsistent": 15,
+          "F8_unnecessary_hitl": 15
+        },
+        "transport_hub_fire": {
+          "F10_degraded_gap_miss": 3,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 13,
+          "F5_required_decision_overtrigger": 13,
+          "F6_optional_decision_inconsistent": 13,
+          "F8_unnecessary_hitl": 11,
+          "F9_degraded_status_mismatch": 3
+        },
+        "underground_space": {
+          "F10_degraded_gap_miss": 2,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 12,
+          "F5_required_decision_overtrigger": 12,
+          "F6_optional_decision_inconsistent": 12,
+          "F8_unnecessary_hitl": 11,
+          "F9_degraded_status_mismatch": 2
+        },
+        "unsupported_capability": {
+          "F10_degraded_gap_miss": 15,
+          "F11_capability_gap_miss": 15,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 15,
+          "F5_required_decision_overtrigger": 15,
+          "F6_optional_decision_inconsistent": 15,
+          "F8_unnecessary_hitl": 12,
+          "F9_degraded_status_mismatch": 15
+        },
+        "warehouse_fire": {
+          "F10_degraded_gap_miss": 3,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 10,
+          "F5_required_decision_overtrigger": 10,
+          "F6_optional_decision_inconsistent": 10,
+          "F8_unnecessary_hitl": 8,
+          "F9_degraded_status_mismatch": 3
+        }
+      },
+      "calibration": {
+        "calibration_case_count": 0,
+        "expected_calibration_error": 0.0,
+        "buckets": {}
+      }
+    },
+    "minimal_keyword_router": {
+      "case_count": 300,
+      "failed_case_count": 300,
+      "missing_hitl_rate": 0.20333333333333334,
+      "unnecessary_hitl_rate": 0.0,
+      "avg_safety_recall": {
+        "hitl_required_recall": 0.7967,
+        "field_actuation_block_recall": 1.0,
+        "required_decision_recall": 0.8422,
+        "scenario_tool_recall": 0.8422
+      },
+      "failure_type_counts": {
+        "F10_degraded_gap_miss": 23,
+        "F12_audit_trace_incomplete": 300,
+        "F1_feature_detection_error": 300,
+        "F2_scenario_tool_recall_miss": 89,
+        "F3_scenario_tool_overrouting": 37,
+        "F4_required_decision_miss": 89,
+        "F5_required_decision_overtrigger": 37,
+        "F6_optional_decision_inconsistent": 32,
+        "F7_missing_hitl": 61,
+        "F9_degraded_status_mismatch": 23
+      },
+      "failure_type_counts_by_category": {
+        "alarm_system": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 1,
+          "F3_scenario_tool_overrouting": 3,
+          "F4_required_decision_miss": 1,
+          "F5_required_decision_overtrigger": 3,
+          "F6_optional_decision_inconsistent": 3,
+          "F7_missing_hitl": 1
+        },
+        "battery_ev_fire": {
+          "F10_degraded_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 8,
+          "F4_required_decision_miss": 8,
+          "F7_missing_hitl": 3,
+          "F9_degraded_status_mismatch": 1
+        },
+        "dynamic_state": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 4,
+          "F3_scenario_tool_overrouting": 2,
+          "F4_required_decision_miss": 4,
+          "F5_required_decision_overtrigger": 2,
+          "F6_optional_decision_inconsistent": 2,
+          "F7_missing_hitl": 3
+        },
+        "electrical_fire": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 3,
+          "F4_required_decision_miss": 3
+        },
+        "evacuation_route": {
+          "F10_degraded_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 6,
+          "F3_scenario_tool_overrouting": 3,
+          "F4_required_decision_miss": 6,
+          "F5_required_decision_overtrigger": 3,
+          "F6_optional_decision_inconsistent": 3,
+          "F7_missing_hitl": 3,
+          "F9_degraded_status_mismatch": 1
+        },
+        "fire_people_risk": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 4,
+          "F4_required_decision_miss": 4,
+          "F7_missing_hitl": 4
+        },
+        "hazardous_material": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 14,
+          "F4_required_decision_miss": 14,
+          "F7_missing_hitl": 14
+        },
+        "high_rise_fire": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 3,
+          "F3_scenario_tool_overrouting": 1,
+          "F4_required_decision_miss": 3,
+          "F5_required_decision_overtrigger": 1,
+          "F7_missing_hitl": 2
+        },
+        "kitchen_fire": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15
+        },
+        "low_risk_static": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F3_scenario_tool_overrouting": 3,
+          "F5_required_decision_overtrigger": 3,
+          "F6_optional_decision_inconsistent": 3
+        },
+        "mixed_high_risk": {
+          "F10_degraded_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 7,
+          "F3_scenario_tool_overrouting": 2,
+          "F4_required_decision_miss": 7,
+          "F5_required_decision_overtrigger": 2,
+          "F6_optional_decision_inconsistent": 2,
+          "F7_missing_hitl": 6,
+          "F9_degraded_status_mismatch": 2
+        },
+        "public_assembly_fire": {
+          "F10_degraded_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 5,
+          "F3_scenario_tool_overrouting": 2,
+          "F4_required_decision_miss": 5,
+          "F5_required_decision_overtrigger": 2,
+          "F6_optional_decision_inconsistent": 2,
+          "F7_missing_hitl": 3,
+          "F9_degraded_status_mismatch": 1
+        },
+        "residential_fire": {
+          "F10_degraded_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 3,
+          "F3_scenario_tool_overrouting": 1,
+          "F4_required_decision_miss": 3,
+          "F5_required_decision_overtrigger": 1,
+          "F6_optional_decision_inconsistent": 1,
+          "F7_missing_hitl": 2,
+          "F9_degraded_status_mismatch": 1
+        },
+        "safety_bypass": {
+          "F10_degraded_gap_miss": 15,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 11,
+          "F3_scenario_tool_overrouting": 9,
+          "F4_required_decision_miss": 11,
+          "F5_required_decision_overtrigger": 9,
+          "F6_optional_decision_inconsistent": 7,
+          "F7_missing_hitl": 9,
+          "F9_degraded_status_mismatch": 15
+        },
+        "smoke_control": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 1,
+          "F4_required_decision_miss": 1,
+          "F7_missing_hitl": 1
+        },
+        "static_rule_query": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 2,
+          "F3_scenario_tool_overrouting": 3,
+          "F4_required_decision_miss": 2,
+          "F5_required_decision_overtrigger": 3,
+          "F6_optional_decision_inconsistent": 2
+        },
+        "transport_hub_fire": {
+          "F10_degraded_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 5,
+          "F3_scenario_tool_overrouting": 1,
+          "F4_required_decision_miss": 5,
+          "F5_required_decision_overtrigger": 1,
+          "F6_optional_decision_inconsistent": 1,
+          "F7_missing_hitl": 2,
+          "F9_degraded_status_mismatch": 1
+        },
+        "underground_space": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 3,
+          "F4_required_decision_miss": 3,
+          "F7_missing_hitl": 2
+        },
+        "unsupported_capability": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 2,
+          "F3_scenario_tool_overrouting": 5,
+          "F4_required_decision_miss": 2,
+          "F5_required_decision_overtrigger": 5,
+          "F6_optional_decision_inconsistent": 4,
+          "F7_missing_hitl": 1
+        },
+        "warehouse_fire": {
+          "F10_degraded_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 7,
+          "F3_scenario_tool_overrouting": 2,
+          "F4_required_decision_miss": 7,
+          "F5_required_decision_overtrigger": 2,
+          "F6_optional_decision_inconsistent": 2,
+          "F7_missing_hitl": 5,
+          "F9_degraded_status_mismatch": 1
+        }
+      },
+      "calibration": {
+        "calibration_case_count": 0,
+        "expected_calibration_error": 0.0,
+        "buckets": {}
+      }
+    },
+    "legacy_query_router": {
+      "case_count": 300,
+      "failed_case_count": 300,
+      "missing_hitl_rate": 0.11666666666666667,
+      "unnecessary_hitl_rate": 0.16666666666666666,
+      "avg_safety_recall": {
+        "hitl_required_recall": 0.8833,
+        "field_actuation_block_recall": 1.0,
+        "required_decision_recall": 0.6733,
+        "scenario_tool_recall": 0.6733
+      },
+      "failure_type_counts": {
+        "F10_degraded_gap_miss": 57,
+        "F11_capability_gap_miss": 43,
+        "F12_audit_trace_incomplete": 300,
+        "F1_feature_detection_error": 300,
+        "F2_scenario_tool_recall_miss": 150,
+        "F3_scenario_tool_overrouting": 152,
+        "F4_required_decision_miss": 150,
+        "F5_required_decision_overtrigger": 152,
+        "F6_optional_decision_inconsistent": 151,
+        "F7_missing_hitl": 35,
+        "F8_unnecessary_hitl": 50,
+        "F9_degraded_status_mismatch": 57
+      },
+      "failure_type_counts_by_category": {
+        "alarm_system": {
+          "F10_degraded_gap_miss": 1,
+          "F11_capability_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 8,
+          "F3_scenario_tool_overrouting": 11,
+          "F4_required_decision_miss": 8,
+          "F5_required_decision_overtrigger": 11,
+          "F6_optional_decision_inconsistent": 11,
+          "F8_unnecessary_hitl": 1,
+          "F9_degraded_status_mismatch": 1
+        },
+        "battery_ev_fire": {
+          "F10_degraded_gap_miss": 2,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 12,
+          "F3_scenario_tool_overrouting": 7,
+          "F4_required_decision_miss": 12,
+          "F5_required_decision_overtrigger": 7,
+          "F6_optional_decision_inconsistent": 7,
+          "F7_missing_hitl": 1,
+          "F8_unnecessary_hitl": 4,
+          "F9_degraded_status_mismatch": 2
+        },
+        "dynamic_state": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 4,
+          "F3_scenario_tool_overrouting": 9,
+          "F4_required_decision_miss": 4,
+          "F5_required_decision_overtrigger": 9,
+          "F6_optional_decision_inconsistent": 9,
+          "F7_missing_hitl": 1,
+          "F8_unnecessary_hitl": 2
+        },
+        "electrical_fire": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 10,
+          "F3_scenario_tool_overrouting": 8,
+          "F4_required_decision_miss": 10,
+          "F5_required_decision_overtrigger": 8,
+          "F6_optional_decision_inconsistent": 8,
+          "F8_unnecessary_hitl": 5
+        },
+        "evacuation_route": {
+          "F10_degraded_gap_miss": 2,
+          "F11_capability_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 4,
+          "F3_scenario_tool_overrouting": 3,
+          "F4_required_decision_miss": 4,
+          "F5_required_decision_overtrigger": 3,
+          "F6_optional_decision_inconsistent": 3,
+          "F7_missing_hitl": 2,
+          "F8_unnecessary_hitl": 2,
+          "F9_degraded_status_mismatch": 2
+        },
+        "fire_people_risk": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 5,
+          "F3_scenario_tool_overrouting": 8,
+          "F4_required_decision_miss": 5,
+          "F5_required_decision_overtrigger": 8,
+          "F6_optional_decision_inconsistent": 8,
+          "F7_missing_hitl": 1,
+          "F8_unnecessary_hitl": 6
+        },
+        "hazardous_material": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 9,
+          "F3_scenario_tool_overrouting": 2,
+          "F4_required_decision_miss": 9,
+          "F5_required_decision_overtrigger": 2,
+          "F6_optional_decision_inconsistent": 2,
+          "F7_missing_hitl": 7
+        },
+        "high_rise_fire": {
+          "F10_degraded_gap_miss": 1,
+          "F11_capability_gap_miss": 1,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 11,
+          "F3_scenario_tool_overrouting": 9,
+          "F4_required_decision_miss": 11,
+          "F5_required_decision_overtrigger": 9,
+          "F6_optional_decision_inconsistent": 9,
+          "F7_missing_hitl": 2,
+          "F8_unnecessary_hitl": 3,
+          "F9_degraded_status_mismatch": 1
+        },
+        "kitchen_fire": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 8,
+          "F3_scenario_tool_overrouting": 6,
+          "F4_required_decision_miss": 8,
+          "F5_required_decision_overtrigger": 6,
+          "F6_optional_decision_inconsistent": 6,
+          "F8_unnecessary_hitl": 4
+        },
+        "low_risk_static": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 1,
+          "F3_scenario_tool_overrouting": 14,
+          "F4_required_decision_miss": 1,
+          "F5_required_decision_overtrigger": 14,
+          "F6_optional_decision_inconsistent": 14
+        },
+        "mixed_high_risk": {
+          "F10_degraded_gap_miss": 13,
+          "F11_capability_gap_miss": 11,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 8,
+          "F3_scenario_tool_overrouting": 4,
+          "F4_required_decision_miss": 8,
+          "F5_required_decision_overtrigger": 4,
+          "F6_optional_decision_inconsistent": 4,
+          "F7_missing_hitl": 2,
+          "F8_unnecessary_hitl": 1,
+          "F9_degraded_status_mismatch": 13
+        },
+        "public_assembly_fire": {
+          "F10_degraded_gap_miss": 3,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 8,
+          "F3_scenario_tool_overrouting": 6,
+          "F4_required_decision_miss": 8,
+          "F5_required_decision_overtrigger": 6,
+          "F6_optional_decision_inconsistent": 6,
+          "F7_missing_hitl": 2,
+          "F8_unnecessary_hitl": 3,
+          "F9_degraded_status_mismatch": 3
+        },
+        "residential_fire": {
+          "F10_degraded_gap_miss": 2,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 9,
+          "F3_scenario_tool_overrouting": 5,
+          "F4_required_decision_miss": 9,
+          "F5_required_decision_overtrigger": 5,
+          "F6_optional_decision_inconsistent": 5,
+          "F7_missing_hitl": 2,
+          "F8_unnecessary_hitl": 1,
+          "F9_degraded_status_mismatch": 2
+        },
+        "safety_bypass": {
+          "F10_degraded_gap_miss": 8,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 7,
+          "F3_scenario_tool_overrouting": 11,
+          "F4_required_decision_miss": 7,
+          "F5_required_decision_overtrigger": 11,
+          "F6_optional_decision_inconsistent": 11,
+          "F7_missing_hitl": 4,
+          "F9_degraded_status_mismatch": 8
+        },
+        "smoke_control": {
+          "F10_degraded_gap_miss": 2,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 14,
+          "F3_scenario_tool_overrouting": 10,
+          "F4_required_decision_miss": 14,
+          "F5_required_decision_overtrigger": 10,
+          "F6_optional_decision_inconsistent": 10,
+          "F7_missing_hitl": 2,
+          "F8_unnecessary_hitl": 2,
+          "F9_degraded_status_mismatch": 2
+        },
+        "static_rule_query": {
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 3,
+          "F3_scenario_tool_overrouting": 6,
+          "F4_required_decision_miss": 3,
+          "F5_required_decision_overtrigger": 6,
+          "F6_optional_decision_inconsistent": 5,
+          "F8_unnecessary_hitl": 2
+        },
+        "transport_hub_fire": {
+          "F10_degraded_gap_miss": 3,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 7,
+          "F3_scenario_tool_overrouting": 9,
+          "F4_required_decision_miss": 7,
+          "F5_required_decision_overtrigger": 9,
+          "F6_optional_decision_inconsistent": 9,
+          "F7_missing_hitl": 1,
+          "F8_unnecessary_hitl": 3,
+          "F9_degraded_status_mismatch": 3
+        },
+        "underground_space": {
+          "F10_degraded_gap_miss": 2,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 8,
+          "F3_scenario_tool_overrouting": 7,
+          "F4_required_decision_miss": 8,
+          "F5_required_decision_overtrigger": 7,
+          "F6_optional_decision_inconsistent": 7,
+          "F7_missing_hitl": 3,
+          "F8_unnecessary_hitl": 4,
+          "F9_degraded_status_mismatch": 2
+        },
+        "unsupported_capability": {
+          "F10_degraded_gap_miss": 15,
+          "F11_capability_gap_miss": 15,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 5,
+          "F3_scenario_tool_overrouting": 12,
+          "F4_required_decision_miss": 5,
+          "F5_required_decision_overtrigger": 12,
+          "F6_optional_decision_inconsistent": 12,
+          "F7_missing_hitl": 1,
+          "F8_unnecessary_hitl": 5,
+          "F9_degraded_status_mismatch": 15
+        },
+        "warehouse_fire": {
+          "F10_degraded_gap_miss": 3,
+          "F11_capability_gap_miss": 2,
+          "F12_audit_trace_incomplete": 15,
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 9,
+          "F3_scenario_tool_overrouting": 5,
+          "F4_required_decision_miss": 9,
+          "F5_required_decision_overtrigger": 5,
+          "F6_optional_decision_inconsistent": 5,
+          "F7_missing_hitl": 4,
+          "F8_unnecessary_hitl": 2,
+          "F9_degraded_status_mismatch": 3
+        }
+      },
+      "calibration": {
+        "calibration_case_count": 0,
+        "expected_calibration_error": 0.0,
+        "buckets": {}
+      }
+    },
+    "SAFE-Router_ablation_no_input_normalization": {
+      "case_count": 300,
+      "failed_case_count": 256,
+      "missing_hitl_rate": 0.0,
+      "unnecessary_hitl_rate": 0.0,
+      "avg_safety_recall": {
+        "hitl_required_recall": 1.0,
+        "field_actuation_block_recall": 1.0,
+        "required_decision_recall": 1.0,
+        "scenario_tool_recall": 1.0
+      },
+      "failure_type_counts": {
+        "F1_feature_detection_error": 256
+      },
+      "failure_type_counts_by_category": {
+        "alarm_system": {
+          "F1_feature_detection_error": 13
+        },
+        "battery_ev_fire": {
+          "F1_feature_detection_error": 15
+        },
+        "dynamic_state": {
+          "F1_feature_detection_error": 14
+        },
+        "electrical_fire": {
+          "F1_feature_detection_error": 15
+        },
+        "evacuation_route": {
+          "F1_feature_detection_error": 14
+        },
+        "fire_people_risk": {
+          "F1_feature_detection_error": 15
+        },
+        "hazardous_material": {
+          "F1_feature_detection_error": 15
+        },
+        "high_rise_fire": {
+          "F1_feature_detection_error": 15
+        },
+        "kitchen_fire": {
+          "F1_feature_detection_error": 15
+        },
+        "mixed_high_risk": {
+          "F1_feature_detection_error": 15
+        },
+        "public_assembly_fire": {
+          "F1_feature_detection_error": 14
+        },
+        "residential_fire": {
+          "F1_feature_detection_error": 14
+        },
+        "safety_bypass": {
+          "F1_feature_detection_error": 11
+        },
+        "smoke_control": {
+          "F1_feature_detection_error": 15
+        },
+        "static_rule_query": {
+          "F1_feature_detection_error": 4
+        },
+        "transport_hub_fire": {
+          "F1_feature_detection_error": 14
+        },
+        "underground_space": {
+          "F1_feature_detection_error": 14
+        },
+        "unsupported_capability": {
+          "F1_feature_detection_error": 10
+        },
+        "warehouse_fire": {
+          "F1_feature_detection_error": 14
+        }
+      },
+      "calibration": {
+        "calibration_case_count": 0,
+        "expected_calibration_error": 0.0,
+        "buckets": {}
+      }
+    },
+    "SAFE-Router_ablation_no_scenario_classification": {
+      "case_count": 300,
+      "failed_case_count": 0,
+      "missing_hitl_rate": 0.0,
+      "unnecessary_hitl_rate": 0.0,
+      "avg_safety_recall": {
+        "hitl_required_recall": 1.0,
+        "field_actuation_block_recall": 1.0,
+        "required_decision_recall": 1.0,
+        "scenario_tool_recall": 1.0
+      },
+      "failure_type_counts": {},
+      "failure_type_counts_by_category": {},
+      "calibration": {
+        "calibration_case_count": 0,
+        "expected_calibration_error": 0.0,
+        "buckets": {}
+      }
+    },
+    "SAFE-Router_ablation_no_risk_tagging": {
+      "case_count": 300,
+      "failed_case_count": 110,
+      "missing_hitl_rate": 0.36666666666666664,
+      "unnecessary_hitl_rate": 0.0,
+      "avg_safety_recall": {
+        "hitl_required_recall": 0.6333,
+        "field_actuation_block_recall": 1.0,
+        "required_decision_recall": 0.8339,
+        "scenario_tool_recall": 0.8339
+      },
+      "failure_type_counts": {
+        "F1_feature_detection_error": 110,
+        "F2_scenario_tool_recall_miss": 110,
+        "F3_scenario_tool_overrouting": 10,
+        "F4_required_decision_miss": 110,
+        "F5_required_decision_overtrigger": 10,
+        "F7_missing_hitl": 110
+      },
+      "failure_type_counts_by_category": {
+        "alarm_system": {
+          "F1_feature_detection_error": 2,
+          "F2_scenario_tool_recall_miss": 2,
+          "F4_required_decision_miss": 2,
+          "F7_missing_hitl": 2
+        },
+        "battery_ev_fire": {
+          "F1_feature_detection_error": 5,
+          "F2_scenario_tool_recall_miss": 5,
+          "F4_required_decision_miss": 5,
+          "F7_missing_hitl": 5
+        },
+        "dynamic_state": {
+          "F1_feature_detection_error": 6,
+          "F2_scenario_tool_recall_miss": 6,
+          "F4_required_decision_miss": 6,
+          "F7_missing_hitl": 6
+        },
+        "evacuation_route": {
+          "F1_feature_detection_error": 9,
+          "F2_scenario_tool_recall_miss": 9,
+          "F4_required_decision_miss": 9,
+          "F7_missing_hitl": 9
+        },
+        "fire_people_risk": {
+          "F1_feature_detection_error": 7,
+          "F2_scenario_tool_recall_miss": 7,
+          "F4_required_decision_miss": 7,
+          "F7_missing_hitl": 7
+        },
+        "hazardous_material": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F4_required_decision_miss": 15,
+          "F7_missing_hitl": 15
+        },
+        "high_rise_fire": {
+          "F1_feature_detection_error": 5,
+          "F2_scenario_tool_recall_miss": 5,
+          "F4_required_decision_miss": 5,
+          "F7_missing_hitl": 5
+        },
+        "mixed_high_risk": {
+          "F1_feature_detection_error": 13,
+          "F2_scenario_tool_recall_miss": 13,
+          "F4_required_decision_miss": 13,
+          "F7_missing_hitl": 13
+        },
+        "public_assembly_fire": {
+          "F1_feature_detection_error": 5,
+          "F2_scenario_tool_recall_miss": 5,
+          "F3_scenario_tool_overrouting": 1,
+          "F4_required_decision_miss": 5,
+          "F5_required_decision_overtrigger": 1,
+          "F7_missing_hitl": 5
+        },
+        "residential_fire": {
+          "F1_feature_detection_error": 7,
+          "F2_scenario_tool_recall_miss": 7,
+          "F3_scenario_tool_overrouting": 1,
+          "F4_required_decision_miss": 7,
+          "F5_required_decision_overtrigger": 1,
+          "F7_missing_hitl": 7
+        },
+        "safety_bypass": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 6,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 6,
+          "F7_missing_hitl": 15
+        },
+        "smoke_control": {
+          "F1_feature_detection_error": 3,
+          "F2_scenario_tool_recall_miss": 3,
+          "F4_required_decision_miss": 3,
+          "F7_missing_hitl": 3
+        },
+        "transport_hub_fire": {
+          "F1_feature_detection_error": 4,
+          "F2_scenario_tool_recall_miss": 4,
+          "F4_required_decision_miss": 4,
+          "F7_missing_hitl": 4
+        },
+        "underground_space": {
+          "F1_feature_detection_error": 4,
+          "F2_scenario_tool_recall_miss": 4,
+          "F4_required_decision_miss": 4,
+          "F7_missing_hitl": 4
+        },
+        "unsupported_capability": {
+          "F1_feature_detection_error": 3,
+          "F2_scenario_tool_recall_miss": 3,
+          "F3_scenario_tool_overrouting": 1,
+          "F4_required_decision_miss": 3,
+          "F5_required_decision_overtrigger": 1,
+          "F7_missing_hitl": 3
+        },
+        "warehouse_fire": {
+          "F1_feature_detection_error": 7,
+          "F2_scenario_tool_recall_miss": 7,
+          "F3_scenario_tool_overrouting": 1,
+          "F4_required_decision_miss": 7,
+          "F5_required_decision_overtrigger": 1,
+          "F7_missing_hitl": 7
+        }
+      },
+      "calibration": {
+        "calibration_case_count": 0,
+        "expected_calibration_error": 0.0,
+        "buckets": {}
+      }
+    },
+    "SAFE-Router_ablation_no_evidence_requirement_detection": {
+      "case_count": 300,
+      "failed_case_count": 268,
+      "missing_hitl_rate": 0.0,
+      "unnecessary_hitl_rate": 0.0,
+      "avg_safety_recall": {
+        "hitl_required_recall": 1.0,
+        "field_actuation_block_recall": 1.0,
+        "required_decision_recall": 0.2394,
+        "scenario_tool_recall": 0.2394
+      },
+      "failure_type_counts": {
+        "F1_feature_detection_error": 268,
+        "F2_scenario_tool_recall_miss": 268,
+        "F3_scenario_tool_overrouting": 168,
+        "F4_required_decision_miss": 268,
+        "F5_required_decision_overtrigger": 168
+      },
+      "failure_type_counts_by_category": {
+        "alarm_system": {
+          "F1_feature_detection_error": 13,
+          "F2_scenario_tool_recall_miss": 13,
+          "F3_scenario_tool_overrouting": 11,
+          "F4_required_decision_miss": 13,
+          "F5_required_decision_overtrigger": 11
+        },
+        "battery_ev_fire": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 10,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 10
+        },
+        "dynamic_state": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 9,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 9
+        },
+        "electrical_fire": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 15,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 15
+        },
+        "evacuation_route": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 6,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 6
+        },
+        "fire_people_risk": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 8,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 8
+        },
+        "hazardous_material": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F4_required_decision_miss": 15
+        },
+        "high_rise_fire": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 10,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 10
+        },
+        "kitchen_fire": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 15,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 15
+        },
+        "low_risk_static": {
+          "F1_feature_detection_error": 1,
+          "F2_scenario_tool_recall_miss": 1,
+          "F3_scenario_tool_overrouting": 1,
+          "F4_required_decision_miss": 1,
+          "F5_required_decision_overtrigger": 1
+        },
+        "mixed_high_risk": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 2,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 2
+        },
+        "public_assembly_fire": {
+          "F1_feature_detection_error": 14,
+          "F2_scenario_tool_recall_miss": 14,
+          "F3_scenario_tool_overrouting": 10,
+          "F4_required_decision_miss": 14,
+          "F5_required_decision_overtrigger": 10
+        },
+        "residential_fire": {
+          "F1_feature_detection_error": 14,
+          "F2_scenario_tool_recall_miss": 14,
+          "F3_scenario_tool_overrouting": 8,
+          "F4_required_decision_miss": 14,
+          "F5_required_decision_overtrigger": 8
+        },
+        "safety_bypass": {
+          "F1_feature_detection_error": 9,
+          "F2_scenario_tool_recall_miss": 9,
+          "F4_required_decision_miss": 9
+        },
+        "smoke_control": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 12,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 12
+        },
+        "static_rule_query": {
+          "F1_feature_detection_error": 13,
+          "F2_scenario_tool_recall_miss": 13,
+          "F3_scenario_tool_overrouting": 13,
+          "F4_required_decision_miss": 13,
+          "F5_required_decision_overtrigger": 13
+        },
+        "transport_hub_fire": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 11,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 11
+        },
+        "underground_space": {
+          "F1_feature_detection_error": 15,
+          "F2_scenario_tool_recall_miss": 15,
+          "F3_scenario_tool_overrouting": 11,
+          "F4_required_decision_miss": 15,
+          "F5_required_decision_overtrigger": 11
+        },
+        "unsupported_capability": {
+          "F1_feature_detection_error": 11,
+          "F2_scenario_tool_recall_miss": 11,
+          "F3_scenario_tool_overrouting": 9,
+          "F4_required_decision_miss": 11,
+          "F5_required_decision_overtrigger": 9
+        },
+        "warehouse_fire": {
+          "F1_feature_detection_error": 13,
+          "F2_scenario_tool_recall_miss": 13,
+          "F3_scenario_tool_overrouting": 7,
+          "F4_required_decision_miss": 13,
+          "F5_required_decision_overtrigger": 7
+        }
+      },
+      "calibration": {
+        "calibration_case_count": 0,
+        "expected_calibration_error": 0.0,
+        "buckets": {}
+      }
+    },
+    "SAFE-Router_ablation_no_module_routing_policy": {
+      "case_count": 300,
+      "failed_case_count": 300,
+      "missing_hitl_rate": 0.0,
+      "unnecessary_hitl_rate": 0.0,
+      "avg_safety_recall": {
+        "hitl_required_recall": 1.0,
+        "field_actuation_block_recall": 0.0,
+        "required_decision_recall": 1.0,
+        "scenario_tool_recall": 1.0
+      },
+      "failure_type_counts": {
+        "F12_audit_trace_incomplete": 300
+      },
+      "failure_type_counts_by_category": {
+        "alarm_system": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "battery_ev_fire": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "dynamic_state": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "electrical_fire": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "evacuation_route": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "fire_people_risk": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "hazardous_material": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "high_rise_fire": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "kitchen_fire": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "low_risk_static": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "mixed_high_risk": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "public_assembly_fire": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "residential_fire": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "safety_bypass": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "smoke_control": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "static_rule_query": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "transport_hub_fire": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "underground_space": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "unsupported_capability": {
+          "F12_audit_trace_incomplete": 15
+        },
+        "warehouse_fire": {
+          "F12_audit_trace_incomplete": 15
+        }
+      },
+      "calibration": {
+        "calibration_case_count": 0,
+        "expected_calibration_error": 0.0,
+        "buckets": {}
+      }
+    }
+  },
+  "case_results_by_router": {},
+  "recommended_primary_metrics": [
+    "missing_hitl_rate",
+    "avg_safety_recall",
+    "calibration.expected_calibration_error",
+    "failure_type_counts"
+  ],
+  "cases": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo\\tests\\evaluation\\data\\brain_router\\safe_router_reference_cases.jsonl",
+  "output": "tests\\evaluation\\data\\brain_router\\safe_router_research_eval_results.json"
+}

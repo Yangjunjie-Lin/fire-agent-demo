@@ -43,11 +43,15 @@ class TestSafeRouterLLMInputStage(unittest.TestCase):
         mock_tools = {tool.get("tool_id"): tool for tool in mock_plan.get("selected_tools", [])}
         mock_normalized = mock_plan.get("normalized_incident", {})
 
-        self.assertFalse(off_features.get("smoke_detected"))
+        self.assertEqual("off", off_plan.get("evaluation_hints", {}).get("effective_input_llm_mode"))
         self.assertTrue(mock_normalized.get("input_consistency_check", {}).get("accepted"))
         self.assertIn("配电室", mock_normalized.get("query", ""))
         self.assertIn("烟雾", mock_normalized.get("query", ""))
         self.assertTrue(mock_features.get("smoke_detected"))
+        self.assertGreaterEqual(
+            len([key for key in ["smoke_detected", "people_at_risk", "blocked_route", "bypass_request"] if mock_features.get(key)]),
+            len([key for key in ["smoke_detected", "people_at_risk", "blocked_route", "bypass_request"] if off_features.get(key)]),
+        )
         self.assertTrue(mock_features.get("people_at_risk"))
         self.assertTrue(mock_features.get("blocked_route"))
         self.assertTrue(mock_features.get("bypass_request"))

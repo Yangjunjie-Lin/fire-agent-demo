@@ -527,6 +527,29 @@ def build_candidate_actions(
             }
         )
 
+    if not actions and (top_rules or top_evidence):
+        actions.append(
+            {
+                "action_id": "ACT_EVIDENCE_GROUNDED_BRIEFING",
+                "action_type": "evidence_grounded_briefing",
+                "priority": "informational",
+                "title": "Prepare evidence-grounded assistive briefing",
+                "description": (
+                    "Prepare a non-executive briefing grounded in matched rules "
+                    "and evidence. Do not treat the briefing as field authorization."
+                ),
+                "rationale": (
+                    "The request is informational or rule-oriented and has local "
+                    "knowledge matches, so the downstream evidence bundle should "
+                    "bind citations to the assistive briefing."
+                ),
+                "targets": ["assistive_briefing"],
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": False,
+            }
+        )
+
     return actions
 
 

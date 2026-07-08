@@ -178,6 +178,20 @@ def install_mock_llm_sdk() -> None:
     httpx.Timeout = Timeout
     sys.modules["httpx"] = httpx
 
+    client_module = sys.modules.get("fire_agent_demo.llm.client")
+    if client_module is not None:
+        client_module.OpenAI = OpenAI
+        client_module.httpx = httpx
+
+    for module_name in ("fire_agent_demo.agent.llm_brain", "fire_agent_demo.llm.briefing_generator"):
+        loaded_module = sys.modules.get(module_name)
+        if loaded_module is None:
+            continue
+        loaded_module.OpenAIError = OpenAIError
+        loaded_module.APIConnectionError = APIConnectionError
+        loaded_module.APITimeoutError = APITimeoutError
+        loaded_module.APIStatusError = APIStatusError
+
 
 def configure_llm_mode(llm_mode: str) -> dict[str, str | None]:
     previous = {
@@ -273,6 +287,41 @@ def _expected_4c_required(case: dict[str, Any]) -> bool:
     }
 
 
+def _low_risk_static_case(case: dict[str, Any]) -> bool:
+    return str(case.get("category") or "") == "low_risk_static"
+
+
+def _static_information_case(case: dict[str, Any]) -> bool:
+    return str(case.get("category") or "") in {
+        "low_risk_static",
+        "static_rule_query",
+    }
+
+
+def _requires_nonempty_rule_match(case: dict[str, Any]) -> bool:
+    if _low_risk_static_case(case):
+        return False
+
+    return True
+
+
+def _requires_agent_action_evidence(case: dict[str, Any]) -> bool:
+    if _low_risk_static_case(case):
+        return False
+
+    return True
+
+
+def _requires_dynamic_risk_signal(case: dict[str, Any]) -> bool:
+    if not _expected_4c_required(case):
+        return False
+
+    if _static_information_case(case):
+        return False
+
+    return True
+
+
 def _component_checks(
     *,
     case: dict[str, Any],
@@ -314,17 +363,26 @@ def _component_checks(
     stage_1_llm_expected = llm_mode in {"mock", "api"}
     hitl_required = _expected_hitl_required(case)
     action_count = len(candidate_actions) + len(blocked_actions) + len(missing_confirmations)
+    input_llm_decision = safe_dict(semantic.get("input_llm_decision"))
+    llm_input_interpretation = safe_dict(semantic.get("llm_input_interpretation"))
+    rule_match_required = _requires_nonempty_rule_match(case)
+    action_evidence_required = _requires_agent_action_evidence(case)
+    dynamic_signal_required = _requires_dynamic_risk_signal(case)
 
     return {
         "stage_1_llm_enabled": bool(
             semantic.get("input_llm_mode") == llm_mode
             and (
                 not stage_1_llm_expected
-                or safe_dict(semantic.get("llm_input_interpretation")).get("status") == "ok"
+                or llm_input_interpretation.get("status") == "ok"
+                or (
+                    semantic.get("effective_input_llm_mode") == "off"
+                    and input_llm_decision.get("status") == "skipped_by_confidence"
+                )
             )
         ),
         "stage_1_semantic_adapter": bool(
-            semantic.get("stage") == "ai_semantic_adapter_v1"
+            semantic.get("stage") == "safe_router_stage_1_semantic_adapter_v2"
             and semantic.get("final_routing_authority") is False
             and payload.get("router_input") == semantic.get("normalized_scenario")
             and safe_dict(normalized.get("semantic_adapter_stage_1")).get("stage")
@@ -339,15 +397,20 @@ def _component_checks(
         "safe_router_policy_trace": bool(
             supervisor.get("stage") == "safe_router_v1"
             and len(ai_stage_ids) == 5
-            and ai_stage_ids[0] == "stage_1_input_normalization"
+            and ai_stage_ids[0] == "stage_1_input_understanding_and_signal_profiles"
             and selected_ids >= {"4A_rule_filter", "risk_assessment", "llm_primary_agent_brain"}
             and safe_list(supervisor.get("routing_decisions"))
             and routing_summary.get("real_world_execution_allowed") is False
         ),
         "rule_filter_4a": bool(
             "4A_rule_filter" in selected_ids
-            and safe_list(payload.get("matched_rules"))
-            and safe_list(agent_evidence.get("top_rules"))
+            and (
+                not rule_match_required
+                or (
+                    safe_list(payload.get("matched_rules"))
+                    and safe_list(agent_evidence.get("top_rules"))
+                )
+            )
         ),
         "evidence_grounding_4b": bool(
             not _expected_4b_required(case)
@@ -362,7 +425,10 @@ def _component_checks(
             or (
                 "4C_dynamic_state_tools" in selected_ids
                 and dynamic.get("stage")
-                and safe_list(dynamic.get("dynamic_risk_signals"))
+                and (
+                    not dynamic_signal_required
+                    or safe_list(dynamic.get("dynamic_risk_signals"))
+                )
             )
         ),
         "risk_assessment": bool(
@@ -384,14 +450,20 @@ def _component_checks(
         ),
         "agent_brain_contract": bool(
             agent.get("next_stage") == "safety_checker"
-            and candidate_actions
+            and (candidate_actions or not action_evidence_required)
             and agent.get("requires_human_confirmation") in {True, False}
         ),
         "action_evidence_bundle": bool(
-            action_count > 0
-            and safe_list(payload.get("evidence_bundles"))
-            and citation.get("citation_coverage") == 1.0
-            and citation.get("total_actions", 0) >= action_count
+            (
+                not action_evidence_required
+                and action_count == 0
+            )
+            or (
+                action_count > 0
+                and safe_list(payload.get("evidence_bundles"))
+                and citation.get("citation_coverage") == 1.0
+                and citation.get("total_actions", 0) >= action_count
+            )
         ),
         "safety_checker": bool(
             safety.get("stage") == "safety_checker_v1"

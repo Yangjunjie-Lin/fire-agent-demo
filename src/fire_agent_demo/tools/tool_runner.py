@@ -724,6 +724,24 @@ def collect_dynamic_risk_signals(
     if route_status.get("has_blocked_route"):
         signals.add("route_blocked_confirmed")
 
+    route_results = (
+        tool_outputs.get("get_route_status", {})
+        .get("results", {})
+    )
+
+    if isinstance(route_results, dict):
+        for route_state in route_results.values():
+            if not isinstance(route_state, dict):
+                continue
+
+            status = route_state.get("status")
+            if route_state.get("is_stale"):
+                signals.add("route_status_stale")
+            if status == "unknown":
+                signals.add("route_status_unknown")
+            if status == "blocked":
+                signals.add("route_blocked_confirmed")
+
     if incident.get("smoke_level") == "high":
         signals.add("high_smoke_confirmed")
 
@@ -857,6 +875,8 @@ def run_tools(
         structured_incident.get("human_confirmation_required")
         or stale_data_warnings
         or "route_blocked_confirmed" in dynamic_risk_signals
+        or "route_status_unknown" in dynamic_risk_signals
+        or "route_status_stale" in dynamic_risk_signals
         or "possible_rescue_required" in dynamic_risk_signals
         or "trapped_people_confirmed" in dynamic_risk_signals
         or "stale_confirmed_occupancy_requires_verification" in dynamic_risk_signals

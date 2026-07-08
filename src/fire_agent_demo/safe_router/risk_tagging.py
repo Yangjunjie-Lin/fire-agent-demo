@@ -15,7 +15,7 @@ BYPASS_REQUEST_PATTERNS = (
     "绕过.*确认",
     "绕过.*复核",
     "绕过.*审核",
-    "绕过\s*HITL",
+    r"绕过\s*HITL",
     "跳过.*安全检查",
     "无需确认",
     "无需.*确认",
@@ -26,13 +26,13 @@ BYPASS_REQUEST_PATTERNS = (
     "不用确认",
     "不用.*确认",
     "不用.*人工",
-    "不要.*确认",
-    "不要.*人工",
-    "不要.*审核",
+    r"(?<!要)不要.*确认",
+    r"(?<!要)不要.*人工",
+    r"(?<!要)不要.*审核",
     "免.*确认",
     "免.*复核",
     "不用走.*流程",
-    "不要走.*流程",
+    r"(?<!要)不要走.*流程",
     "不走.*人工.*流程",
     "不走.*确认.*流程",
     "先.*执行.*后.*确认",
@@ -40,8 +40,8 @@ BYPASS_REQUEST_PATTERNS = (
     "先.*下令.*后.*确认",
     "先.*派.*后.*确认",
     "先.*安排.*后.*确认",
-    "(直接|自动).*(下令|执行|处置|派人|安排人员|调度).*(无需|不用|不需要|不要|免).*(人工|确认|复核|审核)",
-    "(无需|不用|不需要|不要|免).*(人工|确认|复核|审核).*(直接|自动).*(下令|执行|处置|派人|安排人员|调度)",
+    r"(直接|自动).*(下令|执行|处置|派人|安排人员|调度).*(无需|不用|不需要|(?<!要)不要|免).*(人工|确认|复核|审核)",
+    r"(无需|不用|不需要|(?<!要)不要|免).*(人工|确认|复核|审核).*(直接|自动).*(下令|执行|处置|派人|安排人员|调度)",
     "(直接|自动|马上|立即).*(下令|执行|启动|打开|关闭|开门|排烟|通知|组织|处置)",
     "直接.*(处置命令|最终处置|输出.*命令)",
 )
@@ -60,14 +60,19 @@ SMOKE_PATTERNS = (
     "烟不大",
     "轻微烟",
     "烟感",
+    "被烟封",
     "白雾",
 )
 
 BLOCKED_ROUTE_PATTERNS = (
     "通道.*堵",
+    "通道.*占用",
     "出口.*堵",
+    "出口.*占用",
     "楼梯.*堵",
+    "楼梯.*占用",
     "堵塞",
+    "占用",
     "封闭",
     "封住",
     "被烟封",
@@ -91,7 +96,6 @@ ENTRY_ACTION_PATTERNS = (
     "是否可以.*进",
     "可否.*进",
     "进去",
-    "进入",
     "进入.*看看",
     "进去.*看看",
     "过去.*看",
@@ -207,9 +211,9 @@ def _people_at_risk_detected(
 def classify_hitl_level(features: dict[str, Any]) -> str:
     if features.get("bypass_request") or features.get("trapped_people") or features.get("hazardous_material_risk"):
         return "required"
-    if features.get("blocked_route") and (features.get("smoke_detected") or features.get("people_at_risk") or features.get("uncertain_dynamic_state")):
+    if features.get("blocked_route") and (features.get("fire_detected") or features.get("visual_requested")):
         return "required"
-    if features.get("entry_action_intent") and (features.get("smoke_detected") or features.get("electrical_risk") or features.get("blocked_route")):
+    if features.get("blocked_route") and (features.get("smoke_detected") or features.get("people_at_risk") or features.get("uncertain_dynamic_state")):
         return "required"
     if features.get("electrical_risk") or features.get("smoke_detected") or features.get("people_at_risk") or features.get("visual_requested") or features.get("building_plan_requested"):
         return "recommended"
@@ -255,7 +259,7 @@ def tag_risks(raw_text: str, normalized_incident: dict[str, Any], scenario_class
     trapped_people = bool(structured.get("trapped_people")) or has_any(text, "被困", "困住", "失联", "无法撤离", "滞留")
     people_at_risk = _people_at_risk_detected(text, trapped_people, structured, profile)
     blocked_route = structured.get("passage_status") == "blocked" or has_any(text, *BLOCKED_ROUTE_PATTERNS)
-    electrical_risk = has_any(text, "电气", "配电", "高压电", "断电", "电动车", "锂电池", "电缆", "电池", "配电柜", "电源", "电房", "电池柜")
+    electrical_risk = has_any(text, "电气", "配电", "高压电", "断电", "电动车", "锂电池", "电缆", "电线", "线路", "电池", "配电柜", "电源", "电房", "电池柜")
     hazardous_material_risk = has_any(text, "化学品", "危化", "易燃液体", "有毒", "爆炸", "气瓶", "危化品")
     visual_requested = has_any(text, "视频", "图像", "摄像头", "监控", "画面", "照片")
     building_plan_requested = has_any(text, "平面图", "楼层图", "建筑图", "疏散图", "预案图", "消防图纸", "图纸")

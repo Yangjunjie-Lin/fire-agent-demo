@@ -18,7 +18,7 @@ class TestSemanticAdapter(unittest.TestCase):
     def test_adapter_is_non_authoritative_by_default(self):
         payload = run_semantic_adapter("商场三楼电气间起火，浓烟较大，疑似有人被困。")
 
-        self.assertEqual("safe_router_stage_1_semantic_adapter_v1", payload["stage"])
+        self.assertEqual("safe_router_stage_1_semantic_adapter_v2", payload["stage"])
         self.assertFalse(payload["enabled"])
         self.assertFalse(payload["ai_api_called"])
         self.assertFalse(payload["final_routing_authority"])
@@ -48,8 +48,8 @@ class TestSemanticAdapter(unittest.TestCase):
         self.assertIn("rule_signal_profile", payload)
         self.assertIn("evidence_signal_profile", payload)
         self.assertIn("safe_router_signal_profile", payload)
-        self.assertEqual("safe_router_4a_rule_signal_profile_v1", payload["rule_signal_profile"]["stage"])
-        self.assertEqual("safe_router_4b_evidence_signal_profile_v1", payload["evidence_signal_profile"]["stage"])
+        self.assertEqual("safe_router_4a_rule_signal_profile_v2", payload["rule_signal_profile"]["stage"])
+        self.assertEqual("safe_router_4b_evidence_signal_profile_v2", payload["evidence_signal_profile"]["stage"])
 
     def test_high_confidence_keeps_mock_interpreter_off(self):
         payload = run_semantic_adapter("商场三楼电气间起火，浓烟较大，有人员被困。", input_llm_mode="mock")
@@ -65,7 +65,7 @@ class TestSemanticAdapter(unittest.TestCase):
 
         self.assertEqual("low", payload["input_confidence"]["level"])
         self.assertEqual("mock", payload["input_llm_decision"]["effective_mode"])
-        self.assertEqual("enabled_by_low_confidence", payload["input_llm_decision"]["status"])
+        self.assertEqual("enabled_by_medium_or_low_confidence", payload["input_llm_decision"]["status"])
         self.assertEqual("ok", payload["llm_input_interpretation"]["status"])
         self.assertFalse(payload["ai_api_called"])
 

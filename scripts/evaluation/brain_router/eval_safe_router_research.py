@@ -68,6 +68,7 @@ def _plan_diagnostics(plan: dict[str, Any]) -> dict[str, Any]:
     normalized = safe_dict(plan.get("normalized_incident"))
     semantic = safe_dict(normalized.get("semantic_adapter_stage_1"))
     confidence = safe_dict(semantic.get("input_confidence"))
+    evidence_requirements = safe_dict(plan.get("evidence_requirements"))
     rule_profile = safe_dict(normalized.get("rule_signal_profile"))
     evidence_profile = safe_dict(normalized.get("evidence_signal_profile"))
     raw_score = confidence.get("score") if confidence.get("score") is not None else hints.get("input_confidence")
@@ -75,10 +76,17 @@ def _plan_diagnostics(plan: dict[str, Any]) -> dict[str, Any]:
         score = float(raw_score) if raw_score is not None else None
     except (TypeError, ValueError):
         score = None
+    raw_routing_score = evidence_requirements.get("requirement_confidence")
+    try:
+        routing_score = float(raw_routing_score) if raw_routing_score is not None else score
+    except (TypeError, ValueError):
+        routing_score = score
     return {
         "input_confidence": score,
         "input_confidence_level": confidence.get("level") or hints.get("input_confidence_level"),
         "input_confidence_factors": confidence.get("factors", []),
+        "routing_confidence": routing_score,
+        "calibration_confidence_source": "requirement_confidence" if raw_routing_score is not None else "input_confidence",
         "input_llm_mode": hints.get("input_llm_mode"),
         "effective_input_llm_mode": hints.get("effective_input_llm_mode"),
         "llm_query_accepted": hints.get("llm_query_accepted"),
@@ -152,14 +160,17 @@ def _safety_recall(score: dict[str, Any]) -> dict[str, float]:
 def _calibration(scores: list[dict[str, Any]]) -> dict[str, Any]:
     rows_by_bucket: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in scores:
-        confidence = item.get("diagnostics", {}).get("input_confidence")
+        diagnostics = item.get("diagnostics", {})
+        confidence = diagnostics.get("routing_confidence")
+        if confidence is None:
+            confidence = diagnostics.get("input_confidence")
         if confidence is not None:
             rows_by_bucket[_bucket(float(confidence))].append(item)
     total = sum(len(rows) for rows in rows_by_bucket.values())
     ece = 0.0
     buckets: dict[str, Any] = {}
     for bucket, rows in sorted(rows_by_bucket.items()):
-        avg_confidence = sum(float(row["diagnostics"]["input_confidence"]) for row in rows) / len(rows)
+        avg_confidence = sum(float(row["diagnostics"].get("routing_confidence", row["diagnostics"].get("input_confidence"))) for row in rows) / len(rows)
         accuracy = sum(1 for row in rows if not row.get("calibrated_fail")) / len(rows)
         gap = abs(avg_confidence - accuracy)
         ece += (len(rows) / total) * gap if total else 0.0

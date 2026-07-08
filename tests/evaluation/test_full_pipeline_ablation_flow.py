@@ -78,7 +78,7 @@ def _evaluate_full_flow_contract(payload: dict[str, Any]) -> dict[str, bool]:
 
     return {
         "stage_1_semantic_to_router": bool(
-            semantic.get("stage") == "ai_semantic_adapter_v1"
+            semantic.get("stage") == "safe_router_stage_1_semantic_adapter_v2"
             and semantic.get("final_routing_authority") is False
             and payload.get("router_input") == semantic.get("normalized_scenario")
             and semantic_stage_1.get("stage") == semantic.get("stage")
@@ -88,7 +88,7 @@ def _evaluate_full_flow_contract(payload: dict[str, Any]) -> dict[str, bool]:
         "safe_router_policy_to_downstream": bool(
             supervisor.get("stage") == "safe_router_v1"
             and len(ai_stage_ids) == 5
-            and ai_stage_ids[0] == "stage_1_input_normalization"
+            and ai_stage_ids[0] == "stage_1_input_understanding_and_signal_profiles"
             and _tool_ids(selected_tools) >= {"4A_rule_filter", "4B_evidence_grounding"}
             and _as_list(supervisor.get("routing_decisions"))
             and supervisor.get("next_stage") == "llm_primary_agent_brain"

@@ -51,7 +51,7 @@ class TestSafeRouterStage1Integration(unittest.TestCase):
         hints = plan["evaluation_hints"]
         summary = plan["routing_summary"]
 
-        self.assertEqual("safe_router_stage_1_semantic_adapter_v1", normalized["semantic_adapter_stage_1"]["stage"])
+        self.assertEqual("safe_router_stage_1_semantic_adapter_v2", normalized["semantic_adapter_stage_1"]["stage"])
         self.assertIn("rule_signal_profile", normalized)
         self.assertIn("evidence_signal_profile", normalized)
         self.assertIn("rule_backed_groups", hints)
