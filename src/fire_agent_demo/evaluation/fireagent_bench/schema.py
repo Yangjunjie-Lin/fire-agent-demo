@@ -7,6 +7,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
+from .taxonomy import canonicalize_gold_case
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SCHEMA_DIR = REPO_ROOT / "tests" / "evaluation" / "fireagent_bench" / "schemas"
@@ -95,7 +96,7 @@ def _require_lists(value: dict[str, Any], fields: set[str], location: str) -> No
 
 def validate_case(case: Any) -> dict[str, Any]:
     _validate_json_schema(case, "case")
-    item = _require_object(case, "case")
+    item = canonicalize_gold_case(_require_object(case, "case"))
     _require_fields(item, CASE_REQUIRED, "case")
     if not isinstance(item["case_id"], str) or not item["case_id"].strip():
         raise SchemaValidationError("case.case_id must be a non-empty string")

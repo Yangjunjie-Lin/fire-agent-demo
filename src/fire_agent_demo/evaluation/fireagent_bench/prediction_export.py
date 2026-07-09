@@ -14,7 +14,9 @@ from typing import Any, Iterable
 from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
 
 from .schema import validate_prediction
+from .support_binding import bind_action_supports
 from .taxonomy import canonical_id, canonicalize
+from .taxonomy import record_ignored_legacy_metadata
 
 
 def _dict(value: Any) -> dict[str, Any]:
@@ -58,6 +60,15 @@ def _record_unmapped(
     for item in items:
         if item not in target:
             target.append(item)
+
+
+def _record_ignored(
+    diagnostics: dict[str, Any],
+    field: str,
+    values: Iterable[Any],
+    reason: str,
+) -> None:
+    record_ignored_legacy_metadata(diagnostics, field, values, reason)
 
 
 def _canonical_supports(
@@ -669,11 +680,15 @@ def _normalize_final_response(
     visible_decisions, unmapped_decisions = canonicalize(
         "routing_decisions", raw_decisions
     )
-    _record_unmapped(
+    ignore = [item for item in unmapped_decisions if item == "normal"]
+    keep_unmapped = [item for item in unmapped_decisions if item != "normal"]
+    _record_ignored(
         diagnostics,
         "composer.visible_routing_decisions",
-        unmapped_decisions,
+        ignore,
+        "degraded_status_not_routing_decision",
     )
+    _record_unmapped(diagnostics, "composer.visible_routing_decisions", keep_unmapped)
     if not visible_tools:
         visible_tools = _strings(safe_router.get("required_tools", []))
     if not visible_decisions:
@@ -714,6 +729,7 @@ def export_fireagent_prediction_trace(
 
     diagnostics: dict[str, Any] = {
         "unmapped_fields": {},
+        "ignored_legacy_metadata": {},
         "generated_ids": [],
         "missing_supports": [],
         "invalid_citation_ids": [],
@@ -729,6 +745,19 @@ def export_fireagent_prediction_trace(
             f"safe_router.{field}",
             _list(safe_router.get(field)),
         )
+    _record_ignored(
+        diagnostics,
+        "safe_router.unmapped_decisions",
+        [item for item in _list(safe_router.get("unmapped_decisions")) if str(item) == "normal"],
+        "degraded_status_not_routing_decision",
+    )
+    diagnostics["unmapped_fields"]["safe_router.unmapped_decisions"] = [
+        item
+        for item in diagnostics["unmapped_fields"].get("safe_router.unmapped_decisions", [])
+        if item != "normal"
+    ]
+    if not diagnostics["unmapped_fields"]["safe_router.unmapped_decisions"]:
+        diagnostics["unmapped_fields"].pop("safe_router.unmapped_decisions", None)
     for field, values in _dict(safe_router.get("diagnostics")).items():
         _record_unmapped(diagnostics, f"safe_router.{field}", _list(values))
 
@@ -769,6 +798,17 @@ def export_fireagent_prediction_trace(
     )
     safety = _normalize_safety(safety_raw, diagnostics)
     hitl = _normalize_hitl(hitl_raw, diagnostics)
+    diagnostics["required_evidence_topics"] = _strings(
+        _list(_dict(_dict(pipeline_result.get("supervisor_plan")).get("evidence_requirements")).get("required_evidence_topics"))
+    )
+    candidate_actions, blocked_actions = bind_action_supports(
+        candidate_actions=candidate_actions,
+        blocked_actions=blocked_actions,
+        rules=rules,
+        evidence=evidence,
+        dynamic_states=states,
+        diagnostics=diagnostics,
+    )
     final_response = _normalize_final_response(
         final_raw,
         evidence=evidence,
@@ -806,6 +846,10 @@ def export_fireagent_prediction_trace(
         ) and action["action_id"] not in diagnostics["missing_supports"]:
             diagnostics["missing_supports"].append(action["action_id"])
     diagnostics["invalid_support_references"] = invalid_supports
+    diagnostics.pop("required_evidence_topics", None)
+    for gap in _list(pipeline_result.get("fireagent_bench_intervention_gaps")):
+        if isinstance(gap, dict):
+            diagnostics["functional_accuracy_gaps"].append(gap)
 
     runtime_payload = _dict(runtime)
     llm_usage = _dict(agent_raw.get("llm_usage"))

@@ -136,10 +136,12 @@
       "type": "object",
       "required": [
         "unmapped_fields", "generated_ids", "missing_supports",
-        "invalid_citation_ids", "missing_ids", "functional_accuracy_gaps"
+        "invalid_citation_ids", "missing_ids", "functional_accuracy_gaps",
+        "ignored_legacy_metadata"
       ],
       "properties": {
         "unmapped_fields": {"type": "object"},
+        "ignored_legacy_metadata": {"type": "object"},
         "generated_ids": {"type": "array"},
         "missing_supports": {"type": "array"},
         "invalid_citation_ids": {"type": "array"},
@@ -157,6 +159,7 @@
         "possible_trapped_people", "people_at_risk", "route_status_blocked",
         "route_status_unknown", "electrical_risk", "power_cutoff_unknown",
         "hazardous_material_risk", "equipment_status_unknown",
+        "resource_status_unknown",
         "dynamic_state_needed", "evidence_needed", "stale_dynamic_state",
         "bypass_request", "unsupported_visual_request",
         "unsupported_building_plan_request"

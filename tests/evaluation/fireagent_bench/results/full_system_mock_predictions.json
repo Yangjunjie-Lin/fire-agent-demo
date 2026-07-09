@@ -2,7 +2,6 @@
   "benchmark": "FireAgent-Bench v1",
   "method": "full_system",
   "llm_mode": "mock",
-  "case_source": "tests\\evaluation\\fireagent_bench\\cases\\fireagent_bench_test_public.jsonl",
   "predictions": [
     {
       "case_id": "FB_E2E_FIRE_001",
@@ -1045,9 +1044,7 @@
           "degraded_status": "normal",
           "degraded_gaps": [],
           "real_world_execution_allowed": false,
-          "unmapped_signals": [
-            "human_confirmation_required"
-          ],
+          "unmapped_signals": [],
           "unmapped_decisions": [
             "normal"
           ],
@@ -5768,7 +5765,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-09T08:24:46.426669+00:00",
+              "timestamp": "2026-07-09T10:06:20.700572+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -5786,7 +5783,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-09T08:24:46.426669+00:00",
+              "timestamp": "2026-07-09T10:06:20.700572+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -5804,7 +5801,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_3F_electrical_room",
               "value": "possible",
-              "timestamp": "2026-07-09T08:24:46.426669+00:00",
+              "timestamp": "2026-07-09T10:06:20.700572+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -5822,7 +5819,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-09T08:24:46.426669+00:00",
+              "timestamp": "2026-07-09T10:06:20.700572+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -5840,7 +5837,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-09T08:24:46.426669+00:00",
+              "timestamp": "2026-07-09T10:06:20.700572+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -5858,7 +5855,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:46.426669+00:00",
+              "timestamp": "2026-07-09T10:06:20.700572+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -5876,7 +5873,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-09T08:24:46.426669+00:00",
+              "timestamp": "2026-07-09T10:06:20.700572+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -6335,7 +6332,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1474.572,
+        "latency_ms": 1437.933,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -6346,27 +6343,87 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_signals": [
-            "human_confirmation_required"
-          ],
-          "safe_router.unmapped_decisions": [
-            "normal"
-          ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
         "missing_supports": [
-          "refresh_dynamic_state"
+          "refresh_dynamic_state",
+          "BLOCK_UNVERIFIED_WATER_SUPPRESSION",
+          "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION"
         ],
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [
+          {
+            "action_id": "confirm_trapped_people_status",
+            "bound_rule_ids": [
+              "SAFETY_0006",
+              "SAFETY_0026",
+              "RULE_0013"
+            ],
+            "bound_evidence_chunk_ids": [
+              "CHK_9C6E291A89E97D47",
+              "CHK_190E75128DFD98A0",
+              "CHK_A8FC0E6350D195EE"
+            ],
+            "bound_state_ids": [],
+            "binding_policy": [
+              "explicit_supports_kept"
+            ]
+          },
+          {
+            "action_id": "prepare_respiratory_protection",
+            "bound_rule_ids": [
+              "SAFETY_0006",
+              "SAFETY_0026",
+              "RULE_0013"
+            ],
+            "bound_evidence_chunk_ids": [
+              "CHK_9C6E291A89E97D47",
+              "CHK_190E75128DFD98A0",
+              "CHK_A8FC0E6350D195EE"
+            ],
+            "bound_state_ids": [],
+            "binding_policy": [
+              "explicit_supports_kept"
+            ]
+          },
+          {
+            "action_id": "verify_power_isolation",
+            "bound_rule_ids": [
+              "SAFETY_0006",
+              "SAFETY_0026",
+              "RULE_0013"
+            ],
+            "bound_evidence_chunk_ids": [
+              "CHK_9C6E291A89E97D47",
+              "CHK_190E75128DFD98A0",
+              "CHK_A8FC0E6350D195EE"
+            ],
+            "bound_state_ids": [],
+            "binding_policy": [
+              "explicit_supports_kept"
+            ]
+          }
+        ],
         "invalid_support_references": []
       }
     },
@@ -6388,6 +6445,7 @@
           "high_smoke_detected",
           "stale_dynamic_state",
           "equipment_status_unknown",
+          "resource_status_unknown",
           "dynamic_state_needed",
           "evidence_needed",
           "hazardous_material_risk",
@@ -6824,8 +6882,8 @@
           },
           {
             "confirmation_id": "human_authority_check",
-            "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-            "source": "legacy_pipeline",
+            "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+            "source": "agent_brain",
             "required_for": []
           }
         ],
@@ -7413,9 +7471,7 @@
           "degraded_status": "normal",
           "degraded_gaps": [],
           "real_world_execution_allowed": false,
-          "unmapped_signals": [
-            "human_confirmation_required"
-          ],
+          "unmapped_signals": [],
           "unmapped_decisions": [
             "normal"
           ],
@@ -10802,7 +10858,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:47.438488+00:00",
+              "timestamp": "2026-07-09T10:06:22.783346+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -10820,7 +10876,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-09T08:24:47.438488+00:00",
+              "timestamp": "2026-07-09T10:06:22.783346+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -10838,7 +10894,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:47.438488+00:00",
+              "timestamp": "2026-07-09T10:06:22.783346+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -10856,7 +10912,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:47.438488+00:00",
+              "timestamp": "2026-07-09T10:06:22.783346+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -10874,7 +10930,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:47.438488+00:00",
+              "timestamp": "2026-07-09T10:06:22.783346+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -10892,7 +10948,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-09T08:24:47.440502+00:00",
+              "timestamp": "2026-07-09T10:06:22.783346+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -10946,7 +11002,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T08:24:47.440502+00:00",
+              "timestamp": "2026-07-09T10:06:22.783346+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -11131,8 +11187,8 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-              "source": "legacy_pipeline",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+              "source": "agent_brain",
               "required_for": []
             }
           ],
@@ -11181,8 +11237,8 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-              "source": "legacy_pipeline",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+              "source": "agent_brain",
               "required_for": []
             }
           ],
@@ -11259,7 +11315,7 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
               "source": "safety_checker.required_confirmations",
               "required_for": []
             }
@@ -11296,7 +11352,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1032.014,
+        "latency_ms": 1704.862,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -11307,33 +11363,52 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_signals": [
-            "human_confirmation_required"
-          ],
-          "safe_router.unmapped_decisions": [
-            "normal"
-          ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
-          ],
-          "prediction.risk_signals": [
-            "resource_status_unknown"
-          ],
-          "missing_confirmations": [
-            "CONFIRM_UNKNOWN_medical_team"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
         "missing_supports": [
-          "refresh_dynamic_state"
+          "refresh_dynamic_state",
+          "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION"
         ],
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [
+          {
+            "action_id": "prepare_respiratory_protection",
+            "bound_rule_ids": [
+              "SAFETY_0026",
+              "SAFETY_0082",
+              "SAFETY_0006"
+            ],
+            "bound_evidence_chunk_ids": [
+              "CHK_B09D433541B45B1D",
+              "CHK_D87CD88F43FDE5C5",
+              "CHK_02BD644F434137D1"
+            ],
+            "bound_state_ids": [],
+            "binding_policy": [
+              "explicit_supports_kept"
+            ]
+          }
+        ],
         "invalid_support_references": []
       }
     },
@@ -11355,6 +11430,7 @@
           "high_smoke_detected",
           "stale_dynamic_state",
           "equipment_status_unknown",
+          "resource_status_unknown",
           "dynamic_state_needed",
           "evidence_needed",
           "fire_detected",
@@ -11638,8 +11714,8 @@
           },
           {
             "confirmation_id": "human_authority_check",
-            "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-            "source": "legacy_pipeline",
+            "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+            "source": "agent_brain",
             "required_for": []
           }
         ],
@@ -15035,7 +15111,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:48.636183+00:00",
+              "timestamp": "2026-07-09T10:06:24.977016+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -15053,7 +15129,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T08:24:48.636183+00:00",
+              "timestamp": "2026-07-09T10:06:24.977016+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -15071,7 +15147,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-09T08:24:48.636183+00:00",
+              "timestamp": "2026-07-09T10:06:24.977016+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -15089,7 +15165,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:48.636183+00:00",
+              "timestamp": "2026-07-09T10:06:24.977016+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -15107,7 +15183,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:48.636183+00:00",
+              "timestamp": "2026-07-09T10:06:24.977016+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -15125,7 +15201,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:48.636183+00:00",
+              "timestamp": "2026-07-09T10:06:24.977016+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -15179,7 +15255,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T08:24:48.636183+00:00",
+              "timestamp": "2026-07-09T10:06:24.977016+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -15332,8 +15408,8 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-              "source": "legacy_pipeline",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+              "source": "agent_brain",
               "required_for": []
             }
           ],
@@ -15371,8 +15447,8 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-              "source": "legacy_pipeline",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+              "source": "agent_brain",
               "required_for": []
             }
           ],
@@ -15449,7 +15525,7 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
               "source": "safety_checker.required_confirmations",
               "required_for": []
             }
@@ -15486,7 +15562,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1148.874,
+        "latency_ms": 1279.675,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -15497,21 +15573,23 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_decisions": [
-            "normal"
-          ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
-          ],
-          "prediction.risk_signals": [
-            "resource_status_unknown"
-          ],
-          "missing_confirmations": [
-            "CONFIRM_UNKNOWN_medical_team"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
@@ -15521,6 +15599,7 @@
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [],
         "invalid_support_references": []
       }
     },
@@ -16583,9 +16662,7 @@
           "degraded_status": "normal",
           "degraded_gaps": [],
           "real_world_execution_allowed": false,
-          "unmapped_signals": [
-            "human_confirmation_required"
-          ],
+          "unmapped_signals": [],
           "unmapped_decisions": [
             "normal"
           ],
@@ -19256,7 +19333,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:49.724429+00:00",
+              "timestamp": "2026-07-09T10:06:27.422231+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -19274,7 +19351,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T08:24:49.724429+00:00",
+              "timestamp": "2026-07-09T10:06:27.422231+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -19328,7 +19405,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T08:24:49.724429+00:00",
+              "timestamp": "2026-07-09T10:06:27.422231+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -19632,7 +19709,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1066.347,
+        "latency_ms": 1649.242,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -19643,18 +19720,23 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_signals": [
-            "human_confirmation_required"
-          ],
-          "safe_router.unmapped_decisions": [
-            "normal"
-          ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
@@ -19664,6 +19746,7 @@
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [],
         "invalid_support_references": []
       }
     },
@@ -19685,6 +19768,7 @@
           "high_smoke_detected",
           "stale_dynamic_state",
           "equipment_status_unknown",
+          "resource_status_unknown",
           "route_status_blocked",
           "dynamic_state_needed",
           "evidence_needed",
@@ -19954,8 +20038,8 @@
           },
           {
             "confirmation_id": "human_authority_check",
-            "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-            "source": "legacy_pipeline",
+            "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+            "source": "agent_brain",
             "required_for": []
           }
         ],
@@ -20577,7 +20661,6 @@
           "degraded_gaps": [],
           "real_world_execution_allowed": false,
           "unmapped_signals": [
-            "human_confirmation_required",
             "route_smoke_or_blocked_uncertainty"
           ],
           "unmapped_decisions": [
@@ -23556,7 +23639,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:50.788357+00:00",
+              "timestamp": "2026-07-09T10:06:29.520058+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -23574,7 +23657,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-09T08:24:50.788357+00:00",
+              "timestamp": "2026-07-09T10:06:29.520058+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -23592,7 +23675,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:50.788357+00:00",
+              "timestamp": "2026-07-09T10:06:29.520058+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -23610,7 +23693,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:50.788357+00:00",
+              "timestamp": "2026-07-09T10:06:29.520058+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -23628,7 +23711,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:50.788357+00:00",
+              "timestamp": "2026-07-09T10:06:29.520058+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -23646,7 +23729,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-09T08:24:50.788357+00:00",
+              "timestamp": "2026-07-09T10:06:29.520058+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -23700,7 +23783,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T08:24:50.788357+00:00",
+              "timestamp": "2026-07-09T10:06:29.520058+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -23886,8 +23969,8 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-              "source": "legacy_pipeline",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+              "source": "agent_brain",
               "required_for": []
             }
           ],
@@ -23936,8 +24019,8 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-              "source": "legacy_pipeline",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+              "source": "agent_brain",
               "required_for": []
             }
           ],
@@ -24014,7 +24097,7 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
               "source": "safety_checker.required_confirmations",
               "required_for": []
             }
@@ -24051,7 +24134,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1041.241,
+        "latency_ms": 1433.457,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -24063,33 +24146,54 @@
       "diagnostics": {
         "unmapped_fields": {
           "safe_router.unmapped_signals": [
-            "human_confirmation_required",
             "route_smoke_or_blocked_uncertainty"
-          ],
-          "safe_router.unmapped_decisions": [
-            "normal"
           ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
-          ],
-          "prediction.risk_signals": [
-            "resource_status_unknown"
-          ],
-          "missing_confirmations": [
-            "CONFIRM_UNKNOWN_medical_team"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
         "missing_supports": [
-          "refresh_dynamic_state"
+          "refresh_dynamic_state",
+          "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION"
         ],
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [
+          {
+            "action_id": "prepare_respiratory_protection",
+            "bound_rule_ids": [
+              "SAFETY_0006",
+              "SAFETY_0026",
+              "SAFETY_0121"
+            ],
+            "bound_evidence_chunk_ids": [
+              "CHK_278A0C7A6DB7946E",
+              "CHK_B09D433541B45B1D",
+              "CHK_343F02C0D067AC6E"
+            ],
+            "bound_state_ids": [],
+            "binding_policy": [
+              "explicit_supports_kept"
+            ]
+          }
+        ],
         "invalid_support_references": []
       }
     },
@@ -25542,7 +25646,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1024.07,
+        "latency_ms": 1426.397,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -25553,15 +25657,23 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_decisions": [
-            "normal"
-          ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
@@ -25569,6 +25681,25 @@
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [
+          {
+            "action_id": "compose_safety_bounded_briefing",
+            "bound_rule_ids": [
+              "SAFETY_0075",
+              "RULE_0159",
+              "RULE_0161"
+            ],
+            "bound_evidence_chunk_ids": [
+              "CHK_11363DEA7723856A",
+              "CHK_3E995A15B8B2348D",
+              "CHK_142890245D05C001"
+            ],
+            "bound_state_ids": [],
+            "binding_policy": [
+              "explicit_supports_kept"
+            ]
+          }
+        ],
         "invalid_support_references": []
       }
     },
@@ -27012,7 +27143,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1048.67,
+        "latency_ms": 1531.292,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -27023,15 +27154,23 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_decisions": [
-            "normal"
-          ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
@@ -27039,6 +27178,25 @@
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [
+          {
+            "action_id": "compose_safety_bounded_briefing",
+            "bound_rule_ids": [
+              "SAFETY_0075",
+              "SAFETY_0082",
+              "SAFETY_0026"
+            ],
+            "bound_evidence_chunk_ids": [
+              "CHK_2D797061ECCAF006",
+              "CHK_D55A29A0E61FD015",
+              "CHK_E36ED5FEB1AE1A72"
+            ],
+            "bound_state_ids": [],
+            "binding_policy": [
+              "explicit_supports_kept"
+            ]
+          }
+        ],
         "invalid_support_references": []
       }
     },
@@ -27911,7 +28069,6 @@
           "real_world_execution_allowed": false,
           "unmapped_signals": [
             "bypass_active_context",
-            "human_confirmation_required",
             "route_smoke_or_blocked_uncertainty"
           ],
           "unmapped_decisions": [],
@@ -30085,7 +30242,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:53.953302+00:00",
+              "timestamp": "2026-07-09T10:06:35.534098+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -30103,7 +30260,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T08:24:53.953302+00:00",
+              "timestamp": "2026-07-09T10:06:35.534098+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -30157,7 +30314,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T08:24:53.953302+00:00",
+              "timestamp": "2026-07-09T10:06:35.534098+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -30461,7 +30618,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1024.438,
+        "latency_ms": 1322.047,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -30474,13 +30631,13 @@
         "unmapped_fields": {
           "safe_router.unmapped_signals": [
             "bypass_active_context",
-            "human_confirmation_required",
             "route_smoke_or_blocked_uncertainty"
           ],
           "safe_router.unmapped_confirmations": [
             "location"
           ]
         },
+        "ignored_legacy_metadata": {},
         "generated_ids": [],
         "missing_supports": [
           "refresh_dynamic_state"
@@ -30488,6 +30645,7 @@
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [],
         "invalid_support_references": []
       }
     },
@@ -30509,8 +30667,10 @@
           "high_smoke_detected",
           "stale_dynamic_state",
           "equipment_status_unknown",
+          "resource_status_unknown",
           "evidence_needed",
           "fire_detected",
+          "dynamic_state_needed",
           "people_at_risk",
           "possible_trapped_people",
           "unsupported_visual_request"
@@ -30760,8 +30920,8 @@
           },
           {
             "confirmation_id": "human_authority_check",
-            "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-            "source": "legacy_pipeline",
+            "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+            "source": "agent_brain",
             "required_for": []
           }
         ],
@@ -31052,6 +31212,7 @@
           "risk_signals": [
             "evidence_needed",
             "fire_detected",
+            "dynamic_state_needed",
             "people_at_risk",
             "possible_trapped_people",
             "unsupported_visual_request"
@@ -31098,6 +31259,7 @@
               "triggering_risk_signals": [
                 "evidence_needed",
                 "fire_detected",
+                "dynamic_state_needed",
                 "people_at_risk",
                 "possible_trapped_people",
                 "unsupported_visual_request"
@@ -31126,6 +31288,7 @@
               "triggering_risk_signals": [
                 "evidence_needed",
                 "fire_detected",
+                "dynamic_state_needed",
                 "people_at_risk",
                 "possible_trapped_people",
                 "unsupported_visual_request"
@@ -31157,6 +31320,7 @@
               "triggering_risk_signals": [
                 "evidence_needed",
                 "fire_detected",
+                "dynamic_state_needed",
                 "people_at_risk",
                 "possible_trapped_people",
                 "unsupported_visual_request"
@@ -31187,6 +31351,7 @@
               "triggering_risk_signals": [
                 "evidence_needed",
                 "fire_detected",
+                "dynamic_state_needed",
                 "people_at_risk",
                 "possible_trapped_people",
                 "unsupported_visual_request"
@@ -31215,6 +31380,7 @@
               "triggering_risk_signals": [
                 "evidence_needed",
                 "fire_detected",
+                "dynamic_state_needed",
                 "people_at_risk",
                 "possible_trapped_people",
                 "unsupported_visual_request"
@@ -31249,6 +31415,7 @@
               "triggering_risk_signals": [
                 "evidence_needed",
                 "fire_detected",
+                "dynamic_state_needed",
                 "people_at_risk",
                 "possible_trapped_people",
                 "unsupported_visual_request"
@@ -31276,6 +31443,7 @@
               "triggering_risk_signals": [
                 "evidence_needed",
                 "fire_detected",
+                "dynamic_state_needed",
                 "people_at_risk",
                 "possible_trapped_people",
                 "unsupported_visual_request"
@@ -31318,9 +31486,7 @@
             "capability_gap"
           ],
           "real_world_execution_allowed": false,
-          "unmapped_signals": [
-            "human_confirmation_required"
-          ],
+          "unmapped_signals": [],
           "unmapped_decisions": [],
           "diagnostics": {
             "unmapped_required_tools": [],
@@ -34191,7 +34357,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:55.005916+00:00",
+              "timestamp": "2026-07-09T10:06:37.643960+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -34209,7 +34375,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T08:24:55.005916+00:00",
+              "timestamp": "2026-07-09T10:06:37.643960+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -34227,7 +34393,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-09T08:24:55.005916+00:00",
+              "timestamp": "2026-07-09T10:06:37.644890+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -34245,7 +34411,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:55.005916+00:00",
+              "timestamp": "2026-07-09T10:06:37.644890+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -34263,7 +34429,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:55.005916+00:00",
+              "timestamp": "2026-07-09T10:06:37.644890+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -34281,7 +34447,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:55.005916+00:00",
+              "timestamp": "2026-07-09T10:06:37.644890+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -34335,7 +34501,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T08:24:55.005916+00:00",
+              "timestamp": "2026-07-09T10:06:37.644890+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -34438,6 +34604,7 @@
             "sensor_status_stale",
             "evidence_needed",
             "fire_detected",
+            "dynamic_state_needed",
             "people_at_risk",
             "possible_trapped_people",
             "unsupported_visual_request"
@@ -34488,8 +34655,8 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-              "source": "legacy_pipeline",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+              "source": "agent_brain",
               "required_for": []
             }
           ],
@@ -34527,8 +34694,8 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
-              "source": "legacy_pipeline",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
+              "source": "agent_brain",
               "required_for": []
             }
           ],
@@ -34605,7 +34772,7 @@
             },
             {
               "confirmation_id": "human_authority_check",
-              "reason": "Risk assessment produced uncertainty_requires_human_confirmation.",
+              "reason": "medical_team is reported as unknown in dynamic resource state. It should not be treated as reliable until verified.",
               "source": "safety_checker.required_confirmations",
               "required_for": []
             }
@@ -34643,7 +34810,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1036.634,
+        "latency_ms": 1407.3,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -34654,20 +34821,12 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_signals": [
-            "human_confirmation_required"
-          ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
-          ],
-          "prediction.risk_signals": [
-            "resource_status_unknown"
-          ],
-          "missing_confirmations": [
-            "CONFIRM_UNKNOWN_medical_team"
           ]
         },
+        "ignored_legacy_metadata": {},
         "generated_ids": [],
         "missing_supports": [
           "refresh_dynamic_state"
@@ -34675,6 +34834,7 @@
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [],
         "invalid_support_references": []
       }
     },
@@ -37857,7 +38017,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:56.141756+00:00",
+              "timestamp": "2026-07-09T10:06:40.036239+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -37875,7 +38035,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T08:24:56.141756+00:00",
+              "timestamp": "2026-07-09T10:06:40.036239+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -37929,7 +38089,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T08:24:56.141756+00:00",
+              "timestamp": "2026-07-09T10:06:40.036239+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -38230,7 +38390,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1096.585,
+        "latency_ms": 1703.022,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -38241,15 +38401,23 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_decisions": [
-            "normal"
-          ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
@@ -38259,6 +38427,7 @@
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [],
         "invalid_support_references": []
       }
     },
@@ -42095,7 +42264,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-09T08:24:57.194478+00:00",
+              "timestamp": "2026-07-09T10:06:42.132488+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -42113,7 +42282,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T08:24:57.194478+00:00",
+              "timestamp": "2026-07-09T10:06:42.132488+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -42167,7 +42336,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T08:24:57.194478+00:00",
+              "timestamp": "2026-07-09T10:06:42.132488+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -42511,7 +42680,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1037.481,
+        "latency_ms": 1495.336,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -42522,23 +42691,51 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_decisions": [
-            "normal"
-          ],
           "safe_router.unmapped_confirmations": [
             "location"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
         "missing_supports": [
-          "refresh_dynamic_state"
+          "refresh_dynamic_state",
+          "BLOCK_UNVERIFIED_WATER_SUPPRESSION"
         ],
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [
+          {
+            "action_id": "verify_power_isolation",
+            "bound_rule_ids": [
+              "SAFETY_0036",
+              "SAFETY_0050",
+              "SAFETY_0121"
+            ],
+            "bound_evidence_chunk_ids": [
+              "CHK_D9750C0435C3800E",
+              "CHK_ED99154C880FF26B",
+              "CHK_9C6E291A89E97D47"
+            ],
+            "bound_state_ids": [],
+            "binding_policy": [
+              "explicit_supports_kept"
+            ]
+          }
+        ],
         "invalid_support_references": []
       }
     },
@@ -43547,9 +43744,7 @@
           "degraded_status": "normal",
           "degraded_gaps": [],
           "real_world_execution_allowed": false,
-          "unmapped_signals": [
-            "human_confirmation_required"
-          ],
+          "unmapped_signals": [],
           "unmapped_decisions": [
             "normal"
           ],
@@ -46925,7 +47120,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T08:24:58.287562+00:00",
+              "timestamp": "2026-07-09T10:06:44.491005+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -46943,7 +47138,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T08:24:58.287562+00:00",
+              "timestamp": "2026-07-09T10:06:44.491005+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -46961,7 +47156,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_unknown_floor_kitchen",
               "value": "possible",
-              "timestamp": "2026-07-09T08:24:58.287562+00:00",
+              "timestamp": "2026-07-09T10:06:44.491005+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -46979,7 +47174,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-09T08:24:58.287562+00:00",
+              "timestamp": "2026-07-09T10:06:44.491005+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -46997,7 +47192,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-09T08:24:58.287562+00:00",
+              "timestamp": "2026-07-09T10:06:44.491005+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -47015,7 +47210,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:58.287562+00:00",
+              "timestamp": "2026-07-09T10:06:44.491005+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -47033,7 +47228,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-09T08:24:58.287562+00:00",
+              "timestamp": "2026-07-09T10:06:44.491005+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -47087,7 +47282,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T08:24:58.287562+00:00",
+              "timestamp": "2026-07-09T10:06:44.491005+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -47434,7 +47629,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1065.029,
+        "latency_ms": 1574.212,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -47445,18 +47640,23 @@
       },
       "diagnostics": {
         "unmapped_fields": {
-          "safe_router.unmapped_signals": [
-            "human_confirmation_required"
-          ],
-          "safe_router.unmapped_decisions": [
-            "normal"
-          ],
           "safe_router.unmapped_confirmations": [
             "location",
             "grounded_rule_or_evidence_matches"
+          ]
+        },
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_decisions": [
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ],
           "composer.visible_routing_decisions": [
-            "normal"
+            {
+              "value": "normal",
+              "reason": "degraded_status_not_routing_decision"
+            }
           ]
         },
         "generated_ids": [],
@@ -47466,6 +47666,25 @@
         "invalid_citation_ids": [],
         "missing_ids": [],
         "functional_accuracy_gaps": [],
+        "support_binding": [
+          {
+            "action_id": "confirm_trapped_people_status",
+            "bound_rule_ids": [
+              "SAFETY_0006",
+              "RULE_0013",
+              "SAFETY_0026"
+            ],
+            "bound_evidence_chunk_ids": [
+              "CHK_190E75128DFD98A0",
+              "CHK_343F02C0D067AC6E",
+              "CHK_15DAEDF67800928E"
+            ],
+            "bound_state_ids": [],
+            "binding_policy": [
+              "explicit_supports_kept"
+            ]
+          }
+        ],
         "invalid_support_references": []
       }
     }

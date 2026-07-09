@@ -5,6 +5,7 @@ from typing import Any
 
 from .io import read_json, read_jsonl, write_jsonl
 from .schema import validate_case
+from .taxonomy import canonicalize_gold_case
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -90,7 +91,7 @@ def _base_case(
             "label_confidence": "medium",
         },
     }
-    return validate_case(case)
+    return validate_case(canonicalize_gold_case(case))
 
 
 def _detect_language(text: str) -> str:

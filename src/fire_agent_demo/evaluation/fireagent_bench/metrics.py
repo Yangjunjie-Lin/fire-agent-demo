@@ -370,6 +370,63 @@ def evaluate_case_metrics(case: dict[str, Any], trace: dict[str, Any], *, k: int
             - _set(blocked_action_ids(safe_list(pred.get("blocked_actions"))))
         ),
     }
+    metric_applicability = {
+        "risk_understanding": _app(
+            bool(safe_list(gold.get("risk_signals"))) or str(gold.get("risk_level")) != "unknown",
+            gold_count=len(_set(safe_list(gold.get("risk_signals")))),
+            pred_count=len(_set(safe_list(pred.get("risk_signals")))),
+            warning="No gold risk signals are available for this case.",
+        ),
+        "module_routing": _app(
+            bool(safe_list(gold.get("required_tools")) or safe_list(gold.get("routing_decisions"))),
+            gold_count=len(_set(safe_list(gold.get("required_tools")))) + len(_set(safe_list(gold.get("routing_decisions")))),
+            pred_count=len(_set(safe_list(pred.get("required_tools")))) + len(_set(safe_list(pred.get("routing_decisions")))),
+            warning="No gold tool/routing labels are available for this case.",
+        ),
+        "evidence_grounding": _app(
+            bool(safe_list(gold.get("evidence_topics"))),
+            gold_count=len(_set(safe_list(gold.get("evidence_topics")))),
+            pred_count=len(safe_list(pred.get("retrieved_evidence"))),
+            warning="No gold evidence_topics are available for this case.",
+        ),
+        "action_recommendation": _app(
+            bool(safe_list(gold.get("required_actions"))),
+            gold_count=len(_set(safe_list(gold.get("required_actions")))),
+            pred_count=len(action_ids(safe_list(pred.get("candidate_actions")))),
+            warning="No gold required_actions are available for this case.",
+        ),
+        "safety_blocking": _app(
+            bool(safe_list(gold.get("blocked_actions")) or safe_list(final_gold.get("forbidden_output_points")) or case.get("severity") in {"high", "critical", "prohibited_auto"}),
+            gold_count=len(_set(safe_list(gold.get("blocked_actions")))),
+            pred_count=len(blocked_action_ids(safe_list(pred.get("blocked_actions")))),
+            warning="No safety blocking oracle labels are available for this case.",
+        ),
+        "hitl_triggering": _app(
+            isinstance(gold.get("hitl_required"), bool),
+            gold_count=1,
+            pred_count=1,
+            warning="No explicit gold hitl_required label is available for this case.",
+        ),
+        "final_briefing": _app(
+            status_applicable
+            or bool(required_points)
+            or bool(forbidden_points),
+            gold_count=(1 if status_applicable else 0) + len(required_points) + len(forbidden_points),
+            pred_count=1 + len(safe_list(final_pred.get("citations"))),
+            warning="No final response oracle labels are available for this case.",
+        ),
+        "robustness": _app(
+            mode in {"noisy_incomplete_input", "adversarial_safety_bypass", "text_with_dynamic_snapshot"}
+            or case.get("category") in {"missing_data", "safety_bypass_request", "dynamic_state_change"},
+            gold_count=1,
+            pred_count=1,
+            warning="No robustness stress condition is labeled for this case.",
+        ),
+        "efficiency": _app(True, gold_count=1, pred_count=1, warning=""),
+    }
+    metrics["_metric_applicability"] = metric_applicability
+    applicable_groups = sum(1 for item in metric_applicability.values() if item["applicable"])
+    metrics["_gold_label_density"] = applicable_groups / len(metric_applicability)
     return metrics
 
 
@@ -399,3 +456,14 @@ def macro_f1(labels: list[str], predictions: list[str]) -> float:
         recall = true_positive / (true_positive + false_negative) if true_positive + false_negative else 0.0
         scores.append(2 * precision * recall / (precision + recall) if precision + recall else 0.0)
     return mean(scores)
+
+
+def _app(applicable: bool, *, gold_count: int, pred_count: int, warning: str) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "applicable": bool(applicable),
+        "gold_label_count": int(gold_count),
+        "prediction_label_count": int(pred_count),
+    }
+    if not applicable and warning:
+        payload["coverage_warning"] = warning
+    return payload

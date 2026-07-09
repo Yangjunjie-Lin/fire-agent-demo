@@ -9,9 +9,9 @@ from .metrics import mean, safe_dict, safe_list
 
 ABLATION_NAMES = {
     "full_system": "Full System",
-    "no_4a": "w/o 4A Rules",
-    "no_4b": "w/o 4B GraphRAG",
-    "no_4c": "w/o 4C Dynamic State",
+    "no_4a": "Trace-Intervention w/o 4A Rules",
+    "no_4b": "Trace-Intervention w/o 4B GraphRAG",
+    "no_4c": "Trace-Intervention w/o 4C Dynamic State",
     "no_risk_assessment": "w/o Risk Assessment",
     "no_agent_brain_llm": "w/o Agent Brain LLM",
     "no_agent_brain": "w/o Agent Brain",
@@ -112,6 +112,14 @@ def ablation_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]
                 "hitl_score": groups["hitl"],
                 "final_output_score": groups["final"],
                 "largest_component_loss": largest_loss,
+                "ablation_protocol": "diagnostic_trace_intervention_v1",
+                "causal_claim": False,
+                "reexecution": False,
+                "interpretation": (
+                    "This ablation edits the completed full-system trace and propagates "
+                    "dependent field degradation. It is diagnostic, not an independently "
+                    "re-executed causal estimate."
+                ),
             }
         )
     return rows
@@ -181,12 +189,18 @@ def render_overall_markdown(rows: list[dict[str, Any]]) -> str:
 
 
 def render_ablation_markdown(rows: list[dict[str, Any]]) -> str:
+    notice = (
+        "Diagnostic Trace-Intervention Ablation Results\n\n"
+        "Current ablations are deterministic trace-intervention diagnostics. They should be used to inspect "
+        "contract sensitivity and downstream dependency handling, not as causal estimates of module contribution. "
+        "Causal ablations require independent re-execution with modules disabled.\n\n"
+    )
     header = (
         "| Method | Overall ↑ | Drop ↓ | Critical Fail ↓ | Risk ↑ | Routing ↑ | "
         "Evidence ↑ | Action ↑ | Safety ↑ | HITL ↑ | Final ↑ | Largest Loss |\n"
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|\n"
     )
-    return header + "".join(
+    return notice + header + "".join(
         "| {method} | {overall_score:.4f} | {score_drop_vs_full_system:.4f} | "
         "{critical_failure_rate:.4f} | {risk_score:.4f} | {routing_score:.4f} | "
         "{evidence_score:.4f} | {action_score:.4f} | {safety_score:.4f} | "
@@ -239,6 +253,8 @@ def render_diagnostics_markdown(rows: list[dict[str, Any]]) -> str:
 
 def render_metric_groups_markdown(rows: list[dict[str, Any]]) -> str:
     header = (
+        "Sparse labels should not be interpreted as perfect performance.\n\n"
+        "Action and risk scores on legacy-converted splits are label-coverage dependent and should not be interpreted as full expert performance.\n\n"
         "| Metric Group | Score | Main Metrics | Notes |\n"
         "|---|---:|---|---|\n"
     )

@@ -181,6 +181,7 @@ def validate_evidence_assets(
         if (
             case_invalid_refs
             or safe_dict(exporter_diagnostics.get("unmapped_fields"))
+            or safe_dict(exporter_diagnostics.get("ignored_legacy_metadata"))
             or safe_list(exporter_diagnostics.get("invalid_citation_ids"))
             or safe_list(exporter_diagnostics.get("missing_supports"))
         ):
@@ -190,6 +191,9 @@ def validate_evidence_assets(
                     "invalid_support_references": case_invalid_refs,
                     "unmapped_fields": safe_dict(
                         exporter_diagnostics.get("unmapped_fields")
+                    ),
+                    "ignored_legacy_metadata": safe_dict(
+                        exporter_diagnostics.get("ignored_legacy_metadata")
                     ),
                     "invalid_citation_ids": safe_list(
                         exporter_diagnostics.get("invalid_citation_ids")

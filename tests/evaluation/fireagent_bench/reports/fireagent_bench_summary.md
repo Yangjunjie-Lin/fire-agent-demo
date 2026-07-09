@@ -10,8 +10,9 @@ FireAgent-Bench v1 是一个面向消防应急 Agent pipeline 的统一安全门
   challenge scenario-matrix conversions.
 - Execution: the existing `run_full_pipeline()` in offline mock mode.
 - Comparison: all methods share the same runner contract, prediction schema,
-  evaluator, safety gate, and tables. Baseline/ablation numbers are diagnostic
-  trace-intervention results, not independently re-executed causal estimates.
+  evaluator, safety gate, and tables. Baseline/ablation numbers are Diagnostic
+  Trace-Intervention Ablation results, not independently re-executed causal
+  estimates.
 - Dynamic state: challenge cases inject their latest annotated snapshot into
   4C as in-memory state; earlier snapshots remain temporal provenance.
 - Contract: evaluator-facing IDs pass through the canonical taxonomy and the
@@ -39,3 +40,4 @@ controlled repetition.
 These results measure legacy-oracle alignment and offline behavior. Sparse
 legacy action/evidence labels must not be interpreted as a fully expert-labeled
 whole-system benchmark.
+Sparse labels should not be interpreted as perfect performance.

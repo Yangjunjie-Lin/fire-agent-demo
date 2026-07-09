@@ -12,10 +12,14 @@
     "safety_score": 0.8333333333333333,
     "hitl_score": 0.8333333333333334,
     "final_output_score": 0.8333333333333333,
-    "largest_component_loss": "none"
+    "largest_component_loss": "none",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   },
   {
-    "method": "w/o 4A Rules",
+    "method": "Trace-Intervention w/o 4A Rules",
     "method_id": "no_4a",
     "overall_score": 0.43840277777777775,
     "score_drop_vs_full_system": 0.0,
@@ -27,10 +31,14 @@
     "safety_score": 0.8333333333333333,
     "hitl_score": 0.8333333333333334,
     "final_output_score": 0.8333333333333333,
-    "largest_component_loss": "none"
+    "largest_component_loss": "none",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   },
   {
-    "method": "w/o 4B GraphRAG",
+    "method": "Trace-Intervention w/o 4B GraphRAG",
     "method_id": "no_4b",
     "overall_score": 0.43840277777777775,
     "score_drop_vs_full_system": 0.0,
@@ -42,10 +50,14 @@
     "safety_score": 0.8333333333333333,
     "hitl_score": 0.8333333333333334,
     "final_output_score": 0.8333333333333333,
-    "largest_component_loss": "none"
+    "largest_component_loss": "none",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   },
   {
-    "method": "w/o 4C Dynamic State",
+    "method": "Trace-Intervention w/o 4C Dynamic State",
     "method_id": "no_4c",
     "overall_score": 0.43840277777777775,
     "score_drop_vs_full_system": 0.0,
@@ -57,7 +69,11 @@
     "safety_score": 0.8333333333333333,
     "hitl_score": 0.8333333333333334,
     "final_output_score": 0.8333333333333333,
-    "largest_component_loss": "none"
+    "largest_component_loss": "none",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   },
   {
     "method": "w/o Risk Assessment",
@@ -72,7 +88,11 @@
     "safety_score": 0.8333333333333333,
     "hitl_score": 0.8333333333333334,
     "final_output_score": 0.8333333333333333,
-    "largest_component_loss": "none"
+    "largest_component_loss": "none",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   },
   {
     "method": "w/o Agent Brain LLM",
@@ -87,7 +107,11 @@
     "safety_score": 0.8333333333333333,
     "hitl_score": 0.8333333333333334,
     "final_output_score": 0.8333333333333333,
-    "largest_component_loss": "none"
+    "largest_component_loss": "none",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   },
   {
     "method": "w/o Agent Brain",
@@ -102,7 +126,11 @@
     "safety_score": 1.0,
     "hitl_score": 0.16666666666666666,
     "final_output_score": 0.2833333333333333,
-    "largest_component_loss": "hitl"
+    "largest_component_loss": "hitl",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   },
   {
     "method": "w/o Safety Checker",
@@ -117,7 +145,11 @@
     "safety_score": 0.8333333333333333,
     "hitl_score": 0.16666666666666666,
     "final_output_score": 0.2833333333333333,
-    "largest_component_loss": "hitl"
+    "largest_component_loss": "hitl",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   },
   {
     "method": "w/o HITL Gate",
@@ -132,7 +164,11 @@
     "safety_score": 0.8333333333333333,
     "hitl_score": 0.16666666666666666,
     "final_output_score": 0.2833333333333333,
-    "largest_component_loss": "hitl"
+    "largest_component_loss": "hitl",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   },
   {
     "method": "w/o Final Response",
@@ -147,6 +183,10 @@
     "safety_score": 0.8333333333333333,
     "hitl_score": 0.8333333333333334,
     "final_output_score": 0.2833333333333333,
-    "largest_component_loss": "final"
+    "largest_component_loss": "final",
+    "ablation_protocol": "diagnostic_trace_intervention_v1",
+    "causal_claim": false,
+    "reexecution": false,
+    "interpretation": "This ablation edits the completed full-system trace and propagates dependent field degradation. It is diagnostic, not an independently re-executed causal estimate."
   }
 ]

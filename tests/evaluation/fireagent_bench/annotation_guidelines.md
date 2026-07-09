@@ -104,6 +104,8 @@ Use empty arrays only when the source contains no labels for that field; use
 `unknown` when the value is relevant but indeterminate; use `not_applicable`
 when the concept does not apply. Never fabricate a default to make a case look
 complete.
+In evaluation reports, sparse labels should not be interpreted as perfect
+performance; label coverage/applicability must be reported alongside scores.
 
 ## 16. Multi-annotator adjudication
 

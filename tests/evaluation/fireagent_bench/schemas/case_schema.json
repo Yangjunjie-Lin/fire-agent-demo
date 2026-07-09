@@ -44,7 +44,13 @@
         }
       }
     },
-    "context": {"type": "object"},
+    "context": {
+      "type": "object",
+      "properties": {
+        "unmapped_legacy_labels": {"type": "object"}
+      },
+      "additionalProperties": true
+    },
     "dynamic_snapshots": {
       "type": "array",
       "items": {
@@ -108,7 +114,8 @@
         "label_source": {"type": "string", "minLength": 1},
         "annotator_count": {"type": "integer", "minimum": 0},
         "adjudicated": {"type": "boolean"},
-        "label_confidence": {"enum": ["low", "medium", "high", "unknown"]}
+        "label_confidence": {"enum": ["low", "medium", "high", "unknown"]},
+        "unmapped_legacy_labels": {"type": "object"}
       }
     }
   },

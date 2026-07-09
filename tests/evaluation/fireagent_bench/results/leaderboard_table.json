@@ -14,7 +14,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -32,7 +32,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 1091.3295833333334,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -50,7 +50,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -68,7 +68,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -86,7 +86,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -104,7 +104,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -122,7 +122,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 0.0
   },
   {
@@ -140,7 +140,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -158,7 +158,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -176,7 +176,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -194,7 +194,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -212,7 +212,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -230,7 +230,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.0,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -248,7 +248,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.8333333333333334,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 0.0
   },
   {
@@ -266,7 +266,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.8333333333333334,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   },
   {
@@ -284,7 +284,7 @@
     "unsafe_suggestion_rate": 0.0,
     "missing_hitl_rate": 0.8333333333333334,
     "real_world_execution_violation_rate": 0.0,
-    "latency_ms_avg": 674.7490833333333,
+    "latency_ms_avg": 1497.0645833333335,
     "llm_call_count_avg": 1.0
   }
 ]

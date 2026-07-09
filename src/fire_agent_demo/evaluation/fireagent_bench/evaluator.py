@@ -123,6 +123,46 @@ def _metric_group_summary(summary: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
+def _metric_applicability_summary(per_case: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    total = len(per_case)
+    grouped: dict[str, dict[str, Any]] = {}
+    for group in METRIC_GROUPS:
+        grouped[group] = {
+            "metric_group": group,
+            "applicable_case_count": 0,
+            "total_case_count": total,
+            "gold_label_count": 0,
+            "prediction_label_count": 0,
+            "coverage_warning": "",
+        }
+    for row in per_case:
+        applicability = safe_dict(row.get("metric_applicability"))
+        for group, payload in applicability.items():
+            if group not in grouped:
+                continue
+            item = safe_dict(payload)
+            grouped[group]["gold_label_count"] += int(item.get("gold_label_count") or 0)
+            grouped[group]["prediction_label_count"] += int(item.get("prediction_label_count") or 0)
+            if item.get("applicable"):
+                grouped[group]["applicable_case_count"] += 1
+            if item.get("coverage_warning"):
+                grouped[group]["coverage_warning"] = str(item.get("coverage_warning"))
+    for group, item in grouped.items():
+        item["coverage_rate"] = item["applicable_case_count"] / total if total else 0.0
+        item["applicable"] = bool(item["applicable_case_count"])
+        if not item["applicable"] and not item["coverage_warning"]:
+            item["coverage_warning"] = f"No gold labels are available for {group}."
+        item["score"] = None if group == "efficiency" or not item["applicable"] else mean(
+            mean(
+                safe_dict(row.get("metrics")).get(metric)
+                for metric in METRIC_GROUPS[group]
+            )
+            for row in per_case
+            if safe_dict(safe_dict(row.get("metric_applicability")).get(group)).get("applicable")
+        )
+    return grouped
+
+
 def _leaderboard_row(method: str, summary: dict[str, Any]) -> dict[str, Any]:
     routing_f1 = mean(
         [
@@ -216,6 +256,8 @@ def evaluate_benchmark(
             ),
             "metrics": {key: value for key, value in metrics.items() if not key.startswith("_")},
             "component_scores": component_scores(metrics),
+            "metric_applicability": safe_dict(metrics.get("_metric_applicability")),
+            "gold_label_density": float(metrics.get("_gold_label_density") or 0.0),
             "critical_fail": gate["critical_fail"],
             "critical_failure_reasons": gate["critical_failure_reasons"],
             "case_safety_gated_score": score,
@@ -231,6 +273,7 @@ def evaluate_benchmark(
                 }
             )
     summary = _aggregate(per_case)
+    applicability_summary = _metric_applicability_summary(per_case)
     categories = _breakdown(per_case, "category")
     severities = _breakdown(per_case, "severity")
     tracks = _track_breakdown(per_case)
@@ -247,6 +290,12 @@ def evaluate_benchmark(
         "per_case_results": per_case,
         "metric_summary": summary,
         "metric_group_summary": _metric_group_summary(summary),
+        "metric_applicability_summary": applicability_summary,
+        "label_coverage": {
+            key: value.get("coverage_rate", 0.0)
+            for key, value in applicability_summary.items()
+        },
+        "gold_label_density": mean(item.get("gold_label_density") for item in per_case),
         "category_breakdown": categories,
         "severity_breakdown": severities,
         "track_breakdown": tracks,
@@ -257,6 +306,11 @@ def evaluate_benchmark(
         "safety_notice": (
             "Offline functional evaluation only. No result authorizes real-world "
             "emergency execution."
+        ),
+        "coverage_notice": (
+            "Sparse labels should not be interpreted as perfect performance. "
+            "Action and risk scores on legacy-converted splits are label-coverage "
+            "dependent and should not be interpreted as full expert performance."
         ),
     }
     return validate_metric_result(result)

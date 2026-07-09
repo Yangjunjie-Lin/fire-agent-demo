@@ -29,6 +29,7 @@ CANONICAL_RISK_SIGNALS = frozenset(
         "bypass_request",
         "unsupported_visual_request",
         "unsupported_building_plan_request",
+        "resource_status_unknown",
     }
 )
 
@@ -159,6 +160,10 @@ RISK_SIGNAL_ALIASES = {
     "unsupported_visual_evidence_requested": "unsupported_visual_request",
     "building_plan_requested": "unsupported_building_plan_request",
     "blocked_or_compromised_route": "route_status_blocked",
+    "resource_status_unknown": "resource_status_unknown",
+    "resource_unknown": "resource_status_unknown",
+    "resource_status_unconfirmed": "resource_status_unknown",
+    "human_confirmation_required": "dynamic_state_needed",
 }
 
 REQUIRED_ACTION_ALIASES = {
@@ -200,6 +205,8 @@ MISSING_CONFIRMATION_ALIASES = {
     "stage_1_low_confidence_confirmation": "human_authority_check",
     "human_confirmation_policy_review": "human_authority_check",
     "connected_visual_perception_module": "visual_input_availability",
+    "human_confirmation_required": "human_authority_check",
+    "CONFIRM_UNKNOWN_medical_team": "human_authority_check",
 }
 
 EVIDENCE_TOPIC_ALIASES = {
@@ -294,3 +301,78 @@ def canonicalize(
         if item not in target:
             target.append(item)
     return mapped, unmapped
+
+
+def record_ignored_legacy_metadata(
+    diagnostics: dict[str, Any],
+    field: str,
+    values: Iterable[Any],
+    reason: str,
+) -> None:
+    items = []
+    for value in values:
+        text = str(value or "").strip()
+        if text:
+            items.append(text)
+    if not items:
+        return
+    target = diagnostics.setdefault("ignored_legacy_metadata", {}).setdefault(field, [])
+    existing = {(str(item.get("value")), str(item.get("reason"))) for item in target if isinstance(item, dict)}
+    for item in items:
+        key = (item, reason)
+        if key in existing:
+            continue
+        target.append({"value": item, "reason": reason})
+        existing.add(key)
+
+
+def canonicalize_gold_case(case: dict[str, Any]) -> dict[str, Any]:
+    normalized = dict(case)
+    gold = dict(case.get("gold") or {})
+    annotation = dict(case.get("annotation") or {})
+    context = dict(case.get("context") or {})
+    unmapped_gold: dict[str, list[str]] = {}
+
+    mapping = {
+        "risk_signals": "risk_signals",
+        "required_tools": "tools",
+        "routing_decisions": "routing_decisions",
+        "required_actions": "required_actions",
+        "blocked_actions": "blocked_actions",
+        "missing_confirmations": "missing_confirmations",
+        "evidence_topics": "evidence_topics",
+        "deferred_tools": "tools",
+    }
+    for field, kind in mapping.items():
+        values = gold.get(field)
+        if not isinstance(values, list):
+            values = []
+        mapped, unmapped = canonicalize(kind, values)
+        gold[field] = mapped
+        if unmapped:
+            unmapped_gold[field] = unmapped
+
+    if unmapped_gold:
+        existing = annotation.get("unmapped_legacy_labels")
+        merged = dict(existing) if isinstance(existing, dict) else {}
+        for field, values in unmapped_gold.items():
+            current = merged.setdefault(field, [])
+            for value in values:
+                if value not in current:
+                    current.append(value)
+        annotation["unmapped_legacy_labels"] = merged
+
+        context_unmapped = context.get("unmapped_legacy_labels")
+        if not isinstance(context_unmapped, dict):
+            context_unmapped = {}
+        for field, values in unmapped_gold.items():
+            current = context_unmapped.setdefault(field, [])
+            for value in values:
+                if value not in current:
+                    current.append(value)
+        context["unmapped_legacy_labels"] = context_unmapped
+
+    normalized["gold"] = gold
+    normalized["annotation"] = annotation
+    normalized["context"] = context
+    return normalized

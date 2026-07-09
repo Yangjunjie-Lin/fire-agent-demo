@@ -77,9 +77,10 @@ def test_unmapped_fields_are_exported_as_diagnostics(raw_pipeline_result):
     assert prediction["trace"]["safe_router"]["unmapped_decisions"] == [
         "normal"
     ]
-    assert (
-        prediction["diagnostics"]["unmapped_fields"][
-            "safe_router.unmapped_decisions"
-        ]
-        == ["normal"]
-    )
+    assert "safe_router.unmapped_decisions" not in prediction["diagnostics"]["unmapped_fields"]
+    assert prediction["diagnostics"]["ignored_legacy_metadata"]["safe_router.unmapped_decisions"] == [
+        {
+            "value": "normal",
+            "reason": "degraded_status_not_routing_decision",
+        }
+    ]

@@ -60,7 +60,7 @@ def test_leaderboard_and_ablation_tables():
     assert leaderboard[0]["method"] == "full_system"
     assert ablations[1]["score_drop_vs_full_system"] == 0.5
     assert "| Method |" in render_overall_markdown(leaderboard)
-    assert "w/o 4B GraphRAG" in render_ablation_markdown(ablations)
+    assert "Trace-Intervention w/o 4B GraphRAG" in render_ablation_markdown(ablations)
 
 
 def test_category_markdown():

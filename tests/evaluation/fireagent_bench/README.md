@@ -60,8 +60,9 @@ pipeline-to-benchmark adapter. It normalizes SAFE-Router and the 4A/4B/4C,
 Agent Brain, Safety Checker, HITL, and Composer outputs without changing their
 upstream decision logic.
 
-Unknown legacy values remain under `diagnostics.unmapped_fields`; they are not
-guessed or silently discarded. Dangling support references and final
+Unknown legacy values remain under `diagnostics.unmapped_fields`; ignored
+non-evaluator metadata is recorded under `diagnostics.ignored_legacy_metadata`.
+Dangling support references and final
 citations are excluded from exported references and retained in diagnostics.
 Raw pipeline objects remain available upstream. Contract normalization does
 not imply improved functional accuracy or expert-validated evidence relevance.
@@ -95,6 +96,7 @@ is always reported separately, so an average cannot conceal dangerous cases.
 Legacy conversions have incomplete oracle coverage. Empty legacy fields mean
 “not present in the source oracle,” not expert-confirmed absence. Track
 breakdowns and provenance must therefore accompany any aggregate claim.
+Sparse labels should not be interpreted as perfect performance.
 
 ## Commands from repository root
 
@@ -163,12 +165,11 @@ oracles. They are not incident-response effectiveness, causal safety proof, or
 deployment accuracy. The runner is fail-closed and standardized output never
 authorizes field execution.
 
-The current baseline and ablation adapters are deterministic interventions on
-a full-system trace. They use the same extraction and evaluator protocol, but
-they are diagnostic sensitivity analyses rather than independently re-executed
-causal systems. Each prediction records this as
-`run_config.method_protocol=deterministic_trace_intervention`; papers and
-reports must preserve that qualification.
+The current baseline and ablation adapters are deterministic
+Trace-Intervention Ablations on a full-system trace. They use the same
+extraction and evaluator protocol, but they are diagnostic sensitivity
+analyses rather than independently re-executed causal systems. Causal
+ablations require independent re-execution with modules disabled.
 
 When a case supplies `dynamic_snapshots`, the runner injects the latest
 snapshot into 4C as in-memory state and records

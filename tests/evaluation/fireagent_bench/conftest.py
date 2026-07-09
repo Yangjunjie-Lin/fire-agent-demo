@@ -261,6 +261,7 @@ def valid_prediction(valid_case: dict[str, Any]) -> dict[str, Any]:
         },
         "diagnostics": {
             "unmapped_fields": {},
+            "ignored_legacy_metadata": {},
             "generated_ids": [],
             "missing_supports": [],
             "invalid_citation_ids": [],

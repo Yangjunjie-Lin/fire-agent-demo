@@ -1,3 +1,7 @@
+Sparse labels should not be interpreted as perfect performance.
+
+Action and risk scores on legacy-converted splits are label-coverage dependent and should not be interpreted as full expert performance.
+
 | Metric Group | Score | Main Metrics | Notes |
 |---|---:|---|---|
 | risk_understanding | 0.3333 | risk_signal_f1, critical_risk_recall, risk_level_accuracy, uncertainty_recall | Macro average of the listed main metrics. |
