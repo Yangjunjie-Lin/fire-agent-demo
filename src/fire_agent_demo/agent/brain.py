@@ -379,11 +379,7 @@ def build_candidate_actions(
         item["chunk_id"] for item in top_evidence if item.get("chunk_id")
     ]
 
-    blocked_routes = [
-        route_id
-        for route_id, route in dynamic_state.get("routes", {}).items()
-        if isinstance(route, dict) and _route_is_blocked(route)
-    ]
+    blocked_routes = _collect_blocked_route_ids(summary, dynamic_state)
 
     if blocked_routes:
         actions.append(

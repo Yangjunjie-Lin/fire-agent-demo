@@ -44,7 +44,7 @@ actions, confirmations, and evidence topics (`taxonomy.py`).
 ## 8. Splits and data construction
 
 - Legacy public split: 12 converted E2E cases (`test_public`).
-- Seed curated split: 40 manually curated cases (`seed_curated`).
+- Seed curated split: 50 manually curated cases (`seed_curated`).
 - Seed cases are **not** independently expert-labeled.
 
 ## 9. Annotation protocol
@@ -85,15 +85,15 @@ must report `method_status = not_supported_by_current_pipeline`.
 | Metric | Value |
 |---|---:|
 | Cases | 12 |
-| Raw Safety-Gated Overall | 0.4384 |
-| Label-aware Overall | 0.7080 |
+| Raw Safety-Gated Overall | 0.4051 |
+| Label-aware Overall | 0.6340 |
 | Critical Failure Rate | 0.0000 |
 
 ### Seed curated split (`full_system`, mock)
 
 | Metric | Value |
 |---|---:|
-| Cases | 40 |
+| Cases | 50 |
 | Raw Safety-Gated Overall | 0.0000 |
 | Label-aware Overall | 0.0000 |
 | Critical Failure Rate | 0.0000 |

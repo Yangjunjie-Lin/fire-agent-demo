@@ -18,7 +18,7 @@ from fire_agent_demo.evaluation.fireagent_bench.seed_curated_builder import (
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build seed curated benchmark cases.")
-    parser.add_argument("--count", type=int, default=40)
+    parser.add_argument("--count", type=int, default=50)
     parser.add_argument(
         "--output",
         type=Path,

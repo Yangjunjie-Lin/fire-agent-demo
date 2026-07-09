@@ -351,7 +351,7 @@ def _build_variant(
     )
 
 
-def build_seed_curated_cases(*, target_count: int = 40) -> list[dict[str, Any]]:
+def build_seed_curated_cases(*, target_count: int = 50) -> list[dict[str, Any]]:
     categories = list(SCENARIO_TEMPLATES.keys())
     input_modes = list(INPUT_MODE_VARIANTS.keys())
     cases: list[dict[str, Any]] = []
@@ -379,7 +379,7 @@ def build_seed_curated_cases(*, target_count: int = 40) -> list[dict[str, Any]]:
 def write_seed_curated_cases(
     path: Path | None = None,
     *,
-    target_count: int = 40,
+    target_count: int = 50,
 ) -> Path:
     output = path or SEED_CURATED_PATH
     cases = build_seed_curated_cases(target_count=target_count)

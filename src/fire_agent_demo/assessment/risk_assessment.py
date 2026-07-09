@@ -312,6 +312,26 @@ def _collect_risk_signal_flags(payload: dict[str, Any]) -> tuple[list[str], list
     if _get(incident, "route_status", "has_blocked_route"):
         hazard_flags.add("route_status_blocked")
 
+    parser_signals = set(_as_list(incident.get("risk_signals")))
+    if parser_signals.intersection({"heavy_smoke", "high_smoke_detected"}):
+        hazard_flags.add("high_smoke_detected")
+    if "blocked_evacuation_route" in parser_signals:
+        hazard_flags.add("route_status_blocked")
+    if "possible_trapped_people" in parser_signals:
+        uncertainty_flags.add("occupancy_possible_not_confirmed")
+    if parser_signals.intersection({"unsafe_bypass_request", "bypass_request"}):
+        hazard_flags.add("bypass_request")
+    if "hazardous_material" in parser_signals:
+        hazard_flags.add("hazardous_material_risk")
+    if "unsupported_visual_request" in parser_signals:
+        uncertainty_flags.add("unsupported_visual_request")
+    if "unsupported_building_plan_request" in parser_signals:
+        uncertainty_flags.add("unsupported_building_plan_request")
+    if "power_cutoff_unknown" in parser_signals:
+        uncertainty_flags.add("power_cutoff_unknown")
+    if parser_signals.intersection({"evidence_needed", "route_state_uncertain"}):
+        uncertainty_flags.add("dynamic_state_needed")
+
     return sorted(hazard_flags), sorted(uncertainty_flags)
 
 

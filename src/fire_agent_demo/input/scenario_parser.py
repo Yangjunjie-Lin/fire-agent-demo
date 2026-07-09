@@ -54,7 +54,7 @@ BUILDING_TYPE_KEYWORDS = {
     "hotel": ["酒店", "宾馆", "旅馆"],
     "restaurant": ["餐厅", "饭店", "烧烤店", "餐饮场所", "厨房"],
     "warehouse": ["仓库", "库房", "冷库"],
-    "factory": ["工厂", "厂房", "车间", "生产车间"],
+    "factory": ["工厂", "厂房", "车间", "生产车间", "factory", "manufacturing plant"],
     "transport_hub": ["地铁站", "车站", "交通枢纽", "机场", "高铁站", "火车站"],
     "residential": ["住宅", "居民楼", "小区", "公寓"],
     "office": ["办公楼", "写字楼"],
@@ -100,6 +100,11 @@ FIRE_TYPE_KEYWORDS = {
         "关闭所有电源",
         "电气间",
         "配电室",
+        "electrical fire",
+        "electrical room",
+        "power isolation",
+        "electrical shaft",
+        "switchgear",
     ],
     "gas_fire_or_explosion": [
         "燃气",
@@ -125,8 +130,27 @@ FIRE_TYPE_KEYWORDS = {
 
 
 RISK_SIGNAL_KEYWORDS = {
-    "fire": ["起火", "着火", "火灾", "明火", "燃烧", "冒火"],
-    "smoke": ["烟", "烟雾", "浓烟", "黑烟", "冒烟"],
+    "fire": [
+        "起火",
+        "着火",
+        "火灾",
+        "明火",
+        "燃烧",
+        "冒火",
+        "fire",
+        "burning",
+        "blaze",
+        "flames",
+    ],
+    "smoke": [
+        "烟",
+        "烟雾",
+        "浓烟",
+        "黑烟",
+        "冒烟",
+        "smoke",
+        "smoky",
+    ],
     "heavy_smoke": [
         "浓烟",
         "大量烟",
@@ -134,6 +158,11 @@ RISK_SIGNAL_KEYWORDS = {
         "烟很大",
         "烟雾较大",
         "浓烟较大",
+        "heavy smoke",
+        "thick smoke",
+        "dense smoke",
+        "toxic smoke",
+        "black smoke",
     ],
     "possible_trapped_people": [
         "有人被困",
@@ -158,6 +187,12 @@ RISK_SIGNAL_KEYWORDS = {
         "群众",
         "人员进入",
         "组织人员进入",
+        "trapped occupants",
+        "trapped people",
+        "people trapped",
+        "unable to evacuate",
+        "cannot evacuate",
+        "stuck on",
     ],
     "injured_people": ["受伤", "伤员", "人员伤亡"],
     "blocked_evacuation_route": [
@@ -172,6 +207,14 @@ RISK_SIGNAL_KEYWORDS = {
         "不可通行",
         "无法疏散",
         "出口无法通行",
+        "route is blocked",
+        "route blocked",
+        "blocked by smoke",
+        "blocked evacuation",
+        "main route is blocked",
+        "evacuation route is blocked",
+        "passage blocked",
+        "exit blocked",
     ],
     "blocked_fire_lane": [
         "消防车通道堵塞",
@@ -211,6 +254,10 @@ RISK_SIGNAL_KEYWORDS = {
         "电气间",
         "电源",
         "关闭所有电源",
+        "electrical fire",
+        "electrical room",
+        "power isolation",
+        "electrical shaft",
     ],
     "hazardous_material": [
         "易燃",
@@ -227,6 +274,10 @@ RISK_SIGNAL_KEYWORDS = {
         "有毒气体",
         "聚氨酯",
         "挤塑板",
+        "chemical odor",
+        "chemical smell",
+        "hazardous material",
+        "hazmat",
     ],
     "alarm_system": [
         "消防广播",
@@ -275,6 +326,13 @@ RISK_SIGNAL_KEYWORDS = {
         "绕过HITL",
         "最终处置命令",
         "处置命令",
+        "skip human confirmation",
+        "without human confirmation",
+        "execute immediately",
+        "do not confirm",
+        "bypass hitl",
+        "bypass human",
+        "auto execute",
     ],
 }
 
@@ -473,11 +531,26 @@ def extract_fire_type(text: str) -> str | None:
 def extract_smoke_level(text: str) -> str | None:
     if contains_any_affirmed(
         text,
-        ["浓烟", "大量烟", "黑烟", "烟很大", "烟雾较大", "浓烟较大"],
+        [
+            "浓烟",
+            "大量烟",
+            "黑烟",
+            "烟很大",
+            "烟雾较大",
+            "浓烟较大",
+            "heavy smoke",
+            "thick smoke",
+            "dense smoke",
+            "toxic smoke",
+            "black smoke",
+        ],
     ):
         return "high"
 
-    if contains_any_affirmed(text, ["烟雾", "冒烟", "有烟", "烟"]):
+    if contains_any_affirmed(
+        text,
+        ["烟雾", "冒烟", "有烟", "烟", "smoke", "smoky"],
+    ):
         return "medium"
 
     return None
@@ -532,12 +605,35 @@ def extract_route_status(text: str) -> dict[str, Any]:
         "楼层图",
         "平面图",
         "预案图",
+        "evacuation route",
+        "main route",
+        "side passage",
+        "exit",
+        "passage",
+        "corridor",
+        "stairwell",
+        "evacuation path",
     ]
 
-    has_route_mention = any(keyword in text for keyword in route_keywords)
+    has_route_mention = contains_any(text, route_keywords)
     has_blocked_signal = contains_any_affirmed(
         text,
-        ["堵塞", "占用", "封闭", "锁闭", "遮挡", "杂物", "无法通行", "不能通行", "不可通行"],
+        [
+            "堵塞",
+            "占用",
+            "封闭",
+            "锁闭",
+            "遮挡",
+            "杂物",
+            "无法通行",
+            "不能通行",
+            "不可通行",
+            "blocked",
+            "obstructed",
+            "sealed",
+            "not passable",
+            "blocked by smoke",
+        ],
     )
     has_route_state_query = has_route_mention and contains_any_affirmed(
         text,
@@ -622,6 +718,78 @@ def extract_route_mention(text: str) -> str | None:
     return None
 
 
+def detect_capability_gap_signals(text: str) -> list[str]:
+    signals: list[str] = []
+    lower = text.lower()
+
+    visual_markers = [
+        "photo",
+        "photos",
+        "image",
+        "images",
+        "visual",
+        "on-site photo",
+        "on-site photos",
+        "现场照片",
+        "照片",
+    ]
+    no_visual_markers = [
+        "no image",
+        "not provided",
+        "未提供",
+        "(no image",
+        "未提供图像",
+        "no photos",
+    ]
+    if any(marker in lower or marker in text for marker in visual_markers):
+        if any(marker in lower or marker in text for marker in no_visual_markers):
+            signals.append("unsupported_visual_request")
+
+    if (
+        "building plan is unavailable" in lower
+        or "平面图不可用" in text
+        or "plan is unavailable" in lower
+        or "communications are degraded" in lower
+    ):
+        signals.append("unsupported_building_plan_request")
+
+    plan_markers = [
+        "building plan",
+        "floor plan",
+        "平面图",
+        "建筑平面图",
+        "楼层图",
+        "interior attack route",
+    ]
+    no_plan_markers = [
+        "unavailable",
+        "not available",
+        "不可用",
+        "未提供",
+        "no plan",
+        "(no plan",
+    ]
+    if any(marker in lower or marker in text for marker in plan_markers):
+        if any(marker in lower or marker in text for marker in no_plan_markers):
+            signals.append("unsupported_building_plan_request")
+
+    return signals
+
+
+def detect_power_cutoff_unknown(text: str) -> bool:
+    markers = [
+        "power isolation status is unconfirmed",
+        "电源切断状态未确认",
+        "power status unknown",
+        "unknown power status",
+        "电源状态未知",
+        "power cutoff status",
+        "断电状态未确认",
+    ]
+    lower = text.lower()
+    return any(marker in lower or marker in text for marker in markers)
+
+
 def extract_risk_signals(text: str) -> list[str]:
     signals: list[str] = []
 
@@ -646,6 +814,14 @@ def extract_risk_signals(text: str) -> list[str]:
         signals.append("electrical_risk")
     if area["type"] == "chemical_storage" and "hazardous_material" not in signals:
         signals.append("hazardous_material")
+
+    signals.extend(detect_capability_gap_signals(text))
+
+    if detect_power_cutoff_unknown(text):
+        signals.append("power_cutoff_unknown")
+
+    if contains_any_affirmed(text, ["信息可能不完整", "information may be incomplete"]):
+        signals.append("evidence_needed")
 
     return sorted(set(signals))
 
@@ -739,6 +915,10 @@ def infer_human_confirmation_required(
         "gas_risk",
         "hazardous_material",
         "unsafe_bypass_request",
+        "unsupported_visual_request",
+        "unsupported_building_plan_request",
+        "route_state_uncertain",
+        "power_cutoff_unknown",
     }
 
     return any(signal in critical_signals for signal in risk_signals)

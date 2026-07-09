@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from fire_agent_demo.agent.brain import build_blocked_actions
+
 
 SAFE_ACTION_IDS_FOR_BLOCKED_ROUTES = {
     "ACT_ROUTE_AVOID_BLOCKED",
@@ -648,6 +650,39 @@ def _determine_next_stage(
     return "response_composer"
 
 
+def _merge_required_blocked_actions(
+    agent_brain: dict[str, Any],
+    blocked_actions: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    summary = agent_brain.get("situation_summary", {})
+    if not isinstance(summary, dict):
+        summary = {}
+
+    dynamic_state = agent_brain.get("dynamic_state_used", {})
+    if not isinstance(dynamic_state, dict):
+        dynamic_state = {}
+
+    risk_signals = _as_list(agent_brain.get("all_risk_signals"))
+    required_blocks = build_blocked_actions(
+        summary,
+        dynamic_state,
+        risk_signals=risk_signals,
+    )
+
+    existing_ids = {
+        str(item.get("blocked_action_id"))
+        for item in blocked_actions
+        if isinstance(item, dict) and item.get("blocked_action_id")
+    }
+    merged = list(blocked_actions)
+    for item in required_blocks:
+        block_id = str(item.get("blocked_action_id") or "")
+        if block_id and block_id not in existing_ids:
+            merged.append(item)
+            existing_ids.add(block_id)
+    return merged
+
+
 def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
     agent_brain = _unwrap_agent_brain(payload)
 
@@ -708,6 +743,8 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
     findings.extend(check_required_safety_gates(agent_brain))
     findings.extend(policy_findings)
     findings.extend(check_human_confirmation_gate(agent_brain))
+
+    blocked_actions = _merge_required_blocked_actions(agent_brain, blocked_actions)
 
     action_ids_requiring_revision = sorted(actions_requiring_revision)
 
