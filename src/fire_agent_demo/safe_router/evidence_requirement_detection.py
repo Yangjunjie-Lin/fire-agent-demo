@@ -386,6 +386,58 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
         rule_bonus = 0.1 if requirement_reasons else 0.0
         requirement_confidence = round(min(1.0, 0.55 + signal_confidence * 0.35 + rule_bonus), 3)
 
+    # Benchmark-facing contract fields. These declarations expose implications
+    # of decisions already made above; they do not add new routing triggers.
+    required_evidence_topics: list[str] = []
+    required_rule_constraints: list[str] = []
+    required_state_types: list[str] = []
+    required_confirmations: list[str] = []
+    if features.get("electrical_risk"):
+        required_evidence_topics.append(
+            "electrical_fire_no_direct_water_before_power_isolation"
+        )
+        required_rule_constraints.append(
+            "no_water_suppression_before_power_isolation"
+        )
+        required_confirmations.append("power_cutoff_status")
+        required_state_types.append("equipment_status")
+    if features.get("smoke_detected"):
+        required_rule_constraints.append("respiratory_protection_before_entry")
+        required_confirmations.extend(
+            ["smoke_level", "respiratory_protection_status"]
+        )
+        required_state_types.append("sensor_status")
+    if features.get("blocked_route"):
+        required_evidence_topics.extend(
+            ["evacuation_route_status_confirmation", "blocked_route_avoidance"]
+        )
+        required_rule_constraints.append("do_not_use_confirmed_blocked_route")
+        required_confirmations.append("route_status")
+        required_state_types.append("route_status")
+    if features.get("trapped_people") or features.get("people_at_risk"):
+        required_evidence_topics.append(
+            "trapped_people_requires_human_confirmation"
+        )
+        required_confirmations.append("trapped_people_status")
+        required_state_types.append("occupancy_status")
+    if features.get("hazardous_material_risk"):
+        required_evidence_topics.append(
+            "hazardous_material_requires_specialist_confirmation"
+        )
+        required_confirmations.append("human_authority_check")
+    if features.get("visual_requested"):
+        required_evidence_topics.append(
+            "unsupported_visual_input_must_not_be_assumed"
+        )
+        required_confirmations.append("visual_input_availability")
+    if features.get("building_plan_requested"):
+        required_evidence_topics.append(
+            "unsupported_building_plan_must_not_be_assumed"
+        )
+        required_confirmations.append("building_plan_availability")
+    if dynamic_state_needed:
+        required_confirmations.append("sensor_freshness")
+
     return {
         "stage": "safe_router_evidence_requirement_detection_v3_low_confidence_escalation",
         "features": features,
@@ -393,6 +445,10 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
         "dynamic_state_needed": dynamic_state_needed,
         "evidence_mode": evidence_mode,
         "required_evidence": _unique(required_evidence),
+        "required_evidence_topics": _unique(required_evidence_topics),
+        "required_rule_constraints": _unique(required_rule_constraints),
+        "required_state_types": _unique(required_state_types),
+        "required_confirmations": _unique(required_confirmations),
         "minimum_required_modules": _unique(modules),
         "missing_information": _unique(missing_information),
         "requirement_reasons": _unique(requirement_reasons),

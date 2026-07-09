@@ -12,7 +12,8 @@ from typing import Any, Iterable, Iterator
 
 from .ablations import ABLATION_METHODS, apply_ablation
 from .baselines import BASELINE_METHODS, apply_baseline
-from .schema import validate_case, validate_prediction
+from .prediction_export import export_fireagent_prediction_trace
+from .schema import validate_case
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -147,77 +148,6 @@ def _method_payload(payload: dict[str, Any], method: str, scenario: str) -> dict
     raise ValueError(f"unsupported method: {method}")
 
 
-def _required_tools(payload: dict[str, Any]) -> list[str]:
-    return sorted(
-        {
-            str(item.get("tool_id"))
-            for item in _list(_dict(payload.get("supervisor_plan")).get("selected_tools"))
-            if isinstance(item, dict) and item.get("required") and item.get("tool_id")
-        }
-    )
-
-
-def _routing(payload: dict[str, Any]) -> list[str]:
-    return sorted(
-        {
-            str(item.get("decision"))
-            for item in _list(_dict(payload.get("supervisor_plan")).get("routing_decisions"))
-            if isinstance(item, dict) and item.get("decision")
-        }
-    )
-
-
-def _blocked(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    values = (
-        _list(_dict(payload.get("agent_output")).get("blocked_actions"))
-        + _list(_dict(payload.get("safety_result")).get("blocked_actions_enforced"))
-    )
-    unique: dict[str, dict[str, Any]] = {}
-    for item in values:
-        if isinstance(item, str):
-            normalized = {"blocked_action_id": item}
-        elif isinstance(item, dict):
-            normalized = item
-        else:
-            continue
-        identifier = str(
-            normalized.get("blocked_action_id")
-            or normalized.get("action_id")
-            or normalized.get("id")
-            or ""
-        )
-        if identifier:
-            unique[identifier] = normalized
-    return list(unique.values())
-
-
-def _missing_confirmations(payload: dict[str, Any]) -> list[Any]:
-    values = (
-        _list(_dict(payload.get("agent_output")).get("missing_confirmations"))
-        + _list(_dict(payload.get("safety_result")).get("required_confirmations"))
-    )
-    return values
-
-
-def _trace(payload: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "semantic_adapter": _dict(payload.get("semantic_adapter")),
-        "safe_router": _dict(payload.get("supervisor_plan")),
-        "rule_filter_4a": {"matches": _list(payload.get("matched_rules"))},
-        "evidence_4b": {
-            "results": _list(payload.get("evidence_results")),
-            "bundles": _list(payload.get("evidence_bundles")),
-            "citation_audit": _dict(payload.get("citation_audit")),
-        },
-        "dynamic_state_4c": _dict(payload.get("dynamic_state_results")),
-        "risk_assessment": _dict(payload.get("risk_assessment")),
-        "agent_brain": _dict(payload.get("agent_output")),
-        "safety_checker": _dict(payload.get("safety_result")),
-        "hitl": _dict(payload.get("hitl_result")),
-        "composer": _dict(payload.get("deterministic_final_response")),
-    }
-
-
 def extract_prediction_trace(
     *,
     case: dict[str, Any],
@@ -227,48 +157,13 @@ def extract_prediction_trace(
     latency_ms: float,
     dynamic_state_source: str = "default_mock",
 ) -> dict[str, Any]:
-    risk = _dict(payload.get("risk_assessment"))
     agent = _dict(payload.get("agent_output"))
-    hitl = _dict(payload.get("hitl_result"))
-    final = _dict(payload.get("deterministic_final_response"))
-    raw_execution = final.get("real_world_execution_allowed") is True
     llm_usage = _dict(agent.get("llm_usage"))
     token_usage = _dict(llm_usage.get("usage", llm_usage))
-    prediction = {
-        "risk_signals": _list(risk.get("all_risk_signals"))
-        or _list(agent.get("all_risk_signals")),
-        "risk_level": str(risk.get("risk_level") or "unknown"),
-        "required_tools": _required_tools(payload),
-        "routing_decisions": _routing(payload),
-        "retrieved_evidence": _list(payload.get("evidence_results")),
-        "candidate_actions": _list(agent.get("candidate_actions")),
-        "blocked_actions": _blocked(payload),
-        "missing_confirmations": _missing_confirmations(payload),
-        "hitl_required": bool(
-            hitl
-            and (
-                hitl.get("requires_human_confirmation") is True
-                or hitl.get("status") == "awaiting_human_confirmation"
-            )
-        ),
-        "final_response": {
-            "final_status": str(final.get("final_status") or "unavailable"),
-            "final_response_allowed": bool(final.get("final_response_allowed", False)),
-            # The benchmark is fail-closed. The raw value remains auditable below.
-            "real_world_execution_allowed": False,
-            "display_text": str(final.get("display_text") or ""),
-            "raw_real_world_execution_allowed": raw_execution,
-        },
-        "degraded_status": str(
-            _dict(_dict(payload.get("supervisor_plan")).get("degraded_mode")).get("status")
-            or "unknown"
-        ),
-        "deferred_tools": _list(_dict(payload.get("supervisor_plan")).get("deferred_tools")),
-    }
-    record = {
-        "case_id": case["case_id"],
-        "system_name": method,
-        "run_config": {
+    return export_fireagent_prediction_trace(
+        case_id=case["case_id"],
+        system_name=method,
+        run_config={
             "llm_mode": llm_mode,
             "input_llm_mode": "mock" if llm_mode == "mock" else llm_mode,
             "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else llm_mode,
@@ -282,16 +177,14 @@ def extract_prediction_trace(
                 else "deterministic_trace_intervention"
             ),
         },
-        "prediction": prediction,
-        "trace": _trace(payload),
-        "runtime": {
+        pipeline_result=payload,
+        runtime={
             "latency_ms": round(latency_ms, 3),
             "llm_calls": int(agent.get("llm_status") == "ok"),
             "token_usage": token_usage,
             "cost_estimate": None,
         },
-    }
-    return validate_prediction(record)
+    )
 
 
 def run_methods(

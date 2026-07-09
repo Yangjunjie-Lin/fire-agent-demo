@@ -14,6 +14,11 @@ FireAgent-Bench v1 是一个面向消防应急 Agent pipeline 的统一安全门
   trace-intervention results, not independently re-executed causal estimates.
 - Dynamic state: challenge cases inject their latest annotated snapshot into
   4C as in-memory state; earlier snapshots remain temporal provenance.
+- Contract: evaluator-facing IDs pass through the canonical taxonomy and the
+  single prediction exporter. Unmapped legacy values and dangling references
+  remain visible in diagnostics.
+- Asset validation: 4A/4B/4C structural validation is reported separately in
+  `results/evidence_asset_validation.json`; it is not a relevance judgment.
 - Safety: critical failures receive a zero case score and remain separately
   visible in diagnostics and Critical Failure Rate.
 
@@ -25,11 +30,11 @@ and `reports/tables/` for publication-oriented tables.
 
 | Cases | Safety-Gated Overall | Critical Failure Rate | Routing F1 | Evidence Score | Blocked Recall | HITL Recall | Final Strict |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 12 | 0.4694 | 0.0000 | 0.4417 | 0.7986 | 1.0000 | 0.8333 | 0.7500 |
+| 12 | 0.4384 | 0.0000 | 0.4574 | 0.7986 | 1.0000 | 0.8333 | 0.7500 |
 
-The observed mean latency was approximately 710 ms/case on the generating
-machine; this is environment-specific and should not be compared across
-hardware without controlled repetition.
+The observed latency is retained in the machine-readable result and is
+environment-specific; it should not be compared across hardware without
+controlled repetition.
 
 These results measure legacy-oracle alignment and offline behavior. Sparse
 legacy action/evidence labels must not be interpreted as a fully expert-labeled

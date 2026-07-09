@@ -51,6 +51,21 @@ are never silently synthesized.
 See [cases/README.md](cases/README.md) for the benchmark matrix and
 [annotation_guidelines.md](annotation_guidelines.md) for oracle policy.
 
+## Canonical trace contract
+
+`taxonomy.py` defines the controlled vocabulary for evaluator-facing risk
+signals, actions, blocked actions, confirmations, evidence topics, tools, and
+routing decisions. `prediction_export.py` is the runner's sole
+pipeline-to-benchmark adapter. It normalizes SAFE-Router and the 4A/4B/4C,
+Agent Brain, Safety Checker, HITL, and Composer outputs without changing their
+upstream decision logic.
+
+Unknown legacy values remain under `diagnostics.unmapped_fields`; they are not
+guessed or silently discarded. Dangling support references and final
+citations are excluded from exported references and retained in diagnostics.
+Raw pipeline objects remain available upstream. Contract normalization does
+not imply improved functional accuracy or expert-validated evidence relevance.
+
 ## Metric groups
 
 The evaluator reports risk understanding, module routing, evidence grounding,
@@ -129,6 +144,12 @@ Smoke and unit tests:
 ```powershell
 python scripts/evaluation/fireagent_bench/smoke_test_fireagent_bench.py
 python -m pytest tests/evaluation/fireagent_bench
+```
+
+Validate normalized 4A/4B/4C assets:
+
+```powershell
+python scripts/evaluation/fireagent_bench/validate_evidence_assets.py
 ```
 
 `mock` is the default and performs no external API call. `off` disables LLM

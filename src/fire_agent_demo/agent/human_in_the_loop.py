@@ -216,6 +216,7 @@ def run_human_in_the_loop(
         "stage": "human_in_the_loop_v1",
         "mode": "deterministic_human_confirmation_gate",
         "status": status,
+        "hitl_status": status,
         "summary": {
             **task_summary,
             "blocked_action_acknowledgement_count": len(
@@ -224,6 +225,12 @@ def run_human_in_the_loop(
             "safety_checker_status": safety_result.get("status"),
         },
         "confirmation_tasks": confirmation_tasks,
+        "required_confirmations": confirmation_tasks,
+        "hitl_reasons": [
+            str(item.get("reason"))
+            for item in confirmation_tasks
+            if item.get("reason")
+        ],
         "blocked_action_acknowledgements": blocked_action_acknowledgements,
         "operator_decision": {
             "all_required_confirmations_resolved": task_summary["pending_count"] == 0,
@@ -238,6 +245,10 @@ def run_human_in_the_loop(
         "requires_human_confirmation": bool(
             safety_result.get("requires_human_confirmation")
         ),
+        "hitl_required": bool(
+            safety_result.get("requires_human_confirmation")
+        ),
+        "human_confirmation_received": status == "human_confirmed",
         "next_stage": determine_next_stage(status),
     }
 

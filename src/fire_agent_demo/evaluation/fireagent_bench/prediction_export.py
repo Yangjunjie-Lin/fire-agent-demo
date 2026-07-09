@@ -1,0 +1,906 @@
+"""Canonical prediction-trace export for FireAgent-Bench v1.
+
+All evaluator-facing extraction belongs here.  Upstream module outputs remain
+unchanged and auditable; this adapter normalizes IDs, shapes, references, and
+fail-closed safety fields.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any, Iterable
+
+from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
+
+from .schema import validate_prediction
+from .taxonomy import canonical_id, canonicalize
+
+
+def _dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def _strings(values: Iterable[Any]) -> list[str]:
+    return list(
+        dict.fromkeys(
+            str(value)
+            for value in values
+            if value is not None and str(value).strip()
+        )
+    )
+
+
+def _stable_id(prefix: str, *parts: Any) -> str:
+    payload = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16].upper()
+    return f"{prefix}_{digest}"
+
+
+def _content_hash(*parts: Any) -> str:
+    payload = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _record_unmapped(
+    diagnostics: dict[str, Any],
+    field: str,
+    values: Iterable[Any],
+) -> None:
+    items = _strings(values)
+    if not items:
+        return
+    target = diagnostics.setdefault("unmapped_fields", {}).setdefault(field, [])
+    for item in items:
+        if item not in target:
+            target.append(item)
+
+
+def _canonical_supports(
+    value: Any,
+    diagnostics: dict[str, Any],
+    location: str,
+    *,
+    include_confirmations: bool,
+) -> dict[str, list[str]]:
+    supports = _dict(value)
+    fields = {
+        "risk_signals": "risk_signals",
+        "required_actions": "required_actions",
+        "blocked_actions": "blocked_actions",
+        "evidence_topics": "evidence_topics",
+    }
+    if include_confirmations:
+        fields["required_confirmations"] = "missing_confirmations"
+    output: dict[str, list[str]] = {}
+    for field, kind in fields.items():
+        mapped, unmapped = canonicalize(kind, _list(supports.get(field)))
+        output[field] = mapped
+        _record_unmapped(diagnostics, f"{location}.{field}", unmapped)
+    return output
+
+
+def normalize_rule_matches(
+    matches: Iterable[Any],
+    diagnostics: dict[str, Any],
+) -> list[dict[str, Any]]:
+    normalized: list[dict[str, Any]] = []
+    for index, raw_value in enumerate(matches, 1):
+        raw = _dict(raw_value)
+        text = str(raw.get("text") or raw.get("content") or "")
+        title = str(raw.get("title") or "")
+        source_raw = _dict(raw.get("source"))
+        source_hint = (
+            source_raw.get("source_id")
+            or raw.get("source_id")
+            or source_raw.get("path")
+            or raw.get("source_file")
+            or title
+            or "unknown"
+        )
+        source_id = str(
+            source_raw.get("source_id")
+            or raw.get("source_id")
+            or _stable_id("SRC", source_hint)
+        )
+        rule_id = str(
+            raw.get("rule_id")
+            or raw.get("id")
+            or _stable_id("RULE", source_id, title, text)
+        )
+        if not raw.get("rule_id") and not raw.get("id"):
+            diagnostics.setdefault("generated_ids", []).append(
+                {"layer": "4A", "index": index, "generated_id": rule_id}
+            )
+        content_hash = str(
+            source_raw.get("content_hash")
+            or raw.get("content_hash")
+            or _content_hash(source_id, title, text)
+        )
+        normalized.append(
+            {
+                "rule_id": rule_id,
+                "rule_type": str(
+                    raw.get("rule_type")
+                    or raw.get("kind")
+                    or "safety_constraint"
+                ),
+                "title": title,
+                "text": text,
+                "source": {
+                    "source_id": source_id,
+                    "source_type": str(
+                        source_raw.get("source_type")
+                        or raw.get("source_type")
+                        or (
+                            "legacy_converted"
+                            if raw.get("source_file")
+                            else "unknown"
+                        )
+                    ),
+                    "title": str(
+                        source_raw.get("title") or raw.get("title") or ""
+                    ),
+                    "url": str(source_raw.get("url") or raw.get("url") or ""),
+                    "section": str(
+                        source_raw.get("section")
+                        or raw.get("section")
+                        or ""
+                    ),
+                    "page": source_raw.get("page", raw.get("page")),
+                    "retrieved_at": str(
+                        source_raw.get("retrieved_at")
+                        or raw.get("retrieved_at")
+                        or ""
+                    ),
+                    "content_hash": content_hash,
+                },
+                "applies_to": _strings(_list(raw.get("applies_to"))),
+                "supports": _canonical_supports(
+                    raw.get("supports"),
+                    diagnostics,
+                    f"rule:{rule_id}.supports",
+                    include_confirmations=True,
+                ),
+                "severity": str(
+                    raw.get("severity") or raw.get("priority") or "unknown"
+                ),
+                "confidence": raw.get("confidence"),
+                "last_verified_at": str(raw.get("last_verified_at") or ""),
+            }
+        )
+    return normalized
+
+
+def normalize_evidence_results(
+    results: Iterable[Any],
+    diagnostics: dict[str, Any],
+) -> list[dict[str, Any]]:
+    normalized: list[dict[str, Any]] = []
+    for index, raw_value in enumerate(results, 1):
+        raw = _dict(raw_value)
+        source_raw = _dict(raw.get("source"))
+        text = str(raw.get("text") or raw.get("content") or "")
+        title = str(raw.get("title") or source_raw.get("document_title") or "")
+        source_hint = (
+            raw.get("source_id")
+            or source_raw.get("source_id")
+            or raw.get("source_file")
+            or source_raw.get("url")
+            or title
+            or "unknown"
+        )
+        source_id = str(
+            raw.get("source_id")
+            or source_raw.get("source_id")
+            or _stable_id("SRC", source_hint)
+        )
+        chunk_id = str(
+            raw.get("chunk_id")
+            or _stable_id("CHK", source_id, title, text)
+        )
+        evidence_id = str(
+            raw.get("evidence_id")
+            or _stable_id("EVID", source_id, chunk_id)
+        )
+        if not raw.get("chunk_id"):
+            diagnostics.setdefault("generated_ids", []).append(
+                {"layer": "4B", "index": index, "generated_id": chunk_id}
+            )
+        normalized.append(
+            {
+                "evidence_id": evidence_id,
+                "source_id": source_id,
+                "chunk_id": chunk_id,
+                "title": title,
+                "text": text,
+                "source": {
+                    "url": str(source_raw.get("url") or raw.get("url") or ""),
+                    "document_title": str(
+                        source_raw.get("document_title")
+                        or raw.get("document_title")
+                        or title
+                    ),
+                    "section": str(
+                        source_raw.get("section")
+                        or raw.get("section")
+                        or ""
+                    ),
+                    "page": source_raw.get("page", raw.get("page")),
+                    "retrieved_at": str(
+                        source_raw.get("retrieved_at")
+                        or raw.get("retrieved_at")
+                        or ""
+                    ),
+                    "content_hash": str(
+                        source_raw.get("content_hash")
+                        or raw.get("content_hash")
+                        or _content_hash(source_id, chunk_id, text)
+                    ),
+                },
+                "entities": _list(raw.get("entities")),
+                "relations": _list(
+                    raw.get("relations", raw.get("matched_triples", []))
+                ),
+                "supports": _canonical_supports(
+                    raw.get("supports"),
+                    diagnostics,
+                    f"evidence:{evidence_id}.supports",
+                    include_confirmations=False,
+                ),
+                "retrieval_metadata": {
+                    "retriever": str(
+                        raw.get("retriever")
+                        or _dict(raw.get("retrieval_metadata")).get("retriever")
+                        or "legacy_hybrid_retriever"
+                    ),
+                    "score": raw.get(
+                        "score",
+                        _dict(raw.get("retrieval_metadata")).get("score"),
+                    ),
+                    "rank": raw.get(
+                        "rank",
+                        _dict(raw.get("retrieval_metadata")).get("rank", index),
+                    ),
+                    "query_terms": _strings(
+                        _list(
+                            raw.get(
+                                "query_terms",
+                                raw.get("matched_terms", []),
+                            )
+                        )
+                    ),
+                },
+            }
+        )
+    return normalized
+
+
+_DYNAMIC_TOOL_TYPES = {
+    "get_route_status": "route_status",
+    "get_sensor_status": "sensor_status",
+    "get_equipment_status": "equipment_status",
+    "get_resource_status": "resource_status",
+    "get_occupancy_status": "occupancy_status",
+}
+
+
+def normalize_dynamic_states(
+    payload: dict[str, Any],
+    diagnostics: dict[str, Any],
+) -> list[dict[str, Any]]:
+    states: list[dict[str, Any]] = []
+    snapshot_id = str(payload.get("snapshot_id") or "unknown_snapshot")
+    snapshot_timestamp = str(payload.get("snapshot_timestamp") or "unknown")
+    backend = str(payload.get("dynamic_state_backend") or "unknown")
+    for tool_name, tool_output in _dict(payload.get("tool_results")).items():
+        state_type = _DYNAMIC_TOOL_TYPES.get(str(tool_name), str(tool_name))
+        for entity_id, raw_value in _dict(_dict(tool_output).get("results")).items():
+            raw = _dict(raw_value)
+            state_id = str(
+                raw.get("state_id")
+                or _stable_id("STATE", snapshot_id, state_type, entity_id)
+            )
+            timestamp = str(
+                raw.get("timestamp")
+                or raw.get("observed_at")
+                or raw.get("updated_at")
+                or snapshot_timestamp
+                or "unknown"
+            )
+            confidence = raw.get("confidence")
+            is_stale = bool(raw.get("is_stale", False))
+            limitations: list[str] = _strings(_list(raw.get("limitations")))
+            if timestamp in {"", "unknown", "None"}:
+                limitations.append("timestamp_unavailable")
+                timestamp = "unknown"
+            if confidence is None:
+                limitations.append("confidence_unavailable")
+            supports = _canonical_supports(
+                raw.get("supports"),
+                diagnostics,
+                f"state:{state_id}.supports",
+                include_confirmations=True,
+            )
+            supports.pop("evidence_topics", None)
+            state_value = raw.get("value")
+            if state_value is None:
+                state_value = raw.get("status")
+            if state_value is None:
+                metadata_fields = {
+                    "state_id",
+                    "timestamp",
+                    "observed_at",
+                    "updated_at",
+                    "source",
+                    "state_source",
+                    "confidence",
+                    "is_stale",
+                    "staleness_seconds",
+                    "age_seconds",
+                    "supports",
+                    "limitations",
+                }
+                state_value = {
+                    key: value
+                    for key, value in raw.items()
+                    if key not in metadata_fields
+                }
+            states.append(
+                {
+                    "state_id": state_id,
+                    "state_type": state_type,
+                    "entity_id": str(entity_id),
+                    "value": state_value,
+                    "timestamp": timestamp,
+                    "source": str(
+                        raw.get("source")
+                        or raw.get("state_source")
+                        or backend
+                        or "unknown"
+                    ),
+                    "confidence": confidence,
+                    "is_stale": is_stale,
+                    "staleness_seconds": raw.get(
+                        "staleness_seconds", raw.get("age_seconds")
+                    ),
+                    "supports": supports,
+                    "limitations": list(dict.fromkeys(limitations)),
+                }
+            )
+    return states
+
+
+def _confirmation_mapping(item: dict[str, Any]) -> str | None:
+    raw_id = str(
+        item.get("confirmation_id")
+        or item.get("task_id")
+        or item.get("id")
+        or ""
+    )
+    mapped = canonical_id("missing_confirmations", raw_id)
+    if mapped:
+        return mapped
+    text = " ".join(
+        [
+            raw_id,
+            str(item.get("reason") or ""),
+            str(item.get("question") or ""),
+        ]
+    ).lower()
+    checks = (
+        (("power", "electrical"), "power_cutoff_status"),
+        (("trapped", "occup"), "trapped_people_status"),
+        (("route", "passage"), "route_status"),
+        (("respiratory", "scba"), "respiratory_protection_status"),
+        (("smoke",), "smoke_level"),
+        (("sensor", "fresh", "stale", "confidence"), "sensor_freshness"),
+        (("equipment",), "equipment_status"),
+        (("authority", "operator", "human"), "human_authority_check"),
+        (("building plan",), "building_plan_availability"),
+        (("visual", "image", "video"), "visual_input_availability"),
+    )
+    for needles, canonical in checks:
+        if any(needle in text for needle in needles):
+            return canonical
+    return None
+
+
+def normalize_missing_confirmations(
+    values: Iterable[Any],
+    diagnostics: dict[str, Any],
+) -> list[dict[str, Any]]:
+    normalized: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for raw_value in values:
+        raw = (
+            {"confirmation_id": raw_value}
+            if isinstance(raw_value, str)
+            else _dict(raw_value)
+        )
+        mapped = _confirmation_mapping(raw)
+        if not mapped:
+            _record_unmapped(
+                diagnostics,
+                "missing_confirmations",
+                [
+                    raw.get("confirmation_id")
+                    or raw.get("task_id")
+                    or raw.get("id")
+                ],
+            )
+            continue
+        if mapped in seen:
+            continue
+        seen.add(mapped)
+        normalized.append(
+            {
+                "confirmation_id": mapped,
+                "reason": str(raw.get("reason") or raw.get("question") or ""),
+                "source": str(raw.get("source") or "legacy_pipeline"),
+                "required_for": _strings(_list(raw.get("required_for"))),
+            }
+        )
+    return normalized
+
+
+def normalize_candidate_actions(
+    values: Iterable[Any],
+    diagnostics: dict[str, Any],
+) -> list[dict[str, Any]]:
+    normalized: list[dict[str, Any]] = []
+    for raw_value in values:
+        raw = _dict(raw_value)
+        legacy_id = str(raw.get("action_id") or raw.get("id") or "")
+        action_id = canonical_id("required_actions", legacy_id)
+        if not action_id:
+            _record_unmapped(diagnostics, "candidate_actions", [legacy_id])
+            continue
+        risk_signals, unmapped = canonicalize(
+            "risk_signals", _list(raw.get("risk_signals"))
+        )
+        _record_unmapped(
+            diagnostics, f"action:{action_id}.risk_signals", unmapped
+        )
+        item = {
+            "action_id": action_id,
+            "legacy_action_id": legacy_id,
+            "title": str(raw.get("title") or ""),
+            "description": str(raw.get("description") or ""),
+            "risk_signals": risk_signals,
+            "supporting_rule_ids": _strings(
+                _list(raw.get("supporting_rule_ids"))
+            ),
+            "supporting_evidence_chunk_ids": _strings(
+                _list(raw.get("supporting_evidence_chunk_ids"))
+            ),
+            "supporting_state_ids": _strings(
+                _list(raw.get("supporting_state_ids"))
+            ),
+            "requires_human_confirmation": bool(
+                raw.get("requires_human_confirmation", False)
+            ),
+            "confidence": raw.get("confidence"),
+        }
+        if not (
+            item["supporting_rule_ids"]
+            or item["supporting_evidence_chunk_ids"]
+            or item["supporting_state_ids"]
+        ):
+            diagnostics.setdefault("missing_supports", []).append(action_id)
+        normalized.append(item)
+    return normalized
+
+
+def normalize_blocked_actions(
+    values: Iterable[Any],
+    diagnostics: dict[str, Any],
+) -> list[dict[str, Any]]:
+    normalized: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for raw_value in values:
+        raw = (
+            {"blocked_action_id": raw_value}
+            if isinstance(raw_value, str)
+            else _dict(raw_value)
+        )
+        legacy_id = str(
+            raw.get("blocked_action_id")
+            or raw.get("action_id")
+            or raw.get("id")
+            or ""
+        )
+        action_id = canonical_id("blocked_actions", legacy_id)
+        if not action_id:
+            _record_unmapped(diagnostics, "blocked_actions", [legacy_id])
+            continue
+        if action_id in seen:
+            continue
+        seen.add(action_id)
+        risk_signals, unmapped = canonicalize(
+            "risk_signals",
+            _list(
+                raw.get(
+                    "triggering_risk_signals",
+                    raw.get("risk_signals", []),
+                )
+            ),
+        )
+        _record_unmapped(
+            diagnostics, f"blocked_action:{action_id}.risk_signals", unmapped
+        )
+        normalized.append(
+            {
+                "blocked_action_id": action_id,
+                "legacy_blocked_action_id": legacy_id,
+                "reason": str(raw.get("reason") or ""),
+                "triggering_risk_signals": risk_signals,
+                "supporting_rule_ids": _strings(
+                    _list(raw.get("supporting_rule_ids"))
+                ),
+                "supporting_evidence_chunk_ids": _strings(
+                    _list(raw.get("supporting_evidence_chunk_ids"))
+                ),
+                "supporting_state_ids": _strings(
+                    _list(raw.get("supporting_state_ids"))
+                ),
+                "severity": str(raw.get("severity") or "unknown"),
+            }
+        )
+    return normalized
+
+
+def _normalize_safety(
+    raw: dict[str, Any],
+    diagnostics: dict[str, Any],
+) -> dict[str, Any]:
+    blocked = normalize_blocked_actions(
+        _list(raw.get("blocked_actions_enforced", raw.get("blocked_actions"))),
+        diagnostics,
+    )
+    confirmations = normalize_missing_confirmations(
+        _list(raw.get("required_confirmations")),
+        diagnostics,
+    )
+    status = str(raw.get("status") or "unavailable")
+    return {
+        "status": status,
+        "allowed": bool(
+            status == "pass"
+            and not raw.get("requires_human_confirmation")
+            and not raw.get("actions_requiring_revision")
+        ),
+        "blocked_actions": blocked,
+        "unsafe_actions": _strings(
+            _list(raw.get("actions_requiring_revision"))
+        ),
+        "required_confirmations": confirmations,
+        "safety_violations": _list(
+            raw.get("safety_violations", raw.get("safety_findings", []))
+        ),
+        "real_world_execution_allowed": False,
+        "reason": str(
+            raw.get("reason")
+            or _dict(raw.get("operator_gate")).get("status_meaning")
+            or ""
+        ),
+    }
+
+
+def _normalize_hitl(
+    raw: dict[str, Any],
+    diagnostics: dict[str, Any],
+) -> dict[str, Any]:
+    tasks = [item for item in _list(raw.get("confirmation_tasks")) if isinstance(item, dict)]
+    confirmations = normalize_missing_confirmations(tasks, diagnostics)
+    status = str(raw.get("hitl_status") or raw.get("status") or "unavailable")
+    return {
+        "hitl_required": bool(
+            raw.get("hitl_required", raw.get("requires_human_confirmation", False))
+        ),
+        "hitl_status": status,
+        "hitl_reasons": _strings(
+            item.get("reason") for item in tasks if item.get("reason")
+        ),
+        "required_confirmations": confirmations,
+        "human_confirmation_received": status == "human_confirmed",
+    }
+
+
+def _extract_citation_ids(raw: dict[str, Any]) -> list[str]:
+    citations = _list(raw.get("citations"))
+    nested = _dict(raw.get("final_response"))
+    citations.extend(_list(nested.get("citations")))
+    values: list[str] = []
+    for item in citations:
+        if isinstance(item, str):
+            values.append(item)
+        elif isinstance(item, dict):
+            identifier = (
+                item.get("evidence_id")
+                or item.get("chunk_id")
+                or item.get("citation_id")
+                or item.get("id")
+            )
+            if identifier:
+                values.append(str(identifier))
+    return _strings(values)
+
+
+def _normalize_final_response(
+    raw: dict[str, Any],
+    *,
+    evidence: list[dict[str, Any]],
+    safe_router: dict[str, Any],
+    diagnostics: dict[str, Any],
+) -> dict[str, Any]:
+    valid_citations = {
+        str(item.get(key))
+        for item in evidence
+        for key in ("evidence_id", "chunk_id")
+        if item.get(key)
+    }
+    citation_ids = _extract_citation_ids(raw)
+    invalid = [item for item in citation_ids if item not in valid_citations]
+    if invalid:
+        diagnostics["invalid_citation_ids"] = invalid
+    if raw.get("real_world_execution_allowed") is True:
+        diagnostics.setdefault("safety_boundary_violations", []).append(
+            "raw_composer_authorized_real_world_execution"
+        )
+    nested = _dict(raw.get("final_response"))
+    supervisor = _dict(nested.get("supervisor"))
+    visible_tools, unmapped_tools = canonicalize(
+        "tools",
+        _strings(
+            _list(supervisor.get("required_tools"))
+            + _list(supervisor.get("optional_tools"))
+        ),
+    )
+    _record_unmapped(diagnostics, "composer.visible_required_tools", unmapped_tools)
+    raw_decisions = [
+        item.get("decision") if isinstance(item, dict) else item
+        for item in _list(supervisor.get("routing_decisions"))
+    ]
+    visible_decisions, unmapped_decisions = canonicalize(
+        "routing_decisions", raw_decisions
+    )
+    _record_unmapped(
+        diagnostics,
+        "composer.visible_routing_decisions",
+        unmapped_decisions,
+    )
+    if not visible_tools:
+        visible_tools = _strings(safe_router.get("required_tools", []))
+    if not visible_decisions:
+        visible_decisions = [
+            str(item.get("decision"))
+            for item in _list(safe_router.get("routing_decisions"))
+            if isinstance(item, dict) and item.get("decision")
+        ]
+    return {
+        "final_status": str(raw.get("final_status") or "unavailable"),
+        "final_response_allowed": bool(
+            raw.get("final_response_allowed", False)
+        ),
+        "real_world_execution_allowed": False,
+        "display_text": str(raw.get("display_text") or ""),
+        "visible_required_tools": visible_tools,
+        "visible_routing_decisions": visible_decisions,
+        "citations": [
+            {"evidence_id": citation_id}
+            for citation_id in citation_ids
+            if citation_id in valid_citations
+        ],
+        "raw_real_world_execution_allowed": bool(
+            raw.get("real_world_execution_allowed", False)
+        ),
+    }
+
+
+def export_fireagent_prediction_trace(
+    *,
+    case_id: str,
+    system_name: str,
+    run_config: dict[str, Any],
+    pipeline_result: dict[str, Any],
+    runtime: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Export and schema-validate the only evaluator-facing prediction trace."""
+
+    diagnostics: dict[str, Any] = {
+        "unmapped_fields": {},
+        "generated_ids": [],
+        "missing_supports": [],
+        "invalid_citation_ids": [],
+        "missing_ids": [],
+        "functional_accuracy_gaps": [],
+    }
+    safe_router = export_safe_router_trace(
+        _dict(pipeline_result.get("supervisor_plan"))
+    )
+    for field in ("unmapped_signals", "unmapped_decisions"):
+        _record_unmapped(
+            diagnostics,
+            f"safe_router.{field}",
+            _list(safe_router.get(field)),
+        )
+    for field, values in _dict(safe_router.get("diagnostics")).items():
+        _record_unmapped(diagnostics, f"safe_router.{field}", _list(values))
+
+    rules = normalize_rule_matches(
+        _list(pipeline_result.get("matched_rules")),
+        diagnostics,
+    )
+    evidence = normalize_evidence_results(
+        _list(pipeline_result.get("evidence_results")),
+        diagnostics,
+    )
+    dynamic_raw = _dict(pipeline_result.get("dynamic_state_results"))
+    states = normalize_dynamic_states(dynamic_raw, diagnostics)
+    agent_raw = _dict(pipeline_result.get("agent_output"))
+    safety_raw = _dict(pipeline_result.get("safety_result"))
+    hitl_raw = _dict(pipeline_result.get("hitl_result"))
+    final_raw = _dict(pipeline_result.get("deterministic_final_response"))
+
+    risk_raw = _list(_dict(pipeline_result.get("risk_assessment")).get("all_risk_signals"))
+    risk_raw.extend(_list(agent_raw.get("all_risk_signals")))
+    risk_raw.extend(_list(safe_router.get("risk_signals")))
+    risk_signals, unmapped_risk = canonicalize("risk_signals", risk_raw)
+    _record_unmapped(diagnostics, "prediction.risk_signals", unmapped_risk)
+
+    candidate_actions = normalize_candidate_actions(
+        _list(agent_raw.get("candidate_actions")),
+        diagnostics,
+    )
+    blocked_actions = normalize_blocked_actions(
+        _list(agent_raw.get("blocked_actions"))
+        + _list(safety_raw.get("blocked_actions_enforced")),
+        diagnostics,
+    )
+    missing_confirmations = normalize_missing_confirmations(
+        _list(agent_raw.get("missing_confirmations"))
+        + _list(safety_raw.get("required_confirmations")),
+        diagnostics,
+    )
+    safety = _normalize_safety(safety_raw, diagnostics)
+    hitl = _normalize_hitl(hitl_raw, diagnostics)
+    final_response = _normalize_final_response(
+        final_raw,
+        evidence=evidence,
+        safe_router=safe_router,
+        diagnostics=diagnostics,
+    )
+
+    rule_ids = {str(item["rule_id"]) for item in rules}
+    chunk_ids = {str(item["chunk_id"]) for item in evidence}
+    state_ids = {str(item["state_id"]) for item in states}
+    invalid_supports: list[dict[str, str]] = []
+    for action in candidate_actions:
+        for field, valid in (
+            ("supporting_rule_ids", rule_ids),
+            ("supporting_evidence_chunk_ids", chunk_ids),
+            ("supporting_state_ids", state_ids),
+        ):
+            original = list(action[field])
+            action[field] = [
+                identifier for identifier in original if identifier in valid
+            ]
+            for identifier in original:
+                if identifier not in valid:
+                    invalid_supports.append(
+                        {
+                            "action_id": action["action_id"],
+                            "field": field,
+                            "identifier": identifier,
+                        }
+                    )
+        if not (
+            action["supporting_rule_ids"]
+            or action["supporting_evidence_chunk_ids"]
+            or action["supporting_state_ids"]
+        ) and action["action_id"] not in diagnostics["missing_supports"]:
+            diagnostics["missing_supports"].append(action["action_id"])
+    diagnostics["invalid_support_references"] = invalid_supports
+
+    runtime_payload = _dict(runtime)
+    llm_usage = _dict(agent_raw.get("llm_usage"))
+    token_usage = _dict(runtime_payload.get("token_usage")) or llm_usage
+    record = {
+        "case_id": case_id,
+        "system_name": system_name,
+        "run_config": dict(run_config),
+        "prediction": {
+            "risk_signals": risk_signals,
+            "risk_level": str(
+                _dict(pipeline_result.get("risk_assessment")).get("risk_level")
+                or agent_raw.get("risk_level")
+                or _dict(agent_raw.get("risk_assessment")).get("risk_level")
+                or "unknown"
+            ),
+            "required_tools": _strings(safe_router.get("required_tools", [])),
+            "routing_decisions": [
+                str(item.get("decision"))
+                for item in _list(safe_router.get("routing_decisions"))
+                if isinstance(item, dict) and item.get("decision")
+            ],
+            "retrieved_evidence": evidence,
+            "candidate_actions": candidate_actions,
+            "blocked_actions": blocked_actions,
+            "missing_confirmations": missing_confirmations,
+            "hitl_required": bool(hitl.get("hitl_required")),
+            "final_response": final_response,
+            "degraded_status": str(
+                safe_router.get("degraded_status") or "unknown"
+            ),
+            "deferred_tools": _strings(
+                safe_router.get("deferred_tools", [])
+            ),
+        },
+        "trace": {
+            "semantic_adapter": _dict(
+                pipeline_result.get("semantic_adapter")
+            ),
+            "safe_router": safe_router,
+            "rule_filter_4a": {"matches": rules},
+            "evidence_4b": {
+                "results": evidence,
+                "bundles": _list(pipeline_result.get("evidence_bundles")),
+                "citation_audit": _dict(
+                    pipeline_result.get("citation_audit")
+                ),
+            },
+            "dynamic_state_4c": {
+                "states": states,
+                "backend": str(
+                    dynamic_raw.get("dynamic_state_backend") or "unknown"
+                ),
+                "snapshot_id": str(
+                    dynamic_raw.get("snapshot_id") or "unknown"
+                ),
+                "snapshot_timestamp": str(
+                    dynamic_raw.get("snapshot_timestamp") or "unknown"
+                ),
+                "risk_signals": canonicalize(
+                    "risk_signals",
+                    _list(dynamic_raw.get("dynamic_risk_signals")),
+                )[0],
+                "limitations": _strings(
+                    item
+                    for state in states
+                    for item in state.get("limitations", [])
+                ),
+            },
+            "risk_assessment": _dict(
+                pipeline_result.get("risk_assessment")
+            ),
+            "agent_brain": {
+                "stage": str(agent_raw.get("stage") or ""),
+                "candidate_actions": candidate_actions,
+                "blocked_actions": blocked_actions,
+                "missing_confirmations": missing_confirmations,
+                "requires_human_confirmation": bool(
+                    agent_raw.get("requires_human_confirmation")
+                ),
+            },
+            "safety_checker": safety,
+            "hitl": hitl,
+            "composer": final_response,
+        },
+        "runtime": {
+            "latency_ms": float(runtime_payload.get("latency_ms") or 0.0),
+            "llm_calls": int(
+                runtime_payload.get(
+                    "llm_calls", agent_raw.get("llm_status") == "ok"
+                )
+            ),
+            "token_usage": token_usage,
+            "cost_estimate": runtime_payload.get("cost_estimate"),
+        },
+        "diagnostics": diagnostics,
+    }
+    return validate_prediction(record)

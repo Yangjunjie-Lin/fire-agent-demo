@@ -11,6 +11,7 @@ from fire_agent_demo.safe_router.constants import (
     SAFETY_FEATURE_KEYS,
     UNSUPPORTED_TOOL_IDS,
 )
+from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
 from fire_agent_demo.safe_router.orchestrator import extract_incident_features, run_safe_router, run_supervisor_agent
 from fire_agent_demo.safe_router.schemas import SupervisorPlan, ToolRoute
 
@@ -27,6 +28,7 @@ __all__ = [
     "SupervisorPlan",
     "ToolRoute",
     "extract_incident_features",
+    "export_safe_router_trace",
     "run_safe_router",
     "run_supervisor_agent",
 ]

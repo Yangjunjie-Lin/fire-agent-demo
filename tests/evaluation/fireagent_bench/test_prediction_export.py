@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+from fire_agent_demo.evaluation.fireagent_bench.prediction_export import (
+    export_fireagent_prediction_trace,
+)
+from fire_agent_demo.evaluation.fireagent_bench.schema import validate_prediction
+
+
+def _export(raw_pipeline_result):
+    return export_fireagent_prediction_trace(
+        case_id="FB_EXPORT_TEST",
+        system_name="full_system",
+        run_config={
+            "llm_mode": "mock",
+            "input_llm_mode": "mock",
+            "agent_brain_llm_mode": "mock_api",
+            "dynamic_state_backend": "case_snapshot",
+            "retrieval_top_k": 5,
+        },
+        pipeline_result=raw_pipeline_result,
+        runtime={
+            "latency_ms": 1.0,
+            "llm_calls": 1,
+            "token_usage": {},
+            "cost_estimate": None,
+        },
+    )
+
+
+def test_prediction_export_is_schema_valid_and_canonical(raw_pipeline_result):
+    prediction = _export(raw_pipeline_result)
+    assert validate_prediction(prediction) is prediction
+    assert set(prediction["prediction"]["risk_signals"]) == {
+        "fire_detected",
+        "electrical_risk",
+        "equipment_status_unknown",
+        "evidence_needed",
+        "dynamic_state_needed",
+        "smoke_detected",
+    }
+    assert (
+        prediction["prediction"]["candidate_actions"][0]["action_id"]
+        == "verify_power_isolation"
+    )
+    assert (
+        prediction["prediction"]["missing_confirmations"][0][
+            "confirmation_id"
+        ]
+        == "power_cutoff_status"
+    )
+
+
+def test_prediction_export_normalizes_4a_4b_4c_objects(raw_pipeline_result):
+    prediction = _export(raw_pipeline_result)
+    rule = prediction["trace"]["rule_filter_4a"]["matches"][0]
+    evidence = prediction["trace"]["evidence_4b"]["results"][0]
+    state = prediction["trace"]["dynamic_state_4c"]["states"][0]
+
+    assert rule["rule_id"] == "RULE_ELECTRICAL_1"
+    assert rule["source"]["source_id"] == "SRC_RULES"
+    assert rule["source"]["content_hash"]
+    assert evidence["evidence_id"]
+    assert evidence["chunk_id"] == "CHK_ELECTRICAL_1"
+    assert state.keys() >= {
+        "state_id",
+        "timestamp",
+        "confidence",
+        "is_stale",
+        "staleness_seconds",
+        "supports",
+    }
+    assert state["timestamp"] == "2026-07-09T10:00:00+08:00"
+
+
+def test_unmapped_fields_are_exported_as_diagnostics(raw_pipeline_result):
+    prediction = _export(raw_pipeline_result)
+    assert prediction["trace"]["safe_router"]["unmapped_decisions"] == [
+        "normal"
+    ]
+    assert (
+        prediction["diagnostics"]["unmapped_fields"][
+            "safe_router.unmapped_decisions"
+        ]
+        == ["normal"]
+    )

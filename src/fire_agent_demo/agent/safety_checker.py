@@ -734,6 +734,11 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
         "stage": "safety_checker_v1",
         "mode": "deterministic_action_safety_gate",
         "status": status,
+        "allowed": bool(
+            status == "pass"
+            and not requires_human_confirmation
+            and not action_ids_requiring_revision
+        ),
         "summary": {
             "candidate_action_count": len(candidate_actions),
             "approved_candidate_action_count": len(approved_candidate_actions),
@@ -782,7 +787,15 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
         "approved_candidate_actions": approved_candidate_actions,
         "actions_requiring_revision": action_ids_requiring_revision,
         "blocked_actions_enforced": blocked_actions,
+        "blocked_actions": blocked_actions,
+        "unsafe_actions": action_ids_requiring_revision,
         "required_confirmations": required_confirmations,
+        "safety_violations": findings,
+        "real_world_execution_allowed": False,
+        "reason": (
+            "Safety Checker controls assistive-output progression only and "
+            "never authorizes real-world execution."
+        ),
         "requires_human_confirmation": requires_human_confirmation,
         "next_stage": _determine_next_stage(
             status=status,

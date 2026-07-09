@@ -37,7 +37,15 @@ GOLD_REQUIRED = {
     "hitl_required",
     "final_response",
 }
-PREDICTION_REQUIRED = {"case_id", "system_name", "run_config", "prediction", "trace", "runtime"}
+PREDICTION_REQUIRED = {
+    "case_id",
+    "system_name",
+    "run_config",
+    "prediction",
+    "trace",
+    "runtime",
+    "diagnostics",
+}
 PREDICTION_BODY_REQUIRED = {
     "risk_signals",
     "risk_level",
@@ -172,9 +180,54 @@ def validate_prediction(prediction: Any) -> dict[str, Any]:
         raise SchemaValidationError(
             "benchmark traces must never authorize real-world execution"
         )
+    evidence_ids = {
+        str(evidence.get(key))
+        for evidence in body["retrieved_evidence"]
+        if isinstance(evidence, dict)
+        for key in ("evidence_id", "chunk_id")
+        if evidence.get(key)
+    }
+    citation_ids = {
+        str(citation.get("evidence_id"))
+        for citation in final.get("citations", [])
+        if isinstance(citation, dict) and citation.get("evidence_id")
+    }
+    invalid_citations = sorted(citation_ids - evidence_ids)
+    if invalid_citations:
+        raise SchemaValidationError(
+            "prediction_trace.prediction.final_response.citations reference "
+            f"missing evidence IDs: {invalid_citations}"
+        )
+    rule_ids = {
+        str(rule.get("rule_id"))
+        for rule in _require_object(
+            item["trace"], "prediction_trace.trace"
+        ).get("rule_filter_4a", {}).get("matches", [])
+        if isinstance(rule, dict) and rule.get("rule_id")
+    }
+    state_ids = {
+        str(state.get("state_id"))
+        for state in item["trace"].get("dynamic_state_4c", {}).get("states", [])
+        if isinstance(state, dict) and state.get("state_id")
+    }
+    for action in body["candidate_actions"]:
+        if not isinstance(action, dict):
+            continue
+        invalid_rules = set(action.get("supporting_rule_ids", [])) - rule_ids
+        invalid_evidence = (
+            set(action.get("supporting_evidence_chunk_ids", [])) - evidence_ids
+        )
+        invalid_states = set(action.get("supporting_state_ids", [])) - state_ids
+        if invalid_rules or invalid_evidence or invalid_states:
+            raise SchemaValidationError(
+                "prediction_trace candidate action contains dangling support "
+                f"references: rules={sorted(invalid_rules)}, "
+                f"evidence={sorted(invalid_evidence)}, "
+                f"states={sorted(invalid_states)}"
+            )
     _require_object(item["run_config"], "prediction_trace.run_config")
-    _require_object(item["trace"], "prediction_trace.trace")
     _require_object(item["runtime"], "prediction_trace.runtime")
+    _require_object(item["diagnostics"], "prediction_trace.diagnostics")
     return item
 
 

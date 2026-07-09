@@ -878,6 +878,21 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         dynamic_state=dynamic_state,
         risk_assessment=risk_assessment,
     )
+    for action in candidate_actions:
+        action.setdefault("risk_signals", [])
+        action.setdefault("supporting_rule_ids", [])
+        action.setdefault("supporting_evidence_chunk_ids", [])
+        action.setdefault("supporting_state_ids", [])
+        action.setdefault("requires_human_confirmation", False)
+        action.setdefault("confidence", None)
+    for action in blocked_actions:
+        action.setdefault("triggering_risk_signals", [])
+        action.setdefault("supporting_rule_ids", [])
+        action.setdefault("supporting_evidence_chunk_ids", [])
+        action.setdefault("supporting_state_ids", [])
+    for confirmation in missing_confirmations:
+        confirmation.setdefault("source", "agent_brain")
+        confirmation.setdefault("required_for", [])
 
     requires_human_confirmation = bool(
         behavior_payload.get("human_confirmation_required")

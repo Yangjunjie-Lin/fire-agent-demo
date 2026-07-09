@@ -132,7 +132,11 @@ def run_full_pipeline(
     dynamic_state = safe_dict(behavior.get("tool_results"))
 
     risk = run_risk_confidence_assessment(behavior)
-    agent_output = run_agent_brain_with_mode(behavior, mode="llm_primary", enable_llm=DEFAULT_ALLOW_LLM)
+    agent_output = run_agent_brain_with_mode(
+        behavior,
+        mode="llm_primary",
+        enable_llm=DEFAULT_ALLOW_LLM and input_llm_mode != "off",
+    )
     graph_trace = build_graph_traces(max_traces=120)
     bundle_payload = build_evidence_bundles(
         agent_brain=safe_dict(agent_output),

@@ -894,6 +894,7 @@ def run_tools(
         "dynamic_state_backend": state.get("_source_backend"),
         "state_source": state.get("_source_file"),
         "snapshot_id": state.get("snapshot_id"),
+        "snapshot_timestamp": state.get("timestamp", "unknown"),
         "requested_tools": requested_tools,
         "executed_tools": executed_tools,
         "missing_tools": missing_tools,

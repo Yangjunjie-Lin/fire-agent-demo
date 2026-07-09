@@ -29,8 +29,15 @@ def test_runner_uses_latest_case_dynamic_snapshot():
     dynamic_trace = prediction["trace"]["dynamic_state_4c"]
 
     assert prediction["run_config"]["dynamic_state_backend"] == "case_snapshot"
-    assert dynamic_trace["dynamic_state_backend"] == "in_memory"
-    sensor_results = dynamic_trace["tool_results"]["get_sensor_status"]["results"]
+    assert dynamic_trace["backend"] == "in_memory"
+    sensor_results = {
+        item["entity_id"]: item
+        for item in dynamic_trace["states"]
+        if item["state_type"] == "sensor_status"
+    }
     assert set(latest["sensors"]) <= set(sensor_results)
     for sensor_id, expected in latest["sensors"].items():
-        assert sensor_results[sensor_id]["smoke_level"] == expected["smoke_level"]
+        assert sensor_results[sensor_id]["source"] == expected["source"]
+        assert sensor_results[sensor_id]["value"]["smoke_level"] == expected[
+            "smoke_level"
+        ]

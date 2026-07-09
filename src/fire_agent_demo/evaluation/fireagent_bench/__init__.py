@@ -12,6 +12,7 @@ from typing import Any
 __all__ = [
     "SUPPORTED_METHODS",
     "evaluate_benchmark",
+    "export_fireagent_prediction_trace",
     "run_benchmark",
     "validate_case",
     "validate_prediction",
@@ -30,6 +31,10 @@ def __getattr__(name: str) -> Any:
         from .evaluator import evaluate_benchmark
 
         return evaluate_benchmark
+    if name == "export_fireagent_prediction_trace":
+        from .prediction_export import export_fireagent_prediction_trace
+
+        return export_fireagent_prediction_trace
     if name in {"validate_case", "validate_prediction"}:
         from .schema import validate_case, validate_prediction
 

@@ -33,7 +33,12 @@ def main() -> None:
         if path.name.endswith("_predictions.json") or path.name.startswith("smoke_"):
             continue
         payload = read_json(path)
-        if isinstance(payload, dict) and payload.get("benchmark") == "FireAgent-Bench v1":
+        if (
+            isinstance(payload, dict)
+            and payload.get("benchmark") == "FireAgent-Bench v1"
+            and payload.get("protocol")
+            == "unified_safety_gated_multi_track_v1"
+        ):
             evaluations.append(payload)
     if not evaluations:
         raise SystemExit(f"No FireAgent-Bench evaluation files found in {args.results_dir}")

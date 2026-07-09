@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+from typing import Any
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SRC_DIR = REPO_ROOT / "src"
+for path in (REPO_ROOT, SRC_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+from fire_agent_demo.evaluation.fireagent_bench.asset_validation import (
+    validate_evidence_assets,
+)
+from fire_agent_demo.evaluation.fireagent_bench.io import read_json, write_json
+
+
+DEFAULT_PREDICTIONS = (
+    REPO_ROOT
+    / "tests"
+    / "evaluation"
+    / "fireagent_bench"
+    / "results"
+    / "full_system_mock_predictions.json"
+)
+DEFAULT_OUTPUT = DEFAULT_PREDICTIONS.with_name(
+    "evidence_asset_validation.json"
+)
+
+
+def _predictions(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, list):
+        return [item for item in payload if isinstance(item, dict)]
+    if isinstance(payload, dict) and isinstance(payload.get("predictions"), list):
+        return [
+            item for item in payload["predictions"] if isinstance(item, dict)
+        ]
+    raise ValueError(
+        "prediction input must be an array or contain a predictions array"
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Validate normalized FireAgent-Bench 4A/4B/4C assets."
+    )
+    parser.add_argument(
+        "--predictions", type=Path, default=DEFAULT_PREDICTIONS
+    )
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    args = parser.parse_args()
+    result = validate_evidence_assets(
+        _predictions(read_json(args.predictions))
+    )
+    write_json(args.output, result)
+    metrics = result["metrics"]
+    print(
+        "Evidence asset validation: "
+        f"predictions={result['prediction_count']} "
+        f"taxonomy={metrics['taxonomy_consistency_rate']:.4f} "
+        f"citations={metrics['citation_existence_rate']:.4f} "
+        f"action_support={metrics['action_support_coverage']:.4f} "
+        f"output={args.output}"
+    )
+
+
+if __name__ == "__main__":
+    main()

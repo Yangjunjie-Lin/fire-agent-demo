@@ -547,6 +547,9 @@ def compose_final_response(
         dynamic_state=_get_dynamic_state(briefing),
         final_response_allowed=final_response_allowed,
     )
+    supervisor = final_sections.get("supervisor", {})
+    if not isinstance(supervisor, dict):
+        supervisor = {}
 
     return {
         "stage": "final_response_composer_v2",
@@ -554,6 +557,15 @@ def compose_final_response(
         "final_status": final_status,
         "final_response_allowed": final_response_allowed,
         "real_world_execution_allowed": False,
+        "visible_required_tools": _as_list(
+            supervisor.get("required_tools")
+        ),
+        "visible_routing_decisions": [
+            str(item.get("decision"))
+            for item in _as_list(supervisor.get("routing_decisions"))
+            if isinstance(item, dict) and item.get("decision")
+        ],
+        "citations": [],
         "gate_reason": gate_reason,
         "final_response": final_sections,
         "display_text": build_display_text(
