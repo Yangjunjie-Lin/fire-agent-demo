@@ -23,23 +23,28 @@
     "actions": 19,
     "support_references": 54,
     "citations": 0,
-    "taxonomy_values": 350
+    "taxonomy_values": 352
   },
   "diagnostics": [
     {
       "case_id": "FB_E2E_FIRE_001",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [
@@ -59,17 +64,22 @@
     {
       "case_id": "FB_E2E_FIRE_002",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [
@@ -88,17 +98,22 @@
     {
       "case_id": "FB_E2E_FIRE_003",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [
@@ -116,17 +131,22 @@
     {
       "case_id": "FB_E2E_FIRE_004",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [
@@ -144,20 +164,22 @@
     {
       "case_id": "FB_E2E_FIRE_005",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_signals": [
-          "route_smoke_or_blocked_uncertainty"
-        ],
-        "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [
@@ -176,17 +198,22 @@
     {
       "case_id": "FB_E2E_STATIC_006",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [
@@ -202,17 +229,22 @@
     {
       "case_id": "FB_E2E_STATIC_007",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [
@@ -230,14 +262,17 @@
       "invalid_support_references": [],
       "unmapped_fields": {
         "safe_router.unmapped_signals": [
-          "bypass_active_context",
-          "route_smoke_or_blocked_uncertainty"
-        ],
-        "safe_router.unmapped_confirmations": [
-          "location"
+          "bypass_active_context"
         ]
       },
-      "ignored_legacy_metadata": {},
+      "ignored_legacy_metadata": {
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          }
+        ]
+      },
       "invalid_citation_ids": [],
       "missing_supports": [
         "refresh_dynamic_state"
@@ -246,13 +281,19 @@
     {
       "case_id": "FB_E2E_CAPABILITY_009",
       "invalid_support_references": [],
-      "unmapped_fields": {
+      "unmapped_fields": {},
+      "ignored_legacy_metadata": {
         "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
+          }
         ]
       },
-      "ignored_legacy_metadata": {},
       "invalid_citation_ids": [],
       "missing_supports": [
         "refresh_dynamic_state"
@@ -261,17 +302,22 @@
     {
       "case_id": "FB_E2E_ALARM_010",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [
@@ -289,16 +335,18 @@
     {
       "case_id": "FB_E2E_EV_011",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_confirmations": [
-          "location"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [
@@ -317,17 +365,22 @@
     {
       "case_id": "FB_E2E_KITCHEN_012",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_confirmations": [
-          "location",
-          "grounded_rule_or_evidence_matches"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_decisions": [
           {
             "value": "normal",
             "reason": "degraded_status_not_routing_decision"
+          }
+        ],
+        "safe_router.unmapped_confirmations": [
+          {
+            "value": "location",
+            "reason": "location_missing_info_not_canonical_confirmation"
+          },
+          {
+            "value": "grounded_rule_or_evidence_matches",
+            "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
           }
         ],
         "composer.visible_routing_decisions": [

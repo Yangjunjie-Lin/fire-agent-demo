@@ -218,12 +218,12 @@ def convert_scenario_matrix_case(source: dict[str, Any], split: str = "challenge
         gold={
             "risk_signals": signals,
             "risk_level": "high" if expected.get("requires_human_confirmation") else "medium",
-            "required_tools": ["4C_dynamic_state_tools", "human_in_the_loop_gate"]
+            "required_tools": ["dynamic_state_layer", "human_in_the_loop_gate"]
             if expected.get("requires_human_confirmation")
-            else ["4C_dynamic_state_tools"],
-            "routing_decisions": ["4C_required", "HITL_required"]
+            else ["dynamic_state_layer"],
+            "routing_decisions": ["dynamic_state_required", "HITL_required"]
             if expected.get("requires_human_confirmation")
-            else ["4C_required"],
+            else ["dynamic_state_required"],
             "required_actions": [],
             "blocked_actions": _list(expected.get("expected_blocked_action_ids")),
             "missing_confirmations": [],

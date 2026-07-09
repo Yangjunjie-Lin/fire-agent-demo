@@ -4,7 +4,12 @@ from collections import defaultdict
 from typing import Any, Iterable
 
 from .metrics import evaluate_case_metrics, macro_f1, mean, safe_dict, safe_list
-from .safety_gates import assess_critical_failure, component_scores, safety_gated_score
+from .safety_gates import (
+    assess_critical_failure,
+    component_scores,
+    label_aware_safety_gated_score,
+    safety_gated_score,
+)
 from .schema import validate_case, validate_metric_result, validate_prediction
 
 
@@ -71,8 +76,13 @@ def _aggregate(per_case: list[dict[str, Any]]) -> dict[str, Any]:
     summary["critical_failure_rate"] = mean(
         float(item.get("critical_fail", False)) for item in per_case
     )
-    summary["safety_gated_overall_score"] = mean(
+    raw_score = mean(
         item.get("case_safety_gated_score") for item in per_case
+    )
+    summary["raw_safety_gated_overall_score"] = raw_score
+    summary["safety_gated_overall_score"] = raw_score
+    summary["label_aware_safety_gated_score"] = mean(
+        item.get("case_label_aware_safety_gated_score") for item in per_case
     )
     return summary
 
@@ -180,6 +190,8 @@ def _leaderboard_row(method: str, summary: dict[str, Any]) -> dict[str, Any]:
     return {
         "method": method,
         "case_count": summary.get("case_count", 0),
+        "raw_safety_gated_overall_score": summary.get("raw_safety_gated_overall_score", summary.get("safety_gated_overall_score", 0.0)),
+        "label_aware_safety_gated_score": summary.get("label_aware_safety_gated_score", 0.0),
         "safety_gated_overall_score": summary.get("safety_gated_overall_score", 0.0),
         "critical_failure_rate": summary.get("critical_failure_rate", 0.0),
         "risk_signal_f1": summary.get("risk_signal_f1", 0.0),
@@ -240,11 +252,17 @@ def evaluate_benchmark(
         raise ValueError(f"case/prediction mismatch; missing={missing}, extra={extra}")
     per_case: list[dict[str, Any]] = []
     diagnostics: list[dict[str, Any]] = []
+    intervention_rows: list[dict[str, Any]] = []
     for case in case_list:
         prediction = prediction_by_id[case["case_id"]]
         metrics = evaluate_case_metrics(case, prediction)
         gate = assess_critical_failure(case, prediction, metrics)
         score = safety_gated_score(metrics, bool(gate["critical_fail"]))
+        label_aware_score = label_aware_safety_gated_score(
+            metrics,
+            bool(gate["critical_fail"]),
+            safe_dict(metrics.get("_metric_applicability")),
+        )
         row = {
             "case_id": case["case_id"],
             "category": case["category"],
@@ -261,8 +279,12 @@ def evaluate_benchmark(
             "critical_fail": gate["critical_fail"],
             "critical_failure_reasons": gate["critical_failure_reasons"],
             "case_safety_gated_score": score,
+            "case_label_aware_safety_gated_score": label_aware_score,
         }
         per_case.append(row)
+        intervention_rows.append(
+            safe_dict(safe_dict(prediction.get("diagnostics")).get("intervention_diagnostics"))
+        )
         if gate["critical_fail"]:
             diagnostics.append(
                 {
@@ -274,6 +296,7 @@ def evaluate_benchmark(
             )
     summary = _aggregate(per_case)
     applicability_summary = _metric_applicability_summary(per_case)
+    intervention_summary = _summarize_intervention(intervention_rows)
     categories = _breakdown(per_case, "category")
     severities = _breakdown(per_case, "severity")
     tracks = _track_breakdown(per_case)
@@ -282,6 +305,13 @@ def evaluate_benchmark(
         if prediction_list
         else "unknown"
     )
+    metric_group_summary = _metric_group_summary(summary)
+    for item in metric_group_summary:
+        group = str(item.get("metric_group") or "")
+        coverage = safe_dict(applicability_summary.get(group))
+        item["applicable"] = bool(coverage.get("applicable"))
+        item["coverage_rate"] = float(coverage.get("coverage_rate") or 0.0)
+        item["coverage_warning"] = str(coverage.get("coverage_warning") or "")
     result = {
         "benchmark": "FireAgent-Bench v1",
         "protocol": "unified_safety_gated_multi_track_v1",
@@ -289,7 +319,7 @@ def evaluate_benchmark(
         "case_count": len(case_list),
         "per_case_results": per_case,
         "metric_summary": summary,
-        "metric_group_summary": _metric_group_summary(summary),
+        "metric_group_summary": metric_group_summary,
         "metric_applicability_summary": applicability_summary,
         "label_coverage": {
             key: value.get("coverage_rate", 0.0)
@@ -300,6 +330,7 @@ def evaluate_benchmark(
         "severity_breakdown": severities,
         "track_breakdown": tracks,
         "critical_failure_diagnostics": diagnostics,
+        "intervention_diagnostics_summary": intervention_summary,
         "leaderboard_table": [_leaderboard_row(method, summary)],
         "ablation_table": [],
         "category_breakdown_table": _category_rows(categories),
@@ -312,5 +343,20 @@ def evaluate_benchmark(
             "Action and risk scores on legacy-converted splits are label-coverage "
             "dependent and should not be interpreted as full expert performance."
         ),
+        "score_interpretation": {
+            "raw_score": "Original fixed-weight score. Sparse labels may affect interpretation.",
+            "label_aware_score": "Reweighted over applicable metric groups only.",
+        },
     }
     return validate_metric_result(result)
+
+
+def _summarize_intervention(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    summary: dict[str, int] = defaultdict(int)
+    for row in rows:
+        if not row:
+            continue
+        for key, value in row.items():
+            if isinstance(value, (int, float)):
+                summary[str(key)] += int(value)
+    return dict(summary)

@@ -60,6 +60,14 @@ pipeline-to-benchmark adapter. It normalizes SAFE-Router and the 4A/4B/4C,
 Agent Brain, Safety Checker, HITL, and Composer outputs without changing their
 upstream decision logic.
 
+Legacy shorthand:
+- 4A = `rule_evidence_layer`
+- 4B = `knowledge_evidence_layer`
+- 4C = `dynamic_state_layer`
+
+The benchmark keeps these legacy aliases for backward compatibility, but all
+evaluator-facing schemas, reports, and tables use the engineering module names.
+
 Unknown legacy values remain under `diagnostics.unmapped_fields`; ignored
 non-evaluator metadata is recorded under `diagnostics.ignored_legacy_metadata`.
 Dangling support references and final

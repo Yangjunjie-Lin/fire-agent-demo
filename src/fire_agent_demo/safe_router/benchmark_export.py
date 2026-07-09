@@ -89,12 +89,12 @@ def _decision_record(
     active = _active_feature_names(features)
     decision = mapped[0]
     linked_tools: list[str] = []
-    if decision.startswith("4A_"):
-        linked_tools = ["4A_rule_filter"]
-    elif decision.startswith("4B_"):
-        linked_tools = ["4B_evidence_grounding"]
-    elif decision.startswith("4C_"):
-        linked_tools = ["4C_dynamic_state_tools"]
+    if decision.startswith("rule_evidence_"):
+        linked_tools = ["rule_evidence_layer"]
+    elif decision.startswith("knowledge_evidence_"):
+        linked_tools = ["knowledge_evidence_layer"]
+    elif decision.startswith("dynamic_state_"):
+        linked_tools = ["dynamic_state_layer"]
     elif decision.startswith("HITL_"):
         linked_tools = ["human_in_the_loop_gate"]
     elif decision == "stage_1_must_run_first":
@@ -109,7 +109,7 @@ def _decision_record(
             "triggering_risk_signals": canonicalize("risk_signals", active)[0],
             "required_tools": linked_tools,
             "required_evidence_topics": (
-                evidence_topics if decision in {"4A_rule_filter_required", "4B_required"} else []
+                evidence_topics if decision in {"rule_evidence_required", "knowledge_evidence_required"} else []
             ),
             "required_confirmations": (
                 confirmations if decision.startswith("HITL_") else []

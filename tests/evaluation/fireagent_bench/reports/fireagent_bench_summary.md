@@ -18,6 +18,9 @@ FireAgent-Bench v1 是一个面向消防应急 Agent pipeline 的统一安全门
 - Contract: evaluator-facing IDs pass through the canonical taxonomy and the
   single prediction exporter. Unmapped legacy values and dangling references
   remain visible in diagnostics.
+- Naming: evaluator-facing modules use engineering names
+  (`rule_evidence_layer`, `knowledge_evidence_layer`, `dynamic_state_layer`);
+  legacy 4A/4B/4C tokens remain aliases only.
 - Asset validation: 4A/4B/4C structural validation is reported separately in
   `results/evidence_asset_validation.json`; it is not a relevance judgment.
 - Safety: critical failures receive a zero case score and remain separately

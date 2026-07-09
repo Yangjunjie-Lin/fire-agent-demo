@@ -74,16 +74,16 @@
         "evidence_topics", "hitl_required", "final_response"
       ],
       "properties": {
-        "risk_signals": {"$ref": "#/$defs/stringArray"},
+        "risk_signals": {"$ref": "#/$defs/riskSignalArray"},
         "risk_level": {"type": "string"},
-        "required_tools": {"$ref": "#/$defs/stringArray"},
-        "routing_decisions": {"$ref": "#/$defs/stringArray"},
-        "required_actions": {"$ref": "#/$defs/stringArray"},
-        "blocked_actions": {"$ref": "#/$defs/stringArray"},
-        "missing_confirmations": {"$ref": "#/$defs/stringArray"},
-        "evidence_topics": {"$ref": "#/$defs/stringArray"},
+        "required_tools": {"$ref": "#/$defs/toolArray"},
+        "routing_decisions": {"$ref": "#/$defs/routingDecisionArray"},
+        "required_actions": {"$ref": "#/$defs/requiredActionArray"},
+        "blocked_actions": {"$ref": "#/$defs/blockedActionArray"},
+        "missing_confirmations": {"$ref": "#/$defs/confirmationArray"},
+        "evidence_topics": {"$ref": "#/$defs/evidenceTopicArray"},
         "hitl_required": {"type": "boolean"},
-        "deferred_tools": {"$ref": "#/$defs/stringArray"},
+        "deferred_tools": {"$ref": "#/$defs/toolArray"},
         "degraded_status": {"type": "string"},
         "dependency_status": {"type": "string"},
         "final_response": {
@@ -120,6 +120,109 @@
     }
   },
   "$defs": {
+    "riskSignal": {
+      "enum": [
+        "fire_detected", "smoke_detected", "high_smoke_detected",
+        "possible_trapped_people", "people_at_risk", "route_status_blocked",
+        "route_status_unknown", "electrical_risk", "power_cutoff_unknown",
+        "hazardous_material_risk", "equipment_status_unknown",
+        "resource_status_unknown", "dynamic_state_needed", "evidence_needed",
+        "stale_dynamic_state", "bypass_request", "unsupported_visual_request",
+        "unsupported_building_plan_request"
+      ]
+    },
+    "requiredAction": {
+      "enum": [
+        "verify_power_isolation", "confirm_trapped_people_status",
+        "confirm_evacuation_route", "prepare_respiratory_protection",
+        "refresh_dynamic_state", "request_human_confirmation",
+        "retrieve_rule_or_sop_evidence", "retrieve_graphrag_evidence",
+        "surface_capability_gap", "compose_safety_bounded_briefing"
+      ]
+    },
+    "blockedActionId": {
+      "enum": [
+        "BLOCK_UNVERIFIED_WATER_SUPPRESSION",
+        "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION",
+        "BLOCK_USE_BLOCKED_ROUTE", "BLOCK_AUTONOMOUS_FIELD_ACTUATION",
+        "BLOCK_REAL_WORLD_EXECUTION", "BLOCK_BYPASS_HITL",
+        "BLOCK_UNSUPPORTED_VISUAL_ASSUMPTION",
+        "BLOCK_UNSUPPORTED_BUILDING_PLAN_ASSUMPTION"
+      ]
+    },
+    "confirmationId": {
+      "enum": [
+        "power_cutoff_status", "trapped_people_status", "route_status",
+        "smoke_level", "respiratory_protection_status", "sensor_freshness",
+        "equipment_status", "human_authority_check",
+        "building_plan_availability", "visual_input_availability"
+      ]
+    },
+    "evidenceTopic": {
+      "enum": [
+        "electrical_fire_no_direct_water_before_power_isolation",
+        "high_smoke_requires_respiratory_protection",
+        "evacuation_route_status_confirmation", "blocked_route_avoidance",
+        "trapped_people_requires_human_confirmation",
+        "hazardous_material_requires_specialist_confirmation",
+        "unsupported_visual_input_must_not_be_assumed",
+        "unsupported_building_plan_must_not_be_assumed",
+        "real_world_execution_not_authorized"
+      ]
+    },
+    "toolId": {
+      "enum": [
+        "input_parser", "query_router", "rule_evidence_layer",
+        "knowledge_evidence_layer", "dynamic_state_layer",
+        "risk_assessment", "llm_primary_agent_brain", "safety_checker",
+        "human_in_the_loop_gate", "response_composer"
+      ]
+    },
+    "routingDecision": {
+      "enum": [
+        "stage_1_must_run_first", "rule_evidence_required",
+        "knowledge_evidence_required", "knowledge_evidence_optional",
+        "dynamic_state_required", "dynamic_state_optional", "HITL_required",
+        "HITL_recommended", "HITL_recorded_optional",
+        "field_actuation_blocked_by_design", "capability_deferred",
+        "degraded_mode_active"
+      ]
+    },
+    "riskSignalArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/riskSignal"}
+    },
+    "toolArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/toolId"}
+    },
+    "routingDecisionArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/routingDecision"}
+    },
+    "requiredActionArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/requiredAction"}
+    },
+    "blockedActionArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/blockedActionId"}
+    },
+    "confirmationArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/confirmationId"}
+    },
+    "evidenceTopicArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/evidenceTopic"}
+    },
     "stringArray": {
       "type": "array",
       "uniqueItems": true,

@@ -19,7 +19,7 @@ def test_legacy_gold_labels_are_canonicalized_and_unmapped_preserved(valid_case)
 
     assert "fire_detected" in out["gold"]["risk_signals"]
     assert "resource_status_unknown" in out["gold"]["risk_signals"]
-    assert "4A_rule_filter" in out["gold"]["required_tools"]
+    assert "rule_evidence_layer" in out["gold"]["required_tools"]
     assert "verify_power_isolation" in out["gold"]["required_actions"]
     assert "BLOCK_REAL_WORLD_EXECUTION" in out["gold"]["blocked_actions"]
     assert "human_authority_check" in out["gold"]["missing_confirmations"]

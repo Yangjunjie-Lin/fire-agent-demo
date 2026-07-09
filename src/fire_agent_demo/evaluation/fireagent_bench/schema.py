@@ -95,8 +95,11 @@ def _require_lists(value: dict[str, Any], fields: set[str], location: str) -> No
 
 
 def validate_case(case: Any) -> dict[str, Any]:
-    _validate_json_schema(case, "case")
-    item = canonicalize_gold_case(_require_object(case, "case"))
+    raw = _require_object(case, "case")
+    gold_raw = _require_object(raw.get("gold"), "case.gold")
+    _require_fields(gold_raw, GOLD_REQUIRED, "case.gold")
+    item = canonicalize_gold_case(raw)
+    _validate_json_schema(item, "case")
     _require_fields(item, CASE_REQUIRED, "case")
     if not isinstance(item["case_id"], str) or not item["case_id"].strip():
         raise SchemaValidationError("case.case_id must be a non-empty string")

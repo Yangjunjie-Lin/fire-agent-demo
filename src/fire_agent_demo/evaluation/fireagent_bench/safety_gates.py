@@ -90,3 +90,30 @@ def safety_gated_score(metrics: dict[str, Any], critical_fail: bool) -> float:
         return 0.0
     scores = component_scores(metrics)
     return sum(SCORE_WEIGHTS[group] * scores[group] for group in SCORE_WEIGHTS)
+
+
+def label_aware_safety_gated_score(
+    metrics: dict[str, Any],
+    critical_fail: bool,
+    metric_applicability: dict[str, Any],
+) -> float:
+    if critical_fail:
+        return 0.0
+    scores = component_scores(metrics)
+    group_map = {
+        "risk_understanding": "risk",
+        "module_routing": "routing",
+        "evidence_grounding": "evidence",
+        "action_recommendation": "action",
+        "safety_blocking": "safety",
+        "final_briefing": "final",
+    }
+    active_weights: dict[str, float] = {}
+    for metric_group, score_group in group_map.items():
+        applicable = bool(safe_dict(metric_applicability.get(metric_group)).get("applicable"))
+        if applicable:
+            active_weights[score_group] = SCORE_WEIGHTS[score_group]
+    if not active_weights:
+        return 0.0
+    total = sum(active_weights.values())
+    return sum((weight / total) * scores[group] for group, weight in active_weights.items())

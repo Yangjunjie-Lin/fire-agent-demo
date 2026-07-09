@@ -47,6 +47,10 @@ required for regulation/provenance-dependent claims;
 sensor state; `human_in_the_loop_gate` for unresolved high-risk decisions,
 prohibited automation, or command authority.
 
+Engineering-facing canonical names are `rule_evidence_layer`,
+`knowledge_evidence_layer`, and `dynamic_state_layer`; legacy 4A/4B/4C names
+are accepted only as conversion aliases.
+
 ## 7. `routing_decisions`
 
 Use stable policy outcomes such as `4B_required`, `4C_required`,

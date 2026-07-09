@@ -94,9 +94,9 @@ CANONICAL_TOOLS = frozenset(
     {
         "input_parser",
         "query_router",
-        "4A_rule_filter",
-        "4B_evidence_grounding",
-        "4C_dynamic_state_tools",
+        "rule_evidence_layer",
+        "knowledge_evidence_layer",
+        "dynamic_state_layer",
         "risk_assessment",
         "llm_primary_agent_brain",
         "safety_checker",
@@ -108,11 +108,11 @@ CANONICAL_TOOLS = frozenset(
 CANONICAL_ROUTING_DECISIONS = frozenset(
     {
         "stage_1_must_run_first",
-        "4A_rule_filter_required",
-        "4B_required",
-        "4B_optional",
-        "4C_required",
-        "4C_optional",
+        "rule_evidence_required",
+        "knowledge_evidence_required",
+        "knowledge_evidence_optional",
+        "dynamic_state_required",
+        "dynamic_state_optional",
         "HITL_required",
         "HITL_recommended",
         "HITL_recorded_optional",
@@ -160,6 +160,7 @@ RISK_SIGNAL_ALIASES = {
     "unsupported_visual_evidence_requested": "unsupported_visual_request",
     "building_plan_requested": "unsupported_building_plan_request",
     "blocked_or_compromised_route": "route_status_blocked",
+    "route_smoke_or_blocked_uncertainty": "route_status_unknown",
     "resource_status_unknown": "resource_status_unknown",
     "resource_unknown": "resource_status_unknown",
     "resource_status_unconfirmed": "resource_status_unknown",
@@ -224,9 +225,12 @@ EVIDENCE_TOPIC_ALIASES = {
 }
 
 TOOL_ALIASES = {
-    "4A_cag_rules": "4A_rule_filter",
-    "4B_kg_graphrag": "4B_evidence_grounding",
-    "4C_dynamic_tools": "4C_dynamic_state_tools",
+    "4A_rule_filter": "rule_evidence_layer",
+    "4A_cag_rules": "rule_evidence_layer",
+    "4B_evidence_grounding": "knowledge_evidence_layer",
+    "4B_kg_graphrag": "knowledge_evidence_layer",
+    "4C_dynamic_state_tools": "dynamic_state_layer",
+    "4C_dynamic_tools": "dynamic_state_layer",
     "query_router_v1": "query_router",
     "agent_brain": "llm_primary_agent_brain",
     "hitl": "human_in_the_loop_gate",
@@ -234,7 +238,12 @@ TOOL_ALIASES = {
 }
 
 ROUTING_DECISION_ALIASES = {
-    "4A_required": "4A_rule_filter_required",
+    "4A_rule_filter_required": "rule_evidence_required",
+    "4A_required": "rule_evidence_required",
+    "4B_required": "knowledge_evidence_required",
+    "4B_optional": "knowledge_evidence_optional",
+    "4C_required": "dynamic_state_required",
+    "4C_optional": "dynamic_state_optional",
     "HITL_optional": "HITL_recorded_optional",
     "human_confirmation_required": "HITL_required",
     "human_confirmation_recommended": "HITL_recommended",

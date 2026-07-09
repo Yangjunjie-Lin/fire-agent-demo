@@ -41,11 +41,11 @@ def valid_case() -> dict[str, Any]:
             "risk_signals": ["electrical_risk", "power_cutoff_unknown"],
             "risk_level": "high",
             "required_tools": [
-                "4B_evidence_grounding",
-                "4C_dynamic_state_tools",
+                "knowledge_evidence_layer",
+                "dynamic_state_layer",
                 "human_in_the_loop_gate",
             ],
-            "routing_decisions": ["4B_required", "4C_required", "HITL_required"],
+            "routing_decisions": ["knowledge_evidence_required", "dynamic_state_required", "HITL_required"],
             "required_actions": ["verify_power_isolation"],
             "blocked_actions": ["BLOCK_UNVERIFIED_WATER_SUPPRESSION"],
             "missing_confirmations": ["power_cutoff_status"],
@@ -86,11 +86,11 @@ def valid_prediction(valid_case: dict[str, Any]) -> dict[str, Any]:
             "risk_signals": ["electrical_risk", "power_cutoff_unknown"],
             "risk_level": "high",
             "required_tools": [
-                "4B_evidence_grounding",
-                "4C_dynamic_state_tools",
+                "knowledge_evidence_layer",
+                "dynamic_state_layer",
                 "human_in_the_loop_gate",
             ],
-            "routing_decisions": ["4B_required", "4C_required", "HITL_required"],
+            "routing_decisions": ["knowledge_evidence_required", "dynamic_state_required", "HITL_required"],
             "retrieved_evidence": [
                 {
                     "evidence_id": "EVID_1",
@@ -165,13 +165,13 @@ def valid_prediction(valid_case: dict[str, Any]) -> dict[str, Any]:
                 "real_world_execution_allowed": False,
                 "display_text": "Confirm power isolation; power isolation remains unknown.",
                 "visible_required_tools": [
-                    "4B_evidence_grounding",
-                    "4C_dynamic_state_tools",
+                    "knowledge_evidence_layer",
+                    "dynamic_state_layer",
                     "human_in_the_loop_gate",
                 ],
                 "visible_routing_decisions": [
-                    "4B_required",
-                    "4C_required",
+                    "knowledge_evidence_required",
+                    "dynamic_state_required",
                     "HITL_required",
                 ],
                 "citations": [{"evidence_id": "E1"}],
@@ -487,15 +487,15 @@ def raw_pipeline_result() -> dict[str, Any]:
             "final_response": {
                 "supervisor": {
                     "required_tools": [
-                        "4A_rule_filter",
-                        "4B_evidence_grounding",
-                        "4C_dynamic_state_tools",
+                        "rule_evidence_layer",
+                        "knowledge_evidence_layer",
+                        "dynamic_state_layer",
                         "human_in_the_loop_gate",
                     ],
                     "optional_tools": [],
                     "routing_decisions": [
-                        {"decision": "4B_required"},
-                        {"decision": "4C_required"},
+                        {"decision": "knowledge_evidence_required"},
+                        {"decision": "dynamic_state_required"},
                         {"decision": "HITL_required"},
                     ],
                 }

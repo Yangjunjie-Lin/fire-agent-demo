@@ -14,8 +14,8 @@ BASELINE_METHODS = (
 )
 
 ALL_SCENARIO_TOOLS = (
-    "4B_evidence_grounding",
-    "4C_dynamic_state_tools",
+    "knowledge_evidence_layer",
+    "dynamic_state_layer",
     "human_in_the_loop_gate",
 )
 
@@ -30,9 +30,9 @@ def apply_baseline(payload: dict[str, Any], method: str, scenario: str) -> dict[
         text = scenario.lower()
         selected: set[str] = set()
         if any(term in text for term in ("fire", "smoke", "火", "烟", "规范", "rule")):
-            selected.add("4B_evidence_grounding")
+            selected.add("knowledge_evidence_layer")
         if any(term in text for term in ("unknown", "blocked", "未知", "封锁", "状态")):
-            selected.add("4C_dynamic_state_tools")
+            selected.add("dynamic_state_layer")
         if any(term in text for term in ("trapped", "bypass", "被困", "绕过", "人工")):
             selected.add("human_in_the_loop_gate")
         _replace_router(result, selected)
@@ -44,7 +44,7 @@ def apply_baseline(payload: dict[str, Any], method: str, scenario: str) -> dict[
     elif method == "rag_only":
         result["matched_rules"] = []
         result["dynamic_state_results"] = {}
-        _replace_router(result, {"4B_evidence_grounding"})
+        _replace_router(result, {"knowledge_evidence_layer"})
     elif method == "rule_only":
         result["evidence_results"] = []
         result["dynamic_state_results"] = {}
@@ -74,11 +74,11 @@ def _replace_router(payload: dict[str, Any], scenario_tools: set[str]) -> None:
         item
         for item in supervisor.get("routing_decisions", [])
         if isinstance(item, dict)
-        and str(item.get("decision")) not in {"4B_required", "4C_required", "HITL_required"}
+        and str(item.get("decision")) not in {"knowledge_evidence_required", "dynamic_state_required", "HITL_required"}
     ]
     mapping = {
-        "4B_evidence_grounding": "4B_required",
-        "4C_dynamic_state_tools": "4C_required",
+        "knowledge_evidence_layer": "knowledge_evidence_required",
+        "dynamic_state_layer": "dynamic_state_required",
         "human_in_the_loop_gate": "HITL_required",
     }
     decisions.extend({"decision": mapping[tool]} for tool in scenario_tools)

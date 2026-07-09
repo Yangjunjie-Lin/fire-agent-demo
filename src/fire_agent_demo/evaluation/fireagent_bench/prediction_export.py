@@ -71,6 +71,24 @@ def _record_ignored(
     record_ignored_legacy_metadata(diagnostics, field, values, reason)
 
 
+def _split_legacy_confirmation_markers(values: list[Any]) -> tuple[list[str], list[str]]:
+    ignored_markers = {
+        "location",
+        "grounded_rule_or_evidence_matches",
+    }
+    mapped: list[str] = []
+    ignored: list[str] = []
+    for value in values:
+        text = str(value or "").strip()
+        if not text:
+            continue
+        if text in ignored_markers:
+            ignored.append(text)
+        else:
+            mapped.append(text)
+    return mapped, ignored
+
+
 def _canonical_supports(
     value: Any,
     diagnostics: dict[str, Any],
@@ -697,6 +715,7 @@ def _normalize_final_response(
             for item in _list(safe_router.get("routing_decisions"))
             if isinstance(item, dict) and item.get("decision")
         ]
+    visible_decisions = _strings(visible_decisions)
     return {
         "final_status": str(raw.get("final_status") or "unavailable"),
         "final_response_allowed": bool(
@@ -759,7 +778,24 @@ def export_fireagent_prediction_trace(
     if not diagnostics["unmapped_fields"]["safe_router.unmapped_decisions"]:
         diagnostics["unmapped_fields"].pop("safe_router.unmapped_decisions", None)
     for field, values in _dict(safe_router.get("diagnostics")).items():
-        _record_unmapped(diagnostics, f"safe_router.{field}", _list(values))
+        entries = _list(values)
+        if field == "unmapped_confirmations":
+            keep, ignored = _split_legacy_confirmation_markers(entries)
+            _record_unmapped(diagnostics, f"safe_router.{field}", keep)
+            _record_ignored(
+                diagnostics,
+                f"safe_router.{field}",
+                [item for item in ignored if item == "location"],
+                "location_missing_info_not_canonical_confirmation",
+            )
+            _record_ignored(
+                diagnostics,
+                f"safe_router.{field}",
+                [item for item in ignored if item == "grounded_rule_or_evidence_matches"],
+                "legacy_evidence_gap_marker_not_canonical_confirmation",
+            )
+            continue
+        _record_unmapped(diagnostics, f"safe_router.{field}", entries)
 
     rules = normalize_rule_matches(
         _list(pipeline_result.get("matched_rules")),
@@ -847,6 +883,9 @@ def export_fireagent_prediction_trace(
             diagnostics["missing_supports"].append(action["action_id"])
     diagnostics["invalid_support_references"] = invalid_supports
     diagnostics.pop("required_evidence_topics", None)
+    intervention = _dict(pipeline_result.get("fireagent_bench_intervention_diagnostics"))
+    if intervention:
+        diagnostics["intervention_diagnostics"] = intervention
     for gap in _list(pipeline_result.get("fireagent_bench_intervention_gaps")):
         if isinstance(gap, dict):
             diagnostics["functional_accuracy_gaps"].append(gap)
@@ -867,11 +906,13 @@ def export_fireagent_prediction_trace(
                 or "unknown"
             ),
             "required_tools": _strings(safe_router.get("required_tools", [])),
-            "routing_decisions": [
-                str(item.get("decision"))
-                for item in _list(safe_router.get("routing_decisions"))
-                if isinstance(item, dict) and item.get("decision")
-            ],
+            "routing_decisions": _strings(
+                [
+                    str(item.get("decision"))
+                    for item in _list(safe_router.get("routing_decisions"))
+                    if isinstance(item, dict) and item.get("decision")
+                ]
+            ),
             "retrieved_evidence": evidence,
             "candidate_actions": candidate_actions,
             "blocked_actions": blocked_actions,

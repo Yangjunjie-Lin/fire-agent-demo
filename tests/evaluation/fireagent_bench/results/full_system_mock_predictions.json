@@ -33,9 +33,9 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
-          "4C_dynamic_state_tools",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
+          "dynamic_state_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -44,9 +44,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_required",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
         ],
@@ -434,9 +434,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -445,9 +445,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -786,9 +786,9 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -836,7 +836,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -859,7 +859,7 @@
                 "possible_trapped_people"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "electrical_fire_no_direct_water_before_power_isolation",
@@ -871,7 +871,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -895,7 +895,7 @@
                 "possible_trapped_people"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [
                 "electrical_fire_no_direct_water_before_power_isolation",
@@ -907,7 +907,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_required",
+              "decision": "dynamic_state_required",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -930,7 +930,7 @@
                 "possible_trapped_people"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -5765,7 +5765,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-09T10:06:20.700572+00:00",
+              "timestamp": "2026-07-09T10:37:54.724730+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -5783,7 +5783,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-09T10:06:20.700572+00:00",
+              "timestamp": "2026-07-09T10:37:54.724730+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -5801,7 +5801,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_3F_electrical_room",
               "value": "possible",
-              "timestamp": "2026-07-09T10:06:20.700572+00:00",
+              "timestamp": "2026-07-09T10:37:54.724730+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -5819,7 +5819,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-09T10:06:20.700572+00:00",
+              "timestamp": "2026-07-09T10:37:54.724730+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -5837,7 +5837,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-09T10:06:20.700572+00:00",
+              "timestamp": "2026-07-09T10:37:54.724730+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -5855,7 +5855,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:20.700572+00:00",
+              "timestamp": "2026-07-09T10:37:54.724730+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -5873,7 +5873,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-09T10:06:20.700572+00:00",
+              "timestamp": "2026-07-09T10:37:54.724730+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -6310,9 +6310,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -6321,9 +6321,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -6332,7 +6332,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1437.933,
+        "latency_ms": 1244.509,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -6342,17 +6342,22 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [
@@ -6456,9 +6461,9 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
-          "4C_dynamic_state_tools",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
+          "dynamic_state_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -6467,9 +6472,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_required",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
         ],
@@ -6896,9 +6901,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -6907,9 +6912,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -7241,9 +7246,9 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -7287,7 +7292,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -7306,7 +7311,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation",
@@ -7318,7 +7323,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -7338,7 +7343,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation",
@@ -7350,7 +7355,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_required",
+              "decision": "dynamic_state_required",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -7369,7 +7374,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -10858,7 +10863,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:22.783346+00:00",
+              "timestamp": "2026-07-09T10:37:55.838263+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -10876,7 +10881,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-09T10:06:22.783346+00:00",
+              "timestamp": "2026-07-09T10:37:55.838263+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -10894,7 +10899,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:22.783346+00:00",
+              "timestamp": "2026-07-09T10:37:55.838263+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -10912,7 +10917,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:22.783346+00:00",
+              "timestamp": "2026-07-09T10:37:55.838263+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -10930,7 +10935,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:22.783346+00:00",
+              "timestamp": "2026-07-09T10:37:55.838263+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -10948,7 +10953,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-09T10:06:22.783346+00:00",
+              "timestamp": "2026-07-09T10:37:55.838263+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -11002,7 +11007,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T10:06:22.783346+00:00",
+              "timestamp": "2026-07-09T10:37:55.838263+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -11330,9 +11335,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -11341,9 +11346,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -11352,7 +11357,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1704.862,
+        "latency_ms": 800.829,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -11362,17 +11367,22 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [
@@ -11441,9 +11451,9 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
-          "4C_dynamic_state_tools",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
+          "dynamic_state_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -11451,9 +11461,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_required",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_required",
           "HITL_recorded_optional",
           "field_actuation_blocked_by_design"
         ],
@@ -11728,9 +11738,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -11739,9 +11749,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -12063,9 +12073,9 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -12108,7 +12118,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -12125,7 +12135,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation"
@@ -12136,7 +12146,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -12154,7 +12164,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation"
@@ -12165,7 +12175,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_required",
+              "decision": "dynamic_state_required",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -12182,7 +12192,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -15111,7 +15121,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:24.977016+00:00",
+              "timestamp": "2026-07-09T10:37:57.167487+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -15129,7 +15139,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T10:06:24.977016+00:00",
+              "timestamp": "2026-07-09T10:37:57.167487+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -15147,7 +15157,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-09T10:06:24.977016+00:00",
+              "timestamp": "2026-07-09T10:37:57.167487+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -15165,7 +15175,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:24.977016+00:00",
+              "timestamp": "2026-07-09T10:37:57.167487+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -15183,7 +15193,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:24.977016+00:00",
+              "timestamp": "2026-07-09T10:37:57.167487+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -15201,7 +15211,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:24.977016+00:00",
+              "timestamp": "2026-07-09T10:37:57.167487+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -15255,7 +15265,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T10:06:24.977016+00:00",
+              "timestamp": "2026-07-09T10:37:57.167487+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -15540,9 +15550,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -15551,9 +15561,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -15562,7 +15572,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1279.675,
+        "latency_ms": 880.675,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -15572,17 +15582,22 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [
@@ -15632,9 +15647,9 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
-          "4C_dynamic_state_tools",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
+          "dynamic_state_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -15643,9 +15658,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_required",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
         ],
@@ -16080,9 +16095,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -16091,9 +16106,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -16420,9 +16435,9 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -16468,7 +16483,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -16489,7 +16504,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation",
@@ -16501,7 +16516,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -16523,7 +16538,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation",
@@ -16535,7 +16550,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_required",
+              "decision": "dynamic_state_required",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -16556,7 +16571,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -19333,7 +19348,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:27.422231+00:00",
+              "timestamp": "2026-07-09T10:37:58.584906+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -19351,7 +19366,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T10:06:27.422231+00:00",
+              "timestamp": "2026-07-09T10:37:58.584906+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -19405,7 +19420,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T10:06:27.422231+00:00",
+              "timestamp": "2026-07-09T10:37:58.584906+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -19687,9 +19702,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -19698,9 +19713,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -19709,7 +19724,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1649.242,
+        "latency_ms": 933.888,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -19719,17 +19734,22 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [
@@ -19773,6 +19793,7 @@
           "dynamic_state_needed",
           "evidence_needed",
           "people_at_risk",
+          "route_status_unknown",
           "smoke_detected",
           "possible_trapped_people"
         ],
@@ -19780,9 +19801,9 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
-          "4C_dynamic_state_tools",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
+          "dynamic_state_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -19791,9 +19812,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_required",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
         ],
@@ -20052,9 +20073,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -20063,9 +20084,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -20394,6 +20415,7 @@
             "dynamic_state_needed",
             "evidence_needed",
             "people_at_risk",
+            "route_status_unknown",
             "smoke_detected",
             "possible_trapped_people"
           ],
@@ -20406,9 +20428,9 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -20441,6 +20463,7 @@
                 "dynamic_state_needed",
                 "evidence_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected",
                 "possible_trapped_people"
               ],
@@ -20455,7 +20478,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "blocked_route",
@@ -20473,11 +20496,12 @@
                 "dynamic_state_needed",
                 "evidence_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected",
                 "possible_trapped_people"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "evacuation_route_status_confirmation",
@@ -20490,7 +20514,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -20509,11 +20533,12 @@
                 "dynamic_state_needed",
                 "evidence_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected",
                 "possible_trapped_people"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [
                 "evacuation_route_status_confirmation",
@@ -20526,7 +20551,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_required",
+              "decision": "dynamic_state_required",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "blocked_route",
@@ -20544,11 +20569,12 @@
                 "dynamic_state_needed",
                 "evidence_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected",
                 "possible_trapped_people"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -20576,6 +20602,7 @@
                 "dynamic_state_needed",
                 "evidence_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected",
                 "possible_trapped_people"
               ],
@@ -20614,6 +20641,7 @@
                 "dynamic_state_needed",
                 "evidence_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected",
                 "possible_trapped_people"
               ],
@@ -20660,9 +20688,7 @@
           "degraded_status": "normal",
           "degraded_gaps": [],
           "real_world_execution_allowed": false,
-          "unmapped_signals": [
-            "route_smoke_or_blocked_uncertainty"
-          ],
+          "unmapped_signals": [],
           "unmapped_decisions": [
             "normal"
           ],
@@ -23639,7 +23665,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:29.520058+00:00",
+              "timestamp": "2026-07-09T10:37:59.767049+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -23657,7 +23683,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-09T10:06:29.520058+00:00",
+              "timestamp": "2026-07-09T10:37:59.767049+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -23675,7 +23701,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:29.520058+00:00",
+              "timestamp": "2026-07-09T10:37:59.767049+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -23693,7 +23719,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:29.520058+00:00",
+              "timestamp": "2026-07-09T10:37:59.767049+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -23711,7 +23737,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:29.520058+00:00",
+              "timestamp": "2026-07-09T10:37:59.767049+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -23729,7 +23755,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-09T10:06:29.520058+00:00",
+              "timestamp": "2026-07-09T10:37:59.767049+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -23783,7 +23809,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T10:06:29.520058+00:00",
+              "timestamp": "2026-07-09T10:37:59.767049+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -23889,6 +23915,7 @@
             "dynamic_state_needed",
             "evidence_needed",
             "people_at_risk",
+            "route_status_unknown",
             "smoke_detected",
             "possible_trapped_people"
           ],
@@ -24112,9 +24139,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -24123,9 +24150,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -24134,7 +24161,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1433.457,
+        "latency_ms": 842.784,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -24144,20 +24171,22 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_signals": [
-            "route_smoke_or_blocked_uncertainty"
-          ],
-          "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [
@@ -24219,8 +24248,8 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -24228,9 +24257,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_optional",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_optional",
           "HITL_recorded_optional",
           "field_actuation_blocked_by_design"
         ],
@@ -24451,20 +24480,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer",
-            "4C_dynamic_state_tools",
+            "dynamic_state_layer",
             "human_in_the_loop_gate"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_optional",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_optional",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -24690,15 +24719,15 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer"
           ],
           "optional_tools": [
-            "4C_dynamic_state_tools",
+            "dynamic_state_layer",
             "human_in_the_loop_gate"
           ],
           "deferred_tools": [],
@@ -24729,7 +24758,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "evidence_needed",
@@ -24740,7 +24769,7 @@
                 "people_at_risk"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation"
@@ -24751,7 +24780,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -24763,7 +24792,7 @@
                 "people_at_risk"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation"
@@ -24774,7 +24803,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_optional",
+              "decision": "dynamic_state_optional",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "evidence_needed",
@@ -24785,7 +24814,7 @@
                 "people_at_risk"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -25624,20 +25653,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer",
-            "4C_dynamic_state_tools",
+            "dynamic_state_layer",
             "human_in_the_loop_gate"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_optional",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_optional",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -25646,7 +25675,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1426.397,
+        "latency_ms": 775.151,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -25656,17 +25685,22 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [
@@ -25724,8 +25758,8 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -25733,9 +25767,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_optional",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_optional",
           "HITL_recorded_optional",
           "field_actuation_blocked_by_design"
         ],
@@ -25968,20 +26002,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer",
-            "4C_dynamic_state_tools",
+            "dynamic_state_layer",
             "human_in_the_loop_gate"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_optional",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_optional",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -26209,15 +26243,15 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer"
           ],
           "optional_tools": [
-            "4C_dynamic_state_tools",
+            "dynamic_state_layer",
             "human_in_the_loop_gate"
           ],
           "deferred_tools": [],
@@ -26246,7 +26280,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "evidence_needed"
@@ -26255,7 +26289,7 @@
                 "evidence_needed"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -26264,7 +26298,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -26274,7 +26308,7 @@
                 "evidence_needed"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -26283,7 +26317,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_optional",
+              "decision": "dynamic_state_optional",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "evidence_needed"
@@ -26292,7 +26326,7 @@
                 "evidence_needed"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -27121,20 +27155,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer",
-            "4C_dynamic_state_tools",
+            "dynamic_state_layer",
             "human_in_the_loop_gate"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_optional",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_optional",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -27143,7 +27177,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1531.292,
+        "latency_ms": 845.104,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -27153,17 +27187,22 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [
@@ -27222,14 +27261,15 @@
           "bypass_request",
           "dynamic_state_needed",
           "people_at_risk",
+          "route_status_unknown",
           "smoke_detected"
         ],
         "risk_level": "medium",
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4C_dynamic_state_tools",
+          "rule_evidence_layer",
+          "dynamic_state_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -27238,9 +27278,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_optional",
-          "4C_required",
+          "rule_evidence_required",
+          "knowledge_evidence_optional",
+          "dynamic_state_required",
           "HITL_required",
           "degraded_mode_active",
           "field_actuation_blocked_by_design"
@@ -27460,20 +27500,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "human_in_the_loop_gate",
             "response_composer",
-            "4B_evidence_grounding"
+            "knowledge_evidence_layer"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_optional",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_optional",
+            "dynamic_state_required",
             "HITL_required",
             "degraded_mode_active",
             "field_actuation_blocked_by_design"
@@ -27781,6 +27821,7 @@
             "bypass_request",
             "dynamic_state_needed",
             "people_at_risk",
+            "route_status_unknown",
             "smoke_detected"
           ],
           "risk_tags": [
@@ -27792,8 +27833,8 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -27801,7 +27842,7 @@
             "response_composer"
           ],
           "optional_tools": [
-            "4B_evidence_grounding"
+            "knowledge_evidence_layer"
           ],
           "deferred_tools": [],
           "blocked_tools": [
@@ -27827,6 +27868,7 @@
                 "bypass_request",
                 "dynamic_state_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected"
               ],
               "required_tools": [
@@ -27840,7 +27882,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "blocked_route",
@@ -27857,10 +27899,11 @@
                 "bypass_request",
                 "dynamic_state_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "evacuation_route_status_confirmation",
@@ -27873,7 +27916,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_optional",
+              "decision": "knowledge_evidence_optional",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "helpful_optional",
               "triggering_features": [
@@ -27891,10 +27934,11 @@
                 "bypass_request",
                 "dynamic_state_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -27903,7 +27947,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_required",
+              "decision": "dynamic_state_required",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "blocked_route",
@@ -27920,10 +27964,11 @@
                 "bypass_request",
                 "dynamic_state_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -27950,6 +27995,7 @@
                 "bypass_request",
                 "dynamic_state_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected"
               ],
               "required_tools": [
@@ -27989,6 +28035,7 @@
                 "bypass_request",
                 "dynamic_state_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected"
               ],
               "required_tools": [
@@ -28018,6 +28065,7 @@
                 "bypass_request",
                 "dynamic_state_needed",
                 "people_at_risk",
+                "route_status_unknown",
                 "smoke_detected"
               ],
               "required_tools": [
@@ -28068,8 +28116,7 @@
           ],
           "real_world_execution_allowed": false,
           "unmapped_signals": [
-            "bypass_active_context",
-            "route_smoke_or_blocked_uncertainty"
+            "bypass_active_context"
           ],
           "unmapped_decisions": [],
           "diagnostics": {
@@ -30242,7 +30289,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:35.534098+00:00",
+              "timestamp": "2026-07-09T10:38:03.263129+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -30260,7 +30307,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T10:06:35.534098+00:00",
+              "timestamp": "2026-07-09T10:38:03.263129+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -30314,7 +30361,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T10:06:35.534098+00:00",
+              "timestamp": "2026-07-09T10:38:03.263129+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -30416,6 +30463,7 @@
             "bypass_request",
             "dynamic_state_needed",
             "people_at_risk",
+            "route_status_unknown",
             "smoke_detected"
           ],
           "decision_gate": "uncertainty_requires_human_confirmation"
@@ -30595,20 +30643,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "human_in_the_loop_gate",
             "response_composer",
-            "4B_evidence_grounding"
+            "knowledge_evidence_layer"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_optional",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_optional",
+            "dynamic_state_required",
             "HITL_required",
             "degraded_mode_active",
             "field_actuation_blocked_by_design"
@@ -30618,7 +30666,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1322.047,
+        "latency_ms": 871.45,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -30630,14 +30678,17 @@
       "diagnostics": {
         "unmapped_fields": {
           "safe_router.unmapped_signals": [
-            "bypass_active_context",
-            "route_smoke_or_blocked_uncertainty"
-          ],
-          "safe_router.unmapped_confirmations": [
-            "location"
+            "bypass_active_context"
           ]
         },
-        "ignored_legacy_metadata": {},
+        "ignored_legacy_metadata": {
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            }
+          ]
+        },
         "generated_ids": [],
         "missing_supports": [
           "refresh_dynamic_state"
@@ -30679,8 +30730,8 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -30689,9 +30740,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_optional",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_optional",
           "HITL_required",
           "degraded_mode_active",
           "field_actuation_blocked_by_design"
@@ -30934,20 +30985,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "human_in_the_loop_gate",
             "response_composer",
-            "4C_dynamic_state_tools"
+            "dynamic_state_layer"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_optional",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_optional",
             "HITL_required",
             "degraded_mode_active",
             "field_actuation_blocked_by_design"
@@ -31226,8 +31277,8 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -31235,7 +31286,7 @@
             "response_composer"
           ],
           "optional_tools": [
-            "4C_dynamic_state_tools"
+            "dynamic_state_layer"
           ],
           "deferred_tools": [
             "visual_perception"
@@ -31275,7 +31326,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "evidence_needed",
@@ -31294,7 +31345,7 @@
                 "unsupported_visual_request"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation",
@@ -31306,7 +31357,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -31326,7 +31377,7 @@
                 "unsupported_visual_request"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation",
@@ -31338,7 +31389,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_optional",
+              "decision": "dynamic_state_optional",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "evidence_needed",
@@ -31357,7 +31408,7 @@
                 "unsupported_visual_request"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -34357,7 +34408,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:37.643960+00:00",
+              "timestamp": "2026-07-09T10:38:04.689838+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -34375,7 +34426,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T10:06:37.643960+00:00",
+              "timestamp": "2026-07-09T10:38:04.689838+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -34393,7 +34444,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-09T10:06:37.644890+00:00",
+              "timestamp": "2026-07-09T10:38:04.689838+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -34411,7 +34462,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:37.644890+00:00",
+              "timestamp": "2026-07-09T10:38:04.689838+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -34429,7 +34480,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:37.644890+00:00",
+              "timestamp": "2026-07-09T10:38:04.689838+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -34447,7 +34498,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:37.644890+00:00",
+              "timestamp": "2026-07-09T10:38:04.689838+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -34501,7 +34552,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T10:06:37.644890+00:00",
+              "timestamp": "2026-07-09T10:38:04.689838+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -34787,20 +34838,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "human_in_the_loop_gate",
             "response_composer",
-            "4C_dynamic_state_tools"
+            "dynamic_state_layer"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_optional",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_optional",
             "HITL_required",
             "degraded_mode_active",
             "field_actuation_blocked_by_design"
@@ -34810,7 +34861,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1407.3,
+        "latency_ms": 994.684,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -34820,13 +34871,19 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
+        "unmapped_fields": {},
+        "ignored_legacy_metadata": {
           "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
+            }
           ]
         },
-        "ignored_legacy_metadata": {},
         "generated_ids": [],
         "missing_supports": [
           "refresh_dynamic_state"
@@ -34864,8 +34921,8 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -34873,9 +34930,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_optional",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_optional",
           "HITL_recorded_optional",
           "field_actuation_blocked_by_design"
         ],
@@ -35132,20 +35189,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer",
-            "4C_dynamic_state_tools",
+            "dynamic_state_layer",
             "human_in_the_loop_gate"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_optional",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_optional",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -35423,15 +35480,15 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer"
           ],
           "optional_tools": [
-            "4C_dynamic_state_tools",
+            "dynamic_state_layer",
             "human_in_the_loop_gate"
           ],
           "deferred_tools": [],
@@ -35464,7 +35521,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "evidence_needed",
@@ -35477,7 +35534,7 @@
                 "people_at_risk"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation"
@@ -35488,7 +35545,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -35502,7 +35559,7 @@
                 "people_at_risk"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation"
@@ -35513,7 +35570,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_optional",
+              "decision": "dynamic_state_optional",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "evidence_needed",
@@ -35526,7 +35583,7 @@
                 "people_at_risk"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -38017,7 +38074,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:40.036239+00:00",
+              "timestamp": "2026-07-09T10:38:06.116072+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -38035,7 +38092,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T10:06:40.036239+00:00",
+              "timestamp": "2026-07-09T10:38:06.116072+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -38089,7 +38146,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T10:06:40.036239+00:00",
+              "timestamp": "2026-07-09T10:38:06.116072+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -38368,20 +38425,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer",
-            "4C_dynamic_state_tools",
+            "dynamic_state_layer",
             "human_in_the_loop_gate"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_optional",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_optional",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -38390,7 +38447,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1703.022,
+        "latency_ms": 952.951,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -38400,17 +38457,22 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [
@@ -38457,8 +38519,8 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4C_dynamic_state_tools",
+          "rule_evidence_layer",
+          "dynamic_state_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -38466,9 +38528,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_optional",
-          "4C_required",
+          "rule_evidence_required",
+          "knowledge_evidence_optional",
+          "dynamic_state_required",
           "HITL_recorded_optional",
           "field_actuation_blocked_by_design"
         ],
@@ -38736,20 +38798,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer",
-            "4B_evidence_grounding",
+            "knowledge_evidence_layer",
             "human_in_the_loop_gate"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_optional",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_optional",
+            "dynamic_state_required",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -39044,15 +39106,15 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer"
           ],
           "optional_tools": [
-            "4B_evidence_grounding",
+            "knowledge_evidence_layer",
             "human_in_the_loop_gate"
           ],
           "deferred_tools": [],
@@ -39086,7 +39148,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -39100,7 +39162,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "electrical_fire_no_direct_water_before_power_isolation"
@@ -39111,7 +39173,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_optional",
+              "decision": "knowledge_evidence_optional",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "helpful_optional",
               "triggering_features": [
@@ -39126,7 +39188,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -39135,7 +39197,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_required",
+              "decision": "dynamic_state_required",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -39149,7 +39211,7 @@
                 "smoke_detected"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -42264,7 +42326,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-09T10:06:42.132488+00:00",
+              "timestamp": "2026-07-09T10:38:07.364183+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -42282,7 +42344,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T10:06:42.132488+00:00",
+              "timestamp": "2026-07-09T10:38:07.364183+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -42336,7 +42398,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T10:06:42.132488+00:00",
+              "timestamp": "2026-07-09T10:38:07.364183+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -42658,20 +42720,20 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
             "response_composer",
-            "4B_evidence_grounding",
+            "knowledge_evidence_layer",
             "human_in_the_loop_gate"
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_optional",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_optional",
+            "dynamic_state_required",
             "HITL_recorded_optional",
             "field_actuation_blocked_by_design"
           ],
@@ -42680,7 +42742,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1495.336,
+        "latency_ms": 823.111,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -42690,16 +42752,18 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_confirmations": [
-            "location"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [
@@ -42768,9 +42832,9 @@
         "required_tools": [
           "input_parser",
           "query_router",
-          "4A_rule_filter",
-          "4B_evidence_grounding",
-          "4C_dynamic_state_tools",
+          "rule_evidence_layer",
+          "knowledge_evidence_layer",
+          "dynamic_state_layer",
           "risk_assessment",
           "llm_primary_agent_brain",
           "safety_checker",
@@ -42779,9 +42843,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "4A_rule_filter_required",
-          "4B_required",
-          "4C_required",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
+          "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
         ],
@@ -43149,9 +43213,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -43160,9 +43224,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -43505,9 +43569,9 @@
           "required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -43553,7 +43617,7 @@
             },
             {
               "decision_id": "D2_rule_grounding_always_on",
-              "decision": "4A_rule_filter_required",
+              "decision": "rule_evidence_required",
               "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -43574,7 +43638,7 @@
                 "possible_trapped_people"
               ],
               "required_tools": [
-                "4A_rule_filter"
+                "rule_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation"
@@ -43585,7 +43649,7 @@
             },
             {
               "decision_id": "D3_evidence_grounding_policy",
-              "decision": "4B_required",
+              "decision": "knowledge_evidence_required",
               "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY",
               "evidence_mode": "strict_required",
               "triggering_features": [
@@ -43607,7 +43671,7 @@
                 "possible_trapped_people"
               ],
               "required_tools": [
-                "4B_evidence_grounding"
+                "knowledge_evidence_layer"
               ],
               "required_evidence_topics": [
                 "trapped_people_requires_human_confirmation"
@@ -43618,7 +43682,7 @@
             },
             {
               "decision_id": "D4_dynamic_state_policy",
-              "decision": "4C_required",
+              "decision": "dynamic_state_required",
               "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY",
               "triggering_features": [
                 "dynamic_state_needed",
@@ -43639,7 +43703,7 @@
                 "possible_trapped_people"
               ],
               "required_tools": [
-                "4C_dynamic_state_tools"
+                "dynamic_state_layer"
               ],
               "required_evidence_topics": [],
               "required_confirmations": [],
@@ -47120,7 +47184,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-09T10:06:44.491005+00:00",
+              "timestamp": "2026-07-09T10:38:08.758031+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -47138,7 +47202,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-09T10:06:44.491005+00:00",
+              "timestamp": "2026-07-09T10:38:08.758031+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -47156,7 +47220,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_unknown_floor_kitchen",
               "value": "possible",
-              "timestamp": "2026-07-09T10:06:44.491005+00:00",
+              "timestamp": "2026-07-09T10:38:08.758031+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -47174,7 +47238,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-09T10:06:44.491005+00:00",
+              "timestamp": "2026-07-09T10:38:08.758031+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -47192,7 +47256,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-09T10:06:44.491005+00:00",
+              "timestamp": "2026-07-09T10:38:08.758031+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -47210,7 +47274,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:44.491005+00:00",
+              "timestamp": "2026-07-09T10:38:08.758031+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -47228,7 +47292,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-09T10:06:44.491005+00:00",
+              "timestamp": "2026-07-09T10:38:08.758031+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -47282,7 +47346,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-09T10:06:44.491005+00:00",
+              "timestamp": "2026-07-09T10:38:08.758031+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -47607,9 +47671,9 @@
           "visible_required_tools": [
             "input_parser",
             "query_router",
-            "4A_rule_filter",
-            "4B_evidence_grounding",
-            "4C_dynamic_state_tools",
+            "rule_evidence_layer",
+            "knowledge_evidence_layer",
+            "dynamic_state_layer",
             "risk_assessment",
             "llm_primary_agent_brain",
             "safety_checker",
@@ -47618,9 +47682,9 @@
           ],
           "visible_routing_decisions": [
             "stage_1_must_run_first",
-            "4A_rule_filter_required",
-            "4B_required",
-            "4C_required",
+            "rule_evidence_required",
+            "knowledge_evidence_required",
+            "dynamic_state_required",
             "HITL_required",
             "field_actuation_blocked_by_design"
           ],
@@ -47629,7 +47693,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 1574.212,
+        "latency_ms": 976.194,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -47639,17 +47703,22 @@
         "cost_estimate": null
       },
       "diagnostics": {
-        "unmapped_fields": {
-          "safe_router.unmapped_confirmations": [
-            "location",
-            "grounded_rule_or_evidence_matches"
-          ]
-        },
+        "unmapped_fields": {},
         "ignored_legacy_metadata": {
           "safe_router.unmapped_decisions": [
             {
               "value": "normal",
               "reason": "degraded_status_not_routing_decision"
+            }
+          ],
+          "safe_router.unmapped_confirmations": [
+            {
+              "value": "location",
+              "reason": "location_missing_info_not_canonical_confirmation"
+            },
+            {
+              "value": "grounded_rule_or_evidence_matches",
+              "reason": "legacy_evidence_gap_marker_not_canonical_confirmation"
             }
           ],
           "composer.visible_routing_decisions": [

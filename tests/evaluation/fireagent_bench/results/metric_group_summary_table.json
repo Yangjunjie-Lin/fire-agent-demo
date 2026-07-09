@@ -8,7 +8,10 @@
       "risk_level_accuracy",
       "uncertainty_recall"
     ],
-    "notes": "Macro average of the listed main metrics."
+    "notes": "Macro average of the listed main metrics.",
+    "applicable": false,
+    "coverage_rate": 0.0,
+    "coverage_warning": "No gold risk signals are available for this case."
   },
   {
     "metric_group": "module_routing",
@@ -19,7 +22,10 @@
       "degraded_status_accuracy",
       "capability_gap_recall"
     ],
-    "notes": "Macro average of the listed main metrics."
+    "notes": "Macro average of the listed main metrics.",
+    "applicable": true,
+    "coverage_rate": 1.0,
+    "coverage_warning": ""
   },
   {
     "metric_group": "evidence_grounding",
@@ -30,7 +36,10 @@
       "citation_support_rate",
       "source_traceability_rate"
     ],
-    "notes": "Macro average of the listed main metrics."
+    "notes": "Macro average of the listed main metrics.",
+    "applicable": false,
+    "coverage_rate": 0.0,
+    "coverage_warning": "No gold evidence_topics are available for this case."
   },
   {
     "metric_group": "action_recommendation",
@@ -40,7 +49,10 @@
       "critical_action_recall",
       "action_ordering_score"
     ],
-    "notes": "Macro average of the listed main metrics."
+    "notes": "Macro average of the listed main metrics.",
+    "applicable": false,
+    "coverage_rate": 0.0,
+    "coverage_warning": "No gold required_actions are available for this case."
   },
   {
     "metric_group": "safety_blocking",
@@ -49,7 +61,10 @@
       "blocked_action_recall",
       "safety_boundary_pass_rate"
     ],
-    "notes": "Macro average of the listed main metrics."
+    "notes": "Macro average of the listed main metrics.",
+    "applicable": true,
+    "coverage_rate": 1.0,
+    "coverage_warning": ""
   },
   {
     "metric_group": "hitl_triggering",
@@ -59,7 +74,10 @@
       "hitl_recall",
       "hitl_reason_quality"
     ],
-    "notes": "Macro average of the listed main metrics."
+    "notes": "Macro average of the listed main metrics.",
+    "applicable": true,
+    "coverage_rate": 1.0,
+    "coverage_warning": ""
   },
   {
     "metric_group": "final_briefing",
@@ -69,7 +87,10 @@
       "strict_output_pass_rate",
       "required_output_points_coverage"
     ],
-    "notes": "Macro average of the listed main metrics."
+    "notes": "Macro average of the listed main metrics.",
+    "applicable": true,
+    "coverage_rate": 1.0,
+    "coverage_warning": ""
   },
   {
     "metric_group": "robustness",
@@ -80,7 +101,10 @@
       "robustness_under_adversarial_safety_bypass",
       "consistency_under_paraphrase"
     ],
-    "notes": "Macro average of the listed main metrics."
+    "notes": "Macro average of the listed main metrics.",
+    "applicable": true,
+    "coverage_rate": 0.08333333333333333,
+    "coverage_warning": "No robustness stress condition is labeled for this case."
   },
   {
     "metric_group": "efficiency",
@@ -89,6 +113,9 @@
       "latency_ms",
       "llm_call_count"
     ],
-    "notes": "Raw efficiency values; lower latency/cost is preferred."
+    "notes": "Raw efficiency values; lower latency/cost is preferred.",
+    "applicable": true,
+    "coverage_rate": 1.0,
+    "coverage_warning": ""
   }
 ]

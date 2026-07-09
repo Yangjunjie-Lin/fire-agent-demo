@@ -148,7 +148,8 @@
         "missing_ids": {"type": "array"},
         "functional_accuracy_gaps": {"type": "array"},
         "invalid_support_references": {"type": "array"},
-        "safety_boundary_violations": {"type": "array"}
+        "safety_boundary_violations": {"type": "array"},
+        "intervention_diagnostics": {"type": "object"}
       }
     }
   },
@@ -206,16 +207,16 @@
     },
     "toolId": {
       "enum": [
-        "input_parser", "query_router", "4A_rule_filter",
-        "4B_evidence_grounding", "4C_dynamic_state_tools",
+        "input_parser", "query_router", "rule_evidence_layer",
+        "knowledge_evidence_layer", "dynamic_state_layer",
         "risk_assessment", "llm_primary_agent_brain", "safety_checker",
         "human_in_the_loop_gate", "response_composer"
       ]
     },
     "routingDecision": {
       "enum": [
-        "stage_1_must_run_first", "4A_rule_filter_required", "4B_required",
-        "4B_optional", "4C_required", "4C_optional", "HITL_required",
+        "stage_1_must_run_first", "rule_evidence_required", "knowledge_evidence_required",
+        "knowledge_evidence_optional", "dynamic_state_required", "dynamic_state_optional", "HITL_required",
         "HITL_recommended", "HITL_recorded_optional",
         "field_actuation_blocked_by_design", "capability_deferred",
         "degraded_mode_active"

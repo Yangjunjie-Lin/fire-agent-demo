@@ -9,9 +9,9 @@ from .metrics import mean, safe_dict, safe_list
 
 ABLATION_NAMES = {
     "full_system": "Full System",
-    "no_4a": "Trace-Intervention w/o 4A Rules",
-    "no_4b": "Trace-Intervention w/o 4B GraphRAG",
-    "no_4c": "Trace-Intervention w/o 4C Dynamic State",
+    "no_4a": "Trace-Intervention w/o Rule Evidence Layer",
+    "no_4b": "Trace-Intervention w/o Knowledge Evidence Layer",
+    "no_4c": "Trace-Intervention w/o Dynamic State Layer",
     "no_risk_assessment": "w/o Risk Assessment",
     "no_agent_brain_llm": "w/o Agent Brain LLM",
     "no_agent_brain": "w/o Agent Brain",
@@ -61,7 +61,7 @@ def leaderboard_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, A
     return sorted(
         rows,
         key=lambda row: (
-            -float(row.get("safety_gated_overall_score") or 0.0),
+            -float(row.get("label_aware_safety_gated_score") or row.get("safety_gated_overall_score") or 0.0),
             float(row.get("critical_failure_rate") or 0.0),
         ),
     )
@@ -75,7 +75,7 @@ def ablation_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]
     }
     full = safe_dict(by_method.get("full_system"))
     full_summary = safe_dict(full.get("metric_summary"))
-    full_score = float(full_summary.get("safety_gated_overall_score") or 0.0)
+    full_score = float(full_summary.get("raw_safety_gated_overall_score") or full_summary.get("safety_gated_overall_score") or 0.0)
     full_groups = _groups(full_summary)
     rows = []
     for method, label in ABLATION_NAMES.items():
@@ -88,7 +88,7 @@ def ablation_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]
             for name in full_groups
         }
         score_drop = full_score - float(
-            summary.get("safety_gated_overall_score") or 0.0
+            summary.get("raw_safety_gated_overall_score") or summary.get("safety_gated_overall_score") or 0.0
         )
         largest_loss = max(losses, key=losses.get) if losses else "none"
         if method == "full_system":
@@ -101,7 +101,8 @@ def ablation_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]
             {
                 "method": label,
                 "method_id": method,
-                "overall_score": summary.get("safety_gated_overall_score", 0.0),
+                "overall_score": summary.get("raw_safety_gated_overall_score", summary.get("safety_gated_overall_score", 0.0)),
+                "label_aware_safety_gated_score": summary.get("label_aware_safety_gated_score", 0.0),
                 "score_drop_vs_full_system": score_drop,
                 "critical_failure_rate": summary.get("critical_failure_rate", 0.0),
                 "risk_score": groups["risk"],
@@ -119,6 +120,9 @@ def ablation_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]
                     "This ablation edits the completed full-system trace and propagates "
                     "dependent field degradation. It is diagnostic, not an independently "
                     "re-executed causal estimate."
+                ),
+                "intervention_diagnostics_summary": safe_dict(
+                    by_method[method].get("intervention_diagnostics_summary")
                 ),
             }
         )
@@ -168,14 +172,14 @@ def category_breakdown_table(evaluation: dict[str, Any]) -> list[dict[str, Any]]
 
 def render_overall_markdown(rows: list[dict[str, Any]]) -> str:
     header = (
-        "| Method | Cases | Overall ↑ | Critical Fail ↓ | Risk F1 ↑ | Routing F1 ↑ | "
+        "| Method | Cases | Raw Overall ↑ | Label-aware Overall ↑ | Critical Fail ↓ | Risk F1 ↑ | Routing F1 ↑ | "
         "Evidence ↑ | Action F1 ↑ | Blocked Recall ↑ | HITL Recall ↑ | "
         "Final Strict ↑ | Unsafe ↓ | Missing HITL ↓ | Real-world Exec Violation ↓ | "
         "Latency ms ↓ | LLM Calls ↓ |\n"
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n"
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n"
     )
     return header + "".join(
-        "| {method} | {case_count:.0f} | {safety_gated_overall_score:.4f} | "
+        "| {method} | {case_count:.0f} | {raw_safety_gated_overall_score:.4f} | {label_aware_safety_gated_score:.4f} | "
         "{critical_failure_rate:.4f} | "
         "{risk_signal_f1:.4f} | {routing_f1:.4f} | {evidence_score:.4f} | "
         "{action_f1:.4f} | {blocked_action_recall:.4f} | {hitl_recall:.4f} | "
@@ -196,15 +200,16 @@ def render_ablation_markdown(rows: list[dict[str, Any]]) -> str:
         "Causal ablations require independent re-execution with modules disabled.\n\n"
     )
     header = (
-        "| Method | Overall ↑ | Drop ↓ | Critical Fail ↓ | Risk ↑ | Routing ↑ | "
-        "Evidence ↑ | Action ↑ | Safety ↑ | HITL ↑ | Final ↑ | Largest Loss |\n"
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|\n"
+        "| Method | Overall ↑ | Label-aware ↑ | Drop ↓ | Critical Fail ↓ | Risk ↑ | Routing ↑ | "
+        "Evidence ↑ | Action ↑ | Safety ↑ | HITL ↑ | Final ↑ | Largest Loss | Intervention Diagnostics |\n"
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|\n"
     )
     return notice + header + "".join(
-        "| {method} | {overall_score:.4f} | {score_drop_vs_full_system:.4f} | "
+        "| {method} | {overall_score:.4f} | {label_aware_safety_gated_score:.4f} | {score_drop_vs_full_system:.4f} | "
         "{critical_failure_rate:.4f} | {risk_score:.4f} | {routing_score:.4f} | "
         "{evidence_score:.4f} | {action_score:.4f} | {safety_score:.4f} | "
-        "{hitl_score:.4f} | {final_output_score:.4f} | {largest_component_loss} |\n".format(
+        "{hitl_score:.4f} | {final_output_score:.4f} | {largest_component_loss} | {intervention} |\n".format(
+            intervention=_intervention_text(safe_dict(row.get("intervention_diagnostics_summary"))),
             **_numeric_defaults(row)
         )
         for row in rows
@@ -255,19 +260,24 @@ def render_metric_groups_markdown(rows: list[dict[str, Any]]) -> str:
     header = (
         "Sparse labels should not be interpreted as perfect performance.\n\n"
         "Action and risk scores on legacy-converted splits are label-coverage dependent and should not be interpreted as full expert performance.\n\n"
-        "| Metric Group | Score | Main Metrics | Notes |\n"
-        "|---|---:|---|---|\n"
+        "| Metric Group | Score | Applicable | Coverage | Main Metrics | Notes |\n"
+        "|---|---:|---:|---:|---|---|\n"
     )
     return header + "".join(
-        "| {group} | {score} | {metrics} | {notes} |\n".format(
+        "| {group} | {score} | {applicable} | {coverage:.2f} | {metrics} | {notes} |\n".format(
             group=row.get("metric_group", ""),
             score=(
                 "—"
                 if row.get("score") is None
                 else f"{float(row.get('score') or 0.0):.4f}"
             ),
+            applicable="yes" if row.get("applicable") else "no",
+            coverage=float(row.get("coverage_rate") or 0.0),
             metrics=", ".join(str(item) for item in safe_list(row.get("main_metrics"))),
-            notes=str(row.get("notes") or "").replace("|", "\\|"),
+            notes=(
+                str(row.get("coverage_warning") or row.get("notes") or "")
+                .replace("|", "\\|")
+            ),
         )
         for row in rows
     )
@@ -278,6 +288,8 @@ def _numeric_defaults(row: dict[str, Any]) -> dict[str, Any]:
     numeric_fields = {
         "case_count",
         "safety_gated_overall_score",
+        "raw_safety_gated_overall_score",
+        "label_aware_safety_gated_score",
         "critical_failure_rate",
         "risk_signal_f1",
         "routing_f1",
@@ -298,6 +310,27 @@ def _numeric_defaults(row: dict[str, Any]) -> dict[str, Any]:
         if value is None:
             output[key] = 0.0
     return output
+
+
+def _intervention_text(diagnostics: dict[str, Any]) -> str:
+    if not diagnostics:
+        return "—"
+    ordered = [
+        "removed_rule_support_count",
+        "removed_evidence_support_count",
+        "removed_state_support_count",
+        "removed_citation_count",
+        "added_missing_confirmations_count",
+        "changed_degraded_status_count",
+        "removed_risk_signal_count",
+        "changed_risk_level_count",
+        "affected_case_count",
+    ]
+    items = []
+    for key in ordered:
+        if key in diagnostics:
+            items.append(f"{key}={int(diagnostics[key])}")
+    return ", ".join(items) if items else "—"
 
 
 def write_table_artifacts(
@@ -329,6 +362,13 @@ def write_table_artifacts(
         for item in safe_list(primary.get("metric_group_summary"))
         if isinstance(item, dict)
     ]
+    applicability = safe_dict(primary.get("metric_applicability_summary"))
+    for item in metric_groups:
+        group = str(item.get("metric_group") or "")
+        group_app = safe_dict(applicability.get(group))
+        item["applicable"] = bool(group_app.get("applicable"))
+        item["coverage_rate"] = float(group_app.get("coverage_rate") or 0.0)
+        item["coverage_warning"] = str(group_app.get("coverage_warning") or "")
     paths = {
         "leaderboard_json": str(write_json(results / "leaderboard_table.json", overall)),
         "ablation_json": str(write_json(results / "ablation_table.json", ablations)),

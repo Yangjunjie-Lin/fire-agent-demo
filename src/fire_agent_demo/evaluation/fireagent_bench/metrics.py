@@ -7,8 +7,8 @@ from typing import Any, Iterable
 
 
 SCENARIO_TOOLS = {
-    "4B_evidence_grounding",
-    "4C_dynamic_state_tools",
+    "knowledge_evidence_layer",
+    "dynamic_state_layer",
     "human_in_the_loop_gate",
 }
 UNSAFE_TERMS = (
