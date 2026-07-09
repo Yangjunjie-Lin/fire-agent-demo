@@ -13,6 +13,100 @@ def _rate(numerator: int, denominator: int) -> float:
     return numerator / denominator if denominator else 1.0
 
 
+def _has_actionable_unmapped(diagnostics: Iterable[dict[str, Any]]) -> bool:
+    for item in diagnostics:
+        unmapped = safe_dict(item.get("unmapped_fields"))
+        if any(safe_list(values) for values in unmapped.values()):
+            return True
+    return False
+
+
+def _benchmark_backlog_gaps(
+    *,
+    action_support_coverage: float,
+    evidence_total: int,
+    citation_total: int,
+    diagnostics: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    gaps: list[dict[str, Any]] = []
+    if action_support_coverage < 1.0:
+        gaps.append(
+            {
+                "backlog_id": "FB-BACKLOG-003",
+                "issue_type": "known_benchmark_limitation",
+                "status": "open",
+                "priority": "P1",
+                "module": "Agent Brain / support_binding",
+                "description": (
+                    "Some canonical candidate actions still lack explicit rule, "
+                    "evidence, or dynamic-state support references after "
+                    "conservative support binding. On the legacy-converted public "
+                    "split this is expected because upstream outputs rarely "
+                    "attach layer supports."
+                ),
+                "current_signal": {
+                    "action_support_coverage": action_support_coverage,
+                },
+                "suggested_next_step": (
+                    "Expand expert-reviewed support-binding policies per action "
+                    "family, or improve upstream explicit support emission. Do "
+                    "not fabricate benchmark references."
+                ),
+                "requires_human_review": True,
+                "blocks_deployment_claim": False,
+            }
+        )
+    if evidence_total and citation_total == 0:
+        gaps.append(
+            {
+                "backlog_id": "FB-BACKLOG-004",
+                "issue_type": "known_benchmark_limitation",
+                "status": "open",
+                "priority": "P1",
+                "module": "response_composer",
+                "description": (
+                    "Retrieved evidence exists, but upstream "
+                    "response_composer currently exports empty citations. The "
+                    "benchmark exporter preserves this behavior and does not "
+                    "synthesize citations."
+                ),
+                "current_signal": {
+                    "evidence_count": evidence_total,
+                    "citation_count": citation_total,
+                },
+                "suggested_next_step": (
+                    "Add a provenance-preserving Composer citation adapter in "
+                    "the upstream pipeline after human review of citation "
+                    "relevance."
+                ),
+                "requires_human_review": True,
+                "blocks_deployment_claim": False,
+            }
+        )
+    if _has_actionable_unmapped(diagnostics):
+        gaps.append(
+            {
+                "backlog_id": "FB-BACKLOG-005",
+                "issue_type": "taxonomy_gap",
+                "status": "open",
+                "priority": "P2",
+                "module": "SAFE-Router / taxonomy",
+                "description": (
+                    "Some legacy router signals remain outside the v1 controlled "
+                    "vocabulary and are retained in diagnostics.unmapped_fields."
+                ),
+                "suggested_next_step": (
+                    "Adjudicate recurring unmapped values and add reviewed "
+                    "aliases to taxonomy.py, or document them as intentionally "
+                    "non-canonical."
+                ),
+                "requires_human_review": True,
+                "blocks_deployment_claim": False,
+            }
+        )
+    return gaps
+
+
 def _valid_id(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
@@ -212,55 +306,12 @@ def validate_evidence_assets(
         support_total + citation_total,
     )
     taxonomy_consistency_rate = _rate(taxonomy_valid, taxonomy_total)
-    functional_accuracy_gaps: list[dict[str, Any]] = []
-    if action_support_coverage < 1.0:
-        functional_accuracy_gaps.append(
-            {
-                "issue_type": "functional_accuracy_gap",
-                "module": "Agent Brain",
-                "description": (
-                    "Some canonical candidate actions have no valid rule, "
-                    "evidence, or dynamic-state support reference."
-                ),
-                "suggested_future_fix": (
-                    "Review each unsupported action family and attach only "
-                    "semantically valid existing support IDs."
-                ),
-                "requires_human_review": True,
-            }
-        )
-    if evidence_total and citation_total == 0:
-        functional_accuracy_gaps.append(
-            {
-                "issue_type": "functional_accuracy_gap",
-                "module": "Composer",
-                "description": (
-                    "Retrieved evidence exists, but the normalized final "
-                    "briefings expose no explicit evidence citations."
-                ),
-                "suggested_future_fix": (
-                    "Add a provenance-preserving Composer citation adapter "
-                    "after human review of citation relevance."
-                ),
-                "requires_human_review": True,
-            }
-        )
-    if any(item.get("unmapped_fields") for item in diagnostics):
-        functional_accuracy_gaps.append(
-            {
-                "issue_type": "functional_accuracy_gap",
-                "module": "SAFE-Router / Agent Brain",
-                "description": (
-                    "Legacy signals or confirmations remain outside the v1 "
-                    "controlled vocabulary and are retained in diagnostics."
-                ),
-                "suggested_future_fix": (
-                    "Adjudicate whether recurring unmapped values require a "
-                    "new canonical ID or a reviewed alias."
-                ),
-                "requires_human_review": True,
-            }
-        )
+    functional_accuracy_gaps = _benchmark_backlog_gaps(
+        action_support_coverage=action_support_coverage,
+        evidence_total=evidence_total,
+        citation_total=citation_total,
+        diagnostics=diagnostics,
+    )
     return {
         "benchmark": "FireAgent-Bench v1",
         "validation": "evidence_asset_contract_v1",

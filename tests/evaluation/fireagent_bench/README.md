@@ -7,6 +7,7 @@ FireAgent-Bench v1 是一个面向消防应急 Agent pipeline 的统一、安全
 > This benchmark evaluates offline functional correctness, safety-boundary compliance, and expert/legacy-oracle alignment. It does not authorize real-world emergency execution and is not a deployed emergency response accuracy claim.
 
 Latest local test status is recorded in [reports/test_status.md](reports/test_status.md).
+Follow-up backlog items are tracked in [reports/backlog.md](reports/backlog.md).
 
 ## Why one benchmark
 
@@ -143,6 +144,7 @@ trace 进行受控干预，并传播依赖字段的降级，用于检查模块�
 3. Action-level support coverage remains limited by the available explicit supports in legacy outputs.
 4. Current ablations are diagnostic trace interventions, not independently re-executed causal ablations.
 5. Expert-labeled seed set and re-executed external baselines remain future work.
+   Tracked backlog: [reports/backlog.md](reports/backlog.md).
 
 ## Commands from repository root
 

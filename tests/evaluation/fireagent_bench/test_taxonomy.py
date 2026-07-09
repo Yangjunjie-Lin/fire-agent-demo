@@ -21,6 +21,7 @@ def test_taxonomy_aliases_map_to_canonical_ids():
         canonical_id("routing_decisions", "HITL_optional")
         == "HITL_recorded_optional"
     )
+    assert canonical_id("risk_signals", "bypass_active_context") == "bypass_request"
     assert "verify_power_isolation" in CANONICAL_REQUIRED_ACTIONS
     assert "BLOCK_REAL_WORLD_EXECUTION" in CANONICAL_BLOCKED_ACTIONS
 

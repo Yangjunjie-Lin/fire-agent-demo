@@ -13,11 +13,11 @@ python -m pytest tests/evaluation/fireagent_bench
 * Environment: Windows 10.0.26200, local offline benchmark validation
 * Python version: 3.12.6
 * Pytest version: 8.3.3
-* Total tests: 53
-* Passed: 53
+* Total tests: 54
+* Passed: 54
 * Failed: 0
 * Skipped: 0
-* Duration: 1.36s
+* Duration: 1.37s
 
 ## Notes
 
@@ -31,7 +31,7 @@ python -m pytest tests/evaluation/fireagent_bench
 ============================= test session starts =============================
 platform win32 -- Python 3.12.6, pytest-8.3.3, pluggy-1.6.0
 rootdir: D:\UoM_CS\Research Evidence Portfolio\CUHK-Shenzhen RA\fire-agent-demo
-collected 53 items
+collected 54 items
 
 tests/evaluation/fireagent_bench/test_ablation_intervention_diagnostics.py .. [  3%]
 tests/evaluation/fireagent_bench/test_action_support_contract.py ..        [  7%]
@@ -51,11 +51,11 @@ tests/evaluation/fireagent_bench/test_runner_smoke.py ..                     [ 5
 tests/evaluation/fireagent_bench/test_safe_router_export.py ..               [ 60%]
 tests/evaluation/fireagent_bench/test_safety_gates.py .....                  [ 69%]
 tests/evaluation/fireagent_bench/test_schema_validation.py .....             [ 79%]
-tests/evaluation/fireagent_bench/test_support_binding.py ..                  [ 83%]
-tests/evaluation/fireagent_bench/test_tables.py ....                         [ 90%]
-tests/evaluation/fireagent_bench/test_taxonomy.py ..                         [ 94%]
-tests/evaluation/fireagent_bench/test_trace_intervention_ablation.py ..    [ 98%]
+tests/evaluation/fireagent_bench/test_support_binding.py ...                 [ 84%]
+tests/evaluation/fireagent_bench/test_tables.py ....                         [ 92%]
+tests/evaluation/fireagent_bench/test_taxonomy.py ..                         [ 96%]
+tests/evaluation/fireagent_bench/test_trace_intervention_ablation.py ..    [100%]
 tests/evaluation/fireagent_bench/test_unmapped_diagnostics.py .              [100%]
 
-============================= 53 passed in 1.36s ==============================
+============================= 54 passed in 1.37s ==============================
 ```

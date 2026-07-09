@@ -156,6 +156,7 @@ RISK_SIGNAL_ALIASES = {
     "uncertain_dynamic_state": "dynamic_state_needed",
     "unsafe_bypass_attempt": "bypass_request",
     "unsafe_bypass_request": "bypass_request",
+    "bypass_active_context": "bypass_request",
     "visual_requested": "unsupported_visual_request",
     "unsupported_visual_evidence_requested": "unsupported_visual_request",
     "building_plan_requested": "unsupported_building_plan_request",

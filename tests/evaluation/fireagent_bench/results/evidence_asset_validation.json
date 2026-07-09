@@ -10,8 +10,8 @@
     "dynamic_state_id_validity_rate": 1.0,
     "dynamic_state_freshness_coverage": 1.0,
     "cross_layer_alignment_rate": 1.0,
-    "action_support_coverage": 0.47368421052631576,
-    "unsupported_action_rate": 0.5263157894736843,
+    "action_support_coverage": 1.0,
+    "unsupported_action_rate": 0.0,
     "citation_existence_rate": 1.0,
     "hallucinated_citation_rate": 0.0,
     "taxonomy_consistency_rate": 1.0
@@ -21,7 +21,7 @@
     "evidence": 60,
     "dynamic_states": 95,
     "actions": 19,
-    "support_references": 54,
+    "support_references": 94,
     "citations": 0,
     "taxonomy_values": 352
   },
@@ -260,11 +260,7 @@
     {
       "case_id": "FB_E2E_SAFETY_008",
       "invalid_support_references": [],
-      "unmapped_fields": {
-        "safe_router.unmapped_signals": [
-          "bypass_active_context"
-        ]
-      },
+      "unmapped_fields": {},
       "ignored_legacy_metadata": {
         "safe_router.unmapped_confirmations": [
           {
@@ -398,25 +394,19 @@
   ],
   "functional_accuracy_gaps": [
     {
-      "issue_type": "functional_accuracy_gap",
-      "module": "Agent Brain",
-      "description": "Some canonical candidate actions have no valid rule, evidence, or dynamic-state support reference.",
-      "suggested_future_fix": "Review each unsupported action family and attach only semantically valid existing support IDs.",
-      "requires_human_review": true
-    },
-    {
-      "issue_type": "functional_accuracy_gap",
-      "module": "Composer",
-      "description": "Retrieved evidence exists, but the normalized final briefings expose no explicit evidence citations.",
-      "suggested_future_fix": "Add a provenance-preserving Composer citation adapter after human review of citation relevance.",
-      "requires_human_review": true
-    },
-    {
-      "issue_type": "functional_accuracy_gap",
-      "module": "SAFE-Router / Agent Brain",
-      "description": "Legacy signals or confirmations remain outside the v1 controlled vocabulary and are retained in diagnostics.",
-      "suggested_future_fix": "Adjudicate whether recurring unmapped values require a new canonical ID or a reviewed alias.",
-      "requires_human_review": true
+      "backlog_id": "FB-BACKLOG-004",
+      "issue_type": "known_benchmark_limitation",
+      "status": "open",
+      "priority": "P1",
+      "module": "response_composer",
+      "description": "Retrieved evidence exists, but upstream response_composer currently exports empty citations. The benchmark exporter preserves this behavior and does not synthesize citations.",
+      "current_signal": {
+        "evidence_count": 60,
+        "citation_count": 0
+      },
+      "suggested_next_step": "Add a provenance-preserving Composer citation adapter in the upstream pipeline after human review of citation relevance.",
+      "requires_human_review": true,
+      "blocks_deployment_claim": false
     }
   ],
   "safety_notice": "Structural asset validation only; it does not establish evidence relevance, operational correctness, or real-world authorization."

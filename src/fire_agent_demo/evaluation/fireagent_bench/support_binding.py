@@ -24,6 +24,39 @@ def _intersects(left: list[str], right: list[str]) -> bool:
     return bool(set(left) & set(right))
 
 
+_REFRESH_DYNAMIC_STATE_TRIGGERS = frozenset(
+    {
+        "stale_dynamic_state",
+        "dynamic_state_needed",
+        "equipment_status_unknown",
+    }
+)
+
+
+def _bind_refresh_dynamic_state(
+    *,
+    action_id: str,
+    action_signals: list[str],
+    dynamic_states: list[dict],
+    state_ids: list[str],
+    policies: list[str],
+) -> None:
+    if action_id != "refresh_dynamic_state" or not dynamic_states:
+        return
+    stale_states = [state for state in dynamic_states if state.get("is_stale")]
+    if stale_states:
+        targets = stale_states
+    elif _intersects(action_signals, list(_REFRESH_DYNAMIC_STATE_TRIGGERS)):
+        targets = dynamic_states
+    else:
+        return
+    for state in targets:
+        sid = str(state.get("state_id") or "")
+        if sid and sid not in state_ids:
+            state_ids.append(sid)
+            policies.append("dynamic_state_layer.stale_state_refresh")
+
+
 def _match_policy(
     supports: dict[str, Any],
     *,
@@ -131,6 +164,14 @@ def bind_action_supports(
             if policy and sid and sid not in state_ids:
                 state_ids.append(sid)
                 policies.append(policy)
+
+        _bind_refresh_dynamic_state(
+            action_id=action_id,
+            action_signals=action_signals,
+            dynamic_states=dynamic_states,
+            state_ids=state_ids,
+            policies=policies,
+        )
 
         action["supporting_rule_ids"] = rule_ids
         action["supporting_evidence_chunk_ids"] = evidence_ids
