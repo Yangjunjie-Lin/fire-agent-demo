@@ -1,3 +1,9 @@
+"""LEGACY COMPATIBILITY EVALUATOR.
+
+Retained for SAFE-Router regression diagnostics. New benchmark work should use
+``scripts/evaluation/fireagent_bench/`` and the FireAgent-Bench v1 protocol.
+"""
+
 from __future__ import annotations
 
 import argparse

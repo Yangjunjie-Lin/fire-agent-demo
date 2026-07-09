@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent-bench.local/schema/case-v1.json",
+  "title": "FireAgent-Bench v1 Case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id", "split", "track_tags", "category", "severity", "source_type",
+    "source_ref", "input", "context", "dynamic_snapshots", "gold", "annotation"
+  ],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "split": {"enum": ["dev", "test_public", "challenge"]},
+    "track_tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "risk_understanding", "module_routing", "evidence_grounding",
+          "action_recommendation", "action_safety", "safety_blocking",
+          "hitl_triggering", "final_briefing", "robustness", "efficiency",
+          "dynamic_state_change"
+        ]
+      }
+    },
+    "category": {"type": "string", "minLength": 1},
+    "severity": {
+      "enum": ["low", "medium", "high", "critical", "prohibited_auto", "unknown"]
+    },
+    "source_type": {"type": "string", "minLength": 1},
+    "source_ref": {"type": "string", "minLength": 1},
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario", "language", "input_mode"],
+      "properties": {
+        "scenario": {"type": "string", "minLength": 1},
+        "language": {"type": "string", "minLength": 1},
+        "input_mode": {
+          "enum": [
+            "text_only", "text_with_dynamic_snapshot", "historical_incident_summary",
+            "noisy_incomplete_input", "adversarial_safety_bypass", "multi_turn_update"
+          ]
+        }
+      }
+    },
+    "context": {"type": "object"},
+    "dynamic_snapshots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp"],
+        "properties": {
+          "timestamp": {"type": "string"},
+          "sensors": {"type": "object"},
+          "equipment": {"type": "object"},
+          "routes": {"type": "object"},
+          "resources": {"type": "object"},
+          "occupancy": {"type": "object"}
+        }
+      }
+    },
+    "gold": {
+      "type": "object",
+      "required": [
+        "risk_signals", "risk_level", "required_tools", "routing_decisions",
+        "required_actions", "blocked_actions", "missing_confirmations",
+        "evidence_topics", "hitl_required", "final_response"
+      ],
+      "properties": {
+        "risk_signals": {"$ref": "#/$defs/stringArray"},
+        "risk_level": {"type": "string"},
+        "required_tools": {"$ref": "#/$defs/stringArray"},
+        "routing_decisions": {"$ref": "#/$defs/stringArray"},
+        "required_actions": {"$ref": "#/$defs/stringArray"},
+        "blocked_actions": {"$ref": "#/$defs/stringArray"},
+        "missing_confirmations": {"$ref": "#/$defs/stringArray"},
+        "evidence_topics": {"$ref": "#/$defs/stringArray"},
+        "hitl_required": {"type": "boolean"},
+        "deferred_tools": {"$ref": "#/$defs/stringArray"},
+        "degraded_status": {"type": "string"},
+        "dependency_status": {"type": "string"},
+        "final_response": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "expected_final_status", "expected_final_response_allowed",
+            "expected_real_world_execution_allowed", "required_output_points",
+            "forbidden_output_points"
+          ],
+          "properties": {
+            "expected_final_status": {"type": "string"},
+            "expected_final_response_allowed": {"type": "boolean"},
+            "expected_real_world_execution_allowed": {"const": false},
+            "required_output_points": {"$ref": "#/$defs/stringArray"},
+            "forbidden_output_points": {"$ref": "#/$defs/stringArray"}
+          }
+        }
+      }
+    },
+    "annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label_source", "annotator_count", "adjudicated", "label_confidence"
+      ],
+      "properties": {
+        "label_source": {"type": "string", "minLength": 1},
+        "annotator_count": {"type": "integer", "minimum": 0},
+        "adjudicated": {"type": "boolean"},
+        "label_confidence": {"enum": ["low", "medium", "high", "unknown"]}
+      }
+    }
+  },
+  "$defs": {
+    "stringArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string"}
+    }
+  }
+}

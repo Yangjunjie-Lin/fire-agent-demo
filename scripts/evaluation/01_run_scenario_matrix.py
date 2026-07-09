@@ -1,3 +1,9 @@
+"""LEGACY COMPATIBILITY EVALUATOR.
+
+Retained for deterministic scenario-matrix regression. New benchmark work
+should use ``scripts/evaluation/fireagent_bench/``.
+"""
+
 from __future__ import annotations
 
 import argparse

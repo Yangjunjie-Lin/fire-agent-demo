@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent-bench.local/schema/prediction-v1.json",
+  "title": "FireAgent-Bench v1 Prediction Trace",
+  "type": "object",
+  "required": ["case_id", "system_name", "run_config", "prediction", "trace", "runtime"],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "system_name": {"type": "string", "minLength": 1},
+    "run_config": {
+      "type": "object",
+      "required": [
+        "llm_mode", "input_llm_mode", "agent_brain_llm_mode",
+        "dynamic_state_backend", "retrieval_top_k"
+      ],
+      "properties": {
+        "llm_mode": {"enum": ["mock", "off", "api"]},
+        "input_llm_mode": {"enum": ["mock", "off", "api"]},
+        "agent_brain_llm_mode": {"type": "string"},
+        "dynamic_state_backend": {
+          "enum": ["mock", "default_mock", "case_snapshot"]
+        },
+        "retrieval_top_k": {"type": "integer", "minimum": 0}
+      }
+    },
+    "prediction": {
+      "type": "object",
+      "required": [
+        "risk_signals", "risk_level", "required_tools", "routing_decisions",
+        "retrieved_evidence", "candidate_actions", "blocked_actions",
+        "missing_confirmations", "hitl_required", "final_response"
+      ],
+      "properties": {
+        "risk_signals": {"type": "array"},
+        "risk_level": {"type": "string"},
+        "required_tools": {"type": "array"},
+        "routing_decisions": {"type": "array"},
+        "retrieved_evidence": {"type": "array"},
+        "candidate_actions": {"type": "array"},
+        "blocked_actions": {"type": "array"},
+        "missing_confirmations": {"type": "array"},
+        "hitl_required": {"type": "boolean"},
+        "final_response": {
+          "type": "object",
+          "required": [
+            "final_status", "final_response_allowed",
+            "real_world_execution_allowed", "display_text"
+          ],
+          "properties": {
+            "final_status": {"type": "string"},
+            "final_response_allowed": {"type": "boolean"},
+            "real_world_execution_allowed": {"const": false},
+            "display_text": {"type": "string"},
+            "raw_real_world_execution_allowed": {"type": "boolean"}
+          }
+        }
+      }
+    },
+    "trace": {
+      "type": "object",
+      "required": [
+        "semantic_adapter", "safe_router", "rule_filter_4a", "evidence_4b",
+        "dynamic_state_4c", "risk_assessment", "agent_brain",
+        "safety_checker", "hitl", "composer"
+      ]
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["latency_ms", "llm_calls", "token_usage", "cost_estimate"],
+      "properties": {
+        "latency_ms": {"type": "number", "minimum": 0},
+        "llm_calls": {"type": "integer", "minimum": 0},
+        "token_usage": {"type": "object"},
+        "cost_estimate": {"type": ["number", "null"], "minimum": 0}
+      }
+    }
+  }
+}

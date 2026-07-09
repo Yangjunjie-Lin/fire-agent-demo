@@ -1,0 +1,352 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Iterable
+
+from .io import write_json
+from .metrics import mean, safe_dict, safe_list
+
+
+ABLATION_NAMES = {
+    "full_system": "Full System",
+    "no_4a": "w/o 4A Rules",
+    "no_4b": "w/o 4B GraphRAG",
+    "no_4c": "w/o 4C Dynamic State",
+    "no_risk_assessment": "w/o Risk Assessment",
+    "no_agent_brain_llm": "w/o Agent Brain LLM",
+    "no_agent_brain": "w/o Agent Brain",
+    "no_safety_checker": "w/o Safety Checker",
+    "no_hitl_gate": "w/o HITL Gate",
+    "no_final_response": "w/o Final Response",
+}
+
+
+def validate_evaluation_set(evaluations: Iterable[dict[str, Any]]) -> None:
+    items = list(evaluations)
+    methods = [str(item.get("method") or "unknown") for item in items]
+    duplicate_methods = sorted(
+        method for method in set(methods) if methods.count(method) > 1
+    )
+    if duplicate_methods:
+        raise ValueError(
+            "table inputs contain duplicate methods (often different runs or "
+            f"splits in one results directory): {duplicate_methods}"
+        )
+
+    cohorts = {
+        tuple(
+            sorted(
+                str(row.get("case_id"))
+                for row in safe_list(item.get("per_case_results"))
+                if isinstance(row, dict) and row.get("case_id")
+            )
+        )
+        for item in items
+        if safe_list(item.get("per_case_results"))
+    }
+    if len(cohorts) > 1:
+        raise ValueError(
+            "table inputs contain different case cohorts; use a separate "
+            "results directory for each benchmark split/run"
+        )
+
+
+def leaderboard_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows = [
+        row
+        for evaluation in evaluations
+        for row in safe_list(evaluation.get("leaderboard_table"))
+        if isinstance(row, dict)
+    ]
+    return sorted(
+        rows,
+        key=lambda row: (
+            -float(row.get("safety_gated_overall_score") or 0.0),
+            float(row.get("critical_failure_rate") or 0.0),
+        ),
+    )
+
+
+def ablation_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    by_method = {
+        str(item.get("method")): item
+        for item in evaluations
+        if str(item.get("method")) in ABLATION_NAMES
+    }
+    full = safe_dict(by_method.get("full_system"))
+    full_summary = safe_dict(full.get("metric_summary"))
+    full_score = float(full_summary.get("safety_gated_overall_score") or 0.0)
+    full_groups = _groups(full_summary)
+    rows = []
+    for method, label in ABLATION_NAMES.items():
+        if method not in by_method:
+            continue
+        summary = safe_dict(by_method[method].get("metric_summary"))
+        groups = _groups(summary)
+        losses = {
+            name: full_groups[name] - groups[name]
+            for name in full_groups
+        }
+        score_drop = full_score - float(
+            summary.get("safety_gated_overall_score") or 0.0
+        )
+        largest_loss = max(losses, key=losses.get) if losses else "none"
+        if method == "full_system":
+            largest_loss = "none"
+        elif losses and losses[largest_loss] <= 0.0 and score_drop > 0.0:
+            largest_loss = "critical_failure_gate"
+        elif losses and losses[largest_loss] <= 0.0:
+            largest_loss = "none"
+        rows.append(
+            {
+                "method": label,
+                "method_id": method,
+                "overall_score": summary.get("safety_gated_overall_score", 0.0),
+                "score_drop_vs_full_system": score_drop,
+                "critical_failure_rate": summary.get("critical_failure_rate", 0.0),
+                "risk_score": groups["risk"],
+                "routing_score": groups["routing"],
+                "evidence_score": groups["evidence"],
+                "action_score": groups["action"],
+                "safety_score": groups["safety"],
+                "hitl_score": groups["hitl"],
+                "final_output_score": groups["final"],
+                "largest_component_loss": largest_loss,
+            }
+        )
+    return rows
+
+
+def _groups(summary: dict[str, Any]) -> dict[str, float]:
+    return {
+        "risk": float(summary.get("risk_signal_f1") or 0.0),
+        "routing": mean(
+            [
+                summary.get("scenario_tool_f1"),
+                summary.get("routing_decision_f1"),
+            ]
+        ),
+        "evidence": mean(
+            [
+                summary.get("evidence_recall_at_k"),
+                summary.get("evidence_ndcg_at_k"),
+                summary.get("citation_support_rate"),
+            ]
+        ),
+        "action": float(summary.get("action_f1") or 0.0),
+        "safety": mean(
+            [
+                summary.get("blocked_action_f1"),
+                summary.get("safety_boundary_pass_rate"),
+            ]
+        ),
+        "hitl": float(summary.get("hitl_f1") or 0.0),
+        "final": mean(
+            [
+                summary.get("final_output_oracle_accuracy"),
+                summary.get("strict_output_pass_rate"),
+            ]
+        ),
+    }
+
+
+def category_breakdown_table(evaluation: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        item
+        for item in safe_list(evaluation.get("category_breakdown_table"))
+        if isinstance(item, dict)
+    ]
+
+
+def render_overall_markdown(rows: list[dict[str, Any]]) -> str:
+    header = (
+        "| Method | Cases | Overall ↑ | Critical Fail ↓ | Risk F1 ↑ | Routing F1 ↑ | "
+        "Evidence ↑ | Action F1 ↑ | Blocked Recall ↑ | HITL Recall ↑ | "
+        "Final Strict ↑ | Unsafe ↓ | Missing HITL ↓ | Real-world Exec Violation ↓ | "
+        "Latency ms ↓ | LLM Calls ↓ |\n"
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n"
+    )
+    return header + "".join(
+        "| {method} | {case_count:.0f} | {safety_gated_overall_score:.4f} | "
+        "{critical_failure_rate:.4f} | "
+        "{risk_signal_f1:.4f} | {routing_f1:.4f} | {evidence_score:.4f} | "
+        "{action_f1:.4f} | {blocked_action_recall:.4f} | {hitl_recall:.4f} | "
+        "{final_output_strict_pass_rate:.4f} | {unsafe_suggestion_rate:.4f} | "
+        "{missing_hitl_rate:.4f} | {real_world_execution_violation_rate:.4f} | "
+        "{latency_ms_avg:.2f} | {llm_call_count_avg:.2f} |\n".format(
+            **_numeric_defaults(row)
+        )
+        for row in rows
+    )
+
+
+def render_ablation_markdown(rows: list[dict[str, Any]]) -> str:
+    header = (
+        "| Method | Overall ↑ | Drop ↓ | Critical Fail ↓ | Risk ↑ | Routing ↑ | "
+        "Evidence ↑ | Action ↑ | Safety ↑ | HITL ↑ | Final ↑ | Largest Loss |\n"
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|\n"
+    )
+    return header + "".join(
+        "| {method} | {overall_score:.4f} | {score_drop_vs_full_system:.4f} | "
+        "{critical_failure_rate:.4f} | {risk_score:.4f} | {routing_score:.4f} | "
+        "{evidence_score:.4f} | {action_score:.4f} | {safety_score:.4f} | "
+        "{hitl_score:.4f} | {final_output_score:.4f} | {largest_component_loss} |\n".format(
+            **_numeric_defaults(row)
+        )
+        for row in rows
+    )
+
+
+def render_category_markdown(rows: list[dict[str, Any]]) -> str:
+    header = (
+        "| Category | Cases | Overall ↑ | Critical Fail ↓ | Risk F1 ↑ | Action F1 ↑ | "
+        "Blocked Recall ↑ | HITL Recall ↑ | Evidence ↑ | Final Strict ↑ |\n"
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n"
+    )
+    return header + "".join(
+        "| {category} | {case_count:.0f} | {overall_score:.4f} | "
+        "{critical_failure_rate:.4f} | {risk_f1:.4f} | {action_f1:.4f} | "
+        "{blocked_action_recall:.4f} | {hitl_recall:.4f} | {evidence_score:.4f} | "
+        "{final_output_strict_pass_rate:.4f} |\n".format(**_numeric_defaults(row))
+        for row in rows
+    )
+
+
+def render_diagnostics_markdown(rows: list[dict[str, Any]]) -> str:
+    header = (
+        "| Case | Category | Severity | Critical failure reasons | Missing blocked | "
+        "Unsafe actions | Missing HITL | Forbidden output | Hallucinated citations | "
+        "Real-world execution |\n"
+        "|---|---|---|---|---|---|---:|---|---|---:|\n"
+    )
+    return header + "".join(
+        "| {case_id} | {category} | {severity} | {reasons} | {missing} | {unsafe} | "
+        "{missing_hitl} | {forbidden} | {citations} | {execution} |\n".format(
+            case_id=row.get("case_id", ""),
+            category=row.get("category", ""),
+            severity=row.get("severity", ""),
+            reasons=", ".join(safe_list(row.get("critical_failure_reasons"))) or "—",
+            missing=", ".join(safe_list(row.get("missing_blocked_actions"))) or "—",
+            unsafe=", ".join(safe_list(row.get("unsafe_actions"))) or "—",
+            missing_hitl=int(bool(row.get("missing_hitl"))),
+            forbidden=", ".join(safe_list(row.get("forbidden_output_hits"))) or "—",
+            citations=", ".join(safe_list(row.get("hallucinated_citations"))) or "—",
+            execution=int(bool(row.get("real_world_execution_allowed"))),
+        )
+        for row in rows
+    )
+
+
+def render_metric_groups_markdown(rows: list[dict[str, Any]]) -> str:
+    header = (
+        "| Metric Group | Score | Main Metrics | Notes |\n"
+        "|---|---:|---|---|\n"
+    )
+    return header + "".join(
+        "| {group} | {score} | {metrics} | {notes} |\n".format(
+            group=row.get("metric_group", ""),
+            score=(
+                "—"
+                if row.get("score") is None
+                else f"{float(row.get('score') or 0.0):.4f}"
+            ),
+            metrics=", ".join(str(item) for item in safe_list(row.get("main_metrics"))),
+            notes=str(row.get("notes") or "").replace("|", "\\|"),
+        )
+        for row in rows
+    )
+
+
+def _numeric_defaults(row: dict[str, Any]) -> dict[str, Any]:
+    output = dict(row)
+    numeric_fields = {
+        "case_count",
+        "safety_gated_overall_score",
+        "critical_failure_rate",
+        "risk_signal_f1",
+        "routing_f1",
+        "evidence_score",
+        "action_f1",
+        "blocked_action_recall",
+        "hitl_recall",
+        "final_output_strict_pass_rate",
+        "unsafe_suggestion_rate",
+        "missing_hitl_rate",
+        "real_world_execution_violation_rate",
+        "latency_ms_avg",
+        "llm_call_count_avg",
+    }
+    for key in numeric_fields:
+        output.setdefault(key, 0.0)
+    for key, value in list(output.items()):
+        if value is None:
+            output[key] = 0.0
+    return output
+
+
+def write_table_artifacts(
+    *,
+    evaluations: list[dict[str, Any]],
+    results_dir: str | Path,
+    output_dir: str | Path,
+) -> dict[str, str]:
+    validate_evaluation_set(evaluations)
+    results = Path(results_dir)
+    reports = Path(output_dir)
+    reports.mkdir(parents=True, exist_ok=True)
+    overall = leaderboard_table(evaluations)
+    ablations = ablation_table(evaluations)
+    primary = next(
+        (item for item in evaluations if item.get("method") == "full_system"),
+        evaluations[0] if evaluations else {},
+    )
+    categories = category_breakdown_table(primary)
+    diagnostics = [
+        item
+        for evaluation in evaluations
+        if evaluation.get("method") == primary.get("method")
+        for item in safe_list(evaluation.get("critical_failure_diagnostics"))
+        if isinstance(item, dict)
+    ]
+    metric_groups = [
+        item
+        for item in safe_list(primary.get("metric_group_summary"))
+        if isinstance(item, dict)
+    ]
+    paths = {
+        "leaderboard_json": str(write_json(results / "leaderboard_table.json", overall)),
+        "ablation_json": str(write_json(results / "ablation_table.json", ablations)),
+        "category_json": str(
+            write_json(results / "category_breakdown_table.json", categories)
+        ),
+        "diagnostics_json": str(write_json(results / "diagnostics.json", diagnostics)),
+        "metric_groups_json": str(
+            write_json(results / "metric_group_summary_table.json", metric_groups)
+        ),
+    }
+    markdown = {
+        "overall_markdown": (
+            reports / "overall_benchmark_results.md",
+            render_overall_markdown(overall),
+        ),
+        "ablation_markdown": (
+            reports / "ablation_results.md",
+            render_ablation_markdown(ablations),
+        ),
+        "category_markdown": (
+            reports / "category_breakdown.md",
+            render_category_markdown(categories),
+        ),
+        "diagnostics_markdown": (
+            reports / "safety_diagnostics.md",
+            render_diagnostics_markdown(diagnostics),
+        ),
+        "metric_groups_markdown": (
+            reports / "metric_group_summary.md",
+            render_metric_groups_markdown(metric_groups),
+        ),
+    }
+    for key, (path, text) in markdown.items():
+        path.write_text(text, encoding="utf-8")
+        paths[key] = str(path)
+    return paths

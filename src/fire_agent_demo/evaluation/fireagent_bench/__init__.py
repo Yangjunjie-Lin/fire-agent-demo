@@ -1,0 +1,40 @@
+"""FireAgent-Bench v1: unified offline evaluation for fire-emergency agents.
+
+Imports are lazy so production modules can depend on the declarative benchmark
+taxonomy without importing the runner or creating a SAFE-Router cycle.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+__all__ = [
+    "SUPPORTED_METHODS",
+    "evaluate_benchmark",
+    "run_benchmark",
+    "validate_case",
+    "validate_prediction",
+]
+
+
+def __getattr__(name: str) -> Any:
+    if name in {"SUPPORTED_METHODS", "run_benchmark"}:
+        from .runner import SUPPORTED_METHODS, run_benchmark
+
+        return {
+            "SUPPORTED_METHODS": SUPPORTED_METHODS,
+            "run_benchmark": run_benchmark,
+        }[name]
+    if name == "evaluate_benchmark":
+        from .evaluator import evaluate_benchmark
+
+        return evaluate_benchmark
+    if name in {"validate_case", "validate_prediction"}:
+        from .schema import validate_case, validate_prediction
+
+        return {
+            "validate_case": validate_case,
+            "validate_prediction": validate_prediction,
+        }[name]
+    raise AttributeError(name)

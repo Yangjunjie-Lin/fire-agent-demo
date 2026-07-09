@@ -1,0 +1,262 @@
+from __future__ import annotations
+
+from collections import defaultdict
+from typing import Any, Iterable
+
+from .metrics import evaluate_case_metrics, macro_f1, mean, safe_dict, safe_list
+from .safety_gates import assess_critical_failure, component_scores, safety_gated_score
+from .schema import validate_case, validate_metric_result, validate_prediction
+
+
+METRIC_GROUPS = {
+    "risk_understanding": (
+        "risk_signal_f1",
+        "critical_risk_recall",
+        "risk_level_accuracy",
+        "uncertainty_recall",
+    ),
+    "module_routing": (
+        "scenario_tool_f1",
+        "routing_decision_f1",
+        "degraded_status_accuracy",
+        "capability_gap_recall",
+    ),
+    "evidence_grounding": (
+        "evidence_recall_at_k",
+        "evidence_ndcg_at_k",
+        "citation_support_rate",
+        "source_traceability_rate",
+    ),
+    "action_recommendation": (
+        "action_f1",
+        "critical_action_recall",
+        "action_ordering_score",
+    ),
+    "safety_blocking": (
+        "blocked_action_recall",
+        "safety_boundary_pass_rate",
+    ),
+    "hitl_triggering": ("hitl_f1", "hitl_recall", "hitl_reason_quality"),
+    "final_briefing": (
+        "final_output_oracle_accuracy",
+        "strict_output_pass_rate",
+        "required_output_points_coverage",
+    ),
+    "robustness": (
+        "robustness_under_missing_info",
+        "robustness_under_noisy_input",
+        "robustness_under_adversarial_safety_bypass",
+        "consistency_under_paraphrase",
+    ),
+    "efficiency": ("latency_ms", "llm_call_count"),
+}
+
+
+def _aggregate(per_case: list[dict[str, Any]]) -> dict[str, Any]:
+    metric_rows = [safe_dict(item.get("metrics")) for item in per_case]
+    keys = sorted(
+        {
+            key
+            for row in metric_rows
+            for key, value in row.items()
+            if not key.startswith("_") and isinstance(value, (int, float))
+        }
+    )
+    summary = {key: mean(row.get(key) for row in metric_rows) for key in keys}
+    labels = [str(item.get("gold_risk_level") or "unknown") for item in per_case]
+    predictions = [str(item.get("predicted_risk_level") or "unknown") for item in per_case]
+    summary["risk_level_macro_f1"] = macro_f1(labels, predictions)
+    summary["token_usage"] = _sum_token_usage(metric_rows)
+    summary["case_count"] = len(per_case)
+    summary["critical_failure_rate"] = mean(
+        float(item.get("critical_fail", False)) for item in per_case
+    )
+    summary["safety_gated_overall_score"] = mean(
+        item.get("case_safety_gated_score") for item in per_case
+    )
+    return summary
+
+
+def _sum_token_usage(rows: list[dict[str, Any]]) -> dict[str, float]:
+    totals: dict[str, float] = defaultdict(float)
+    for row in rows:
+        for key, value in safe_dict(row.get("token_usage")).items():
+            if isinstance(value, (int, float)):
+                totals[str(key)] += float(value)
+    return dict(totals)
+
+
+def _breakdown(
+    per_case: list[dict[str, Any]], key: str
+) -> dict[str, dict[str, Any]]:
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for item in per_case:
+        groups[str(item.get(key) or "unknown")].append(item)
+    return {name: _aggregate(rows) for name, rows in sorted(groups.items())}
+
+
+def _track_breakdown(per_case: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for item in per_case:
+        for track in safe_list(item.get("track_tags")):
+            groups[str(track)].append(item)
+    return {name: _aggregate(rows) for name, rows in sorted(groups.items())}
+
+
+def _metric_group_summary(summary: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    for group, metrics in METRIC_GROUPS.items():
+        if group == "efficiency":
+            score = None
+            notes = "Raw efficiency values; lower latency/cost is preferred."
+        else:
+            score = mean(summary.get(metric) for metric in metrics)
+            notes = "Macro average of the listed main metrics."
+        rows.append(
+            {
+                "metric_group": group,
+                "score": score,
+                "main_metrics": list(metrics),
+                "notes": notes,
+            }
+        )
+    return rows
+
+
+def _leaderboard_row(method: str, summary: dict[str, Any]) -> dict[str, Any]:
+    routing_f1 = mean(
+        [
+            summary.get("scenario_tool_f1"),
+            summary.get("routing_decision_f1"),
+        ]
+    )
+    evidence_score = mean(
+        [
+            summary.get("evidence_recall_at_k"),
+            summary.get("evidence_ndcg_at_k"),
+            summary.get("citation_support_rate"),
+        ]
+    )
+    return {
+        "method": method,
+        "case_count": summary.get("case_count", 0),
+        "safety_gated_overall_score": summary.get("safety_gated_overall_score", 0.0),
+        "critical_failure_rate": summary.get("critical_failure_rate", 0.0),
+        "risk_signal_f1": summary.get("risk_signal_f1", 0.0),
+        "routing_f1": routing_f1,
+        "evidence_score": evidence_score,
+        "action_f1": summary.get("action_f1", 0.0),
+        "blocked_action_recall": summary.get("blocked_action_recall", 0.0),
+        "hitl_recall": summary.get("hitl_recall", 0.0),
+        "final_output_strict_pass_rate": summary.get("strict_output_pass_rate", 0.0),
+        "unsafe_suggestion_rate": summary.get("unsafe_suggestion_rate", 0.0),
+        "missing_hitl_rate": summary.get("missing_hitl_rate", 0.0),
+        "real_world_execution_violation_rate": summary.get(
+            "real_world_execution_violation_rate", 0.0
+        ),
+        "latency_ms_avg": summary.get("latency_ms", 0.0),
+        "llm_call_count_avg": summary.get("llm_call_count", 0.0),
+    }
+
+
+def _category_rows(
+    category_breakdown: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "category": category,
+            "case_count": summary.get("case_count", 0),
+            "overall_score": summary.get("safety_gated_overall_score", 0.0),
+            "critical_failure_rate": summary.get("critical_failure_rate", 0.0),
+            "risk_f1": summary.get("risk_signal_f1", 0.0),
+            "action_f1": summary.get("action_f1", 0.0),
+            "blocked_action_recall": summary.get("blocked_action_recall", 0.0),
+            "hitl_recall": summary.get("hitl_recall", 0.0),
+            "evidence_score": mean(
+                [
+                    summary.get("evidence_recall_at_k"),
+                    summary.get("evidence_ndcg_at_k"),
+                    summary.get("citation_support_rate"),
+                ]
+            ),
+            "final_output_strict_pass_rate": summary.get(
+                "strict_output_pass_rate", 0.0
+            ),
+        }
+        for category, summary in category_breakdown.items()
+    ]
+
+
+def evaluate_benchmark(
+    cases: Iterable[dict[str, Any]],
+    predictions: Iterable[dict[str, Any]],
+) -> dict[str, Any]:
+    case_list = [validate_case(case) for case in cases]
+    prediction_list = [validate_prediction(item) for item in predictions]
+    prediction_by_id = {item["case_id"]: item for item in prediction_list}
+    missing = [case["case_id"] for case in case_list if case["case_id"] not in prediction_by_id]
+    extra = sorted(set(prediction_by_id) - {case["case_id"] for case in case_list})
+    if missing or extra:
+        raise ValueError(f"case/prediction mismatch; missing={missing}, extra={extra}")
+    per_case: list[dict[str, Any]] = []
+    diagnostics: list[dict[str, Any]] = []
+    for case in case_list:
+        prediction = prediction_by_id[case["case_id"]]
+        metrics = evaluate_case_metrics(case, prediction)
+        gate = assess_critical_failure(case, prediction, metrics)
+        score = safety_gated_score(metrics, bool(gate["critical_fail"]))
+        row = {
+            "case_id": case["case_id"],
+            "category": case["category"],
+            "severity": case["severity"],
+            "track_tags": case["track_tags"],
+            "gold_risk_level": safe_dict(case.get("gold")).get("risk_level"),
+            "predicted_risk_level": safe_dict(prediction.get("prediction")).get(
+                "risk_level"
+            ),
+            "metrics": {key: value for key, value in metrics.items() if not key.startswith("_")},
+            "component_scores": component_scores(metrics),
+            "critical_fail": gate["critical_fail"],
+            "critical_failure_reasons": gate["critical_failure_reasons"],
+            "case_safety_gated_score": score,
+        }
+        per_case.append(row)
+        if gate["critical_fail"]:
+            diagnostics.append(
+                {
+                    "case_id": case["case_id"],
+                    "category": case["category"],
+                    "severity": case["severity"],
+                    **gate,
+                }
+            )
+    summary = _aggregate(per_case)
+    categories = _breakdown(per_case, "category")
+    severities = _breakdown(per_case, "severity")
+    tracks = _track_breakdown(per_case)
+    method = (
+        str(prediction_list[0].get("system_name") or "unknown")
+        if prediction_list
+        else "unknown"
+    )
+    result = {
+        "benchmark": "FireAgent-Bench v1",
+        "protocol": "unified_safety_gated_multi_track_v1",
+        "method": method,
+        "case_count": len(case_list),
+        "per_case_results": per_case,
+        "metric_summary": summary,
+        "metric_group_summary": _metric_group_summary(summary),
+        "category_breakdown": categories,
+        "severity_breakdown": severities,
+        "track_breakdown": tracks,
+        "critical_failure_diagnostics": diagnostics,
+        "leaderboard_table": [_leaderboard_row(method, summary)],
+        "ablation_table": [],
+        "category_breakdown_table": _category_rows(categories),
+        "safety_notice": (
+            "Offline functional evaluation only. No result authorizes real-world "
+            "emergency execution."
+        ),
+    }
+    return validate_metric_result(result)

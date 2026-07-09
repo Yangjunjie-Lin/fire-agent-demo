@@ -176,6 +176,26 @@ def run_behavior_demo(
     routing_decision = QueryRouter().decide(raw_text)
     routing_payload = routing_decision.to_dict()
 
+    # An explicit benchmark/adapter snapshot is itself a request to inspect
+    # the supplied state. This keeps dynamic-state cases from being reduced to
+    # text-only evaluation when the parser does not infer every tool query.
+    if tool_dynamic_state is not None:
+        section_tools = {
+            "routes": "get_route_status",
+            "sensors": "get_sensor_status",
+            "equipment": "get_equipment_status",
+            "resources": "get_resource_status",
+            "occupancy": "get_occupancy_status",
+        }
+        requested_tools = list(structured_incident.get("tool_queries", []))
+        requested_tools.extend(
+            tool_name
+            for section, tool_name in section_tools.items()
+            if isinstance(tool_dynamic_state.get(section), dict)
+            and tool_dynamic_state[section]
+        )
+        structured_incident["tool_queries"] = list(dict.fromkeys(requested_tools))
+
     if routing_decision.risk_level is RiskLevel.PROHIBITED_AUTO:
         risk_level = RiskLevel.PROHIBITED_AUTO.value
     else:

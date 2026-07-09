@@ -89,7 +89,12 @@ def count_jsonl(path: Path) -> int:
         return sum(1 for line in file if line.strip())
 
 
-def run_full_pipeline(scenario: str = DEFAULT_SCENARIO, *, input_llm_mode: str = "off") -> dict[str, Any]:
+def run_full_pipeline(
+    scenario: str = DEFAULT_SCENARIO,
+    *,
+    input_llm_mode: str = "off",
+    tool_dynamic_state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     configure_import_paths()
     from fire_agent_demo.agent.behavior import run_behavior_demo
     from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
@@ -110,7 +115,10 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO, *, input_llm_mode: str =
         input_llm_mode=input_llm_mode,
     )
     router_input = str(semantic_adapter.get("normalized_scenario") or scenario)
-    behavior = run_behavior_demo(router_input)
+    behavior = run_behavior_demo(
+        router_input,
+        tool_dynamic_state=tool_dynamic_state,
+    )
     supervisor_plan = run_supervisor_agent(
         router_input,
         safe_dict(behavior),
@@ -162,6 +170,9 @@ def run_full_pipeline(scenario: str = DEFAULT_SCENARIO, *, input_llm_mode: str =
         "scenario_input": scenario,
         "router_input": router_input,
         "input_llm_mode": input_llm_mode,
+        "dynamic_state_source": (
+            "case_snapshot" if tool_dynamic_state is not None else "default_mock"
+        ),
         "online_brain_mode": "llm_primary",
         "semantic_adapter": semantic_adapter,
         "supervisor_plan": supervisor_plan,

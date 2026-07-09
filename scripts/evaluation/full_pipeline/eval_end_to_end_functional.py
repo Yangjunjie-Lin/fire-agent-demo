@@ -1,3 +1,9 @@
+"""LEGACY COMPATIBILITY EVALUATOR.
+
+Retained for historical E2E regression. FireAgent-Bench v1 is the recommended
+unified runner and evaluator.
+"""
+
 from __future__ import annotations
 
 import argparse

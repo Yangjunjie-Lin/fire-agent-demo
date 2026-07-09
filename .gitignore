@@ -44,6 +44,8 @@ scrapers/fire_scraper/.scrapy/
 logs/
 outputs/
 reports/
+!tests/evaluation/fireagent_bench/reports/
+!tests/evaluation/fireagent_bench/reports/**
 demo_output.json
 *_demo_output.json
 

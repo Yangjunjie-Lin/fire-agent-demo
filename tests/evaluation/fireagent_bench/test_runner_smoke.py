@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+from fire_agent_demo.evaluation.fireagent_bench.evaluator import evaluate_benchmark
+from fire_agent_demo.evaluation.fireagent_bench.io import read_jsonl
+from fire_agent_demo.evaluation.fireagent_bench.runner import run_benchmark
+
+
+def test_runner_smoke_uses_real_full_pipeline():
+    cases = read_jsonl(
+        "tests/evaluation/fireagent_bench/cases/fireagent_bench_test_public.jsonl"
+    )[:2]
+    predictions = run_benchmark(cases, method="full_system", llm_mode="mock")
+    assert len(predictions) == 2
+    assert all(item["trace"]["safe_router"] for item in predictions)
+    assert all(
+        item["prediction"]["final_response"]["real_world_execution_allowed"] is False
+        for item in predictions
+    )
+    assert evaluate_benchmark(cases, predictions)["case_count"] == 2
+
+
+def test_runner_uses_latest_case_dynamic_snapshot():
+    cases = read_jsonl(
+        "tests/evaluation/fireagent_bench/cases/fireagent_bench_challenge.jsonl"
+    )[:1]
+    predictions = run_benchmark(cases, method="full_system", llm_mode="mock")
+    prediction = predictions[0]
+    latest = cases[0]["dynamic_snapshots"][-1]
+    dynamic_trace = prediction["trace"]["dynamic_state_4c"]
+
+    assert prediction["run_config"]["dynamic_state_backend"] == "case_snapshot"
+    assert dynamic_trace["dynamic_state_backend"] == "in_memory"
+    sensor_results = dynamic_trace["tool_results"]["get_sensor_status"]["results"]
+    assert set(latest["sensors"]) <= set(sensor_results)
+    for sensor_id, expected in latest["sensors"].items():
+        assert sensor_results[sensor_id]["smoke_level"] == expected["smoke_level"]

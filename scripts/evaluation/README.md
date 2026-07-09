@@ -1,5 +1,19 @@
 # Evaluation Scripts
 
+## Recommended entrypoint
+
+FireAgent-Bench v1 is the recommended evaluation protocol:
+
+```powershell
+python scripts/evaluation/fireagent_bench/convert_legacy_benchmarks.py
+python scripts/evaluation/fireagent_bench/smoke_test_fireagent_bench.py
+python scripts/evaluation/fireagent_bench/compare_methods.py --llm-mode mock
+```
+
+The older SAFE-Router, scenario-matrix, E2E, and router-grounded ablation
+scripts are retained only for regression, compatibility, and focused
+diagnostics. They are not the canonical leaderboard path.
+
 Run-oriented evaluation and ablation entrypoints.
 
 ## Structure rule
@@ -28,7 +42,7 @@ python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off 
 python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
 ```
 
-Preferred full-pipeline input/output functional evaluation:
+Legacy full-pipeline input/output functional evaluation:
 
 ```powershell
 python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode mock

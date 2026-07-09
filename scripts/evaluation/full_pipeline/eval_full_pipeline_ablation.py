@@ -1,3 +1,10 @@
+"""LEGACY DIAGNOSTIC EVALUATOR.
+
+Retained for the historical router-grounded ablation proxy. Use
+``scripts/evaluation/fireagent_bench/compare_methods.py`` for comparable v1
+benchmark ablations.
+"""
+
 from __future__ import annotations
 
 import argparse
