@@ -10,7 +10,7 @@
   ],
   "properties": {
     "case_id": {"type": "string", "minLength": 1},
-    "split": {"enum": ["dev", "test_public", "challenge"]},
+    "split": {"enum": ["dev", "test_public", "challenge", "seed_curated"]},
     "track_tags": {
       "type": "array",
       "uniqueItems": true,
@@ -115,6 +115,11 @@
         "annotator_count": {"type": "integer", "minimum": 0},
         "adjudicated": {"type": "boolean"},
         "label_confidence": {"enum": ["low", "medium", "high", "unknown"]},
+        "annotation_notes": {"type": "string"},
+        "known_limitations": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
         "unmapped_legacy_labels": {"type": "object"}
       }
     }

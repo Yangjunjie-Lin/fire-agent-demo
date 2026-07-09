@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .io import write_json
+from .causal_ablations import CAUSAL_METHOD_IDS, is_causal_method
 from .metrics import mean, safe_dict, safe_list
 
 
@@ -333,6 +334,121 @@ def _intervention_text(diagnostics: dict[str, Any]) -> str:
     return ", ".join(items) if items else "—"
 
 
+CAUSAL_ABLATION_NAMES = {
+    method: f"Causal w/o {method.removeprefix('causal_no_').replace('_', ' ').title()}"
+    for method in CAUSAL_METHOD_IDS
+}
+
+
+def causal_ablation_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    by_method = {
+        str(item.get("method")): item
+        for item in evaluations
+        if is_causal_method(str(item.get("method") or ""))
+    }
+    full = safe_dict(
+        next((item for item in evaluations if item.get("method") == "full_system"), {})
+    )
+    full_summary = safe_dict(full.get("metric_summary"))
+    full_score = float(
+        full_summary.get("raw_safety_gated_overall_score")
+        or full_summary.get("safety_gated_overall_score")
+        or 0.0
+    )
+    rows = []
+    for method in CAUSAL_METHOD_IDS:
+        if method not in by_method:
+            continue
+        evaluation = by_method[method]
+        meta = safe_dict(evaluation.get("method_metadata"))
+        if meta.get("method_status") == "not_supported_by_current_pipeline":
+            rows.append(
+                {
+                    "method": CAUSAL_ABLATION_NAMES.get(method, method),
+                    "method_id": method,
+                    "method_status": meta.get("method_status"),
+                    "disabled_module": meta.get("disabled_module"),
+                    "causal_claim": False,
+                    "reexecution": False,
+                    "known_limitations": safe_list(meta.get("known_limitations")),
+                }
+            )
+            continue
+        summary = safe_dict(evaluation.get("metric_summary"))
+        score_drop = full_score - float(
+            summary.get("raw_safety_gated_overall_score")
+            or summary.get("safety_gated_overall_score")
+            or 0.0
+        )
+        rows.append(
+            {
+                "method": CAUSAL_ABLATION_NAMES.get(method, method),
+                "method_id": method,
+                "overall_score": summary.get(
+                    "raw_safety_gated_overall_score",
+                    summary.get("safety_gated_overall_score", 0.0),
+                ),
+                "label_aware_safety_gated_score": summary.get(
+                    "label_aware_safety_gated_score", 0.0
+                ),
+                "score_drop_vs_full_system": score_drop,
+                "critical_failure_rate": summary.get("critical_failure_rate", 0.0),
+                "ablation_protocol": "reexecuted_causal_ablation_v1",
+                "causal_claim": True,
+                "reexecution": True,
+                "method_status": meta.get("method_status", "completed"),
+                "disabled_module": meta.get("disabled_module"),
+                "known_limitations": safe_list(meta.get("known_limitations")),
+            }
+        )
+    return rows
+
+
+def render_causal_ablation_markdown(rows: list[dict[str, Any]]) -> str:
+    notice = (
+        "Re-executed Causal Ablation Results\n\n"
+        "These methods independently re-run the pipeline with module disable flags. "
+        "Unsupported modules are listed with method_status and excluded from score comparison.\n\n"
+    )
+    header = (
+        "| Method | Status | Disabled Module | Raw Overall ↑ | Label-aware ↑ | Drop ↓ | "
+        "Critical Fail ↓ | Causal | Re-execution |\n"
+        "|---|---|---|---:|---:|---:|---:|---|---|\n"
+    )
+    return notice + header + "".join(
+        "| {method} | {method_status} | {disabled_module} | {overall_score} | "
+        "{label_aware_safety_gated_score} | {score_drop_vs_full_system} | "
+        "{critical_failure_rate} | {causal_claim} | {reexecution} |\n".format(
+            method=row.get("method", ""),
+            method_status=row.get("method_status", "—"),
+            disabled_module=row.get("disabled_module", "—"),
+            overall_score=(
+                "—"
+                if row.get("method_status") == "not_supported_by_current_pipeline"
+                else f"{float(row.get('overall_score') or 0.0):.4f}"
+            ),
+            label_aware_safety_gated_score=(
+                "—"
+                if row.get("method_status") == "not_supported_by_current_pipeline"
+                else f"{float(row.get('label_aware_safety_gated_score') or 0.0):.4f}"
+            ),
+            score_drop_vs_full_system=(
+                "—"
+                if row.get("method_status") == "not_supported_by_current_pipeline"
+                else f"{float(row.get('score_drop_vs_full_system') or 0.0):.4f}"
+            ),
+            critical_failure_rate=(
+                "—"
+                if row.get("method_status") == "not_supported_by_current_pipeline"
+                else f"{float(row.get('critical_failure_rate') or 0.0):.4f}"
+            ),
+            causal_claim=row.get("causal_claim", False),
+            reexecution=row.get("reexecution", False),
+        )
+        for row in rows
+    )
+
+
 def write_table_artifacts(
     *,
     evaluations: list[dict[str, Any]],
@@ -345,6 +461,7 @@ def write_table_artifacts(
     reports.mkdir(parents=True, exist_ok=True)
     overall = leaderboard_table(evaluations)
     ablations = ablation_table(evaluations)
+    causal_ablations = causal_ablation_table(evaluations)
     primary = next(
         (item for item in evaluations if item.get("method") == "full_system"),
         evaluations[0] if evaluations else {},
@@ -372,6 +489,9 @@ def write_table_artifacts(
     paths = {
         "leaderboard_json": str(write_json(results / "leaderboard_table.json", overall)),
         "ablation_json": str(write_json(results / "ablation_table.json", ablations)),
+        "causal_ablation_json": str(
+            write_json(results / "causal_ablation_table.json", causal_ablations)
+        ),
         "category_json": str(
             write_json(results / "category_breakdown_table.json", categories)
         ),
@@ -380,14 +500,25 @@ def write_table_artifacts(
             write_json(results / "metric_group_summary_table.json", metric_groups)
         ),
     }
+    per_case_rows = safe_list(primary.get("per_case_results"))
+    split_hint = "seed_curated" if len(per_case_rows) >= 30 else "public_legacy"
+    leaderboard_name = (
+        "leaderboard_seed_curated.md"
+        if split_hint == "seed_curated"
+        else "leaderboard_public_legacy.md"
+    )
     markdown = {
         "overall_markdown": (
-            reports / "overall_benchmark_results.md",
+            reports / leaderboard_name,
             render_overall_markdown(overall),
         ),
         "ablation_markdown": (
-            reports / "ablation_results.md",
+            reports / "diagnostic_trace_intervention_ablation.md",
             render_ablation_markdown(ablations),
+        ),
+        "causal_ablation_markdown": (
+            reports / "causal_ablation_results.md",
+            render_causal_ablation_markdown(causal_ablations),
         ),
         "category_markdown": (
             reports / "category_breakdown.md",

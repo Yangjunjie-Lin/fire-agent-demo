@@ -305,6 +305,9 @@ def validate_evidence_assets(
         support_valid + citation_valid,
         support_total + citation_total,
     )
+    evidence_action_coverage = (
+        citation_valid / evidence_total if evidence_total else 0.0
+    )
     taxonomy_consistency_rate = _rate(taxonomy_valid, taxonomy_total)
     functional_accuracy_gaps = _benchmark_backlog_gaps(
         action_support_coverage=action_support_coverage,
@@ -338,6 +341,7 @@ def validate_evidence_assets(
             "unsupported_action_rate": 1.0 - action_support_coverage,
             "citation_existence_rate": citation_existence_rate,
             "hallucinated_citation_rate": 1.0 - citation_existence_rate,
+            "evidence_action_coverage": evidence_action_coverage,
             "taxonomy_consistency_rate": taxonomy_consistency_rate,
         },
         "counts": {

@@ -14,6 +14,16 @@ input, optional time-ordered dynamic snapshots, a `gold` oracle, and annotation
 metadata. `source_ref` must point to the exact source record. Do not merge
 facts across cases.
 
+Seed curated cases use:
+
+```text
+label_source = manual_curated_from_public_rules_and_synthetic_scenarios
+```
+
+These are manually curated seed cases, not independently expert-labeled cases,
+unless annotation metadata is explicitly updated after real expert adjudication.
+See [reports/annotation_protocol.md](reports/annotation_protocol.md).
+
 ## 3. Evidence-state vocabulary
 
 - `confirmed`: explicitly stated in the source material.

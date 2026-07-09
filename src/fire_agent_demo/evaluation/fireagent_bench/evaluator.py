@@ -305,6 +305,9 @@ def evaluate_benchmark(
         if prediction_list
         else "unknown"
     )
+    method_metadata = safe_dict(
+        safe_dict(prediction_list[0].get("run_config")) if prediction_list else {}
+    )
     metric_group_summary = _metric_group_summary(summary)
     for item in metric_group_summary:
         group = str(item.get("metric_group") or "")
@@ -316,6 +319,7 @@ def evaluate_benchmark(
         "benchmark": "FireAgent-Bench v1",
         "protocol": "unified_safety_gated_multi_track_v1",
         "method": method,
+        "method_metadata": method_metadata,
         "case_count": len(case_list),
         "per_case_results": per_case,
         "metric_summary": summary,

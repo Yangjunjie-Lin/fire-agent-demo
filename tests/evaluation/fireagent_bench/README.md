@@ -50,10 +50,14 @@ are never silently synthesized.
 
 - `dev`: 300 converted SAFE-Router reference cases.
 - `test_public`: 12 converted E2E functional cases (legacy-converted public split).
-- `challenge`: 10 converted dynamic scenario-matrix cases.
+- `challenge`: 10 converted dynamic scenario-matrix conversions.
+- `seed_curated`: 40 manually curated seed cases with dense gold labels
+  (`manual_curated_from_public_rules_and_synthetic_scenarios`). This split is
+  **not** independently expert-labeled.
 
-See [cases/README.md](cases/README.md) for the benchmark matrix and
-[annotation_guidelines.md](annotation_guidelines.md) for oracle policy.
+See [cases/README.md](cases/README.md) for the benchmark matrix,
+[annotation_guidelines.md](annotation_guidelines.md) and
+[reports/annotation_protocol.md](reports/annotation_protocol.md) for curation policy.
 
 ## Canonical trace contract
 
@@ -213,11 +217,21 @@ oracles. They are not incident-response effectiveness, causal safety proof, or
 deployment accuracy. The runner is fail-closed and standardized output never
 authorizes field execution.
 
-The current baseline and ablation adapters are deterministic diagnostic
-trace-intervention ablations on a full-system trace. They use the same
-extraction and evaluator protocol, but they are sensitivity analyses rather
-than independently re-executed causal systems. Re-executed causal ablation is
-future work.
+The current baseline and ablation adapters include both diagnostic
+trace-intervention baselines (`no_4a`, `rag_only`, etc.) and re-executed causal
+ablations (`causal_no_*`). They use the same extraction and evaluator protocol,
+but only causal methods claim `reexecution: true`. Reports separate these
+protocols in `diagnostic_trace_intervention_ablation.md` and
+`causal_ablation_results.md`.
+
+Some baselines are independently re-executed (`legacy_query_router`), while
+others remain diagnostic trace-intervention baselines. Check `baseline_protocol`
+metadata in result JSON.
+
+Paper-style report:
+[reports/fireagent_bench_paper_style_report.md](reports/fireagent_bench_paper_style_report.md).
+Seed curated tables:
+[reports/tables/seed_curated/](reports/tables/seed_curated/).
 
 When a case supplies `dynamic_snapshots`, the runner injects the latest
 snapshot into the dynamic state layer as in-memory state and records

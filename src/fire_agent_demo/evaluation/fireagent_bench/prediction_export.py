@@ -13,6 +13,7 @@ from typing import Any, Iterable
 
 from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
 
+from .citation_adapter import adapt_final_response_citations
 from .schema import validate_prediction
 from .support_binding import bind_action_supports
 from .taxonomy import canonical_id, canonicalize
@@ -667,15 +668,13 @@ def _normalize_final_response(
     evidence: list[dict[str, Any]],
     safe_router: dict[str, Any],
     diagnostics: dict[str, Any],
+    citation_audit: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    valid_citations = {
-        str(item.get(key))
-        for item in evidence
-        for key in ("evidence_id", "chunk_id")
-        if item.get(key)
-    }
-    citation_ids = _extract_citation_ids(raw)
-    invalid = [item for item in citation_ids if item not in valid_citations]
+    exported_citations, invalid = adapt_final_response_citations(
+        final_raw=raw,
+        evidence=evidence,
+        citation_audit=citation_audit,
+    )
     if invalid:
         diagnostics["invalid_citation_ids"] = invalid
     if raw.get("real_world_execution_allowed") is True:
@@ -726,11 +725,7 @@ def _normalize_final_response(
         "display_text": str(raw.get("display_text") or ""),
         "visible_required_tools": visible_tools,
         "visible_routing_decisions": visible_decisions,
-        "citations": [
-            {"evidence_id": citation_id}
-            for citation_id in citation_ids
-            if citation_id in valid_citations
-        ],
+        "citations": exported_citations,
         "raw_real_world_execution_allowed": bool(
             raw.get("real_world_execution_allowed", False)
         ),
@@ -851,6 +846,7 @@ def export_fireagent_prediction_trace(
         evidence=evidence,
         safe_router=safe_router,
         diagnostics=diagnostics,
+        citation_audit=_dict(pipeline_result.get("citation_audit")),
     )
 
     rule_ids = {str(item["rule_id"]) for item in rules}

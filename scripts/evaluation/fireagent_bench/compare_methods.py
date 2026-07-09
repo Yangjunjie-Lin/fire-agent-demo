@@ -37,6 +37,12 @@ def main() -> None:
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--llm-mode", choices=("mock", "off", "api"), default="mock")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_RESULTS)
+    parser.add_argument(
+        "--reports-dir",
+        type=Path,
+        default=DEFAULT_REPORTS,
+        help="Directory for markdown table artifacts.",
+    )
     parser.add_argument("--max-cases", type=int)
     parser.add_argument("--methods", nargs="+", choices=SUPPORTED_METHODS)
     parser.add_argument(
@@ -70,7 +76,7 @@ def main() -> None:
     write_table_artifacts(
         evaluations=evaluations,
         results_dir=args.output_dir,
-        output_dir=DEFAULT_REPORTS,
+        output_dir=args.reports_dir,
     )
     print(
         f"Compared {len(methods)} methods over {len(cases)} cases; "

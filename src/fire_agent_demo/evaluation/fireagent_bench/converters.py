@@ -43,6 +43,9 @@ def _base_case(
     context: dict[str, Any] | None = None,
     snapshots: list[dict[str, Any]] | None = None,
     label_source: str,
+    input_mode: str | None = None,
+    annotation_notes: str = "",
+    known_limitations: list[str] | None = None,
 ) -> dict[str, Any]:
     final = _dict(gold.get("final_response"))
     normalized_gold = {
@@ -79,16 +82,20 @@ def _base_case(
         "input": {
             "scenario": scenario,
             "language": _detect_language(scenario),
-            "input_mode": "text_with_dynamic_snapshot" if snapshots else "text_only",
+            "input_mode": input_mode or (
+                "text_with_dynamic_snapshot" if snapshots else "text_only"
+            ),
         },
         "context": context or {},
         "dynamic_snapshots": snapshots or [],
         "gold": normalized_gold,
         "annotation": {
             "label_source": label_source,
-            "annotator_count": 0,
+            "annotator_count": 1,
             "adjudicated": False,
             "label_confidence": "medium",
+            "annotation_notes": annotation_notes,
+            "known_limitations": known_limitations or [],
         },
     }
     return validate_case(canonicalize_gold_case(case))

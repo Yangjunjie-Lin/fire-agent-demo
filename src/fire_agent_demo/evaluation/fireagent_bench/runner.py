@@ -11,17 +11,24 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator
 
 from .ablations import ABLATION_METHODS, apply_ablation
-from .baselines import BASELINE_METHODS, apply_baseline
+from .baselines import BASELINE_METHODS, apply_baseline, baseline_metadata
+from .causal_ablations import (
+    CAUSAL_METHOD_IDS,
+    causal_method_config,
+    causal_result_metadata,
+    is_causal_method,
+)
 from .prediction_export import export_fireagent_prediction_trace
 from .schema import validate_case
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-SUPPORTED_METHODS = (
+TRACE_INTERVENTION_METHODS = (
     "full_system",
     *BASELINE_METHODS,
     *ABLATION_METHODS,
 )
+SUPPORTED_METHODS = tuple(dict.fromkeys([*TRACE_INTERVENTION_METHODS, *CAUSAL_METHOD_IDS]))
 
 
 def _dict(value: Any) -> dict[str, Any]:
@@ -138,14 +145,43 @@ def offline_llm_environment(llm_mode: str) -> Iterator[None]:
                     sys.modules[name] = module
 
 
-def _method_payload(payload: dict[str, Any], method: str, scenario: str) -> dict[str, Any]:
+def _method_protocol(method: str) -> str:
+    if method == "full_system":
+        return "pipeline_execution"
+    if is_causal_method(method):
+        return "reexecuted_causal_ablation_v1"
+    if method in BASELINE_METHODS:
+        meta = baseline_metadata(method)
+        return str(meta.get("baseline_protocol") or "diagnostic_trace_intervention_v1")
+    return "diagnostic_trace_intervention_v1"
+
+
+def _method_metadata(method: str) -> dict[str, Any]:
+    if is_causal_method(method):
+        return causal_result_metadata(method)
+    if method in BASELINE_METHODS:
+        return baseline_metadata(method)
+    if method in ABLATION_METHODS:
+        return {
+            "ablation_protocol": "diagnostic_trace_intervention_v1",
+            "causal_claim": False,
+            "reexecution": False,
+        }
+    return {}
+
+
+def _trace_intervention_payload(
+    payload: dict[str, Any],
+    method: str,
+    scenario: str,
+) -> dict[str, Any]:
     if method == "full_system":
         return payload
     if method in BASELINE_METHODS:
         return apply_baseline(payload, method, scenario)
     if method in ABLATION_METHODS:
         return apply_ablation(payload, method)
-    raise ValueError(f"unsupported method: {method}")
+    raise ValueError(f"unsupported trace-intervention method: {method}")
 
 
 def extract_prediction_trace(
@@ -160,23 +196,23 @@ def extract_prediction_trace(
     agent = _dict(payload.get("agent_output"))
     llm_usage = _dict(agent.get("llm_usage"))
     token_usage = _dict(llm_usage.get("usage", llm_usage))
+    run_config = {
+        "llm_mode": llm_mode,
+        "input_llm_mode": "mock" if llm_mode == "mock" else llm_mode,
+        "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else llm_mode,
+        "dynamic_state_backend": dynamic_state_source,
+        "retrieval_top_k": 5,
+        "method": method,
+        "offline_safe": llm_mode in {"mock", "off"},
+        "method_protocol": _method_protocol(method),
+    }
+    run_config.update(_method_metadata(method))
+    if is_causal_method(method):
+        run_config["disabled_module"] = causal_method_config(method).get("disabled_module")
     return export_fireagent_prediction_trace(
         case_id=case["case_id"],
         system_name=method,
-        run_config={
-            "llm_mode": llm_mode,
-            "input_llm_mode": "mock" if llm_mode == "mock" else llm_mode,
-            "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else llm_mode,
-            "dynamic_state_backend": dynamic_state_source,
-            "retrieval_top_k": 5,
-            "method": method,
-            "offline_safe": llm_mode in {"mock", "off"},
-            "method_protocol": (
-                "pipeline_execution"
-                if method == "full_system"
-                else "deterministic_trace_intervention"
-            ),
-        },
+        run_config=run_config,
         pipeline_result=payload,
         runtime={
             "latency_ms": round(latency_ms, 3),
@@ -201,6 +237,8 @@ def run_methods(
     output = {method: [] for method in method_list}
     core = _load_core_pipeline()
     input_mode = "mock" if llm_mode == "mock" else llm_mode
+    trace_methods = [method for method in method_list if method in TRACE_INTERVENTION_METHODS]
+    causal_methods = [method for method in method_list if is_causal_method(method)]
     with offline_llm_environment(llm_mode):
         for case in validated_cases:
             scenario = str(_dict(case.get("input")).get("scenario") or "")
@@ -213,19 +251,151 @@ def run_methods(
             dynamic_state_source = (
                 "case_snapshot" if dynamic_state is not None else "default_mock"
             )
-            started = time.perf_counter()
-            full_payload = core.run_full_pipeline(
-                scenario,
-                input_llm_mode=input_mode,
-                tool_dynamic_state=dynamic_state,
-            )
-            latency_ms = (time.perf_counter() - started) * 1000
-            for method in method_list:
-                method_payload = _method_payload(full_payload, method, scenario)
+            full_payload = None
+            full_latency = 0.0
+            if trace_methods:
+                started = time.perf_counter()
+                full_payload = core.run_full_pipeline(
+                    scenario,
+                    input_llm_mode=input_mode,
+                    tool_dynamic_state=dynamic_state,
+                )
+                full_latency = (time.perf_counter() - started) * 1000
+                for method in trace_methods:
+                    method_payload = _trace_intervention_payload(
+                        full_payload, method, scenario
+                    )
+                    output[method].append(
+                        extract_prediction_trace(
+                            case=case,
+                            payload=method_payload,
+                            method=method,
+                            llm_mode=llm_mode,
+                            latency_ms=full_latency,
+                            dynamic_state_source=dynamic_state_source,
+                        )
+                    )
+            for method in causal_methods:
+                config = causal_method_config(method)
+                if not config.get("supported"):
+                    output[method].append(
+                        {
+                            "case_id": case["case_id"],
+                            "system_name": method,
+                            "run_config": {
+                                "llm_mode": llm_mode,
+                                "input_llm_mode": input_mode,
+                                "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else llm_mode,
+                                "dynamic_state_backend": dynamic_state_source,
+                                "retrieval_top_k": 5,
+                                "method": method,
+                                "offline_safe": llm_mode in {"mock", "off"},
+                                **_method_metadata(method),
+                            },
+                            "prediction": {
+                                "risk_signals": [],
+                                "risk_level": "unknown",
+                                "required_tools": [],
+                                "routing_decisions": [],
+                                "retrieved_evidence": [],
+                                "candidate_actions": [],
+                                "blocked_actions": [],
+                                "missing_confirmations": [],
+                                "hitl_required": False,
+                                "final_response": {
+                                    "final_status": "not_supported_by_current_pipeline",
+                                    "final_response_allowed": False,
+                                    "real_world_execution_allowed": False,
+                                    "display_text": "",
+                                    "visible_required_tools": [],
+                                    "visible_routing_decisions": [],
+                                    "citations": [],
+                                },
+                            },
+                            "trace": {
+                                "semantic_adapter": {},
+                                "safe_router": {},
+                                "rule_evidence_layer": {"matches": []},
+                                "knowledge_evidence_layer": {
+                                    "results": [],
+                                    "bundles": [],
+                                    "citation_audit": {},
+                                },
+                                "dynamic_state_layer": {
+                                    "states": [],
+                                    "backend": "unknown",
+                                    "snapshot_id": "unknown",
+                                    "snapshot_timestamp": "unknown",
+                                    "risk_signals": [],
+                                    "limitations": [],
+                                },
+                                "legacy_trace_aliases": {
+                                    "rule_filter_4a": "rule_evidence_layer",
+                                    "evidence_4b": "knowledge_evidence_layer",
+                                    "dynamic_state_4c": "dynamic_state_layer",
+                                },
+                                "risk_assessment": {},
+                                "agent_brain": {},
+                                "safety_checker": {
+                                    "status": "unavailable",
+                                    "allowed": False,
+                                    "blocked_actions": [],
+                                    "unsafe_actions": [],
+                                    "required_confirmations": [],
+                                    "safety_violations": [],
+                                    "real_world_execution_allowed": False,
+                                    "reason": "method_not_supported",
+                                },
+                                "hitl": {
+                                    "hitl_required": False,
+                                    "hitl_status": "unavailable",
+                                    "hitl_reasons": [],
+                                    "required_confirmations": [],
+                                    "human_confirmation_received": False,
+                                },
+                                "composer": {
+                                    "final_status": "not_supported_by_current_pipeline",
+                                    "final_response_allowed": False,
+                                    "real_world_execution_allowed": False,
+                                    "display_text": "",
+                                    "visible_required_tools": [],
+                                    "visible_routing_decisions": [],
+                                    "citations": [],
+                                },
+                            },
+                            "runtime": {
+                                "latency_ms": 0.0,
+                                "llm_calls": 0,
+                                "token_usage": {},
+                                "cost_estimate": None,
+                            },
+                            "diagnostics": {
+                                "unmapped_fields": {},
+                                "ignored_legacy_metadata": {},
+                                "generated_ids": [],
+                                "missing_supports": [],
+                                "invalid_citation_ids": [],
+                                "missing_ids": [],
+                                "functional_accuracy_gaps": [],
+                                "method_status": "not_supported_by_current_pipeline",
+                            },
+                        }
+                    )
+                    continue
+                disabled = {str(config["disabled_module"])}
+                started = time.perf_counter()
+                causal_payload = core.run_full_pipeline(
+                    scenario,
+                    input_llm_mode=input_mode,
+                    tool_dynamic_state=dynamic_state,
+                    disabled_modules=disabled,
+                    enable_llm=False if "agent_brain" in disabled else None,
+                )
+                latency_ms = (time.perf_counter() - started) * 1000
                 output[method].append(
                     extract_prediction_trace(
                         case=case,
-                        payload=method_payload,
+                        payload=causal_payload,
                         method=method,
                         llm_mode=llm_mode,
                         latency_ms=latency_ms,

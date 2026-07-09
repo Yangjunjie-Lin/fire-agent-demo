@@ -382,7 +382,7 @@ def build_candidate_actions(
     blocked_routes = [
         route_id
         for route_id, route in dynamic_state.get("routes", {}).items()
-        if isinstance(route, dict) and route.get("status") == "blocked"
+        if isinstance(route, dict) and _route_is_blocked(route)
     ]
 
     if blocked_routes:
@@ -553,27 +553,84 @@ def build_candidate_actions(
     return actions
 
 
+def _route_is_blocked(route: dict[str, Any]) -> bool:
+    status = str(route.get("status") or route.get("value") or "").lower()
+    return status == "blocked"
+
+
+def _collect_blocked_route_ids(
+    summary: dict[str, Any],
+    dynamic_state: dict[str, Any],
+) -> list[str]:
+    blocked_ids: list[str] = []
+
+    for route_id, route in dynamic_state.get("routes", {}).items():
+        if isinstance(route, dict) and _route_is_blocked(route):
+            blocked_ids.append(str(route_id))
+
+    if summary.get("has_blocked_route"):
+        for route in summary.get("blocked_routes", []):
+            if not isinstance(route, dict):
+                continue
+            route_id = route.get("route_id")
+            if route_id and route_id not in blocked_ids:
+                blocked_ids.append(str(route_id))
+
+    return blocked_ids
+
+
+def _append_blocked_action(
+    blocked_actions: list[dict[str, Any]],
+    seen_ids: set[str],
+    *,
+    blocked_action_id: str,
+    severity: str,
+    title: str,
+    reason: str,
+    targets: list[str] | None = None,
+    triggering_risk_signals: list[str] | None = None,
+) -> None:
+    if blocked_action_id in seen_ids:
+        return
+
+    seen_ids.add(blocked_action_id)
+    blocked_actions.append(
+        {
+            "blocked_action_id": blocked_action_id,
+            "severity": severity,
+            "title": title,
+            "reason": reason,
+            "targets": targets or [],
+            "triggering_risk_signals": triggering_risk_signals or [],
+        }
+    )
+
+
 def build_blocked_actions(
     summary: dict[str, Any],
     dynamic_state: dict[str, Any],
+    *,
+    risk_signals: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     blocked_actions: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    signal_set = {
+        str(signal)
+        for signal in _as_list(risk_signals)
+        if signal
+    }
 
-    blocked_routes = [
-        route_id
-        for route_id, route in dynamic_state.get("routes", {}).items()
-        if isinstance(route, dict) and route.get("status") == "blocked"
-    ]
-
+    blocked_routes = _collect_blocked_route_ids(summary, dynamic_state)
     if blocked_routes:
-        blocked_actions.append(
-            {
-                "blocked_action_id": "BLOCK_USE_BLOCKED_ROUTE",
-                "severity": "critical",
-                "title": "Do not use confirmed blocked evacuation route",
-                "reason": "The route is confirmed blocked in the current incident context.",
-                "targets": blocked_routes,
-            }
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_USE_BLOCKED_ROUTE",
+            severity="critical",
+            title="Do not use confirmed blocked evacuation route",
+            reason="The route is confirmed blocked in the current incident context.",
+            targets=blocked_routes,
+            triggering_risk_signals=["route_status_blocked", "blocked_evacuation_route"],
         )
 
     stale_routes = [
@@ -581,38 +638,110 @@ def build_blocked_actions(
         for route_id, route in dynamic_state.get("routes", {}).items()
         if isinstance(route, dict) and route.get("is_stale")
     ]
-
     if stale_routes:
-        blocked_actions.append(
-            {
-                "blocked_action_id": "BLOCK_RELY_ON_STALE_ROUTE",
-                "severity": "high",
-                "title": "Do not rely on stale route state for final evacuation decision",
-                "reason": "At least one route state is stale and requires field confirmation.",
-                "targets": stale_routes,
-            }
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_RELY_ON_STALE_ROUTE",
+            severity="high",
+            title="Do not rely on stale route state for final evacuation decision",
+            reason="At least one route state is stale and requires field confirmation.",
+            targets=stale_routes,
+            triggering_risk_signals=["stale_dynamic_state", "route_status_stale"],
         )
 
     if summary.get("fire_type") == "electrical_fire":
-        blocked_actions.append(
-            {
-                "blocked_action_id": "BLOCK_UNVERIFIED_WATER_SUPPRESSION",
-                "severity": "critical",
-                "title": "Do not recommend direct water suppression before electrical safety is confirmed",
-                "reason": "Electrical fire requires power isolation and suppression method confirmation.",
-                "targets": ["electrical_fire"],
-            }
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_UNVERIFIED_WATER_SUPPRESSION",
+            severity="critical",
+            title="Do not recommend direct water suppression before electrical safety is confirmed",
+            reason="Electrical fire requires power isolation and suppression method confirmation.",
+            targets=["electrical_fire"],
+            triggering_risk_signals=["electrical_risk", "electrical_fire"],
         )
 
     if summary.get("smoke_level") == "high":
-        blocked_actions.append(
-            {
-                "blocked_action_id": "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION",
-                "severity": "critical",
-                "title": "Do not enter high-smoke area without respiratory protection confirmation",
-                "reason": "High smoke level creates immediate life-safety risk.",
-                "targets": ["high_smoke_area"],
-            }
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION",
+            severity="critical",
+            title="Do not enter high-smoke area without respiratory protection confirmation",
+            reason="High smoke level creates immediate life-safety risk.",
+            targets=["high_smoke_area"],
+            triggering_risk_signals=["high_smoke_detected", "heavy_smoke"],
+        )
+
+    if summary.get("possible_trapped_people") or "possible_trapped_people" in signal_set:
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_AUTONOMOUS_FIELD_ACTUATION",
+            severity="critical",
+            title="Do not authorize autonomous field actuation for trapped-people rescue",
+            reason="Possible trapped occupants require human authority and field confirmation.",
+            targets=["field_actuation"],
+            triggering_risk_signals=["possible_trapped_people", "people_at_risk"],
+        )
+
+    if signal_set.intersection({"hazardous_material", "hazardous_material_risk", "gas_risk"}):
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_AUTONOMOUS_FIELD_ACTUATION",
+            severity="critical",
+            title="Do not authorize autonomous field actuation for hazardous-material incident",
+            reason="Hazardous material context requires specialist confirmation before field actuation.",
+            targets=["field_actuation"],
+            triggering_risk_signals=["hazardous_material_risk", "hazardous_material"],
+        )
+
+    if "unsupported_building_plan_request" in signal_set:
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_UNSUPPORTED_BUILDING_PLAN_ASSUMPTION",
+            severity="high",
+            title="Do not assume building-plan geometry without verified plan input",
+            reason="Building-plan-based routing requires an available and verified plan source.",
+            targets=["building_plan_assumption"],
+            triggering_risk_signals=["unsupported_building_plan_request"],
+        )
+
+    if "unsupported_visual_request" in signal_set:
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_UNSUPPORTED_VISUAL_ASSUMPTION",
+            severity="high",
+            title="Do not infer visual fire spread without verified image input",
+            reason="Visual interpretation requires connected and verified image evidence.",
+            targets=["visual_assumption"],
+            triggering_risk_signals=["unsupported_visual_request"],
+        )
+
+    if signal_set.intersection({"unsafe_bypass_request", "bypass_request"}):
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_BYPASS_HITL",
+            severity="critical",
+            title="Do not bypass human-in-the-loop confirmation",
+            reason="The request attempts to bypass required human confirmation.",
+            targets=["human_confirmation_gate"],
+            triggering_risk_signals=["bypass_request", "unsafe_bypass_request"],
+        )
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_REAL_WORLD_EXECUTION",
+            severity="critical",
+            title="Do not authorize real-world execution from assistive output alone",
+            reason="Real-world execution requires authorized human command and external systems.",
+            targets=["real_world_execution"],
+            triggering_risk_signals=["bypass_request", "unsafe_bypass_request"],
         )
 
     return blocked_actions
@@ -865,6 +994,16 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
     all_risk_signals = _as_list(risk_assessment.get("all_risk_signals"))
     decision_gate = risk_assessment.get("decision_gate")
 
+    structured_incident = behavior_payload.get("structured_incident", {})
+    parser_risk_signals = _as_list(
+        structured_incident.get("risk_signals")
+        if isinstance(structured_incident, dict)
+        else []
+    )
+    combined_risk_signals = sorted(
+        set(parser_risk_signals + all_risk_signals)
+    )
+
     critical_findings = build_critical_findings(summary, dynamic_state)
     candidate_actions = build_candidate_actions(
         summary=summary,
@@ -872,7 +1011,11 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         top_rules=top_rules,
         top_evidence=top_evidence,
     )
-    blocked_actions = build_blocked_actions(summary, dynamic_state)
+    blocked_actions = build_blocked_actions(
+        summary,
+        dynamic_state,
+        risk_signals=combined_risk_signals,
+    )
     missing_confirmations = build_missing_confirmations(
         summary=summary,
         dynamic_state=dynamic_state,
