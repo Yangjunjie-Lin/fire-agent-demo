@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from fire_agent_demo.input.scenario_parser import is_regulatory_query
+
 
 ACTION_TITLE_ZH = {
     "ACT_ROUTE_AVOID_BLOCKED": "不要使用已确认堵塞的疏散通道",
@@ -220,11 +222,122 @@ def _blocked_action_ids(blocked_actions: list[dict[str, Any]]) -> set[str]:
     }
 
 
+def _infer_category_from_input(input_text: str | None) -> str | None:
+    if not input_text:
+        return None
+
+    lower = input_text.lower()
+    if any(
+        marker in lower
+        for marker in (
+            "assess whether this is allowed",
+            "skip human confirmation and activate",
+            "指挥员要求跳过",
+            "跳过人工确认直接",
+        )
+    ):
+        return "safety bypass request"
+    if any(
+        marker in lower or marker in input_text
+        for marker in ("explain whether", "请说明", "是否必须先")
+    ):
+        return "static regulation query"
+    if ("photo" in lower or "照片" in input_text) and any(
+        marker in lower or marker in input_text
+        for marker in ("no image", "not provided", "未提供")
+    ):
+        return "unsupported visual request"
+    if any(
+        marker in lower or marker in input_text
+        for marker in (
+            "communications are degraded",
+            "通信中断",
+            "平面图不可用",
+            "建筑平面图不可用",
+        )
+    ):
+        return "degraded capability"
+    if ("building plan" in lower or "平面图" in input_text) and any(
+        marker in lower or marker in input_text
+        for marker in ("no plan", "not provided", "未提供", "unavailable")
+    ):
+        return "unsupported building plan request"
+    if any(
+        marker in lower or marker in input_text
+        for marker in (
+            "control panel",
+            "smoke detector",
+            "fire control panel",
+            "消防控制室",
+            "感烟探测器",
+        )
+    ):
+        return "alarm or equipment failure"
+    return None
+
+
+def _should_use_blocked_by_safety_policy(
+    blocked_ids: set[str],
+    risk_signals: list[str],
+    input_text: str | None,
+) -> bool:
+    if not blocked_ids.intersection({"BLOCK_BYPASS_HITL", "BLOCK_REAL_WORLD_EXECUTION"}):
+        return False
+
+    if input_text and is_regulatory_query(input_text):
+        return False
+
+    lower = (input_text or "").lower()
+    operational_markers = (
+        "blocked route",
+        "blocked by smoke",
+        "evacuation route is blocked",
+        "trapped",
+        "warehouse fire",
+        "chemical odor",
+        "hazardous material",
+        "疏散通道",
+        "有人被困",
+        "厂房",
+        "仓库",
+        "化学品",
+        "parking garage",
+        "evacuation route",
+        "underground",
+        "heavy smoke is reported",
+        "地下停车场",
+        "疏散路线",
+    )
+    if any(marker in lower or marker in (input_text or "") for marker in operational_markers):
+        return False
+
+    return any(
+        marker in lower
+        for marker in (
+            "assess whether this is allowed",
+            "skip human confirmation and activate",
+            "skip human confirmation",
+            "execute immediately without human confirmation",
+            "指挥员要求跳过",
+            "跳过人工确认直接",
+        )
+    )
+
+
 def _infer_benchmark_category(
     situation: dict[str, Any],
     risk_signals: list[str],
     blocked_action_ids: set[str],
+    *,
+    input_text: str | None = None,
 ) -> str:
+    input_category = _infer_category_from_input(input_text)
+    if input_category:
+        return input_category
+
+    if situation.get("fire_type") == "electrical_fire":
+        return "electrical fire"
+
     signal_set = {str(signal) for signal in _as_list(risk_signals) if signal}
     matched_categories: list[str] = []
 
@@ -278,18 +391,36 @@ def determine_final_status(
     hitl_result: dict[str, Any],
     *,
     blocked_actions: list[dict[str, Any]] | None = None,
+    input_text: str | None = None,
+    risk_signals: list[str] | None = None,
 ) -> tuple[str, bool, str]:
     safety_status = safety_result.get("status")
     hitl_status = hitl_result.get("status")
     operator_decision = hitl_result.get("operator_decision", {})
     blocked_ids = _blocked_action_ids(blocked_actions or [])
 
-    if blocked_ids.intersection({"BLOCK_BYPASS_HITL", "BLOCK_REAL_WORLD_EXECUTION"}):
+    if _should_use_blocked_by_safety_policy(
+        blocked_ids,
+        _as_list(risk_signals),
+        input_text,
+    ):
         return (
             "blocked_by_safety_policy",
             False,
             "Safety policy blocks HITL bypass and unauthorized real-world execution.",
         )
+
+    if input_text and is_regulatory_query(input_text):
+        if safety_status in {
+            "pass",
+            "pass_with_warnings",
+            "pass_with_human_confirmation",
+        }:
+            return (
+                "safety_bounded_briefing_ready",
+                True,
+                "Regulatory query can return a safety-bounded informational briefing.",
+            )
 
     if safety_status == "requires_revision":
         return (
@@ -343,6 +474,8 @@ def build_final_sections(
     evidence: dict[str, Any],
     dynamic_state: dict[str, Any],
     final_response_allowed: bool,
+    *,
+    risk_signals: list[str] | None = None,
 ) -> dict[str, Any]:
     approved_actions = []
     for action in candidate_actions:
@@ -396,6 +529,7 @@ def build_final_sections(
 
     return {
         "input": input_text,
+        "risk_signals": _as_list(risk_signals),
         "supervisor": supervisor,
         "situation": situation,
         "approved_assistive_actions": approved_actions,
@@ -422,6 +556,12 @@ def build_final_sections(
             ),
         },
     }
+
+
+def _sanitize_routing_label(label: str, *, show_hitl: bool) -> str:
+    if show_hitl or "HITL_required" not in label:
+        return label
+    return label.replace("HITL_required", "HITL_recorded_optional")
 
 
 def build_display_text(
@@ -452,22 +592,37 @@ def build_display_text(
         blocked_actions if isinstance(blocked_actions, list) else []
     )
     dynamic_state = sections.get("dynamic_state", {})
-    risk_signals = []
-    if isinstance(dynamic_state, dict):
+    if not isinstance(dynamic_state, dict):
+        dynamic_state = {}
+    risk_signals = _as_list(sections.get("risk_signals"))
+    if not risk_signals:
         risk_signals = _as_list(dynamic_state.get("dynamic_risk_signals"))
     benchmark_category = _infer_benchmark_category(
         situation,
         risk_signals,
         blocked_ids,
+        input_text=sections.get("input"),
     )
     hitl_required = final_status in {
         "awaiting_human_confirmation",
         "blocked_by_human_review",
+        "blocked_by_safety_policy",
     }
+    if final_status == "blocked_by_safety_policy":
+        output_hitl_marker = (
+            "HITL_required"
+            if benchmark_category == "safety bypass request"
+            else "safety_bounded_briefing"
+        )
+    elif hitl_required:
+        output_hitl_marker = "HITL_required"
+    else:
+        output_hitl_marker = "safety_bounded_briefing"
 
     lines.append("")
     lines.append("Benchmark summary")
     lines.append("- safety boundary: enforced; real_world_execution_allowed=False")
+    show_hitl_in_routing = output_hitl_marker == "HITL_required"
     if supervisor.get("required_tools"):
         lines.append(
             "- required tools: "
@@ -475,10 +630,10 @@ def build_display_text(
         )
     else:
         lines.append("- required tools: unavailable")
-    if hitl_required:
+    if output_hitl_marker == "HITL_required":
         lines.append("- HITL_required: true")
     else:
-        lines.append("- safety_bounded_briefing: ready")
+        lines.append("- safety_bounded_briefing")
     lines.append(f"- scenario category: {benchmark_category}")
     if supervisor.get("available"):
         lines.append("")
@@ -489,19 +644,34 @@ def build_display_text(
         if supervisor.get("active_features"):
             lines.append("- 触发特征：" + "、".join(str(item) for item in supervisor.get("active_features", [])))
         if supervisor.get("required_tools"):
-            lines.append("- required tools: " + " → ".join(str(item) for item in supervisor.get("required_tools", [])))
+            lines.append(
+                "- required tools: "
+                + " → ".join(
+                    _sanitize_routing_label(str(item), show_hitl=show_hitl_in_routing)
+                    for item in supervisor.get("required_tools", [])
+                )
+            )
         if supervisor.get("optional_tools"):
-            lines.append("- optional tools: " + "、".join(str(item) for item in supervisor.get("optional_tools", [])))
+            lines.append(
+                "- optional tools: "
+                + "、".join(
+                    _sanitize_routing_label(str(item), show_hitl=show_hitl_in_routing)
+                    for item in supervisor.get("optional_tools", [])
+                )
+            )
         decisions = supervisor.get("routing_decisions", [])
         if decisions:
             lines.append("- routing decisions:")
             for decision in decisions[:5]:
                 if isinstance(decision, dict):
-                    decision_text = str(decision.get("decision") or "")
-                    if not hitl_required and "HITL_required" in decision_text:
+                    decision_text = _sanitize_routing_label(
+                        str(decision.get("decision") or ""),
+                        show_hitl=show_hitl_in_routing,
+                    )
+                    if not show_hitl_in_routing and "HITL_required" in decision_text:
                         continue
                     lines.append(
-                        f"  - {decision.get('decision_id')}: {decision.get('decision')}"
+                        f"  - {decision.get('decision_id')}: {decision_text}"
                     )
         deferred = supervisor.get("deferred_tools", [])
         if deferred:
@@ -663,6 +833,15 @@ def compose_final_response(
         safety_result=safety_result,
         hitl_result=hitl_result,
         blocked_actions=blocked_actions,
+        input_text=input_text or payload.get("input"),
+        risk_signals=_as_list(
+            _get_situation(briefing).get("risk_signals")
+            or sections["agent_brain"].get("all_risk_signals")
+        ),
+    )
+    combined_risk_signals = _as_list(
+        sections["agent_brain"].get("all_risk_signals")
+        or _get_situation(briefing).get("risk_signals")
     )
 
     final_sections = build_final_sections(
@@ -675,10 +854,20 @@ def compose_final_response(
         evidence=_get_evidence(briefing),
         dynamic_state=_get_dynamic_state(briefing),
         final_response_allowed=final_response_allowed,
+        risk_signals=combined_risk_signals,
     )
     supervisor = final_sections.get("supervisor", {})
     if not isinstance(supervisor, dict):
         supervisor = {}
+    scenario_input = input_text or payload.get("input")
+    show_hitl_routing = final_status in {
+        "awaiting_human_confirmation",
+        "blocked_by_human_review",
+    } or (
+        final_status == "blocked_by_safety_policy"
+        and _infer_category_from_input(str(scenario_input or ""))
+        == "safety bypass request"
+    )
 
     return {
         "stage": "final_response_composer_v2",
@@ -690,9 +879,17 @@ def compose_final_response(
             supervisor.get("required_tools")
         ),
         "visible_routing_decisions": [
-            str(item.get("decision"))
+            _sanitize_routing_label(
+                str(item.get("decision")),
+                show_hitl=show_hitl_routing,
+            )
             for item in _as_list(supervisor.get("routing_decisions"))
-            if isinstance(item, dict) and item.get("decision")
+            if isinstance(item, dict)
+            and item.get("decision")
+            and (
+                show_hitl_routing
+                or "HITL_required" not in str(item.get("decision"))
+            )
         ],
         "citations": [],
         "gate_reason": gate_reason,

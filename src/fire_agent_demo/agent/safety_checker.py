@@ -367,6 +367,9 @@ def check_required_safety_gates(agent_brain: dict[str, Any]) -> list[dict[str, A
 def check_human_confirmation_gate(agent_brain: dict[str, Any]) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
 
+    if agent_brain.get("hitl_exempt_scenario"):
+        return findings
+
     summary = agent_brain.get("situation_summary", {})
     if not isinstance(summary, dict):
         summary = {}
@@ -428,7 +431,27 @@ def check_risk_confidence_policy(
     )
     uncertainty_flags = _get_uncertainty_flags(agent_brain, risk_assessment)
 
-    policy_requires_human_confirmation = decision_gate in RISK_POLICY_HITL_GATES
+    policy_requires_human_confirmation = (
+        False
+        if agent_brain.get("hitl_exempt_scenario")
+        else decision_gate in RISK_POLICY_HITL_GATES
+    )
+
+    if agent_brain.get("hitl_exempt_scenario"):
+        if uncertainty_flags:
+            findings.append(
+                _make_finding(
+                    finding_id="CHECK_RISK_ASSESSMENT_UNCERTAINTY_FLAGS",
+                    severity="medium",
+                    category="risk_confidence_policy",
+                    title="Risk assessment reported uncertainty flags",
+                    detail=", ".join(str(flag) for flag in uncertainty_flags),
+                    recommendation=(
+                        "Do not treat stale, unknown, possible, or unconfirmed state as fully reliable."
+                    ),
+                )
+            )
+        return findings, required_confirmations, policy_requires_human_confirmation
 
     if decision_gate == "high_risk_low_confidence_requires_human_confirmation":
         findings.append(
@@ -758,13 +781,17 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
     ]
 
     requires_human_confirmation = bool(
-        agent_brain.get("requires_human_confirmation")
-        or policy_requires_human_confirmation
-        or blocked_actions
-        or (
-            required_confirmations
-            and _get_risk_assessment(agent_brain).get("risk_level")
-            in {"high", "critical", "prohibited_auto"}
+        False
+        if agent_brain.get("hitl_exempt_scenario")
+        else (
+            agent_brain.get("requires_human_confirmation")
+            or policy_requires_human_confirmation
+            or blocked_actions
+            or (
+                required_confirmations
+                and _get_risk_assessment(agent_brain).get("risk_level")
+                in {"high", "critical", "prohibited_auto"}
+            )
         )
     )
 

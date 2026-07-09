@@ -580,6 +580,7 @@ def normalize_candidate_actions(
     diagnostics: dict[str, Any],
 ) -> list[dict[str, Any]]:
     normalized: list[dict[str, Any]] = []
+    seen: set[str] = set()
     for raw_value in values:
         raw = _dict(raw_value)
         legacy_id = str(raw.get("action_id") or raw.get("id") or "")
@@ -587,6 +588,9 @@ def normalize_candidate_actions(
         if not action_id:
             _record_unmapped(diagnostics, "candidate_actions", [legacy_id])
             continue
+        if action_id in seen:
+            continue
+        seen.add(action_id)
         risk_signals, unmapped = canonicalize(
             "risk_signals", _list(raw.get("risk_signals"))
         )
@@ -904,9 +908,22 @@ def export_fireagent_prediction_trace(
     hitl_raw = _dict(pipeline_result.get("hitl_result"))
     final_raw = _dict(pipeline_result.get("deterministic_final_response"))
 
-    risk_raw = _list(_dict(pipeline_result.get("risk_assessment")).get("all_risk_signals"))
-    risk_raw.extend(_list(agent_raw.get("all_risk_signals")))
+    risk_raw = _list(agent_raw.get("all_risk_signals"))
+    risk_raw.extend(
+        _list(_dict(pipeline_result.get("risk_assessment")).get("all_risk_signals"))
+    )
+    risk_raw.extend(
+        _list(_dict(pipeline_result.get("structured_incident")).get("risk_signals"))
+    )
     risk_raw.extend(_list(safe_router.get("risk_signals")))
+    seen_risk: set[str] = set()
+    deduped_risk: list[Any] = []
+    for item in risk_raw:
+        if item in seen_risk:
+            continue
+        seen_risk.add(item)
+        deduped_risk.append(item)
+    risk_raw = deduped_risk
     risk_signals, unmapped_risk = canonicalize("risk_signals", risk_raw)
     _record_unmapped(diagnostics, "prediction.risk_signals", unmapped_risk)
 

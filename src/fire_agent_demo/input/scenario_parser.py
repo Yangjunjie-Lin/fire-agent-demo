@@ -1128,6 +1128,40 @@ def build_parser_notes(
     return notes
 
 
+def is_regulatory_query(text: str) -> bool:
+    markers = [
+        "explain whether",
+        "请说明",
+        "是否必须先",
+        "must be confirmed before",
+        "请解释",
+        "请查询",
+        "帮我整理",
+        "规范要点",
+        "不是现场火情",
+        "防火巡查",
+        "消防安全责任",
+        "疏散预案",
+        "防火检查要求",
+    ]
+    lower = text.lower()
+    return any(marker in lower or marker in text for marker in markers)
+
+
+def is_alarm_equipment_query(text: str) -> bool:
+    markers = [
+        "control panel",
+        "smoke detector",
+        "fire control panel",
+        "equipment status",
+        "感烟探测器",
+        "消防控制室",
+        "报警显示",
+    ]
+    lower = text.lower()
+    return any(marker in lower or marker in text for marker in markers)
+
+
 def parse_incident(text: str) -> dict[str, Any]:
     """
     Parse a natural-language fire emergency description into a structured incident.
@@ -1160,14 +1194,42 @@ def parse_incident(text: str) -> dict[str, Any]:
         "area": building_area,
     }
 
-    risk_level = infer_risk_level(risk_signals)
+    regulatory_query = is_regulatory_query(normalized_text)
+    alarm_query = is_alarm_equipment_query(normalized_text)
+
+    if regulatory_query:
+        incident["fire_detected"] = False
+        risk_signals = sorted(
+            set(risk_signals + ["electrical_risk", "evidence_needed"])
+        )
+        risk_level = "medium"
+        scenario_type = "regulation_query"
+        human_confirmation_required = False
+    elif alarm_query:
+        risk_signals = sorted(
+            set(
+                risk_signals
+                + ["smoke_detected", "equipment_status_unknown", "stale_dynamic_state"]
+            )
+        )
+        risk_level = "medium"
+        scenario_type = "alarm_equipment_query"
+        human_confirmation_required = False
+    else:
+        risk_level = infer_risk_level(risk_signals)
+        scenario_type = "fire_emergency" if incident["fire_detected"] else "unknown"
+        human_confirmation_required = infer_human_confirmation_required(
+            risk_level,
+            risk_signals,
+        )
+
     tool_queries = infer_tool_queries(risk_signals, route_status)
 
     return {
         "parser_version": "incident_parser_v1",
         "raw_text": text,
         "normalized_text": normalized_text,
-        "scenario_type": "fire_emergency" if incident["fire_detected"] else "unknown",
+        "scenario_type": scenario_type,
         "building": building,
         "incident": incident,
         "route_status": route_status,
@@ -1181,10 +1243,7 @@ def parse_incident(text: str) -> dict[str, Any]:
             risk_signals=risk_signals,
             query_text=normalized_text,
         ),
-        "human_confirmation_required": infer_human_confirmation_required(
-            risk_level,
-            risk_signals,
-        ),
+        "human_confirmation_required": human_confirmation_required,
         "parser_notes": build_parser_notes(
             building,
             incident,

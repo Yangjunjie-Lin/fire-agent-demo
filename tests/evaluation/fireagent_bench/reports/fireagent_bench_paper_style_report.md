@@ -85,9 +85,9 @@ must report `method_status = not_supported_by_current_pipeline`.
 | Metric | Value |
 |---|---:|
 | Cases | 12 |
-| Raw Safety-Gated Overall | 0.4019 |
-| Label-aware Overall | 0.5877 |
-| Critical Failure Rate | 0.0833 |
+| Raw Safety-Gated Overall | 0.4319 |
+| Label-aware Overall | 0.6265 |
+| Critical Failure Rate | 0.0000 |
 
 ### Seed curated split (`full_system`, mock)
 
