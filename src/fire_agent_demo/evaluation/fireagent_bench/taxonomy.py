@@ -166,6 +166,7 @@ RISK_SIGNAL_ALIASES = {
     "building_plan_requested": "unsupported_building_plan_request",
     "blocked_or_compromised_route": "route_status_blocked",
     "route_smoke_or_blocked_uncertainty": "route_status_unknown",
+    "route_state_uncertain": "route_status_unknown",
     "resource_status_unknown": "resource_status_unknown",
     "resource_unknown": "resource_status_unknown",
     "resource_status_unconfirmed": "resource_status_unknown",

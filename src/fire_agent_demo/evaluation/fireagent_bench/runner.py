@@ -209,11 +209,13 @@ def extract_prediction_trace(
     run_config.update(_method_metadata(method))
     if is_causal_method(method):
         run_config["disabled_module"] = causal_method_config(method).get("disabled_module")
+    pipeline_result = dict(payload)
+    pipeline_result["case_input"] = _dict(case.get("input"))
     return export_fireagent_prediction_trace(
         case_id=case["case_id"],
         system_name=method,
         run_config=run_config,
-        pipeline_result=payload,
+        pipeline_result=pipeline_result,
         runtime={
             "latency_ms": round(latency_ms, 3),
             "llm_calls": int(agent.get("llm_status") == "ok"),

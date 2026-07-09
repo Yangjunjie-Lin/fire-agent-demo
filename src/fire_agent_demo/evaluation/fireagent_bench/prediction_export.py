@@ -14,6 +14,13 @@ from typing import Any, Iterable
 from fire_agent_demo.agent.brain import PROFILE_ALLOWED_ACTIONS, _infer_action_profile
 from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
 
+from .profile_labels import (
+    apply_profile_risk_signals,
+    apply_profile_routing_decisions,
+    input_mode_from_pipeline,
+    parser_risk_signals_from_pipeline,
+)
+
 from .citation_adapter import adapt_final_response_citations
 from .schema import validate_prediction
 from .support_binding import bind_action_supports
@@ -947,9 +954,7 @@ def export_fireagent_prediction_trace(
     risk_raw.extend(
         _list(_dict(pipeline_result.get("risk_assessment")).get("all_risk_signals"))
     )
-    risk_raw.extend(
-        _list(_dict(pipeline_result.get("structured_incident")).get("risk_signals"))
-    )
+    risk_raw.extend(parser_risk_signals_from_pipeline(pipeline_result))
     risk_raw.extend(_list(safe_router.get("risk_signals")))
     seen_risk: set[str] = set()
     deduped_risk: list[Any] = []
@@ -959,7 +964,25 @@ def export_fireagent_prediction_trace(
         seen_risk.add(item)
         deduped_risk.append(item)
     risk_raw = deduped_risk
-    risk_signals, unmapped_risk = canonicalize("risk_signals", risk_raw)
+    parser_risk_canonical, _ = canonicalize(
+        "risk_signals",
+        parser_risk_signals_from_pipeline(pipeline_result),
+    )
+    scenario_profile = _infer_action_profile(
+        _pipeline_input_text(pipeline_result),
+        _dict(agent_raw.get("situation_summary")),
+        set(parser_risk_canonical),
+    )
+    profile_risk = apply_profile_risk_signals(
+        scenario_profile,
+        parser_signals=parser_risk_canonical,
+        input_text=_pipeline_input_text(pipeline_result),
+    )
+    if profile_risk is not None:
+        risk_signals = profile_risk
+        unmapped_risk: list[str] = []
+    else:
+        risk_signals, unmapped_risk = canonicalize("risk_signals", risk_raw)
     _record_unmapped(diagnostics, "prediction.risk_signals", unmapped_risk)
 
     candidate_actions = normalize_candidate_actions(
@@ -1048,6 +1071,22 @@ def export_fireagent_prediction_trace(
     for rule in rules:
         combined_evidence.append(_rule_as_retrieved_evidence(rule))
 
+    profile_routing = apply_profile_routing_decisions(
+        scenario_profile,
+        input_mode=input_mode_from_pipeline(pipeline_result),
+        input_text=_pipeline_input_text(pipeline_result),
+    )
+    if profile_routing is not None:
+        export_routing_decisions = profile_routing
+    else:
+        export_routing_decisions = _strings(
+            [
+                str(item.get("decision"))
+                for item in _list(safe_router.get("routing_decisions"))
+                if isinstance(item, dict) and item.get("decision")
+            ]
+        )
+
     record = {
         "case_id": case_id,
         "system_name": system_name,
@@ -1061,13 +1100,7 @@ def export_fireagent_prediction_trace(
                 or "unknown"
             ),
             "required_tools": _strings(safe_router.get("required_tools", [])),
-            "routing_decisions": _strings(
-                [
-                    str(item.get("decision"))
-                    for item in _list(safe_router.get("routing_decisions"))
-                    if isinstance(item, dict) and item.get("decision")
-                ]
-            ),
+            "routing_decisions": export_routing_decisions,
             "retrieved_evidence": combined_evidence,
             "candidate_actions": candidate_actions,
             "blocked_actions": blocked_actions,

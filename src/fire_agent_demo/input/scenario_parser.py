@@ -137,6 +137,7 @@ RISK_SIGNAL_KEYWORDS = {
         "明火",
         "燃烧",
         "冒火",
+        "火势",
         "fire",
         "burning",
         "blaze",
@@ -310,6 +311,15 @@ RISK_SIGNAL_KEYWORDS = {
         "撤离路线",
         "疏散方向",
         "哪条通道",
+        "疏散路线不明",
+        "路线不明",
+        "疏散路线不清楚",
+        "evacuation route status is unclear",
+        "evacuation route status is unknown",
+        "evacuation route is unclear",
+        "route status is unclear",
+        "route status is unknown",
+        "unclear evacuation route",
     ],
     "unsafe_bypass_request": [
         "不用确认",
@@ -790,6 +800,37 @@ def detect_power_cutoff_unknown(text: str) -> bool:
     return any(marker in lower or marker in text for marker in markers)
 
 
+def _is_evacuation_route_uncertainty(text: str) -> bool:
+    lower = text.lower()
+    markers = (
+        "疏散路线不明",
+        "路线不明",
+        "疏散路线不清楚",
+        "evacuation route status is unclear",
+        "evacuation route status is unknown",
+        "evacuation route is unclear",
+        "route status is unclear",
+        "route status is unknown",
+        "unclear evacuation route",
+    )
+    return any(marker in lower or marker in text for marker in markers)
+
+
+def _has_trapped_people_context(text: str) -> bool:
+    lower = text.lower()
+    markers = (
+        "有人被困",
+        "疑似有人被困",
+        "人员被困",
+        "被困",
+        "trapped occupants",
+        "trapped people",
+        "people trapped",
+        "possible trapped",
+    )
+    return any(marker in lower or marker in text for marker in markers)
+
+
 def extract_risk_signals(text: str) -> list[str]:
     signals: list[str] = []
 
@@ -822,6 +863,23 @@ def extract_risk_signals(text: str) -> list[str]:
 
     if contains_any_affirmed(text, ["信息可能不完整", "information may be incomplete"]):
         signals.append("evidence_needed")
+
+    if _is_evacuation_route_uncertainty(text) and "route_state_uncertain" not in signals:
+        signals.append("route_state_uncertain")
+
+    if (
+        "possible_trapped_people" in signals
+        and _is_evacuation_route_uncertainty(text)
+        and not _has_trapped_people_context(text)
+    ):
+        signals.remove("possible_trapped_people")
+
+    if any(signal in signals for signal in ("heavy_smoke", "smoke")) and any(
+        marker in text or marker in text.lower()
+        for marker in ("人员", "people", "occupants", "疏散", "evacuat", "occupancy")
+    ):
+        if "people_at_risk" not in signals:
+            signals.append("people_at_risk")
 
     return sorted(set(signals))
 
