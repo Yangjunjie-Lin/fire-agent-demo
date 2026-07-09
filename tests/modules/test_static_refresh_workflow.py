@@ -90,6 +90,7 @@ class TestStaticRefreshWorkflow(unittest.TestCase):
                 approved_manifest_path=manifest_path,
                 ingestion_plan_path=plan_path,
                 ingestion_plan_report_path=report_path,
+                auto_rebuild_kg_after_approval=False,
             )
 
             self.assertEqual("approved", result["decision"])
@@ -101,6 +102,66 @@ class TestStaticRefreshWorkflow(unittest.TestCase):
             self.assertEqual(1, len(approved_lines))
             self.assertTrue(approved_lines[0]["approved_for_ingestion"])
             self.assertTrue(audit_path.exists())
+
+    def test_approve_automatically_rebuilds_processed_kg(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            raw_root = tmp / "data" / "raw"
+            raw_document = raw_root / "regulations" / "SRC_REG_TEST.html"
+            raw_document.parent.mkdir(parents=True, exist_ok=True)
+            raw_document.write_text(
+                "<html><body>疏散通道不得堵塞，应始终保持畅通。</body></html>",
+                encoding="utf-8",
+            )
+            write_jsonl(
+                raw_root / "test_metadata.jsonl",
+                [
+                    {
+                        "source_id": "SRC_REG_TEST",
+                        "title": "Test Fire Regulation",
+                        "category": "regulation",
+                        "raw_path": str(raw_document),
+                    }
+                ],
+            )
+            queue_path = tmp / "review_queue.jsonl"
+            audit_path = tmp / "audit.jsonl"
+            approved_path = tmp / "processed" / "approved_items.jsonl"
+            manifest_path = tmp / "processed" / "manifest.json"
+            plan_path = tmp / "interim" / "approved_ingestion_plan.json"
+            report_path = tmp / "interim" / "approved_ingestion_plan.md"
+            kg_build_root = tmp / "interim" / "approved_build"
+            processed_4b_dir = tmp / "processed" / "4B_fire_kg_graphrag"
+            write_jsonl(queue_path, [sample_review_item()])
+
+            result = decide_review_item(
+                candidate_id="UPD_TEST_APPROVE",
+                decision="approve",
+                reviewer="unit_test",
+                review_notes="approved and rebuild",
+                review_queue_path=queue_path,
+                audit_log_path=audit_path,
+                approved_items_path=approved_path,
+                approved_manifest_path=manifest_path,
+                ingestion_plan_path=plan_path,
+                ingestion_plan_report_path=report_path,
+                raw_root=raw_root,
+                kg_build_root=kg_build_root,
+                processed_4b_dir=processed_4b_dir,
+            )
+
+            self.assertEqual("completed", result["automatic_kg_rebuild"]["status"])
+            self.assertTrue(result["safety_boundary"]["actual_kg_triple_rebuild_performed"])
+            self.assertTrue((processed_4b_dir / "evidence_chunks.jsonl").exists())
+            self.assertTrue((processed_4b_dir / "entities.jsonl").exists())
+            triples = [
+                json.loads(line)
+                for line in (processed_4b_dir / "triples.jsonl")
+                .read_text(encoding="utf-8")
+                .splitlines()
+            ]
+            self.assertEqual(1, len(triples))
+            self.assertEqual("requires_status", triples[0]["relation"])
 
     def test_reject_does_not_write_processed_manifest(self):
         with tempfile.TemporaryDirectory() as tmpdir:

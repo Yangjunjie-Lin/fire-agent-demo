@@ -61,12 +61,21 @@ def merge_evidence_records(
     existing_records: list[dict[str, Any]],
     new_records: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Append approved evidence without dropping the existing 4B corpus."""
+    """Replace refreshed sources while retaining the rest of the 4B corpus."""
 
     merged: dict[str, dict[str, Any]] = {}
-    order: list[str] = []
+    refreshed_source_ids = {
+        str(record.get("source_id"))
+        for record in new_records
+        if record.get("source_id")
+    }
 
-    for record in [*existing_records, *new_records]:
+    retained_existing = [
+        record
+        for record in existing_records
+        if str(record.get("source_id") or "") not in refreshed_source_ids
+    ]
+    for record in [*retained_existing, *new_records]:
         key = str(
             record.get("chunk_id")
             or "|".join(
@@ -79,11 +88,9 @@ def merge_evidence_records(
         )
         if not key:
             continue
-        if key not in merged:
-            order.append(key)
         merged[key] = dict(record)
 
-    return [merged[key] for key in order]
+    return [merged[key] for key in sorted(merged)]
 
 
 def approved_source_ids(approved_items_path: Path | str = DEFAULT_APPROVED_ITEMS_PATH) -> set[str]:
@@ -167,9 +174,12 @@ def process_approved_static_assets(
     build_root: Path | str = DEFAULT_BUILD_ROOT,
     approved_items_path: Path | str = DEFAULT_APPROVED_ITEMS_PATH,
     approved_only: bool = True,
-    fallback_to_all_when_no_approved: bool = True,
+    fallback_to_all_when_no_approved: bool = False,
     promote_to_processed: bool = False,
     confirm_promote: bool = False,
+    processed_4b_dir: Path | str = DEFAULT_PROCESSED_4B_DIR,
+    rebuild_kg: bool = True,
+    approval_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build draft 4B GraphRAG-ready evidence chunks from approved static data.
 
@@ -180,6 +190,7 @@ def process_approved_static_assets(
     """
     raw_root = Path(raw_root)
     build_root = Path(build_root)
+    processed_4b_dir = Path(processed_4b_dir)
 
     selected_source_ids: set[str] = set()
     fallback_used = False
@@ -221,8 +232,8 @@ def process_approved_static_assets(
     promoted_path: str | None = None
     processed_assets_modified = False
     promoted_evidence_record_count: int | None = None
+    promoted_evidence_path: Path | None = None
     if promote_to_processed and confirm_promote:
-        processed_4b_dir = DEFAULT_PROCESSED_4B_DIR
         processed_4b_dir.mkdir(parents=True, exist_ok=True)
         promoted_evidence_path = processed_4b_dir / "evidence_chunks.jsonl"
         existing_evidence_records = read_jsonl(promoted_evidence_path)
@@ -234,6 +245,30 @@ def process_approved_static_assets(
         promoted_path = str(promoted_evidence_path)
         promoted_evidence_record_count = len(promoted_records)
         processed_assets_modified = True
+
+    kg_rebuild_summary: dict[str, Any] = {
+        "status": "skipped",
+        "reason": "rebuild_kg_disabled",
+    }
+    if rebuild_kg:
+        from fire_agent_demo.foundation.kg_rebuild import rebuild_kg_from_chunks
+
+        kg_input_path = promoted_evidence_path or evidence_chunks_path
+        effective_approval_context = approval_context
+        if processed_assets_modified and effective_approval_context is None:
+            effective_approval_context = {
+                "approved": True,
+                "reviewer": "approved_static_manifest",
+                "candidate_id": "approved_static_asset_batch",
+                "approved_source_ids": sorted(selected_source_ids),
+            }
+        kg_rebuild_summary = rebuild_kg_from_chunks(
+            chunks_path=kg_input_path,
+            interim_dir=build_root / "4B_fire_kg_graphrag" / "kg_candidates",
+            processed_dir=processed_4b_dir,
+            promote=processed_assets_modified,
+            approval_context=effective_approval_context,
+        )
 
     manifest = {
         "stage": "approved_static_asset_build_v1",
@@ -260,11 +295,19 @@ def process_approved_static_assets(
             "promote_to_processed_requested": promote_to_processed,
             "confirm_promote": confirm_promote,
             "actual_4b_evidence_chunks_written": processed_assets_modified,
-            "actual_kg_or_graphrag_index_rebuilt": False,
+            "actual_kg_triples_rebuilt": bool(
+                kg_rebuild_summary.get("processed_assets_modified")
+            ),
+            "actual_graphrag_index_rebuilt": False,
             "actual_4a_rules_rebuilt": False,
             "actual_4c_dynamic_tools_modified": False,
         },
-        "next_stage": "run_03_kg_graphrag_evidence_or_layer3_online_pipeline",
+        "kg_rebuild_summary": kg_rebuild_summary,
+        "next_stage": (
+            "run_04_kg_graphrag_evidence_or_layer3_online_pipeline"
+            if processed_assets_modified
+            else "human_approval_required_before_processed_promotion"
+        ),
     }
     write_json(manifest_path, manifest)
 

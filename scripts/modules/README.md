@@ -15,6 +15,11 @@ python scripts/modules/07_run_safety_hitl_llm_boundary.py
 python scripts/modules/08_run_llm_briefing.py
 ```
 
+Module 02 owns the offline static-knowledge lifecycle. Its `approve` action
+automatically ingests the approved source and rebuilds candidate KG triples.
+Its `process-approved` action supports a repeatable interim rebuild, with
+`--confirm-promote` required before processed assets are replaced.
+
 ## Numbering rule
 
 The number reflects the review order of the current research prototype:

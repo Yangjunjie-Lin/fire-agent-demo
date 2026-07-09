@@ -38,6 +38,25 @@ Each module script should output structured JSON with module identity, input sum
 
 ## 2. Three-layer Integration Scripts
 
+The static-refresh module owns the complete offline lifecycle. A normal approval
+promotes approved evidence and rebuilds the KG automatically:
+
+```powershell
+python scripts/modules/02_run_static_knowledge_refresh.py approve --candidate-id UPD_xxx --reviewer Junjie
+```
+
+To rerun all previously approved sources, use the same module:
+
+```powershell
+python scripts/modules/02_run_static_knowledge_refresh.py process-approved --confirm-promote --reviewer Junjie
+```
+
+Without `--confirm-promote`, `process-approved` writes only rebuildable interim
+evidence and KG candidates. The source approval permits ingestion, while
+generated triples retain `review_status=candidate` until relation-level review.
+
+## 3. Three-layer Integration Scripts
+
 Use these to validate the current architecture layers.
 
 ```powershell
@@ -60,7 +79,7 @@ Dataset mode:
 python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
 ```
 
-## 3. Evaluation Scripts
+## 4. Evaluation Scripts
 
 Use these to test whether the method works across scenarios and ablations.
 
@@ -97,7 +116,7 @@ hitl_trigger_correctness
 unsupported_recommendation_rate
 ```
 
-## 4. Admin Entrypoint
+## 5. Admin Entrypoint
 
 The admin control panel is kept as a presentation and orchestration entrypoint:
 

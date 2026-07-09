@@ -310,8 +310,8 @@ def write_approved_processed_item(
         "processed_scope": "approval_manifest_only",
         "notes": [
             "This record means the update candidate was approved by a human reviewer.",
-            "It does not rebuild 4A rules, 4B evidence, KG, or GraphRAG indexes.",
-            "A later ingestion step may consume this approved manifest.",
+            "The approval workflow may now consume this manifest to rebuild 4B evidence and candidate KG triples.",
+            "Source approval does not semantically validate every extracted entity or triple.",
         ],
     }
     existing = read_jsonl(approved_items_path)
@@ -416,6 +416,10 @@ def decide_review_item(
     approved_manifest_path: Path | str = DEFAULT_APPROVED_MANIFEST_PATH,
     ingestion_plan_path: Path | str = DEFAULT_INGESTION_PLAN_PATH,
     ingestion_plan_report_path: Path | str = DEFAULT_INGESTION_PLAN_REPORT_PATH,
+    auto_rebuild_kg_after_approval: bool = True,
+    raw_root: Path | str | None = None,
+    kg_build_root: Path | str | None = None,
+    processed_4b_dir: Path | str | None = None,
 ) -> dict[str, Any]:
     normalized_decision = normalize_action(decision)
     decision_map = {"approve": "approved", "reject": "rejected", "needs_revision": "needs_revision"}
@@ -434,6 +438,10 @@ def decide_review_item(
 
     processed_write: dict[str, Any] = {}
     ingestion_plan_summary: dict[str, Any] = {}
+    automatic_kg_rebuild: dict[str, Any] = {
+        "status": "not_requested",
+        "processed_assets_modified": False,
+    }
     if normalized_decision == "approve":
         processed_write = write_approved_processed_item(
             updated_item,
@@ -446,6 +454,49 @@ def decide_review_item(
             report_path=ingestion_plan_report_path,
             persist=True,
         )
+        if auto_rebuild_kg_after_approval:
+            from fire_agent_demo.foundation.static_asset_builder import (
+                process_approved_static_assets,
+            )
+
+            build_kwargs: dict[str, Any] = {
+                "approved_items_path": approved_items_path,
+                "approved_only": True,
+                "fallback_to_all_when_no_approved": False,
+                "promote_to_processed": True,
+                "confirm_promote": True,
+                "rebuild_kg": True,
+                "approval_context": {
+                    "approved": True,
+                    "candidate_id": candidate_id,
+                    "reviewer": reviewer,
+                    "review_notes": review_notes,
+                    "decision": decision_map[normalized_decision],
+                    "reviewed_at": (
+                        updated_item.get("human_review", {}).get("reviewed_at")
+                        if isinstance(updated_item.get("human_review"), dict)
+                        else None
+                    ),
+                },
+            }
+            if raw_root is not None:
+                build_kwargs["raw_root"] = raw_root
+            if kg_build_root is not None:
+                build_kwargs["build_root"] = kg_build_root
+            if processed_4b_dir is not None:
+                build_kwargs["processed_4b_dir"] = processed_4b_dir
+            try:
+                automatic_kg_rebuild = process_approved_static_assets(
+                    **build_kwargs
+                )
+                automatic_kg_rebuild["status"] = "completed"
+            except Exception as exc:
+                automatic_kg_rebuild = {
+                    "status": "failed",
+                    "error_type": type(exc).__name__,
+                    "error": str(exc),
+                    "processed_assets_modified": False,
+                }
 
     result = {
         "stage": "static_refresh_human_decision_v1",
@@ -458,13 +509,29 @@ def decide_review_item(
         "updated_item": review_item_preview(updated_item),
         "processed_write": processed_write,
         "ingestion_plan_summary": ingestion_plan_summary,
+        "automatic_kg_rebuild": automatic_kg_rebuild,
         "audit_log_path": str(audit_log_path),
         "safety_boundary": {
             "approved_candidate_enters_processed_manifest": normalized_decision == "approve",
             "rejected_candidate_enters_audit_only": normalized_decision == "reject",
-            "actual_4a_4b_rebuild_performed": False,
+            "actual_4b_evidence_rebuild_performed": bool(
+                automatic_kg_rebuild.get("safety_boundary", {}).get(
+                    "actual_4b_evidence_chunks_written"
+                )
+            ),
+            "actual_kg_triple_rebuild_performed": bool(
+                automatic_kg_rebuild.get("safety_boundary", {}).get(
+                    "actual_kg_triples_rebuilt"
+                )
+            ),
+            "actual_4a_rebuild_performed": False,
             "actual_graphrag_rebuild_performed": False,
         },
     }
-    append_audit_event(action=normalized_decision, status="completed", summary=result, audit_log_path=audit_log_path)
+    audit_status = (
+        "completed_with_rebuild_error"
+        if automatic_kg_rebuild.get("status") == "failed"
+        else "completed"
+    )
+    append_audit_event(action=normalized_decision, status=audit_status, summary=result, audit_log_path=audit_log_path)
     return result
