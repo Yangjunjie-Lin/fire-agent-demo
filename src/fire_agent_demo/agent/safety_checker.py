@@ -21,6 +21,9 @@ SAFE_ACTION_IDS_FOR_STALE_TARGETS = {
 
 EVIDENCE_OPTIONAL_ACTION_IDS = {
     "ACT_REFRESH_DYNAMIC_STATE",
+    "ACT_RETRIEVE_RULE_EVIDENCE",
+    "ACT_RETRIEVE_GRAPH_EVIDENCE",
+    "ACT_REQUEST_HUMAN_CONFIRMATION",
 }
 
 RISK_POLICY_HITL_GATES = {
@@ -757,8 +760,12 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
     requires_human_confirmation = bool(
         agent_brain.get("requires_human_confirmation")
         or policy_requires_human_confirmation
-        or required_confirmations
         or blocked_actions
+        or (
+            required_confirmations
+            and _get_risk_assessment(agent_brain).get("risk_level")
+            in {"high", "critical", "prohibited_auto"}
+        )
     )
 
     status = determine_status(

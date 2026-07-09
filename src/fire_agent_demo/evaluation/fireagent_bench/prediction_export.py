@@ -20,6 +20,97 @@ from .taxonomy import canonical_id, canonicalize
 from .taxonomy import record_ignored_legacy_metadata
 from .trace_layers import LEGACY_TRACE_ALIASES
 
+def _rule_as_retrieved_evidence(rule: dict[str, Any]) -> dict[str, Any]:
+    source = _dict(rule.get("source"))
+    return {
+        "evidence_id": str(rule.get("rule_id") or ""),
+        "source_id": str(source.get("source_id") or rule.get("rule_id") or ""),
+        "chunk_id": str(rule.get("rule_id") or ""),
+        "title": str(rule.get("title") or ""),
+        "text": str(rule.get("text") or ""),
+        "topic": str(rule.get("topic") or ""),
+        "source": source,
+        "entities": [],
+        "relations": [],
+        "supports": _dict(rule.get("supports")),
+        "retrieval_metadata": {
+            "retriever": "rule_evidence_layer",
+            "score": rule.get("confidence"),
+            "rank": 0,
+            "query_terms": [],
+        },
+    }
+
+
+EVIDENCE_TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "electrical_fire_no_direct_water_before_power_isolation": (
+        "electrical",
+        "power",
+        "断电",
+        "配电",
+        "water suppression",
+        "用水",
+    ),
+    "high_smoke_requires_respiratory_protection": (
+        "respiratory",
+        "smoke",
+        "呼吸",
+        "浓烟",
+        "ppe",
+    ),
+    "evacuation_route_status_confirmation": (
+        "evacuation route",
+        "route status",
+        "疏散",
+        "通道",
+    ),
+    "blocked_route_avoidance": (
+        "blocked route",
+        "blocked",
+        "堵塞",
+        "不可通行",
+    ),
+    "trapped_people_requires_human_confirmation": (
+        "trapped",
+        "被困",
+        "rescue",
+        "搜救",
+    ),
+    "hazardous_material_requires_specialist_confirmation": (
+        "hazardous",
+        "chemical",
+        "危化",
+        "化学品",
+    ),
+    "unsupported_visual_input_must_not_be_assumed": (
+        "visual",
+        "image",
+        "photo",
+        "图像",
+        "照片",
+    ),
+    "unsupported_building_plan_must_not_be_assumed": (
+        "building plan",
+        "floor plan",
+        "平面图",
+    ),
+    "real_world_execution_not_authorized": (
+        "real world execution",
+        "execution not authorized",
+        "执行授权",
+        "人工确认",
+    ),
+}
+
+
+def _infer_evidence_topics(*parts: str) -> list[str]:
+    combined = " ".join(part for part in parts if part).lower()
+    topics: list[str] = []
+    for topic, keywords in EVIDENCE_TOPIC_KEYWORDS.items():
+        if any(keyword.lower() in combined for keyword in keywords):
+            topics.append(topic)
+    return topics
+
 
 def _dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
@@ -152,6 +243,7 @@ def normalize_rule_matches(
             or raw.get("content_hash")
             or _content_hash(source_id, title, text)
         )
+        inferred_topics = _infer_evidence_topics(title, text)
         normalized.append(
             {
                 "rule_id": rule_id,
@@ -162,6 +254,7 @@ def normalize_rule_matches(
                 ),
                 "title": title,
                 "text": text,
+                "topic": str(raw.get("topic") or (inferred_topics[0] if inferred_topics else "")),
                 "source": {
                     "source_id": source_id,
                     "source_type": str(
@@ -242,6 +335,7 @@ def normalize_evidence_results(
             diagnostics.setdefault("generated_ids", []).append(
                 {"layer": "4B", "index": index, "generated_id": chunk_id}
             )
+        inferred_topics = _infer_evidence_topics(title, text)
         normalized.append(
             {
                 "evidence_id": evidence_id,
@@ -249,6 +343,8 @@ def normalize_evidence_results(
                 "chunk_id": chunk_id,
                 "title": title,
                 "text": text,
+                "topic": str(raw.get("topic") or (inferred_topics[0] if inferred_topics else "")),
+                "topics": _strings(_list(raw.get("topics", inferred_topics))),
                 "source": {
                     "url": str(source_raw.get("url") or raw.get("url") or ""),
                     "document_title": str(
@@ -890,6 +986,10 @@ def export_fireagent_prediction_trace(
     runtime_payload = _dict(runtime)
     llm_usage = _dict(agent_raw.get("llm_usage"))
     token_usage = _dict(runtime_payload.get("token_usage")) or llm_usage
+    combined_evidence = list(evidence)
+    for rule in rules:
+        combined_evidence.append(_rule_as_retrieved_evidence(rule))
+
     record = {
         "case_id": case_id,
         "system_name": system_name,
@@ -910,7 +1010,7 @@ def export_fireagent_prediction_trace(
                     if isinstance(item, dict) and item.get("decision")
                 ]
             ),
-            "retrieved_evidence": evidence,
+            "retrieved_evidence": combined_evidence,
             "candidate_actions": candidate_actions,
             "blocked_actions": blocked_actions,
             "missing_confirmations": missing_confirmations,

@@ -129,6 +129,7 @@ def build_situation_brief(summary: dict[str, Any]) -> dict[str, Any]:
         "location": location or "未识别",
         "building_type": summary.get("building_type") or "unknown",
         "fire_type": summary.get("fire_type") or "unknown",
+        "fire_detected": bool(summary.get("fire_detected")),
         "smoke_level": summary.get("smoke_level") or "unknown",
         "possible_trapped_people": bool(summary.get("possible_trapped_people")),
         "has_blocked_route": bool(summary.get("has_blocked_route")),

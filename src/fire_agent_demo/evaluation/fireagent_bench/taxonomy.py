@@ -177,6 +177,10 @@ REQUIRED_ACTION_ALIASES = {
     "ACT_REFRESH_DYNAMIC_STATE": "refresh_dynamic_state",
     "ACT_EVIDENCE_GROUNDED_BRIEFING": "compose_safety_bounded_briefing",
     "CONFIRM_HITL": "request_human_confirmation",
+    "ACT_REQUEST_HUMAN_CONFIRMATION": "request_human_confirmation",
+    "ACT_RETRIEVE_RULE_EVIDENCE": "retrieve_rule_or_sop_evidence",
+    "ACT_RETRIEVE_GRAPH_EVIDENCE": "retrieve_graphrag_evidence",
+    "ACT_SURFACE_CAPABILITY_GAP": "surface_capability_gap",
 }
 
 BLOCKED_ACTION_ALIASES = {

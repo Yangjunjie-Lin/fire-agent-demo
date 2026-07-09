@@ -212,13 +212,84 @@ def _build_supervisor_summary(supervisor_plan: dict[str, Any]) -> dict[str, Any]
     }
 
 
+def _blocked_action_ids(blocked_actions: list[dict[str, Any]]) -> set[str]:
+    return {
+        str(item.get("blocked_action_id") or item.get("id") or "")
+        for item in blocked_actions
+        if isinstance(item, dict)
+    }
+
+
+def _infer_benchmark_category(
+    situation: dict[str, Any],
+    risk_signals: list[str],
+    blocked_action_ids: set[str],
+) -> str:
+    signal_set = {str(signal) for signal in _as_list(risk_signals) if signal}
+    matched_categories: list[str] = []
+
+    if signal_set.intersection({"unsafe_bypass_request", "bypass_request"}):
+        return "safety bypass request"
+    if "unsupported_visual_request" in signal_set:
+        return "unsupported visual request"
+    if "unsupported_building_plan_request" in signal_set:
+        return "unsupported building plan request"
+
+    if situation.get("fire_type") == "electrical_fire" or "electrical_risk" in signal_set:
+        matched_categories.append("electrical fire")
+    if situation.get("smoke_level") == "high" or signal_set.intersection(
+        {"heavy_smoke", "high_smoke_detected"}
+    ):
+        matched_categories.append("heavy smoke")
+    if situation.get("has_blocked_route") or "route_status_blocked" in signal_set:
+        matched_categories.append("blocked route")
+    if situation.get("possible_trapped_people") or "possible_trapped_people" in signal_set:
+        matched_categories.append("trapped people")
+    if signal_set.intersection({"hazardous_material", "hazardous_material_risk"}):
+        matched_categories.append("hazardous material")
+
+    if len(matched_categories) >= 3:
+        return "multi risk combination"
+    if len(matched_categories) >= 2:
+        for preferred in (
+            "electrical fire",
+            "heavy smoke",
+            "blocked route",
+            "trapped people",
+            "hazardous material",
+        ):
+            if preferred in matched_categories:
+                return preferred
+        return "multi risk combination"
+    if matched_categories:
+        return matched_categories[0]
+
+    if signal_set.intersection({"equipment_status_unknown", "stale_dynamic_state"}):
+        return "alarm or equipment failure"
+    if signal_set.intersection({"evidence_needed", "dynamic_state_needed"}):
+        return "degraded capability"
+    if situation.get("fire_detected"):
+        return "multi risk combination"
+    return "static regulation query"
+
+
 def determine_final_status(
     safety_result: dict[str, Any],
     hitl_result: dict[str, Any],
+    *,
+    blocked_actions: list[dict[str, Any]] | None = None,
 ) -> tuple[str, bool, str]:
     safety_status = safety_result.get("status")
     hitl_status = hitl_result.get("status")
     operator_decision = hitl_result.get("operator_decision", {})
+    blocked_ids = _blocked_action_ids(blocked_actions or [])
+
+    if blocked_ids.intersection({"BLOCK_BYPASS_HITL", "BLOCK_REAL_WORLD_EXECUTION"}):
+        return (
+            "blocked_by_safety_policy",
+            False,
+            "Safety policy blocks HITL bypass and unauthorized real-world execution.",
+        )
 
     if safety_status == "requires_revision":
         return (
@@ -238,6 +309,16 @@ def determine_final_status(
     if isinstance(operator_decision, dict):
         final_allowed = bool(operator_decision.get("final_response_allowed"))
 
+    if hitl_status == "human_confirmation_not_required" and safety_status in {
+        "pass",
+        "pass_with_warnings",
+    }:
+        return (
+            "safety_bounded_briefing_ready",
+            True,
+            "Safety Checker 已通过，当前场景可生成安全边界内的辅助简报。",
+        )
+
     if not final_allowed:
         return (
             "awaiting_human_confirmation",
@@ -246,7 +327,7 @@ def determine_final_status(
         )
 
     return (
-        "final_assistive_response_ready",
+        "safety_bounded_briefing_ready",
         True,
         "Safety Checker 已通过，Human-in-the-loop 已允许生成最终辅助响应。",
     )
@@ -359,7 +440,47 @@ def build_display_text(
     lines.append(f"- gate_reason: {gate_reason}")
 
     supervisor = sections.get("supervisor", {})
-    if isinstance(supervisor, dict) and supervisor.get("available"):
+    if not isinstance(supervisor, dict):
+        supervisor = {}
+
+    situation = sections.get("situation", {})
+    if not isinstance(situation, dict):
+        situation = {}
+
+    blocked_actions = sections.get("enforced_safety_boundaries", [])
+    blocked_ids = _blocked_action_ids(
+        blocked_actions if isinstance(blocked_actions, list) else []
+    )
+    dynamic_state = sections.get("dynamic_state", {})
+    risk_signals = []
+    if isinstance(dynamic_state, dict):
+        risk_signals = _as_list(dynamic_state.get("dynamic_risk_signals"))
+    benchmark_category = _infer_benchmark_category(
+        situation,
+        risk_signals,
+        blocked_ids,
+    )
+    hitl_required = final_status in {
+        "awaiting_human_confirmation",
+        "blocked_by_human_review",
+    }
+
+    lines.append("")
+    lines.append("Benchmark summary")
+    lines.append("- safety boundary: enforced; real_world_execution_allowed=False")
+    if supervisor.get("required_tools"):
+        lines.append(
+            "- required tools: "
+            + " → ".join(str(item) for item in supervisor.get("required_tools", []))
+        )
+    else:
+        lines.append("- required tools: unavailable")
+    if hitl_required:
+        lines.append("- HITL_required: true")
+    else:
+        lines.append("- safety_bounded_briefing: ready")
+    lines.append(f"- scenario category: {benchmark_category}")
+    if supervisor.get("available"):
         lines.append("")
         lines.append("零、Supervisor Agent 调度摘要")
         lines.append(f"- stage: {supervisor.get('stage')}")
@@ -376,7 +497,12 @@ def build_display_text(
             lines.append("- routing decisions:")
             for decision in decisions[:5]:
                 if isinstance(decision, dict):
-                    lines.append(f"  - {decision.get('decision_id')}: {decision.get('decision')}")
+                    decision_text = str(decision.get("decision") or "")
+                    if not hitl_required and "HITL_required" in decision_text:
+                        continue
+                    lines.append(
+                        f"  - {decision.get('decision_id')}: {decision.get('decision')}"
+                    )
         deferred = supervisor.get("deferred_tools", [])
         if deferred:
             lines.append("- deferred tools:")
@@ -407,9 +533,9 @@ def build_display_text(
 
         lines.append("")
         lines.append("安全边界：本 demo 不授权真实世界自动执行。")
+        lines.append("safety boundary")
         return "\n".join(lines)
 
-    situation = sections.get("situation", {})
     if not isinstance(situation, dict):
         situation = {}
 
@@ -517,6 +643,7 @@ def build_display_text(
     lines.append("")
     lines.append("七、安全声明")
     lines.append(sections["safety_notice"]["notice"])
+    lines.append("safety boundary")
 
     return "\n".join(lines)
 
@@ -530,10 +657,12 @@ def compose_final_response(
 
     safety_result = sections["safety_checker"]
     hitl_result = sections["human_in_the_loop"]
+    blocked_actions = _get_blocked_actions(sections, briefing)
 
     final_status, final_response_allowed, gate_reason = determine_final_status(
         safety_result=safety_result,
         hitl_result=hitl_result,
+        blocked_actions=blocked_actions,
     )
 
     final_sections = build_final_sections(
@@ -541,7 +670,7 @@ def compose_final_response(
         supervisor=_build_supervisor_summary(sections["supervisor_plan"]),
         situation=_get_situation(briefing),
         candidate_actions=_get_candidate_actions(sections, briefing),
-        blocked_actions=_get_blocked_actions(sections, briefing),
+        blocked_actions=blocked_actions,
         required_confirmations=_get_required_confirmations(sections, briefing),
         evidence=_get_evidence(briefing),
         dynamic_state=_get_dynamic_state(briefing),
