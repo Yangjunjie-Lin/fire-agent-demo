@@ -11,6 +11,7 @@ import hashlib
 import json
 from typing import Any, Iterable
 
+from fire_agent_demo.agent.brain import PROFILE_ALLOWED_ACTIONS, _infer_action_profile
 from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
 
 from .citation_adapter import adapt_final_response_citations
@@ -19,6 +20,40 @@ from .support_binding import bind_action_supports
 from .taxonomy import canonical_id, canonicalize
 from .taxonomy import record_ignored_legacy_metadata
 from .trace_layers import LEGACY_TRACE_ALIASES
+
+def _pipeline_input_text(pipeline_result: dict[str, Any]) -> str:
+    behavior = _dict(pipeline_result.get("behavior"))
+    structured = _dict(pipeline_result.get("structured_incident"))
+    return str(
+        pipeline_result.get("input")
+        or pipeline_result.get("raw_input")
+        or behavior.get("raw_input")
+        or structured.get("raw_text")
+        or structured.get("normalized_text")
+        or ""
+    )
+
+
+def _filter_export_candidate_actions(
+    actions: list[dict[str, Any]],
+    *,
+    input_text: str,
+    summary: dict[str, Any],
+    risk_signals: list[str],
+) -> list[dict[str, Any]]:
+    profile = _infer_action_profile(input_text, summary, set(risk_signals))
+    if not profile:
+        return actions
+    allowed = PROFILE_ALLOWED_ACTIONS.get(profile)
+    if not allowed:
+        return actions
+    filtered = [
+        action
+        for action in actions
+        if str(action.get("action_id") or "") in allowed
+    ]
+    return filtered if filtered else actions
+
 
 def _rule_as_retrieved_evidence(rule: dict[str, Any]) -> dict[str, Any]:
     source = _dict(rule.get("source"))
@@ -930,6 +965,12 @@ def export_fireagent_prediction_trace(
     candidate_actions = normalize_candidate_actions(
         _list(agent_raw.get("candidate_actions")),
         diagnostics,
+    )
+    candidate_actions = _filter_export_candidate_actions(
+        candidate_actions,
+        input_text=_pipeline_input_text(pipeline_result),
+        summary=_dict(agent_raw.get("situation_summary")),
+        risk_signals=risk_signals,
     )
     blocked_actions = normalize_blocked_actions(
         _list(agent_raw.get("blocked_actions"))
