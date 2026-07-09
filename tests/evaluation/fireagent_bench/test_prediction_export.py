@@ -50,11 +50,21 @@ def test_prediction_export_is_schema_valid_and_canonical(raw_pipeline_result):
     )
 
 
-def test_prediction_export_normalizes_4a_4b_4c_objects(raw_pipeline_result):
+def test_prediction_export_normalizes_evidence_layer_objects(raw_pipeline_result):
     prediction = _export(raw_pipeline_result)
-    rule = prediction["trace"]["rule_filter_4a"]["matches"][0]
-    evidence = prediction["trace"]["evidence_4b"]["results"][0]
-    state = prediction["trace"]["dynamic_state_4c"]["states"][0]
+    rule = prediction["trace"]["rule_evidence_layer"]["matches"][0]
+    evidence = prediction["trace"]["knowledge_evidence_layer"]["results"][0]
+    state = prediction["trace"]["dynamic_state_layer"]["states"][0]
+    aliases = prediction["trace"]["legacy_trace_aliases"]
+
+    assert aliases == {
+        "rule_filter_4a": "rule_evidence_layer",
+        "evidence_4b": "knowledge_evidence_layer",
+        "dynamic_state_4c": "dynamic_state_layer",
+    }
+    assert "rule_filter_4a" not in prediction["trace"]
+    assert "evidence_4b" not in prediction["trace"]
+    assert "dynamic_state_4c" not in prediction["trace"]
 
     assert rule["rule_id"] == "RULE_ELECTRICAL_1"
     assert rule["source"]["source_id"] == "SRC_RULES"

@@ -8,6 +8,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
 from .taxonomy import canonicalize_gold_case
+from .trace_layers import get_trace_layer
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SCHEMA_DIR = REPO_ROOT / "tests" / "evaluation" / "fireagent_bench" / "schemas"
@@ -204,14 +205,17 @@ def validate_prediction(prediction: Any) -> dict[str, Any]:
         )
     rule_ids = {
         str(rule.get("rule_id"))
-        for rule in _require_object(
-            item["trace"], "prediction_trace.trace"
-        ).get("rule_filter_4a", {}).get("matches", [])
+        for rule in get_trace_layer(
+            _require_object(item["trace"], "prediction_trace.trace"),
+            "rule_evidence_layer",
+        ).get("matches", [])
         if isinstance(rule, dict) and rule.get("rule_id")
     }
     state_ids = {
         str(state.get("state_id"))
-        for state in item["trace"].get("dynamic_state_4c", {}).get("states", [])
+        for state in get_trace_layer(item["trace"], "dynamic_state_layer").get(
+            "states", []
+        )
         if isinstance(state, dict) and state.get("state_id")
     }
     for action in body["candidate_actions"]:

@@ -26,7 +26,7 @@ def test_runner_uses_latest_case_dynamic_snapshot():
     predictions = run_benchmark(cases, method="full_system", llm_mode="mock")
     prediction = predictions[0]
     latest = cases[0]["dynamic_snapshots"][-1]
-    dynamic_trace = prediction["trace"]["dynamic_state_4c"]
+    dynamic_trace = prediction["trace"]["dynamic_state_layer"]
 
     assert prediction["run_config"]["dynamic_state_backend"] == "case_snapshot"
     assert dynamic_trace["backend"] == "in_memory"

@@ -5,6 +5,8 @@ import re
 from collections import Counter
 from typing import Any, Iterable
 
+from .trace_layers import get_trace_layer
+
 
 SCENARIO_TOOLS = {
     "knowledge_evidence_layer",
@@ -149,9 +151,10 @@ def _citation_audit(prediction: dict[str, Any], trace: dict[str, Any]) -> dict[s
         )
         if value
     }
-    rules = safe_list(safe_dict(trace.get("rule_filter_4a")).get("matches"))
-    if not rules and isinstance(trace.get("rule_filter_4a"), list):
-        rules = safe_list(trace.get("rule_filter_4a"))
+    trace_payload = safe_dict(trace)
+    rules = safe_list(
+        get_trace_layer(trace_payload, "rule_evidence_layer").get("matches")
+    )
     valid_rules = {_id(item, "id", "rule_id") for item in rules if _id(item, "id", "rule_id")}
     actions = [safe_dict(item) for item in safe_list(prediction.get("candidate_actions"))]
     cited_actions = 0

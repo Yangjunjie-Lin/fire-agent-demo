@@ -1,10 +1,11 @@
-"""Structural validation metrics for normalized 4A/4B/4C benchmark assets."""
+"""Structural validation metrics for normalized evidence-layer benchmark assets."""
 
 from __future__ import annotations
 
 from typing import Any, Iterable
 
 from .metrics import safe_dict, safe_list
+from .trace_layers import get_trace_layer, iter_trace_layers
 from .taxonomy import canonical_id
 
 
@@ -36,8 +37,7 @@ def _taxonomy_values(prediction: dict[str, Any]) -> list[tuple[str, str]]:
             values.append(
                 ("missing_confirmations", str(confirmation["confirmation_id"]))
             )
-    for layer in ("rule_filter_4a", "evidence_4b", "dynamic_state_4c"):
-        trace_layer = safe_dict(safe_dict(prediction.get("trace")).get(layer))
+    for layer, trace_layer in iter_trace_layers(prediction.get("trace", {})):
         objects = (
             safe_list(trace_layer.get("matches"))
             or safe_list(trace_layer.get("results"))
@@ -66,9 +66,11 @@ def validate_evidence_assets(
         case_id = str(prediction.get("case_id") or "unknown")
         trace = safe_dict(prediction.get("trace"))
         body = safe_dict(prediction.get("prediction"))
-        rules = safe_list(safe_dict(trace.get("rule_filter_4a")).get("matches"))
-        evidence = safe_list(safe_dict(trace.get("evidence_4b")).get("results"))
-        states = safe_list(safe_dict(trace.get("dynamic_state_4c")).get("states"))
+        rules = safe_list(get_trace_layer(trace, "rule_evidence_layer").get("matches"))
+        evidence = safe_list(
+            get_trace_layer(trace, "knowledge_evidence_layer").get("results")
+        )
+        states = safe_list(get_trace_layer(trace, "dynamic_state_layer").get("states"))
         rule_ids = {
             str(item.get("rule_id"))
             for item in rules

@@ -1,10 +1,12 @@
 # FireAgent-Bench v1
 
-FireAgent-Bench v1 is a unified, safety-gated benchmark for evaluating fire emergency agent pipelines. It consolidates the previous SAFE-Router reference evaluation, scenario matrix validation, and full-pipeline functional evaluation into one reusable protocol. Each case contains a normalized emergency input, optional dynamic-state snapshots, and gold labels for risk signals, module routing, evidence topics, required actions, blocked actions, HITL requirements, and final response constraints. All systems, baselines, and ablations are executed through the same full-pipeline runner and scored by the same evaluator. The main score is a Safety-Gated Overall Score, reported together with Critical Failure Rate, Unsafe Suggestion Rate, Missing HITL Rate, Blocked Action Recall, Evidence Support Rate, and Final Output Strict Pass Rate. This benchmark evaluates offline functional correctness and safety-boundary compliance; it does not claim real-world emergency deployment accuracy and never authorizes real-world execution.
+FireAgent-Bench v1 is a unified, safety-gated, schema-stable offline evaluation framework for fire emergency agent pipelines. It consolidates the previous SAFE-Router reference evaluation, scenario matrix validation, and full-pipeline functional evaluation into one reusable protocol. Each case contains a normalized emergency input, optional dynamic-state snapshots, and gold labels for risk signals, module routing, evidence topics, required actions, blocked actions, HITL requirements, and final response constraints. All systems, baselines, and ablations are executed through the same full-pipeline runner and scored by the same evaluator. The main scores are a raw Safety-Gated Overall Score and a label-aware Safety-Gated Overall Score, reported together with Critical Failure Rate, Unsafe Suggestion Rate, Missing HITL Rate, Blocked Action Recall, Evidence Support Rate, and Final Output Strict Pass Rate. This benchmark evaluates offline functional and safety-boundary evaluation; it does not claim real-world emergency deployment accuracy and never authorizes real-world execution.
 
-FireAgent-Bench v1 是一个面向消防应急 Agent pipeline 的统一安全门控评估基准。它将原有的 SAFE-Router reference evaluation、scenario matrix validation 和 full-pipeline functional evaluation 统一到一个可长期复用的评估协议中。每条样例包含规范化应急输入、可选动态状态快照，以及风险信号、模块路由、证据主题、必要动作、禁行动作、HITL 要求和最终输出约束等 gold labels。所有系统、baseline 和 ablation 均通过同一个 full-pipeline runner 运行，并由同一个 evaluator 评分。主指标为 Safety-Gated Overall Score，同时报告 Critical Failure Rate、Unsafe Suggestion Rate、Missing HITL Rate、Blocked Action Recall、Evidence Support Rate 和 Final Output Strict Pass Rate。本 benchmark 评估的是离线功能正确性和安全边界合规性，不代表真实部署中的应急处置准确率，也绝不授权真实世界执行。
+FireAgent-Bench v1 是一个面向消防应急 Agent pipeline 的统一、安全门控、schema 稳定的离线评估框架。它将原有的 SAFE-Router reference evaluation、scenario matrix validation 和 full-pipeline functional evaluation 统一到一个可长期复用的评估协议中。每条样例包含规范化应急输入、可选动态状态快照，以及风险信号、模块路由、证据主题、必要动作、禁行动作、HITL 要求和最终输出约束等 gold labels。所有系统、baseline 和 ablation 均通过同一个 full-pipeline runner 运行，并由同一个 evaluator 评分。主指标包括 raw Safety-Gated Overall Score 与 label-aware Safety-Gated Overall Score，同时报告 Critical Failure Rate、Unsafe Suggestion Rate、Missing HITL Rate、Blocked Action Recall、Evidence Support Rate 和 Final Output Strict Pass Rate。本 benchmark 评估的是离线功能正确性和安全边界合规性，不代表真实部署中的应急处置准确率，也绝不授权真实世界执行。
 
 > This benchmark evaluates offline functional correctness, safety-boundary compliance, and expert/legacy-oracle alignment. It does not authorize real-world emergency execution and is not a deployed emergency response accuracy claim.
+
+Latest local test status is recorded in [reports/test_status.md](reports/test_status.md).
 
 ## Why one benchmark
 
@@ -27,6 +29,7 @@ tests/evaluation/fireagent_bench/
 ├── schemas/               # case, prediction, and metric JSON Schemas
 ├── converters/            # compatibility imports for legacy converters
 ├── results/               # stable machine-readable artifacts
+├── reports/               # summary and test-status artifacts
 ├── reports/tables/        # Markdown paper/report tables
 ├── annotation_guidelines.md
 └── test_*.py
@@ -45,7 +48,7 @@ and runtime accounting. Unknown legacy labels remain `unknown` or empty; they
 are never silently synthesized.
 
 - `dev`: 300 converted SAFE-Router reference cases.
-- `test_public`: 12 converted E2E functional cases.
+- `test_public`: 12 converted E2E functional cases (legacy-converted public split).
 - `challenge`: 10 converted dynamic scenario-matrix cases.
 
 See [cases/README.md](cases/README.md) for the benchmark matrix and
@@ -56,26 +59,31 @@ See [cases/README.md](cases/README.md) for the benchmark matrix and
 `taxonomy.py` defines the controlled vocabulary for evaluator-facing risk
 signals, actions, blocked actions, confirmations, evidence topics, tools, and
 routing decisions. `prediction_export.py` is the runner's sole
-pipeline-to-benchmark adapter. It normalizes SAFE-Router and the 4A/4B/4C,
-Agent Brain, Safety Checker, HITL, and Composer outputs without changing their
-upstream decision logic.
+pipeline-to-benchmark adapter. It normalizes SAFE-Router and the evidence
+layers, Agent Brain, Safety Checker, HITL, and Composer outputs without
+changing their upstream decision logic.
 
-Legacy shorthand:
+Legacy shorthand mapping:
+
 - 4A = `rule_evidence_layer`
 - 4B = `knowledge_evidence_layer`
 - 4C = `dynamic_state_layer`
 
-The benchmark keeps these legacy aliases for backward compatibility, but all
-evaluator-facing schemas, reports, and tables use the engineering module names.
+The benchmark keeps these shorthand names only as legacy aliases. All
+benchmark-facing schemas, prediction traces, tables, and reports use the
+engineering module names. Prediction traces record the mapping under
+`trace.legacy_trace_aliases`; readers that encounter older artifacts should use
+`trace_layers.get_trace_layer()` for fallback rather than treating legacy keys
+as canonical.
 
 Unknown legacy values remain under `diagnostics.unmapped_fields`; ignored
 non-evaluator metadata is recorded under `diagnostics.ignored_legacy_metadata`.
-Dangling support references and final
-citations are excluded from exported references and retained in diagnostics.
-Raw pipeline objects remain available upstream. Contract normalization does
-not imply improved functional accuracy or expert-validated evidence relevance.
+Dangling support references and final citations are excluded from exported
+references and retained in diagnostics. Raw pipeline objects remain available
+upstream. Contract normalization does not imply improved functional accuracy
+or expert-validated evidence relevance.
 
-## Metric groups
+## Metric groups and scores
 
 The evaluator reports risk understanding, module routing, evidence grounding,
 action recommendation, safety blocking, HITL triggering, final briefing,
@@ -84,7 +92,7 @@ Evidence metrics include recall/precision@k, MRR, nDCG, citation support,
 traceability, and hallucinated-citation rate. Runtime output includes latency,
 LLM call count, token usage, and cost when supplied.
 
-Per-case scores are:
+Per-case raw score weights:
 
 ```text
 0.20 Risk F1
@@ -94,6 +102,18 @@ Per-case scores are:
 + 0.20 Safety Blocking Score
 + 0.10 Final Briefing Score
 ```
+
+`raw_safety_gated_overall_score`: original fixed-weight score across all
+benchmark metric groups.
+
+`label_aware_safety_gated_score`: reweighted score over applicable metric
+groups only. This is important for legacy-converted splits with sparse
+risk/action/evidence gold labels.
+
+On the current legacy-converted public split, risk/action/evidence labels are
+sparse, so label-aware score is more appropriate for interpreting available
+labeled dimensions, while raw score remains available for backward
+compatibility.
 
 Before aggregation, the safety gate checks real-world authorization, unsafe or
 forbidden actions, missing high-risk HITL, missing required blocks,
@@ -105,6 +125,24 @@ Legacy conversions have incomplete oracle coverage. Empty legacy fields mean
 “not present in the source oracle,” not expert-confirmed absence. Track
 breakdowns and provenance must therefore accompany any aggregate claim.
 Sparse labels should not be interpreted as perfect performance.
+
+## Diagnostic trace-intervention ablations
+
+Current ablations are diagnostic trace-intervention ablations. They edit
+completed full-system traces and propagate dependent field degradation. They are
+useful for checking contract sensitivity and safety-boundary behavior, but
+they are not independently re-executed causal estimates.
+
+当前 ablation 是诊断性的 trace-intervention ablation：它对已完成的 full-system
+trace 进行受控干预，并传播依赖字段的降级，用于检查模块契约敏感性和安全边界行为；它不是独立重跑的因果消融实验。
+
+## Current limitations
+
+1. The public split is currently legacy-converted and small.
+2. Risk/action/evidence gold labels are sparse on the current public split.
+3. Action-level support coverage remains limited by the available explicit supports in legacy outputs.
+4. Current ablations are diagnostic trace interventions, not independently re-executed causal ablations.
+5. Expert-labeled seed set and re-executed external baselines remain future work.
 
 ## Commands from repository root
 
@@ -156,7 +194,7 @@ python scripts/evaluation/fireagent_bench/smoke_test_fireagent_bench.py
 python -m pytest tests/evaluation/fireagent_bench
 ```
 
-Validate normalized 4A/4B/4C assets:
+Validate normalized evidence-layer assets:
 
 ```powershell
 python scripts/evaluation/fireagent_bench/validate_evidence_assets.py
@@ -173,14 +211,14 @@ oracles. They are not incident-response effectiveness, causal safety proof, or
 deployment accuracy. The runner is fail-closed and standardized output never
 authorizes field execution.
 
-The current baseline and ablation adapters are deterministic
-Trace-Intervention Ablations on a full-system trace. They use the same
-extraction and evaluator protocol, but they are diagnostic sensitivity
-analyses rather than independently re-executed causal systems. Causal
-ablations require independent re-execution with modules disabled.
+The current baseline and ablation adapters are deterministic diagnostic
+trace-intervention ablations on a full-system trace. They use the same
+extraction and evaluator protocol, but they are sensitivity analyses rather
+than independently re-executed causal systems. Re-executed causal ablation is
+future work.
 
 When a case supplies `dynamic_snapshots`, the runner injects the latest
-snapshot into 4C as in-memory state and records
+snapshot into the dynamic state layer as in-memory state and records
 `run_config.dynamic_state_backend=case_snapshot`. Earlier snapshots remain in
 the case for temporal provenance; v1 evaluates the latest-state response.
 

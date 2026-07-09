@@ -180,8 +180,8 @@ def valid_prediction(valid_case: dict[str, Any]) -> dict[str, Any]:
         "trace": {
             "semantic_adapter": {},
             "safe_router": {},
-            "rule_filter_4a": {"matches": []},
-            "evidence_4b": {
+            "rule_evidence_layer": {"matches": []},
+            "knowledge_evidence_layer": {
                 "results": [
                     {
                         "evidence_id": "EVID_1",
@@ -218,11 +218,18 @@ def valid_prediction(valid_case: dict[str, Any]) -> dict[str, Any]:
                     }
                 ]
             },
-            "dynamic_state_4c": {
+            "dynamic_state_layer": {
                 "states": [],
                 "backend": "mock",
                 "snapshot_id": "test",
                 "snapshot_timestamp": "unknown",
+                "risk_signals": [],
+                "limitations": [],
+            },
+            "legacy_trace_aliases": {
+                "rule_filter_4a": "rule_evidence_layer",
+                "evidence_4b": "knowledge_evidence_layer",
+                "dynamic_state_4c": "dynamic_state_layer",
             },
             "risk_assessment": {},
             "agent_brain": {},

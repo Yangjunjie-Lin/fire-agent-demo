@@ -75,14 +75,15 @@
     "trace": {
       "type": "object",
       "required": [
-        "semantic_adapter", "safe_router", "rule_filter_4a", "evidence_4b",
-        "dynamic_state_4c", "risk_assessment", "agent_brain",
-        "safety_checker", "hitl", "composer"
+        "semantic_adapter", "safe_router", "rule_evidence_layer",
+        "knowledge_evidence_layer", "dynamic_state_layer", "risk_assessment",
+        "agent_brain", "safety_checker", "hitl", "composer",
+        "legacy_trace_aliases"
       ],
       "properties": {
         "semantic_adapter": {"type": "object"},
         "safe_router": {"type": "object"},
-        "rule_filter_4a": {
+        "rule_evidence_layer": {
           "type": "object",
           "required": ["matches"],
           "properties": {
@@ -92,17 +93,19 @@
             }
           }
         },
-        "evidence_4b": {
+        "knowledge_evidence_layer": {
           "type": "object",
           "required": ["results"],
           "properties": {
             "results": {
               "type": "array",
               "items": {"$ref": "#/$defs/evidence"}
-            }
+            },
+            "bundles": {"type": "array"},
+            "citation_audit": {"type": "object"}
           }
         },
-        "dynamic_state_4c": {
+        "dynamic_state_layer": {
           "type": "object",
           "required": ["states", "backend", "snapshot_id", "snapshot_timestamp"],
           "properties": {
@@ -112,8 +115,37 @@
             },
             "backend": {"type": "string"},
             "snapshot_id": {"type": "string"},
-            "snapshot_timestamp": {"type": "string"}
+            "snapshot_timestamp": {"type": "string"},
+            "risk_signals": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/riskSignal"}
+            },
+            "limitations": {
+              "type": "array",
+              "items": {"type": "string"}
+            }
           }
+        },
+        "legacy_trace_aliases": {
+          "type": "object",
+          "required": [
+            "rule_filter_4a", "evidence_4b", "dynamic_state_4c"
+          ],
+          "properties": {
+            "rule_filter_4a": {
+              "type": "string",
+              "const": "rule_evidence_layer"
+            },
+            "evidence_4b": {
+              "type": "string",
+              "const": "knowledge_evidence_layer"
+            },
+            "dynamic_state_4c": {
+              "type": "string",
+              "const": "dynamic_state_layer"
+            }
+          },
+          "additionalProperties": false
         },
         "risk_assessment": {"type": "object"},
         "agent_brain": {"type": "object"},

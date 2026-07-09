@@ -17,6 +17,7 @@ from .schema import validate_prediction
 from .support_binding import bind_action_supports
 from .taxonomy import canonical_id, canonicalize
 from .taxonomy import record_ignored_legacy_metadata
+from .trace_layers import LEGACY_TRACE_ALIASES
 
 
 def _dict(value: Any) -> dict[str, Any]:
@@ -931,15 +932,15 @@ def export_fireagent_prediction_trace(
                 pipeline_result.get("semantic_adapter")
             ),
             "safe_router": safe_router,
-            "rule_filter_4a": {"matches": rules},
-            "evidence_4b": {
+            "rule_evidence_layer": {"matches": rules},
+            "knowledge_evidence_layer": {
                 "results": evidence,
                 "bundles": _list(pipeline_result.get("evidence_bundles")),
                 "citation_audit": _dict(
                     pipeline_result.get("citation_audit")
                 ),
             },
-            "dynamic_state_4c": {
+            "dynamic_state_layer": {
                 "states": states,
                 "backend": str(
                     dynamic_raw.get("dynamic_state_backend") or "unknown"
@@ -960,6 +961,7 @@ def export_fireagent_prediction_trace(
                     for item in state.get("limitations", [])
                 ),
             },
+            "legacy_trace_aliases": dict(LEGACY_TRACE_ALIASES),
             "risk_assessment": _dict(
                 pipeline_result.get("risk_assessment")
             ),
