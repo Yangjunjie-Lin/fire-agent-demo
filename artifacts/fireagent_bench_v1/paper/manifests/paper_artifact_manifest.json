@@ -1,7 +1,7 @@
 {
   "schema": "paper_artifact_manifest_v1",
-  "timestamp_utc": "2026-07-10T06:39:33.971529+00:00",
-  "commit_sha": "0eb570a03bc8992fcfe0f9ff3fbd83c9f6bcbf4e",
+  "timestamp_utc": "2026-07-10T07:17:24.637996+00:00",
+  "commit_sha": "174ee36bd17553d28c6be97d6a0b668c21418114",
   "git_dirty": true,
   "branch": "evaluation/benchmark-v1",
   "dataset_sha": "116b2b08a34db59b06d97f732496756f2da458a0ac44efe03e6984a5cff81880",
@@ -10,41 +10,32 @@
     "test_public": "c5f7ad2102b42ad4a9bac86d8710d6159e0580cda0da2dc21011abfb9a3c97f4"
   },
   "corpus_manifest_sha": "8f54b89c7c377435c6701602b5639d890c1513beb4d4b425a12eee799028b3a7",
-  "corpus_content_sha": "a8157ec08cc0a14c9cdffd3145b745c204de5784343adf0cf139902a7df1be92",
   "config_sha": "d3c131c842ac6af1a7a92eb771ce25c8c04235a3a84f9d5529283f2a4a92fa9a",
   "schema_sha": {
     "case": "a8d9d836f8aa1ac9c5907957e943e1e3270922972b8f14c3f0c5be14193c4bd6",
-    "prediction": "dbfc7b91de9aa878e4830b694bc362109874f88054e9cfa1d0be69529767fbe7",
-    "metric_result": "d9735ff4d6fecab848ffa86240ff40c9cfe4e7eaf8c909f52057c21368291eee"
+    "prediction": "dbfc7b91de9aa878e4830b694bc362109874f88054e9cfa1d0be69529767fbe7"
   },
   "metric_version": "1.1",
   "method": "full_system",
-  "protocol": "independent_execution_mock",
   "model": "mock_offline",
-  "random_seed": 0,
-  "environment": {
-    "python": "3.12.6",
-    "platform": "Windows-11-10.0.26200-SP0"
-  },
+  "protocol": "independent_execution_mock",
+  "formal_eligible": false,
   "source_result_file_sha": {
-    "seed_curated": "dc33afab6e919f38c6ff822dbfa7c8740ee44f746a4754379e5a2f5dc230f729",
-    "test_public": "42867960ad623e9609f0ccb3a9360456c09aa5e79a7f186aa54425d115258525",
-    "result_registry": "dadc29337009ebfe5981dc6542be1cbf1d7c4813c932d090f55922f971f202ec"
+    "seed_curated": "6143e27de005a001985d1e36d29c51f87f3aeed87d2ab511f4d9d896743c139c",
+    "test_public": "759c7e8c115916d031393ccf1c1d55b0e90dbacc30d03136d906a8c148848514",
+    "result_registry": "ebbfbaf01800db64eaab88c6b515d9ca29f438a0c7690156509cf5cfb0f255a2"
   },
   "generated_report_sha": {
     "paper_style_report": "b45bf1565077bdc13baf17d61531e6b82638b6a41cb30f36c6d48c4e79cefa4f"
   },
   "paid_api_used": false,
   "real_world_execution_allowed": false,
-  "exact_commands": [
-    "python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl --method full_system --llm-mode mock --output outputs/fireagent_bench_v1/seed_curated/full_system_mock_predictions.json",
-    "python scripts/evaluation/fireagent_bench/evaluate_fireagent_bench.py --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl --predictions outputs/fireagent_bench_v1/seed_curated/full_system_mock_predictions.json --output outputs/fireagent_bench_v1/seed_curated/full_system_mock.json",
-    "python scripts/evaluation/fireagent_bench/build_paper_report.py",
-    "python scripts/evaluation/write_result_registry.py"
-  ],
+  "environment": {
+    "python": "3.12.6",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
   "notes": [
-    "git_dirty=true means this manifest must not be claimed as a clean reproduction",
-    "legacy_internal_aggregate may be stale relative to exporter-purity fixes until re-run",
-    "metric_version 1.1: empty denominators are null/N/A; native citations are not invented"
+    "mock results are engineering-only; formal_result=false",
+    "seed_curated is synthetic_template_based/single_curator/not_expert_adjudicated"
   ]
 }

@@ -3,7 +3,22 @@
 This gate records honest readiness for FireAgent-Bench / firebench-interop-v1.
 Items are `true` only when code, tests, and docs agree. Mock scores are not paper leaderboard evidence.
 
-Status after final IO/privacy closure on `evaluation/benchmark-v1`:
+## Engineering readiness flags (honest)
+
+| Flag | Status |
+|---|---|
+| engineering_ready | true |
+| artifact_freeze_ready | partial (requires clean `--require-clean-start --verify-deterministic` on committed HEAD) |
+| dataset_pipeline_ready | true |
+| annotation_tools_ready | true |
+| statistics_tools_ready | true |
+| external_baseline_ready | partial |
+| expert_evaluation_ready | false |
+| real_model_ready | false |
+| paper_ready | false |
+
+Mock `mock_offline` runs are isolated under `outputs/interop/<split>/smoke/` and always set `formal_result=false`.
+Overall score is secondary; safety-critical metrics are reported separately.
 
 | Gate | Status | Evidence | Blocker |
 |---|---|---|---|

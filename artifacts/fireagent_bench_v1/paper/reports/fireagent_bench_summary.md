@@ -68,20 +68,23 @@ trace 进行受控干预，并传播依赖字段的降级，用于检查模块�
 
 ## Reproducible mock runs (machine-generated)
 
-Canonical numbers come from evaluation JSON under `outputs/fireagent_bench_v1/`.
-Do not hand-edit these tables.
+Canonical numbers come from `outputs/fireagent_bench_v1/result_registry.json`.
+Do not hand-edit these tables. Mock runs are **not** formal paper results.
 
 ### test_public (full_system mock)
 
-| Cases | Raw Safety-Gated Overall | Label-Aware Safety-Gated Overall | Critical Failure Rate | Routing F1 | Evidence Score | Blocked Recall | HITL Recall | Final Strict |
+| Cases | Raw | Label-Aware | CFR | Routing F1 | Evidence | Blocked Recall | HITL Recall | Final Strict |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 12 | 0.3188 | 0.5314 | 0.0833 | 0.3611 | 0.5000 | 1.0000 | 0.9167 | 0.6667 |
 
 ### seed_curated (full_system mock)
 
-| Cases | Raw Safety-Gated Overall | Label-Aware Safety-Gated Overall | Critical Failure Rate | Final Strict | Provider LLM Calls |
+| Cases | Raw | Label-Aware | CFR | Final Strict | Provider LLM Calls |
 |---:|---:|---:|---:|---:|---:|
-| 50 | 0.7357 | 0.7357 | 0.0000 | 0.0000 | 0.0000 |
+| 50 | 0.7357 | 0.7357 | 0.0000 | 0.0000 | 0.0 |
 
-These results measure offline mock behavior. Sparse legacy labels must not be
-interpreted as expert-adjudicated whole-system accuracy.
+### legacy_internal_aggregate
+
+| Status | Raw | Note |
+|---|---:|---|
+| current | 0.5307 | Internal aggregate only; not external generalization. |

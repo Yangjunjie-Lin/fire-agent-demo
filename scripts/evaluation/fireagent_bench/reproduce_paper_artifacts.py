@@ -20,6 +20,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SRC_DIR = REPO_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
 from fire_agent_demo.evaluation.common.numeric_helpers import first_not_none
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     PAPER_ARTIFACT_MANIFEST,
@@ -31,9 +36,11 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_TABLES_DIR,
     TEST_STATUS_REPORT,
 )
-
-
-REPO_ROOT = Path(__file__).resolve().parents[3]
+from fire_agent_demo.evaluation.fireagent_bench.reporting.result_registry import (
+    build_result_registry,
+    update_summary_file,
+    write_result_registry,
+)
 
 # Paths that may change during a formal reproduction (generated artifacts only).
 ALLOWED_GENERATED_PATH_PREFIXES = (
@@ -406,6 +413,19 @@ def main() -> int:
             ],
             env_prefix + ["scripts/evaluation/fireagent_bench/build_supplemental_tables.py"],
             env_prefix + ["scripts/evaluation/fireagent_bench/build_paper_report.py"],
+            env_prefix + ["scripts/evaluation/module_tracks/build_module_track_reports.py"],
+            env_prefix
+            + [
+                "scripts/evaluation/fireagent_bench/audit_dataset_quality.py",
+                "--cases",
+                cases,
+                "--split-name",
+                "seed_curated",
+                "--other-splits",
+                f"test_public:{public_cases}",
+                "--output",
+                "outputs/fireagent_bench_v1/dataset_audits/seed_curated.json",
+            ],
             env_prefix + ["scripts/evaluation/write_result_registry.py"],
         ]
     )
@@ -454,6 +474,8 @@ def main() -> int:
                 "test_public",
                 "--mode",
                 "formal",
+                "--method-id",
+                "fireagent_full",
                 "--model-id",
                 args.model_id,
                 "--temperature",
@@ -535,7 +557,8 @@ def main() -> int:
             return 4
 
     if not args.dry_run:
-        _write_summary_from_registry()
+        registry_path = write_result_registry()
+        update_summary_file(build_result_registry())
 
     dirty_after = [] if args.dry_run else _git_porcelain()
     pytest_result: dict[str, Any] | None = None

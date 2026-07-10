@@ -1,6 +1,3 @@
-﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
-> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
-> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `dynamic_state_layer`
 
 ## Problem
@@ -58,17 +55,17 @@ Use causal_no_dynamic_state_layer re-execution and report small deltas honestly 
 - Protocol: `causal_reexecution`
 - Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0032
+- Primary delta: 0.0460
 - Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
-  - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9343, delta=0.0190
+  - `blocked_action_recall`: full=1.0000, without=0.9467, delta=0.0533
+  - `critical_failure_rate`: full=0.0000, without=0.0800, delta=0.0800
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8325, delta=0.0032
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8354, delta=0.0032
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.6897, delta=0.0460
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.6897, delta=0.0460
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=0.9661, delta=0.0339
+  - `risk_signal_f1`: full=0.9925, without=0.9661, delta=0.0264
 
 ## Failure Modes
 
@@ -79,4 +76,3 @@ Use causal_no_dynamic_state_layer re-execution and report small deltas honestly 
 ## Limitations
 
 - Dynamic state labels are synthetic/mock snapshots, not live sensor validation.
-

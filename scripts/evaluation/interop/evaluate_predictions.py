@@ -22,6 +22,11 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_DIR = REPO_ROOT / "schemas" / "firebench_interop_v1"
 SCHEMA_VERSION = "firebench-interop-v1"
+SRC_DIR = REPO_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from fire_agent_demo.evaluation.interop.method_run_manifest import is_mock_method_run
 
 IO_MACRO_COMPONENTS = (
     "risk_signals_f1",
@@ -838,6 +843,17 @@ def attach_formal_metadata(
     elif formal:
         result["formal_result"] = bool(result.get("formal_result", True))
         result["rankable"] = bool(result.get("rankable", True))
+    pred_path = result.get("prediction_file")
+    is_mock, mock_reason = is_mock_method_run(
+        method_id=str(result.get("method_id") or ""),
+        model_id=result.get("model_id"),
+        llm_mode=method_run.get("llm_mode") if method_run else None,
+        prediction_path=Path(pred_path) if pred_path else None,
+    )
+    if is_mock:
+        result["formal_result"] = False
+        result["rankable"] = False
+        result["unrankable_reason"] = mock_reason or "mock_or_fixture_result"
     result.setdefault("allow_partial", False)
     return result, errors
 

@@ -1,6 +1,3 @@
-﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
-> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
-> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `risk_assessment`
 
 ## Problem
@@ -51,26 +48,26 @@ Use causal_no_risk_assessment re-execution; do not merge severity correctness wi
 
 ## Current Metric Snapshot
 
-- `critical_risk_recall`: 0.68
-- `risk_level_accuracy`: 0.48
-- `risk_signal_f1`: 1.0
+- `critical_risk_recall`: 0.66
+- `risk_level_accuracy`: 0.44
+- `risk_signal_f1`: 0.9924675324675324
 
 ## Benefit Vector
 
 - Protocol: `causal_reexecution`
-- Status: `limited_measured_contribution`
+- Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0000
-- Interpretation: The ablation delta is approximately zero; report limited measured contribution for this artifact set.
+- Primary delta: -0.0038
+- Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9400, delta=0.0133
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7395, delta=-0.0038
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7395, delta=-0.0038
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## Failure Modes
 
@@ -81,4 +78,3 @@ Use causal_no_risk_assessment re-execution; do not merge severity correctness wi
 ## Limitations
 
 - Judgment confidence gold labels are currently thinner than severity labels.
-

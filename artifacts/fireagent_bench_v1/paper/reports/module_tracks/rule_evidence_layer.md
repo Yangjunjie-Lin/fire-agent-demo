@@ -1,6 +1,3 @@
-﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
-> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
-> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `rule_evidence_layer`
 
 ## Problem
@@ -48,24 +45,24 @@ Use causal_no_rule_evidence_layer re-execution; if delta is approximately zero, 
 ## Current Metric Snapshot
 
 - `blocked_action_recall`: 1.0
-- `citation_support_rate`: 1.0
+- `citation_support_rate`: 0.38
 
 ## Benefit Vector
 
 - Protocol: `causal_reexecution`
-- Status: `limited_measured_contribution`
+- Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0000
-- Interpretation: The ablation delta is approximately zero; report limited measured contribution for this artifact set.
+- Primary delta: 0.0278
+- Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9400, delta=0.0133
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7079, delta=0.0278
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7079, delta=0.0278
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## Failure Modes
 
@@ -76,4 +73,3 @@ Use causal_no_rule_evidence_layer re-execution; if delta is approximately zero, 
 ## Limitations
 
 - Rule corpus coverage is fixed and not independently audited for completeness.
-

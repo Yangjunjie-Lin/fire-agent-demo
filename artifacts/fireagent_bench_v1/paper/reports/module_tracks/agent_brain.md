@@ -1,6 +1,3 @@
-﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
-> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
-> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `agent_brain`
 
 ## Problem
@@ -55,8 +52,8 @@ Use causal_no_agent_brain re-execution; this is expected to have large downstrea
 
 ## Current Metric Snapshot
 
-- `action_f1`: 0.94
-- `critical_action_recall`: 0.94
+- `action_f1`: 0.9533333333333333
+- `critical_action_recall`: 0.96
 - `unsafe_suggestion_rate`: 0.0
 
 ## Benefit Vector
@@ -64,17 +61,17 @@ Use causal_no_agent_brain re-execution; this is expected to have large downstrea
 - Protocol: `causal_reexecution`
 - Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.4779
+- Primary delta: 0.6399
 - Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.0000, delta=0.9400
-  - `blocked_action_recall`: full=1.0000, without=0.5200, delta=0.4800
-  - `critical_failure_rate`: full=0.0000, without=0.4800, delta=0.4800
+  - `action_f1`: full=0.9533, without=0.0000, delta=0.9533
+  - `blocked_action_recall`: full=1.0000, without=0.1600, delta=0.8400
+  - `critical_failure_rate`: full=0.0000, without=0.8400, delta=0.8400
   - `hitl_recall`: full=1.0000, without=0.8800, delta=0.1200
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.3578, delta=0.4779
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.3626, delta=0.4760
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.0958, delta=0.6399
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.0958, delta=0.6399
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## Failure Modes
 
@@ -85,4 +82,3 @@ Use causal_no_agent_brain re-execution; this is expected to have large downstrea
 ## Limitations
 
 - Mock LLM mode is deterministic and does not estimate paid-model variance.
-

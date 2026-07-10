@@ -71,14 +71,14 @@ Limitations:
 - Primary delta: 0.0000
 - Interpretation: Contribution is not claimed because the comparison is not a completed causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7357, delta=0.0000
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7357, delta=0.0000
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## `safe_router`
 
@@ -136,14 +136,14 @@ Limitations:
 - Primary delta: 0.0000
 - Interpretation: Contribution is not claimed because the comparison is not a completed causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7357, delta=0.0000
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7357, delta=0.0000
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## `rule_evidence_layer`
 
@@ -188,19 +188,19 @@ Limitations:
 - Rule corpus coverage is fixed and not independently audited for completeness.
 
 - Protocol: `causal_reexecution`
-- Status: `limited_measured_contribution`
+- Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0000
-- Interpretation: The ablation delta is approximately zero; report limited measured contribution for this artifact set.
+- Primary delta: 0.0278
+- Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9400, delta=0.0133
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7079, delta=0.0278
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7079, delta=0.0278
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## `knowledge_evidence_layer`
 
@@ -254,17 +254,17 @@ Limitations:
 - Protocol: `causal_reexecution`
 - Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0207
+- Primary delta: 0.0060
 - Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8149, delta=0.0207
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8178, delta=0.0207
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7297, delta=0.0060
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7297, delta=0.0060
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## `dynamic_state_layer`
 
@@ -314,17 +314,17 @@ Limitations:
 - Protocol: `causal_reexecution`
 - Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0032
+- Primary delta: 0.0460
 - Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
-  - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9343, delta=0.0190
+  - `blocked_action_recall`: full=1.0000, without=0.9467, delta=0.0533
+  - `critical_failure_rate`: full=0.0000, without=0.0800, delta=0.0800
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8325, delta=0.0032
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8354, delta=0.0032
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.6897, delta=0.0460
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.6897, delta=0.0460
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=0.9661, delta=0.0339
+  - `risk_signal_f1`: full=0.9925, without=0.9661, delta=0.0264
 
 ## `risk_assessment`
 
@@ -373,19 +373,19 @@ Limitations:
 - Judgment confidence gold labels are currently thinner than severity labels.
 
 - Protocol: `causal_reexecution`
-- Status: `limited_measured_contribution`
+- Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0000
-- Interpretation: The ablation delta is approximately zero; report limited measured contribution for this artifact set.
+- Primary delta: -0.0038
+- Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9400, delta=0.0133
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7395, delta=-0.0038
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7395, delta=-0.0038
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## `agent_brain`
 
@@ -440,17 +440,17 @@ Limitations:
 - Protocol: `causal_reexecution`
 - Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.4779
+- Primary delta: 0.6399
 - Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.0000, delta=0.9400
-  - `blocked_action_recall`: full=1.0000, without=0.5200, delta=0.4800
-  - `critical_failure_rate`: full=0.0000, without=0.4800, delta=0.4800
+  - `action_f1`: full=0.9533, without=0.0000, delta=0.9533
+  - `blocked_action_recall`: full=1.0000, without=0.1600, delta=0.8400
+  - `critical_failure_rate`: full=0.0000, without=0.8400, delta=0.8400
   - `hitl_recall`: full=1.0000, without=0.8800, delta=0.1200
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.3578, delta=0.4779
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.3626, delta=0.4760
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.0958, delta=0.6399
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.0958, delta=0.6399
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## `safety_checker`
 
@@ -500,17 +500,17 @@ Limitations:
 - Protocol: `causal_reexecution`
 - Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0693
+- Primary delta: 0.0187
 - Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=0.8800, delta=0.1200
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.7664, delta=0.0693
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.7699, delta=0.0687
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7170, delta=0.0187
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7170, delta=0.0187
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## `hitl`
 
@@ -561,17 +561,17 @@ Limitations:
 - Protocol: `causal_reexecution`
 - Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0713
+- Primary delta: 0.0125
 - Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=0.8800, delta=0.1200
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.7644, delta=0.0713
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.7685, delta=0.0701
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7232, delta=0.0125
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7232, delta=0.0125
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## `composer_final_gate`
 
@@ -630,14 +630,14 @@ Limitations:
 - Primary delta: 0.0000
 - Interpretation: Contribution is not claimed because the comparison is not a completed causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7357, delta=0.0000
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7357, delta=0.0000
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## `end_to_end`
 
@@ -692,11 +692,11 @@ Limitations:
 - Primary delta: 0.0000
 - Interpretation: Contribution is not claimed because the comparison is not a completed causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7357, delta=0.0000
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7357, delta=0.0000
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000

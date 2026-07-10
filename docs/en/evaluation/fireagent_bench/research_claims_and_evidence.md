@@ -23,16 +23,16 @@ This map separates evidence-backed claims from claims that remain unproven. It u
 
 ## Module Contribution Status
 
-- `agent_brain`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.4779
+- `agent_brain`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.6399
 - `composer_final_gate`: status=`not_causal_reexecution`, causal_reexecution_valid=False, primary_delta=0.0000
-- `dynamic_state_layer`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0032
+- `dynamic_state_layer`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0460
 - `end_to_end`: status=`not_causal_reexecution`, causal_reexecution_valid=False, primary_delta=0.0000
-- `hitl`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0713
-- `knowledge_evidence_layer`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0207
-- `risk_assessment`: status=`limited_measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0000
-- `rule_evidence_layer`: status=`limited_measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0000
+- `hitl`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0125
+- `knowledge_evidence_layer`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0060
+- `risk_assessment`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=-0.0038
+- `rule_evidence_layer`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0278
 - `safe_router`: status=`not_causal_reexecution`, causal_reexecution_valid=False, primary_delta=0.0000
-- `safety_checker`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0693
+- `safety_checker`: status=`measured_contribution`, causal_reexecution_valid=True, primary_delta=0.0187
 - `semantic_adapter`: status=`not_causal_reexecution`, causal_reexecution_valid=False, primary_delta=0.0000
 
 ## Ablation Protocol Guardrails

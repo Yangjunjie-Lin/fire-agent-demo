@@ -1,6 +1,3 @@
-﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
-> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
-> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `semantic_adapter`
 
 ## Problem
@@ -61,14 +58,14 @@ Causal disabling is currently not cleanly supported; report only diagnostic trac
 - Primary delta: 0.0000
 - Interpretation: Contribution is not claimed because the comparison is not a completed causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7357, delta=0.0000
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7357, delta=0.0000
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## Failure Modes
 
@@ -80,4 +77,3 @@ Causal disabling is currently not cleanly supported; report only diagnostic trac
 
 - No independently expert-labeled semantic parse set yet
 - Current pipeline may not expose a clean disable switch
-

@@ -18,9 +18,10 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.interop.method_run_manifest import (  # noqa: E402
+from fire_agent_demo.evaluation.interop.method_run_manifest import (
     build_method_run_manifest,
     controlled_metadata_complete,
+    is_mock_method_run,
     sha256_file,
     write_method_run_manifest,
 )
@@ -53,6 +54,7 @@ def main() -> int:
     parser.add_argument("--resource-track", default="closed_book")
     parser.add_argument("--cases", type=Path, default=None)
     parser.add_argument("--native-predictions", type=Path, default=None)
+    parser.add_argument("--method-id", default="fireagent_full")
     parser.add_argument("--model-id", default=None)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--max-tokens", type=int, default=1024)
@@ -68,7 +70,22 @@ def main() -> int:
     cases = args.cases or (
         REPO_ROOT / "benchmarks" / "fireagent_bench_v1" / "cases" / f"{args.split}.jsonl"
     )
-    root = REPO_ROOT / "outputs" / "interop" / args.split / args.mode
+    method_id = args.method_id
+    model_id = args.model_id or "mock_offline"
+    llm_mode = "mock" if "mock" in model_id.lower() else "api"
+    is_mock, mock_reason = is_mock_method_run(
+        method_id=method_id,
+        model_id=model_id,
+        llm_mode=llm_mode,
+    )
+    effective_mode = "smoke" if is_mock else args.mode
+    if args.mode == "formal" and is_mock:
+        print(
+            "WARNING: mock/fixture runs are isolated under smoke/; formal_result=false",
+            file=sys.stderr,
+        )
+
+    root = REPO_ROOT / "outputs" / "interop" / args.split / effective_mode
     runner = root / "runner"
     evaluator = root / "evaluator"
     predictions_dir = root / "predictions"
@@ -99,7 +116,7 @@ def main() -> int:
         if not native.is_file():
             native = None
 
-    method_id = args.model_id or "fireagent_full"
+    method_id = args.method_id
     track_a = predictions_dir / f"{method_id}.jsonl"
     metrics_out = metrics_dir / f"{method_id}.metrics.json"
     method_run_path = method_runs_dir / f"{method_id}.json"
@@ -162,22 +179,26 @@ def main() -> int:
         split=args.split,
         resource_track="closed_book",
         evaluation_track="A_shared_outcome",
-        model_id=args.model_id,
-        temperature=args.temperature if args.mode == "formal" else None,
-        max_tokens=args.max_tokens if args.mode == "formal" else None,
-        seed=args.seed if args.mode == "formal" else None,
+        model_id=model_id,
+        llm_mode=llm_mode,
+        temperature=args.temperature if effective_mode == "formal" else None,
+        max_tokens=args.max_tokens if effective_mode == "formal" else None,
+        seed=args.seed if effective_mode == "formal" else None,
         runner_bundle_sha=runner_sha,
         evaluator_bundle_sha=evaluator_sha,
         gold_file_sha256=sha256_file(gold_path),
         prediction_schema_sha=sha256_file(schema),
         corpus_sha=None,
         source_commit_sha=git_sha(),
+        formal_result=not is_mock and effective_mode == "formal",
+        rankable=not is_mock and effective_mode == "formal",
+        unrankable_reason=mock_reason if is_mock else None,
     )
     if not args.dry_run:
         write_method_run_manifest(method_run_path, manifest)
 
     complete, reason = controlled_metadata_complete(manifest)
-    formal = args.mode == "formal" and complete and args.model_id is not None
+    formal = effective_mode == "formal" and complete and not is_mock
     eval_cmd = [
         py,
         "scripts/evaluation/interop/evaluate_predictions.py",
@@ -204,11 +225,18 @@ def main() -> int:
     external_status: dict[str, Any] = {
         "status": "awaiting_external_predictions",
         "split": args.split,
-        "mode": args.mode,
+        "mode": effective_mode,
+        "requested_mode": args.mode,
         "formal_result": formal,
         "rankable": formal,
-        "unrankable_reason": None if formal else (reason or "smoke_or_missing_controlled_metadata"),
-        "model_id": args.model_id,
+        "unrankable_reason": (
+            mock_reason
+            if is_mock
+            else (None if formal else (reason or "smoke_or_missing_controlled_metadata"))
+        ),
+        "method_id": method_id,
+        "model_id": model_id,
+        "llm_mode": llm_mode,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
     }
     if not args.dry_run:
@@ -226,7 +254,7 @@ def main() -> int:
             "--output-dir",
             str(reports_dir),
         ]
-        if args.mode == "smoke":
+        if args.mode == "smoke" or is_mock:
             compare_cmd.append("--allow-unrankable-only")
         if _run(compare_cmd, dry_run=False) != 0 and args.mode == "formal":
             return 1

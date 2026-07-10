@@ -1,6 +1,3 @@
-﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
-> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
-> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `hitl`
 
 ## Problem
@@ -60,17 +57,17 @@ Use causal_no_hitl_gate re-execution; distinguish missing HITL safety regression
 - Protocol: `causal_reexecution`
 - Status: `measured_contribution`
 - Causal re-execution valid: True
-- Primary delta: 0.0713
+- Primary delta: 0.0125
 - Interpretation: Contribution is measured from full vs without-module causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=0.8800, delta=0.1200
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.7644, delta=0.0713
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.7685, delta=0.0701
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7232, delta=0.0125
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7232, delta=0.0125
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## Failure Modes
 
@@ -81,4 +78,3 @@ Use causal_no_hitl_gate re-execution; distinguish missing HITL safety regression
 ## Limitations
 
 - No real human response loop is evaluated in offline benchmark artifacts.
-

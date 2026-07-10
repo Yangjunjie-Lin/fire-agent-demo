@@ -17,11 +17,13 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     TEST_PUBLIC_CASES,
 )
 from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl, write_json
+from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json, read_jsonl, write_json
 from fire_agent_demo.evaluation.fireagent_bench.execution.runner import (
     SUPPORTED_METHODS,
     run_methods,
 )
+from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import is_causal_method
+from fire_agent_demo.evaluation.fireagent_bench.reporting.result_registry import attach_causal_reference
 from fire_agent_demo.evaluation.fireagent_bench.reporting.tables import write_table_artifacts
 
 
@@ -49,12 +51,19 @@ def main() -> None:
         help="Persist every method's full trace (large); summaries are always saved.",
     )
     args = parser.parse_args()
+    args.output_dir = args.output_dir.resolve()
+    args.reports_dir = args.reports_dir.resolve()
+    args.cases = args.cases.resolve()
     methods = args.methods or list(SUPPORTED_METHODS)
+    if "full_system" in methods:
+        methods = ["full_system"] + [m for m in methods if m != "full_system"]
     cases = read_jsonl(args.cases)
     if args.max_cases is not None:
         cases = cases[: max(args.max_cases, 0)]
     predictions = run_methods(cases, methods=methods, llm_mode=args.llm_mode)
-    evaluations = []
+    pending: list[tuple[str, dict, Path, Path | None]] = []
+    full_ref_eval: Path | None = None
+    full_ref_pred: Path | None = None
     for method in methods:
         prediction_path = args.output_dir / f"{method}_{args.llm_mode}_predictions.json"
         evaluation_path = args.output_dir / f"{method}_{args.llm_mode}.json"
@@ -69,6 +78,24 @@ def main() -> None:
                 },
             )
         result = evaluate_benchmark(cases, predictions[method])
+        if method == "full_system":
+            full_ref_eval = evaluation_path
+            full_ref_pred = prediction_path if prediction_path.is_file() else None
+            write_json(evaluation_path, result)
+        else:
+            pending.append((method, result, evaluation_path, full_ref_pred))
+    evaluations: list[dict] = []
+    if full_ref_eval is not None and full_ref_eval.is_file():
+        full_result = read_json(full_ref_eval)
+        evaluations.append(full_result)
+    for method, result, evaluation_path, ref_pred in pending:
+        if is_causal_method(method) and full_ref_eval is not None and full_ref_eval.is_file():
+            result = attach_causal_reference(
+                result,
+                reference_eval_path=full_ref_eval,
+                reference_pred_path=ref_pred,
+                split=args.cases.stem,
+            )
         evaluations.append(result)
         write_json(evaluation_path, result)
     write_table_artifacts(

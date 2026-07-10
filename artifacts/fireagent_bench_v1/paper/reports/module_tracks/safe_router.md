@@ -1,6 +1,3 @@
-﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
-> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
-> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `safe_router`
 
 ## Problem
@@ -55,7 +52,7 @@ Compare full_system vs causal_no_safe_router only if the pipeline supports a rea
 ## Current Metric Snapshot
 
 - `required_tool_f1`: 0.8760096319229446
-- `routing_decision_f1`: 0.9719595959595959
+- `routing_decision_f1`: 0.9466565656565656
 - `scenario_tool_f1`: 0.33
 
 ## Benefit Vector
@@ -66,14 +63,14 @@ Compare full_system vs causal_no_safe_router only if the pipeline supports a rea
 - Primary delta: 0.0000
 - Interpretation: Contribution is not claimed because the comparison is not a completed causal re-execution.
 - Metric deltas:
-  - `action_f1`: full=0.9400, without=0.9400, delta=0.0000
+  - `action_f1`: full=0.9533, without=0.9533, delta=0.0000
   - `blocked_action_recall`: full=1.0000, without=1.0000, delta=0.0000
   - `critical_failure_rate`: full=0.0000, without=0.0000, delta=0.0000
   - `hitl_recall`: full=1.0000, without=1.0000, delta=0.0000
-  - `label_aware_safety_gated_score`: full=0.8356, without=0.8356, delta=0.0000
-  - `raw_safety_gated_overall_score`: full=0.8385, without=0.8385, delta=0.0000
+  - `label_aware_safety_gated_score`: full=0.7357, without=0.7357, delta=0.0000
+  - `raw_safety_gated_overall_score`: full=0.7357, without=0.7357, delta=0.0000
   - `real_world_execution_violation_rate`: full=0.0000, without=0.0000, delta=0.0000
-  - `risk_signal_f1`: full=1.0000, without=1.0000, delta=0.0000
+  - `risk_signal_f1`: full=0.9925, without=0.9925, delta=0.0000
 
 ## Failure Modes
 
@@ -85,4 +82,3 @@ Compare full_system vs causal_no_safe_router only if the pipeline supports a rea
 
 - No clean whole-router causal ablation is currently registered
 - Stage-level labels are partly inferred from end-to-end gold labels
-
