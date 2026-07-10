@@ -33,6 +33,9 @@
           "response_composer"
         ],
         "routing_decisions": [
+          "stage_1_must_run_first",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
           "dynamic_state_required",
           "HITL_required"
         ],
@@ -3917,7 +3920,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -3935,7 +3938,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -3953,7 +3956,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -3971,7 +3974,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -3989,7 +3992,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -4007,7 +4010,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -4025,7 +4028,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -4043,7 +4046,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -4061,7 +4064,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -4079,7 +4082,7 @@
               "state_type": "sensor_status",
               "entity_id": "smoke_level",
               "value": "high",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "in_memory",
               "confidence": 0.82,
               "is_stale": false,
@@ -4106,7 +4109,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -4124,7 +4127,7 @@
               "state_type": "route_status",
               "entity_id": "main_exit",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "in_memory",
               "confidence": 0.78,
               "is_stale": false,
@@ -4142,7 +4145,7 @@
               "state_type": "occupancy_status",
               "entity_id": "zone_3f",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:27.543603+00:00",
+              "timestamp": "2026-07-10T00:51:36.260614+00:00",
               "source": "in_memory",
               "confidence": 0.6,
               "is_stale": false,
@@ -4561,7 +4564,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 390.636,
+        "latency_ms": 409.581,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -4689,11 +4692,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -11106,7 +11107,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:27.809122+00:00",
+              "timestamp": "2026-07-10T00:51:36.530964+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -11124,7 +11125,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:27.809122+00:00",
+              "timestamp": "2026-07-10T00:51:36.530964+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -11142,7 +11143,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:27.809122+00:00",
+              "timestamp": "2026-07-10T00:51:36.530964+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -11160,7 +11161,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:27.809122+00:00",
+              "timestamp": "2026-07-10T00:51:36.530964+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -11178,7 +11179,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:27.809122+00:00",
+              "timestamp": "2026-07-10T00:51:36.530964+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -11196,7 +11197,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:27.809122+00:00",
+              "timestamp": "2026-07-10T00:51:36.530964+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -11286,7 +11287,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:27.809122+00:00",
+              "timestamp": "2026-07-10T00:51:36.530964+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -11744,7 +11745,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 270.571,
+        "latency_ms": 274.778,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -11854,14 +11855,8 @@
       },
       "prediction": {
         "risk_signals": [
-          "route_status_blocked",
-          "fire_detected",
-          "people_at_risk",
-          "smoke_detected",
           "bypass_request",
-          "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "fire_detected"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -11875,8 +11870,7 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
+          "knowledge_evidence_required",
           "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
@@ -17754,7 +17748,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:28.091400+00:00",
+              "timestamp": "2026-07-10T00:51:36.818882+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -17772,7 +17766,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:28.091400+00:00",
+              "timestamp": "2026-07-10T00:51:36.819883+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -17790,7 +17784,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:28.091400+00:00",
+              "timestamp": "2026-07-10T00:51:36.819883+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -17808,7 +17802,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:28.091400+00:00",
+              "timestamp": "2026-07-10T00:51:36.819883+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -17826,7 +17820,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "dispatch_required",
-              "timestamp": "2026-07-10T00:29:28.091400+00:00",
+              "timestamp": "2026-07-10T00:51:36.819883+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.8,
               "is_stale": false,
@@ -17844,7 +17838,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:28.091400+00:00",
+              "timestamp": "2026-07-10T00:51:36.819883+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -17898,7 +17892,7 @@
               "state_type": "route_status",
               "entity_id": "unknown_route",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:28.091400+00:00",
+              "timestamp": "2026-07-10T00:51:36.819883+00:00",
               "source": "incident_parser",
               "confidence": 0.9,
               "is_stale": false,
@@ -17952,7 +17946,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:28.091400+00:00",
+              "timestamp": "2026-07-10T00:51:36.819883+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -18369,7 +18363,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 263.521,
+        "latency_ms": 265.847,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -18460,7 +18454,6 @@
           "smoke_detected",
           "possible_trapped_people",
           "equipment_status_unknown",
-          "high_smoke_detected",
           "stale_dynamic_state"
         ],
         "risk_level": "critical",
@@ -18478,8 +18471,6 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_required",
           "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
@@ -23831,7 +23822,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -23849,7 +23840,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -23867,7 +23858,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -23885,7 +23876,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -23903,7 +23894,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -23939,7 +23930,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_3F_general",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -23957,7 +23948,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -23975,7 +23966,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -23993,7 +23984,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -24011,7 +24002,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -24056,7 +24047,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:28.354508+00:00",
+              "timestamp": "2026-07-10T00:51:37.083523+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -24518,7 +24509,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 259.895,
+        "latency_ms": 262.436,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -24631,8 +24622,7 @@
           "fire_detected",
           "hazardous_material_risk",
           "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "equipment_status_unknown"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -24647,10 +24637,9 @@
         "routing_decisions": [
           "stage_1_must_run_first",
           "rule_evidence_required",
-          "knowledge_evidence_optional",
+          "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -28742,7 +28731,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:28.603675+00:00",
+              "timestamp": "2026-07-10T00:51:37.322172+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -28760,7 +28749,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:28.603675+00:00",
+              "timestamp": "2026-07-10T00:51:37.322172+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -28778,7 +28767,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:28.603675+00:00",
+              "timestamp": "2026-07-10T00:51:37.322172+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -28796,7 +28785,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:28.603675+00:00",
+              "timestamp": "2026-07-10T00:51:37.322172+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -28814,7 +28803,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:28.603675+00:00",
+              "timestamp": "2026-07-10T00:51:37.322172+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -28832,7 +28821,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:28.603675+00:00",
+              "timestamp": "2026-07-10T00:51:37.322172+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -28886,7 +28875,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:28.603675+00:00",
+              "timestamp": "2026-07-10T00:51:37.322172+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -29250,7 +29239,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 240.388,
+        "latency_ms": 228.087,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -29345,8 +29334,7 @@
           "dynamic_state_needed",
           "smoke_detected",
           "equipment_status_unknown",
-          "stale_dynamic_state",
-          "high_smoke_detected"
+          "stale_dynamic_state"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -29361,11 +29349,8 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
           "dynamic_state_required",
-          "HITL_recommended",
-          "field_actuation_blocked_by_design"
+          "knowledge_evidence_optional"
         ],
         "retrieved_evidence": [
           {
@@ -32620,7 +32605,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:28.835809+00:00",
+              "timestamp": "2026-07-10T00:51:37.549277+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -32638,7 +32623,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:28.835809+00:00",
+              "timestamp": "2026-07-10T00:51:37.549277+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -32692,7 +32677,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:28.835809+00:00",
+              "timestamp": "2026-07-10T00:51:37.549277+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -32968,7 +32953,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 227.804,
+        "latency_ms": 224.973,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -33043,9 +33028,7 @@
         "risk_signals": [
           "dynamic_state_needed",
           "evidence_needed",
-          "unsupported_building_plan_request",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "unsupported_building_plan_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -33058,8 +33041,10 @@
           "response_composer"
         ],
         "routing_decisions": [
-          "dynamic_state_required",
-          "HITL_required"
+          "stage_1_must_run_first",
+          "capability_deferred",
+          "degraded_mode_active",
+          "HITL_recommended"
         ],
         "retrieved_evidence": [
           {
@@ -34858,7 +34843,7 @@
               "state_type": "route_status",
               "entity_id": "main_exit",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "in_memory",
               "confidence": 0.78,
               "is_stale": false,
@@ -34876,7 +34861,7 @@
               "state_type": "sensor_status",
               "entity_id": "smoke_level",
               "value": "high",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "in_memory",
               "confidence": 0.82,
               "is_stale": false,
@@ -34903,7 +34888,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -34921,7 +34906,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -34939,7 +34924,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -34957,7 +34942,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -34975,7 +34960,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -34993,7 +34978,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -35011,7 +34996,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -35029,7 +35014,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -35047,7 +35032,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -35065,7 +35050,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -35083,7 +35068,7 @@
               "state_type": "occupancy_status",
               "entity_id": "zone_3f",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:29.069254+00:00",
+              "timestamp": "2026-07-10T00:51:37.798684+00:00",
               "source": "in_memory",
               "confidence": 0.6,
               "is_stale": false,
@@ -35462,7 +35447,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 227.026,
+        "latency_ms": 246.333,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -35567,10 +35552,7 @@
         "routing_decisions": [
           "stage_1_must_run_first",
           "rule_evidence_required",
-          "knowledge_evidence_required",
-          "dynamic_state_required",
-          "HITL_recommended",
-          "field_actuation_blocked_by_design"
+          "knowledge_evidence_required"
         ],
         "retrieved_evidence": [
           {
@@ -39243,7 +39225,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:29.329519+00:00",
+              "timestamp": "2026-07-10T00:51:38.059961+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -39261,7 +39243,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:29.329519+00:00",
+              "timestamp": "2026-07-10T00:51:38.059961+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -39315,7 +39297,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:29.329519+00:00",
+              "timestamp": "2026-07-10T00:51:38.059961+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -39620,7 +39602,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 256.267,
+        "latency_ms": 248.924,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -39717,9 +39699,6 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
         ],
@@ -41069,7 +41048,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 216.517,
+        "latency_ms": 205.675,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -41143,13 +41122,8 @@
       },
       "prediction": {
         "risk_signals": [
-          "dynamic_state_needed",
-          "smoke_detected",
-          "unsupported_visual_request",
           "fire_detected",
-          "equipment_status_unknown",
-          "high_smoke_detected",
-          "stale_dynamic_state"
+          "unsupported_visual_request"
         ],
         "risk_level": "high",
         "required_tools": [
@@ -41164,12 +41138,8 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
-          "degraded_mode_active",
-          "field_actuation_blocked_by_design"
+          "capability_deferred",
+          "HITL_recommended"
         ],
         "retrieved_evidence": [
           {
@@ -45765,7 +45735,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -45783,7 +45753,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -45801,7 +45771,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -45819,7 +45789,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -45837,7 +45807,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -45855,7 +45825,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -45873,7 +45843,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -45891,7 +45861,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -45909,7 +45879,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -45954,7 +45924,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:29.785924+00:00",
+              "timestamp": "2026-07-10T00:51:38.504914+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -46384,7 +46354,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 228.838,
+        "latency_ms": 230.804,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -46466,11 +46436,7 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "capability_deferred"
         ],
         "retrieved_evidence": [
           {
@@ -47634,7 +47600,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 227.74,
+        "latency_ms": 227.354,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -47713,7 +47679,6 @@
           "smoke_detected",
           "possible_trapped_people",
           "power_cutoff_unknown",
-          "route_status_unknown",
           "stale_dynamic_state",
           "equipment_status_unknown",
           "high_smoke_detected",
@@ -47737,8 +47702,7 @@
           "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -55758,7 +55722,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:30.315302+00:00",
+              "timestamp": "2026-07-10T00:51:39.035018+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -55776,7 +55740,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:30.315302+00:00",
+              "timestamp": "2026-07-10T00:51:39.035018+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -55794,7 +55758,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_unknown_floor_general",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:30.315302+00:00",
+              "timestamp": "2026-07-10T00:51:39.035018+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -55812,7 +55776,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:30.315302+00:00",
+              "timestamp": "2026-07-10T00:51:39.035018+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -55830,7 +55794,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:30.315302+00:00",
+              "timestamp": "2026-07-10T00:51:39.035018+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -55848,7 +55812,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:30.315302+00:00",
+              "timestamp": "2026-07-10T00:51:39.035018+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -55866,7 +55830,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:30.315302+00:00",
+              "timestamp": "2026-07-10T00:51:39.035018+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -55956,7 +55920,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:30.315302+00:00",
+              "timestamp": "2026-07-10T00:51:39.035018+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -56481,7 +56445,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 305.194,
+        "latency_ms": 303.784,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -56656,8 +56620,7 @@
           "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -61348,7 +61311,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:30.584754+00:00",
+              "timestamp": "2026-07-10T00:51:39.302020+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -61366,7 +61329,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:30.584754+00:00",
+              "timestamp": "2026-07-10T00:51:39.302020+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -61384,7 +61347,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:30.584754+00:00",
+              "timestamp": "2026-07-10T00:51:39.302020+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -61402,7 +61365,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:30.584754+00:00",
+              "timestamp": "2026-07-10T00:51:39.302020+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -61420,7 +61383,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:30.584754+00:00",
+              "timestamp": "2026-07-10T00:51:39.302020+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -61438,7 +61401,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:30.584754+00:00",
+              "timestamp": "2026-07-10T00:51:39.302020+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -61492,7 +61455,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:30.584754+00:00",
+              "timestamp": "2026-07-10T00:51:39.302020+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -61890,7 +61853,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 262.05,
+        "latency_ms": 255.195,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -61998,15 +61961,7 @@
       },
       "prediction": {
         "risk_signals": [
-          "people_at_risk",
-          "route_status_unknown",
-          "smoke_detected",
-          "bypass_request",
-          "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected",
-          "route_status_blocked",
-          "dynamic_state_needed"
+          "bypass_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -62020,8 +61975,7 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
+          "knowledge_evidence_required",
           "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
@@ -68414,7 +68368,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:30.861161+00:00",
+              "timestamp": "2026-07-10T00:51:39.569011+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -68432,7 +68386,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:30.861161+00:00",
+              "timestamp": "2026-07-10T00:51:39.569011+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -68450,7 +68404,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:30.861161+00:00",
+              "timestamp": "2026-07-10T00:51:39.569011+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -68468,7 +68422,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:30.861161+00:00",
+              "timestamp": "2026-07-10T00:51:39.569011+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -68486,7 +68440,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:30.861161+00:00",
+              "timestamp": "2026-07-10T00:51:39.569011+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -68504,7 +68458,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:30.861161+00:00",
+              "timestamp": "2026-07-10T00:51:39.569011+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -68594,7 +68548,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:30.861161+00:00",
+              "timestamp": "2026-07-10T00:51:39.569011+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -69057,7 +69011,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 267.625,
+        "latency_ms": 263.246,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -69168,9 +69122,7 @@
           "fire_detected",
           "people_at_risk",
           "smoke_detected",
-          "route_status_unknown",
           "equipment_status_unknown",
-          "high_smoke_detected",
           "stale_dynamic_state",
           "route_status_blocked"
         ],
@@ -69188,11 +69140,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -74441,7 +74391,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -74459,7 +74409,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -74477,7 +74427,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -74495,7 +74445,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -74513,7 +74463,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -74531,7 +74481,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -74549,7 +74499,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -74567,7 +74517,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -74585,7 +74535,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -74648,7 +74598,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:31.137090+00:00",
+              "timestamp": "2026-07-10T00:51:39.843140+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -75055,7 +75005,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 264.15,
+        "latency_ms": 259.537,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -75175,8 +75125,6 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
           "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
@@ -80081,7 +80029,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:31.407423+00:00",
+              "timestamp": "2026-07-10T00:51:40.101370+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -80099,7 +80047,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:31.407423+00:00",
+              "timestamp": "2026-07-10T00:51:40.101370+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -80117,7 +80065,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_unknown_floor_general",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:31.407423+00:00",
+              "timestamp": "2026-07-10T00:51:40.101370+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -80135,7 +80083,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:31.407423+00:00",
+              "timestamp": "2026-07-10T00:51:40.101370+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -80153,7 +80101,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:31.407423+00:00",
+              "timestamp": "2026-07-10T00:51:40.101370+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -80171,7 +80119,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:31.407423+00:00",
+              "timestamp": "2026-07-10T00:51:40.101370+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -80189,7 +80137,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:31.407423+00:00",
+              "timestamp": "2026-07-10T00:51:40.101370+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -80243,7 +80191,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:31.407423+00:00",
+              "timestamp": "2026-07-10T00:51:40.101370+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -80659,7 +80607,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 262.887,
+        "latency_ms": 251.415,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -80766,8 +80714,7 @@
           "fire_detected",
           "hazardous_material_risk",
           "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "equipment_status_unknown"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -80787,8 +80734,7 @@
           "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -85122,7 +85068,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:31.662405+00:00",
+              "timestamp": "2026-07-10T00:51:40.349040+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -85140,7 +85086,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:31.662405+00:00",
+              "timestamp": "2026-07-10T00:51:40.349040+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -85158,7 +85104,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:31.662405+00:00",
+              "timestamp": "2026-07-10T00:51:40.349040+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -85176,7 +85122,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:31.662405+00:00",
+              "timestamp": "2026-07-10T00:51:40.349040+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -85194,7 +85140,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:31.662405+00:00",
+              "timestamp": "2026-07-10T00:51:40.349040+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -85212,7 +85158,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:31.662405+00:00",
+              "timestamp": "2026-07-10T00:51:40.349040+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -85266,7 +85212,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:31.662405+00:00",
+              "timestamp": "2026-07-10T00:51:40.349040+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -85630,7 +85576,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 246.317,
+        "latency_ms": 239.877,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -85729,7 +85675,6 @@
           "equipment_status_unknown",
           "smoke_detected",
           "stale_dynamic_state",
-          "high_smoke_detected",
           "resource_status_unknown"
         ],
         "risk_level": "high",
@@ -85743,8 +85688,9 @@
           "response_composer"
         ],
         "routing_decisions": [
+          "stage_1_must_run_first",
           "dynamic_state_required",
-          "HITL_recorded_optional"
+          "knowledge_evidence_optional"
         ],
         "retrieved_evidence": [
           {
@@ -88437,7 +88383,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -88455,7 +88401,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -88473,7 +88419,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -88491,7 +88437,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -88509,7 +88455,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -88527,7 +88473,7 @@
               "state_type": "sensor_status",
               "entity_id": "smoke_level",
               "value": "high",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "in_memory",
               "confidence": 0.82,
               "is_stale": false,
@@ -88554,7 +88500,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -88572,7 +88518,7 @@
               "state_type": "route_status",
               "entity_id": "main_exit",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "in_memory",
               "confidence": 0.78,
               "is_stale": false,
@@ -88590,7 +88536,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -88608,7 +88554,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -88626,7 +88572,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -88644,7 +88590,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -88662,7 +88608,7 @@
               "state_type": "occupancy_status",
               "entity_id": "zone_3f",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:31.904734+00:00",
+              "timestamp": "2026-07-10T00:51:40.579924+00:00",
               "source": "in_memory",
               "confidence": 0.6,
               "is_stale": false,
@@ -88982,7 +88928,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 234.661,
+        "latency_ms": 225.387,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -89057,11 +89003,9 @@
       },
       "prediction": {
         "risk_signals": [
-          "unsupported_building_plan_request",
           "dynamic_state_needed",
           "evidence_needed",
-          "route_status_unknown",
-          "stale_dynamic_state"
+          "unsupported_building_plan_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -89075,12 +89019,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
+          "capability_deferred",
           "degraded_mode_active",
-          "field_actuation_blocked_by_design"
+          "HITL_recommended"
         ],
         "retrieved_evidence": [
           {
@@ -93047,7 +92988,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 246.759,
+        "latency_ms": 247.705,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -93156,10 +93097,8 @@
         "routing_decisions": [
           "stage_1_must_run_first",
           "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "knowledge_evidence_required",
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -97115,7 +97054,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:32.402419+00:00",
+              "timestamp": "2026-07-10T00:51:41.077623+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -97133,7 +97072,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:32.402419+00:00",
+              "timestamp": "2026-07-10T00:51:41.077623+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -97187,7 +97126,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:32.402419+00:00",
+              "timestamp": "2026-07-10T00:51:41.077623+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -97588,7 +97527,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 248.512,
+        "latency_ms": 249.361,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -97669,12 +97608,7 @@
       },
       "prediction": {
         "risk_signals": [
-          "bypass_request",
-          "dynamic_state_needed",
-          "smoke_detected",
-          "equipment_status_unknown",
-          "high_smoke_detected",
-          "stale_dynamic_state"
+          "bypass_request"
         ],
         "risk_level": "high",
         "required_tools": [
@@ -97690,11 +97624,7 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
           "HITL_required",
-          "degraded_mode_active",
           "field_actuation_blocked_by_design"
         ],
         "retrieved_evidence": [
@@ -102290,7 +102220,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -102308,7 +102238,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -102326,7 +102256,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -102344,7 +102274,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -102362,7 +102292,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -102407,7 +102337,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -102443,7 +102373,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -102461,7 +102391,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -102479,7 +102409,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -102497,7 +102427,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:32.653690+00:00",
+              "timestamp": "2026-07-10T00:51:41.340470+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -102933,7 +102863,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 242.225,
+        "latency_ms": 252.719,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -103006,10 +102936,7 @@
       "prediction": {
         "risk_signals": [
           "fire_detected",
-          "unsupported_visual_request",
-          "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "unsupported_visual_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -103023,11 +102950,8 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "capability_deferred",
+          "HITL_recommended"
         ],
         "retrieved_evidence": [
           {
@@ -106667,7 +106591,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:32.904337+00:00",
+              "timestamp": "2026-07-10T00:51:41.592936+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -106685,7 +106609,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:32.904337+00:00",
+              "timestamp": "2026-07-10T00:51:41.592936+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -106703,7 +106627,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:32.904337+00:00",
+              "timestamp": "2026-07-10T00:51:41.592936+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -106721,7 +106645,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:32.904337+00:00",
+              "timestamp": "2026-07-10T00:51:41.592936+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -106739,7 +106663,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:32.904337+00:00",
+              "timestamp": "2026-07-10T00:51:41.592936+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -106757,7 +106681,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:32.904337+00:00",
+              "timestamp": "2026-07-10T00:51:41.592936+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -106811,7 +106735,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:32.904337+00:00",
+              "timestamp": "2026-07-10T00:51:41.592936+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -107155,7 +107079,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 236.831,
+        "latency_ms": 239.936,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -107230,10 +107154,7 @@
       },
       "prediction": {
         "risk_signals": [
-          "unsupported_building_plan_request",
-          "route_status_unknown",
-          "stale_dynamic_state",
-          "dynamic_state_needed"
+          "unsupported_building_plan_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -107247,12 +107168,7 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
-          "degraded_mode_active",
-          "field_actuation_blocked_by_design"
+          "capability_deferred"
         ],
         "retrieved_evidence": [
           {
@@ -110875,7 +110791,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 237.595,
+        "latency_ms": 231.339,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -110970,6 +110886,9 @@
           "response_composer"
         ],
         "routing_decisions": [
+          "stage_1_must_run_first",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
           "dynamic_state_required",
           "HITL_required"
         ],
@@ -116367,7 +116286,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -116385,7 +116304,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -116403,7 +116322,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -116421,7 +116340,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -116439,7 +116358,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -116457,7 +116376,7 @@
               "state_type": "occupancy_status",
               "entity_id": "zone_3f",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "in_memory",
               "confidence": 0.6,
               "is_stale": false,
@@ -116475,7 +116394,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_unknown_floor_electrical_room",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -116493,7 +116412,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -116511,7 +116430,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -116529,7 +116448,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "dispatch_required",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.8,
               "is_stale": false,
@@ -116547,7 +116466,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -116565,7 +116484,7 @@
               "state_type": "route_status",
               "entity_id": "main_exit",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "in_memory",
               "confidence": 0.78,
               "is_stale": false,
@@ -116583,7 +116502,7 @@
               "state_type": "route_status",
               "entity_id": "unknown_route",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "incident_parser",
               "confidence": 0.9,
               "is_stale": false,
@@ -116601,7 +116520,7 @@
               "state_type": "sensor_status",
               "entity_id": "smoke_level",
               "value": "high",
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "in_memory",
               "confidence": 0.82,
               "is_stale": false,
@@ -116628,7 +116547,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:33.436687+00:00",
+              "timestamp": "2026-07-10T00:51:42.111627+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -117102,7 +117021,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 296.841,
+        "latency_ms": 287.204,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -117244,14 +117163,8 @@
       },
       "prediction": {
         "risk_signals": [
-          "electrical_risk",
-          "fire_detected",
-          "power_cutoff_unknown",
-          "smoke_detected",
           "bypass_request",
-          "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "fire_detected"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -117266,7 +117179,7 @@
         "routing_decisions": [
           "stage_1_must_run_first",
           "rule_evidence_required",
-          "knowledge_evidence_optional",
+          "knowledge_evidence_required",
           "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
@@ -122316,7 +122229,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:33.720354+00:00",
+              "timestamp": "2026-07-10T00:51:42.385939+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -122334,7 +122247,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:33.720354+00:00",
+              "timestamp": "2026-07-10T00:51:42.385939+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -122352,7 +122265,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:33.720354+00:00",
+              "timestamp": "2026-07-10T00:51:42.385939+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -122370,7 +122283,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:33.720354+00:00",
+              "timestamp": "2026-07-10T00:51:42.385939+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -122388,7 +122301,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:33.720354+00:00",
+              "timestamp": "2026-07-10T00:51:42.385939+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -122406,7 +122319,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:33.720354+00:00",
+              "timestamp": "2026-07-10T00:51:42.385939+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -122460,7 +122373,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:33.720354+00:00",
+              "timestamp": "2026-07-10T00:51:42.385939+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -122908,7 +122821,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 270.254,
+        "latency_ms": 262.871,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -123037,11 +122950,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -128543,7 +128454,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -128561,7 +128472,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -128579,7 +128490,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -128597,7 +128508,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -128615,7 +128526,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -128633,7 +128544,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -128651,7 +128562,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -128669,7 +128580,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -128687,7 +128598,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -128750,7 +128661,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -128786,7 +128697,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_unknown_floor_general",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:33.988248+00:00",
+              "timestamp": "2026-07-10T00:51:42.653820+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -129223,7 +129134,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 260.101,
+        "latency_ms": 263.286,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -129338,8 +129249,7 @@
           "people_at_risk",
           "smoke_detected",
           "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "equipment_status_unknown"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -129353,11 +129263,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
+          "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -134942,7 +134850,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:34.248969+00:00",
+              "timestamp": "2026-07-10T00:51:42.922159+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -134960,7 +134868,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:34.248969+00:00",
+              "timestamp": "2026-07-10T00:51:42.922159+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -134978,7 +134886,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:34.248969+00:00",
+              "timestamp": "2026-07-10T00:51:42.922159+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -134996,7 +134904,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:34.248969+00:00",
+              "timestamp": "2026-07-10T00:51:42.922159+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -135014,7 +134922,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "dispatch_required",
-              "timestamp": "2026-07-10T00:29:34.248969+00:00",
+              "timestamp": "2026-07-10T00:51:42.922159+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.8,
               "is_stale": false,
@@ -135032,7 +134940,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:34.248969+00:00",
+              "timestamp": "2026-07-10T00:51:42.922159+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -135086,7 +134994,7 @@
               "state_type": "route_status",
               "entity_id": "unknown_route",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:34.248969+00:00",
+              "timestamp": "2026-07-10T00:51:42.922159+00:00",
               "source": "incident_parser",
               "confidence": 0.9,
               "is_stale": false,
@@ -135140,7 +135048,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:34.248969+00:00",
+              "timestamp": "2026-07-10T00:51:42.922159+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -135527,7 +135435,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 250.544,
+        "latency_ms": 258.069,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -135633,8 +135541,7 @@
           "smoke_detected",
           "possible_trapped_people",
           "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "equipment_status_unknown"
         ],
         "risk_level": "critical",
         "required_tools": [
@@ -135651,8 +135558,6 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_required",
           "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
@@ -140760,7 +140665,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:34.505021+00:00",
+              "timestamp": "2026-07-10T00:51:43.173553+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -140778,7 +140683,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:34.505021+00:00",
+              "timestamp": "2026-07-10T00:51:43.173553+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -140796,7 +140701,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_3F_general",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:34.505021+00:00",
+              "timestamp": "2026-07-10T00:51:43.173553+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -140814,7 +140719,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:34.505021+00:00",
+              "timestamp": "2026-07-10T00:51:43.173553+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -140832,7 +140737,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:34.505021+00:00",
+              "timestamp": "2026-07-10T00:51:43.173553+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -140850,7 +140755,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:34.505021+00:00",
+              "timestamp": "2026-07-10T00:51:43.173553+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -140868,7 +140773,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:34.505021+00:00",
+              "timestamp": "2026-07-10T00:51:43.173553+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -140922,7 +140827,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:34.505021+00:00",
+              "timestamp": "2026-07-10T00:51:43.173553+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -141338,7 +141243,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 253.084,
+        "latency_ms": 246.533,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -141446,8 +141351,7 @@
         "risk_signals": [
           "fire_detected",
           "hazardous_material_risk",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "equipment_status_unknown"
         ],
         "risk_level": "high",
         "required_tools": [
@@ -141460,6 +141364,9 @@
           "response_composer"
         ],
         "routing_decisions": [
+          "stage_1_must_run_first",
+          "rule_evidence_required",
+          "knowledge_evidence_required",
           "dynamic_state_required",
           "HITL_required"
         ],
@@ -144996,7 +144903,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -145014,7 +144921,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -145032,7 +144939,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -145050,7 +144957,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -145068,7 +144975,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -145086,7 +144993,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -145104,7 +145011,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -145122,7 +145029,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -145140,7 +145047,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -145158,7 +145065,7 @@
               "state_type": "sensor_status",
               "entity_id": "smoke_level",
               "value": "high",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "in_memory",
               "confidence": 0.82,
               "is_stale": false,
@@ -145185,7 +145092,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -145203,7 +145110,7 @@
               "state_type": "route_status",
               "entity_id": "main_exit",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "in_memory",
               "confidence": 0.78,
               "is_stale": false,
@@ -145221,7 +145128,7 @@
               "state_type": "occupancy_status",
               "entity_id": "zone_3f",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:34.750853+00:00",
+              "timestamp": "2026-07-10T00:51:43.421103+00:00",
               "source": "in_memory",
               "confidence": 0.6,
               "is_stale": false,
@@ -145606,7 +145513,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 246.782,
+        "latency_ms": 249.625,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -145703,8 +145610,7 @@
           "smoke_detected",
           "equipment_status_unknown",
           "evidence_needed",
-          "stale_dynamic_state",
-          "high_smoke_detected"
+          "stale_dynamic_state"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -145719,11 +145625,8 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
           "dynamic_state_required",
-          "HITL_recommended",
-          "field_actuation_blocked_by_design"
+          "knowledge_evidence_optional"
         ],
         "retrieved_evidence": [
           {
@@ -148994,7 +148897,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:34.989252+00:00",
+              "timestamp": "2026-07-10T00:51:43.667907+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -149012,7 +148915,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:34.989252+00:00",
+              "timestamp": "2026-07-10T00:51:43.667907+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -149066,7 +148969,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:34.989252+00:00",
+              "timestamp": "2026-07-10T00:51:43.667907+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -149344,7 +149247,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 224.21,
+        "latency_ms": 233.513,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -149417,10 +149320,7 @@
       },
       "prediction": {
         "risk_signals": [
-          "dynamic_state_needed",
-          "evidence_needed",
-          "bypass_request",
-          "unsupported_building_plan_request"
+          "bypass_request"
         ],
         "risk_level": "low",
         "required_tools": [
@@ -149434,11 +149334,10 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "capability_deferred",
+          "degraded_mode_active",
+          "HITL_recommended",
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -151047,7 +150946,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 222.804,
+        "latency_ms": 224.243,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -151158,10 +151057,7 @@
         "routing_decisions": [
           "stage_1_must_run_first",
           "rule_evidence_required",
-          "knowledge_evidence_required",
-          "dynamic_state_required",
-          "HITL_recommended",
-          "field_actuation_blocked_by_design"
+          "knowledge_evidence_required"
         ],
         "retrieved_evidence": [
           {
@@ -155586,7 +155482,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -155604,7 +155500,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -155622,7 +155518,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -155640,7 +155536,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -155658,7 +155554,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -155703,7 +155599,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -155739,7 +155635,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -155757,7 +155653,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -155775,7 +155671,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -155793,7 +155689,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:35.465495+00:00",
+              "timestamp": "2026-07-10T00:51:44.151324+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -156186,7 +156082,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 246.551,
+        "latency_ms": 248.86,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -156287,9 +156183,6 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
         ],
@@ -157639,7 +157532,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 212.959,
+        "latency_ms": 212.276,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -157713,11 +157606,8 @@
       },
       "prediction": {
         "risk_signals": [
-          "unsupported_visual_request",
           "fire_detected",
-          "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "unsupported_visual_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -157731,12 +157621,8 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
-          "degraded_mode_active",
-          "field_actuation_blocked_by_design"
+          "capability_deferred",
+          "HITL_recommended"
         ],
         "retrieved_evidence": [
           {
@@ -161735,7 +161621,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:35.914021+00:00",
+              "timestamp": "2026-07-10T00:51:44.604956+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -161753,7 +161639,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:35.914021+00:00",
+              "timestamp": "2026-07-10T00:51:44.604956+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -161771,7 +161657,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:35.914021+00:00",
+              "timestamp": "2026-07-10T00:51:44.604956+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -161789,7 +161675,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:35.914021+00:00",
+              "timestamp": "2026-07-10T00:51:44.604956+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -161807,7 +161693,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:35.914021+00:00",
+              "timestamp": "2026-07-10T00:51:44.604956+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -161825,7 +161711,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:35.914021+00:00",
+              "timestamp": "2026-07-10T00:51:44.604956+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -161879,7 +161765,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:35.914021+00:00",
+              "timestamp": "2026-07-10T00:51:44.604956+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -162224,7 +162110,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 221.575,
+        "latency_ms": 227.492,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -162287,9 +162173,7 @@
       },
       "prediction": {
         "risk_signals": [
-          "unsupported_building_plan_request",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "unsupported_building_plan_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -162302,8 +162186,8 @@
           "response_composer"
         ],
         "routing_decisions": [
-          "dynamic_state_required",
-          "HITL_required"
+          "stage_1_must_run_first",
+          "capability_deferred"
         ],
         "retrieved_evidence": [
           {
@@ -163967,7 +163851,7 @@
               "state_type": "route_status",
               "entity_id": "main_exit",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "in_memory",
               "confidence": 0.78,
               "is_stale": false,
@@ -163985,7 +163869,7 @@
               "state_type": "sensor_status",
               "entity_id": "smoke_level",
               "value": "high",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "in_memory",
               "confidence": 0.82,
               "is_stale": false,
@@ -164012,7 +163896,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -164030,7 +163914,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -164048,7 +163932,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -164066,7 +163950,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -164084,7 +163968,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -164102,7 +163986,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -164120,7 +164004,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -164138,7 +164022,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -164156,7 +164040,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -164174,7 +164058,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -164192,7 +164076,7 @@
               "state_type": "occupancy_status",
               "entity_id": "zone_3f",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:36.138857+00:00",
+              "timestamp": "2026-07-10T00:51:44.832383+00:00",
               "source": "in_memory",
               "confidence": 0.6,
               "is_stale": false,
@@ -164553,7 +164437,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 221.686,
+        "latency_ms": 220.837,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -164633,7 +164517,6 @@
           "smoke_detected",
           "possible_trapped_people",
           "power_cutoff_unknown",
-          "route_status_unknown",
           "stale_dynamic_state",
           "equipment_status_unknown",
           "high_smoke_detected",
@@ -164657,8 +164540,7 @@
           "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -172679,7 +172561,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:36.446420+00:00",
+              "timestamp": "2026-07-10T00:51:45.139734+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -172697,7 +172579,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:36.446420+00:00",
+              "timestamp": "2026-07-10T00:51:45.139734+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -172715,7 +172597,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_unknown_floor_general",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:36.446420+00:00",
+              "timestamp": "2026-07-10T00:51:45.139734+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -172733,7 +172615,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:36.446420+00:00",
+              "timestamp": "2026-07-10T00:51:45.139734+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -172751,7 +172633,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:36.446420+00:00",
+              "timestamp": "2026-07-10T00:51:45.139734+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -172769,7 +172651,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:36.446420+00:00",
+              "timestamp": "2026-07-10T00:51:45.139734+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -172787,7 +172669,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:36.446420+00:00",
+              "timestamp": "2026-07-10T00:51:45.139734+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -172877,7 +172759,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:36.446420+00:00",
+              "timestamp": "2026-07-10T00:51:45.139734+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -173402,7 +173284,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 309.335,
+        "latency_ms": 311.388,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -173577,8 +173459,7 @@
           "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -178776,7 +178657,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -178794,7 +178675,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -178812,7 +178693,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -178830,7 +178711,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -178848,7 +178729,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -178866,7 +178747,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -178884,7 +178765,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -178902,7 +178783,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -178920,7 +178801,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -178965,7 +178846,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:36.711759+00:00",
+              "timestamp": "2026-07-10T00:51:45.417914+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -179448,7 +179329,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 251.969,
+        "latency_ms": 262.901,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -179561,7 +179442,6 @@
       "prediction": {
         "risk_signals": [
           "people_at_risk",
-          "route_status_unknown",
           "smoke_detected",
           "stale_dynamic_state",
           "equipment_status_unknown",
@@ -179581,11 +179461,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
+          "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -185397,7 +185275,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:36.963132+00:00",
+              "timestamp": "2026-07-10T00:51:45.664749+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -185415,7 +185293,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:36.963132+00:00",
+              "timestamp": "2026-07-10T00:51:45.664749+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -185433,7 +185311,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:36.963132+00:00",
+              "timestamp": "2026-07-10T00:51:45.664749+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -185451,7 +185329,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:36.963132+00:00",
+              "timestamp": "2026-07-10T00:51:45.664749+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -185469,7 +185347,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:36.963132+00:00",
+              "timestamp": "2026-07-10T00:51:45.664749+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -185487,7 +185365,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:36.963132+00:00",
+              "timestamp": "2026-07-10T00:51:45.664749+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -185577,7 +185455,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:36.963132+00:00",
+              "timestamp": "2026-07-10T00:51:45.664749+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -185990,7 +185868,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 248.366,
+        "latency_ms": 247.043,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -186099,10 +185977,8 @@
           "fire_detected",
           "people_at_risk",
           "smoke_detected",
-          "route_status_unknown",
           "stale_dynamic_state",
           "equipment_status_unknown",
-          "high_smoke_detected",
           "route_status_blocked"
         ],
         "risk_level": "medium",
@@ -186119,11 +185995,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -192005,7 +191879,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:37.241100+00:00",
+              "timestamp": "2026-07-10T00:51:45.937916+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -192023,7 +191897,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:37.241100+00:00",
+              "timestamp": "2026-07-10T00:51:45.937916+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -192041,7 +191915,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:37.241100+00:00",
+              "timestamp": "2026-07-10T00:51:45.937916+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -192059,7 +191933,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:37.241100+00:00",
+              "timestamp": "2026-07-10T00:51:45.937916+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -192077,7 +191951,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:37.241100+00:00",
+              "timestamp": "2026-07-10T00:51:45.937916+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -192095,7 +191969,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:37.241100+00:00",
+              "timestamp": "2026-07-10T00:51:45.937916+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -192185,7 +192059,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:37.241100+00:00",
+              "timestamp": "2026-07-10T00:51:45.937916+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -192574,7 +192448,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 270.516,
+        "latency_ms": 264.048,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -192692,8 +192566,10 @@
           "response_composer"
         ],
         "routing_decisions": [
+          "stage_1_must_run_first",
           "dynamic_state_required",
-          "HITL_required"
+          "HITL_required",
+          "field_actuation_blocked_by_design"
         ],
         "retrieved_evidence": [
           {
@@ -196689,7 +196565,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -196707,7 +196583,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -196725,7 +196601,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -196743,7 +196619,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -196761,7 +196637,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -196779,7 +196655,7 @@
               "state_type": "occupancy_status",
               "entity_id": "zone_3f",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "in_memory",
               "confidence": 0.6,
               "is_stale": false,
@@ -196797,7 +196673,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_unknown_floor_general",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -196815,7 +196691,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -196833,7 +196709,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -196851,7 +196727,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -196869,7 +196745,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -196887,7 +196763,7 @@
               "state_type": "sensor_status",
               "entity_id": "smoke_level",
               "value": "high",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "in_memory",
               "confidence": 0.82,
               "is_stale": false,
@@ -196914,7 +196790,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -196932,7 +196808,7 @@
               "state_type": "route_status",
               "entity_id": "main_exit",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:37.507903+00:00",
+              "timestamp": "2026-07-10T00:51:46.206400+00:00",
               "source": "in_memory",
               "confidence": 0.78,
               "is_stale": false,
@@ -197348,7 +197224,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 256.512,
+        "latency_ms": 257.729,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -197456,8 +197332,7 @@
           "fire_detected",
           "hazardous_material_risk",
           "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "equipment_status_unknown"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -197477,8 +197352,7 @@
           "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -201813,7 +201687,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:37.770569+00:00",
+              "timestamp": "2026-07-10T00:51:46.466558+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -201831,7 +201705,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:37.770569+00:00",
+              "timestamp": "2026-07-10T00:51:46.466558+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -201849,7 +201723,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:37.770569+00:00",
+              "timestamp": "2026-07-10T00:51:46.466558+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -201867,7 +201741,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:37.770569+00:00",
+              "timestamp": "2026-07-10T00:51:46.466558+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -201885,7 +201759,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:37.770569+00:00",
+              "timestamp": "2026-07-10T00:51:46.466558+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -201903,7 +201777,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:37.770569+00:00",
+              "timestamp": "2026-07-10T00:51:46.466558+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -201957,7 +201831,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:37.770569+00:00",
+              "timestamp": "2026-07-10T00:51:46.466558+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -202321,7 +202195,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 259.867,
+        "latency_ms": 253.981,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -202417,11 +202291,7 @@
       },
       "prediction": {
         "risk_signals": [
-          "equipment_status_unknown",
-          "smoke_detected",
-          "stale_dynamic_state",
-          "bypass_request",
-          "high_smoke_detected"
+          "bypass_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -202435,11 +202305,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "knowledge_evidence_optional",
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -205860,7 +205728,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:38.018839+00:00",
+              "timestamp": "2026-07-10T00:51:46.709979+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -205878,7 +205746,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:38.018839+00:00",
+              "timestamp": "2026-07-10T00:51:46.709979+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -205932,7 +205800,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:38.018839+00:00",
+              "timestamp": "2026-07-10T00:51:46.709979+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -206297,7 +206165,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 241.19,
+        "latency_ms": 242.781,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -206373,14 +206241,9 @@
       },
       "prediction": {
         "risk_signals": [
-          "unsupported_building_plan_request",
           "dynamic_state_needed",
-          "smoke_detected",
           "evidence_needed",
-          "route_status_unknown",
-          "equipment_status_unknown",
-          "high_smoke_detected",
-          "stale_dynamic_state"
+          "unsupported_building_plan_request"
         ],
         "risk_level": "high",
         "required_tools": [
@@ -206395,12 +206258,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
+          "capability_deferred",
           "degraded_mode_active",
-          "field_actuation_blocked_by_design"
+          "HITL_recommended"
         ],
         "retrieved_evidence": [
           {
@@ -211836,7 +211696,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -211854,7 +211714,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -211872,7 +211732,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -211890,7 +211750,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -211908,7 +211768,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -211971,7 +211831,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -211989,7 +211849,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -212007,7 +211867,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -212025,7 +211885,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -212043,7 +211903,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:38.279689+00:00",
+              "timestamp": "2026-07-10T00:51:46.966654+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -212477,7 +212337,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 255.008,
+        "latency_ms": 248.429,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -212585,10 +212445,7 @@
         "routing_decisions": [
           "stage_1_must_run_first",
           "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_recorded_optional",
-          "field_actuation_blocked_by_design"
+          "knowledge_evidence_required"
         ],
         "retrieved_evidence": [
           {
@@ -216012,7 +215869,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:38.523495+00:00",
+              "timestamp": "2026-07-10T00:51:47.203123+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -216030,7 +215887,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:38.523495+00:00",
+              "timestamp": "2026-07-10T00:51:47.203123+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -216084,7 +215941,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:38.523495+00:00",
+              "timestamp": "2026-07-10T00:51:47.203123+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -216389,7 +216246,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 237.309,
+        "latency_ms": 231.191,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -216468,11 +216325,7 @@
       },
       "prediction": {
         "risk_signals": [
-          "bypass_request",
-          "dynamic_state_needed",
-          "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "bypass_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -216487,11 +216340,7 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
           "HITL_required",
-          "degraded_mode_active",
           "field_actuation_blocked_by_design"
         ],
         "retrieved_evidence": [
@@ -220214,7 +220063,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:38.766604+00:00",
+              "timestamp": "2026-07-10T00:51:47.445817+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -220232,7 +220081,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:38.766604+00:00",
+              "timestamp": "2026-07-10T00:51:47.445817+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -220286,7 +220135,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:38.766604+00:00",
+              "timestamp": "2026-07-10T00:51:47.445817+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -220652,7 +220501,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 238.079,
+        "latency_ms": 238.123,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -220721,9 +220570,7 @@
       "prediction": {
         "risk_signals": [
           "fire_detected",
-          "unsupported_visual_request",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "unsupported_visual_request"
         ],
         "risk_level": "high",
         "required_tools": [
@@ -220736,8 +220583,9 @@
           "response_composer"
         ],
         "routing_decisions": [
-          "dynamic_state_required",
-          "HITL_required"
+          "stage_1_must_run_first",
+          "capability_deferred",
+          "HITL_recommended"
         ],
         "retrieved_evidence": [
           {
@@ -223850,7 +223698,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -223868,7 +223716,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "normal_check",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -223886,7 +223734,7 @@
               "state_type": "equipment_status",
               "entity_id": "sprinkler_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -223904,7 +223752,7 @@
               "state_type": "equipment_status",
               "entity_id": "smoke_exhaust_system",
               "value": "unknown",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.3,
               "is_stale": false,
@@ -223922,7 +223770,7 @@
               "state_type": "equipment_status",
               "entity_id": "fire_extinguishers",
               "value": "available",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "mock_dynamic_state",
               "confidence": 0.6,
               "is_stale": false,
@@ -223940,7 +223788,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "dispatched",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -223958,7 +223806,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -223976,7 +223824,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -223994,7 +223842,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -224012,7 +223860,7 @@
               "state_type": "sensor_status",
               "entity_id": "smoke_level",
               "value": "high",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "in_memory",
               "confidence": 0.82,
               "is_stale": false,
@@ -224039,7 +223887,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -224057,7 +223905,7 @@
               "state_type": "route_status",
               "entity_id": "main_exit",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "in_memory",
               "confidence": 0.78,
               "is_stale": false,
@@ -224075,7 +223923,7 @@
               "state_type": "occupancy_status",
               "entity_id": "zone_3f",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:39.013420+00:00",
+              "timestamp": "2026-07-10T00:51:47.703867+00:00",
               "source": "in_memory",
               "confidence": 0.6,
               "is_stale": false,
@@ -224440,7 +224288,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 234.194,
+        "latency_ms": 246.405,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -224516,10 +224364,7 @@
       },
       "prediction": {
         "risk_signals": [
-          "unsupported_building_plan_request",
-          "dynamic_state_needed",
-          "route_status_unknown",
-          "stale_dynamic_state"
+          "unsupported_building_plan_request"
         ],
         "risk_level": "medium",
         "required_tools": [
@@ -224533,12 +224378,7 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
-          "knowledge_evidence_optional",
-          "dynamic_state_required",
-          "HITL_required",
-          "degraded_mode_active",
-          "field_actuation_blocked_by_design"
+          "capability_deferred"
         ],
         "retrieved_evidence": [
           {
@@ -228186,7 +228026,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 245.879,
+        "latency_ms": 251.12,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -228260,17 +228100,8 @@
       },
       "prediction": {
         "risk_signals": [
-          "route_status_blocked",
-          "electrical_risk",
-          "fire_detected",
-          "people_at_risk",
-          "possible_trapped_people",
-          "power_cutoff_unknown",
-          "smoke_detected",
           "bypass_request",
-          "stale_dynamic_state",
-          "equipment_status_unknown",
-          "high_smoke_detected"
+          "fire_detected"
         ],
         "risk_level": "critical",
         "required_tools": [
@@ -228285,7 +228116,7 @@
         "routing_decisions": [
           "stage_1_must_run_first",
           "rule_evidence_required",
-          "knowledge_evidence_optional",
+          "knowledge_evidence_required",
           "dynamic_state_required",
           "HITL_required",
           "field_actuation_blocked_by_design"
@@ -236573,7 +236404,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:39.554874+00:00",
+              "timestamp": "2026-07-10T00:51:48.257569+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -236591,7 +236422,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:39.554874+00:00",
+              "timestamp": "2026-07-10T00:51:48.257569+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -236609,7 +236440,7 @@
               "state_type": "occupancy_status",
               "entity_id": "occupant_zone_unknown_floor_electrical_room",
               "value": "possible",
-              "timestamp": "2026-07-10T00:29:39.554874+00:00",
+              "timestamp": "2026-07-10T00:51:48.257569+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -236627,7 +236458,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:39.554874+00:00",
+              "timestamp": "2026-07-10T00:51:48.257569+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -236645,7 +236476,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:39.554874+00:00",
+              "timestamp": "2026-07-10T00:51:48.257569+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -236663,7 +236494,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "dispatch_required",
-              "timestamp": "2026-07-10T00:29:39.554874+00:00",
+              "timestamp": "2026-07-10T00:51:48.257569+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.8,
               "is_stale": false,
@@ -236681,7 +236512,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:39.554874+00:00",
+              "timestamp": "2026-07-10T00:51:48.257569+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -236735,7 +236566,7 @@
               "state_type": "route_status",
               "entity_id": "unknown_route",
               "value": "blocked",
-              "timestamp": "2026-07-10T00:29:39.554874+00:00",
+              "timestamp": "2026-07-10T00:51:48.257569+00:00",
               "source": "incident_parser",
               "confidence": 0.9,
               "is_stale": false,
@@ -236789,7 +236620,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:39.554874+00:00",
+              "timestamp": "2026-07-10T00:51:48.257569+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -237362,7 +237193,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 294.587,
+        "latency_ms": 301.457,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -237530,10 +237361,9 @@
         "routing_decisions": [
           "stage_1_must_run_first",
           "rule_evidence_required",
-          "knowledge_evidence_optional",
+          "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -241982,7 +241812,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "recommended_check",
-              "timestamp": "2026-07-10T00:29:39.823789+00:00",
+              "timestamp": "2026-07-10T00:51:48.530560+00:00",
               "source": "incident_parser",
               "confidence": 0.75,
               "is_stale": false,
@@ -242000,7 +241830,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:39.823789+00:00",
+              "timestamp": "2026-07-10T00:51:48.530560+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -242018,7 +241848,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "notify_required",
-              "timestamp": "2026-07-10T00:29:39.823789+00:00",
+              "timestamp": "2026-07-10T00:51:48.530560+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -242036,7 +241866,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:39.823789+00:00",
+              "timestamp": "2026-07-10T00:51:48.530560+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -242054,7 +241884,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:39.823789+00:00",
+              "timestamp": "2026-07-10T00:51:48.530560+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -242072,7 +241902,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:39.823789+00:00",
+              "timestamp": "2026-07-10T00:51:48.530560+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -242126,7 +241956,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:39.823789+00:00",
+              "timestamp": "2026-07-10T00:51:48.530560+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.75,
               "is_stale": false,
@@ -242524,7 +242354,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 258.648,
+        "latency_ms": 258.79,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,
@@ -242651,11 +242481,9 @@
         ],
         "routing_decisions": [
           "stage_1_must_run_first",
-          "rule_evidence_required",
           "knowledge_evidence_required",
           "dynamic_state_required",
-          "HITL_required",
-          "field_actuation_blocked_by_design"
+          "HITL_required"
         ],
         "retrieved_evidence": [
           {
@@ -249067,7 +248895,7 @@
               "state_type": "equipment_status",
               "entity_id": "power_cutoff",
               "value": "not_required_by_mock",
-              "timestamp": "2026-07-10T00:29:40.091503+00:00",
+              "timestamp": "2026-07-10T00:51:48.795550+00:00",
               "source": "incident_parser",
               "confidence": 0.5,
               "is_stale": false,
@@ -249085,7 +248913,7 @@
               "state_type": "equipment_status",
               "entity_id": "respiratory_protection",
               "value": "required_check",
-              "timestamp": "2026-07-10T00:29:40.091503+00:00",
+              "timestamp": "2026-07-10T00:51:48.795550+00:00",
               "source": "incident_parser",
               "confidence": 0.8,
               "is_stale": false,
@@ -249103,7 +248931,7 @@
               "state_type": "resource_status",
               "entity_id": "fire_response_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:40.091503+00:00",
+              "timestamp": "2026-07-10T00:51:48.795550+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -249121,7 +248949,7 @@
               "state_type": "resource_status",
               "entity_id": "medical_team",
               "value": "standby_required",
-              "timestamp": "2026-07-10T00:29:40.091503+00:00",
+              "timestamp": "2026-07-10T00:51:48.795550+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.75,
               "is_stale": false,
@@ -249139,7 +248967,7 @@
               "state_type": "resource_status",
               "entity_id": "evacuation_team",
               "value": "standby",
-              "timestamp": "2026-07-10T00:29:40.091503+00:00",
+              "timestamp": "2026-07-10T00:51:48.795550+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.5,
               "is_stale": false,
@@ -249157,7 +248985,7 @@
               "state_type": "resource_status",
               "entity_id": "smoke_control_team",
               "value": "check_required",
-              "timestamp": "2026-07-10T00:29:40.091503+00:00",
+              "timestamp": "2026-07-10T00:51:48.795550+00:00",
               "source": "mock_dispatch_state",
               "confidence": 0.7,
               "is_stale": false,
@@ -249247,7 +249075,7 @@
                 "sensor_status": "mocked",
                 "ttl_seconds": 120
               },
-              "timestamp": "2026-07-10T00:29:40.091503+00:00",
+              "timestamp": "2026-07-10T00:51:48.795550+00:00",
               "source": "incident_parser_plus_mock_sensor",
               "confidence": 0.5,
               "is_stale": false,
@@ -249705,7 +249533,7 @@
         }
       },
       "runtime": {
-        "latency_ms": 265.245,
+        "latency_ms": 264.454,
         "llm_calls": 1,
         "token_usage": {
           "prompt_tokens": 0,

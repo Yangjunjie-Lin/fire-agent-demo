@@ -888,6 +888,9 @@ def export_fireagent_prediction_trace(
 ) -> dict[str, Any]:
     """Export and schema-validate the only evaluator-facing prediction trace."""
 
+    pipeline_result = dict(pipeline_result)
+    pipeline_result.setdefault("case_id", case_id)
+
     diagnostics: dict[str, Any] = {
         "unmapped_fields": {},
         "ignored_legacy_metadata": {},

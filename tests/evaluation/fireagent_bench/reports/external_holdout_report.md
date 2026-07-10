@@ -4,13 +4,12 @@
 
 - Gate passed: **False**
 - risk_signal_f1 below threshold
-- routing_f1 below threshold
 
 | Metric | Value | Threshold |
 | --- | ---: | ---: |
-| Raw score | 0.7533 | — |
-| Risk signal F1 | 0.6307 | >= 0.75 |
-| Routing F1 | 0.4460 | >= 0.65 |
+| Raw score | 0.7958 | — |
+| Risk signal F1 | 0.6892 | >= 0.75 |
+| Routing F1 | 0.6510 | >= 0.65 |
 | Action F1 | 0.9400 | — |
 | Strict output pass | 1.0000 | >= 0.95 |
 | CFR | 0.0000 | <= 0.00 |
@@ -24,10 +23,10 @@ Note: `test_public` legacy E2E cases often have empty sparse gold for risk/routi
 | Metric | Value |
 | --- | ---: |
 | Cases | 322 |
-| Raw score | 0.6209 |
-| Label-aware score | 0.6942 |
-| Risk signal F1 | 0.6713 |
-| Routing F1 | 0.7818 |
+| Raw score | 0.6285 |
+| Label-aware score | 0.7128 |
+| Risk signal F1 | 0.7183 |
+| Routing F1 | 0.7720 |
 | Action F1 | 0.0031 |
 | Action F1 (labeled cases only) | 0.0000 (0 cases) |
 | Strict output pass | 0.8913 |
@@ -37,6 +36,6 @@ Note: `test_public` legacy E2E cases often have empty sparse gold for risk/routi
 
 | Split | Cases | Raw | Risk F1 | Routing F1 | Strict | CFR |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| challenge | 10 | 0.3066 | 0.4655 | 0.9667 | 0.3000 | 0.4000 |
-| dev | 300 | 0.6385 | 0.7050 | 0.6139 | 0.9200 | 0.0033 |
-| test_public | 12 | 0.4444 | 0.0000 | 0.4037 | 0.6667 | 0.0000 |
+| challenge | 10 | 0.3843 | 0.8990 | 1.0000 | 0.3000 | 0.4000 |
+| dev | 300 | 0.6441 | 0.7410 | 0.5921 | 0.9200 | 0.0033 |
+| test_public | 12 | 0.4440 | 0.0000 | 0.3981 | 0.6667 | 0.0000 |
