@@ -37,6 +37,8 @@ GOLD_KEYS = {
     "labels",
     "gold_labels",
     "known_limitations",
+    "reference_answer",
+    "target_output",
 }
 
 
@@ -226,14 +228,17 @@ def write_manifest(
     case_count: int,
     files: dict[str, str],
     extra: dict[str, Any],
+    split: str | None = None,
 ) -> dict[str, Any]:
     checksums = {relative: sha256_file(output_dir / relative) for relative in files.values()}
+    split_name = split or "unknown"
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "bundle_type": bundle_type,
-        "bundle_id": f"{bundle_type}_seed_curated_{SCHEMA_VERSION}",
+        "bundle_id": f"{bundle_type}_{split_name}_{SCHEMA_VERSION}",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "case_count": case_count,
+        "split": split_name,
         **extra,
         "files": files,
         "checksums": checksums,
@@ -248,12 +253,14 @@ def export_runner_bundle(cases: list[dict[str, Any]], source_cases: Path, output
     write_jsonl(output_dir / "input_cases.jsonl", stripped_cases)
     write_json(output_dir / "corpus_manifest.json", build_corpus_manifest(cases, source_cases))
     copy_prediction_schema(output_dir)
-    write_json(output_dir / "experiment_config.json", build_experiment_config(cases[0].get("split", "unknown") if cases else "unknown"))
+    split = cases[0].get("split", "unknown") if cases else "unknown"
+    write_json(output_dir / "experiment_config.json", build_experiment_config(str(split)))
     write_json(output_dir / "resource_access_policy.json", build_resource_policy())
     write_manifest(
         output_dir,
         bundle_type="runner",
         case_count=len(cases),
+        split=str(split),
         files={
             "input_cases": "input_cases.jsonl",
             "corpus_manifest": "corpus_manifest.json",
@@ -269,11 +276,13 @@ def export_evaluator_bundle(cases: list[dict[str, Any]], output_dir: Path) -> No
     output_dir.mkdir(parents=True, exist_ok=True)
     write_jsonl(output_dir / "gold_labels.jsonl", [extract_gold_label(case) for case in cases])
     copy_prediction_schema(output_dir)
-    write_json(output_dir / "experiment_config.json", build_experiment_config(cases[0].get("split", "unknown") if cases else "unknown"))
+    split = cases[0].get("split", "unknown") if cases else "unknown"
+    write_json(output_dir / "experiment_config.json", build_experiment_config(str(split)))
     write_manifest(
         output_dir,
         bundle_type="evaluator",
         case_count=len(cases),
+        split=str(split),
         files={
             "gold_labels": "gold_labels.jsonl",
             "prediction_schema": "prediction_schema.json",

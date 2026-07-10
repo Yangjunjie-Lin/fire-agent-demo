@@ -18,6 +18,8 @@ GOLD_KEYS = {
     "label",
     "labels",
     "gold_labels",
+    "reference_answer",
+    "target_output",
 }
 
 
