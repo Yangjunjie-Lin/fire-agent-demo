@@ -1,0 +1,18 @@
+# Paper artifact reproduction config (offline/mock-safe defaults).
+# Paid LLM experiments require explicit manual commands and user approval.
+
+experiment_id: paper_v1_offline_mock
+method: full_system
+model: mock_offline
+random_seed: 0
+llm_mode: mock
+seed_cases: tests/evaluation/fireagent_bench/cases/fireagent_bench_seed_curated.jsonl
+results_dir: tests/evaluation/fireagent_bench/results/seed_curated
+schema_version: firebench-interop-v1
+real_world_execution_allowed: false
+
+notes:
+  - mock results are engineering-only
+  - seed_curated is synthetic/template-based/single-curator
+  - legacy external_holdout is conceptually legacy_internal_aggregate
+  - do not tune on private test

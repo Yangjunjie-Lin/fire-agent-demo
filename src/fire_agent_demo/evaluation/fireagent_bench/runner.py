@@ -262,12 +262,15 @@ def run_methods(
             )
             full_payload = None
             full_latency = 0.0
+            # Offline/mock evaluation must never call paid LLM APIs.
+            enable_llm = llm_mode not in {"mock", "off"}
             if trace_methods:
                 started = time.perf_counter()
                 full_payload = core.run_full_pipeline(
                     scenario,
                     input_llm_mode=input_mode,
                     tool_dynamic_state=dynamic_state,
+                    enable_llm=enable_llm,
                 )
                 full_latency = (time.perf_counter() - started) * 1000
                 for method in trace_methods:
@@ -398,7 +401,7 @@ def run_methods(
                     input_llm_mode=input_mode,
                     tool_dynamic_state=dynamic_state,
                     disabled_modules=disabled,
-                    enable_llm=False if "agent_brain" in disabled else None,
+                    enable_llm=False if ("agent_brain" in disabled or not enable_llm) else True,
                 )
                 latency_ms = (time.perf_counter() - started) * 1000
                 output[method].append(

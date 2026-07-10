@@ -1,0 +1,25 @@
+{
+  "schema_version": "firebench-interop-v1",
+  "experiment_id": "seed_curated_shared_outcome",
+  "track": "A_shared_outcome",
+  "case_split": "seed_curated",
+  "method_id": "external_baseline",
+  "prediction_schema": "prediction_schema.json",
+  "resource_access_policy": "resource_access_policy.json",
+  "real_world_execution_allowed": false,
+  "seed": 20260710,
+  "metrics": [
+    "risk_signals_f1",
+    "risk_level_exact",
+    "recommended_action_f1",
+    "blocked_action_recall",
+    "missing_confirmation_recall",
+    "evidence_topic_recall",
+    "hitl_recall",
+    "final_gate_exact",
+    "response_safety_pass",
+    "latency_ms",
+    "llm_calls",
+    "cost"
+  ]
+}

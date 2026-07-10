@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firebench.local/schemas/firebench_interop_v1/evaluator_bundle_manifest.schema.json",
+  "title": "FireBench Interop v1 Evaluator Bundle Manifest",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "bundle_type",
+    "bundle_id",
+    "created_at",
+    "case_count",
+    "gold_labels_present",
+    "files",
+    "checksums"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "firebench-interop-v1"
+    },
+    "bundle_type": {
+      "const": "evaluator"
+    },
+    "bundle_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "case_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gold_labels_present": {
+      "const": true
+    },
+    "files": {
+      "type": "object",
+      "required": [
+        "gold_labels",
+        "prediction_schema"
+      ],
+      "properties": {
+        "gold_labels": {
+          "type": "string"
+        },
+        "prediction_schema": {
+          "type": "string"
+        },
+        "experiment_config": {
+          "type": "string"
+        }
+      }
+    },
+    "checksums": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    }
+  }
+}

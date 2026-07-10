@@ -199,6 +199,9 @@ def run_safe_router(
     deferred_tools = safe_list(module_routing.get("deferred_tools"))
     degraded_mode = safe_dict(module_routing.get("degraded_mode"))
 
+    # Pre-execution plan: formal rule/evidence/dynamic outputs are produced
+    # AFTER this plan by the execution controller. Stage-1 signal profiles are
+    # routing signals only and must not be treated as formal retrieval results.
     required_inputs = [
         "raw_input",
         "semantic_adapter_stage_1",
@@ -214,10 +217,6 @@ def run_safe_router(
         "evidence_requirements",
         "structured_incident",
         "routing_decision",
-        "rule_matches",
-        "evidence_results",
-        "tool_results",
-        "risk_assessment",
     ]
 
     plan = SupervisorPlan(

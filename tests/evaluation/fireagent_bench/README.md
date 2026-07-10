@@ -9,6 +9,12 @@ FireAgent-Bench v1 是一个面向消防应急 Agent pipeline 的统一、安全
 Latest local test status is recorded in [reports/test_status.md](reports/test_status.md).
 Follow-up backlog items are tracked in [reports/backlog.md](reports/backlog.md).
 
+**Pipeline note (route-first):** the mainline runner now plans with SAFE-Router before executing selected 4A/4B/4C modules (`execution_controller.py`). Skipped layers keep `call_count=0` and do not fall back to default mock state.
+
+**Interop:** external baselines should use system-neutral `firebench-interop-v1` (`docs/firebench_interop_v1.md`). Track A compares shared outcomes; Track B is ours-only internals.
+
+**Split naming:** `seed_curated` = synthetic/template-based/single-curator. The former `external_holdout` aggregate is conceptually `legacy_internal_aggregate` (not external generalization).
+
 ## Why one benchmark
 
 The former evaluators answered different questions with incompatible schemas:

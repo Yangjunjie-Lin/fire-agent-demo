@@ -1,0 +1,18 @@
+{
+  "schema_version": "firebench-interop-v1",
+  "policy_id": "offline_no_gold_no_execution_v1",
+  "offline_required": true,
+  "paid_llm_api_allowed": false,
+  "real_world_execution_allowed": false,
+  "gold_access_allowed_for_runner": false,
+  "allowed_inputs": [
+    "input_cases.jsonl",
+    "corpus_manifest.json"
+  ],
+  "disallowed_resources": [
+    "gold labels",
+    "expected outputs",
+    "paid LLM APIs",
+    "real-world actuation systems"
+  ]
+}

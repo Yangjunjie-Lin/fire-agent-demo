@@ -22,6 +22,14 @@ def test_supported_causal_metadata_claims_reexecution():
     assert meta["method_status"] == "completed"
 
 
+def test_unsupported_semantic_adapter_causal_is_not_claimed():
+    meta = causal_result_metadata("causal_no_semantic_adapter")
+    assert meta["causal_claim"] is False
+    assert meta["reexecution"] is False
+    assert meta["method_status"] == "not_supported_by_current_pipeline"
+    assert meta["disabled_module"] == "semantic_adapter"
+
+
 def test_all_causal_methods_have_metadata():
     for method in CAUSAL_METHOD_IDS:
         meta = causal_result_metadata(method)

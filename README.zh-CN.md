@@ -16,27 +16,31 @@ AI Semantic Adapter / SAFE-Router Stage-1 input normalization
 
 核心思想是：消防应急辅助决策不能只依赖 LLM 的自由判断，也不能只依赖静态规则。系统需要把受控自然语言语义整理、deterministic supervisor routing、受控静态知识刷新、规则、证据、动态状态、风险评估、Safety Checker、HITL 和 final gated briefing 组织成一条可审计、可测试、可评估的链路。
 
-## 当前主线
+## 当前主线（route-first；已实现）
 
 ```text
 Scenario Input
 → AI Semantic Adapter / SAFE-Router Stage-1
   → optional LLM input interpreter off / mock / api
   → input consistency checker
-  → 4B evidence signal profile
-→ deterministic behavior parsing / input understanding
-→ SAFE-Router Stage 2-5 / Safety-Aware Fire Emergency Router
-→ 4A Rule Filtering
-→ 4B Evidence Grounding / Action-level Evidence Bundle
-→ 4C Dynamic State / Event-driven Dynamic REG
+  → 4A/4B 语料信号 profile（仅作 routing signal，不等于正式检索）
+→ Incident Parsing Only
+→ SAFE-Router Stage 2-5 可执行 plan（selected_tools 真正门控模块调用）
+→ 仅执行 selected modules
+  → 4A Rule Evidence Layer（若选中）
+  → 4B Knowledge Evidence Layer / GraphRAG-style（若选中）
+  → 4C Dynamic State（若选中；跳过时不回退 default mock）
 → Risk Assessment: Severity + Confidence
-→ LLM-primary Constrained Evidence Reasoning
+→ LLM-primary Constrained Evidence Reasoning（含 provenance manifest）
 → Safety Checker
 → HITL Gate
 → Natural Language Composition
 → Final Gated Briefing
 → Evaluation Record
 ```
+
+外部 baseline 中立协议：`docs/firebench_interop_v1.md`  
+就绪门控：`docs/top_tier_readiness_gate.md`
 
 AI Semantic Adapter 就是当前 SAFE-Router Stage-1。它必须发生在 deterministic behavior parsing / input understanding 之前，用于先处理口语化、含混、多意图输入，避免后续 deterministic parser 在原始文本上过早语义切割。它可以输出 normalized scenario、suggested features、evidence query terms、ambiguity notes、LLM input interpretation、consistency check 和 4B evidence signal profile；但它不能决定 required tools、HITL level、degraded mode 或 final routing。
 

@@ -11,6 +11,14 @@ import copy
 from typing import Any
 
 CAUSAL_ABLATION_METHODS: dict[str, dict[str, Any]] = {
+    "causal_no_semantic_adapter": {
+        "disabled_module": "semantic_adapter",
+        "supported": False,
+        "known_limitations": [
+            "The current pipeline does not expose a clean semantic_adapter disable switch.",
+            "A future causal ablation must prove semantic_adapter call_count=0 before claiming contribution.",
+        ],
+    },
     "causal_no_rule_evidence_layer": {
         "disabled_module": "rule_evidence_layer",
         "supported": True,

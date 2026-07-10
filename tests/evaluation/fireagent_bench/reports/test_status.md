@@ -6,32 +6,26 @@
 | Date | 2026-07-10 |
 | Python | 3.12.6 |
 | Pytest | 8.3.3 |
-| Total tests | 91 |
-| Passed | 91 |
+| Total tests (focused suites) | 164 |
+| Passed | 164 |
 | Failed | 0 |
 | Skipped | 0 |
-| Duration | ~7.4s (local mock suite) |
+| Duration | ~17.3s |
+
+Suites: `tests/evaluation/fireagent_bench`, `tests/modules/brain_router`, `tests/integration`, `tests/evaluation/module_tracks`, `tests/evaluation/interop`.
 
 ## Notes
 
+- Route-first pipeline: SAFE-Router plan precedes selected 4A/4B/4C execution; call-spy tests enforce `call_count=0` for skipped layers.
+- `enable_llm=False` is honored by Agent Brain (no paid API on mock/off paths).
 - Artifact consistency tests verify synchronization across case files, JSON results, tables, README and paper-style report.
 - Official seed_curated artifacts live under `results/seed_curated/` (50 cases).
-- Paper-style report reads required JSON artifacts and fails loudly on missing files or fields.
-- P1.2 evaluation artifact consistency repair completed on branch `evaluation/benchmark-v1`.
+- firebench-interop-v1 runner/evaluator bundles exported under `artifacts/firebench_interop_v1/`.
+- Gold-isolation test ensures prediction export does not require gold fields.
 
-## Regeneration commands (seed_curated)
+## Regeneration commands
 
 ```powershell
 $env:PYTHONPATH="src"
-python scripts/evaluation/fireagent_bench/compare_methods.py `
-  --cases tests/evaluation/fireagent_bench/cases/fireagent_bench_seed_curated.jsonl `
-  --llm-mode mock `
-  --output-dir tests/evaluation/fireagent_bench/results/seed_curated `
-  --reports-dir tests/evaluation/fireagent_bench/reports/tables/seed_curated `
-  --save-predictions
-python scripts/evaluation/fireagent_bench/validate_evidence_assets.py `
-  --predictions tests/evaluation/fireagent_bench/results/seed_curated/full_system_mock_predictions.json `
-  --output tests/evaluation/fireagent_bench/results/seed_curated/evidence_asset_validation.json
-python scripts/evaluation/fireagent_bench/build_supplemental_tables.py
-python scripts/evaluation/fireagent_bench/build_paper_report.py
+python scripts/evaluation/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml
 ```

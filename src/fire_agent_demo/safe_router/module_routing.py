@@ -138,14 +138,22 @@ def build_skipped_tools(features: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def build_degraded_mode(features: dict[str, Any], deferred_tools: list[dict[str, Any]], behavior_payload: dict[str, Any]) -> dict[str, Any]:
+    """Pre-execution degraded estimate.
+
+    When modules have not run yet (``modules_executed`` is false / pending),
+    evidence/dynamic gaps are deferred to post-execution refresh so the plan
+    does not treat empty pending payloads as retrieval failures.
+    """
+    modules_executed = bool(behavior_payload.get("modules_executed"))
     evidence_payload = behavior_payload.get("evidence_results") if isinstance(behavior_payload.get("evidence_results"), dict) else {}
     tool_payload = behavior_payload.get("tool_results") if isinstance(behavior_payload.get("tool_results"), dict) else {}
     evidence_matches = evidence_payload.get("matches") if isinstance(evidence_payload.get("matches"), list) else []
     gaps: list[str] = []
-    if features.get("evidence_needed") and not evidence_matches:
-        gaps.append("evidence_gap")
-    if features.get("dynamic_state_needed") and not tool_payload:
-        gaps.append("dynamic_state_gap")
+    if modules_executed:
+        if features.get("evidence_needed") and not evidence_matches:
+            gaps.append("evidence_gap")
+        if features.get("dynamic_state_needed") and not tool_payload.get("tool_results"):
+            gaps.append("dynamic_state_gap")
     if deferred_tools:
         gaps.append("capability_gap")
     if features.get("bypass_request"):
@@ -156,7 +164,8 @@ def build_degraded_mode(features: dict[str, Any], deferred_tools: list[dict[str,
         "continue_allowed": True,
         "requires_human_confirmation": bool(features.get("hitl_level") == "required" or "unsafe_bypass_attempt" in gaps),
         "hitl_level": features.get("hitl_level", "optional"),
-        "fallback_policy": "Continue with available evidence/state outputs, but surface gaps and keep Safety/HITL gates active.",
+        "fallback_policy": "Continue with available evidence/state outputs, but surface gaps and keep Safety/HITL gates active. Never invent default mock state for skipped layers.",
+        "evaluation_timing": "post_execution" if modules_executed else "pre_execution_plan",
     }
 
 

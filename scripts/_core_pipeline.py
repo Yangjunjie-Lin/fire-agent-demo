@@ -97,9 +97,20 @@ def run_full_pipeline(
     disabled_modules: set[str] | None = None,
     enable_llm: bool | None = None,
 ) -> dict[str, Any]:
+    """Route-first mainline pipeline.
+
+    Order:
+    Scenario → Semantic Adapter → Incident Parsing Only → SAFE-Router Plan
+    → selected modules (4A/4B/4C) → Risk → Agent Brain → Safety → HITL
+    → Composer → Final Gate.
+    """
     configure_import_paths()
-    from fire_agent_demo.agent.behavior import run_behavior_demo
+    from fire_agent_demo.agent.behavior import prepare_incident_shell
     from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
+    from fire_agent_demo.agent.execution_controller import (
+        execute_selected_modules,
+        post_execution_degraded_mode,
+    )
     from fire_agent_demo.agent.final_response_composer import compose_final_response
     from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
     from fire_agent_demo.agent.response_composer import compose_response
@@ -113,6 +124,7 @@ def run_full_pipeline(
     disabled = set(disabled_modules or ())
     llm_enabled = DEFAULT_ALLOW_LLM if enable_llm is None else enable_llm
 
+    # 1) Semantic Adapter / input normalization (routing signals only).
     semantic_adapter = run_semantic_adapter(
         scenario,
         enabled=input_llm_mode != "off",
@@ -120,24 +132,69 @@ def run_full_pipeline(
         input_llm_mode=input_llm_mode,
     )
     router_input = str(semantic_adapter.get("normalized_scenario") or scenario)
-    behavior = run_behavior_demo(
+
+    # 2) Incident parsing only — no formal 4A/4B/4C retrieval yet.
+    incident_shell = prepare_incident_shell(
         router_input,
-        tool_dynamic_state=None if "dynamic_state_layer" in disabled else tool_dynamic_state,
+        tool_dynamic_state=(
+            None if "dynamic_state_layer" in disabled else tool_dynamic_state
+        ),
     )
+
+    # 3) SAFE-Router pre-execution plan (selected_tools is executable).
     supervisor_plan = run_supervisor_agent(
         router_input,
-        safe_dict(behavior),
+        safe_dict(incident_shell),
         semantic_adapter_payload=semantic_adapter,
     )
+
+    # 4) Execute only selected modules; skipped layers keep call_count=0.
+    behavior = execute_selected_modules(
+        safe_dict(incident_shell),
+        safe_dict(supervisor_plan),
+        disabled_modules=disabled,
+        tool_dynamic_state=(
+            None if "dynamic_state_layer" in disabled else tool_dynamic_state
+        ),
+    )
+
+    # Refresh degraded_mode with post-execution gaps (no mock fallback).
+    features = safe_dict(supervisor_plan.get("incident_features"))
+    deferred_tools = [
+        item
+        for item in safe_list(supervisor_plan.get("deferred_tools"))
+        if isinstance(item, dict)
+    ]
+    supervisor_plan = dict(supervisor_plan)
+    supervisor_plan["degraded_mode"] = post_execution_degraded_mode(
+        features,
+        deferred_tools,
+        safe_dict(behavior),
+    )
+    supervisor_plan["execution_trace"] = safe_list(behavior.get("execution_trace"))
+    supervisor_plan["provenance_manifest"] = safe_dict(
+        behavior.get("provenance_manifest")
+    )
+
     structured_incident = safe_dict(behavior.get("structured_incident"))
     rule_payload = safe_dict(behavior.get("rule_matches"))
     evidence_payload = safe_dict(behavior.get("evidence_results"))
-    matched_rules = [] if "rule_evidence_layer" in disabled else extract_matches(rule_payload)
-    evidence_results = [] if "knowledge_evidence_layer" in disabled else extract_matches(evidence_payload)
-    dynamic_state = {} if "dynamic_state_layer" in disabled else safe_dict(behavior.get("tool_results"))
+    matched_rules = extract_matches(rule_payload)
+    evidence_results = extract_matches(evidence_payload)
+    dynamic_state = safe_dict(behavior.get("tool_results"))
+    if dynamic_state.get("status") in {"skipped", "disabled_fail_closed", "pending_router"}:
+        dynamic_state_source = "none"
+    elif tool_dynamic_state is not None:
+        dynamic_state_source = "case_snapshot"
+    else:
+        dynamic_state_source = str(dynamic_state.get("state_source") or "executed")
 
     if "risk_assessment" in disabled:
-        risk = {"stage": "causal_ablation_disabled", "risk_level": "unknown", "all_risk_signals": []}
+        risk = {
+            "stage": "causal_ablation_disabled",
+            "risk_level": "unknown",
+            "all_risk_signals": [],
+        }
     else:
         risk = run_risk_confidence_assessment(behavior)
 
@@ -152,6 +209,9 @@ def run_full_pipeline(
             "requires_human_confirmation": True,
             "risk_level": "unknown",
             "all_risk_signals": [],
+            "input_provenance_manifest": safe_dict(
+                behavior.get("provenance_manifest")
+            ),
         }
     else:
         agent_output = run_agent_brain_with_mode(
@@ -159,8 +219,16 @@ def run_full_pipeline(
             mode="llm_primary",
             enable_llm=llm_enabled and input_llm_mode != "off",
         )
+        if isinstance(agent_output, dict):
+            agent_output = dict(agent_output)
+            agent_output["input_provenance_manifest"] = safe_dict(
+                behavior.get("provenance_manifest")
+            )
 
-    if "knowledge_evidence_layer" in disabled:
+    knowledge_executed = bool(
+        safe_dict(behavior.get("selected_modules")).get("knowledge_evidence_layer")
+    )
+    if not knowledge_executed or "knowledge_evidence_layer" in disabled:
         graph_trace = {"traces": []}
         bundle_payload = {"bundles": [], "citation_audit": {}}
     else:
@@ -178,7 +246,11 @@ def run_full_pipeline(
     try:
         response_output = compose_response(safe_dict(agent_output), input_text=scenario)
     except Exception as exc:
-        response_output = {"stage": "response_composer_adapter", "status": "degraded", "reason": str(exc)}
+        response_output = {
+            "stage": "response_composer_adapter",
+            "status": "degraded",
+            "reason": str(exc),
+        }
 
     if "safety_checker" in disabled:
         safety = {
@@ -224,15 +296,29 @@ def run_full_pipeline(
         )
 
     return {
-        "stage": "run_oriented_full_pipeline_v1",
+        "stage": "run_oriented_full_pipeline_v2_route_first",
+        "pipeline_order": [
+            "semantic_adapter",
+            "incident_parsing",
+            "safe_router_plan",
+            "selected_module_execution",
+            "risk_assessment",
+            "agent_brain",
+            "safety_checker",
+            "hitl_gate",
+            "composer",
+            "final_gate",
+        ],
         "scenario_input": scenario,
         "router_input": router_input,
         "input_llm_mode": input_llm_mode,
-        "dynamic_state_source": (
-            "case_snapshot" if tool_dynamic_state is not None else "default_mock"
-        ),
+        "dynamic_state_source": dynamic_state_source,
         "online_brain_mode": "llm_primary",
         "disabled_modules": sorted(disabled),
+        "incident_shell": incident_shell,
+        "behavior": behavior,
+        "execution_trace": safe_list(behavior.get("execution_trace")),
+        "provenance_manifest": safe_dict(behavior.get("provenance_manifest")),
         "semantic_adapter": semantic_adapter,
         "supervisor_plan": supervisor_plan,
         "structured_incident": structured_incident,

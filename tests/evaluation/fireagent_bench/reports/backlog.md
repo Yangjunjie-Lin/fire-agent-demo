@@ -8,7 +8,7 @@ stage reports.
 | ID | Priority | Status | Topic |
 |----|----------|--------|-------|
 | FB-BACKLOG-001 | P0 | open | Expert-labeled seed set |
-| FB-BACKLOG-002 | P0 | open | Re-executed causal ablation |
+| FB-BACKLOG-002 | P0 | partial | Re-executed causal ablation (layers skip with call_count=0; semantic_adapter still not_supported) |
 | FB-BACKLOG-003 | P1 | resolved (public split) | Action support coverage |
 | FB-BACKLOG-004 | P1 | open | Composer citation export |
 | FB-BACKLOG-005 | P2 | resolved (known recurrence) | Recurring unmapped taxonomy values |

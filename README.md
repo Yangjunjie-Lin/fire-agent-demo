@@ -16,27 +16,31 @@ AI Semantic Adapter / SAFE-Router Stage-1 input normalization
 
 The core idea is that fire emergency decision support should not rely only on unconstrained LLM judgment or static rules. The system combines controlled natural-language normalization, deterministic supervisor routing, controlled static knowledge refresh, rules, traceable evidence, dynamic state, risk assessment, Safety Checker, HITL, and final gated briefing into an auditable and testable pipeline.
 
-## Current Mainline
+## Current Mainline (route-first; implemented)
 
 ```text
 Scenario Input
 → AI Semantic Adapter / SAFE-Router Stage-1
   → optional input LLM interpreter off / mock / api
   → input consistency checker
-  → 4B evidence signal profile
-→ deterministic behavior parsing / input understanding
-→ SAFE-Router Stage 2-5 / Safety-Aware Fire Emergency Router
-→ 4A Rule Filtering
-→ 4B Evidence Grounding / Action-level Evidence Bundle
-→ 4C Dynamic State / Event-driven Dynamic REG
+  → 4A/4B corpus signal profiles (routing signals only; not formal retrieval)
+→ Incident Parsing Only
+→ SAFE-Router Stage 2-5 executable plan (selected_tools gates module calls)
+→ Selected modules only
+  → 4A Rule Evidence Layer (if selected)
+  → 4B Knowledge Evidence Layer / GraphRAG-style retrieval (if selected)
+  → 4C Dynamic State (if selected; no default-mock fallback when skipped)
 → Risk Assessment: Severity + Confidence
-→ LLM-primary Constrained Evidence Reasoning
+→ LLM-primary Constrained Evidence Reasoning (+ provenance manifest)
 → Safety Checker
 → HITL Gate
 → Natural Language Composition
 → Final Gated Briefing
 → Evaluation Record
 ```
+
+Interop protocol for external baselines: `docs/firebench_interop_v1.md` (`firebench-interop-v1`).
+Readiness gate: `docs/top_tier_readiness_gate.md`.
 
 The AI Semantic Adapter is the current SAFE-Router Stage-1. It runs before deterministic behavior parsing so messy or colloquial input is normalized before deterministic semantic cutting occurs. It can produce normalized scenario text, advisory feature suggestions, evidence query terms, ambiguity notes, LLM input interpretation, consistency checks, and a 4B evidence signal profile. It cannot decide required tools, HITL level, degraded mode, or final routing.
 

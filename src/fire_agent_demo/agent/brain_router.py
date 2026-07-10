@@ -62,13 +62,15 @@ def run_agent_brain_with_mode(
         )
 
     safety_scaffold = run_agent_brain(behavior_payload)
+    # Honor enable_llm so offline/mock/eval paths never call paid APIs.
     result = run_llm_agent_brain(
         behavior_payload,
         baseline_brain=safety_scaffold,
-        enabled=True,
+        enabled=bool(enable_llm),
     )
     result["llm_primary_enabled_by_default"] = True
     result["llm_enable_flag_received"] = bool(enable_llm)
+    result["llm_actually_enabled"] = bool(enable_llm)
     return result
 
 
