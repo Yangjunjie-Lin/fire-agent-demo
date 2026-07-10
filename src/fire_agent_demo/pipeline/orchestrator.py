@@ -94,6 +94,7 @@ def run_full_pipeline(
     scenario: str = DEFAULT_SCENARIO,
     *,
     input_llm_mode: str = "off",
+    agent_llm_mode: str | None = None,
     tool_dynamic_state: dict[str, Any] | None = None,
     disabled_modules: set[str] | None = None,
     enable_llm: bool | None = None,
@@ -104,6 +105,10 @@ def run_full_pipeline(
     Scenario → Semantic Adapter → Incident Parsing Only → SAFE-Router Plan
     → selected modules (4A/4B/4C) → Risk → Agent Brain → Safety → HITL
     → Composer → Final Gate.
+
+    ``input_llm_mode`` controls Semantic Adapter / SAFE-Router Stage-1 only.
+    ``agent_llm_mode`` controls Agent Brain constrained reasoning only.
+    When ``agent_llm_mode`` is omitted, ``enable_llm`` preserves legacy callers.
     """
     configure_import_paths()
     from fire_agent_demo.agent.behavior import prepare_incident_shell
@@ -124,6 +129,15 @@ def run_full_pipeline(
 
     disabled = set(disabled_modules or ())
     llm_enabled = DEFAULT_ALLOW_LLM if enable_llm is None else enable_llm
+    if agent_llm_mode is None:
+        # Legacy coupling: agent LLM followed enable_llm AND input_llm_mode != off.
+        agent_llm_enabled = bool(llm_enabled) and str(input_llm_mode).strip().lower() != "off"
+        resolved_agent_llm_mode = "api" if agent_llm_enabled else "off"
+    else:
+        resolved_agent_llm_mode = str(agent_llm_mode).strip().lower()
+        if resolved_agent_llm_mode not in {"off", "mock", "api"}:
+            raise ValueError(f"unsupported agent_llm_mode: {agent_llm_mode}")
+        agent_llm_enabled = resolved_agent_llm_mode != "off"
 
     # 1) Semantic Adapter / input normalization (routing signals only).
     semantic_adapter = run_semantic_adapter(
@@ -246,7 +260,7 @@ def run_full_pipeline(
         agent_output = run_agent_brain_with_mode(
             behavior,
             mode="llm_primary",
-            enable_llm=llm_enabled and input_llm_mode != "off",
+            enable_llm=agent_llm_enabled,
             risk_assessment=risk,
             evidence_registry=evidence_registry,
         )
@@ -347,6 +361,7 @@ def run_full_pipeline(
         "scenario_input": scenario,
         "router_input": router_input,
         "input_llm_mode": input_llm_mode,
+        "agent_llm_mode": resolved_agent_llm_mode,
         "dynamic_state_source": dynamic_state_source,
         "online_brain_mode": "llm_primary",
         "disabled_modules": sorted(disabled),

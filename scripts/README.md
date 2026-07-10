@@ -9,13 +9,24 @@ Git history is the archive. Historical demo entrypoints are not part of the curr
 ```text
 scripts/
 ├── README.md
-├── _core_pipeline.py
+├── run_scenario.py          # canonical one-click scenario entry
+├── _core_pipeline.py        # deprecated compatibility shim
 ├── admin/
-│   └── 01_admin_control_panel_v2.py
+│   └── 01_admin_control_panel_v2.py   # display walkthrough (not experiment entry)
 ├── modules/
-├── integration/
+├── integration/             # legacy-compatible layer scripts
 └── evaluation/
 ```
+
+## 0. Canonical Scenario Entrypoint
+
+```powershell
+python scripts/run_scenario.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+python scripts/run_scenario.py --scenario "..." --full
+python scripts/run_scenario.py --dataset path/to/cases.jsonl --output outputs/manual/results.jsonl
+```
+
+Uses `fire_agent_demo.pipeline.run_full_pipeline` directly. Defaults are offline-safe and inference-only.
 
 ## 1. Module Scripts
 

@@ -168,7 +168,17 @@ python scripts/modules/07_run_safety_hitl_llm_boundary.py
 python scripts/modules/08_run_llm_briefing.py
 ```
 
-### 3. Three-layer Integration
+### 3. Canonical Scenario Entrypoint (recommended)
+
+```powershell
+python scripts/run_scenario.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+python scripts/run_scenario.py --scenario "..." --full
+python scripts/run_scenario.py --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl --limit 10 --output outputs/manual/results.jsonl
+```
+
+Defaults: `input_llm_mode=off`, `agent_llm_mode=off`, no persist, `real_world_execution_allowed=false`, inference-only (no scores without `--gold --evaluate`).
+
+### 4. Three-layer Integration (legacy-compatible)
 
 ```powershell
 python scripts/integration/01_run_layer1_module_validation.py
@@ -176,13 +186,15 @@ python scripts/integration/02_run_layer2_cross_module_integration.py
 python scripts/integration/03_run_layer3_full_pipeline.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
 ```
 
-Dataset mode:
+`03_run_layer3_full_pipeline.py` is a **legacy-compatible integration entrypoint**. Prefer `scripts/run_scenario.py` for experiments.
+
+Dataset mode (legacy):
 
 ```powershell
 python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
 ```
 
-### 4. General Evaluation
+### 5. General Evaluation
 
 ```powershell
 python scripts/evaluation/01_run_scenario_matrix.py

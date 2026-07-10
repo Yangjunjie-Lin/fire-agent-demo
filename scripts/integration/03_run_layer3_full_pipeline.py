@@ -21,7 +21,12 @@ from _core_pipeline import (
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run one scenario or JSONL dataset through the full research pipeline.")
+    parser = argparse.ArgumentParser(
+        description=(
+            "Run one scenario or JSONL dataset through the full research pipeline. "
+            "legacy-compatible integration entrypoint; prefer scripts/run_scenario.py"
+        )
+    )
     parser.add_argument("--scenario", default=DEFAULT_SCENARIO)
     parser.add_argument("--dataset", type=Path)
     parser.add_argument("--limit", type=int)

@@ -172,7 +172,17 @@ python scripts/modules/07_run_safety_hitl_llm_boundary.py
 python scripts/modules/08_run_llm_briefing.py
 ```
 
-### 3. 三层集成运行
+### 3. 统一场景入口（推荐）
+
+```powershell
+python scripts/run_scenario.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+python scripts/run_scenario.py --scenario "..." --full
+python scripts/run_scenario.py --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl --limit 10 --output outputs/manual/results.jsonl
+```
+
+默认离线安全：`input_llm_mode=off`、`agent_llm_mode=off`、不写 runtime、无 Gold 时仅 inference（不输出 accuracy/F1）。
+
+### 4. 三层集成运行（legacy-compatible）
 
 ```powershell
 python scripts/integration/01_run_layer1_module_validation.py
@@ -180,13 +190,15 @@ python scripts/integration/02_run_layer2_cross_module_integration.py
 python scripts/integration/03_run_layer3_full_pipeline.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
 ```
 
-数据集模式：
+`03_run_layer3_full_pipeline.py` 为 **legacy-compatible integration entrypoint**；实验请优先使用 `scripts/run_scenario.py`。
+
+数据集模式（legacy）：
 
 ```powershell
 python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
 ```
 
-### 4. 其他评估运行
+### 5. 其他评估运行
 
 ```powershell
 python scripts/evaluation/01_run_scenario_matrix.py

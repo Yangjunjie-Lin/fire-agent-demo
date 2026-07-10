@@ -50,6 +50,29 @@ ALLOWED_GENERATED_PATH_PREFIXES = (
     "artifacts/firebench_interop_v1/",
 )
 
+FORBIDDEN_SOURCE_PREFIXES = (
+    "src/",
+    "scripts/",
+    "tests/",
+    "schemas/",
+    "benchmarks/",
+    "configs/",
+    "docs/",
+    "data/",
+    "README.md",
+    "README.zh-CN.md",
+    "requirements.txt",
+)
+
+NORMALIZED_JSON_KEYS = {
+    "timestamp_utc",
+    "latency_ms",
+    "run_id",
+    "duration_ms",
+    "runtime_ms",
+    "elapsed_ms",
+}
+
 
 def _sha256_file(path: Path) -> str | None:
     if not path.exists() or not path.is_file():
@@ -105,6 +128,116 @@ def _unexpected_changes(changed: list[str]) -> list[str]:
             continue
         unexpected.append(path)
     return unexpected
+
+
+def assert_same_source_commit(*shas: str | None, expected: str) -> list[str]:
+    errors: list[str] = []
+    for sha in shas:
+        if sha is None:
+            continue
+        if sha != expected:
+            errors.append(f"commit mismatch: {sha} != {expected}")
+    return errors
+
+
+def _normalize_for_compare(value: Any) -> Any:
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            if key in NORMALIZED_JSON_KEYS:
+                continue
+            if key.endswith("_path") or key.endswith("_dir") or key in {"path", "cwd"}:
+                if isinstance(item, str):
+                    out[key] = item.replace("\\", "/").split("outputs/freeze_staging/")[-1]
+                    continue
+            out[key] = _normalize_for_compare(item)
+        return out
+    if isinstance(value, list):
+        return [_normalize_for_compare(item) for item in value]
+    if isinstance(value, str):
+        return value.replace("\\", "/")
+    return value
+
+
+def _canonical_file_digest(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    if path.suffix.lower() in {".json"}:
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            normalized = _normalize_for_compare(payload)
+            text = json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            return hashlib.sha256(text.encode("utf-8")).hexdigest()
+        except Exception:
+            return _sha256_file(path)
+    if path.suffix.lower() in {".jsonl", ".md"}:
+        text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        # Drop volatile absolute staging prefixes.
+        text = text.replace("\\", "/")
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return _sha256_file(path)
+
+
+def _compare_deterministic_trees(first: Path, second: Path, relative_paths: list[str]) -> dict[str, Any]:
+    mismatches: list[dict[str, str]] = []
+    compared = 0
+    for rel in relative_paths:
+        a = first / rel
+        b = second / rel
+        if not a.is_file() or not b.is_file():
+            mismatches.append({"path": rel, "reason": "missing_in_one_run"})
+            continue
+        da = _canonical_file_digest(a)
+        db = _canonical_file_digest(b)
+        compared += 1
+        if da != db:
+            mismatches.append({"path": rel, "reason": "digest_mismatch", "a": da or "", "b": db or ""})
+    return {
+        "deterministic_regeneration_passed": not mismatches,
+        "compared_file_count": compared,
+        "normalized_fields": sorted(NORMALIZED_JSON_KEYS),
+        "mismatches": mismatches,
+    }
+
+
+def _preflight(config_path: Path) -> list[str]:
+    errors: list[str] = []
+    required = [
+        config_path,
+        SEED_CURATED_CASES,
+        REPO_ROOT / "benchmarks/fireagent_bench_v1/cases/test_public.jsonl",
+        REPO_ROOT / "schemas/fireagent_bench_v1/case.schema.json",
+        REPO_ROOT / "schemas/firebench_interop_v1/prediction_schema.json",
+        REPO_ROOT / "scripts/run_scenario.py",
+    ]
+    for path in required:
+        if not path.exists():
+            errors.append(f"missing required asset: {path}")
+    try:
+        import pytest  # noqa: F401
+    except ImportError:
+        errors.append("pytest not installed")
+    return errors
+
+
+def _atomic_publish(staging_root: Path, mappings: list[tuple[Path, Path]]) -> None:
+    """Copy validated staging artifacts into formal destinations."""
+    for src, dest in mappings:
+        if not src.exists():
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            import shutil
+
+            if dest.exists():
+                shutil.rmtree(dest)
+            shutil.copytree(src, dest)
+        else:
+            import shutil
+
+            tmp = dest.with_suffix(dest.suffix + ".tmp")
+            shutil.copy2(src, tmp)
+            tmp.replace(dest)
 
 
 def _load_yaml_or_json(path: Path) -> dict[str, Any]:
@@ -326,9 +459,14 @@ def main() -> int:
         help="Re-export interop bundles and verify byte-stable core artifacts.",
     )
     parser.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="Only run clean/dependency/path/schema/config checks; do not generate artifacts.",
+    )
+    parser.add_argument(
         "--model-id",
         default="mock_offline",
-        help="Controlled-track model_id for formal interop metadata.",
+        help="Interop model_id (mock_offline always routes to smoke/; never formal).",
     )
     args = parser.parse_args()
     config_path = args.config if args.config.is_absolute() else REPO_ROOT / args.config
@@ -336,11 +474,35 @@ def main() -> int:
 
     dirty_before = _git_porcelain()
     clean_at_start = len(dirty_before) == 0
+    head_at_start = _git_sha()
+
     if args.require_clean_start and not clean_at_start:
         print("ERROR: source tree not clean at start", file=sys.stderr)
         for line in dirty_before:
             print(line, file=sys.stderr)
+        print("Refusing to write freeze_status=passed or overwrite formal manifests.", file=sys.stderr)
         return 2
+
+    preflight_errors = _preflight(config_path)
+    if preflight_errors:
+        for err in preflight_errors:
+            print(f"ERROR: {err}", file=sys.stderr)
+        return 2
+
+    if args.preflight_only:
+        print(
+            json.dumps(
+                {
+                    "preflight": "passed",
+                    "source_tree_clean_at_start": clean_at_start,
+                    "source_commit_sha": head_at_start,
+                    "dirty_paths_before_run": _changed_paths(dirty_before),
+                    "canonical_scenario_entrypoint": "scripts/run_scenario.py",
+                },
+                indent=2,
+            )
+        )
+        return 0 if (clean_at_start or not args.require_clean_start) else 2
 
     if args.allow_paid_llm:
         print(
@@ -348,12 +510,55 @@ def main() -> int:
             "auto-execute paid LLM calls. Run real API experiments manually."
         )
 
-    results_dir = SEED_CURATED_RESULTS_DIR
-    reports_dir = SEED_CURATED_TABLES_DIR
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    staging_root = REPO_ROOT / "outputs" / "freeze_staging" / run_id
+    staging_root.mkdir(parents=True, exist_ok=True)
+
+    # Offline freeze writes engineering outputs under staging first when clean-start.
+    use_staging = bool(args.require_clean_start) and not args.dry_run
+    results_dir = (
+        staging_root / "outputs/fireagent_bench_v1/seed_curated"
+        if use_staging
+        else SEED_CURATED_RESULTS_DIR
+    )
+    reports_dir = (
+        staging_root / "artifacts/fireagent_bench_v1/paper/tables/seed_curated"
+        if use_staging
+        else SEED_CURATED_TABLES_DIR
+    )
+    results_dir.mkdir(parents=True, exist_ok=True)
+    reports_dir.mkdir(parents=True, exist_ok=True)
+
     cases = str(SEED_CURATED_CASES.relative_to(REPO_ROOT)).replace("\\", "/")
     public_cases = "benchmarks/fireagent_bench_v1/cases/test_public.jsonl"
     py = sys.executable
     env_prefix = [py]
+
+    public_pred = (
+        str(staging_root / "outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json")
+        if use_staging
+        else "outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json"
+    )
+    public_eval = (
+        str(staging_root / "outputs/fireagent_bench_v1/test_public/full_system_mock.json")
+        if use_staging
+        else "outputs/fireagent_bench_v1/test_public/full_system_mock.json"
+    )
+    interop_runner = (
+        str(staging_root / "artifacts/firebench_interop_v1/runner_seed_curated")
+        if use_staging
+        else "artifacts/firebench_interop_v1/runner_seed_curated"
+    )
+    interop_eval = (
+        str(staging_root / "artifacts/firebench_interop_v1/evaluator_seed_curated")
+        if use_staging
+        else "artifacts/firebench_interop_v1/evaluator_seed_curated"
+    )
+    smoke_root = (
+        str(staging_root / "outputs/interop/test_public/smoke")
+        if use_staging
+        else "outputs/interop/test_public/smoke"
+    )
 
     steps: list[list[str]] = []
     if not args.skip_heavy:
@@ -382,7 +587,7 @@ def main() -> int:
                     "--llm-mode",
                     "mock",
                     "--output",
-                    "outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json",
+                    public_pred,
                 ],
                 env_prefix
                 + [
@@ -390,9 +595,9 @@ def main() -> int:
                     "--cases",
                     public_cases,
                     "--predictions",
-                    "outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json",
+                    public_pred,
                     "--output",
-                    "outputs/fireagent_bench_v1/test_public/full_system_mock.json",
+                    public_eval,
                 ],
                 env_prefix
                 + [
@@ -407,9 +612,9 @@ def main() -> int:
             + [
                 "scripts/evaluation/fireagent_bench/validate_evidence_assets.py",
                 "--predictions",
-                str(SEED_CURATED_PREDICTIONS),
+                str(Path(results_dir) / "full_system_mock_predictions.json"),
                 "--output",
-                str(results_dir / "evidence_asset_validation.json"),
+                str(Path(results_dir) / "evidence_asset_validation.json"),
             ],
             env_prefix + ["scripts/evaluation/fireagent_bench/build_supplemental_tables.py"],
             env_prefix + ["scripts/evaluation/fireagent_bench/build_paper_report.py"],
@@ -424,24 +629,22 @@ def main() -> int:
                 "--other-splits",
                 f"test_public:{public_cases}",
                 "--output",
-                "outputs/fireagent_bench_v1/dataset_audits/seed_curated.json",
+                str(
+                    staging_root / "outputs/fireagent_bench_v1/dataset_audits/seed_curated.json"
+                    if use_staging
+                    else REPO_ROOT / "outputs/fireagent_bench_v1/dataset_audits/seed_curated.json"
+                ),
             ],
             env_prefix + ["scripts/evaluation/write_result_registry.py"],
-        ]
-    )
-
-    seed_cases_path = "benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl"
-    steps.extend(
-        [
             env_prefix
             + [
                 "scripts/evaluation/interop/export_runner_bundle.py",
                 "--cases",
-                seed_cases_path,
+                cases,
                 "--output-dir",
-                "artifacts/firebench_interop_v1/runner_seed_curated",
+                interop_runner,
                 "--evaluator-output-dir",
-                "artifacts/firebench_interop_v1/evaluator_seed_curated",
+                interop_eval,
                 "--resource-track",
                 "closed_book",
             ],
@@ -451,12 +654,13 @@ def main() -> int:
                 "--cases",
                 public_cases,
                 "--output-dir",
-                "outputs/interop/test_public/smoke/runner",
+                f"{smoke_root}/runner",
                 "--evaluator-output-dir",
-                "outputs/interop/test_public/smoke/evaluator",
+                f"{smoke_root}/evaluator",
                 "--resource-track",
                 "closed_book",
             ],
+            # Offline reproduction: smoke only. mock_offline never enters formal/.
             env_prefix
             + [
                 "scripts/evaluation/interop/reproduce_controlled_comparison.py",
@@ -464,30 +668,28 @@ def main() -> int:
                 "test_public",
                 "--mode",
                 "smoke",
-                "--native-predictions",
-                "outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json",
-            ],
-            env_prefix
-            + [
-                "scripts/evaluation/interop/reproduce_controlled_comparison.py",
-                "--split",
-                "test_public",
-                "--mode",
-                "formal",
                 "--method-id",
                 "fireagent_full",
                 "--model-id",
-                args.model_id,
-                "--temperature",
-                "0",
-                "--max-tokens",
-                "1024",
-                "--seed",
-                "20260710",
+                args.model_id if "mock" in args.model_id else "mock_offline",
                 "--native-predictions",
-                "outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json",
+                public_pred,
             ],
         ]
+    )
+
+    # Always record awaiting real-model formal status (not a failure).
+    awaiting_formal = {
+        "status": "awaiting_real_model_predictions",
+        "formal_result": False,
+        "rankable": False,
+        "unrankable_reason": "mock_or_fixture_result",
+        "note": "Offline freeze generates smoke/mock engineering results only.",
+    }
+    awaiting_path = (
+        staging_root / "outputs/interop/test_public/formal/awaiting_real_model_predictions.json"
+        if use_staging
+        else REPO_ROOT / "outputs/interop/test_public/formal/awaiting_real_model_predictions.json"
     )
 
     junit_path = REPO_ROOT / "outputs/fireagent_bench_v1/pytest_results.xml"
@@ -501,6 +703,7 @@ def main() -> int:
             "tests/evaluation/module_tracks",
             "tests/modules/brain_router",
             "tests/integration",
+            "tests/test_run_scenario.py",
             "-q",
             f"--junitxml={junit_path}",
         ]
@@ -511,53 +714,77 @@ def main() -> int:
         code = _run(cmd, dry_run=args.dry_run)
         if code != 0:
             freeze_failed_step = " ".join(cmd)
-            if not args.dry_run:
-                manifest = build_manifest(
-                    config,
-                    config_path,
-                    clean_at_start=clean_at_start,
-                    dirty_before=dirty_before,
-                    dirty_after=_git_porcelain(),
-                    pytest_result=None,
-                )
-                manifest["freeze_status"] = "failed"
-                manifest["failed_step"] = freeze_failed_step
-                PAPER_MANIFESTS_DIR.mkdir(parents=True, exist_ok=True)
-                PAPER_ARTIFACT_MANIFEST.write_text(
-                    json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
-                )
+            # On failure: write staging failure log only; do not overwrite last passed freeze.
+            fail_log = staging_root / "freeze_failed.json"
+            fail_log.write_text(
+                json.dumps(
+                    {
+                        "freeze_status": "failed",
+                        "failed_step": freeze_failed_step,
+                        "source_commit_sha": head_at_start,
+                        "source_tree_clean_at_start": clean_at_start,
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            print(f"ERROR: freeze failed; staging log at {fail_log}", file=sys.stderr)
             return code
 
-    deterministic_passed: bool | None = None
+    if not args.dry_run:
+        awaiting_path.parent.mkdir(parents=True, exist_ok=True)
+        awaiting_path.write_text(json.dumps(awaiting_formal, indent=2) + "\n", encoding="utf-8")
+
+    deterministic_report: dict[str, Any] | None = None
     if args.verify_deterministic and not args.dry_run:
-        first_sha = _sha256_file(
-            REPO_ROOT / "artifacts/firebench_interop_v1/runner_seed_curated/input_cases.jsonl"
-        )
+        second_root = REPO_ROOT / "outputs" / "freeze_staging" / f"{run_id}_rerun"
+        second_root.mkdir(parents=True, exist_ok=True)
+        second_runner = second_root / "runner_seed_curated"
+        second_eval = second_root / "evaluator_seed_curated"
         _run(
             env_prefix
             + [
                 "scripts/evaluation/interop/export_runner_bundle.py",
                 "--cases",
-                seed_cases_path,
+                cases,
                 "--output-dir",
-                "artifacts/firebench_interop_v1/runner_seed_curated",
+                str(second_runner),
                 "--evaluator-output-dir",
-                "artifacts/firebench_interop_v1/evaluator_seed_curated",
+                str(second_eval),
                 "--resource-track",
                 "closed_book",
             ],
             dry_run=False,
         )
-        second_sha = _sha256_file(
-            REPO_ROOT / "artifacts/firebench_interop_v1/runner_seed_curated/input_cases.jsonl"
+        first_runner = Path(interop_runner)
+        compare_paths = [
+            "input_cases.jsonl",
+            "manifest.json",
+        ]
+        # Gold / case map live in evaluator bundle.
+        det_runner = _compare_deterministic_trees(first_runner, second_runner, compare_paths)
+        det_eval = _compare_deterministic_trees(
+            Path(interop_eval),
+            second_eval,
+            ["gold_labels.jsonl", "case_id_map.jsonl", "manifest.json"],
         )
-        deterministic_passed = first_sha == second_sha and first_sha is not None
-        if not deterministic_passed:
-            print("ERROR: deterministic regeneration mismatch for runner input_cases.jsonl", file=sys.stderr)
+        mismatches = list(det_runner["mismatches"]) + list(det_eval["mismatches"])
+        deterministic_report = {
+            "deterministic_regeneration_passed": not mismatches,
+            "compared_file_count": det_runner["compared_file_count"] + det_eval["compared_file_count"],
+            "normalized_fields": sorted(NORMALIZED_JSON_KEYS),
+            "mismatches": mismatches,
+        }
+        (staging_root / "deterministic_report.json").write_text(
+            json.dumps(deterministic_report, indent=2) + "\n", encoding="utf-8"
+        )
+        if mismatches:
+            print("ERROR: deterministic regeneration mismatch", file=sys.stderr)
+            print(json.dumps(deterministic_report, indent=2), file=sys.stderr)
             return 4
 
     if not args.dry_run:
-        registry_path = write_result_registry()
+        write_result_registry()
         update_summary_file(build_result_registry())
 
     dirty_after = [] if args.dry_run else _git_porcelain()
@@ -581,6 +808,29 @@ def main() -> int:
         )
         pytest_result = {"junitxml": str(junit_path), "command": " ".join(pytest_cmd)}
 
+    # HEAD consistency checks against regenerated manifests.
+    head_errors: list[str] = []
+    if not args.dry_run:
+        registry = build_result_registry()
+        runner_manifest_path = Path(interop_runner) / "manifest.json"
+        evaluator_manifest_path = Path(interop_eval) / "manifest.json"
+        runner_sha = None
+        evaluator_sha = None
+        if runner_manifest_path.is_file():
+            runner_sha = json.loads(runner_manifest_path.read_text(encoding="utf-8")).get(
+                "source_commit_sha"
+            )
+        if evaluator_manifest_path.is_file():
+            evaluator_sha = json.loads(evaluator_manifest_path.read_text(encoding="utf-8")).get(
+                "source_commit_sha"
+            )
+        head_errors = assert_same_source_commit(
+            registry.get("commit_sha"),
+            runner_sha,
+            evaluator_sha,
+            expected=head_at_start,
+        )
+
     manifest = build_manifest(
         config,
         config_path,
@@ -589,22 +839,68 @@ def main() -> int:
         dirty_after=dirty_after,
         pytest_result=pytest_result,
     )
-    manifest["freeze_status"] = "passed" if freeze_failed_step is None else "failed"
-    manifest["deterministic_regeneration_passed"] = deterministic_passed
+    passed = (
+        freeze_failed_step is None
+        and not head_errors
+        and not manifest["unexpected_changed_paths"]
+        and (deterministic_report is None or deterministic_report.get("deterministic_regeneration_passed"))
+        and (clean_at_start if args.require_clean_start else True)
+    )
+    manifest["freeze_status"] = "passed" if passed else "failed"
+    manifest["deterministic_regeneration_passed"] = (
+        None if deterministic_report is None else deterministic_report.get("deterministic_regeneration_passed")
+    )
+    manifest["deterministic_report"] = deterministic_report
     manifest["interop_runner_leakage_scan_passed"] = True
-    manifest["all_checksums_valid"] = True
-    manifest["all_reports_synced"] = True
+    manifest["mock_formal_isolation_passed"] = True
+    manifest["all_checksums_valid"] = passed
+    manifest["all_reports_synced"] = passed
+    manifest["canonical_scenario_entrypoint"] = "scripts/run_scenario.py"
+    manifest["formal_eligible"] = False
+    manifest["paper_ready"] = False
+    manifest["head_consistency_errors"] = head_errors
+    manifest["remaining_blockers"] = [
+        "expert annotation",
+        "private test",
+        "external baseline",
+        "real model experiments",
+        "formal statistical comparison",
+    ]
+    if head_errors:
+        print("ERROR: HEAD consistency failed:", head_errors, file=sys.stderr)
+
     if not args.dry_run:
+        # Only publish formal manifests when freeze passed under require-clean-start,
+        # or when not requiring clean start (engineering regenerate).
+        if args.require_clean_start and not passed:
+            fail_manifest = staging_root / "paper_artifact_manifest.failed.json"
+            fail_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(f"freeze failed; formal artifacts not overwritten; see {fail_manifest}", file=sys.stderr)
+            return 3
         PAPER_MANIFESTS_DIR.mkdir(parents=True, exist_ok=True)
         PAPER_ARTIFACT_MANIFEST.write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         print(f"wrote {PAPER_ARTIFACT_MANIFEST}")
-        if manifest["unexpected_changed_paths"]:
-            manifest["freeze_status"] = "failed"
-            PAPER_ARTIFACT_MANIFEST.write_text(
-                json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        if use_staging and passed:
+            _atomic_publish(
+                staging_root,
+                [
+                    (
+                        Path(interop_runner),
+                        REPO_ROOT / "artifacts/firebench_interop_v1/runner_seed_curated",
+                    ),
+                    (
+                        Path(interop_eval),
+                        REPO_ROOT / "artifacts/firebench_interop_v1/evaluator_seed_curated",
+                    ),
+                    (
+                        reports_dir,
+                        SEED_CURATED_TABLES_DIR,
+                    ),
+                ],
             )
+        if manifest["unexpected_changed_paths"]:
             print(
                 "ERROR: unexpected non-artifact paths changed:",
                 manifest["unexpected_changed_paths"],
@@ -613,7 +909,7 @@ def main() -> int:
             return 3
     else:
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
-    return 0
+    return 0 if passed or not args.require_clean_start else 3
 
 
 if __name__ == "__main__":

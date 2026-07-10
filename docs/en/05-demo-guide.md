@@ -1,6 +1,16 @@
 # Demo Guide
 
-## Recommended Current Route
+## Canonical Experiment Entrypoint
+
+```powershell
+python scripts/run_scenario.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+python scripts/run_scenario.py --scenario "..." --full
+python scripts/run_scenario.py --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl --limit 10 --output outputs/manual/results.jsonl
+```
+
+This is the canonical offline-safe research entry. Admin Walkthrough below is a **display** entry, not the experiment entry.
+
+## Recommended Display Route (Admin Walkthrough)
 
 Use Admin Full System Walkthrough for the current integrated research prototype demo:
 
