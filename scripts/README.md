@@ -125,6 +125,12 @@ python scripts/evaluation/fireagent_bench/run_resource_experiment.py \
   --config configs/experiments/resource_benchmark_v1.yaml \
   --resume
 
+# Large-scale readiness (development vs formal flags)
+python scripts/evaluation/fireagent_bench/check_large_scale_readiness.py \
+  --config configs/experiments/resource_benchmark_v1.yaml
+
+python scripts/evaluation/fireagent_bench/run_large_scale_readiness_smoke.py
+
 python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
   --runs \
     outputs/resource_experiments/resource_v1/RUN_ID \

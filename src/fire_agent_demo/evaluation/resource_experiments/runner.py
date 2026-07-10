@@ -32,6 +32,7 @@ from fire_agent_demo.evaluation.resource_experiments.config import (
 )
 from fire_agent_demo.evaluation.resource_experiments.formal_gate import (
     FormalExperimentBlockedError,
+    FormalGateResult,
     evaluate_formal_experiment_gate,
     formal_gate_to_dict,
 )
@@ -46,6 +47,7 @@ from fire_agent_demo.evaluation.resource_experiments.registry import (
 )
 from fire_agent_demo.evaluation.resource_experiments.reporting import write_summary_md
 from fire_agent_demo.evaluation.resource_experiments.resume_integrity import (
+    resume_integrity_to_dict,
     validate_resume_integrity,
 )
 from fire_agent_demo.evaluation.resource_experiments.scheduling import (
@@ -108,6 +110,82 @@ class AblationFingerprint:
     resource_ablation_id: str | None
     disabled_resources: tuple[str, ...]
     is_ablation: bool
+
+
+class ResourceMutationDetectedError(RuntimeError):
+    """Raised when parent resource files change during an experiment run."""
+
+    def __init__(
+        self,
+        *,
+        start_sha: str,
+        end_sha: str,
+        run_dir: Path | None = None,
+    ) -> None:
+        self.start_sha = start_sha
+        self.end_sha = end_sha
+        self.run_dir = run_dir
+        super().__init__(
+            "resource mutation detected during experiment: "
+            f"start={start_sha[:16]}… end={end_sha[:16]}…"
+        )
+
+
+def build_effective_resource_manifest(
+    *,
+    parent_manifest: dict[str, Any],
+    ablation: AblationFingerprint,
+) -> dict[str, Any]:
+    """Build the effective (post-ablation) resource manifest for execution."""
+    if not ablation.is_ablation:
+        effective = dict(parent_manifest)
+        effective["parent_resource_bundle_id"] = None
+        effective["parent_resource_bundle_sha256"] = None
+        effective["effective_resource_bundle_id"] = ablation.effective_resource_bundle_id
+        effective["effective_resource_bundle_sha256"] = (
+            ablation.effective_resource_bundle_sha256
+        )
+        effective["resource_ablation_id"] = None
+        effective["disabled_resources"] = []
+        effective["effective_rule_count"] = ablation.effective_rule_count
+        effective["effective_evidence_chunk_count"] = (
+            ablation.effective_evidence_chunk_count
+        )
+        effective["effective_triple_count"] = ablation.effective_triple_count
+        effective["dynamic_snapshot_suppressed"] = bool(
+            ablation.suppress_dynamic_snapshots
+        )
+        return effective
+
+    rule_layer = dict(parent_manifest.get("rule_layer") or {})
+    knowledge_layer = dict(parent_manifest.get("knowledge_layer") or {})
+    rule_layer["record_count"] = ablation.effective_rule_count
+    knowledge_layer["evidence_chunk_count"] = ablation.effective_evidence_chunk_count
+    knowledge_layer["triple_count"] = ablation.effective_triple_count
+    return {
+        "schema_version": parent_manifest.get("schema_version"),
+        "bundle_id": ablation.effective_resource_bundle_id,
+        "resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
+        "parent_resource_bundle_id": ablation.parent_resource_bundle_id,
+        "parent_resource_bundle_sha256": ablation.parent_resource_bundle_sha256,
+        "effective_resource_bundle_id": ablation.effective_resource_bundle_id,
+        "effective_resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
+        "resource_ablation_id": ablation.resource_ablation_id,
+        "disabled_resources": list(ablation.disabled_resources),
+        "effective_rule_count": ablation.effective_rule_count,
+        "effective_evidence_chunk_count": ablation.effective_evidence_chunk_count,
+        "effective_triple_count": ablation.effective_triple_count,
+        "dynamic_snapshot_suppressed": bool(ablation.suppress_dynamic_snapshots),
+        "rule_layer": rule_layer,
+        "knowledge_layer": knowledge_layer,
+        "dynamic_layer": dict(parent_manifest.get("dynamic_layer") or {}),
+        "actual_review_status": parent_manifest.get("actual_review_status"),
+        "review_policy": parent_manifest.get("review_policy"),
+        "review_status": parent_manifest.get("review_status"),
+        "formal_resource_eligible": False,
+        "review_counts": parent_manifest.get("review_counts"),
+        "real_world_execution_allowed": False,
+    }
 
 
 def sha256_file(path: Path) -> str:
@@ -388,6 +466,8 @@ def _execute_one_case(
                 cli_state=None,
                 row=online,
                 resource_bundle=resource_bundle,
+                case_id=case_id,
+                formal_mode=bool(experiment.formal_mode),
             )
         record = build_run_record(
             scenario=scenario,
@@ -690,7 +770,49 @@ def run_resource_experiment(
 
     # Load resource + runtime ONCE.
     resource_cache = ResourceCache()
-    base_bundle = load_resource_bundle(experiment.resource_config)
+    try:
+        base_bundle = load_resource_bundle(experiment.resource_config)
+    except Exception as exc:  # noqa: BLE001
+        if bool(experiment.formal_mode):
+            # Formal mode must fail closed before cases; still emit formal_gate.json.
+            if resume_run_dir is not None:
+                run_dir = Path(resume_run_dir)
+                run_id_value = run_dir.name
+            else:
+                run_id_value = run_id or str(uuid.uuid4())
+                run_dir = (
+                    experiment.output_root / experiment.experiment_id / run_id_value
+                )
+            run_dir.mkdir(parents=True, exist_ok=True)
+            blocked = FormalGateResult(
+                formal_mode=True,
+                passed=False,
+                formal_eligible=False,
+                reasons=[
+                    "resource_bundle_load_failed",
+                    "resource_not_formal_eligible",
+                ],
+                git_clean=git_clean,
+                behind_main=behind_main,
+                resource_formal_eligible=False,
+                mock_mode_used=(
+                    str(experiment.input_llm_mode).lower() == "mock"
+                    or str(experiment.agent_llm_mode).lower() == "mock"
+                ),
+                default_mock_dynamic_allowed=False,
+                runtime_asset_mutation_allowed=False,
+                execution_class="formal",
+            )
+            atomic_write_json(
+                run_dir / "formal_gate.json",
+                {
+                    **formal_gate_to_dict(blocked),
+                    "load_error": str(exc),
+                    "experiment_status": "blocked",
+                },
+            )
+            raise FormalExperimentBlockedError(blocked) from exc
+        raise
     resource_cache.preload(base_bundle)
     runtime_started = time.perf_counter()
     runtime_config = load_runtime_config(experiment.runtime_config)
@@ -711,12 +833,29 @@ def run_resource_experiment(
     )
     # Ablation filters in-memory only; cache must not reload.
     assert resource_cache.metrics()["resource_reload_count"] == 0
+    formal_gate_started = time.perf_counter()
     formal_gate = evaluate_formal_experiment_gate(
         experiment=experiment,
-        resource_bundle=bundle,
+        resource_bundle=base_bundle,
         git_clean=git_clean,
         behind_main=behind_main,
     )
+    formal_gate_latency_ms = round(
+        (time.perf_counter() - formal_gate_started) * 1000.0,
+        3,
+    )
+
+    # Resolve run directory early so blocked formal runs can still write formal_gate.json.
+    if resume_run_dir is not None:
+        run_dir = Path(resume_run_dir)
+        run_id_value = run_dir.name
+    else:
+        run_id_value = run_id or str(uuid.uuid4())
+        run_dir = experiment.output_root / experiment.experiment_id / run_id_value
+    run_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_json(run_dir / "formal_gate.json", formal_gate_to_dict(formal_gate))
+    if formal_gate.formal_mode and not formal_gate.passed:
+        raise FormalExperimentBlockedError(formal_gate)
 
     # P1-8: disk fingerprint of parent bundle files at start.
     resource_bundle_sha256_start = str(
@@ -767,40 +906,20 @@ def run_resource_experiment(
         warmup_cases=int(experiment.warmup_cases),
     )
 
-    if resume_run_dir is not None:
-        run_dir = Path(resume_run_dir)
-        run_id_value = run_dir.name
-        run_dir.mkdir(parents=True, exist_ok=True)
-        if (run_dir / "run_state.json").is_file():
-            checkpoint = CheckpointStore.load_for_resume(run_dir, fingerprints)
-        else:
-            # --run-id with resume enabled but no prior state → start fresh under that id.
-            checkpoint = CheckpointStore.create(
-                run_dir,
-                fingerprints,
-                case_order=unique_case_ids,
-                execution_order=execution_order,
-                warmup_case_ids=warmup_ids,
-            )
+    if resume_run_dir is not None and (run_dir / "run_state.json").is_file():
+        checkpoint = CheckpointStore.load_for_resume(run_dir, fingerprints)
+    elif experiment.resume and (run_dir / "run_state.json").is_file():
+        checkpoint = CheckpointStore.load_for_resume(run_dir, fingerprints)
     else:
-        run_id_value = run_id or str(uuid.uuid4())
-        run_dir = experiment.output_root / experiment.experiment_id / run_id_value
-        run_dir.mkdir(parents=True, exist_ok=True)
-        if experiment.resume and (run_dir / "run_state.json").is_file():
-            checkpoint = CheckpointStore.load_for_resume(run_dir, fingerprints)
-        else:
-            checkpoint = CheckpointStore.create(
-                run_dir,
-                fingerprints,
-                case_order=unique_case_ids,
-                execution_order=execution_order,
-                warmup_case_ids=warmup_ids,
-            )
+        checkpoint = CheckpointStore.create(
+            run_dir,
+            fingerprints,
+            case_order=unique_case_ids,
+            execution_order=execution_order,
+            warmup_case_ids=warmup_ids,
+        )
 
     _write_resolved_yamls(run_dir, experiment=experiment, runtime_config=runtime_config)
-    atomic_write_json(run_dir / "formal_gate.json", formal_gate_to_dict(formal_gate))
-    if formal_gate.formal_mode and not formal_gate.passed:
-        raise FormalExperimentBlockedError(formal_gate)
 
     done = set(checkpoint.completed_execution_ids) | set(checkpoint.failed_execution_ids)
     pending = [item for item in work_items if item.execution_id not in done]
@@ -808,7 +927,7 @@ def run_resource_experiment(
     results_by_execution: dict[str, CaseResult] = {}
     prior_predictions = _load_prior_predictions(run_dir, repetitions=repetitions)
     prior_prediction_rows = _load_prior_prediction_rows(run_dir, repetitions=repetitions)
-    validate_resume_integrity(
+    integrity = validate_resume_integrity(
         completed_execution_ids=checkpoint.completed_execution_ids,
         failed_execution_ids=checkpoint.failed_execution_ids,
         execution_order=execution_order,
@@ -817,6 +936,7 @@ def run_resource_experiment(
             item.execution_id for item in work_items if item.phase == "warmup"
         ],
     )
+    atomic_write_json(run_dir / "resume_integrity.json", resume_integrity_to_dict(integrity))
 
     def _worker(_local_index: int, item: ExperimentWorkItem) -> CaseResult:
         return _execute_one_case(
@@ -829,47 +949,60 @@ def run_resource_experiment(
         )
 
     failure_count = len(checkpoint.failed_execution_ids)
+    warmup_pending = [item for item in pending if item.phase == "warmup"]
+    formal_pending = [item for item in pending if item.phase == "formal"]
+    warmup_wall_clock_seconds = 0.0
+    formal_wall_clock_seconds = 0.0
 
-    chunk_size = max(int(experiment.checkpoint_every), 1)
-    for start in range(0, len(pending), chunk_size):
-        chunk = pending[start : start + chunk_size]
-        chunk_results = run_indexed(
-            chunk,
-            _worker,
-            workers=experiment.workers,
-            preserve_order=experiment.preserve_input_order,
-        )
-        for result in chunk_results:
-            results_by_execution[result.execution_id] = result
-            if result.status == "ok":
-                checkpoint.mark_completed(result.execution_id)
-            else:
-                checkpoint.mark_failed(result.execution_id)
-                failure_count += 1
-                if experiment.fail_fast:
-                    raise RuntimeError(
-                        f"fail_fast: execution {result.execution_id} failed: "
-                        f"{(result.failure or {}).get('error_message')}"
-                    )
-                if failure_count > experiment.max_failures:
-                    raise RuntimeError(
-                        f"max_failures exceeded ({experiment.max_failures})"
-                    )
+    def _run_pending_phase(phase_items: list[ExperimentWorkItem]) -> float:
+        nonlocal failure_count
+        if not phase_items:
+            return 0.0
+        phase_started = time.perf_counter()
+        chunk_size = max(int(experiment.checkpoint_every), 1)
+        for start in range(0, len(phase_items), chunk_size):
+            chunk = phase_items[start : start + chunk_size]
+            chunk_results = run_indexed(
+                chunk,
+                _worker,
+                workers=experiment.workers,
+                preserve_order=experiment.preserve_input_order,
+            )
+            for result in chunk_results:
+                results_by_execution[result.execution_id] = result
+                if result.status == "ok":
+                    checkpoint.mark_completed(result.execution_id)
+                else:
+                    checkpoint.mark_failed(result.execution_id)
+                    failure_count += 1
+                    if experiment.fail_fast:
+                        raise RuntimeError(
+                            f"fail_fast: execution {result.execution_id} failed: "
+                            f"{(result.failure or {}).get('error_message')}"
+                        )
+                    if failure_count > experiment.max_failures:
+                        raise RuntimeError(
+                            f"max_failures exceeded ({experiment.max_failures})"
+                        )
 
-        ordered_snapshot: list[CaseResult] = []
-        for item in work_items:
-            if item.execution_id in results_by_execution:
-                ordered_snapshot.append(results_by_execution[item.execution_id])
-            else:
-                prior = _result_from_prior(item, prior_predictions)
-                if prior is not None:
-                    ordered_snapshot.append(prior)
-        _persist_progress(
-            run_dir,
-            checkpoint=checkpoint,
-            results=ordered_snapshot,
-            repetitions=repetitions,
-        )
+            ordered_snapshot: list[CaseResult] = []
+            for item in work_items:
+                if item.execution_id in results_by_execution:
+                    ordered_snapshot.append(results_by_execution[item.execution_id])
+                else:
+                    prior = _result_from_prior(item, prior_predictions)
+                    if prior is not None:
+                        ordered_snapshot.append(prior)
+            _persist_progress(
+                run_dir,
+                checkpoint=checkpoint,
+                results=ordered_snapshot,
+                repetitions=repetitions,
+            )
+        return time.perf_counter() - phase_started
+
+    warmup_wall_clock_seconds = _run_pending_phase(warmup_pending)
+    formal_wall_clock_seconds = _run_pending_phase(formal_pending)
 
     final_results: list[CaseResult] = []
     for item in work_items:
@@ -906,7 +1039,12 @@ def run_resource_experiment(
             )
             continue
         if item.execution_id in checkpoint.completed_execution_ids:
-            # Completed on a prior attempt (e.g. warmup discarded from predictions).
+            # Warmup may complete without a persisted prediction; formal must not.
+            if item.phase == "formal":
+                raise RuntimeError(
+                    "resume integrity violation: completed formal execution "
+                    f"missing prediction: {item.execution_id}"
+                )
             final_results.append(
                 CaseResult(
                     execution_id=item.execution_id,
@@ -933,16 +1071,11 @@ def run_resource_experiment(
         )
 
     # P1-8: recompute parent disk SHA before writing formal evaluations.
-    formal_gate_started = time.perf_counter()
     resource_bundle_sha256_end = str(
         build_resource_manifest(base_bundle).get("resource_bundle_sha256") or ""
     )
     resource_mutation_detected = (
         resource_bundle_sha256_start != resource_bundle_sha256_end
-    )
-    formal_gate_latency_ms = round(
-        (time.perf_counter() - formal_gate_started) * 1000.0,
-        3,
     )
 
     formal_results = [row for row in final_results if row.phase == "formal"]
@@ -951,6 +1084,7 @@ def run_resource_experiment(
     formal_failed = [row for row in formal_results if row.status != "ok"]
     warmup_failed = [row for row in warmup_results if row.status != "ok"]
 
+    artifact_write_started = time.perf_counter()
     performance = build_performance_summary(
         case_count=len(formal_results),
         success_count=len(formal_ok),
@@ -962,7 +1096,9 @@ def run_resource_experiment(
         provider_llm_calls=sum(row.provider_llm_calls for row in final_results),
         mock_llm_calls=sum(row.mock_llm_calls for row in final_results),
         resource_reload_count=reload_count,
-        warmup_wall_clock_seconds=sum(row.latency_ms for row in warmup_results) / 1000.0,
+        warmup_wall_clock_seconds=warmup_wall_clock_seconds,
+        formal_wall_clock_seconds=formal_wall_clock_seconds,
+        total_wall_clock_seconds=wall_clock,
         formal_execution_count=len(formal_results),
         unique_case_count=len(sharded),
         repetitions=repetitions,
@@ -981,6 +1117,7 @@ def run_resource_experiment(
         "warmup_case_ids": warmup_ids,
         "warmup_execution_ids": [row.execution_id for row in warmup_results],
         "latencies_ms": [row.latency_ms for row in warmup_results],
+        "warmup_wall_clock_seconds": round(warmup_wall_clock_seconds, 6),
         "failures": [row.failure for row in warmup_failed if row.failure is not None],
         "discarded_from_formal_scoring": True,
     }
@@ -993,11 +1130,22 @@ def run_resource_experiment(
     if resource_mutation_detected:
         evaluation_payload = {
             "evaluate": False,
+            "experiment_status": "failed",
             "reason": "resource_mutation_detected",
             "resource_bundle_sha256_start": resource_bundle_sha256_start,
             "resource_bundle_sha256_end": resource_bundle_sha256_end,
         }
         checkpoint.status = "failed"
+        atomic_write_json(
+            run_dir / "resource_mutation_report.json",
+            {
+                "resource_mutation_detected": True,
+                "resource_bundle_sha256_start": resource_bundle_sha256_start,
+                "resource_bundle_sha256_end": resource_bundle_sha256_end,
+                "resume_allowed": False,
+                "formal_eligible": False,
+            },
+        )
     elif experiment.evaluate and formal_ok:
         (
             evaluation_payload,
@@ -1020,18 +1168,20 @@ def run_resource_experiment(
     else:
         atomic_write_jsonl(run_dir / "predictions_by_execution.jsonl", formal_preds)
     atomic_write_jsonl(run_dir / "failures.jsonl", failures_out)  # type: ignore[arg-type]
-    atomic_write_json(run_dir / "performance.json", performance)
+    if not resource_mutation_detected:
+        atomic_write_json(run_dir / "performance.json", performance)
     if evaluation_payload is not None:
         atomic_write_json(run_dir / "evaluations.json", evaluation_payload)
-    if evaluations_by_repetition is not None:
+    if evaluations_by_repetition is not None and not resource_mutation_detected:
         atomic_write_json(
             run_dir / "evaluations_by_repetition.json", evaluations_by_repetition
         )
-    if evaluations_aggregated is not None:
+    if evaluations_aggregated is not None and not resource_mutation_detected:
         atomic_write_json(
             run_dir / "evaluations_aggregated.json", evaluations_aggregated
         )
-    atomic_write_jsonl(run_dir / "case_metrics.jsonl", case_metrics_rows)
+    if not resource_mutation_detected:
+        atomic_write_jsonl(run_dir / "case_metrics.jsonl", case_metrics_rows)
 
     random_seed = getattr(
         getattr(runtime_config, "execution", None), "deterministic_seed", None
@@ -1043,6 +1193,34 @@ def run_resource_experiment(
         api_model=None,
     )
     parent_manifest = dict(base_bundle.manifest or {})
+    effective_manifest = build_effective_resource_manifest(
+        parent_manifest=parent_manifest,
+        ablation=ablation,
+    )
+
+    if resource_mutation_detected:
+        experiment_status = "failed"
+        post_run_formal_eligible = False
+    elif formal_failed:
+        experiment_status = "completed_with_failures"
+        post_run_formal_eligible = False
+    else:
+        experiment_status = "completed"
+        post_run_formal_eligible = bool(
+            formal_gate.formal_mode
+            and formal_gate.passed
+            and not resource_mutation_detected
+            and len(formal_failed) == 0
+        )
+
+    artifact_write_latency_ms = round(
+        (time.perf_counter() - artifact_write_started) * 1000.0,
+        3,
+    )
+    performance["artifact_write_latency_ms"] = artifact_write_latency_ms
+    if not resource_mutation_detected:
+        atomic_write_json(run_dir / "performance.json", performance)
+
     manifest = build_experiment_manifest(
         experiment_id=experiment.experiment_id,
         run_id=run_id_value,
@@ -1050,7 +1228,7 @@ def run_resource_experiment(
         dataset_sha256=dataset_sha,
         split=experiment.split,
         case_count=len(formal_items),
-        resource_manifest=parent_manifest,
+        resource_manifest=effective_manifest,
         runtime_config_id=runtime_config.config_id,
         runtime_config_sha256=runtime_sha,
         method=experiment.method,
@@ -1064,7 +1242,8 @@ def run_resource_experiment(
         shard_count=experiment.shard_count,
         shard_index=experiment.shard_index,
         shard_case_count=len(sharded),
-        formal_eligible=False,
+        formal_eligible=post_run_formal_eligible,
+        formal_eligible_set_by="formal_gate_and_post_run_integrity",
         git_clean=git_clean,
         parent_resource_bundle_id=ablation.parent_resource_bundle_id,
         parent_resource_bundle_sha256=ablation.parent_resource_bundle_sha256,
@@ -1080,12 +1259,17 @@ def run_resource_experiment(
         repetitions=repetitions,
         formal_execution_count=len(formal_items),
         unique_case_count=len(sharded),
+        experiment_status=experiment_status,
+        execution_class=formal_gate.execution_class,
+        formal_mode=bool(experiment.formal_mode),
     )
     write_registry_artifacts(
         run_dir,
         manifest=manifest,
         environment=environment,
-        resource_manifest=parent_manifest,
+        resource_manifest=effective_manifest,
+        parent_resource_manifest=parent_manifest if ablation.is_ablation else None,
+        effective_resource_manifest=effective_manifest,
     )
     write_summary_md(
         run_dir,
@@ -1094,8 +1278,19 @@ def run_resource_experiment(
         evaluation=evaluation_payload,
     )
 
-    if not resource_mutation_detected:
-        checkpoint.status = "completed"
+    if resource_mutation_detected:
+        checkpoint.status = "failed"
+        checkpoint.case_order = unique_case_ids
+        checkpoint.execution_order = execution_order
+        checkpoint.warmup_case_ids = warmup_ids
+        checkpoint.persist()
+        raise ResourceMutationDetectedError(
+            start_sha=resource_bundle_sha256_start,
+            end_sha=resource_bundle_sha256_end,
+            run_dir=run_dir,
+        )
+
+    checkpoint.status = "completed"
     checkpoint.case_order = unique_case_ids
     checkpoint.execution_order = execution_order
     checkpoint.warmup_case_ids = warmup_ids
@@ -1113,7 +1308,11 @@ def run_resource_experiment(
         "unique_case_count": len(sharded),
         "warmup_execution_count": len(warmup_results),
         "resource_reload_count": reload_count,
-        "resource_mutation_detected": resource_mutation_detected,
+        "resource_mutation_detected": False,
+        "experiment_status": experiment_status,
+        "execution_class": formal_gate.execution_class,
+        "formal_mode": bool(experiment.formal_mode),
+        "formal_eligible": post_run_formal_eligible,
         "ablation": {
             "parent_resource_bundle_id": ablation.parent_resource_bundle_id,
             "parent_resource_bundle_sha256": ablation.parent_resource_bundle_sha256,

@@ -139,9 +139,19 @@ class CheckpointStore:
         path = run_dir / "run_state.json"
         if not path.is_file():
             raise ResumeMismatchError(f"missing run_state.json for resume: {path}")
+        if (run_dir / "resource_mutation_report.json").is_file():
+            raise ResumeMismatchError(
+                f"resume blocked: resource mutation detected in prior run: {run_dir}"
+            )
         state = read_json(path)
         if not isinstance(state, dict):
             raise ResumeMismatchError("run_state.json must be an object")
+        if str(state.get("status") or "") == "failed" and state.get(
+            "resource_mutation_detected"
+        ):
+            raise ResumeMismatchError(
+                f"resume blocked: prior run failed due to resource mutation: {run_dir}"
+            )
         validate_resume_fingerprints(state, fingerprints)
 
         completed = read_jsonl_ids(run_dir / "completed_execution_ids.jsonl")

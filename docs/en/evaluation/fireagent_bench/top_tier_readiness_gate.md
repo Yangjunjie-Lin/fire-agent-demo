@@ -32,8 +32,13 @@ After Formal Experiment Correctness Closure, the following **engineering infra**
 | large_scale_batch_runner_ready | true |
 | sharding_ready | true |
 | resume_ready | true |
+| formal_mode_gate_ready | true (blocks before warmup/cases; development stays `formal_eligible=false`) |
+| resume_integrity_ready | true (missing formal predictions reject resume) |
+| engineering_freeze_isolated | true (`outputs/freeze_engineering/`; no formal paper writes) |
+| large_scale_readiness_checker_ready | true (`check_large_scale_readiness.py`) |
+| large_scale_smoke_protocol_ready | true (`run_large_scale_readiness_smoke.py`) |
 | real_latency_measurement_ready | true |
-| throughput_measurement_ready | true |
+| throughput_measurement_ready | true (formal vs total wall clocks separated; warmup excluded from formal throughput) |
 | resource_ablation_ready | true |
 | resource_comparison_ready | true |
 | freeze_resource_validation_ready | true (validators exist; see `resource_experiment_required` note below) |
@@ -49,6 +54,8 @@ After Formal Experiment Correctness Closure, the following **engineering infra**
 | Flag | Status |
 |---|---|
 | formal_reviewed_resource_ready | false (`formal_reviewed_v1` is approved-only and may fail until corpora are reviewed) |
+| ready_for_development_large_scale | true when readiness checker + engineering smokes pass on current HEAD |
+| ready_for_formal_large_scale | false until reviewed resources + clean/not-behind-main + formal gate pass |
 | parameter_calibration_ready | false (research calibration of weights/thresholds still open) |
 | expert_evaluation_ready | false |
 | external_baseline_ready | partial |

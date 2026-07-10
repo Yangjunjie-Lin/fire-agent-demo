@@ -123,6 +123,7 @@ def build_experiment_manifest(
     shard_index: int = 0,
     shard_case_count: int | None = None,
     formal_eligible: bool = False,
+    formal_eligible_set_by: str | None = None,
     git_clean: bool | None = None,
     parent_resource_bundle_id: str | None = None,
     parent_resource_bundle_sha256: str | None = None,
@@ -138,9 +139,15 @@ def build_experiment_manifest(
     repetitions: int | None = None,
     formal_execution_count: int | None = None,
     unique_case_count: int | None = None,
+    experiment_status: str | None = None,
+    execution_class: str | None = None,
+    formal_mode: bool | None = None,
 ) -> dict[str, Any]:
-    # formal_eligible may only become true via external validators — default false.
-    if formal_eligible is not False:
+    # formal_eligible may only become true via FormalGate + post-run integrity.
+    if formal_eligible is True:
+        if not formal_eligible_set_by:
+            formal_eligible = False
+    else:
         formal_eligible = False
 
     is_ablation = experiment_type == "resource_ablation"
@@ -164,7 +171,7 @@ def build_experiment_manifest(
         "split": split,
         "case_count": int(case_count),
         "resource_bundle_id": resource_manifest.get("bundle_id"),
-        "resource_bundle_sha256": parent_sha,
+        "resource_bundle_sha256": effective_sha,
         "parent_resource_bundle_id": parent_resource_bundle_id,
         "parent_resource_bundle_sha256": parent_resource_bundle_sha256,
         "effective_resource_bundle_id": effective_id,
@@ -189,7 +196,7 @@ def build_experiment_manifest(
         "mock_llm_call_count": int(mock_llm_call_count),
         "real_world_execution_allowed": False,
         "allow_persist": False,
-        "formal_eligible": False,
+        "formal_eligible": bool(formal_eligible),
         "resource_mutation_detected": bool(resource_mutation_detected),
         "shard_count": int(shard_count),
         "shard_index": int(shard_index),
@@ -197,6 +204,14 @@ def build_experiment_manifest(
             shard_case_count if shard_case_count is not None else case_count
         ),
     }
+    if formal_eligible_set_by is not None:
+        manifest["formal_eligible_set_by"] = formal_eligible_set_by
+    if experiment_status is not None:
+        manifest["experiment_status"] = experiment_status
+    if execution_class is not None:
+        manifest["execution_class"] = execution_class
+    if formal_mode is not None:
+        manifest["formal_mode"] = bool(formal_mode)
     if resource_bundle_sha256_start is not None:
         manifest["resource_bundle_sha256_start"] = resource_bundle_sha256_start
     if resource_bundle_sha256_end is not None:
@@ -229,11 +244,23 @@ def write_registry_artifacts(
     manifest: dict[str, Any],
     environment: dict[str, Any],
     resource_manifest: dict[str, Any],
+    parent_resource_manifest: dict[str, Any] | None = None,
+    effective_resource_manifest: dict[str, Any] | None = None,
 ) -> None:
     from fire_agent_demo.evaluation.resource_experiments.checkpointing import (
         atomic_write_json,
     )
 
+    effective = effective_resource_manifest or resource_manifest
     atomic_write_json(run_dir / "experiment_manifest.json", manifest)
     atomic_write_json(run_dir / "environment.json", environment)
-    atomic_write_json(run_dir / "resource_manifest.json", resource_manifest)
+    # Canonical resource_manifest.json is the effective (executed) view.
+    atomic_write_json(run_dir / "resource_manifest.json", effective)
+    if parent_resource_manifest is not None:
+        atomic_write_json(
+            run_dir / "parent_resource_manifest.json", parent_resource_manifest
+        )
+    if effective_resource_manifest is not None:
+        atomic_write_json(
+            run_dir / "effective_resource_manifest.json", effective_resource_manifest
+        )

@@ -138,8 +138,19 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 ### 4.5 Freeze and resource validation
 
 - Freeze can run resource / runtime / performance-integrity validators (`freeze_resource_validation_ready=true`).
+- **Engineering freeze** (without `--require-clean-start`) writes only under `outputs/freeze_engineering/<run_id>/` and must **not** modify `artifacts/fireagent_bench_v1/paper/`.
+- **Formal freeze** requires `--require-clean-start` + staging + atomic publish; dirty / behind-main / validator failures exit nonzero.
 - `configs/experiments/paper_v1.yaml` currently sets `resource_experiment_required: false` — **formal resource paper claims are not frozen yet**.
 - Committed `test_status` may refer to an earlier formal run; re-validate on a clean HEAD and do not treat it as current evidence.
+
+### 4.6 Formal gate, throughput, resume, readiness
+
+- `formal_mode=false`: dirty / behind / candidate allowed; `execution_class=development`, `formal_eligible=false`.
+- `formal_mode=true`: gate before warmup/formal cases (clean, behind=0, approved-only, no mock, no default-mock 4C); failures write `formal_gate.json` and exit 2.
+- Formal throughput uses `formal_wall_clock_seconds`; warmup is excluded from the formal denominator; also report `total_run_cases_per_second`.
+- Resume: completed formal `execution_id`s must have predictions; missing → integrity failure (exit 4). Resource mutation blocks resume.
+- Ablation writes `parent_resource_manifest.json` + `effective_resource_manifest.json`; `resource_manifest.json` is the effective view.
+- Preflight: `check_large_scale_readiness.py`. Unified smoke: `run_large_scale_readiness_smoke.py`.
 
 ## 5. Code map (control plane)
 
