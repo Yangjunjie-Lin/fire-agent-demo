@@ -2,9 +2,15 @@
   "schema_version": "firebench-interop-v1",
   "bundle_type": "runner",
   "bundle_id": "runner_seed_curated_firebench-interop-v1",
-  "created_at": "2026-07-10T05:41:57.730382+00:00",
+  "created_at": "2026-07-10T06:34:36.579037+00:00",
   "case_count": 50,
+  "split": "seed_curated",
+  "source_commit_sha": "0eb570a03bc8992fcfe0f9ff3fbd83c9f6bcbf4e",
+  "source_tree_clean_at_start": false,
   "no_gold_labels": true,
+  "evaluation_track": "A_shared_outcome",
+  "resource_track": "closed_book",
+  "opaque_case_ids": true,
   "files": {
     "input_cases": "input_cases.jsonl",
     "corpus_manifest": "corpus_manifest.json",
@@ -13,10 +19,10 @@
     "resource_access_policy": "resource_access_policy.json"
   },
   "checksums": {
-    "input_cases.jsonl": "066fe555c74056839bad0b23869f24fc792bc9a5c7c4a8087c396a062476bae3",
-    "corpus_manifest.json": "593f595589995456b909944152c690a2d9de2ab51252fd288c1620020148552d",
-    "prediction_schema.json": "bc6fbb3e61e9be289aaf2d42ca0fc26332c71d30334b69b49cff5e1c05df6997",
-    "experiment_config.json": "a25fb857336797b17f21f0056a1712a8158fe851deaae2d4b957dcac6a7195fe",
-    "resource_access_policy.json": "6e7d01fd1cc6f1f4dc498173103b084031b4e3fcdb3ccea520a0e0b9c9a55c2b"
+    "input_cases.jsonl": "7bb147e6a376d0772b4bb45917a2319d98ed6334a22cbafe6d13a4354000cbc6",
+    "corpus_manifest.json": "8f54b89c7c377435c6701602b5639d890c1513beb4d4b425a12eee799028b3a7",
+    "prediction_schema.json": "c2c23216d12aecb05c8b3b53d3a9a7e560ea28d66c9f3fa0cbd331d4f2fbbb6d",
+    "experiment_config.json": "2aba8b2081716fd38b828484de388de6e1ecdbb52cbfc9948e9e9df8be1fb7ff",
+    "resource_access_policy.json": "d89d3147bd69de8fb3ac5af244faa39b07d4e788eb382985d95eed88bf56c115"
   }
 }

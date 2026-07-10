@@ -1,21 +1,5 @@
 #!/usr/bin/env python3
-"""Formal closed-book interop smoke entry (no paid API, no forged baselines).
-
-Default:
-  split=test_public
-  resource_track=closed_book
-  paid API=false
-  real-world execution=false
-  formal_result=false unless model_id and controls are complete
-
-Flow:
-  export runner/evaluator → convert Track A → validate → evaluate →
-  non-paper smoke comparison
-
-When external baseline predictions are absent, writes:
-  {"status": "awaiting_external_predictions"}
-and never promotes dummy fixtures into a formal leaderboard.
-"""
+"""Formal closed-book interop entry with formal/smoke physical isolation."""
 
 from __future__ import annotations
 
@@ -29,6 +13,26 @@ from typing import Any
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+SRC_DIR = REPO_ROOT / "src"
+for path in (REPO_ROOT, SRC_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+from fire_agent_demo.evaluation.interop.method_run_manifest import (  # noqa: E402
+    build_method_run_manifest,
+    controlled_metadata_complete,
+    sha256_file,
+    write_method_run_manifest,
+)
+
+
+def git_sha() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True
+        ).strip()
+    except Exception:
+        return "unknown"
 
 
 def _run(cmd: list[str], *, dry_run: bool) -> int:
@@ -38,56 +42,41 @@ def _run(cmd: list[str], *, dry_run: bool) -> int:
     return int(subprocess.run(cmd, cwd=REPO_ROOT).returncode)
 
 
+def bundle_sha(path: Path) -> str | None:
+    manifest = path / "manifest.json"
+    return sha256_file(manifest) if manifest.is_file() else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--split",
-        default="test_public",
-        choices=("test_public", "seed_curated", "challenge", "dev"),
-    )
-    parser.add_argument(
-        "--resource-track",
-        default="closed_book",
-        choices=("closed_book", "shared_corpus", "external_corpus"),
-    )
-    parser.add_argument(
-        "--cases",
-        type=Path,
-        default=None,
-        help="Override cases JSONL (default: benchmarks/.../<split>.jsonl)",
-    )
-    parser.add_argument(
-        "--native-predictions",
-        type=Path,
-        default=None,
-        help="FireAgent native predictions JSON/JSONL for Track A conversion",
-    )
-    parser.add_argument(
-        "--model-id",
-        default=None,
-        help="If unset, comparison remains non-formal / unrankable for controlled track",
-    )
+    parser.add_argument("--split", default="test_public")
+    parser.add_argument("--resource-track", default="closed_book")
+    parser.add_argument("--cases", type=Path, default=None)
+    parser.add_argument("--native-predictions", type=Path, default=None)
+    parser.add_argument("--model-id", default=None)
+    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--max-tokens", type=int, default=1024)
+    parser.add_argument("--seed", type=int, default=20260710)
+    parser.add_argument("--mode", choices=("smoke", "formal"), default="smoke")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
     if args.resource_track != "closed_book":
-        print(
-            "ERROR: formal entry defaults to closed_book. "
-            "shared_corpus requires verified license packaging.",
-            file=sys.stderr,
-        )
+        print("ERROR: only closed_book supported in this entrypoint", file=sys.stderr)
         return 2
 
     cases = args.cases or (
         REPO_ROOT / "benchmarks" / "fireagent_bench_v1" / "cases" / f"{args.split}.jsonl"
     )
-    out_root = REPO_ROOT / "outputs" / "interop" / args.split
-    runner = out_root / "runner"
-    evaluator = out_root / "evaluator"
-    predictions_dir = out_root / "predictions"
-    metrics_dir = out_root / "metrics"
-    report_dir = out_root / "report"
+    root = REPO_ROOT / "outputs" / "interop" / args.split / args.mode
+    runner = root / "runner"
+    evaluator = root / "evaluator"
+    predictions_dir = root / "predictions"
+    method_runs_dir = root / "method_runs"
+    metrics_dir = root / "metrics"
+    reports_dir = root / "reports"
     py = sys.executable
+    schema = REPO_ROOT / "schemas/firebench_interop_v1/prediction_schema.json"
 
     steps: list[list[str]] = [
         [
@@ -106,21 +95,15 @@ def main() -> int:
 
     native = args.native_predictions
     if native is None:
-        candidates = [
-            REPO_ROOT
-            / "outputs"
-            / "fireagent_bench_v1"
-            / args.split
-            / "full_system_mock_predictions.json",
-            REPO_ROOT
-            / "outputs"
-            / "fireagent_bench_v1"
-            / "seed_curated"
-            / "full_system_mock_predictions.json",
-        ]
-        native = next((path for path in candidates if path.is_file()), None)
+        native = REPO_ROOT / "outputs/fireagent_bench_v1" / args.split / "full_system_mock_predictions.json"
+        if not native.is_file():
+            native = None
 
-    track_a = predictions_dir / "fireagent_full.jsonl"
+    method_id = args.model_id or "fireagent_full"
+    track_a = predictions_dir / f"{method_id}.jsonl"
+    metrics_out = metrics_dir / f"{method_id}.metrics.json"
+    method_run_path = method_runs_dir / f"{method_id}.json"
+
     if native is not None and native.is_file():
         steps.extend(
             [
@@ -132,7 +115,7 @@ def main() -> int:
                     "--output",
                     str(track_a),
                     "--method-id",
-                    "fireagent_full",
+                    method_id,
                     "--case-id-map",
                     str(evaluator / "case_id_map.jsonl"),
                     "--output-format",
@@ -146,78 +129,107 @@ def main() -> int:
                     "--expected-cases",
                     str(runner / "input_cases.jsonl"),
                     "--schema",
-                    str(REPO_ROOT / "schemas/firebench_interop_v1/prediction_schema.json"),
-                ],
-                [
-                    py,
-                    "scripts/evaluation/interop/evaluate_predictions.py",
-                    "--predictions",
-                    str(track_a),
-                    "--evaluator-bundle",
-                    str(evaluator),
-                    "--output",
-                    str(metrics_dir / "fireagent_full.metrics.json"),
-                    "--split",
-                    args.split,
+                    str(schema),
+                    "--require-fbpub-ids",
+                    *(["--formal"] if args.mode == "formal" else []),
                 ],
             ]
         )
     else:
-        awaiting = {
+        status = {
             "status": "awaiting_native_predictions",
             "split": args.split,
-            "resource_track": "closed_book",
+            "mode": args.mode,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "note": "Provide --native-predictions or run FireAgent mock first.",
         }
         if not args.dry_run:
             predictions_dir.mkdir(parents=True, exist_ok=True)
             (predictions_dir / "awaiting_native_predictions.json").write_text(
-                json.dumps(awaiting, indent=2) + "\n", encoding="utf-8"
+                json.dumps(status, indent=2) + "\n", encoding="utf-8"
             )
+        print(json.dumps(status, indent=2))
+        return 0
 
     for cmd in steps:
-        code = _run(cmd, dry_run=args.dry_run)
-        if code != 0:
-            return code
+        if _run(cmd, dry_run=args.dry_run) != 0:
+            return 1
+
+    gold_path = evaluator / "gold_labels.jsonl"
+    runner_sha = bundle_sha(runner)
+    evaluator_sha = bundle_sha(evaluator)
+    manifest = build_method_run_manifest(
+        method_id=method_id,
+        split=args.split,
+        resource_track="closed_book",
+        evaluation_track="A_shared_outcome",
+        model_id=args.model_id,
+        temperature=args.temperature if args.mode == "formal" else None,
+        max_tokens=args.max_tokens if args.mode == "formal" else None,
+        seed=args.seed if args.mode == "formal" else None,
+        runner_bundle_sha=runner_sha,
+        evaluator_bundle_sha=evaluator_sha,
+        gold_file_sha256=sha256_file(gold_path),
+        prediction_schema_sha=sha256_file(schema),
+        corpus_sha=None,
+        source_commit_sha=git_sha(),
+    )
+    if not args.dry_run:
+        write_method_run_manifest(method_run_path, manifest)
+
+    complete, reason = controlled_metadata_complete(manifest)
+    formal = args.mode == "formal" and complete and args.model_id is not None
+    eval_cmd = [
+        py,
+        "scripts/evaluation/interop/evaluate_predictions.py",
+        "--predictions",
+        str(track_a),
+        "--evaluator-bundle",
+        str(evaluator),
+        "--runner-bundle",
+        str(runner),
+        "--method-run-manifest",
+        str(method_run_path),
+        "--output",
+        str(metrics_out),
+        "--split",
+        args.split,
+    ]
+    if formal:
+        eval_cmd.append("--formal")
+    else:
+        eval_cmd.append("--allow-partial")
+    if _run(eval_cmd, dry_run=args.dry_run) != 0 and formal:
+        return 1
 
     external_status: dict[str, Any] = {
         "status": "awaiting_external_predictions",
         "split": args.split,
-        "resource_track": "closed_book",
-        "formal_result": False,
-        "rankable": False,
-        "paid_api_used": False,
-        "real_world_execution_allowed": False,
+        "mode": args.mode,
+        "formal_result": formal,
+        "rankable": formal,
+        "unrankable_reason": None if formal else (reason or "smoke_or_missing_controlled_metadata"),
         "model_id": args.model_id,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "note": (
-            "Dummy fixtures must not enter formal leaderboards. "
-            "Provide external prediction JSONL under predictions/ to continue."
-        ),
     }
     if not args.dry_run:
-        report_dir.mkdir(parents=True, exist_ok=True)
-        (report_dir / "external_baseline_status.json").write_text(
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        (reports_dir / "external_baseline_status.json").write_text(
             json.dumps(external_status, indent=2) + "\n", encoding="utf-8"
         )
 
-    metric_files = (
-        sorted(metrics_dir.glob("*.metrics.json")) if metrics_dir.exists() else []
-    )
-    if metric_files and not args.dry_run:
-        _run(
-            [
-                py,
-                "scripts/evaluation/interop/build_comparison_report.py",
-                "--metrics",
-                *[str(path) for path in metric_files],
-                "--output-dir",
-                str(report_dir / "smoke"),
-                "--allow-unrankable-only",
-            ],
-            dry_run=False,
-        )
+    if not args.dry_run and metrics_out.is_file():
+        compare_cmd = [
+            py,
+            "scripts/evaluation/interop/build_comparison_report.py",
+            "--metrics",
+            str(metrics_out),
+            "--output-dir",
+            str(reports_dir),
+        ]
+        if args.mode == "smoke":
+            compare_cmd.append("--allow-unrankable-only")
+        if _run(compare_cmd, dry_run=False) != 0 and args.mode == "formal":
+            return 1
 
     print(json.dumps(external_status, indent=2))
     return 0

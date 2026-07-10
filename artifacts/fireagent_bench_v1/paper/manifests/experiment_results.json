@@ -1,7 +1,7 @@
 {
   "schema": "fireagent_bench_result_registry_v1",
-  "timestamp_utc": "2026-07-10T06:14:05.771338+00:00",
-  "commit_sha": "3ceefefda21b4e34f22c4dd407685a92f436763f",
+  "timestamp_utc": "2026-07-10T06:39:33.839123+00:00",
+  "commit_sha": "0eb570a03bc8992fcfe0f9ff3fbd83c9f6bcbf4e",
   "git_dirty": true,
   "branch": "evaluation/benchmark-v1",
   "metric_version": "1.1",
@@ -16,17 +16,19 @@
       "cases": "benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl",
       "cases_sha256": "116b2b08a34db59b06d97f732496756f2da458a0ac44efe03e6984a5cff81880",
       "predictions": "outputs/fireagent_bench_v1/seed_curated/full_system_mock_predictions.json",
-      "predictions_sha256": "206925b53eb03d987d10eeaf177bc982558beb48a6762933ea85545f75b5212b",
+      "predictions_sha256": "5333e7d8fdb5a0742fc75382919dd41877d469e1a17140e844093e35ef0bbdf6",
       "result": {
         "path": "outputs/fireagent_bench_v1/seed_curated/full_system_mock.json",
-        "sha256": "9d353f2811c977b393e16206d91909c255a6d5eda5b2847752fd32ef39cd0213",
+        "sha256": "dc33afab6e919f38c6ff822dbfa7c8740ee44f746a4754379e5a2f5dc230f729",
         "case_count": 50,
         "metric_version": "1.1",
         "raw_score": 0.7357354669719375,
+        "label_aware_score": 0.7357354669719375,
         "critical_failure_rate": 0.0,
         "strict_output_pass_rate": 0.0,
         "provider_llm_call_count": 0.0,
-        "mock_llm_call_count": 0.0
+        "mock_llm_call_count": 0.0,
+        "llm_call_count": 0.0
       },
       "generation_command": "python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl --method full_system --llm-mode mock --output outputs/fireagent_bench_v1/seed_curated/full_system_mock_predictions.json"
     },
@@ -45,10 +47,12 @@
         "case_count": 12,
         "metric_version": "1.1",
         "raw_score": 0.3188194444444445,
+        "label_aware_score": 0.5313657407407407,
         "critical_failure_rate": 0.08333333333333333,
         "strict_output_pass_rate": 0.6666666666666666,
         "provider_llm_call_count": 0.0,
-        "mock_llm_call_count": 0.0
+        "mock_llm_call_count": 0.0,
+        "llm_call_count": 0.0
       },
       "generation_command": "python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl --method full_system --llm-mode mock --output outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json"
     },
@@ -59,14 +63,16 @@
       "llm_mode": "mock",
       "result": {
         "path": "outputs/fireagent_bench_v1/legacy_internal_aggregate/full_system_legacy_internal_aggregate.json",
-        "sha256": "48c00ffd03520487fcd7b828b571081802aeaf99c266210ffd829ccb32c7bb3b",
+        "sha256": "a8bbfb07eda5865c99c4c569173defbc913ae9682db785933ba6609eb38e444a",
         "case_count": 322,
         "metric_version": "1.1",
-        "raw_score": 0.6109268079381343,
-        "critical_failure_rate": 0.003105590062111801,
-        "strict_output_pass_rate": 0.9161490683229814,
-        "provider_llm_call_count": null,
-        "mock_llm_call_count": null
+        "raw_score": 0.5307175598018675,
+        "label_aware_score": 0.6284545933432227,
+        "critical_failure_rate": 0.006211180124223602,
+        "strict_output_pass_rate": 0.8975155279503105,
+        "provider_llm_call_count": 0.0,
+        "mock_llm_call_count": 0.0,
+        "llm_call_count": 0.0
       },
       "stale_relative_to_purity_fixes": true,
       "notes": [
@@ -85,10 +91,12 @@
         "case_count": 12,
         "metric_version": "1.1",
         "raw_score": 0.43194444444444446,
+        "label_aware_score": 0.6265432098765432,
         "critical_failure_rate": 0.0,
         "strict_output_pass_rate": 0.6666666666666666,
         "provider_llm_call_count": null,
-        "mock_llm_call_count": null
+        "mock_llm_call_count": null,
+        "llm_call_count": 1.0
       },
       "stale_relative_to_purity_fixes": true
     }

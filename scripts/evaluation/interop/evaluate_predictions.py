@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -732,11 +733,122 @@ def evaluate(
     }
 
 
+def git_commit_sha() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=REPO_ROOT,
+            text=True,
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def runner_bundle_sha(runner_bundle: Path | None) -> str | None:
+    if runner_bundle is None:
+        return None
+    manifest = runner_bundle / "manifest.json"
+    return sha256_file(manifest) if manifest.is_file() else None
+
+
+def attach_formal_metadata(
+    result: dict[str, Any],
+    *,
+    method_run: dict[str, Any] | None,
+    runner_bundle: Path | None,
+    evaluator_bundle: Path | None,
+    formal: bool,
+) -> tuple[dict[str, Any], list[str]]:
+    errors: list[str] = []
+    if method_run:
+        control = method_run.get("model_control") if isinstance(method_run.get("model_control"), dict) else {}
+        result["method_id"] = method_run.get("method_id") or result.get("method_id")
+        result["evaluation_track"] = method_run.get("evaluation_track", "A_shared_outcome")
+        result["resource_track"] = method_run.get("resource_track")
+        result["split"] = method_run.get("split") or result.get("split")
+        result["model_id"] = control.get("model_id")
+        result["temperature"] = control.get("temperature")
+        result["max_tokens"] = control.get("max_tokens")
+        result["seed"] = control.get("seed")
+        result["method_config_sha"] = method_run.get("method_config_sha")
+        result["prediction_schema_sha"] = method_run.get("prediction_schema_sha") or result.get(
+            "prediction_schema_sha"
+        )
+        result["gold_file_sha256"] = method_run.get("gold_file_sha256") or result.get("gold_file_sha256")
+        result["corpus_sha"] = method_run.get("corpus_sha")
+        result["source_commit_sha"] = method_run.get("source_commit_sha")
+        result["runner_bundle_sha"] = method_run.get("runner_bundle_sha")
+        result["evaluator_bundle_sha"] = method_run.get("evaluator_bundle_sha")
+        result["paid_api_used"] = method_run.get("paid_api_used", False)
+        result["real_world_execution_allowed"] = method_run.get(
+            "real_world_execution_allowed", False
+        )
+    if runner_bundle and runner_bundle.is_dir():
+        result["runner_bundle_sha"] = result.get("runner_bundle_sha") or runner_bundle_sha(runner_bundle)
+    if evaluator_bundle and evaluator_bundle.is_dir():
+        manifest_path = evaluator_bundle / "manifest.json"
+        if manifest_path.is_file():
+            result["evaluator_bundle_sha"] = result.get("evaluator_bundle_sha") or sha256_file(
+                manifest_path
+            )
+            manifest = read_json(manifest_path)
+            result.setdefault("resource_track", manifest.get("resource_track"))
+            result.setdefault("split", manifest.get("split"))
+
+    prediction_method = result.get("method_id")
+    if method_run and method_run.get("method_id") and prediction_method != method_run.get("method_id"):
+        errors.append(
+            f"method_id mismatch: predictions={prediction_method} manifest={method_run.get('method_id')}"
+        )
+
+    required_always = (
+        "schema_version",
+        "method_id",
+        "metric_version",
+        "evaluation_track",
+        "resource_track",
+        "split",
+        "gold_file_sha256",
+        "evaluator_bundle_sha",
+        "runner_bundle_sha",
+        "prediction_schema_sha",
+        "method_config_sha",
+        "source_commit_sha",
+    )
+    if formal:
+        for key in required_always:
+            if result.get(key) is None:
+                errors.append(f"missing formal metadata field: {key}")
+        if result.get("resource_track") == "closed_book":
+            if "corpus_sha" not in result:
+                errors.append("missing formal metadata field: corpus_sha")
+        elif result.get("resource_track") == "shared_corpus" and not result.get("corpus_sha"):
+            errors.append("shared_corpus requires non-null corpus_sha")
+        control_track = result.get("resource_track") in {"closed_book", "shared_corpus"}
+        if control_track:
+            for key in ("model_id", "temperature", "max_tokens", "seed"):
+                if result.get(key) is None:
+                    errors.append(f"missing controlled metadata field: {key}")
+                    result["unrankable_reason"] = "missing_controlled_metadata"
+
+    if errors:
+        result["formal_result"] = False
+        result["rankable"] = False
+        result["metadata_errors"] = errors
+    elif formal:
+        result["formal_result"] = bool(result.get("formal_result", True))
+        result["rankable"] = bool(result.get("rankable", True))
+    result.setdefault("allow_partial", False)
+    return result, errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Evaluate FireBench interop predictions against gold labels."
     )
     parser.add_argument("--evaluator-bundle", type=Path, help="Evaluator bundle directory.")
+    parser.add_argument("--runner-bundle", type=Path, help="Runner bundle directory.")
+    parser.add_argument("--method-run-manifest", type=Path, help="Formal method run manifest JSON.")
     parser.add_argument("--gold", type=Path, help="Direct gold_labels.jsonl path.")
     parser.add_argument("--predictions", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -744,6 +856,11 @@ def main() -> int:
         "--allow-partial",
         action="store_true",
         help="Debug only: allow missing/extra case_ids. Not for formal reports.",
+    )
+    parser.add_argument(
+        "--formal",
+        action="store_true",
+        help="Require complete formal metadata and exit non-zero on metadata failures.",
     )
     parser.add_argument(
         "--split",
@@ -760,11 +877,16 @@ def main() -> int:
     prediction_records, line_failures = load_predictions(args.predictions)
     prediction_records = list(prediction_records) + list(line_failures)
 
+    method_run: dict[str, Any] | None = None
+    if args.method_run_manifest and args.method_run_manifest.is_file():
+        method_run = read_json(args.method_run_manifest)
+
     try:
         result = evaluate(
             gold_records,
             prediction_records,
             allow_partial=args.allow_partial,
+            require_jsonschema=args.formal and not args.allow_partial,
         )
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
@@ -776,6 +898,7 @@ def main() -> int:
     result["prediction_file"] = str(args.predictions)
     result["prediction_file_sha256"] = sha256_file(args.predictions)
     result["prediction_schema_sha"] = sha256_file(SCHEMA_DIR / "prediction_schema.json")
+    result["source_commit_sha"] = git_commit_sha()
     if args.allow_partial:
         result["formal_result"] = False
         result["rankable"] = False
@@ -786,14 +909,31 @@ def main() -> int:
             manifest = read_json(manifest_path)
             result["resource_track"] = manifest.get("resource_track")
             result.setdefault("split", manifest.get("split"))
+    if args.runner_bundle:
+        result["runner_bundle_sha"] = runner_bundle_sha(args.runner_bundle)
+    if result.get("resource_track") == "closed_book":
+        result["corpus_sha"] = None
+
+    result, metadata_errors = attach_formal_metadata(
+        result,
+        method_run=method_run,
+        runner_bundle=args.runner_bundle,
+        evaluator_bundle=args.evaluator_bundle,
+        formal=args.formal and not args.allow_partial,
+    )
     write_json(args.output, result)
     print(
         "Interop evaluation: "
         f"cases={result['case_count']} matched={result['matched_case_count']} "
         f"cfr={result['critical_failure_rate']:.4f} "
         f"io_macro={result['metrics'].get('io_macro_score', {}).get('value')} "
+        f"formal={result.get('formal_result')} rankable={result.get('rankable')} "
         f"output={args.output}"
     )
+    if metadata_errors and args.formal:
+        for error in metadata_errors:
+            print(f"ERROR: {error}", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -9,7 +9,7 @@ Status after final IO/privacy closure on `evaluation/benchmark-v1`:
 |---|---|---|---|
 | architecture_ready | partial | Route-first + risk single-source + `fire_agent_demo.pipeline` | Legacy `run_behavior_demo(execute_modules=True)` compat wrapper remains |
 | module_evaluation_ready | partial | Module tracks + causal call_count=0 for disableable layers | Expert gold sparse; benefit vectors incomplete |
-| interop_ready | partial | Whitelist runner + opaque IDs + formal schema/evaluator/comparison | Shared-corpus license pending; external baseline predictions awaiting; controlled model_id not filled for paper rank |
+| interop_ready | partial | Whitelist runner bundles regenerated; formal metadata + method run manifest | External baseline predictions awaiting; shared-corpus license pending |
 | benchmark_ready | partial | seed/public contracts + exporter purity + error-analysis null-aware strict | synthetic/single-curator; legacy_internal_aggregate ≠ external generalization |
 | real_experiment_ready | false | API path exists | Paid keys/budget not approved |
 | expert_evaluation_ready | false | Annotation protocol | No independent multi-annotator IAA |

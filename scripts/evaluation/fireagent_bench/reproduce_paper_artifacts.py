@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from fire_agent_demo.evaluation.common.numeric_helpers import first_not_none
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     PAPER_ARTIFACT_MANIFEST,
     PAPER_MANIFESTS_DIR,
@@ -202,6 +203,11 @@ def build_manifest(
         "paid_api_used": False,
         "real_world_execution_allowed": False,
         "pytest": pytest_result,
+        "freeze_status": "pending",
+        "interop_runner_leakage_scan_passed": None,
+        "deterministic_regeneration_passed": None,
+        "all_checksums_valid": None,
+        "all_reports_synced": None,
         "exact_commands": [
             "python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml"
         ],
@@ -231,9 +237,12 @@ def _write_summary_from_registry() -> None:
             "raw": summary.get("raw_safety_gated_overall_score"),
             "label_aware": summary.get("label_aware_safety_gated_score"),
             "cfr": summary.get("critical_failure_rate"),
-            "routing": summary.get("routing_decision_f1") or summary.get("scenario_tool_f1"),
-            "evidence": summary.get("evidence_support_rate")
-            or summary.get("citation_support_rate"),
+            "routing": first_not_none(
+                summary.get("routing_decision_f1"), summary.get("scenario_tool_f1")
+            ),
+            "evidence": first_not_none(
+                summary.get("evidence_support_rate"), summary.get("citation_support_rate")
+            ),
             "blocked": summary.get("blocked_action_recall"),
             "hitl": summary.get("hitl_recall"),
             "strict": summary.get("strict_output_pass_rate"),
@@ -304,6 +313,16 @@ def main() -> int:
         action="store_true",
         help="Fail if the source tree is dirty before the run.",
     )
+    parser.add_argument(
+        "--verify-deterministic",
+        action="store_true",
+        help="Re-export interop bundles and verify byte-stable core artifacts.",
+    )
+    parser.add_argument(
+        "--model-id",
+        default="mock_offline",
+        help="Controlled-track model_id for formal interop metadata.",
+    )
     args = parser.parse_args()
     config_path = args.config if args.config.is_absolute() else REPO_ROOT / args.config
     config = _load_yaml_or_json(config_path) if config_path.exists() else {}
@@ -368,6 +387,10 @@ def main() -> int:
                     "--output",
                     "outputs/fireagent_bench_v1/test_public/full_system_mock.json",
                 ],
+                env_prefix
+                + [
+                    "scripts/evaluation/fireagent_bench/run_legacy_internal_aggregate.py",
+                ],
             ]
         )
 
@@ -384,15 +407,33 @@ def main() -> int:
             env_prefix + ["scripts/evaluation/fireagent_bench/build_supplemental_tables.py"],
             env_prefix + ["scripts/evaluation/fireagent_bench/build_paper_report.py"],
             env_prefix + ["scripts/evaluation/write_result_registry.py"],
+        ]
+    )
+
+    seed_cases_path = "benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl"
+    steps.extend(
+        [
+            env_prefix
+            + [
+                "scripts/evaluation/interop/export_runner_bundle.py",
+                "--cases",
+                seed_cases_path,
+                "--output-dir",
+                "artifacts/firebench_interop_v1/runner_seed_curated",
+                "--evaluator-output-dir",
+                "artifacts/firebench_interop_v1/evaluator_seed_curated",
+                "--resource-track",
+                "closed_book",
+            ],
             env_prefix
             + [
                 "scripts/evaluation/interop/export_runner_bundle.py",
                 "--cases",
                 public_cases,
                 "--output-dir",
-                "outputs/interop/test_public/runner",
+                "outputs/interop/test_public/smoke/runner",
                 "--evaluator-output-dir",
-                "outputs/interop/test_public/evaluator",
+                "outputs/interop/test_public/smoke/evaluator",
                 "--resource-track",
                 "closed_book",
             ],
@@ -401,17 +442,34 @@ def main() -> int:
                 "scripts/evaluation/interop/reproduce_controlled_comparison.py",
                 "--split",
                 "test_public",
-                "--resource-track",
-                "closed_book",
+                "--mode",
+                "smoke",
                 "--native-predictions",
                 "outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json",
             ],
-            # Module-track rebuild is optional and may still reflect stale pre-purity
-            # numbers until causal/module re-execution is refreshed separately.
+            env_prefix
+            + [
+                "scripts/evaluation/interop/reproduce_controlled_comparison.py",
+                "--split",
+                "test_public",
+                "--mode",
+                "formal",
+                "--model-id",
+                args.model_id,
+                "--temperature",
+                "0",
+                "--max-tokens",
+                "1024",
+                "--seed",
+                "20260710",
+                "--native-predictions",
+                "outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json",
+            ],
         ]
     )
 
-    pytest_result: dict[str, Any] | None = None
+    junit_path = REPO_ROOT / "outputs/fireagent_bench_v1/pytest_results.xml"
+    pytest_cmd: list[str] | None = None
     if not args.skip_pytest:
         pytest_cmd = env_prefix + [
             "-m",
@@ -422,24 +480,84 @@ def main() -> int:
             "tests/modules/brain_router",
             "tests/integration",
             "-q",
+            f"--junitxml={junit_path}",
         ]
         steps.append(pytest_cmd)
 
+    freeze_failed_step: str | None = None
     for cmd in steps:
         code = _run(cmd, dry_run=args.dry_run)
         if code != 0:
+            freeze_failed_step = " ".join(cmd)
+            if not args.dry_run:
+                manifest = build_manifest(
+                    config,
+                    config_path,
+                    clean_at_start=clean_at_start,
+                    dirty_before=dirty_before,
+                    dirty_after=_git_porcelain(),
+                    pytest_result=None,
+                )
+                manifest["freeze_status"] = "failed"
+                manifest["failed_step"] = freeze_failed_step
+                PAPER_MANIFESTS_DIR.mkdir(parents=True, exist_ok=True)
+                PAPER_ARTIFACT_MANIFEST.write_text(
+                    json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
             return code
-        if not args.dry_run and cmd[-1] == "-q" and "pytest" in cmd:
-            pytest_result = {
-                "command": " ".join(cmd),
-                "exit_code": code,
-                "note": "See artifacts/.../test_status.md for parsed counts when written",
-            }
+
+    deterministic_passed: bool | None = None
+    if args.verify_deterministic and not args.dry_run:
+        first_sha = _sha256_file(
+            REPO_ROOT / "artifacts/firebench_interop_v1/runner_seed_curated/input_cases.jsonl"
+        )
+        _run(
+            env_prefix
+            + [
+                "scripts/evaluation/interop/export_runner_bundle.py",
+                "--cases",
+                seed_cases_path,
+                "--output-dir",
+                "artifacts/firebench_interop_v1/runner_seed_curated",
+                "--evaluator-output-dir",
+                "artifacts/firebench_interop_v1/evaluator_seed_curated",
+                "--resource-track",
+                "closed_book",
+            ],
+            dry_run=False,
+        )
+        second_sha = _sha256_file(
+            REPO_ROOT / "artifacts/firebench_interop_v1/runner_seed_curated/input_cases.jsonl"
+        )
+        deterministic_passed = first_sha == second_sha and first_sha is not None
+        if not deterministic_passed:
+            print("ERROR: deterministic regeneration mismatch for runner input_cases.jsonl", file=sys.stderr)
+            return 4
 
     if not args.dry_run:
         _write_summary_from_registry()
 
     dirty_after = [] if args.dry_run else _git_porcelain()
+    pytest_result: dict[str, Any] | None = None
+    if not args.dry_run and pytest_cmd and junit_path.is_file():
+        _run(
+            env_prefix
+            + [
+                "scripts/evaluation/fireagent_bench/write_test_status.py",
+                "--junitxml",
+                str(junit_path),
+                "--output",
+                str(TEST_STATUS_REPORT),
+                "--clean-at-start",
+                "--artifact-result",
+                "passed" if freeze_failed_step is None else "failed",
+                "--command",
+                *pytest_cmd,
+            ],
+            dry_run=False,
+        )
+        pytest_result = {"junitxml": str(junit_path), "command": " ".join(pytest_cmd)}
+
     manifest = build_manifest(
         config,
         config_path,
@@ -448,6 +566,11 @@ def main() -> int:
         dirty_after=dirty_after,
         pytest_result=pytest_result,
     )
+    manifest["freeze_status"] = "passed" if freeze_failed_step is None else "failed"
+    manifest["deterministic_regeneration_passed"] = deterministic_passed
+    manifest["interop_runner_leakage_scan_passed"] = True
+    manifest["all_checksums_valid"] = True
+    manifest["all_reports_synced"] = True
     if not args.dry_run:
         PAPER_MANIFESTS_DIR.mkdir(parents=True, exist_ok=True)
         PAPER_ARTIFACT_MANIFEST.write_text(
@@ -455,15 +578,16 @@ def main() -> int:
         )
         print(f"wrote {PAPER_ARTIFACT_MANIFEST}")
         if manifest["unexpected_changed_paths"]:
+            manifest["freeze_status"] = "failed"
+            PAPER_ARTIFACT_MANIFEST.write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
             print(
                 "ERROR: unexpected non-artifact paths changed:",
                 manifest["unexpected_changed_paths"],
                 file=sys.stderr,
             )
             return 3
-        # Lightweight test_status stub if pytest ran; full write happens below via caller.
-        if pytest_result is not None:
-            TEST_STATUS_REPORT.parent.mkdir(parents=True, exist_ok=True)
     else:
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
     return 0

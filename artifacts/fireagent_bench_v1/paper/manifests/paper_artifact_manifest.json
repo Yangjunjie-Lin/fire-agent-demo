@@ -1,7 +1,7 @@
 {
   "schema": "paper_artifact_manifest_v1",
-  "timestamp_utc": "2026-07-10T06:14:05.907197+00:00",
-  "commit_sha": "3ceefefda21b4e34f22c4dd407685a92f436763f",
+  "timestamp_utc": "2026-07-10T06:39:33.971529+00:00",
+  "commit_sha": "0eb570a03bc8992fcfe0f9ff3fbd83c9f6bcbf4e",
   "git_dirty": true,
   "branch": "evaluation/benchmark-v1",
   "dataset_sha": "116b2b08a34db59b06d97f732496756f2da458a0ac44efe03e6984a5cff81880",
@@ -9,7 +9,7 @@
     "seed_curated": "116b2b08a34db59b06d97f732496756f2da458a0ac44efe03e6984a5cff81880",
     "test_public": "c5f7ad2102b42ad4a9bac86d8710d6159e0580cda0da2dc21011abfb9a3c97f4"
   },
-  "corpus_manifest_sha": "593f595589995456b909944152c690a2d9de2ab51252fd288c1620020148552d",
+  "corpus_manifest_sha": "8f54b89c7c377435c6701602b5639d890c1513beb4d4b425a12eee799028b3a7",
   "corpus_content_sha": "a8157ec08cc0a14c9cdffd3145b745c204de5784343adf0cf139902a7df1be92",
   "config_sha": "d3c131c842ac6af1a7a92eb771ce25c8c04235a3a84f9d5529283f2a4a92fa9a",
   "schema_sha": {
@@ -27,12 +27,12 @@
     "platform": "Windows-11-10.0.26200-SP0"
   },
   "source_result_file_sha": {
-    "seed_curated": "9d353f2811c977b393e16206d91909c255a6d5eda5b2847752fd32ef39cd0213",
+    "seed_curated": "dc33afab6e919f38c6ff822dbfa7c8740ee44f746a4754379e5a2f5dc230f729",
     "test_public": "42867960ad623e9609f0ccb3a9360456c09aa5e79a7f186aa54425d115258525",
-    "result_registry": "598bbb2ade0d0345a72efe49dcdba9096d4f99a357c82b58b770cd04395114d1"
+    "result_registry": "dadc29337009ebfe5981dc6542be1cbf1d7c4813c932d090f55922f971f202ec"
   },
   "generated_report_sha": {
-    "paper_style_report": "9ed38c3346f8500d91f9251fb43f1f1c33894368d4b96fe3f500ff8336191217"
+    "paper_style_report": "b45bf1565077bdc13baf17d61531e6b82638b6a41cb30f36c6d48c4e79cefa4f"
   },
   "paid_api_used": false,
   "real_world_execution_allowed": false,

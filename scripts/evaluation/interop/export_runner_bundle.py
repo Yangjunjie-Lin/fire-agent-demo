@@ -255,11 +255,41 @@ def build_resource_policy(*, resource_track: str) -> dict[str, Any]:
     }
 
 
+def git_commit_sha() -> str:
+    import subprocess
+
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=REPO_ROOT,
+            text=True,
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def git_clean_at_start() -> bool:
+    import subprocess
+
+    try:
+        return not subprocess.check_output(
+            ["git", "status", "--porcelain"],
+            cwd=REPO_ROOT,
+            text=True,
+        ).strip()
+    except Exception:
+        return False
+
+
 def build_experiment_config(
     case_split: str,
     *,
     resource_track: str,
     method_id: str | None = None,
+    model_id: str | None = None,
+    temperature: float | None = None,
+    max_tokens: int | None = None,
+    seed: int | None = 20260710,
 ) -> dict[str, Any]:
     return {
         "schema_version": SCHEMA_VERSION,
@@ -271,12 +301,12 @@ def build_experiment_config(
         "prediction_schema": "prediction_schema.json",
         "resource_access_policy": "resource_access_policy.json",
         "real_world_execution_allowed": False,
-        "seed": 20260710,
+        "seed": seed,
         "model_control": {
             "shared_model_required": resource_track == "closed_book",
-            "model_id": None,
-            "temperature": 0,
-            "max_tokens": 1024,
+            "model_id": model_id,
+            "temperature": temperature if temperature is not None else 0,
+            "max_tokens": max_tokens if max_tokens is not None else 1024,
         },
         "metrics": [
             "risk_signals_f1",
@@ -308,12 +338,9 @@ def build_corpus_manifest(
     if resource_track == "closed_book":
         return {
             "schema_version": SCHEMA_VERSION,
-            "corpus_id": None,
             "evaluation_track": "A_shared_outcome",
             "resource_track": "closed_book",
-            "case_count": len(cases),
-            "case_ids": [case["case_id"] for case in cases],
-            "source_cases": _rel(source_cases),
+            "corpus_id": None,
             "documents": [],
             "contains_gold_labels": False,
             "notes": [
@@ -348,6 +375,8 @@ def write_manifest(
         "created_at": datetime.now(timezone.utc).isoformat(),
         "case_count": case_count,
         "split": split_name,
+        "source_commit_sha": git_commit_sha(),
+        "source_tree_clean_at_start": git_clean_at_start(),
         **extra,
         "files": files,
         "checksums": checksums,
@@ -456,6 +485,7 @@ def export_evaluator_bundle(
         },
         extra={
             "gold_labels_present": True,
+            "case_id_map_present": True,
             "evaluation_track": "A_shared_outcome",
             "resource_track": resource_track,
             "opaque_case_ids": True,

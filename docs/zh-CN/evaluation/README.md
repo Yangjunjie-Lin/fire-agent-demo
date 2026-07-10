@@ -38,7 +38,8 @@ input_cases.jsonl
 6. 默认 `resource_track=closed_book`；`shared_corpus` 在许可未验证前不得打包分发。
 7. 当前为 controlled proxy benchmark，不得直接宣称真实消防决策准确率。
 8. `seed_curated` 若仍为单人标注且未 adjudicate，必须在报告中写明限制。
-9. 一键 closed-book smoke：`scripts/evaluation/interop/reproduce_controlled_comparison.py`（无外部预测时只写 `awaiting_external_predictions`）。
+9. Formal/smoke 隔离：`outputs/interop/<split>/formal/` 与 `smoke/`；controlled 需完整 model metadata。
+10. 一键入口：`scripts/evaluation/interop/reproduce_controlled_comparison.py --mode formal --model-id mock_offline ...`
 
 配置示例：`configs/experiments/interop_v1_controlled.yaml`  
 运行产物建议目录：`outputs/interop/<split>/`

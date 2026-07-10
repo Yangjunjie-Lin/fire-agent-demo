@@ -123,12 +123,12 @@ contains no action-labeled cases.
 | Metric | Value |
 |---|---:|
 | Cases | 322 |
-| Raw Score | 0.6109 |
-| Label-aware Score | 0.7184 |
-| Risk Signal F1 | 0.7183 |
-| Routing F1 | 0.7720 |
-| Strict Output Pass Rate | 0.9161 |
-| Critical Failure Rate | 0.0031 |
+| Raw Score | 0.5307 |
+| Label-aware Score | 0.6285 |
+| Risk Signal F1 | 0.7443 |
+| Routing F1 | 0.7909 |
+| Strict Output Pass Rate | 0.8975 |
+| Critical Failure Rate | 0.0062 |
 | Action-labeled Case Count | 0 |
 | Action F1 (labeled cases only) | N/A (0 labeled cases) |
 

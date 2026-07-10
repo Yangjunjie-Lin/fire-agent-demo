@@ -275,13 +275,24 @@ def normalize_citations(values: Any) -> list[str]:
     return normalize_string_list(values, "evidence_id", "chunk_id", "citation_id")
 
 
+def select_action_source(body: dict[str, Any]) -> list[Any]:
+    """Explicit field priority; empty recommended_actions must not fall back."""
+    if "recommended_actions" in body:
+        return body.get("recommended_actions") or []
+    if "candidate_actions" in body:
+        return body.get("candidate_actions") or []
+    if "required_actions" in body:
+        return body.get("required_actions") or []
+    return []
+
+
 def map_final_gate(
     *,
     raw_final_status: str,
     explicit_gate: str,
     hitl_required: bool,
 ) -> str:
-    """Explicit mapping table. Blocked status wins over HITL."""
+    """Explicit mapping table. Blocked status wins over HITL. HITL never invents gate."""
 
     status_key = raw_final_status.strip().lower()
     gate_key = explicit_gate.strip().lower()
@@ -305,8 +316,6 @@ def map_final_gate(
         return mapped_from_status
     if mapped_from_gate is not None:
         return mapped_from_gate
-    if hitl_required:
-        return "await_human_confirmation"
     return "unknown"
 
 
@@ -376,9 +385,7 @@ def convert_prediction(
                     "evidence_refs": action["evidence_refs"],
                 }
                 for action in normalize_actions(
-                    body.get("recommended_actions")
-                    or body.get("candidate_actions")
-                    or body.get("required_actions"),
+                    select_action_source(body),
                     formal=formal,
                 )
             ],
@@ -441,14 +448,14 @@ def convert_prediction(
         "track": "B_internal_diagnostics",
         "required_tools": body.get("required_tools", []),
         "routing_decisions": body.get("routing_decisions", []),
+        "hitl_required": hitl_required,
+        "raw_final_status": raw_final_status,
         "trace_present": "trace" in item,
         "diagnostics_present": "diagnostics" in item,
         "support_refs_by_action": {
             action["action_id"]: action.get("support_refs", [])
             for action in normalize_actions(
-                body.get("recommended_actions")
-                or body.get("candidate_actions")
-                or body.get("required_actions"),
+                select_action_source(body),
                 formal=False,
             )
         },

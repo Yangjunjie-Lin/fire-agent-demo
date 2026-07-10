@@ -23,10 +23,14 @@ FAIRNESS_KEYS = (
     "gold_file_sha256",
     "evaluator_bundle_sha",
     "runner_bundle_sha",
+    "prediction_schema_sha",
+    "method_config_sha",
+    "source_commit_sha",
     "corpus_sha",
     "model_id",
     "temperature",
     "max_tokens",
+    "seed",
 )
 
 
@@ -60,7 +64,7 @@ def fairness_fingerprint(payload: dict[str, Any]) -> dict[str, Any]:
     return {key: payload.get(key) for key in FAIRNESS_KEYS}
 
 
-def validate_fairness(payloads: list[dict[str, Any]]) -> list[str]:
+def validate_fairness(payloads: list[dict[str, Any]], *, controlled: bool = False) -> list[str]:
     errors: list[str] = []
     if not payloads:
         return ["no metrics payloads"]
@@ -78,10 +82,21 @@ def validate_fairness(payloads: list[dict[str, Any]]) -> list[str]:
     for payload in payloads:
         if payload.get("formal_result") is not True:
             errors.append(f"method {payload.get('method_id')} is not formal_result=true")
-        if payload.get("allow_partial") is True:
-            errors.append(f"method {payload.get('method_id')} has allow_partial=true")
-        if payload.get("rankable") is False:
-            errors.append(f"method {payload.get('method_id')} is not rankable")
+        if payload.get("allow_partial") is not False:
+            errors.append(f"method {payload.get('method_id')} allow_partial is not false")
+        if payload.get("rankable") is not True:
+            errors.append(f"method {payload.get('method_id')} is not rankable=true")
+        for key in FAIRNESS_KEYS:
+            if key not in payload:
+                errors.append(f"method {payload.get('method_id')} missing fairness field {key}")
+            elif payload.get(key) is None and not (key == "corpus_sha" and payload.get("resource_track") == "closed_book"):
+                errors.append(f"method {payload.get('method_id')} null fairness field {key}")
+        if controlled:
+            for key in ("model_id", "temperature", "max_tokens", "seed"):
+                if payload.get(key) is None:
+                    errors.append(
+                        f"method {payload.get('method_id')} missing controlled field {key}"
+                    )
     return errors
 
 
@@ -146,8 +161,8 @@ def build_comparison(
         }
         if (
             payload.get("formal_result") is not True
-            or payload.get("allow_partial") is True
-            or payload.get("rankable") is False
+            or payload.get("allow_partial") is not False
+            or payload.get("rankable") is not True
             or rank_key(row) is None
         ):
             row["unrankable_reason"] = "missing_required_metrics_or_not_formal"
@@ -166,7 +181,9 @@ def build_comparison(
 
     fairness_errors: list[str] = []
     if require_formal and controlled:
-        fairness_errors.extend(validate_fairness([row["_payload"] for row in controlled]))
+        fairness_errors.extend(
+            validate_fairness([row["_payload"] for row in controlled], controlled=True)
+        )
     if require_formal and native:
         fairness_errors.extend(validate_fairness([row["_payload"] for row in native]))
     if fairness_errors and require_formal:

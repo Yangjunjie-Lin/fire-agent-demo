@@ -1,26 +1,75 @@
 # Test Status
 
-Machine-recorded status for FireAgent-Bench / firebench-interop-v1 final closure.
+Machine-generated. Do not hand-edit counts.
 
 | Field | Value |
 |---|---|
-| HEAD SHA | `3ceefefda21b4e34f22c4dd407685a92f436763f` |
+| HEAD SHA | `0eb570a03bc8992fcfe0f9ff3fbd83c9f6bcbf4e` |
 | Branch | `evaluation/benchmark-v1` |
-| Source tree clean-at-start (this session audit) | `true` (before local edits) |
-| Command | `python -m pytest tests/evaluation/fireagent_bench tests/evaluation/interop tests/evaluation/module_tracks tests/modules/brain_router tests/integration -q` |
-| Total / passed / failed / skipped | 228 / 228 / 0 / 0 |
-| Duration | ~17.87s |
-| Timestamp (UTC) | 2026-07-10T06:14:00Z (approx; post-closure suite) |
-| Python | 3.12 |
-| pytest | via `python -m pytest` |
+| Timestamp UTC | 2026-07-10T06:39:06.829431+00:00 |
+| Source tree clean at start | `False` |
+| Dirty paths before run | 30 |
+| Changed paths after run | 30 |
+| Unexpected changed paths | 14 |
+| Exact pytest command | `python -m pytest tests/evaluation/fireagent_bench tests/evaluation/interop tests/evaluation/module_tracks tests/modules/brain_router tests/integration -q` |
+| Python | 3.12.6 |
+| Pytest | pytest 8.3.3 |
+| Total | 240 |
+| Passed | 239 |
+| Failed | 0 |
+| Skipped | 1 |
+| Duration (s) | 18.85 |
+| Artifact generation result | passed |
 | Paid API used | false |
-| Real-world execution | false |
-| Artifact generation | summary/registry/error analysis/interop closed-book smoke regenerated from evaluation JSON |
+| Real-world execution allowed | false |
+| Ahead / behind main | ahead 24 / behind 1 |
 
-## Notes
+## Dirty paths before run
 
-- Relative to `main`: ahead 23 / behind 1 (report only; no rebase/merge).
-- Working tree is dirty with uncommitted closure edits (no commit/push performed).
-- Interop smoke: runner whitelist + opaque `FBPUB_*` IDs; Track A conversion; validation; evaluation; comparison marked unrankable without `model_id` / awaiting external predictions.
-- Seed Final Strict `0.0000` → error analysis lists **50** strict failures.
-- Old mixed-protocol leaderboard marked **STALE / NON-CANONICAL**.
+- ` M artifacts/fireagent_bench_v1/paper/manifests/experiment_results.json`
+- ` M artifacts/fireagent_bench_v1/paper/manifests/paper_artifact_manifest.json`
+- ` M artifacts/fireagent_bench_v1/paper/reports/fireagent_bench_paper_style_report.md`
+- ` M artifacts/fireagent_bench_v1/paper/reports/legacy_internal_aggregate_report.md`
+- ` M artifacts/fireagent_bench_v1/paper/reports/test_status.md`
+- ` M artifacts/firebench_interop_v1/evaluator_seed_curated/experiment_config.json`
+- ` M artifacts/firebench_interop_v1/evaluator_seed_curated/gold_labels.jsonl`
+- ` M artifacts/firebench_interop_v1/evaluator_seed_curated/manifest.json`
+- ` M artifacts/firebench_interop_v1/evaluator_seed_curated/prediction_schema.json`
+- ` M artifacts/firebench_interop_v1/runner_seed_curated/corpus_manifest.json`
+- ` M artifacts/firebench_interop_v1/runner_seed_curated/experiment_config.json`
+- ` M artifacts/firebench_interop_v1/runner_seed_curated/input_cases.jsonl`
+- ` M artifacts/firebench_interop_v1/runner_seed_curated/manifest.json`
+- ` M artifacts/firebench_interop_v1/runner_seed_curated/prediction_schema.json`
+- ` M artifacts/firebench_interop_v1/runner_seed_curated/resource_access_policy.json`
+- ` M docs/en/evaluation/fireagent_bench/top_tier_readiness_gate.md`
+- ` M scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py`
+- ` M scripts/evaluation/interop/build_comparison_report.py`
+- ` M scripts/evaluation/interop/evaluate_predictions.py`
+- ` M scripts/evaluation/interop/export_runner_bundle.py`
+- ` M scripts/evaluation/interop/export_target_predictions.py`
+- ` M scripts/evaluation/interop/reproduce_controlled_comparison.py`
+- ` M scripts/evaluation/interop/validate_predictions.py`
+- ` M scripts/evaluation/write_result_registry.py`
+- ` M tests/evaluation/interop/test_interop_io_contract.py`
+- `?? artifacts/firebench_interop_v1/evaluator_seed_curated/case_id_map.jsonl`
+- `?? scripts/evaluation/fireagent_bench/write_test_status.py`
+- `?? src/fire_agent_demo/evaluation/common/`
+- `?? src/fire_agent_demo/evaluation/interop/`
+- `?? tests/evaluation/interop/test_artifact_freeze.py`
+
+## Unexpected changed paths
+
+- `docs/en/evaluation/fireagent_bench/top_tier_readiness_gate.md`
+- `scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py`
+- `scripts/evaluation/interop/build_comparison_report.py`
+- `scripts/evaluation/interop/evaluate_predictions.py`
+- `scripts/evaluation/interop/export_runner_bundle.py`
+- `scripts/evaluation/interop/export_target_predictions.py`
+- `scripts/evaluation/interop/reproduce_controlled_comparison.py`
+- `scripts/evaluation/interop/validate_predictions.py`
+- `scripts/evaluation/write_result_registry.py`
+- `tests/evaluation/interop/test_interop_io_contract.py`
+- `scripts/evaluation/fireagent_bench/write_test_status.py`
+- `src/fire_agent_demo/evaluation/common/`
+- `src/fire_agent_demo/evaluation/interop/`
+- `tests/evaluation/interop/test_artifact_freeze.py`

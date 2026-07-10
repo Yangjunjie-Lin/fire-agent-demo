@@ -25,6 +25,7 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (  # 
     SEED_CURATED_PREDICTIONS,
     TEST_PUBLIC_CASES,
 )
+from fire_agent_demo.evaluation.common.numeric_helpers import first_not_none
 from fire_agent_demo.evaluation.fireagent_bench.scoring.metrics import (  # noqa: E402
     FIREAGENT_BENCH_METRIC_VERSION,
 )

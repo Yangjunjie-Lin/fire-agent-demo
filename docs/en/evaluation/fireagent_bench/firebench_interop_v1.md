@@ -55,10 +55,14 @@ Every report must record `split`, `case_count`, and file SHA-256 hashes for inpu
 Formal local runs should write under:
 
 ```text
-outputs/interop/<split>/{runner,evaluator,native_predictions,predictions,metrics,report}/
+outputs/interop/<split>/formal/{runner,evaluator,predictions,method_runs,metrics,reports}/
+outputs/interop/<split>/smoke/{runner,evaluator,predictions,metrics,reports}/
 ```
 
-Versioned sample artifacts may remain under `artifacts/firebench_interop_v1/`. `outputs/` is gitignored.
+Versioned sample bundles remain under `artifacts/firebench_interop_v1/`. `outputs/` is gitignored.
+
+Each formal controlled method requires a **method run manifest** under `formal/method_runs/<method_id>.json` with `model_id`, `temperature`, `max_tokens`, `seed`, bundle SHAs, and `source_commit_sha`.
+
 
 Runner bundles use a **strict allowlist** (not gold blacklisting). Formal public
 case IDs are opaque (`FBPUB_######`). Evaluator bundles keep private
