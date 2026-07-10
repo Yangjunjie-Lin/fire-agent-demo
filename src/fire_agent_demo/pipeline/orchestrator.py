@@ -121,8 +121,8 @@ def run_full_pipeline(
     from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
     from fire_agent_demo.agent.response_composer import compose_response
     from fire_agent_demo.agent.safety_checker import run_safety_checker
-    from fire_agent_demo.agent.semantic_adapter import run_semantic_adapter
-    from fire_agent_demo.agent.supervisor import run_supervisor_agent
+    from fire_agent_demo.safe_router.semantic_adapter import run_semantic_adapter
+    from fire_agent_demo.safe_router.orchestrator import run_supervisor_agent
     from fire_agent_demo.assessment.risk_assessment import run_risk_confidence_assessment
     from fire_agent_demo.knowledge.evidence_bundle import build_evidence_bundles
     from fire_agent_demo.knowledge.evidence_trace import build_graph_traces

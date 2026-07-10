@@ -37,7 +37,7 @@ low-confidence 8-case stress test：
 文件：
 
 ```text
-src/fire_agent_demo/agent/semantic_adapter.py
+src/fire_agent_demo/safe_router/semantic_adapter.py
 ```
 
 增强点：

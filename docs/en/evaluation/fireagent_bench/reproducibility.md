@@ -53,11 +53,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 
 This regenerates seed_curated mock predictions/metrics, supplemental tables, paper-style report, interop bundles, and module-track reports under staging first. It does **not** call paid LLM APIs. Mock/smoke outputs stay isolated (`formal_result=false`).
 
-Deprecated alias (prints a warning and forwards):
-
-```powershell
-python scripts/evaluation/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml
-```
+Canonical freeze entry only: `scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py` (do not document the removed root wrapper as the main entry).
 
 ## Offline mock reproduction (without formal freeze gates)
 

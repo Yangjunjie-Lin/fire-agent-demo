@@ -5,13 +5,11 @@ import sys
 from pathlib import Path
 
 
-SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = Path(__file__).resolve().parents[2] / "src"
-for path in (SCRIPTS_DIR, SRC_DIR):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-from _core_pipeline import dump_json
+from fire_agent_demo.pipeline import dump_json
 from fire_agent_demo.foundation.static_asset_builder import process_approved_static_assets
 from fire_agent_demo.foundation.static_refresh_workflow import (
     decide_review_item,

@@ -1,5 +1,7 @@
 # Data Foundation
 
+> Navigation index: [`02-data-and-resources.md`](02-data-and-resources.md). Chinese: [`../zh-CN/02-数据与资源基础.md`](../zh-CN/02-数据与资源基础.md).
+
 ## Purpose
 
 The data foundation turns fire regulations, SOPs, cases, and demo dynamic state into local, traceable assets for the **Rule-Evidence-State Fusion + Safety-Constrained Agent** research prototype.

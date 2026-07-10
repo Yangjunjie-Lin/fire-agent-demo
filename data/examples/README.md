@@ -20,10 +20,10 @@ Default scenario evaluation now uses:
 data/examples/scenario_matrix_v2.json
 ```
 
-To run against the legacy baseline explicitly:
+To run a small demo matrix with the canonical scenario runner:
 
 ```powershell
-python scripts/evaluation/01_run_scenario_matrix.py --dataset data/examples/scenario_matrix.json
+python scripts/run_scenario.py --dataset data/examples/scenario_matrix.json --limit 5 --output-format json
 ```
 
 Scenario files are stable demo/evaluation inputs. Runtime logs and generated

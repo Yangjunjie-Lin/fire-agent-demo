@@ -1,36 +1,30 @@
 # Script Entrypoints
 
-This directory is run-oriented. Scripts exist only to run core modules, run the integration layers, and run evaluation / ablation.
-
-Git history is the archive. Historical demo entrypoints are not part of the current mainline.
-
-## Current Mainline
+Run-oriented scripts for modules, integration validation, evaluation, and demos. Git history is the archive for removed entrypoints.
 
 ```text
 scripts/
-├── README.md
 ├── run_scenario.py          # canonical one-click scenario entry
-├── _core_pipeline.py        # deprecated compatibility shim
 ├── admin/
-│   └── 01_admin_control_panel_v2.py   # display walkthrough (not experiment entry)
 ├── modules/
-├── integration/             # legacy-compatible layer scripts
+├── integration/             # Layer 1 module + Layer 2 cross-module
 └── evaluation/
+    ├── fireagent_bench/     # benchmark + artifact freeze
+    ├── brain_router/        # SAFE-Router module eval
+    ├── full_pipeline/       # e2e / ablation helpers
+    ├── interop/             # firebench-interop-v1
+    └── legacy/              # archived; not mainline
 ```
 
-## 0. Canonical Scenario Entrypoint
+## 0. Canonical Scenario Entry
 
-Allows only `full_system` and true causal re-execution methods. Diagnostic baselines go through `scripts/evaluation/fireagent_bench/compare_methods.py` (or `run_fireagent_bench.py`). Persistence is always `false` (no `--no-persist` / `--allow-runtime-write`). `--evaluate` only with `--dataset` or `--case-file` (canonical `validate_case` rows; no separate `--gold`).
-
-Scenario inference:
+Allows only `full_system` and true causal re-execution methods. Diagnostic baselines use `compare_methods.py` / `run_fireagent_bench.py`. Persistence is always `false`. `--evaluate` only with `--dataset` or `--case-file` (canonical `validate_case` rows; no separate `--gold`).
 
 ```bash
 python scripts/run_scenario.py \
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
   --full
 ```
-
-Benchmark evaluation:
 
 ```bash
 python scripts/run_scenario.py \
@@ -39,19 +33,76 @@ python scripts/run_scenario.py \
   --output outputs/manual/test_public_evaluation.json
 ```
 
-Baseline / diagnostic:
+Uses `fire_agent_demo.pipeline.run_full_pipeline` via `scenario_runner`. Defaults: input/agent LLM off, no persist, inference-only unless `--evaluate`.
+
+This project does not train or fine-tune foundation language models. LLM APIs are inference-only.
+
+## 1. Module Review Entrypoints
+
+```powershell
+python scripts/modules/01_run_offline_knowledge_foundation.py
+python scripts/modules/02_run_static_knowledge_refresh.py
+python scripts/modules/03_run_safe_router.py
+python scripts/modules/04_run_kg_graphrag_evidence.py
+python scripts/modules/05_run_dynamic_state.py
+python scripts/modules/06_run_rule_evidence_state_fusion.py
+python scripts/modules/07_run_safety_hitl_llm_boundary.py
+python scripts/modules/08_run_llm_briefing.py
+```
+
+Static refresh approval / rebuild stays on module 02:
+
+```powershell
+python scripts/modules/02_run_static_knowledge_refresh.py approve --candidate-id UPD_xxx --reviewer junjie
+python scripts/modules/02_run_static_knowledge_refresh.py process-approved --confirm-promote --reviewer junjie
+```
+
+## 2. Integration Validation
+
+```text
+Layer 1 = module-level validation
+Layer 2 = cross-module input/output integration
+Full    = scripts/run_scenario.py
+```
+
+```powershell
+python scripts/integration/01_run_layer1_module_validation.py
+python scripts/integration/02_run_layer2_cross_module_integration.py
+python scripts/run_scenario.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+```
+
+## 3. FireAgent-Bench Evaluation
 
 ```bash
+python scripts/run_scenario.py \
+  --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
+  --evaluate \
+  --output outputs/manual/test_public_evaluation.json
+
 python scripts/evaluation/fireagent_bench/compare_methods.py \
   --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
   --llm-mode mock
 ```
 
-Uses `fire_agent_demo.pipeline.run_full_pipeline` directly. Defaults: input/agent LLM off, no persist, inference-only unless `--evaluate` on canonical cases.
+SAFE-Router module-level (300-case reference):
 
-This project does not train or fine-tune foundation language models. LLM APIs are inference-only; optimization is benchmark-driven (resources, weights, thresholds, ablation).
+```powershell
+python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+```
 
-Formal freeze:
+## 4. External Interop
+
+Neutral protocol: `docs/en/evaluation/fireagent_bench/firebench_interop_v1.md`.
+
+```powershell
+python scripts/evaluation/interop/reproduce_controlled_comparison.py --mode formal --model-id mock_offline ...
+```
+
+`legacy_internal_aggregate` is an **internal** aggregate only. Do not treat it as an external generalization set.
+
+## 5. Artifact Reproduction
+
+Canonical freeze entry only:
 
 ```bash
 python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
@@ -65,135 +116,32 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
   --verify-deterministic
 ```
 
-Formal freeze requires a clean committed HEAD that is not behind `main`.
+Requires a clean committed HEAD that is not behind `main`.
 
-## 1. Module Scripts
+## 6. Admin Presentation
 
-Use these to run one architecture module and check its input / output contract.
-
-```powershell
-python scripts/modules/01_run_offline_knowledge_foundation.py
-python scripts/modules/02_run_static_knowledge_refresh.py
-python scripts/modules/03_run_safe_router.py
-python scripts/modules/04_run_kg_graphrag_evidence.py
-python scripts/modules/05_run_dynamic_state.py
-python scripts/modules/06_run_rule_evidence_state_fusion.py
-python scripts/modules/07_run_safety_hitl_llm_boundary.py
-python scripts/modules/08_run_llm_briefing.py
-```
-
-Module demo entrypoints stay directly under `scripts/modules/` and use numeric ordering. Do not create per-module demo folders there.
-
-Each module script should output structured JSON with module identity, input summary, output summary, status, errors, and integration readiness.
-
-## 2. Three-layer Integration Scripts
-
-The static-refresh module owns the complete offline lifecycle. A normal approval
-promotes approved evidence and rebuilds the KG automatically:
-
-```powershell
-python scripts/modules/02_run_static_knowledge_refresh.py approve --candidate-id UPD_xxx --reviewer Junjie
-```
-
-To rerun all previously approved sources, use the same module:
-
-```powershell
-python scripts/modules/02_run_static_knowledge_refresh.py process-approved --confirm-promote --reviewer Junjie
-```
-
-Without `--confirm-promote`, `process-approved` writes only rebuildable interim
-evidence and KG candidates. The source approval permits ingestion, while
-generated triples retain `review_status=candidate` until relation-level review.
-
-## 3. Three-layer Integration Scripts
-
-Use these to validate the current architecture layers.
-
-```powershell
-python scripts/integration/01_run_layer1_module_validation.py
-python scripts/integration/02_run_layer2_cross_module_integration.py
-python scripts/integration/03_run_layer3_full_pipeline.py --scenario "sample scenario"
-```
-
-Layer meanings:
-
-```text
-Layer 1: module-level validation
-Layer 2: cross-module input/output integration
-Layer 3: full scenario or dataset pipeline
-```
-
-Dataset mode:
-
-```powershell
-python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
-```
-
-## 4. Evaluation Scripts
-
-Use these to test whether the method works across scenarios and ablations.
-
-Root-level scripts are cross-module or large-scale evaluations:
-
-```powershell
-python scripts/evaluation/01_run_scenario_matrix.py
-python scripts/evaluation/02_run_ablation.py
-python scripts/evaluation/03_export_evaluation_report.py
-```
-
-Module-specific evaluation scripts live under their own folder. Current example:
-
-```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases
-python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
-```
-
-Evaluation is centered on the research question:
-
-```text
-Does Rule-Evidence-State Fusion with Safety-Constrained Agent improve reliability, safety, and explainability?
-```
-
-Expected cross-module metrics include:
-
-```text
-rule_hit_rate
-evidence_coverage
-citation_coverage
-risk_accuracy
-unsafe_action_block_rate
-hitl_trigger_correctness
-unsupported_recommendation_rate
-```
-
-## 5. Admin Entrypoint
-
-The admin control panel is kept as a presentation and orchestration entrypoint:
+Display / walkthrough only — not the experiment entry:
 
 ```powershell
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
-It is not the organizing principle for scripts.
+## 7. Deprecated Entrypoints Removed
+
+These paths are no longer part of the active mainline (do not restore for docs or demos):
+
+```text
+# removed: scripts/_core_pipeline.py
+# removed: scripts/integration/03_run_layer3_full_pipeline.py
+# removed: scripts/evaluation/01_run_scenario_matrix.py
+# removed: scripts/evaluation/02_run_ablation.py
+# removed: scripts/evaluation/03_export_evaluation_report.py
+# removed: scripts/evaluation/reproduce_paper_artifacts.py  (root wrapper)
+# removed: run_external_holdout_test.py
+# removed: src/fire_agent_demo/agent/semantic_adapter.py
+# removed: src/fire_agent_demo/agent/supervisor.py
+```
 
 ## Boundary
 
-Local research pipeline execution is allowed. External operational use is disabled.
-
-Allowed:
-
-```text
-local module execution
-local integration execution
-scenario matrix runs
-ablation runs
-local evaluation outputs
-```
-
-Disabled by design:
-
-```text
-external operational use
-automatic unreviewed overwrite of stable processed assets
-LLM final decision-making
-```
+Local research execution is allowed. External operational use is disabled. `real_world_execution_allowed=false`.

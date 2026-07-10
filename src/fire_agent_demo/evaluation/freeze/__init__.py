@@ -1,4 +1,4 @@
-"""Freeze-time validators for artifact checksums, sync, leakage, and publish."""
+"""Freeze-time validators and orchestration for paper artifact reproduction."""
 
 from __future__ import annotations
 
@@ -25,9 +25,29 @@ from fire_agent_demo.evaluation.freeze.leakage_validator import (
     scan_runner_input_cases,
     validate_runner_leakage,
 )
+from fire_agent_demo.evaluation.freeze.manifest_builder import (
+    build_manifest,
+    write_summary_from_registry,
+)
 from fire_agent_demo.evaluation.freeze.mock_formal_validator import (
     scan_formal_tree,
     validate_mock_formal_isolation,
+)
+from fire_agent_demo.evaluation.freeze.orchestration import FreezeOptions, run_freeze
+from fire_agent_demo.evaluation.freeze.plan import (
+    ALLOWED_GENERATED_PATH_PREFIXES,
+    DETERMINISTIC_COMPARE_PATHS,
+    FORBIDDEN_SOURCE_PREFIXES,
+    build_pipeline_steps,
+)
+from fire_agent_demo.evaluation.freeze.preflight import (
+    behind_main_count,
+    changed_paths,
+    git_porcelain,
+    git_sha,
+    load_yaml_or_json,
+    run_preflight,
+    unexpected_changes,
 )
 from fire_agent_demo.evaluation.freeze.publish_validator import (
     default_publish_map,
@@ -36,6 +56,7 @@ from fire_agent_demo.evaluation.freeze.publish_validator import (
     transactional_publish_one,
     write_publish_status,
 )
+from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
 from fire_agent_demo.evaluation.freeze.report_sync_validator import (
     compare_metric_dicts,
     extract_metrics_from_evaluation,
@@ -44,26 +65,56 @@ from fire_agent_demo.evaluation.freeze.report_sync_validator import (
     validate_report_sync,
     validate_report_sync_paths,
 )
+from fire_agent_demo.evaluation.freeze.staging import (
+    awaiting_formal_payload,
+    run_pipeline,
+    staging_env,
+    write_json,
+)
+from fire_agent_demo.evaluation.freeze.validator_runner import (
+    flag_from_validator,
+    run_validators,
+)
 
 __all__ = [
+    "ALLOWED_GENERATED_PATH_PREFIXES",
+    "DETERMINISTIC_COMPARE_PATHS",
     "EXTENDED_FORBIDDEN_KEYS",
     "FORBIDDEN_KEYS",
+    "FORBIDDEN_SOURCE_PREFIXES",
+    "FreezeOptions",
     "NORMALIZED_JSON_KEYS",
     "assert_same_source_commit",
+    "atomic_publish",
+    "awaiting_formal_payload",
+    "behind_main_count",
+    "build_manifest",
+    "build_pipeline_steps",
     "canonical_file_digest",
+    "changed_paths",
     "compare_deterministic_trees",
     "compare_metric_dicts",
     "default_publish_map",
     "extract_metrics_from_evaluation",
     "extract_metrics_from_registry_entry",
+    "flag_from_validator",
+    "git_porcelain",
+    "git_sha",
     "load_publish_map",
+    "load_yaml_or_json",
     "normalize_for_compare",
     "parse_markdown_metric_tables",
+    "run_freeze",
+    "run_pipeline",
+    "run_preflight",
+    "run_validators",
     "scan_formal_tree",
     "scan_runner_input_cases",
     "sha256_file",
+    "staging_env",
     "transactional_publish",
     "transactional_publish_one",
+    "unexpected_changes",
     "validate_checksum_references",
     "validate_checksums",
     "validate_head_consistency",
@@ -73,5 +124,7 @@ __all__ = [
     "validate_report_sync",
     "validate_report_sync_paths",
     "validate_runner_leakage",
+    "write_json",
     "write_publish_status",
+    "write_summary_from_registry",
 ]

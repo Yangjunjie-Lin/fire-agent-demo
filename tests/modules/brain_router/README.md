@@ -12,13 +12,12 @@ SAFE-Router is frozen for the current phase. These tests now serve two roles:
 ## Module under test
 
 ```text
-src/fire_agent_demo/agent/semantic_adapter.py
+src/fire_agent_demo/safe_router/semantic_adapter.py
 src/fire_agent_demo/safe_router/orchestrator.py
 src/fire_agent_demo/safe_router/*.py
-src/fire_agent_demo/agent/supervisor.py
 ```
 
-The AI Semantic Adapter is the SAFE-Router Stage-1 input layer and runs before deterministic behavior parsing. `run_supervisor_agent()` is kept as a compatibility entrypoint, while `run_safe_router()` is the explicit SAFE-Router entrypoint.
+The AI Semantic Adapter is the SAFE-Router Stage-1 input layer and runs before deterministic behavior parsing. `run_safe_router()` / `run_supervisor_agent()` are exported from `fire_agent_demo.safe_router`.
 
 ## Files
 

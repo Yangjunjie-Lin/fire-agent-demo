@@ -1,5 +1,7 @@
 # SAFE-Router：Supervisor Agent Brain v3 专项突破日志
 
+> 历史记录；当前入口见 [docs/zh-CN/README.md](../README.md)。
+
 ## 0. 当前状态
 
 ```text

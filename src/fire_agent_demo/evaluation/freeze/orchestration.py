@@ -1,0 +1,458 @@
+"""Complete freeze workflow API invoked by the reproduce CLI."""
+
+from __future__ import annotations
+
+import json
+import sys
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+    PAPER_ARTIFACT_MANIFEST,
+    PAPER_MANIFESTS_DIR,
+    PAPER_REPORTS_DIR,
+    REPO_ROOT,
+    TEST_STATUS_REPORT,
+)
+from fire_agent_demo.evaluation.fireagent_bench.reporting.result_registry import (
+    build_result_registry,
+    update_summary_file,
+    write_result_registry,
+)
+from fire_agent_demo.evaluation.freeze.deterministic_validator import (
+    compare_deterministic_trees,
+)
+from fire_agent_demo.evaluation.freeze.manifest_builder import build_manifest
+from fire_agent_demo.evaluation.freeze.plan import (
+    DETERMINISTIC_COMPARE_PATHS,
+    build_pipeline_steps,
+)
+from fire_agent_demo.evaluation.freeze.preflight import (
+    behind_main_count,
+    changed_paths,
+    git_porcelain,
+    git_sha,
+    load_yaml_or_json,
+    run_preflight,
+)
+from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
+from fire_agent_demo.evaluation.freeze.staging import (
+    run_command,
+    run_pipeline,
+    staging_env,
+    write_awaiting_formal,
+    write_json,
+)
+from fire_agent_demo.evaluation.freeze.validator_runner import run_validators
+
+
+@dataclass(frozen=True)
+class FreezeOptions:
+    """CLI-facing options for a freeze / reproduce run."""
+
+    config: Path
+    dry_run: bool = False
+    allow_paid_llm: bool = False
+    skip_pytest: bool = False
+    skip_heavy: bool = False
+    require_clean_start: bool = False
+    verify_deterministic: bool = False
+    preflight_only: bool = False
+    model_id: str = "mock_offline"
+
+
+def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
+    """Execute the full freeze workflow; return a process exit code."""
+    config_path = options.config if options.config.is_absolute() else repo_root / options.config
+    config = load_yaml_or_json(config_path) if config_path.exists() else {}
+
+    dirty_before = git_porcelain(repo_root=repo_root)
+    clean_at_start = len(dirty_before) == 0
+    head_at_start = git_sha(repo_root=repo_root)
+    behind = behind_main_count(repo_root=repo_root)
+    formal_freeze_allowed = behind == 0 and clean_at_start
+
+    if options.require_clean_start and not clean_at_start:
+        print("ERROR: source tree not clean at start", file=sys.stderr)
+        for line in dirty_before:
+            print(line, file=sys.stderr)
+        print("Refusing to write freeze_status=passed or overwrite formal manifests.", file=sys.stderr)
+        return 2
+
+    preflight_errors = run_preflight(config_path, repo_root=repo_root)
+    if preflight_errors:
+        for err in preflight_errors:
+            print(f"ERROR: {err}", file=sys.stderr)
+        return 2
+
+    if options.preflight_only:
+        payload = {
+            "preflight": "blocked" if behind > 0 else "passed",
+            "source_tree_clean_at_start": clean_at_start,
+            "source_commit_sha": head_at_start,
+            "dirty_paths_before_run": changed_paths(dirty_before),
+            "behind_main": behind,
+            "formal_freeze_allowed": False if behind > 0 else formal_freeze_allowed,
+            "canonical_scenario_entrypoint": "scripts/run_scenario.py",
+            "reason": "branch_behind_main" if behind > 0 else None,
+        }
+        if behind > 0:
+            payload["preflight"] = "blocked"
+            payload["reason"] = "branch_behind_main"
+            payload["formal_freeze_allowed"] = False
+        print(json.dumps(payload, indent=2))
+        # Formal freeze blocked when behind + require-clean-start; engineering may still proceed.
+        if behind > 0 and options.require_clean_start:
+            return 2
+        return 0 if (clean_at_start or not options.require_clean_start) else 2
+
+    # Formal freeze must not proceed when behind main under --require-clean-start.
+    # Engineering runs (without --require-clean-start) may continue.
+    if behind > 0 and options.require_clean_start:
+        print(
+            json.dumps(
+                {
+                    "preflight": "blocked",
+                    "reason": "branch_behind_main",
+                    "behind_main": behind,
+                    "formal_freeze_allowed": False,
+                },
+                indent=2,
+            ),
+            file=sys.stderr,
+        )
+        return 2
+
+    if options.allow_paid_llm:
+        print(
+            "NOTE: --allow-paid-llm acknowledged, but this entrypoint does not "
+            "auto-execute paid LLM calls. Run real API experiments manually."
+        )
+
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    # Staging is required for formal clean-start OR dual deterministic verification.
+    use_staging = (
+        bool(options.require_clean_start) or bool(options.verify_deterministic)
+    ) and not options.dry_run
+
+    junit_path = repo_root / "outputs/fireagent_bench_v1/pytest_results.xml"
+    freeze_failed_step: str | None = None
+    deterministic_report: dict[str, Any] | None = None
+    primary_root: Path | None = None
+    interop_runner = Path("artifacts/firebench_interop_v1/runner_seed_curated")
+    interop_eval = Path("artifacts/firebench_interop_v1/evaluator_seed_curated")
+    awaiting_path = repo_root / "outputs/interop/test_public/formal/awaiting_real_model_predictions.json"
+    pytest_cmd: list[str] | None = None
+
+    if options.verify_deterministic and not options.dry_run:
+        # Dual full staging pipelines: run_a (= run_id) and run_b (= run_id_rerun).
+        run_a = repo_root / "outputs" / "freeze_staging" / run_id
+        run_b = repo_root / "outputs" / "freeze_staging" / f"{run_id}_rerun"
+        run_a.mkdir(parents=True, exist_ok=True)
+        run_b.mkdir(parents=True, exist_ok=True)
+        primary_root = run_a
+
+        steps_a, interop_runner, interop_eval, awaiting_path = build_pipeline_steps(
+            staging_root=run_a,
+            skip_heavy=options.skip_heavy,
+            model_id=options.model_id,
+            include_pytest=not options.skip_pytest,
+            junit_path=junit_path,
+        )
+        if not options.skip_pytest:
+            pytest_cmd = steps_a[-1]
+        env_a = staging_env(run_a)
+        code_a, failed_a = run_pipeline(
+            steps_a,
+            dry_run=False,
+            env=env_a,
+            staging_root=run_a,
+            head_at_start=head_at_start,
+            clean_at_start=clean_at_start,
+        )
+        if code_a != 0:
+            freeze_failed_step = failed_a
+            return code_a
+
+        write_awaiting_formal(awaiting_path)
+
+        steps_b, _runner_b, _eval_b, awaiting_b = build_pipeline_steps(
+            staging_root=run_b,
+            skip_heavy=options.skip_heavy,
+            model_id=options.model_id,
+            include_pytest=False,  # pytest once on run_a; second round is artifact regen
+            junit_path=None,
+        )
+        env_b = staging_env(run_b)
+        code_b, failed_b = run_pipeline(
+            steps_b,
+            dry_run=False,
+            env=env_b,
+            staging_root=run_b,
+            head_at_start=head_at_start,
+            clean_at_start=clean_at_start,
+        )
+        if code_b != 0:
+            # Second-round failure => deterministic failed; do not publish.
+            deterministic_report = {
+                "deterministic_regeneration_passed": False,
+                "compared_file_count": 0,
+                "mismatches": [],
+                "second_round_failed_step": failed_b,
+                "second_round_return_code": code_b,
+            }
+            det_path = run_a / "validators" / "deterministic_validator.json"
+            write_json(det_path, deterministic_report)
+            (run_a / "deterministic_report.json").write_text(
+                json.dumps(deterministic_report, indent=2) + "\n", encoding="utf-8"
+            )
+            print(
+                "ERROR: second staging pipeline failed; "
+                "deterministic_regeneration_passed=false; freeze_status=failed",
+                file=sys.stderr,
+            )
+            freeze_failed_step = failed_b
+            # Fall through to write failed manifest without publishing.
+        else:
+            write_awaiting_formal(awaiting_b)
+            deterministic_report = compare_deterministic_trees(
+                run_a,
+                run_b,
+                DETERMINISTIC_COMPARE_PATHS,
+            )
+            det_path = run_a / "validators" / "deterministic_validator.json"
+            write_json(det_path, deterministic_report)
+            (run_a / "deterministic_report.json").write_text(
+                json.dumps(deterministic_report, indent=2) + "\n", encoding="utf-8"
+            )
+            if not deterministic_report.get("deterministic_regeneration_passed"):
+                print("ERROR: deterministic regeneration mismatch", file=sys.stderr)
+                print(json.dumps(deterministic_report, indent=2), file=sys.stderr)
+
+    elif use_staging:
+        primary_root = repo_root / "outputs" / "freeze_staging" / run_id
+        primary_root.mkdir(parents=True, exist_ok=True)
+        steps, interop_runner, interop_eval, awaiting_path = build_pipeline_steps(
+            staging_root=primary_root,
+            skip_heavy=options.skip_heavy,
+            model_id=options.model_id,
+            include_pytest=not options.skip_pytest,
+            junit_path=junit_path,
+        )
+        if not options.skip_pytest:
+            pytest_cmd = steps[-1]
+        code, failed = run_pipeline(
+            steps,
+            dry_run=options.dry_run,
+            env=staging_env(primary_root),
+            staging_root=primary_root,
+            head_at_start=head_at_start,
+            clean_at_start=clean_at_start,
+        )
+        if code != 0:
+            return code
+        if not options.dry_run:
+            write_awaiting_formal(awaiting_path)
+    else:
+        steps, interop_runner, interop_eval, awaiting_path = build_pipeline_steps(
+            staging_root=None,
+            skip_heavy=options.skip_heavy,
+            model_id=options.model_id,
+            include_pytest=not options.skip_pytest,
+            junit_path=junit_path,
+        )
+        if not options.skip_pytest:
+            pytest_cmd = steps[-1]
+        code, failed = run_pipeline(
+            steps,
+            dry_run=options.dry_run,
+            env=None,
+            staging_root=None,
+            head_at_start=head_at_start,
+            clean_at_start=clean_at_start,
+        )
+        if code != 0:
+            freeze_failed_step = failed
+            return code
+        if not options.dry_run:
+            write_awaiting_formal(awaiting_path)
+
+    if not options.dry_run and not use_staging:
+        # Staging runs already wrote registry under the staging root; avoid
+        # overwriting formal outputs before validators / transactional publish.
+        write_result_registry()
+        update_summary_file(build_result_registry())
+
+    dirty_after = [] if options.dry_run else git_porcelain(repo_root=repo_root)
+    pytest_result: dict[str, Any] | None = None
+    if not options.dry_run and pytest_cmd and junit_path.is_file():
+        run_command(
+            [
+                sys.executable,
+                "scripts/evaluation/fireagent_bench/write_test_status.py",
+                "--junitxml",
+                str(junit_path),
+                "--output",
+                str(TEST_STATUS_REPORT),
+                "--clean-at-start",
+                "--artifact-result",
+                "passed" if freeze_failed_step is None else "failed",
+                "--command",
+                *pytest_cmd,
+            ],
+            dry_run=False,
+            repo_root=repo_root,
+        )
+        pytest_result = {"junitxml": str(junit_path), "command": " ".join(pytest_cmd)}
+
+    validator_dir = (
+        primary_root / "validators"
+        if primary_root is not None
+        else repo_root / "outputs/fireagent_bench_v1/validators"
+    )
+    head_errors: list[str] = []
+    validator_results: dict[str, Any]
+    if not options.dry_run:
+        registry_path = (
+            primary_root / "outputs/fireagent_bench_v1/result_registry.json"
+            if primary_root is not None
+            and (primary_root / "outputs/fireagent_bench_v1/result_registry.json").is_file()
+            else repo_root / "outputs/fireagent_bench_v1/result_registry.json"
+        )
+        interop_root = (
+            primary_root / "outputs/interop"
+            if primary_root is not None
+            else repo_root / "outputs/interop"
+        )
+        # Ensure formal tree only has awaiting status (never mock-as-formal).
+        if primary_root is not None:
+            formal_dir = primary_root / "outputs/interop/test_public/formal"
+            formal_dir.mkdir(parents=True, exist_ok=True)
+            awaiting_path = formal_dir / "awaiting_real_model_predictions.json"
+            if not awaiting_path.is_file():
+                write_awaiting_formal(awaiting_path)
+
+        validator_results, head_errors = run_validators(
+            validator_dir=validator_dir,
+            head_at_start=head_at_start,
+            interop_runner=interop_runner if interop_runner.is_absolute() else repo_root / interop_runner,
+            interop_eval=interop_eval if interop_eval.is_absolute() else repo_root / interop_eval,
+            interop_root=interop_root,
+            registry_path=registry_path,
+            summary_path=PAPER_REPORTS_DIR / "fireagent_bench_summary.md",
+            paper_path=PAPER_REPORTS_DIR / "fireagent_bench_paper_style_report.md",
+            deterministic_report=deterministic_report,
+            repo_root=repo_root,
+        )
+    else:
+        validator_results = {
+            "head_consistency_passed": False,
+            "interop_runner_leakage_scan_passed": False,
+            "mock_formal_isolation_passed": False,
+            "all_reports_synced": False,
+            "all_checksums_valid": False,
+            "deterministic_regeneration_passed": None,
+        }
+
+    manifest = build_manifest(
+        config,
+        config_path,
+        clean_at_start=clean_at_start,
+        dirty_before=dirty_before,
+        dirty_after=dirty_after,
+        pytest_result=pytest_result,
+        repo_root=repo_root,
+    )
+    det_ok = validator_results.get("deterministic_regeneration_passed")
+    passed = (
+        freeze_failed_step is None
+        and not head_errors
+        and not manifest["unexpected_changed_paths"]
+        and (det_ok is None or det_ok is True)
+        and (clean_at_start if options.require_clean_start else True)
+        and all(
+            validator_results.get(key) is not False
+            for key in (
+                "head_consistency_passed",
+                "interop_runner_leakage_scan_passed",
+                "mock_formal_isolation_passed",
+                "all_reports_synced",
+                "all_checksums_valid",
+            )
+        )
+    )
+    # Second-round / deterministic failure forces freeze_status=failed.
+    if det_ok is False:
+        passed = False
+
+    manifest["freeze_status"] = "passed" if passed else "failed"
+    manifest["deterministic_regeneration_passed"] = validator_results.get(
+        "deterministic_regeneration_passed"
+    )
+    manifest["deterministic_report"] = deterministic_report
+    manifest["interop_runner_leakage_scan_passed"] = validator_results.get(
+        "interop_runner_leakage_scan_passed"
+    )
+    manifest["mock_formal_isolation_passed"] = validator_results.get(
+        "mock_formal_isolation_passed"
+    )
+    manifest["all_checksums_valid"] = validator_results.get("all_checksums_valid")
+    manifest["all_reports_synced"] = validator_results.get("all_reports_synced")
+    manifest["head_consistency_passed"] = validator_results.get("head_consistency_passed")
+    manifest["validator_evidence_dir"] = str(validator_dir).replace("\\", "/")
+    manifest["canonical_scenario_entrypoint"] = "scripts/run_scenario.py"
+    manifest["formal_eligible"] = False
+    manifest["paper_ready"] = False
+    manifest["formal_freeze_allowed"] = formal_freeze_allowed and behind == 0
+    manifest["head_consistency_errors"] = head_errors
+    manifest["remaining_blockers"] = [
+        "expert annotation",
+        "private test",
+        "external baseline",
+        "real model experiments",
+        "formal statistical comparison",
+    ]
+    if head_errors:
+        print("ERROR: HEAD consistency failed:", head_errors, file=sys.stderr)
+
+    if not options.dry_run:
+        if (options.require_clean_start and not passed) or det_ok is False:
+            fail_root = primary_root or (repo_root / "outputs" / "freeze_staging" / run_id)
+            fail_root.mkdir(parents=True, exist_ok=True)
+            fail_manifest = fail_root / "paper_artifact_manifest.failed.json"
+            fail_manifest.write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            print(
+                f"freeze failed; formal artifacts not overwritten; see {fail_manifest}",
+                file=sys.stderr,
+            )
+            if det_ok is False:
+                return 4
+            return 3
+        PAPER_MANIFESTS_DIR.mkdir(parents=True, exist_ok=True)
+        PAPER_ARTIFACT_MANIFEST.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(f"wrote {PAPER_ARTIFACT_MANIFEST}")
+        if use_staging and passed and primary_root is not None:
+            publish_report = atomic_publish(primary_root, repo_root=repo_root)
+            if publish_report.get("publish_status") != "passed":
+                print(
+                    f"ERROR: transactional publish failed: {publish_report}",
+                    file=sys.stderr,
+                )
+                return 3
+            print(f"publish_status={publish_report.get('publish_status')}")
+        if manifest["unexpected_changed_paths"]:
+            print(
+                "ERROR: unexpected non-artifact paths changed:",
+                manifest["unexpected_changed_paths"],
+                file=sys.stderr,
+            )
+            return 3
+    else:
+        print(json.dumps(manifest, ensure_ascii=False, indent=2))
+    return 0 if passed or not options.require_clean_start else 3

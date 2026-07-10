@@ -1,5 +1,7 @@
 # Scenario Matrix Evaluation Scope Note
 
+> 历史记录；当前入口见 [docs/zh-CN/README.md](../README.md)。
+
 ```text
 date: 2026-07-06
 branch: develop

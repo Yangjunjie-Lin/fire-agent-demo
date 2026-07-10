@@ -1,5 +1,7 @@
 # 05 - SAFE-Router Calibration / 路由校准记录
 
+> 历史记录；当前入口见 [docs/zh-CN/README.md](../README.md)。
+
 ## 背景
 
 在 300-case large-sample evaluation 中，直接扩大风险关键词表虽然提升了 recall 和 feature accuracy，但也导致 scenario tool precision 明显下降，并产生 over-routing regression。因此 SAFE-Router 不应继续依赖简单关键词扩张，而应采用“可解释规则矩阵 + 校准阈值 + 失败样本诊断”的策略。

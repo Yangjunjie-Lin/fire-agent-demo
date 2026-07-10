@@ -23,7 +23,7 @@ Baselines without SAFE-Router must not be penalized on Track B fields in Track A
 Use:
 
 ```powershell
-python scripts/evaluation/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml
 ```
 
 ## Forbidden practices
@@ -32,5 +32,5 @@ python scripts/evaluation/reproduce_paper_artifacts.py --config configs/experime
 - Silent 0 fallbacks for missing artifacts
 - Calling seed_curated “expert-labeled”
 - Treating mock scores as final leaderboard
-- Treating legacy_internal_aggregate as external holdout generalization
+- Mislabeling the internal aggregate split (`legacy_internal_aggregate`) as external generalization
 - Claiming full GraphRAG when implementation is lightweight hybrid lexical/vector/graph

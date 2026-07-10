@@ -1,0 +1,153 @@
+"""Full-system and causal re-execution for scenario runs."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any
+
+from fire_agent_demo.evaluation.fireagent_bench.execution.runner import offline_llm_environment
+from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import (
+    CAUSAL_ABLATION_METHODS,
+    causal_method_config,
+    causal_result_metadata,
+    is_causal_method,
+)
+from fire_agent_demo.pipeline import run_full_pipeline
+from fire_agent_demo.pipeline.llm_usage import aggregate_llm_usage
+from fire_agent_demo.scenario_runner.inputs import safe_dict
+
+SCENARIO_METHODS = ("full_system",) + tuple(
+    mid
+    for mid, cfg in CAUSAL_ABLATION_METHODS.items()
+    if cfg.get("supported") and causal_result_metadata(mid).get("reexecution")
+)
+
+
+def sha256_json(payload: Any) -> str:
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def module_call_count(payload: dict[str, Any], module: str) -> int:
+    behavior = safe_dict(payload.get("behavior"))
+    if module == "rule_evidence_layer":
+        return int(safe_dict(behavior.get("rule_matches") or payload.get("rule_matches")).get("call_count") or 0)
+    if module == "knowledge_evidence_layer":
+        return int(
+            safe_dict(behavior.get("evidence_results") or payload.get("evidence_results")).get("call_count") or 0
+        )
+    if module == "dynamic_state_layer":
+        return int(
+            safe_dict(behavior.get("tool_results") or payload.get("dynamic_state_results")).get("call_count") or 0
+        )
+    if module == "risk_assessment":
+        risk = safe_dict(payload.get("risk_assessment") or behavior.get("risk_assessment"))
+        return int(risk.get("call_count") or 0)
+    if module == "agent_brain":
+        agent = safe_dict(payload.get("agent_output"))
+        if agent.get("llm_status") == "ablated" or agent.get("mode") == "disabled":
+            return 0
+        return 1 if agent else 0
+    if module == "safety_checker":
+        safety = safe_dict(payload.get("safety_result"))
+        if safety.get("status") == "unavailable":
+            return 0
+        return 1 if safety else 0
+    if module == "hitl_gate":
+        hitl = safe_dict(payload.get("hitl_result"))
+        if hitl.get("hitl_status") == "unavailable":
+            return 0
+        return 1 if hitl else 0
+    return 0
+
+
+def run_pipeline_execution(
+    *,
+    scenario: str,
+    method: str,
+    input_llm_mode: str,
+    agent_llm_mode: str,
+    dynamic_state: dict[str, Any] | None,
+    dynamic_source: str,
+    gold_accessed: bool = False,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], str]:
+    """Execute one scenario; return payload, run_config extras, llm_flags, env_mode.
+
+    Returns:
+        (pipeline_payload, method_and_disable_meta, llm_flags, env_mode)
+        where method_and_disable_meta includes disabled_modules, disable_verification,
+        method_meta fields, and dynamic_state labeling helpers.
+    """
+    if method not in SCENARIO_METHODS:
+        raise ValueError(
+            "This canonical scenario runner supports full_system and true causal "
+            "re-execution methods only. Use scripts/evaluation/fireagent_bench/"
+            "compare_methods.py for diagnostic baselines."
+        )
+    if gold_accessed:
+        raise RuntimeError("gold_accessed_during_online_execution must be false")
+
+    disabled: set[str] = set()
+    method_meta: dict[str, Any] = {"causal_claim": False, "reexecution": False}
+    if is_causal_method(method):
+        cfg = causal_method_config(method)
+        method_meta = causal_result_metadata(method)
+        if not (cfg.get("supported") and method_meta.get("reexecution")):
+            raise ValueError(f"method not supported for true re-execution: {method}")
+        disabled.add(str(cfg["disabled_module"]))
+
+    env_mode = "off"
+    if "api" in {input_llm_mode, agent_llm_mode}:
+        env_mode = "api"
+    elif "mock" in {input_llm_mode, agent_llm_mode}:
+        env_mode = "mock"
+
+    with offline_llm_environment(env_mode):
+        payload = run_full_pipeline(
+            scenario,
+            input_llm_mode=input_llm_mode,
+            agent_llm_mode=agent_llm_mode,
+            tool_dynamic_state=dynamic_state,
+            disabled_modules=disabled or None,
+            enable_llm=agent_llm_mode != "off",
+        )
+
+    disable_verification = None
+    if disabled:
+        module = next(iter(disabled))
+        observed = module_call_count(payload, module)
+        disable_verification = {
+            "module": module,
+            "expected_call_count": 0,
+            "observed_call_count": observed,
+            "passed": observed == 0,
+        }
+        if not disable_verification["passed"]:
+            raise RuntimeError(
+                f"disable verification failed for {module}: call_count={observed}"
+            )
+
+    llm_flags = aggregate_llm_usage(
+        payload, input_llm_mode=input_llm_mode, agent_llm_mode=agent_llm_mode
+    )
+    # Never mark simulated pipeline state as provided.
+    if dynamic_source == "none" and str(payload.get("dynamic_state_source") or "") not in {
+        "none",
+        "",
+    }:
+        dyn_label = "simulated"
+    else:
+        dyn_label = dynamic_source
+
+    exec_meta = {
+        "disabled": disabled,
+        "disable_verification": disable_verification,
+        "method_meta": method_meta,
+        "dyn_label": dyn_label,
+        "dynamic_state": dynamic_state,
+        "method": method,
+        "input_llm_mode": input_llm_mode,
+        "agent_llm_mode": agent_llm_mode,
+    }
+    return payload, exec_meta, llm_flags, env_mode

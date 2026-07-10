@@ -10,20 +10,17 @@ SUPPORTED_AGENT_BRAIN_MODES = {"llm_primary"}
 
 AGENT_BRAIN_MODE_ALIASES = {
     "llm": "llm_primary",
-    "hybrid": "llm_primary",
-    "llm_hybrid": "llm_primary",
-    "hybrid_llm": "llm_primary",
-    "llm_agent_brain": "llm_primary",
     "llm_primary": "llm_primary",
     "primary_llm": "llm_primary",
     "agent_llm": "llm_primary",
-    "rule": "llm_primary",
-    "rules": "llm_primary",
-    "rule_based": "llm_primary",
-    "baseline": "llm_primary",
-    "deterministic": "llm_primary",
-    "deterministic_rule_based": "llm_primary",
+    "llm_agent_brain": "llm_primary",
 }
+
+
+def _supported_modes_message() -> str:
+    modes = ", ".join(sorted(SUPPORTED_AGENT_BRAIN_MODES))
+    aliases = ", ".join(sorted(AGENT_BRAIN_MODE_ALIASES))
+    return f"Supported modes: {modes}. Supported aliases: {aliases}."
 
 
 def normalize_agent_brain_mode(mode: str | None) -> str:
@@ -38,10 +35,8 @@ def normalize_agent_brain_mode(mode: str | None) -> str:
     if normalized in SUPPORTED_AGENT_BRAIN_MODES:
         return normalized
 
-    supported = ", ".join(sorted(SUPPORTED_AGENT_BRAIN_MODES))
     raise ValueError(
-        f"Unsupported agent brain mode: {mode!r}. "
-        f"Supported modes: {supported}."
+        f"Unsupported agent brain mode: {mode!r}. {_supported_modes_message()}"
     )
 
 
@@ -57,10 +52,9 @@ def run_agent_brain_with_mode(
     normalized_mode = normalize_agent_brain_mode(mode)
 
     if normalized_mode != "llm_primary":
-        supported = ", ".join(sorted(SUPPORTED_AGENT_BRAIN_MODES))
         raise ValueError(
-            f"Unsupported normalized agent brain mode: {normalized_mode!r}. "
-            f"Supported modes: {supported}."
+            f"Unsupported agent brain mode: {normalized_mode!r}. "
+            f"{_supported_modes_message()}"
         )
 
     safety_scaffold = run_agent_brain(

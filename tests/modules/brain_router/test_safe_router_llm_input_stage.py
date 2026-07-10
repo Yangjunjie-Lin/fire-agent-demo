@@ -11,7 +11,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.agent.supervisor import run_safe_router
+from fire_agent_demo.safe_router import run_safe_router
 from fire_agent_demo.safe_router.input_consistency_checker import check_and_merge_normalized_input
 from fire_agent_demo.safe_router.input_normalization import normalize_input
 

@@ -1,0 +1,256 @@
+"""Scenario/file/case/dataset loading and input validation."""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from fire_agent_demo.evaluation.fireagent_bench.core.schema import validate_case
+
+
+class InputError(Exception):
+    """CLI/input validation failure with an associated exit code."""
+
+    def __init__(self, message: str, exit_code: int) -> None:
+        super().__init__(message)
+        self.message = message
+        self.exit_code = exit_code
+
+
+def safe_dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def safe_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def load_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_jsonl(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"invalid JSONL at {path}:{line_no}: {exc}") from exc
+        if not isinstance(row, dict):
+            raise ValueError(f"JSONL row must be object at {path}:{line_no}")
+        rows.append(row)
+    return rows
+
+
+def check_api_available(modes: list[str]) -> None:
+    if "api" not in modes:
+        return
+    key = (os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or "").strip()
+    if not key or key.startswith("fireagent-bench-mock"):
+        raise RuntimeError("API mode requested but no usable LLM_API_KEY/OPENAI_API_KEY configured")
+
+
+def resolve_dynamic_state(
+    *,
+    cli_state: dict[str, Any] | None,
+    row: dict[str, Any] | None,
+) -> tuple[dict[str, Any] | None, str]:
+    if cli_state is not None:
+        return cli_state, "provided_cli"
+    if row is None:
+        return None, "none"
+    if isinstance(row.get("dynamic_state"), dict):
+        return row["dynamic_state"], "provided_case"
+    snapshots = [item for item in safe_list(row.get("dynamic_snapshots")) if isinstance(item, dict)]
+    if snapshots:
+        return snapshots[-1], "provided_case"
+    return None, "none"
+
+
+def online_input_only(case: dict[str, Any]) -> dict[str, Any]:
+    """Strip Gold and labels before online execution."""
+    inp = safe_dict(case.get("input"))
+    return {
+        "case_id": case["case_id"],
+        "scenario": str(inp.get("scenario") or ""),
+        "dynamic_snapshots": [
+            item for item in safe_list(case.get("dynamic_snapshots")) if isinstance(item, dict)
+        ],
+        "dynamic_state": case.get("dynamic_state") if isinstance(case.get("dynamic_state"), dict) else None,
+    }
+
+
+def load_cli_dynamic_state(path: Path | None) -> dict[str, Any] | None:
+    if path is None:
+        return None
+    if not path.is_file():
+        raise InputError(f"dynamic state file not found: {path}", exit_code=2)
+    loaded = load_json(path)
+    if not isinstance(loaded, dict):
+        raise InputError("dynamic-state JSON must be an object", exit_code=2)
+    return loaded
+
+
+@dataclass(frozen=True)
+class PreparedInputs:
+    jobs: list[dict[str, Any]]
+    canonical_cases: list[dict[str, Any]] | None
+    is_dataset: bool
+
+
+def _empty_dataset_error() -> InputError:
+    return InputError("dataset contains no runnable unique scenarios", exit_code=2)
+
+
+def prepare_inputs(
+    *,
+    scenario: str | None,
+    scenario_file: Path | None,
+    dataset: Path | None,
+    case_file: Path | None,
+    scenario_id: str | None,
+    limit: int | None,
+    evaluate: bool,
+    cli_dynamic_state: dict[str, Any] | None,
+) -> PreparedInputs:
+    """Load jobs from exactly one input source; enforce uniqueness and Gold isolation."""
+    provided = [
+        name
+        for name, value in (
+            ("scenario", scenario is not None),
+            ("scenario-file", scenario_file is not None),
+            ("dataset", dataset is not None),
+            ("case-file", case_file is not None),
+        )
+        if value
+    ]
+    if len(provided) != 1:
+        raise InputError(
+            "provide exactly one of --scenario, --scenario-file, --dataset, --case-file",
+            exit_code=2,
+        )
+
+    if evaluate and scenario is not None:
+        raise InputError(
+            "--evaluate requires --dataset or --case-file (canonical cases)",
+            exit_code=2,
+        )
+    if evaluate and scenario_file is not None:
+        raise InputError(
+            "--evaluate requires --dataset or --case-file (canonical cases)",
+            exit_code=2,
+        )
+
+    if limit is not None and limit <= 0:
+        raise _empty_dataset_error()
+
+    jobs: list[dict[str, Any]] = []
+    canonical_cases: list[dict[str, Any]] | None = None
+    is_dataset = False
+
+    if scenario is not None:
+        text = scenario.strip()
+        if not text:
+            raise InputError("empty scenario", exit_code=2)
+        dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=None)
+        jobs.append(
+            {
+                "scenario_id": scenario_id or "manual_scenario",
+                "scenario": text,
+                "dynamic_state": dyn,
+                "dynamic_source": src,
+            }
+        )
+    elif scenario_file is not None:
+        if not scenario_file.is_file():
+            raise InputError(f"scenario file not found: {scenario_file}", exit_code=2)
+        text = scenario_file.read_text(encoding="utf-8").strip()
+        if not text:
+            raise InputError("empty scenario file", exit_code=2)
+        dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=None)
+        jobs.append(
+            {
+                "scenario_id": scenario_id or scenario_file.stem,
+                "scenario": text,
+                "dynamic_state": dyn,
+                "dynamic_source": src,
+            }
+        )
+    elif case_file is not None:
+        if not case_file.is_file():
+            raise InputError(f"case file not found: {case_file}", exit_code=2)
+        raw = load_json(case_file)
+        case = validate_case(raw)
+        online = online_input_only(case)
+        dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=online)
+        jobs.append(
+            {
+                "scenario_id": case["case_id"],
+                "scenario": online["scenario"],
+                "dynamic_state": dyn,
+                "dynamic_source": src,
+            }
+        )
+        if evaluate:
+            canonical_cases = [case]
+    else:
+        assert dataset is not None
+        is_dataset = True
+        if not dataset.is_file():
+            raise InputError(f"dataset not found: {dataset}", exit_code=2)
+        rows = load_jsonl(dataset)
+        if limit is not None:
+            rows = rows[:limit]
+        if not rows:
+            raise _empty_dataset_error()
+        seen: set[str] = set()
+        validated: list[dict[str, Any]] = []
+        for row in rows:
+            if evaluate:
+                case = validate_case(row)
+                cid = case["case_id"]
+                if cid in seen:
+                    raise _empty_dataset_error()
+                seen.add(cid)
+                online = online_input_only(case)
+                dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=online)
+                if not online["scenario"].strip():
+                    raise _empty_dataset_error()
+                jobs.append(
+                    {
+                        "scenario_id": cid,
+                        "scenario": online["scenario"],
+                        "dynamic_state": dyn,
+                        "dynamic_source": src,
+                    }
+                )
+                validated.append(case)
+            else:
+                cid = str(row.get("case_id") or row.get("scenario_id") or "")
+                if not cid:
+                    cid = f"row_{len(jobs)+1}"
+                if cid in seen:
+                    raise _empty_dataset_error()
+                seen.add(cid)
+                inp = safe_dict(row.get("input"))
+                text = str(row.get("scenario") or inp.get("scenario") or "").strip()
+                if not text:
+                    raise _empty_dataset_error()
+                dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=row)
+                jobs.append(
+                    {
+                        "scenario_id": cid,
+                        "scenario": text,
+                        "dynamic_state": dyn,
+                        "dynamic_source": src,
+                    }
+                )
+        if evaluate:
+            canonical_cases = validated
+
+    return PreparedInputs(jobs=jobs, canonical_cases=canonical_cases, is_dataset=is_dataset)

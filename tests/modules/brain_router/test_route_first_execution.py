@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
@@ -14,8 +13,8 @@ from fire_agent_demo.agent.execution_controller import (
     execute_selected_modules,
     selected_layer_plan,
 )
-from fire_agent_demo.agent.supervisor import run_supervisor_agent
-from fire_agent_demo.agent.semantic_adapter import run_semantic_adapter
+from fire_agent_demo.safe_router import run_supervisor_agent
+from fire_agent_demo.safe_router.semantic_adapter import run_semantic_adapter
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -106,22 +105,22 @@ def test_supervisor_runs_before_module_execution(monkeypatch: pytest.MonkeyPatch
         }
 
     monkeypatch.setattr(
-        "fire_agent_demo.agent.semantic_adapter.run_semantic_adapter", fake_adapter
+        "fire_agent_demo.safe_router.semantic_adapter.run_semantic_adapter", fake_adapter
     )
     monkeypatch.setattr(
         "fire_agent_demo.agent.behavior.prepare_incident_shell", fake_shell
     )
     monkeypatch.setattr(
-        "fire_agent_demo.agent.supervisor.run_supervisor_agent", fake_supervisor
+        "fire_agent_demo.safe_router.orchestrator.run_supervisor_agent", fake_supervisor
     )
     monkeypatch.setattr(
         "fire_agent_demo.agent.execution_controller.execute_selected_modules",
         fake_execute,
     )
     # Imports inside run_full_pipeline resolve after configure; patch module attrs used after import.
-    import fire_agent_demo.agent.semantic_adapter as sa
+    import fire_agent_demo.safe_router.semantic_adapter as sa
     import fire_agent_demo.agent.behavior as beh
-    import fire_agent_demo.agent.supervisor as sup
+    import fire_agent_demo.safe_router.orchestrator as sup
     import fire_agent_demo.agent.execution_controller as ec
 
     monkeypatch.setattr(sa, "run_semantic_adapter", fake_adapter)

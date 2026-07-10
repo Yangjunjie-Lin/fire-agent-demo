@@ -1,5 +1,7 @@
 # SAFE-Router Stage 1：AI Semantic Adapter / Optional Input LLM / 4A-4B Signal Profiles
 
+> 历史记录；当前入口见 [docs/zh-CN/README.md](../README.md)。
+
 ```text
 date: 2026-07-08
 branch: codex/safe-router-large-sample-eval
