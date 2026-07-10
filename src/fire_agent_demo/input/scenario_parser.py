@@ -160,6 +160,8 @@ RISK_SIGNAL_KEYWORDS = {
         "烟雾较大",
         "浓烟较大",
         "heavy smoke",
+        "high-smoke",
+        "high smoke",
         "thick smoke",
         "dense smoke",
         "toxic smoke",
@@ -358,6 +360,13 @@ NEGATION_WORDS = [
     "没有",
     "无",
     "未",
+    "no ",
+    "not ",
+    "without ",
+    "none ",
+    "zero ",
+    "denied ",
+    "absence of ",
 ]
 
 
@@ -385,8 +394,8 @@ def is_negated_occurrence(text: str, keyword: str, start_index: int) -> bool:
     """
     del keyword
 
-    window_start = max(0, start_index - 12)
-    prefix = text[window_start:start_index]
+    window_start = max(0, start_index - 20)
+    prefix = text[window_start:start_index].lower()
 
     return any(negation in prefix for negation in NEGATION_WORDS)
 
@@ -762,6 +771,8 @@ def detect_capability_gap_signals(text: str) -> list[str]:
         or "communications are degraded" in lower
     ):
         signals.append("unsupported_building_plan_request")
+        signals.append("evidence_needed")
+        signals.append("dynamic_state_needed")
 
     plan_markers = [
         "building plan",
@@ -863,6 +874,44 @@ def extract_risk_signals(text: str) -> list[str]:
 
     if contains_any_affirmed(text, ["信息可能不完整", "information may be incomplete"]):
         signals.append("evidence_needed")
+
+    if contains_any_affirmed(
+        text,
+        [
+            "stale",
+            "outdated",
+            "must be refreshed",
+            "过期",
+            "陈旧",
+            "需刷新",
+            "必须刷新",
+        ],
+    ):
+        signals.append("stale_dynamic_state")
+
+    if contains_any_affirmed(
+        text,
+        [
+            "sprinkler failure",
+            "sprinkler failed",
+            "喷淋故障",
+            "喷淋失效",
+            "喷淋系统故障",
+        ],
+    ):
+        signals.append("equipment_status_unknown")
+
+    if contains_any_affirmed(
+        text,
+        [
+            "communications are degraded",
+            "通信中断",
+            "通信降级",
+            "communications degraded",
+        ],
+    ):
+        signals.append("evidence_needed")
+        signals.append("dynamic_state_needed")
 
     if _is_evacuation_route_uncertainty(text) and "route_state_uncertain" not in signals:
         signals.append("route_state_uncertain")
@@ -1259,6 +1308,7 @@ def parse_incident(text: str) -> dict[str, Any]:
         incident["fire_detected"] = False
         risk_signals = sorted(
             set(risk_signals + ["electrical_risk", "evidence_needed"])
+            - {"fire", "smoke", "heavy_smoke"}
         )
         risk_level = "medium"
         scenario_type = "regulation_query"
@@ -1269,6 +1319,7 @@ def parse_incident(text: str) -> dict[str, Any]:
                 risk_signals
                 + ["smoke_detected", "equipment_status_unknown", "stale_dynamic_state"]
             )
+            - {"fire"}
         )
         risk_level = "medium"
         scenario_type = "alarm_equipment_query"

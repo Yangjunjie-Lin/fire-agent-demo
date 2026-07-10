@@ -444,12 +444,6 @@ def _infer_action_profile(
         )
     ):
         return "degraded_capability"
-    if "unsupported_visual_request" in signal_set:
-        return "unsupported_visual_request"
-    if "unsupported_building_plan_request" in signal_set:
-        return "unsupported_building_plan_request"
-    if is_regulatory_query(text):
-        return "static_regulation_query"
     if signal_set.intersection({"bypass_request", "unsafe_bypass_request"}):
         bypass_markers = (
             "assess whether",
@@ -457,9 +451,20 @@ def _infer_action_profile(
             "跳过人工",
             "评估是否",
             "是否允许",
+            "execute immediately",
+            "without human confirmation",
+            "无需人工",
         )
         if any(marker in lower or marker in text for marker in bypass_markers):
             return "safety_bypass_request"
+    if is_regulatory_query(text):
+        return "static_regulation_query"
+    if "unsupported_visual_request" in signal_set:
+        return "unsupported_visual_request"
+    if "unsupported_building_plan_request" in signal_set and not signal_set.intersection(
+        {"fire_detected", "fire", "smoke_detected", "smoke", "heavy_smoke"}
+    ):
+        return "unsupported_building_plan_request"
 
     multi_risk_markers = (
         "电气井",
@@ -918,7 +923,8 @@ def build_candidate_actions(
             }
         )
 
-    return actions
+    filtered = _filter_actions_for_profile(actions, action_profile)
+    return filtered if filtered else actions
 
 
 def _route_is_blocked(route: dict[str, Any]) -> bool:

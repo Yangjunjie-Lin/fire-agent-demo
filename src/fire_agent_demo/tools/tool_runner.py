@@ -819,10 +819,27 @@ def collect_dynamic_risk_signals(
             status = route_state.get("status")
             if route_state.get("is_stale"):
                 signals.add("route_status_stale")
+                signals.add("stale_dynamic_state")
             if status == "unknown":
                 signals.add("route_status_unknown")
             if status == "blocked":
                 signals.add("route_blocked_confirmed")
+
+    sensor_results = (
+        tool_outputs.get("get_sensor_status", {})
+        .get("results", {})
+    )
+    if isinstance(sensor_results, dict):
+        for sensor_state in sensor_results.values():
+            if not isinstance(sensor_state, dict):
+                continue
+            if sensor_state.get("is_stale"):
+                signals.add("sensor_status_stale")
+                signals.add("stale_dynamic_state")
+            smoke_level = str(sensor_state.get("smoke_level") or "").lower()
+            smoke_density = str(sensor_state.get("smoke_density") or "").lower()
+            if smoke_level == "high" or smoke_density == "high":
+                signals.add("high_smoke_confirmed")
 
     if incident.get("smoke_level") == "high":
         signals.add("high_smoke_confirmed")
@@ -840,7 +857,14 @@ def collect_dynamic_risk_signals(
 
     if equipment_results:
         for equipment_state in equipment_results.values():
+            if not isinstance(equipment_state, dict):
+                continue
+            if equipment_state.get("is_stale"):
+                signals.add("equipment_status_stale")
+                signals.add("stale_dynamic_state")
             if equipment_state.get("status") == "unknown":
+                signals.add("equipment_status_unknown")
+            if equipment_state.get("status") in {"failed", "fault", "offline"}:
                 signals.add("equipment_status_unknown")
 
     resource_results = (
@@ -874,6 +898,7 @@ def collect_dynamic_risk_signals(
 
             if is_stale:
                 signals.add("occupancy_status_stale")
+                signals.add("stale_dynamic_state")
 
             if status == "confirmed" and is_stale:
                 signals.add("stale_confirmed_occupancy_requires_verification")

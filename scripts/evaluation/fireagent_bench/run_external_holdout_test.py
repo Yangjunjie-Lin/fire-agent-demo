@@ -41,11 +41,13 @@ def _write_jsonl(path: Path, cases: list[dict]) -> None:
     )
 
 
-def build_external_holdout_cases() -> list[dict]:
+def build_external_holdout_cases(*, include_dev: bool = True) -> list[dict]:
     sources = [
         CASES_DIR / "fireagent_bench_test_public.jsonl",
         CASES_DIR / "fireagent_bench_challenge.jsonl",
     ]
+    if include_dev:
+        sources.insert(0, CASES_DIR / "fireagent_bench_dev.jsonl")
     cases: list[dict] = []
     seen: set[str] = set()
     for source in sources:
@@ -167,7 +169,8 @@ def _write_report(
             "Gold labels are used only in offline evaluation.",
             "",
             "Note: `test_public` legacy E2E cases often have empty sparse gold for "
-            "risk/routing labels; non-empty predictions therefore score 0 F1 on those fields.",
+            "risk/routing labels; non-empty predictions therefore score 0 F1 on those fields. "
+            "Use the `dev` split breakdown for routing/risk generalization metrics.",
             "",
             "| Metric | Value |",
             "| --- | ---: |",
@@ -201,13 +204,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--llm-mode", default="mock")
     parser.add_argument(
+        "--skip-dev",
+        action="store_true",
+        help="Exclude dev split (300 cases) from external holdout.",
+    )
+    parser.add_argument(
         "--skip-self-eval",
         action="store_true",
         help="Skip seed_curated self-eval gate and only run external holdout.",
     )
     args = parser.parse_args()
 
-    holdout_cases = build_external_holdout_cases()
+    holdout_cases = build_external_holdout_cases(include_dev=not args.skip_dev)
     _write_jsonl(EXTERNAL_CASES, holdout_cases)
 
     gate_ok = True

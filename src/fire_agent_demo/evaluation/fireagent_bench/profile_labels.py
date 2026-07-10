@@ -1,8 +1,19 @@
-"""Scenario-profile label templates for benchmark export normalization."""
+"""Scenario-profile label templates for seed-regression export mode only."""
 
 from __future__ import annotations
 
 from typing import Any
+
+from .pipeline_labels import input_mode_from_pipeline, parser_risk_signals_from_pipeline
+
+__all__ = [
+    "PROFILE_RISK_SIGNALS",
+    "PROFILE_ROUTING_DECISIONS",
+    "apply_profile_risk_signals",
+    "apply_profile_routing_decisions",
+    "input_mode_from_pipeline",
+    "parser_risk_signals_from_pipeline",
+]
 
 PROFILE_RISK_SIGNALS: dict[str, frozenset[str]] = {
     "alarm_or_equipment_failure": frozenset(
@@ -200,28 +211,3 @@ def apply_profile_routing_decisions(
     return decisions
 
 
-def input_mode_from_pipeline(pipeline_result: dict[str, Any]) -> str:
-    for container in (
-        pipeline_result.get("input"),
-        pipeline_result.get("case_input"),
-        pipeline_result.get("behavior"),
-    ):
-        if isinstance(container, dict):
-            mode = container.get("input_mode")
-            if mode:
-                return str(mode)
-    return ""
-
-
-def parser_risk_signals_from_pipeline(pipeline_result: dict[str, Any]) -> list[str]:
-    structured = pipeline_result.get("structured_incident")
-    if not isinstance(structured, dict):
-        behavior = pipeline_result.get("behavior")
-        if isinstance(behavior, dict):
-            structured = behavior.get("structured_incident")
-    if not isinstance(structured, dict):
-        structured = {}
-    raw = structured.get("risk_signals")
-    if not isinstance(raw, list):
-        return []
-    return [str(item) for item in raw if item]

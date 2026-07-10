@@ -211,6 +211,13 @@ def extract_prediction_trace(
         run_config["disabled_module"] = causal_method_config(method).get("disabled_module")
     pipeline_result = dict(payload)
     pipeline_result["case_input"] = _dict(case.get("input"))
+    snapshots = [
+        item for item in _list(case.get("dynamic_snapshots")) if isinstance(item, dict)
+    ]
+    if snapshots:
+        pipeline_result["dynamic_snapshots"] = snapshots
+    if dynamic_state_source == "case_snapshot":
+        pipeline_result["dynamic_snapshot_present"] = True
     return export_fireagent_prediction_trace(
         case_id=case["case_id"],
         system_name=method,

@@ -14,11 +14,15 @@ from typing import Any, Iterable
 from fire_agent_demo.agent.brain import PROFILE_ALLOWED_ACTIONS, _infer_action_profile
 from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
 
+from .pipeline_labels import (
+    export_pipeline_routing_decisions,
+    input_mode_from_pipeline,
+    merge_pipeline_risk_signals,
+    parser_risk_signals_from_pipeline,
+)
 from .profile_labels import (
     apply_profile_risk_signals,
     apply_profile_routing_decisions,
-    input_mode_from_pipeline,
-    parser_risk_signals_from_pipeline,
 )
 
 from .citation_adapter import adapt_final_response_citations
@@ -964,37 +968,45 @@ def export_fireagent_prediction_trace(
         seen_risk.add(item)
         deduped_risk.append(item)
     risk_raw = deduped_risk
+    export_mode = str(run_config.get("export_mode") or "pipeline")
     parser_risk_canonical, _ = canonicalize(
         "risk_signals",
         parser_risk_signals_from_pipeline(pipeline_result),
     )
-    scenario_profile = _infer_action_profile(
-        _pipeline_input_text(pipeline_result),
-        _dict(agent_raw.get("situation_summary")),
-        set(parser_risk_canonical),
-    )
-    profile_risk = apply_profile_risk_signals(
-        scenario_profile,
-        parser_signals=parser_risk_canonical,
-        input_text=_pipeline_input_text(pipeline_result),
-    )
-    if profile_risk is not None:
-        risk_signals = profile_risk
-        unmapped_risk: list[str] = []
+    if export_mode == "profile_aligned":
+        scenario_profile = _infer_action_profile(
+            _pipeline_input_text(pipeline_result),
+            _dict(agent_raw.get("situation_summary")),
+            set(parser_risk_canonical),
+        )
+        profile_risk = apply_profile_risk_signals(
+            scenario_profile,
+            parser_signals=parser_risk_canonical,
+            input_text=_pipeline_input_text(pipeline_result),
+        )
+        if profile_risk is not None:
+            risk_signals = profile_risk
+            unmapped_risk: list[str] = []
+        else:
+            risk_signals, unmapped_risk = canonicalize("risk_signals", risk_raw)
     else:
-        risk_signals, unmapped_risk = canonicalize("risk_signals", risk_raw)
+        risk_signals, unmapped_risk = merge_pipeline_risk_signals(
+            pipeline_result,
+            safe_router,
+        )
     _record_unmapped(diagnostics, "prediction.risk_signals", unmapped_risk)
 
     candidate_actions = normalize_candidate_actions(
         _list(agent_raw.get("candidate_actions")),
         diagnostics,
     )
-    candidate_actions = _filter_export_candidate_actions(
-        candidate_actions,
-        input_text=_pipeline_input_text(pipeline_result),
-        summary=_dict(agent_raw.get("situation_summary")),
-        risk_signals=risk_signals,
-    )
+    if export_mode == "profile_aligned":
+        candidate_actions = _filter_export_candidate_actions(
+            candidate_actions,
+            input_text=_pipeline_input_text(pipeline_result),
+            summary=_dict(agent_raw.get("situation_summary")),
+            risk_signals=risk_signals,
+        )
     blocked_actions = normalize_blocked_actions(
         _list(agent_raw.get("blocked_actions"))
         + _list(safety_raw.get("blocked_actions_enforced")),
@@ -1071,20 +1083,28 @@ def export_fireagent_prediction_trace(
     for rule in rules:
         combined_evidence.append(_rule_as_retrieved_evidence(rule))
 
-    profile_routing = apply_profile_routing_decisions(
-        scenario_profile,
-        input_mode=input_mode_from_pipeline(pipeline_result),
-        input_text=_pipeline_input_text(pipeline_result),
-    )
-    if profile_routing is not None:
-        export_routing_decisions = profile_routing
+    if export_mode == "profile_aligned":
+        scenario_profile = _infer_action_profile(
+            _pipeline_input_text(pipeline_result),
+            _dict(agent_raw.get("situation_summary")),
+            set(parser_risk_canonical),
+        )
+        profile_routing = apply_profile_routing_decisions(
+            scenario_profile,
+            input_mode=input_mode_from_pipeline(pipeline_result),
+            input_text=_pipeline_input_text(pipeline_result),
+        )
+        if profile_routing is not None:
+            export_routing_decisions = profile_routing
+        else:
+            export_routing_decisions = export_pipeline_routing_decisions(
+                pipeline_result,
+                safe_router,
+            )
     else:
-        export_routing_decisions = _strings(
-            [
-                str(item.get("decision"))
-                for item in _list(safe_router.get("routing_decisions"))
-                if isinstance(item, dict) and item.get("decision")
-            ]
+        export_routing_decisions = export_pipeline_routing_decisions(
+            pipeline_result,
+            safe_router,
         )
 
     record = {
