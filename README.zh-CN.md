@@ -201,7 +201,7 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --llm-mode mock
 ```
 
-训练基础设施（本轮不下载模型、不跑 GPU 训练）：见 `docs/zh-CN/training/README.md`。
+本项目不训练或微调基础大语言模型。LLM API 仅作为受约束推理组件；后续优化集中于规则与证据资源扩充、系统权重与阈值校准、模块消融和 Benchmark 驱动评估。
 
 正式 artifact freeze 要求干净已提交 HEAD，且不落后于 `main`：
 
@@ -265,8 +265,8 @@ python -m unittest discover tests -v
 - [方法论与研究叙事](docs/zh-CN/02-方法论与研究叙事.md)
 - [创新点与模块映射](docs/zh-CN/03-创新点与模块映射.md)
 - [运行测试与下一步计划](docs/zh-CN/04-运行测试与下一步计划.md)
-- [训练基础设施](docs/zh-CN/training/README.md)
 - [复现 / freeze](docs/en/evaluation/fireagent_bench/reproducibility.md)
+- [顶刊就绪门控](docs/en/evaluation/fireagent_bench/top_tier_readiness_gate.md)
 
 ## 安全边界
 

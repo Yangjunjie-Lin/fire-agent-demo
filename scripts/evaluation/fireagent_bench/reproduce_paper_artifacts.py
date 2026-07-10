@@ -686,6 +686,7 @@ def _build_pipeline_steps(
                 "tests/modules/brain_router",
                 "tests/integration",
                 "tests/test_run_scenario.py",
+                "tests/test_project_scope.py",
                 "-q",
                 f"--junitxml={junit_path}",
             ]

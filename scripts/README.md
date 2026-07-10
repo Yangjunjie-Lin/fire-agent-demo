@@ -15,7 +15,6 @@ scripts/
 │   └── 01_admin_control_panel_v2.py   # display walkthrough (not experiment entry)
 ├── modules/
 ├── integration/             # legacy-compatible layer scripts
-├── training/                # SFT data + readiness (no GPU train this round)
 └── evaluation/
 ```
 
@@ -50,7 +49,9 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
 
 Uses `fire_agent_demo.pipeline.run_full_pipeline` directly. Defaults: input/agent LLM off, no persist, inference-only unless `--evaluate` on canonical cases.
 
-Training CLIs live under `scripts/training/` (infrastructure ready; no model download / GPU train this round). Formal freeze:
+This project does not train or fine-tune foundation language models. LLM APIs are inference-only; optimization is benchmark-driven (resources, weights, thresholds, ablation).
+
+Formal freeze:
 
 ```bash
 python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \

@@ -197,7 +197,7 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --llm-mode mock
 ```
 
-Training infrastructure (no model download / GPU train this round): see `docs/en/training/README.md`.
+This project does not train or fine-tune foundation language models. LLM APIs are used only as constrained inference components; optimization focuses on resource enrichment, system weight and threshold calibration, ablation, and benchmark-driven evaluation.
 
 Formal artifact freeze requires a clean committed HEAD that is not behind `main`:
 
@@ -261,8 +261,8 @@ Start from the Chinese documentation index:
 - [Methodology and research narrative](docs/zh-CN/02-方法论与研究叙事.md)
 - [Innovation points and module mapping](docs/zh-CN/03-创新点与模块映射.md)
 - [Run, test, and next-stage plan](docs/zh-CN/04-运行测试与下一步计划.md)
-- [Training infrastructure](docs/en/training/README.md)
 - [Reproducibility / freeze](docs/en/evaluation/fireagent_bench/reproducibility.md)
+- [Top-tier readiness gate](docs/en/evaluation/fireagent_bench/top_tier_readiness_gate.md)
 
 ## Boundary
 

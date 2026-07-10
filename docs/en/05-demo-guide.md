@@ -29,7 +29,7 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --llm-mode mock
 ```
 
-Training (data / preflight only this round; no model download or GPU train): `docs/en/training/README.md`.
+This project does not train or fine-tune foundation language models. LLM APIs are used only as constrained inference components; optimization focuses on resource enrichment, system weight and threshold calibration, ablation, and benchmark-driven evaluation.
 
 Formal freeze (clean committed HEAD, not behind `main`):
 

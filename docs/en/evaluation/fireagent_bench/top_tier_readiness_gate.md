@@ -4,17 +4,28 @@ This gate records honest readiness for FireAgent-Bench / firebench-interop-v1.
 Items are `true` only when code, tests, and docs agree. Mock scores are not paper leaderboard evidence.
 Do not invent paper readiness: `paper_ready` stays `false` until expert labels, private test lock, real-model runs, and external baselines exist.
 
+**Scope:** This project does not train or fine-tune foundation language models. LLM APIs are constrained inference components only. Optimization focuses on resource enrichment, system weight and threshold calibration, ablation, and benchmark-driven evaluation.
+
+`real_model_ready` means real API or local **inference** experiments are ready — not model training.
+
 ## Engineering readiness flags (honest)
 
 | Flag | Status |
 |---|---|
 | engineering_ready | true |
+| system_architecture_frozen | true |
 | canonical_scenario_entrypoint_ready | true (`scripts/run_scenario.py`: full_system + true causal re-execution only; persist always false; `--evaluate` on canonical cases only) |
 | gold_scored_evaluation_ready | true (dataset IS canonical cases; no `--gold` flag) |
-| training_infrastructure_ready | true (config/data/preflight launchers; no model download / GPU train this round) |
+| llm_api_inference_ready | true (OpenAI client + `off`/`mock`/`api` modes; no paid calls by default) |
+| llm_finetuning_required | false |
+| parameter_configuration_ready | false |
+| parameter_calibration_ready | false |
+| benchmark_driven_optimization_ready | false |
+| resource_enrichment_ready | partial |
+| resource_versioning_ready | partial |
+| resource_ablation_ready | partial |
 | artifact_freeze_code_ready | true (staging dual-run, real validators, transactional publish) |
 | artifact_freeze_executed_on_clean_head | false until formal freeze on clean committed HEAD not behind `main` |
-| resource_investment_ready | true (next inputs are adjudicated data, base model, GPU/API budget, external baselines — not another framework rewrite) |
 | dataset_pipeline_ready | true |
 | annotation_tools_ready | true |
 | statistics_tools_ready | true |
@@ -68,13 +79,15 @@ If behind `main`: `preflight: blocked`, `reason: branch_behind_main`, `formal_fr
 - Risk Assessment is a single pipeline data source (Agent Brain must not recompute)
 - Numeric `0.0` must not be treated as missing via `or` fallbacks
 - Formal freeze requires clean committed HEAD not behind `main`
+- No foundation-model SFT / QLoRA / PEFT training in project scope
 
 ## Next user-owned steps
 
 1. Sync branch with `main` if behind, commit clean HEAD, run formal freeze
 2. Expert adjudication + IAA
 3. License/permission review for corpora (before shared_corpus track)
-4. Paid real-LLM experiments
+4. Paid real-LLM **inference** experiments
 5. Private test split lock
 6. External baseline predictions under firebench-interop-v1
 7. Confidence intervals / significance tests
+8. Parameter / threshold calibration and resource enrichment (not model fine-tuning)
