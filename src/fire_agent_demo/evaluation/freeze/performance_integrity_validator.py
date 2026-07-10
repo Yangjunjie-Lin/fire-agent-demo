@@ -128,22 +128,82 @@ def validate_performance_integrity(
     elif latency is not None:
         errors.append("latency_ms must be an object with percentile fields")
 
-    wall = _as_float(performance.get("wall_clock_seconds"))
-    throughput = _as_float(performance.get("throughput_cases_per_second"))
-    count_for_tp = case_count
-    if count_for_tp is not None and wall is not None and throughput is not None:
-        if wall <= 0:
-            errors.append("wall_clock_seconds must be > 0 when throughput is present")
-        else:
-            expected_tp = count_for_tp / wall
+    wall = _as_float(
+        performance.get("total_wall_clock_seconds", performance.get("wall_clock_seconds"))
+    )
+    formal_wall = _as_float(performance.get("formal_wall_clock_seconds"))
+    if formal_wall is not None and formal_wall < 0:
+        errors.append(f"formal_wall_clock_seconds must be >= 0, got {formal_wall}")
+
+    throughput_payload = performance.get("throughput")
+    if isinstance(throughput_payload, dict):
+        formal_count = _as_float(performance.get("formal_execution_count")) or case_count
+        checks = [
+            (
+                "formal_cases_per_second",
+                _as_float(throughput_payload.get("formal_cases_per_second")),
+                formal_count,
+                formal_wall,
+            ),
+            (
+                "successful_formal_cases_per_second",
+                _as_float(throughput_payload.get("successful_formal_cases_per_second")),
+                success_count,
+                formal_wall,
+            ),
+            (
+                "total_run_cases_per_second",
+                _as_float(throughput_payload.get("total_run_cases_per_second")),
+                success_count,
+                wall,
+            ),
+        ]
+        for name, recorded, numerator, denominator in checks:
+            if recorded is None:
+                continue
+            if recorded < 0:
+                errors.append(f"throughput.{name} must be >= 0, got {recorded}")
+                continue
+            if numerator is None or denominator is None:
+                continue
+            if denominator <= 0:
+                if recorded != 0:
+                    errors.append(
+                        f"throughput.{name} must be 0 when denominator is <= 0"
+                    )
+                continue
+            expected_tp = numerator / denominator
             if expected_tp > 0:
-                rel = abs(throughput - expected_tp) / expected_tp
+                rel = abs(recorded - expected_tp) / expected_tp
                 if rel > throughput_tolerance:
                     errors.append(
-                        f"throughput inconsistent with wall_clock/case_count: "
-                        f"recorded={throughput} expected≈{expected_tp} "
+                        f"throughput.{name} inconsistent: recorded={recorded} "
+                        f"expected≈{expected_tp} "
                         f"(rel_err={rel:.4f} > tol={throughput_tolerance})"
                     )
+    elif throughput_payload is not None:
+        errors.append("throughput must be an object when present")
+
+    throughput = _as_float(performance.get("throughput_cases_per_second"))
+    if throughput_payload is None and throughput is not None:
+        denominator = formal_wall if formal_wall is not None else wall
+        if success_count is not None and denominator is not None:
+            if denominator <= 0:
+                errors.append(
+                    "wall_clock_seconds must be > 0 when throughput is present"
+                )
+            else:
+                expected_tp = success_count / denominator
+                if expected_tp > 0:
+                    rel = abs(throughput - expected_tp) / expected_tp
+                    if rel > throughput_tolerance:
+                        errors.append(
+                            f"throughput inconsistent with wall_clock/success_count: "
+                            f"recorded={throughput} expected≈{expected_tp} "
+                            f"(rel_err={rel:.4f} > tol={throughput_tolerance})"
+                        )
+    elif throughput is not None and throughput < 0:
+        errors.append(f"throughput_cases_per_second must be >= 0, got {throughput}")
 
     # Module call_count=0 => latency 0; executed modules latency >= 0.
     module_latency = performance.get("module_latency_ms")

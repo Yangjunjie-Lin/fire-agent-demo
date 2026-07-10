@@ -17,6 +17,7 @@ from fire_agent_demo.config import config_fingerprint, load_runtime_config
 from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
 from fire_agent_demo.evaluation.fireagent_bench.core.schema import validate_case
 from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
+from fire_agent_demo.evaluation.freeze.preflight import behind_main_count
 from fire_agent_demo.evaluation.resource_experiments.checkpointing import (
     CheckpointStore,
     atomic_write_json,
@@ -29,6 +30,11 @@ from fire_agent_demo.evaluation.resource_experiments.config import (
     experiment_config_sha256,
     load_experiment_config,
 )
+from fire_agent_demo.evaluation.resource_experiments.formal_gate import (
+    FormalExperimentBlockedError,
+    evaluate_formal_experiment_gate,
+    formal_gate_to_dict,
+)
 from fire_agent_demo.evaluation.resource_experiments.performance import (
     build_performance_summary,
 )
@@ -39,6 +45,9 @@ from fire_agent_demo.evaluation.resource_experiments.registry import (
     write_registry_artifacts,
 )
 from fire_agent_demo.evaluation.resource_experiments.reporting import write_summary_md
+from fire_agent_demo.evaluation.resource_experiments.resume_integrity import (
+    validate_resume_integrity,
+)
 from fire_agent_demo.evaluation.resource_experiments.scheduling import (
     run_indexed,
     select_shard,
@@ -512,6 +521,31 @@ def _load_prior_predictions(
     return prior
 
 
+def _load_prior_prediction_rows(
+    run_dir: Path,
+    *,
+    repetitions: int,
+) -> list[dict[str, Any]]:
+    paths = (
+        [run_dir / "predictions_by_execution.jsonl", run_dir / "predictions.jsonl"]
+        if repetitions > 1
+        else [run_dir / "predictions.jsonl", run_dir / "predictions_by_execution.jsonl"]
+    )
+    rows: list[dict[str, Any]] = []
+    for path in paths:
+        if not path.is_file():
+            continue
+        for row in read_jsonl(path):
+            if not isinstance(row, dict):
+                continue
+            if repetitions <= 1 and not row.get("execution_id") and row.get("case_id"):
+                row = {**row, "execution_id": f"formal::{row['case_id']}::rep_0"}
+            rows.append(row)
+        if rows:
+            break
+    return rows
+
+
 def _result_from_prior(
     work_item: ExperimentWorkItem,
     prior: dict[str, dict[str, Any]],
@@ -650,6 +684,7 @@ def run_resource_experiment(
         experiment = config
 
     git_clean = git_clean_at_start()
+    behind_main = behind_main_count()
     wall_started = time.perf_counter()
     repetitions = max(int(experiment.repetitions), 1)
 
@@ -657,7 +692,12 @@ def run_resource_experiment(
     resource_cache = ResourceCache()
     base_bundle = load_resource_bundle(experiment.resource_config)
     resource_cache.preload(base_bundle)
+    runtime_started = time.perf_counter()
     runtime_config = load_runtime_config(experiment.runtime_config)
+    runtime_config_load_latency_ms = round(
+        (time.perf_counter() - runtime_started) * 1000.0,
+        3,
+    )
     bundle, suppress_dynamic = apply_resource_ablation(
         resource_cache.get(), experiment.disabled_resources
     )
@@ -671,12 +711,19 @@ def run_resource_experiment(
     )
     # Ablation filters in-memory only; cache must not reload.
     assert resource_cache.metrics()["resource_reload_count"] == 0
+    formal_gate = evaluate_formal_experiment_gate(
+        experiment=experiment,
+        resource_bundle=bundle,
+        git_clean=git_clean,
+        behind_main=behind_main,
+    )
 
     # P1-8: disk fingerprint of parent bundle files at start.
     resource_bundle_sha256_start = str(
         build_resource_manifest(base_bundle).get("resource_bundle_sha256") or ""
     )
 
+    dataset_started = time.perf_counter()
     cases = read_jsonl(experiment.cases_path)
     validated = [validate_case(case) for case in cases]
     if experiment.max_cases is not None:
@@ -697,6 +744,10 @@ def run_resource_experiment(
     ]
     execution_order = [item.execution_id for item in work_items]
     formal_items = [item for item in work_items if item.phase == "formal"]
+    dataset_load_latency_ms = round(
+        (time.perf_counter() - dataset_started) * 1000.0,
+        3,
+    )
 
     dataset_sha = sha256_file(experiment.cases_path)
     resolved_payload = experiment.to_resolved_dict()
@@ -747,12 +798,25 @@ def run_resource_experiment(
             )
 
     _write_resolved_yamls(run_dir, experiment=experiment, runtime_config=runtime_config)
+    atomic_write_json(run_dir / "formal_gate.json", formal_gate_to_dict(formal_gate))
+    if formal_gate.formal_mode and not formal_gate.passed:
+        raise FormalExperimentBlockedError(formal_gate)
 
     done = set(checkpoint.completed_execution_ids) | set(checkpoint.failed_execution_ids)
     pending = [item for item in work_items if item.execution_id not in done]
 
     results_by_execution: dict[str, CaseResult] = {}
     prior_predictions = _load_prior_predictions(run_dir, repetitions=repetitions)
+    prior_prediction_rows = _load_prior_prediction_rows(run_dir, repetitions=repetitions)
+    validate_resume_integrity(
+        completed_execution_ids=checkpoint.completed_execution_ids,
+        failed_execution_ids=checkpoint.failed_execution_ids,
+        execution_order=execution_order,
+        predictions_by_execution_id=prior_prediction_rows,
+        warmup_execution_ids=[
+            item.execution_id for item in work_items if item.phase == "warmup"
+        ],
+    )
 
     def _worker(_local_index: int, item: ExperimentWorkItem) -> CaseResult:
         return _execute_one_case(
@@ -869,11 +933,16 @@ def run_resource_experiment(
         )
 
     # P1-8: recompute parent disk SHA before writing formal evaluations.
+    formal_gate_started = time.perf_counter()
     resource_bundle_sha256_end = str(
         build_resource_manifest(base_bundle).get("resource_bundle_sha256") or ""
     )
     resource_mutation_detected = (
         resource_bundle_sha256_start != resource_bundle_sha256_end
+    )
+    formal_gate_latency_ms = round(
+        (time.perf_counter() - formal_gate_started) * 1000.0,
+        3,
     )
 
     formal_results = [row for row in final_results if row.phase == "formal"]
@@ -897,6 +966,12 @@ def run_resource_experiment(
         formal_execution_count=len(formal_results),
         unique_case_count=len(sharded),
         repetitions=repetitions,
+        resource_load_latency_ms=base_bundle.load_metrics.get(
+            "resource_load_latency_ms"
+        ),
+        runtime_config_load_latency_ms=runtime_config_load_latency_ms,
+        dataset_load_latency_ms=dataset_load_latency_ms,
+        formal_gate_latency_ms=formal_gate_latency_ms,
     )
 
     warmup_metrics = {

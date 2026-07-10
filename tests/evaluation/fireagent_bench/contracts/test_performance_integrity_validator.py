@@ -27,6 +27,13 @@ def _valid_performance(**overrides):
         "failure_count": 1,
         "failure_rate": 0.1,
         "wall_clock_seconds": 5.0,
+        "total_wall_clock_seconds": 5.0,
+        "formal_wall_clock_seconds": 4.5,
+        "throughput": {
+            "formal_cases_per_second": 2.222222,
+            "successful_formal_cases_per_second": 2.0,
+            "total_run_cases_per_second": 1.8,
+        },
         "throughput_cases_per_second": 2.0,
         "latency_ms": {
             "mean": 100.0,
@@ -93,13 +100,37 @@ def test_performance_integrity_rejects_percentile_order():
 def test_performance_integrity_rejects_throughput_mismatch():
     report = validate_performance_integrity(
         _valid_performance(
-            wall_clock_seconds=5.0,
-            case_count=10,
-            throughput_cases_per_second=10.0,  # expected 2.0
+            throughput={
+                "formal_cases_per_second": 10.0,  # expected 10 / 4.5
+                "successful_formal_cases_per_second": 2.0,
+                "total_run_cases_per_second": 1.8,
+            },
         )
     )
     assert report["performance_integrity_passed"] is False
-    assert any("throughput inconsistent" in err for err in report["errors"])
+    assert any("throughput.formal_cases_per_second" in err for err in report["errors"])
+
+
+def test_performance_integrity_rejects_negative_formal_wall():
+    report = validate_performance_integrity(
+        _valid_performance(formal_wall_clock_seconds=-1.0)
+    )
+    assert report["performance_integrity_passed"] is False
+    assert any("formal_wall_clock_seconds" in err for err in report["errors"])
+
+
+def test_performance_integrity_rejects_negative_formal_throughput():
+    report = validate_performance_integrity(
+        _valid_performance(
+            throughput={
+                "formal_cases_per_second": -1.0,
+                "successful_formal_cases_per_second": 2.0,
+                "total_run_cases_per_second": 1.8,
+            }
+        )
+    )
+    assert report["performance_integrity_passed"] is False
+    assert any("throughput.formal_cases_per_second" in err for err in report["errors"])
 
 
 def test_performance_integrity_rejects_call_count_zero_with_latency():

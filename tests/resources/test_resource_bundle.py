@@ -154,6 +154,12 @@ class TestResourceBundle(unittest.TestCase):
         self.assertGreater(len(bundle.rule_records), 0)
         self.assertGreater(len(bundle.evidence_chunks), 0)
         self.assertIn("resource_bundle_sha256", bundle.manifest)
+        self.assertIn("actual_review_status", bundle.manifest)
+        self.assertIn("review_policy", bundle.manifest)
+        self.assertEqual(
+            bundle.manifest["review_status"],
+            bundle.manifest["actual_review_status"],
+        )
         self.assertEqual(
             bundle.manifest["schema_version"], "fireagent-resource-manifest-v1"
         )
@@ -363,6 +369,33 @@ class TestResourceBundle(unittest.TestCase):
             with self.assertRaises(ValueError) as ctx:
                 load_resource_bundle(config_path, repo_root=tmp)
             self.assertIn("unreviewed", str(ctx.exception).lower())
+
+    def test_formal_resource_eligible_requires_strict_policy_and_triples(self):
+        with tempfile.TemporaryDirectory() as tmp_name:
+            tmp = Path(tmp_name)
+            config_path = _minimal_bundle_yaml(
+                tmp,
+                allow_unreviewed=False,
+                require_triples=True,
+            )
+            bundle = load_resource_bundle(config_path, repo_root=tmp)
+            self.assertEqual(bundle.manifest["actual_review_status"], "approved_only")
+            self.assertEqual(bundle.manifest["review_status"], "approved_only")
+            self.assertEqual(bundle.manifest["review_policy"], "approved_only")
+            self.assertTrue(bundle.manifest["formal_resource_eligible"])
+
+    def test_formal_resource_eligible_requires_require_triples(self):
+        with tempfile.TemporaryDirectory() as tmp_name:
+            tmp = Path(tmp_name)
+            config_path = _minimal_bundle_yaml(
+                tmp,
+                allow_unreviewed=False,
+                require_triples=False,
+            )
+            bundle = load_resource_bundle(config_path, repo_root=tmp)
+            self.assertEqual(bundle.manifest["actual_review_status"], "approved_only")
+            self.assertEqual(bundle.manifest["review_policy"], "approved_only")
+            self.assertFalse(bundle.manifest["formal_resource_eligible"])
 
 
 if __name__ == "__main__":

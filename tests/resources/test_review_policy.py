@@ -16,6 +16,7 @@ if str(SRC_DIR) not in sys.path:
 from fire_agent_demo.resources.loader import load_resource_bundle  # noqa: E402
 from fire_agent_demo.resources.validation import (  # noqa: E402
     APPROVED_STATUSES,
+    actual_review_status_from_counts,
     compute_review_counts,
     is_unreviewed_record,
     review_status_from_counts,
@@ -96,6 +97,11 @@ class TestReviewPolicy(unittest.TestCase):
         bundle = load_resource_bundle(config, repo_root=REPO_ROOT)
         self.assertTrue(bundle.config.safety.allow_unreviewed_assets)
         self.assertNotEqual(bundle.manifest["review_status"], "approved_only")
+        self.assertEqual(
+            bundle.manifest["review_status"],
+            bundle.manifest["actual_review_status"],
+        )
+        self.assertEqual(bundle.manifest["review_policy"], "allow_unreviewed")
         self.assertFalse(bundle.manifest["formal_resource_eligible"])
         counts = bundle.manifest["review_counts"]
         self.assertIn("candidate", counts)
@@ -153,12 +159,13 @@ class TestReviewPolicy(unittest.TestCase):
                 bundle.manifest["knowledge_layer"]["triple_review_counts"]["missing"], 1
             )
 
-    def test_allow_unreviewed_never_reports_approved_only(self):
+    def test_review_status_reports_actual_status_independent_of_policy(self):
         counts = compute_review_counts(
             [{"review_status": "approved"}, {"review_status": "adjudicated"}]
         )
+        self.assertEqual(actual_review_status_from_counts(counts), "approved_only")
         status = review_status_from_counts(counts, allow_unreviewed_assets=True)
-        self.assertEqual(status, "mixed")
+        self.assertEqual(status, "approved_only")
         status_strict = review_status_from_counts(counts, allow_unreviewed_assets=False)
         self.assertEqual(status_strict, "approved_only")
 

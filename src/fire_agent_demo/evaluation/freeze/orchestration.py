@@ -11,9 +11,7 @@ from typing import Any
 
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     PAPER_ARTIFACT_MANIFEST,
-    PAPER_MANIFESTS_DIR,
     REPO_ROOT,
-    TEST_STATUS_REPORT,
 )
 from fire_agent_demo.evaluation.fireagent_bench.reporting.result_registry import (
     build_result_registry,
@@ -67,6 +65,40 @@ class FreezeOptions:
     model_id: str = "mock_offline"
 
 
+def _status_path(run_root: Path) -> Path:
+    return run_root / "freeze_run_status.json"
+
+
+def _write_run_status(
+    run_root: Path,
+    *,
+    execution_class: str,
+    freeze_status: str,
+    formal_artifacts_modified: bool,
+    staging_used: bool,
+    atomic_publish_used: bool,
+    behind_main: int | None,
+    source_tree_clean_at_start: bool,
+    exit_code: int,
+) -> dict[str, Any]:
+    payload = {
+        "execution_class": execution_class,
+        "freeze_status": freeze_status,
+        "formal_artifacts_modified": formal_artifacts_modified,
+        "staging_used": staging_used,
+        "atomic_publish_used": atomic_publish_used,
+        "behind_main": behind_main,
+        "source_tree_clean_at_start": source_tree_clean_at_start,
+        "exit_code": exit_code,
+    }
+    run_root.mkdir(parents=True, exist_ok=True)
+    _status_path(run_root).write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return payload
+
+
 def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
     """Execute the full freeze workflow; return a process exit code."""
     config_path = options.config if options.config.is_absolute() else repo_root / options.config
@@ -76,45 +108,64 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
     clean_at_start = len(dirty_before) == 0
     head_at_start = git_sha(repo_root=repo_root)
     behind = behind_main_count(repo_root=repo_root)
+    execution_class = "formal" if options.require_clean_start else "engineering"
+    staging_used = execution_class == "formal" and not options.dry_run
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    run_root = (
+        repo_root / "outputs" / "freeze_staging" / run_id
+        if execution_class == "formal"
+        else repo_root / "outputs" / "freeze_engineering" / run_id
+    )
     formal_freeze_allowed = behind == 0 and clean_at_start
+
+    def finish(
+        exit_code: int,
+        *,
+        freeze_status: str,
+        formal_artifacts_modified: bool = False,
+        atomic_publish_used: bool = False,
+    ) -> int:
+        _write_run_status(
+            run_root,
+            execution_class=execution_class,
+            freeze_status=freeze_status,
+            formal_artifacts_modified=formal_artifacts_modified,
+            staging_used=staging_used,
+            atomic_publish_used=atomic_publish_used,
+            behind_main=behind,
+            source_tree_clean_at_start=clean_at_start,
+            exit_code=exit_code,
+        )
+        return exit_code
 
     if options.require_clean_start and not clean_at_start:
         print("ERROR: source tree not clean at start", file=sys.stderr)
         for line in dirty_before:
             print(line, file=sys.stderr)
         print("Refusing to write freeze_status=passed or overwrite formal manifests.", file=sys.stderr)
-        return 2
+        return finish(2, freeze_status="failed")
 
-    preflight_errors = run_preflight(config_path, repo_root=repo_root)
-    if preflight_errors:
-        for err in preflight_errors:
-            print(f"ERROR: {err}", file=sys.stderr)
-        return 2
+    if options.require_clean_start and behind is None and not options.preflight_only:
+        print(
+            json.dumps(
+                {
+                    "preflight": "blocked",
+                    "reason": "git_behind_detection_failed",
+                    "behind_main": behind,
+                    "formal_freeze_allowed": False,
+                },
+                indent=2,
+            ),
+            file=sys.stderr,
+        )
+        return finish(2, freeze_status="failed")
 
-    if options.preflight_only:
-        payload = {
-            "preflight": "blocked" if behind > 0 else "passed",
-            "source_tree_clean_at_start": clean_at_start,
-            "source_commit_sha": head_at_start,
-            "dirty_paths_before_run": changed_paths(dirty_before),
-            "behind_main": behind,
-            "formal_freeze_allowed": False if behind > 0 else formal_freeze_allowed,
-            "canonical_scenario_entrypoint": "scripts/run_scenario.py",
-            "reason": "branch_behind_main" if behind > 0 else None,
-        }
-        if behind > 0:
-            payload["preflight"] = "blocked"
-            payload["reason"] = "branch_behind_main"
-            payload["formal_freeze_allowed"] = False
-        print(json.dumps(payload, indent=2))
-        # Formal freeze blocked when behind + require-clean-start; engineering may still proceed.
-        if behind > 0 and options.require_clean_start:
-            return 2
-        return 0 if (clean_at_start or not options.require_clean_start) else 2
-
-    # Formal freeze must not proceed when behind main under --require-clean-start.
-    # Engineering runs (without --require-clean-start) may continue.
-    if behind > 0 and options.require_clean_start:
+    if (
+        options.require_clean_start
+        and behind is not None
+        and behind > 0
+        and not options.preflight_only
+    ):
         print(
             json.dumps(
                 {
@@ -127,7 +178,45 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
             ),
             file=sys.stderr,
         )
-        return 2
+        return finish(2, freeze_status="failed")
+
+    preflight_errors = run_preflight(config_path, repo_root=repo_root)
+    if preflight_errors:
+        for err in preflight_errors:
+            print(f"ERROR: {err}", file=sys.stderr)
+        return finish(2, freeze_status="failed")
+
+    if options.preflight_only:
+        behind_detection_failed = behind is None
+        branch_behind = behind is not None and behind > 0
+        blocked = branch_behind or (behind_detection_failed and options.require_clean_start)
+        reason = (
+            "git_behind_detection_failed"
+            if behind_detection_failed and options.require_clean_start
+            else "branch_behind_main"
+            if branch_behind
+            else None
+        )
+        payload = {
+            "preflight": "blocked" if blocked else "passed",
+            "source_tree_clean_at_start": clean_at_start,
+            "source_commit_sha": head_at_start,
+            "dirty_paths_before_run": changed_paths(dirty_before),
+            "behind_main": behind,
+            "formal_freeze_allowed": False if (branch_behind or behind_detection_failed) else formal_freeze_allowed,
+            "canonical_scenario_entrypoint": "scripts/run_scenario.py",
+            "reason": reason,
+        }
+        if branch_behind:
+            payload["preflight"] = "blocked"
+            payload["reason"] = "branch_behind_main"
+            payload["formal_freeze_allowed"] = False
+        print(json.dumps(payload, indent=2))
+        # Formal freeze blocked when behind + require-clean-start; engineering may still proceed.
+        if blocked and options.require_clean_start:
+            return finish(2, freeze_status="failed")
+        exit_code = 0 if (clean_at_start or not options.require_clean_start) else 2
+        return finish(exit_code, freeze_status="passed" if exit_code == 0 else "failed")
 
     if options.allow_paid_llm:
         print(
@@ -135,13 +224,17 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
             "auto-execute paid LLM calls. Run real API experiments manually."
         )
 
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    # Staging is required for formal clean-start OR dual deterministic verification.
-    use_staging = (
-        bool(options.require_clean_start) or bool(options.verify_deterministic)
-    ) and not options.dry_run
-
-    junit_path = repo_root / "outputs/fireagent_bench_v1/pytest_results.xml"
+    # Formal freeze uses publish staging. Engineering freeze uses an isolated
+    # engineering root with the same path contract but never publishes.
+    junit_path = run_root / "outputs/fireagent_bench_v1/pytest_results.xml"
+    test_status_report = (
+        run_root
+        / "artifacts"
+        / "fireagent_bench_v1"
+        / "paper"
+        / "reports"
+        / "test_status.md"
+    )
     freeze_failed_step: str | None = None
     deterministic_report: dict[str, Any] | None = None
     primary_root: Path | None = None
@@ -152,8 +245,12 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
 
     if options.verify_deterministic and not options.dry_run:
         # Dual full staging pipelines: run_a (= run_id) and run_b (= run_id_rerun).
-        run_a = repo_root / "outputs" / "freeze_staging" / run_id
-        run_b = repo_root / "outputs" / "freeze_staging" / f"{run_id}_rerun"
+        run_a = run_root
+        run_b = (
+            repo_root / "outputs" / "freeze_staging" / f"{run_id}_rerun"
+            if execution_class == "formal"
+            else run_root / "rerun"
+        )
         run_a.mkdir(parents=True, exist_ok=True)
         run_b.mkdir(parents=True, exist_ok=True)
         primary_root = run_a
@@ -178,7 +275,7 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         )
         if code_a != 0:
             freeze_failed_step = failed_a
-            return code_a
+            return finish(3, freeze_status="failed")
 
         write_awaiting_formal(awaiting_path)
 
@@ -235,8 +332,8 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 print("ERROR: deterministic regeneration mismatch", file=sys.stderr)
                 print(json.dumps(deterministic_report, indent=2), file=sys.stderr)
 
-    elif use_staging:
-        primary_root = repo_root / "outputs" / "freeze_staging" / run_id
+    else:
+        primary_root = run_root
         primary_root.mkdir(parents=True, exist_ok=True)
         steps, interop_runner, interop_eval, awaiting_path = build_pipeline_steps(
             staging_root=primary_root,
@@ -256,34 +353,16 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
             clean_at_start=clean_at_start,
         )
         if code != 0:
-            return code
-        if not options.dry_run:
-            write_awaiting_formal(awaiting_path)
-    else:
-        steps, interop_runner, interop_eval, awaiting_path = build_pipeline_steps(
-            staging_root=None,
-            skip_heavy=options.skip_heavy,
-            model_id=options.model_id,
-            include_pytest=not options.skip_pytest,
-            junit_path=junit_path,
-        )
-        if not options.skip_pytest:
-            pytest_cmd = steps[-1]
-        code, failed = run_pipeline(
-            steps,
-            dry_run=options.dry_run,
-            env=None,
-            staging_root=None,
-            head_at_start=head_at_start,
-            clean_at_start=clean_at_start,
-        )
-        if code != 0:
             freeze_failed_step = failed
-            return code
+            return finish(
+                3,
+                freeze_status="failed",
+                formal_artifacts_modified=execution_class == "formal" and not options.dry_run,
+                atomic_publish_used=execution_class == "formal" and not options.dry_run,
+            )
         if not options.dry_run:
             write_awaiting_formal(awaiting_path)
-
-    if not options.dry_run and not use_staging:
+    if not options.dry_run and primary_root is None:
         # Staging runs already wrote registry under the staging root; avoid
         # overwriting formal outputs before validators / transactional publish.
         write_result_registry()
@@ -299,7 +378,7 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 "--junitxml",
                 str(junit_path),
                 "--output",
-                str(TEST_STATUS_REPORT),
+                str(test_status_report),
                 "--clean-at-start",
                 "--artifact-result",
                 "passed" if freeze_failed_step is None else "failed",
@@ -414,6 +493,7 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         passed = False
 
     manifest["freeze_status"] = "passed" if passed else "failed"
+    manifest["execution_class"] = execution_class
     manifest["resource_experiment_required"] = resource_experiment_required
     manifest["deterministic_regeneration_passed"] = validator_results.get(
         "deterministic_regeneration_passed"
@@ -469,45 +549,64 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 f"freeze failed; formal artifacts not overwritten; see {fail_manifest}",
                 file=sys.stderr,
             )
-            if det_ok is False:
-                return 4
-            return 3 if options.require_clean_start else 0
+            return finish(4 if det_ok is False else 3, freeze_status="failed")
 
-        # Success: write staging manifest first; formal path only via publish.
-        if use_staging and primary_root is not None:
+        # Success: write isolated-root manifest first; formal path only via publish.
+        if primary_root is not None:
             staging_manifest = path_ctx.paper_artifact_manifest
             staging_manifest.parent.mkdir(parents=True, exist_ok=True)
             staging_manifest.write_text(
                 json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
             )
-            print(f"wrote staging manifest {staging_manifest}")
-            publish_report = atomic_publish(primary_root, repo_root=repo_root)
-            if publish_report.get("publish_status") != "passed":
-                print(
-                    f"ERROR: transactional publish failed: {publish_report}",
-                    file=sys.stderr,
-                )
-                fail_manifest = path_ctx.paper_artifact_manifest_failed
-                fail_manifest.write_text(
-                    json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
-                )
-                return 3
-            print(f"publish_status={publish_report.get('publish_status')}")
-            print(f"formal manifest published to {PAPER_ARTIFACT_MANIFEST}")
+            print(f"wrote isolated manifest {staging_manifest}")
+            if execution_class == "formal":
+                try:
+                    publish_report = atomic_publish(primary_root, repo_root=repo_root)
+                except Exception as exc:
+                    print(f"ERROR: transactional publish failed: {exc}", file=sys.stderr)
+                    fail_manifest = path_ctx.paper_artifact_manifest_failed
+                    fail_manifest.write_text(
+                        json.dumps(manifest, ensure_ascii=False, indent=2),
+                        encoding="utf-8",
+                    )
+                    return finish(
+                        4,
+                        freeze_status="failed",
+                        atomic_publish_used=True,
+                    )
+                if publish_report.get("publish_status") != "passed":
+                    print(
+                        f"ERROR: transactional publish failed: {publish_report}",
+                        file=sys.stderr,
+                    )
+                    fail_manifest = path_ctx.paper_artifact_manifest_failed
+                    fail_manifest.write_text(
+                        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+                    )
+                    return finish(
+                        4,
+                        freeze_status="failed",
+                        atomic_publish_used=True,
+                    )
+                print(f"publish_status={publish_report.get('publish_status')}")
+                print(f"formal manifest published to {PAPER_ARTIFACT_MANIFEST}")
         else:
-            # Engineering non-staging path: write formal only after validators pass.
-            PAPER_MANIFESTS_DIR.mkdir(parents=True, exist_ok=True)
-            PAPER_ARTIFACT_MANIFEST.write_text(
-                json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
-            print(f"wrote {PAPER_ARTIFACT_MANIFEST}")
+            # This branch is retained for defensive completeness; current runs
+            # always use an isolated engineering or formal staging root.
+            print(json.dumps(manifest, ensure_ascii=False, indent=2))
         if manifest["unexpected_changed_paths"]:
             print(
                 "ERROR: unexpected non-artifact paths changed:",
                 manifest["unexpected_changed_paths"],
                 file=sys.stderr,
             )
-            return 3
+            return finish(3, freeze_status="failed")
     else:
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
-    return 0 if passed or not options.require_clean_start else 3
+    exit_code = 0 if passed else 3
+    return finish(
+        exit_code,
+        freeze_status="passed" if exit_code == 0 else "failed",
+        formal_artifacts_modified=execution_class == "formal" and not options.dry_run,
+        atomic_publish_used=execution_class == "formal" and not options.dry_run and passed,
+    )

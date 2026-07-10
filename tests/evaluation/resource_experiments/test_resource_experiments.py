@@ -120,13 +120,31 @@ def test_performance_percentiles_ordered() -> None:
         case_count=10,
         success_count=10,
         failure_count=0,
-        wall_clock_seconds=2.0,
+        wall_clock_seconds=3.0,
+        formal_wall_clock_seconds=2.0,
+        warmup_wall_clock_seconds=1.0,
+        resource_load_latency_ms=12.3456,
+        runtime_config_load_latency_ms=1.2,
+        dataset_load_latency_ms=3.4,
+        formal_gate_latency_ms=5.6,
+        artifact_write_latency_ms=7.8,
         formal_latencies_ms=values,
         warmup_latencies_ms=[1.0, 2.0],
     )
     assert summary["latency_ms"]["p50"] <= summary["latency_ms"]["p95"]
     assert summary["latency_ms"]["p95"] <= summary["latency_ms"]["p99"]
+    assert summary["wall_clock_seconds"] == 3.0
+    assert summary["total_wall_clock_seconds"] == 3.0
+    assert summary["formal_wall_clock_seconds"] == 2.0
+    assert summary["throughput"]["formal_cases_per_second"] == 5.0
+    assert summary["throughput"]["successful_formal_cases_per_second"] == 5.0
+    assert summary["throughput"]["total_run_cases_per_second"] == 3.333333
     assert summary["throughput_cases_per_second"] == 5.0
+    assert summary["resource_load_latency_ms"] == 12.346
+    assert summary["runtime_config_load_latency_ms"] == 1.2
+    assert summary["dataset_load_latency_ms"] == 3.4
+    assert summary["formal_gate_latency_ms"] == 5.6
+    assert summary["artifact_write_latency_ms"] == 7.8
 
 
 def test_warmup_excluded_from_formal_latency() -> None:
@@ -134,7 +152,8 @@ def test_warmup_excluded_from_formal_latency() -> None:
         case_count=3,
         success_count=3,
         failure_count=0,
-        wall_clock_seconds=1.0,
+        wall_clock_seconds=3.0,
+        warmup_wall_clock_seconds=2.0,
         formal_latencies_ms=[100.0, 200.0, 300.0],
         warmup_latencies_ms=[9999.0, 8888.0],
     )
@@ -145,6 +164,9 @@ def test_warmup_excluded_from_formal_latency() -> None:
         summary["latency_ms"]["p95"],
         summary["latency_ms"]["p99"],
     ]
+    assert summary["formal_wall_clock_seconds"] == 1.0
+    assert summary["throughput"]["successful_formal_cases_per_second"] == 3.0
+    assert summary["throughput"]["total_run_cases_per_second"] == 1.0
 
 
 def test_max_cases_smoke(tmp_path: Path) -> None:
@@ -236,6 +258,14 @@ def test_max_cases_smoke(tmp_path: Path) -> None:
     assert perf["unique_case_count"] == 3
     assert perf["repetitions"] == 1
     assert perf["latency_ms"]["p50"] <= perf["latency_ms"]["p95"] <= perf["latency_ms"]["p99"]
+    assert perf["total_wall_clock_seconds"] == perf["wall_clock_seconds"]
+    assert perf["formal_wall_clock_seconds"] >= 0
+    assert perf["throughput"]["formal_cases_per_second"] >= 0
+    assert perf["throughput"]["successful_formal_cases_per_second"] >= 0
+    assert (
+        perf["throughput_cases_per_second"]
+        == perf["throughput"]["successful_formal_cases_per_second"]
+    )
     run_state = json.loads((run_dir / "run_state.json").read_text(encoding="utf-8"))
     assert "completed_execution_ids" in run_state
     assert "repetitions" in run_state

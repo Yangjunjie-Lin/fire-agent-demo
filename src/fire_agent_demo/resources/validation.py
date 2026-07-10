@@ -108,11 +108,7 @@ def merge_review_counts(*count_maps: dict[str, int]) -> dict[str, int]:
     return merged
 
 
-def review_status_from_counts(
-    counts: dict[str, int],
-    *,
-    allow_unreviewed_assets: bool,
-) -> str:
+def actual_review_status_from_counts(counts: dict[str, int]) -> str:
     total = sum(int(counts.get(key) or 0) for key in REVIEW_COUNT_KEYS)
     if total == 0:
         return "empty"
@@ -126,23 +122,41 @@ def review_status_from_counts(
         + int(counts.get("other") or 0)
     )
     if unreviewed == 0:
-        status = "approved_only"
+        return "approved_only"
     elif approved == 0:
-        status = "unreviewed"
-    else:
-        status = "mixed"
-    if allow_unreviewed_assets and status == "approved_only":
-        # Policy allows unreviewed assets; never claim approved_only.
-        return "mixed"
-    return status
+        return "unreviewed"
+    return "mixed"
+
+
+def review_status_from_counts(
+    counts: dict[str, int],
+    *,
+    allow_unreviewed_assets: bool | None = None,
+) -> str:
+    """Compatibility alias for the actual review status.
+
+    The review policy is reported separately by manifests, so
+    allow_unreviewed_assets no longer changes the status label.
+    """
+
+    return actual_review_status_from_counts(counts)
 
 
 def formal_resource_eligible(
     *,
     allow_unreviewed_assets: bool,
     records: list[dict[str, Any]],
+    require_triples: bool = False,
+    actual_review_status: str | None = None,
+    required_layers_valid: bool = True,
 ) -> bool:
     if allow_unreviewed_assets:
+        return False
+    if not require_triples:
+        return False
+    if actual_review_status is not None and actual_review_status != "approved_only":
+        return False
+    if not required_layers_valid:
         return False
     for record in records:
         status = _record_review_status(record)

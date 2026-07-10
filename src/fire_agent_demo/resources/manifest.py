@@ -13,10 +13,10 @@ from fire_agent_demo.resources.fingerprint import (
 )
 from fire_agent_demo.resources.models import LoadedResourceBundle, ResourceBundleConfig
 from fire_agent_demo.resources.validation import (
+    actual_review_status_from_counts,
     compute_review_counts,
     formal_resource_eligible,
     merge_review_counts,
-    review_status_from_counts,
 )
 
 
@@ -129,13 +129,34 @@ def build_resource_manifest(bundle: LoadedResourceBundle) -> dict[str, Any]:
         *bundle.evidence_chunks,
         *bundle.kg_triples,
     ]
-    review_status = review_status_from_counts(
-        review_counts,
-        allow_unreviewed_assets=config.safety.allow_unreviewed_assets,
+    actual_review_status = actual_review_status_from_counts(review_counts)
+    review_policy = (
+        "allow_unreviewed"
+        if config.safety.allow_unreviewed_assets
+        else "approved_only"
     )
+    validation_errors = (
+        list((bundle.validation_report or {}).get("errors") or [])
+        if bundle.validation_report
+        else []
+    )
+    required_layers_valid = not validation_errors
+    if config.rule_layer.enabled and not bundle.rule_records:
+        required_layers_valid = False
+    if config.knowledge_layer.enabled and not bundle.evidence_chunks:
+        required_layers_valid = False
+    if (
+        config.knowledge_layer.enabled
+        and config.knowledge_layer.require_triples
+        and not bundle.kg_triples
+    ):
+        required_layers_valid = False
     eligible = formal_resource_eligible(
         allow_unreviewed_assets=config.safety.allow_unreviewed_assets,
         records=all_records,
+        require_triples=config.knowledge_layer.require_triples,
+        actual_review_status=actual_review_status,
+        required_layers_valid=required_layers_valid,
     )
 
     return {
@@ -165,7 +186,9 @@ def build_resource_manifest(bundle: LoadedResourceBundle) -> dict[str, Any]:
         "dynamic_layer": {
             "default_backend": config.dynamic_layer.default_backend,
         },
-        "review_status": review_status,
+        "actual_review_status": actual_review_status,
+        "review_policy": review_policy,
+        "review_status": actual_review_status,
         "formal_resource_eligible": eligible,
         "review_counts": review_counts,
         "real_world_execution_allowed": config.safety.real_world_execution_allowed,

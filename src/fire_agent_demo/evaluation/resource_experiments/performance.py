@@ -73,6 +73,12 @@ def module_latency_summary(
     }
 
 
+def _round_optional_ms(value: float | None) -> float | None:
+    if value is None:
+        return None
+    return round(float(value), 3)
+
+
 def build_performance_summary(
     *,
     case_count: int,
@@ -89,13 +95,35 @@ def build_performance_summary(
     formal_execution_count: int | None = None,
     unique_case_count: int | None = None,
     repetitions: int = 1,
+    formal_wall_clock_seconds: float | None = None,
+    total_wall_clock_seconds: float | None = None,
+    resource_load_latency_ms: float | None = None,
+    runtime_config_load_latency_ms: float | None = None,
+    dataset_load_latency_ms: float | None = None,
+    formal_gate_latency_ms: float | None = None,
+    artifact_write_latency_ms: float | None = None,
 ) -> dict[str, Any]:
     formal_n = int(
         formal_execution_count if formal_execution_count is not None else case_count
     )
     unique_n = int(unique_case_count if unique_case_count is not None else case_count)
     failure_rate = (failure_count / formal_n) if formal_n else 0.0
-    throughput = (success_count / wall_clock_seconds) if wall_clock_seconds > 0 else 0.0
+    total_wall = float(
+        total_wall_clock_seconds
+        if total_wall_clock_seconds is not None
+        else wall_clock_seconds
+    )
+    warmup_wall = float(warmup_wall_clock_seconds)
+    formal_wall = float(
+        formal_wall_clock_seconds
+        if formal_wall_clock_seconds is not None
+        else max(total_wall - warmup_wall, 0.0)
+    )
+    formal_cases_per_second = (formal_n / formal_wall) if formal_wall > 0 else 0.0
+    successful_formal_cases_per_second = (
+        (success_count / formal_wall) if formal_wall > 0 else 0.0
+    )
+    total_run_cases_per_second = (success_count / total_wall) if total_wall > 0 else 0.0
     formal = latency_summary(formal_latencies_ms)
     warmup = latency_summary(warmup_latencies_ms)
     return {
@@ -106,11 +134,29 @@ def build_performance_summary(
         "success_count": success_count,
         "failure_count": failure_count,
         "failure_rate": round(failure_rate, 6),
-        "wall_clock_seconds": round(float(wall_clock_seconds), 6),
-        "throughput_cases_per_second": round(throughput, 6),
+        "wall_clock_seconds": round(total_wall, 6),
+        "total_wall_clock_seconds": round(total_wall, 6),
+        "formal_wall_clock_seconds": round(formal_wall, 6),
+        "throughput": {
+            "formal_cases_per_second": round(formal_cases_per_second, 6),
+            "successful_formal_cases_per_second": round(
+                successful_formal_cases_per_second,
+                6,
+            ),
+            "total_run_cases_per_second": round(total_run_cases_per_second, 6),
+        },
+        # Compatibility alias: successful formal cases / formal wall time.
+        "throughput_cases_per_second": round(successful_formal_cases_per_second, 6),
         "latency_ms": formal,
         "warmup_latency_ms": warmup,
-        "warmup_wall_clock_seconds": round(float(warmup_wall_clock_seconds), 6),
+        "warmup_wall_clock_seconds": round(warmup_wall, 6),
+        "resource_load_latency_ms": _round_optional_ms(resource_load_latency_ms),
+        "runtime_config_load_latency_ms": _round_optional_ms(
+            runtime_config_load_latency_ms
+        ),
+        "dataset_load_latency_ms": _round_optional_ms(dataset_load_latency_ms),
+        "formal_gate_latency_ms": _round_optional_ms(formal_gate_latency_ms),
+        "artifact_write_latency_ms": _round_optional_ms(artifact_write_latency_ms),
         "module_latency_ms": module_latency_summary(module_latencies or []),
         "provider_llm_calls": int(provider_llm_calls),
         "mock_llm_calls": int(mock_llm_calls),

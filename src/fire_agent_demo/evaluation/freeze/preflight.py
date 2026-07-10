@@ -61,7 +61,7 @@ def unexpected_changes(changed: list[str]) -> list[str]:
     return unexpected
 
 
-def behind_main_count(*, repo_root: Path = REPO_ROOT) -> int:
+def behind_main_count(*, repo_root: Path = REPO_ROOT) -> int | None:
     try:
         text = subprocess.check_output(
             ["git", "rev-list", "--left-right", "--count", "main...HEAD"],
@@ -71,7 +71,14 @@ def behind_main_count(*, repo_root: Path = REPO_ROOT) -> int:
         left, _right = text.split()
         return int(left)
     except Exception:
+        return None
+
+
+def behind_main_count_or_zero(*, repo_root: Path = REPO_ROOT) -> int:
+    behind = behind_main_count(repo_root=repo_root)
+    if behind is None:
         return 0
+    return behind
 
 
 def load_yaml_or_json(path: Path) -> dict[str, Any]:

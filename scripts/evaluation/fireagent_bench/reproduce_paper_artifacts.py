@@ -44,7 +44,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--require-clean-start",
         action="store_true",
-        help="Fail if the source tree is dirty before the run.",
+        help=(
+            "Run a formal freeze: require a clean, up-to-date source tree and "
+            "publish only via validated staging."
+        ),
     )
     parser.add_argument(
         "--verify-deterministic",
