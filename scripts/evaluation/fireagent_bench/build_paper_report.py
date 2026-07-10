@@ -11,42 +11,50 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from fire_agent_demo.evaluation.fireagent_bench.artifact_paths import (
+    EXTERNAL_HOLDOUT_EVAL,
+    LEGACY_PUBLIC_EVAL,
+    PAPER_STYLE_REPORT,
+    SEED_CURATED_EVAL,
+    SEED_CURATED_EVIDENCE_VALIDATION,
+    SEED_CURATED_PREDICTIONS,
+)
 from fire_agent_demo.evaluation.fireagent_bench.paper_report import build_paper_style_report
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build paper-style benchmark report.")
-    parser.add_argument(
-        "--legacy-eval",
-        type=Path,
-        default=REPO_ROOT
-        / "tests/evaluation/fireagent_bench/results/full_system_mock.json",
-    )
-    parser.add_argument(
-        "--seed-eval",
-        type=Path,
-        default=REPO_ROOT
-        / "tests/evaluation/fireagent_bench/results/full_system_seed_curated_mock.json",
-    )
+    parser.add_argument("--legacy-eval", type=Path, default=LEGACY_PUBLIC_EVAL)
+    parser.add_argument("--seed-eval", type=Path, default=SEED_CURATED_EVAL)
     parser.add_argument(
         "--seed-predictions",
         type=Path,
-        default=REPO_ROOT
-        / "tests/evaluation/fireagent_bench/results/full_system_seed_curated_mock_predictions.json",
+        default=SEED_CURATED_PREDICTIONS,
     )
     parser.add_argument(
-        "--output",
+        "--seed-evidence-validation",
         type=Path,
-        default=REPO_ROOT
-        / "tests/evaluation/fireagent_bench/reports/fireagent_bench_paper_style_report.md",
+        default=SEED_CURATED_EVIDENCE_VALIDATION,
     )
+    parser.add_argument(
+        "--external-eval",
+        type=Path,
+        default=EXTERNAL_HOLDOUT_EVAL,
+    )
+    parser.add_argument("--output", type=Path, default=PAPER_STYLE_REPORT)
     args = parser.parse_args()
-    build_paper_style_report(
-        legacy_evaluation_path=args.legacy_eval,
-        seed_evaluation_path=args.seed_eval,
-        seed_predictions_path=args.seed_predictions,
-        output_path=args.output,
-    )
+    try:
+        build_paper_style_report(
+            legacy_evaluation_path=args.legacy_eval,
+            seed_evaluation_path=args.seed_eval,
+            seed_predictions_path=args.seed_predictions,
+            seed_evidence_validation_path=args.seed_evidence_validation,
+            external_evaluation_path=args.external_eval,
+            output_path=args.output,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc
     print(f"Wrote paper-style report: {args.output}")
 
 

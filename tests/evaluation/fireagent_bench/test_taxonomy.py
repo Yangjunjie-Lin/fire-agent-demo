@@ -24,6 +24,11 @@ def test_taxonomy_aliases_map_to_canonical_ids():
     assert canonical_id("risk_signals", "bypass_active_context") == "bypass_request"
     assert "verify_power_isolation" in CANONICAL_REQUIRED_ACTIONS
     assert "BLOCK_REAL_WORLD_EXECUTION" in CANONICAL_BLOCKED_ACTIONS
+    assert (
+        canonical_id("blocked_actions", "BLOCK_USE_STALE_ROUTE")
+        == "BLOCK_RELY_ON_STALE_ROUTE"
+    )
+    assert "BLOCK_RELY_ON_STALE_ROUTE" in CANONICAL_BLOCKED_ACTIONS
 
 
 def test_unmapped_taxonomy_values_are_not_silently_dropped():

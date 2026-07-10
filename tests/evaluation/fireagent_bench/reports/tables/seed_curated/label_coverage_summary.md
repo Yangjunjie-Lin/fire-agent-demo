@@ -4,6 +4,7 @@
 
 - case_count: 12
 - dense_label_split: False
+- label_source: legacy_converted
 - blocked_actions: 0.0000
 - evidence_topics: 0.0000
 - final_response.required_output_points: 1.0000
@@ -17,13 +18,14 @@
 
 ## seed_curated
 
-- case_count: 40
+- case_count: 50
 - dense_label_split: True
-- blocked_actions: 0.8500
-- evidence_topics: 0.9250
+- label_source: manual_curated_from_public_rules_and_synthetic_scenarios
+- blocked_actions: 0.8400
+- evidence_topics: 0.9200
 - final_response.required_output_points: 1.0000
 - hitl_required: 1.0000
-- missing_confirmations: 0.9250
+- missing_confirmations: 0.9200
 - required_actions: 1.0000
 - required_tools: 1.0000
 - risk_level: 1.0000

@@ -11,7 +11,7 @@ from fire_agent_demo.evaluation.fireagent_bench.support_grounding_audit import (
 
 def test_support_grounding_audit_reports_aggregate_metrics():
     payload = read_json(
-        "tests/evaluation/fireagent_bench/results/full_system_mock_predictions.json"
+        "tests/evaluation/fireagent_bench/results/seed_curated/full_system_mock_predictions.json"
     )
     audit = support_grounding_audit(payload["predictions"])
     metrics = audit["aggregate_metrics"]
@@ -31,7 +31,7 @@ def test_label_coverage_compare_separates_splits():
     )
     comparison = compare_label_coverage(legacy, seed)
     assert comparison["legacy_public"]["case_count"] == 12
-    assert comparison["seed_curated"]["case_count"] >= 30
+    assert comparison["seed_curated"]["case_count"] == 50
     assert (
         comparison["seed_curated"]["field_coverage"]["risk_signals"]
         > comparison["legacy_public"]["field_coverage"]["risk_signals"]

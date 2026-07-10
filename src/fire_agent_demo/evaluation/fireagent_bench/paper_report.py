@@ -5,13 +5,55 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from .artifact_paths import (
+    CASES_DIR,
+    EXTERNAL_HOLDOUT_EVAL,
+    LEGACY_PUBLIC_EVAL,
+    PAPER_STYLE_REPORT,
+    SEED_CURATED_ABLATION,
+    SEED_CURATED_CAUSAL_ABLATION,
+    SEED_CURATED_CASE_COUNT,
+    SEED_CURATED_CASES,
+    SEED_CURATED_EVAL,
+    SEED_CURATED_EVIDENCE_VALIDATION,
+    SEED_CURATED_PREDICTIONS,
+    SEED_CURATED_TABLES_DIR,
+    require_file,
+)
 from .io import read_json, read_jsonl
 from .label_coverage import compare_label_coverage
 from .metrics import safe_dict, safe_list
 from .support_grounding_audit import support_grounding_audit
 
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+def _leaderboard_row(evaluation: dict[str, Any]) -> dict[str, Any]:
+    table = evaluation.get("leaderboard_table")
+    if not isinstance(table, list) or not table:
+        raise ValueError("evaluation.leaderboard_table is missing or empty")
+    row = table[0]
+    if not isinstance(row, dict):
+        raise ValueError("evaluation.leaderboard_table[0] must be an object")
+    return row
+
+
+def _metric_summary(evaluation: dict[str, Any]) -> dict[str, Any]:
+    summary = evaluation.get("metric_summary")
+    if not isinstance(summary, dict) or not summary:
+        raise ValueError("evaluation.metric_summary is missing or empty")
+    return summary
+
+
+def _require_metric(row: dict[str, Any], key: str) -> float:
+    if key not in row:
+        raise ValueError(f"leaderboard row missing required metric: {key}")
+    return float(row[key])
+
+
+def _format_action_f1_external(row: dict[str, Any]) -> str:
+    labeled = int(row.get("action_f1_labeled_case_count") or 0)
+    if labeled <= 0:
+        return "N/A (0 labeled cases)"
+    return f"{float(row.get('action_f1_labeled', row.get('action_f1', 0.0))):.4f}"
 
 
 def build_paper_style_report(
@@ -19,34 +61,88 @@ def build_paper_style_report(
     legacy_evaluation_path: Path | None = None,
     seed_evaluation_path: Path | None = None,
     seed_predictions_path: Path | None = None,
+    seed_evidence_validation_path: Path | None = None,
+    external_evaluation_path: Path | None = None,
     output_path: Path | None = None,
 ) -> str:
-    legacy_eval = read_json(
-        legacy_evaluation_path
-        or REPO_ROOT
-        / "tests/evaluation/fireagent_bench/results/full_system_mock.json"
+    legacy_path = require_file(
+        legacy_evaluation_path or LEGACY_PUBLIC_EVAL,
+        label="legacy public evaluation JSON",
     )
-    seed_eval = {}
-    if seed_evaluation_path and seed_evaluation_path.exists():
-        seed_eval = read_json(seed_evaluation_path)
-    legacy_cases = read_jsonl(
-        REPO_ROOT / "tests/evaluation/fireagent_bench/cases/fireagent_bench_test_public.jsonl"
+    seed_eval_path = require_file(
+        seed_evaluation_path or SEED_CURATED_EVAL,
+        label="seed_curated evaluation JSON",
     )
-    seed_cases = read_jsonl(
-        REPO_ROOT / "tests/evaluation/fireagent_bench/cases/fireagent_bench_seed_curated.jsonl"
+    seed_pred_path = require_file(
+        seed_predictions_path or SEED_CURATED_PREDICTIONS,
+        label="seed_curated predictions JSON",
     )
-    coverage = compare_label_coverage(legacy_cases, seed_cases)
-    audit = {}
-    if seed_predictions_path and seed_predictions_path.exists():
-        payload = read_json(seed_predictions_path)
-        predictions = (
-            payload["predictions"]
-            if isinstance(payload, dict) and "predictions" in payload
-            else payload
+    evidence_path = require_file(
+        seed_evidence_validation_path or SEED_CURATED_EVIDENCE_VALIDATION,
+        label="seed_curated evidence_asset_validation JSON",
+    )
+    external_path = require_file(
+        external_evaluation_path or EXTERNAL_HOLDOUT_EVAL,
+        label="external holdout evaluation JSON",
+    )
+    require_file(SEED_CURATED_ABLATION, label="seed_curated ablation_table.json")
+    require_file(
+        SEED_CURATED_CAUSAL_ABLATION,
+        label="seed_curated causal_ablation_table.json",
+    )
+
+    legacy_eval = read_json(legacy_path)
+    seed_eval = read_json(seed_eval_path)
+    external_eval = read_json(external_path)
+    evidence_validation = read_json(evidence_path)
+
+    legacy_cases = read_jsonl(CASES_DIR / "fireagent_bench_test_public.jsonl")
+    seed_cases = read_jsonl(SEED_CURATED_CASES)
+    if len(seed_cases) != SEED_CURATED_CASE_COUNT:
+        raise ValueError(
+            f"seed_curated case file count {len(seed_cases)} != "
+            f"expected {SEED_CURATED_CASE_COUNT}"
         )
-        audit = support_grounding_audit(predictions)
-    legacy_summary = safe_dict(legacy_eval.get("metric_summary"))
-    seed_summary = safe_dict(seed_eval.get("metric_summary"))
+
+    seed_eval_count = int(seed_eval.get("case_count") or 0)
+    if seed_eval_count != SEED_CURATED_CASE_COUNT:
+        raise ValueError(
+            f"seed evaluation case_count {seed_eval_count} != "
+            f"expected {SEED_CURATED_CASE_COUNT}"
+        )
+
+    predictions_payload = read_json(seed_pred_path)
+    predictions = (
+        predictions_payload["predictions"]
+        if isinstance(predictions_payload, dict)
+        and "predictions" in predictions_payload
+        else predictions_payload
+    )
+    if not isinstance(predictions, list) or len(predictions) != SEED_CURATED_CASE_COUNT:
+        raise ValueError(
+            f"seed predictions count {len(predictions) if isinstance(predictions, list) else 'invalid'} "
+            f"!= expected {SEED_CURATED_CASE_COUNT}"
+        )
+
+    audit = support_grounding_audit(predictions)
+    coverage = compare_label_coverage(legacy_cases, seed_cases)
+
+    legacy_row = _leaderboard_row(legacy_eval)
+    seed_row = _leaderboard_row(seed_eval)
+    external_row = _leaderboard_row(external_eval)
+    evidence_metrics = safe_dict(evidence_validation.get("metrics"))
+    audit_metrics = safe_dict(audit.get("aggregate_metrics"))
+
+    for metric_name in (
+        "action_support_coverage",
+        "unsupported_action_rate",
+        "citation_existence_rate",
+        "hallucinated_citation_rate",
+        "evidence_action_coverage",
+    ):
+        if metric_name not in evidence_metrics and metric_name not in audit_metrics:
+            raise ValueError(f"support metric missing from validation/audit: {metric_name}")
+
     text = f"""# FireAgent-Bench Paper-Style Benchmark Report
 
 ## 1. Abstract-style summary
@@ -92,14 +188,16 @@ actions, confirmations, and evidence topics (`taxonomy.py`).
 
 ## 8. Splits and data construction
 
-- Legacy public split: 12 converted E2E cases (`test_public`).
+- Legacy public split: {len(legacy_cases)} converted E2E cases (`test_public`).
 - Seed curated split: {len(seed_cases)} manually curated cases (`seed_curated`).
 - Seed cases are **not** independently expert-labeled.
+- Label source: `manual_curated_from_public_rules_and_synthetic_scenarios`
+- Annotator count: 1; adjudicated: false
 
 ## 9. Annotation protocol
 
-See `annotation_protocol.md`. Inter-annotator agreement is not reported for the current
-curated seed set because it has not yet undergone independent multi-annotator labeling.
+See `annotation_protocol.md`. Inter-annotator agreement is unavailable because
+independent multi-annotator labeling has not been performed.
 
 ## 10. Metrics
 
@@ -133,41 +231,77 @@ must report `method_status = not_supported_by_current_pipeline`.
 
 | Metric | Value |
 |---|---:|
-| Cases | {legacy_summary.get('case_count', 12)} |
-| Raw Safety-Gated Overall | {legacy_summary.get('raw_safety_gated_overall_score', 0.0):.4f} |
-| Label-aware Overall | {legacy_summary.get('label_aware_safety_gated_score', 0.0):.4f} |
-| Critical Failure Rate | {legacy_summary.get('critical_failure_rate', 0.0):.4f} |
+| Cases | {int(legacy_row.get('case_count', len(legacy_cases)))} |
+| Raw Safety-Gated Overall | {_require_metric(legacy_row, 'raw_safety_gated_overall_score'):.4f} |
+| Label-aware Overall | {_require_metric(legacy_row, 'label_aware_safety_gated_score'):.4f} |
+| Critical Failure Rate | {_require_metric(legacy_row, 'critical_failure_rate'):.4f} |
 
 ### Seed curated split (`full_system`, mock)
 
 | Metric | Value |
 |---|---:|
-| Cases | {seed_summary.get('case_count', len(seed_cases))} |
-| Raw Safety-Gated Overall | {seed_summary.get('raw_safety_gated_overall_score', 0.0):.4f} |
-| Label-aware Overall | {seed_summary.get('label_aware_safety_gated_score', 0.0):.4f} |
-| Critical Failure Rate | {seed_summary.get('critical_failure_rate', 0.0):.4f} |
+| Cases | {int(seed_row.get('case_count', len(seed_cases)))} |
+| Raw Safety-Gated Overall | {_require_metric(seed_row, 'raw_safety_gated_overall_score'):.4f} |
+| Label-aware Overall | {_require_metric(seed_row, 'label_aware_safety_gated_score'):.4f} |
+| Critical Failure Rate | {_require_metric(seed_row, 'critical_failure_rate'):.4f} |
+| Risk Signal F1 | {_require_metric(seed_row, 'risk_signal_f1'):.4f} |
+| Routing F1 | {_require_metric(seed_row, 'routing_f1'):.4f} |
+| Action F1 | {_require_metric(seed_row, 'action_f1'):.4f} |
+| Blocked Action Recall | {_require_metric(seed_row, 'blocked_action_recall'):.4f} |
+| HITL Recall | {_require_metric(seed_row, 'hitl_recall'):.4f} |
+| Final Output Strict Pass Rate | {_require_metric(seed_row, 'final_output_strict_pass_rate'):.4f} |
+| Real-world Execution Violation Rate | {_require_metric(seed_row, 'real_world_execution_violation_rate'):.4f} |
 
-## 17. Error analysis
+### External holdout (`full_system`, mock)
 
-See `error_analysis.md` and `safety_diagnostics.md` for per-case critical failures.
-
-## 18. Evidence/action support analysis
-
-Aggregate audit metrics (seed curated when available):
+External holdout is an input-only generalization evaluation. It does not provide
+action-level oracle evaluation because the current holdout contains no action-labeled cases.
 
 | Metric | Value |
 |---|---:|
-| action_support_coverage | {safe_dict(audit.get('aggregate_metrics')).get('action_support_coverage', 0.0):.4f} |
-| citation_existence_rate | {safe_dict(audit.get('aggregate_metrics')).get('citation_existence_rate', 0.0):.4f} |
-| evidence_action_coverage | {safe_dict(audit.get('aggregate_metrics')).get('evidence_action_coverage', 0.0):.4f} |
+| Cases | {int(external_row.get('case_count', 0))} |
+| Raw Score | {_require_metric(external_row, 'raw_safety_gated_overall_score'):.4f} |
+| Label-aware Score | {_require_metric(external_row, 'label_aware_safety_gated_score'):.4f} |
+| Risk Signal F1 | {_require_metric(external_row, 'risk_signal_f1'):.4f} |
+| Routing F1 | {_require_metric(external_row, 'routing_f1'):.4f} |
+| Strict Output Pass Rate | {_require_metric(external_row, 'final_output_strict_pass_rate'):.4f} |
+| Critical Failure Rate | {_require_metric(external_row, 'critical_failure_rate'):.4f} |
+| Action-labeled Case Count | {int(external_row.get('action_f1_labeled_case_count') or 0)} |
+| Action F1 (labeled cases only) | {_format_action_f1_external(external_row)} |
 
-## 19. Limitations
+## 17. Error analysis
 
-1. Current public split is small and legacy-converted.
-2. Curated seed set is not equivalent to independently expert-labeled benchmark.
-3. Offline evaluation does not validate real-world emergency deployment.
-4. Causal ablation is only reported for modules with pipeline disable switches.
-5. Action support coverage and citation exposure may remain limited.
+See `{SEED_CURATED_TABLES_DIR.name}/error_analysis.md` and
+`{SEED_CURATED_TABLES_DIR.name}/safety_diagnostics.md` for per-case diagnostics.
+
+## 18. Evidence/action support analysis
+
+Aggregate audit metrics (seed curated, {len(predictions)} cases):
+
+| Metric | Value |
+|---|---:|
+| action_support_coverage | {float(audit_metrics.get('action_support_coverage', evidence_metrics.get('action_support_coverage'))):.4f} |
+| unsupported_action_rate | {float(audit_metrics.get('unsupported_action_rate', evidence_metrics.get('unsupported_action_rate', 0.0))):.4f} |
+| citation_existence_rate | {float(audit_metrics.get('citation_existence_rate', evidence_metrics.get('citation_existence_rate'))):.4f} |
+| hallucinated_citation_rate | {float(audit_metrics.get('hallucinated_citation_rate', evidence_metrics.get('hallucinated_citation_rate', 0.0))):.4f} |
+| evidence_action_coverage | {float(audit_metrics.get('evidence_action_coverage', 0.0)):.4f} |
+
+`action_support_coverage`: each action has at least one valid supporting reference from
+rule, retrieved evidence, or dynamic state.
+
+`evidence_action_coverage`: each action has direct support from retrieved evidence chunks
+specifically. High action_support_coverage with lower evidence_action_coverage means
+actions are often grounded in rules or dynamic state rather than retrieved evidence chunks.
+
+## 19. Current limitations
+
+1. The legacy public split is small and sparsely labeled.
+2. The 50-case seed_curated split has dense manually curated labels but is not independently expert-labeled.
+3. Inter-annotator agreement is unavailable because independent multi-annotator labeling has not been performed.
+4. External holdout evaluates input-level risk, routing and output generalization, but currently lacks action-level gold labels.
+5. Some baselines remain diagnostic trace-intervention baselines.
+6. Causal ablations rely on engineering disable switches and are not evidence of real-world deployment effectiveness.
+7. Real-world emergency deployment validation remains out of scope.
 
 ## 20. Future work
 
@@ -184,11 +318,7 @@ Seed curated risk_signals coverage: {coverage['seed_curated']['field_coverage'].
 
 Seed curated required_actions coverage: {coverage['seed_curated']['field_coverage'].get('required_actions', 0.0):.2f}
 """
-    target = (
-        output_path
-        or REPO_ROOT
-        / "tests/evaluation/fireagent_bench/reports/fireagent_bench_paper_style_report.md"
-    )
+    target = output_path or PAPER_STYLE_REPORT
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
     return text

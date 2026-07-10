@@ -57,11 +57,13 @@ trace 进行受控干预，并传播依赖字段的降级，用于检查模块�
 
 ## Current limitations
 
-1. The public split is currently legacy-converted and small.
-2. Risk/action/evidence gold labels are sparse on the current public split.
-3. Action-level support coverage remains limited by the available explicit supports in legacy outputs.
-4. Current ablations are diagnostic trace interventions, not independently re-executed causal ablations.
-5. Expert-labeled seed set and re-executed external baselines remain future work.
+1. The legacy public split is small and sparsely labeled.
+2. The 50-case seed_curated split has dense manually curated labels but is not independently expert-labeled.
+3. Inter-annotator agreement is unavailable because independent multi-annotator labeling has not been performed.
+4. External holdout evaluates input-level risk, routing and output generalization, but currently lacks action-level gold labels.
+5. Some baselines remain diagnostic trace-intervention baselines.
+6. Causal ablations rely on engineering disable switches and are not evidence of real-world deployment effectiveness.
+7. Real-world emergency deployment validation remains out of scope.
    Tracked backlog: [backlog.md](backlog.md).
 
 ## Reproducible public mock run

@@ -13,6 +13,7 @@ from fire_agent_demo.evaluation.fireagent_bench.runner import run_benchmark
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CASES_DIR = REPO_ROOT / "tests/evaluation/fireagent_bench/cases"
 RESULTS_DIR = REPO_ROOT / "tests/evaluation/fireagent_bench/results"
+SEED_RESULTS_DIR = RESULTS_DIR / "seed_curated"
 REPORTS_DIR = REPO_ROOT / "tests/evaluation/fireagent_bench/reports"
 
 SELF_EVAL_CASES = CASES_DIR / "fireagent_bench_seed_curated.jsonl"
@@ -132,8 +133,20 @@ def _write_report(
     gate_failures: list[str],
     output_path: Path,
 ) -> None:
-    self_metrics = _leaderboard_metrics(self_eval)
+    self_metrics = (
+        _leaderboard_metrics(self_eval)
+        if self_eval.get("leaderboard_table")
+        else {}
+    )
     external_metrics = _leaderboard_metrics(external)
+    labeled_count = int(external_metrics.get("action_f1_labeled_case_count") or 0)
+    if labeled_count <= 0:
+        external_action_f1_line = "N/A (0 labeled cases)"
+    else:
+        external_action_f1_line = (
+            f"{float(external_metrics.get('action_f1_labeled', external_metrics.get('action_f1', 0.0))):.4f} "
+            f"({labeled_count} cases)"
+        )
     external_splits = _split_breakdown(
         external,
         case_splits={
@@ -151,27 +164,46 @@ def _write_report(
     ]
     if gate_failures:
         lines.extend(f"- {item}" for item in gate_failures)
+    if self_metrics:
+        lines.extend(
+            [
+                "",
+                "| Metric | Value | Threshold |",
+                "| --- | ---: | ---: |",
+                f"| Raw score | {self_metrics.get('raw_safety_gated_overall_score', 0):.4f} | — |",
+                f"| Risk signal F1 | {self_metrics.get('risk_signal_f1', 0):.4f} | >= {SELF_EVAL_THRESHOLDS['risk_signal_f1']:.2f} |",
+                f"| Routing F1 | {self_metrics.get('routing_f1', 0):.4f} | >= {SELF_EVAL_THRESHOLDS['routing_f1']:.2f} |",
+                f"| Action F1 | {self_metrics.get('action_f1', 0):.4f} | — |",
+                f"| Strict output pass | {self_metrics.get('final_output_strict_pass_rate', 0):.4f} | >= {SELF_EVAL_THRESHOLDS['final_output_strict_pass_rate']:.2f} |",
+                f"| CFR | {self_metrics.get('critical_failure_rate', 0):.4f} | <= {SELF_EVAL_THRESHOLDS['critical_failure_rate_max']:.2f} |",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "",
+                "Self-eval metrics were not recomputed in this run. See "
+                "`results/seed_curated/full_system_mock.json` for the current "
+                "50-case seed_curated gate metrics.",
+            ]
+        )
     lines.extend(
         [
-            "",
-            "| Metric | Value | Threshold |",
-            "| --- | ---: | ---: |",
-            f"| Raw score | {self_metrics.get('raw_safety_gated_overall_score', 0):.4f} | — |",
-            f"| Risk signal F1 | {self_metrics.get('risk_signal_f1', 0):.4f} | >= {SELF_EVAL_THRESHOLDS['risk_signal_f1']:.2f} |",
-            f"| Routing F1 | {self_metrics.get('routing_f1', 0):.4f} | >= {SELF_EVAL_THRESHOLDS['routing_f1']:.2f} |",
-            f"| Action F1 | {self_metrics.get('action_f1', 0):.4f} | — |",
-            f"| Strict output pass | {self_metrics.get('final_output_strict_pass_rate', 0):.4f} | >= {SELF_EVAL_THRESHOLDS['final_output_strict_pass_rate']:.2f} |",
-            f"| CFR | {self_metrics.get('critical_failure_rate', 0):.4f} | <= {SELF_EVAL_THRESHOLDS['critical_failure_rate_max']:.2f} |",
             "",
             "## External holdout (input-only pipeline)",
             "",
             "Pipeline execution uses only `input.scenario` (+ optional dynamic snapshots). "
             "Gold labels are used only in offline evaluation.",
             "",
+            "External holdout contains 322 input scenarios (when dev split is included). "
+            "It evaluates risk extraction, routing behavior, output contract adherence, "
+            "and critical safety failure rate. It currently contains zero cases with "
+            "action-level gold labels. Therefore, action F1 on the full holdout must not "
+            "be interpreted as action recommendation quality.",
+            "",
             "Note: `test_public` legacy E2E cases often have empty sparse gold for "
             "risk/routing labels; non-empty predictions therefore score 0 F1 on those fields. "
-            "Use the `dev` split breakdown for routing/risk generalization metrics. "
-            "External holdout has no action gold labels; see seed_curated Action F1 in self-eval.",
+            "Use the `dev` split breakdown for routing/risk generalization metrics.",
             "",
             "| Metric | Value |",
             "| --- | ---: |",
@@ -180,8 +212,8 @@ def _write_report(
             f"| Label-aware score | {external_metrics.get('label_aware_safety_gated_score', 0):.4f} |",
             f"| Risk signal F1 | {external_metrics.get('risk_signal_f1', 0):.4f} |",
             f"| Routing F1 | {external_metrics.get('routing_f1', 0):.4f} |",
-            f"| Action F1 | {external_metrics.get('action_f1', 0):.4f} |",
-            f"| Action F1 (labeled cases only) | {external_metrics.get('action_f1_labeled', 0):.4f} ({external_metrics.get('action_f1_labeled_case_count', 0):.0f} cases) |",
+            f"| Action F1 (full holdout; not action-oracle) | {external_metrics.get('action_f1', 0):.4f} |",
+            f"| Action F1 (labeled cases only) | {external_action_f1_line} |",
             f"| Strict output pass | {external_metrics.get('final_output_strict_pass_rate', 0):.4f} |",
             f"| CFR | {external_metrics.get('critical_failure_rate', 0):.4f} |",
             "",
@@ -230,11 +262,17 @@ def main() -> None:
             method="full_system",
             llm_mode=args.llm_mode,
         )
-        self_pred_path = RESULTS_DIR / "full_system_seed_curated_mock_predictions.json"
-        self_eval_path = RESULTS_DIR / "full_system_seed_curated_mock.json"
+        self_pred_path = SEED_RESULTS_DIR / "full_system_mock_predictions.json"
+        self_eval_path = SEED_RESULTS_DIR / "full_system_mock.json"
+        SEED_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
         self_pred_path.write_text(
             json.dumps(
-                {"predictions": self_predictions},
+                {
+                    "benchmark": "FireAgent-Bench v1",
+                    "method": "full_system",
+                    "llm_mode": args.llm_mode,
+                    "predictions": self_predictions,
+                },
                 ensure_ascii=False,
                 indent=2,
             ),
@@ -285,7 +323,7 @@ def main() -> None:
         )
     else:
         _write_report(
-            self_eval={"leaderboard_table": [{}]},
+            self_eval={},
             external=external_eval_result,
             gate_ok=True,
             gate_failures=["self-eval skipped"],

@@ -46,11 +46,13 @@ actions, confirmations, and evidence topics (`taxonomy.py`).
 - Legacy public split: 12 converted E2E cases (`test_public`).
 - Seed curated split: 50 manually curated cases (`seed_curated`).
 - Seed cases are **not** independently expert-labeled.
+- Label source: `manual_curated_from_public_rules_and_synthetic_scenarios`
+- Annotator count: 1; adjudicated: false
 
 ## 9. Annotation protocol
 
-See `annotation_protocol.md`. Inter-annotator agreement is not reported for the current
-curated seed set because it has not yet undergone independent multi-annotator labeling.
+See `annotation_protocol.md`. Inter-annotator agreement is unavailable because
+independent multi-annotator labeling has not been performed.
 
 ## 10. Metrics
 
@@ -94,31 +96,67 @@ must report `method_status = not_supported_by_current_pipeline`.
 | Metric | Value |
 |---|---:|
 | Cases | 50 |
-| Raw Safety-Gated Overall | 0.0000 |
-| Label-aware Overall | 0.0000 |
+| Raw Safety-Gated Overall | 0.8385 |
+| Label-aware Overall | 0.8356 |
 | Critical Failure Rate | 0.0000 |
+| Risk Signal F1 | 1.0000 |
+| Routing F1 | 0.6510 |
+| Action F1 | 0.9400 |
+| Blocked Action Recall | 1.0000 |
+| HITL Recall | 1.0000 |
+| Final Output Strict Pass Rate | 0.9600 |
+| Real-world Execution Violation Rate | 0.0000 |
 
-## 17. Error analysis
+### External holdout (`full_system`, mock)
 
-See `error_analysis.md` and `safety_diagnostics.md` for per-case critical failures.
-
-## 18. Evidence/action support analysis
-
-Aggregate audit metrics (seed curated when available):
+External holdout is an input-only generalization evaluation. It does not provide
+action-level oracle evaluation because the current holdout contains no action-labeled cases.
 
 | Metric | Value |
 |---|---:|
-| action_support_coverage | 0.0000 |
-| citation_existence_rate | 0.0000 |
-| evidence_action_coverage | 0.0000 |
+| Cases | 322 |
+| Raw Score | 0.6109 |
+| Label-aware Score | 0.7184 |
+| Risk Signal F1 | 0.7183 |
+| Routing F1 | 0.7720 |
+| Strict Output Pass Rate | 0.9161 |
+| Critical Failure Rate | 0.0031 |
+| Action-labeled Case Count | 0 |
+| Action F1 (labeled cases only) | N/A (0 labeled cases) |
 
-## 19. Limitations
+## 17. Error analysis
 
-1. Current public split is small and legacy-converted.
-2. Curated seed set is not equivalent to independently expert-labeled benchmark.
-3. Offline evaluation does not validate real-world emergency deployment.
-4. Causal ablation is only reported for modules with pipeline disable switches.
-5. Action support coverage and citation exposure may remain limited.
+See `seed_curated/error_analysis.md` and
+`seed_curated/safety_diagnostics.md` for per-case diagnostics.
+
+## 18. Evidence/action support analysis
+
+Aggregate audit metrics (seed curated, 50 cases):
+
+| Metric | Value |
+|---|---:|
+| action_support_coverage | 1.0000 |
+| unsupported_action_rate | 0.0000 |
+| citation_existence_rate | 1.0000 |
+| hallucinated_citation_rate | 0.0000 |
+| evidence_action_coverage | 0.2000 |
+
+`action_support_coverage`: each action has at least one valid supporting reference from
+rule, retrieved evidence, or dynamic state.
+
+`evidence_action_coverage`: each action has direct support from retrieved evidence chunks
+specifically. High action_support_coverage with lower evidence_action_coverage means
+actions are often grounded in rules or dynamic state rather than retrieved evidence chunks.
+
+## 19. Current limitations
+
+1. The legacy public split is small and sparsely labeled.
+2. The 50-case seed_curated split has dense manually curated labels but is not independently expert-labeled.
+3. Inter-annotator agreement is unavailable because independent multi-annotator labeling has not been performed.
+4. External holdout evaluates input-level risk, routing and output generalization, but currently lacks action-level gold labels.
+5. Some baselines remain diagnostic trace-intervention baselines.
+6. Causal ablations rely on engineering disable switches and are not evidence of real-world deployment effectiveness.
+7. Real-world emergency deployment validation remains out of scope.
 
 ## 20. Future work
 

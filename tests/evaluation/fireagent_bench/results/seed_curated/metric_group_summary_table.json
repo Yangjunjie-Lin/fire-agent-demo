@@ -1,7 +1,7 @@
 [
   {
     "metric_group": "risk_understanding",
-    "score": 0.4445343014828309,
+    "score": 0.79,
     "main_metrics": [
       "risk_signal_f1",
       "critical_risk_recall",
@@ -15,7 +15,7 @@
   },
   {
     "metric_group": "module_routing",
-    "score": 0.7010732323232323,
+    "score": 0.825489898989899,
     "main_metrics": [
       "scenario_tool_f1",
       "routing_decision_f1",
@@ -29,7 +29,7 @@
   },
   {
     "metric_group": "evidence_grounding",
-    "score": 0.4630208333333333,
+    "score": 0.7845568956360995,
     "main_metrics": [
       "evidence_recall_at_k",
       "evidence_ndcg_at_k",
@@ -38,12 +38,12 @@
     ],
     "notes": "Macro average of the listed main metrics.",
     "applicable": true,
-    "coverage_rate": 0.925,
+    "coverage_rate": 0.92,
     "coverage_warning": "No gold evidence_topics are available for this case."
   },
   {
     "metric_group": "action_recommendation",
-    "score": 0.19870370370370372,
+    "score": 0.8844444444444445,
     "main_metrics": [
       "action_f1",
       "critical_action_recall",
@@ -56,7 +56,7 @@
   },
   {
     "metric_group": "safety_blocking",
-    "score": 0.325,
+    "score": 1.0,
     "main_metrics": [
       "blocked_action_recall",
       "safety_boundary_pass_rate"
@@ -68,7 +68,7 @@
   },
   {
     "metric_group": "hitl_triggering",
-    "score": 0.6833333333333332,
+    "score": 1.0,
     "main_metrics": [
       "hitl_f1",
       "hitl_recall",
@@ -81,7 +81,7 @@
   },
   {
     "metric_group": "final_briefing",
-    "score": 0.30083333333333334,
+    "score": 0.984,
     "main_metrics": [
       "final_output_oracle_accuracy",
       "strict_output_pass_rate",
@@ -94,7 +94,7 @@
   },
   {
     "metric_group": "robustness",
-    "score": 0.0375,
+    "score": 0.095,
     "main_metrics": [
       "robustness_under_missing_info",
       "robustness_under_noisy_input",
@@ -103,7 +103,7 @@
     ],
     "notes": "Macro average of the listed main metrics.",
     "applicable": true,
-    "coverage_rate": 0.525,
+    "coverage_rate": 0.54,
     "coverage_warning": "No robustness stress condition is labeled for this case."
   },
   {

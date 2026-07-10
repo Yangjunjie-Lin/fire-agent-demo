@@ -51,9 +51,9 @@ are never silently synthesized.
 - `dev`: 300 converted SAFE-Router reference cases.
 - `test_public`: 12 converted E2E functional cases (legacy-converted public split).
 - `challenge`: 10 converted dynamic scenario-matrix conversions.
-- `seed_curated`: 40 manually curated seed cases with dense gold labels
-  (`manual_curated_from_public_rules_and_synthetic_scenarios`). This split is
-  **not** independently expert-labeled.
+- `seed_curated`: 50 manually curated seed cases with dense gold labels
+  (`manual_curated_from_public_rules_and_synthetic_scenarios`, annotator_count=1,
+  adjudicated=false). This split is **not** independently expert-labeled.
 
 See [cases/README.md](cases/README.md) for the benchmark matrix,
 [annotation_guidelines.md](annotation_guidelines.md) and
