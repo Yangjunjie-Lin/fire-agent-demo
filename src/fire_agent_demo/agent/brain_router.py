@@ -50,6 +50,8 @@ def run_agent_brain_with_mode(
     *,
     mode: str = "llm_primary",
     enable_llm: bool = True,
+    risk_assessment: dict[str, Any] | None = None,
+    evidence_registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run the LLM-primary reasoning path."""
     normalized_mode = normalize_agent_brain_mode(mode)
@@ -61,7 +63,11 @@ def run_agent_brain_with_mode(
             f"Supported modes: {supported}."
         )
 
-    safety_scaffold = run_agent_brain(behavior_payload)
+    safety_scaffold = run_agent_brain(
+        behavior_payload,
+        risk_assessment=risk_assessment,
+        evidence_registry=evidence_registry,
+    )
     # Honor enable_llm so offline/mock/eval paths never call paid APIs.
     result = run_llm_agent_brain(
         behavior_payload,
@@ -71,6 +77,9 @@ def run_agent_brain_with_mode(
     result["llm_primary_enabled_by_default"] = True
     result["llm_enable_flag_received"] = bool(enable_llm)
     result["llm_actually_enabled"] = bool(enable_llm)
+    if risk_assessment is not None and isinstance(result, dict):
+        result["risk_assessment"] = risk_assessment
+        result["risk_assessment_injected"] = True
     return result
 
 
@@ -84,9 +93,17 @@ class AgentBrainRouter:
         self.mode = normalize_agent_brain_mode(mode)
         self.enable_llm = enable_llm
 
-    def plan(self, behavior_payload: dict[str, Any]) -> dict[str, Any]:
+    def plan(
+        self,
+        behavior_payload: dict[str, Any],
+        *,
+        risk_assessment: dict[str, Any] | None = None,
+        evidence_registry: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         return run_agent_brain_with_mode(
             behavior_payload,
             mode=self.mode,
             enable_llm=self.enable_llm,
+            risk_assessment=risk_assessment,
+            evidence_registry=evidence_registry,
         )

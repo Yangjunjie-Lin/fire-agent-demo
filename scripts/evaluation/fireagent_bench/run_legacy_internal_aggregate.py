@@ -3,6 +3,14 @@
 
 This is an internal aggregate of existing splits (dev/test_public/challenge).
 It is not an external holdout and must not be reported as external generalization.
+
+Canonical cases file
+--------------------
+``benchmarks/fireagent_bench_v1/cases/legacy_internal_aggregate.jsonl`` is a
+**frozen** canonical snapshot. Normal evaluation runs must not overwrite it.
+Aggregated cases for a run are written under
+``outputs/fireagent_bench_v1/legacy_internal_aggregate/aggregated_cases.jsonl``
+(or kept in memory).
 """
 
 from __future__ import annotations
@@ -14,7 +22,8 @@ from pathlib import Path
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     CHALLENGE_CASES,
     DEV_CASES,
-    LEGACY_INTERNAL_AGGREGATE_CASES,
+    LEGACY_INTERNAL_AGGREGATE_AGGREGATED_CASES,
+    LEGACY_INTERNAL_AGGREGATE_CASES_FROZEN,
     LEGACY_INTERNAL_AGGREGATE_EVAL,
     LEGACY_INTERNAL_AGGREGATE_PREDICTIONS,
     LEGACY_INTERNAL_AGGREGATE_REPORT,
@@ -29,7 +38,9 @@ from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluat
 from fire_agent_demo.evaluation.fireagent_bench.execution.runner import run_benchmark
 
 SELF_EVAL_CASES = SEED_CURATED_CASES
-AGGREGATE_CASES = LEGACY_INTERNAL_AGGREGATE_CASES
+# Read-only frozen canonical path (never written by this script).
+FROZEN_AGGREGATE_CASES = LEGACY_INTERNAL_AGGREGATE_CASES_FROZEN
+AGGREGATED_CASES_OUTPUT = LEGACY_INTERNAL_AGGREGATE_AGGREGATED_CASES
 
 SELF_EVAL_THRESHOLDS = {
     "risk_signal_f1": 0.75,
@@ -141,6 +152,7 @@ def _write_report(
     *,
     self_eval: dict,
     aggregate: dict,
+    aggregate_cases: list[dict],
     gate_ok: bool,
     gate_failures: list[str],
     output_path: Path,
@@ -163,7 +175,7 @@ def _write_report(
         aggregate,
         case_splits={
             str(case["case_id"]): str(case.get("split") or "unknown")
-            for case in _load_jsonl(AGGREGATE_CASES)
+            for case in aggregate_cases
         },
     )
 
@@ -172,6 +184,9 @@ def _write_report(
         "",
         "This report covers an internal aggregate of existing splits. "
         "It is **not** an external holdout and must not be claimed as external generalization.",
+        "",
+        "Canonical `benchmarks/.../legacy_internal_aggregate.jsonl` is frozen; "
+        "this run writes aggregated cases only under `outputs/.../aggregated_cases.jsonl`.",
         "",
         "## Self-eval gate (seed_curated)",
         "",
@@ -265,7 +280,8 @@ def main() -> None:
     args = parser.parse_args()
 
     aggregate_cases = build_legacy_internal_aggregate_cases(include_dev=not args.skip_dev)
-    _write_jsonl(AGGREGATE_CASES, aggregate_cases)
+    # Never overwrite the frozen canonical benchmarks/ cases file.
+    _write_jsonl(AGGREGATED_CASES_OUTPUT, aggregate_cases)
 
     gate_ok = True
     gate_failures: list[str] = []
@@ -333,6 +349,7 @@ def main() -> None:
         _write_report(
             self_eval=self_eval_result,
             aggregate=aggregate_eval_result,
+            aggregate_cases=aggregate_cases,
             gate_ok=gate_ok,
             gate_failures=gate_failures,
             output_path=report_path,
@@ -341,6 +358,7 @@ def main() -> None:
         _write_report(
             self_eval={},
             aggregate=aggregate_eval_result,
+            aggregate_cases=aggregate_cases,
             gate_ok=True,
             gate_failures=["self-eval skipped"],
             output_path=report_path,
@@ -348,6 +366,8 @@ def main() -> None:
 
     aggregate_metrics = _leaderboard_metrics(aggregate_eval_result)
     print(f"Legacy internal aggregate cases: {len(aggregate_cases)}")
+    print(f"Frozen canonical cases path (read-only): {FROZEN_AGGREGATE_CASES}")
+    print(f"Run aggregated cases written to: {AGGREGATED_CASES_OUTPUT}")
     print(
         f"Aggregate raw score: {aggregate_metrics.get('raw_safety_gated_overall_score', 0):.4f}"
     )

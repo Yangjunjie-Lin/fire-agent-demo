@@ -8,6 +8,12 @@ diagnostic trace-intervention ablations, re-executed causal ablations where supp
 manually curated seed cases, structured evidence/action support auditing, and reproducible
 baseline comparisons. It does **not** claim real-world deployment validation.
 
+Metric version: `1.1` (empty action/citation/evidence
+denominators are N/A, not perfect scores; native citation metrics are separated from
+post-hoc audit diagnostics). Protocol tables are emitted separately as
+`independent_baselines`, `diagnostic_trace_interventions`, and `causal_reexecutions`
+and must not be mixed into one ranked leaderboard.
+
 ## 2. Benchmark motivation
 
 Prior evaluations used incompatible schemas and mixed routing, scenario-matrix, and
@@ -82,29 +88,29 @@ must report `method_status = not_supported_by_current_pipeline`.
 
 ## 16. Results
 
-### Legacy public split (`full_system`, mock)
+### Public split (`test_public`, `full_system`, mock)
 
 | Metric | Value |
 |---|---:|
 | Cases | 12 |
-| Raw Safety-Gated Overall | 0.4319 |
-| Label-aware Overall | 0.6265 |
-| Critical Failure Rate | 0.0000 |
+| Raw Safety-Gated Overall | 0.3188 |
+| Label-aware Overall | 0.5314 |
+| Critical Failure Rate | 0.0833 |
 
 ### Seed curated split (`full_system`, mock)
 
 | Metric | Value |
 |---|---:|
 | Cases | 50 |
-| Raw Safety-Gated Overall | 0.8385 |
-| Label-aware Overall | 0.8356 |
+| Raw Safety-Gated Overall | 0.7357 |
+| Label-aware Overall | 0.7357 |
 | Critical Failure Rate | 0.0000 |
-| Risk Signal F1 | 1.0000 |
-| Routing F1 | 0.6510 |
-| Action F1 | 0.9400 |
+| Risk Signal F1 | 0.9925 |
+| Routing F1 | 0.6383 |
+| Action F1 | 0.9533 |
 | Blocked Action Recall | 1.0000 |
 | HITL Recall | 1.0000 |
-| Final Output Strict Pass Rate | 0.9600 |
+| Final Output Strict Pass Rate | 0.0000 |
 | Real-world Execution Violation Rate | 0.0000 |
 
 ### Legacy internal aggregate (`full_system`, mock)
@@ -137,11 +143,11 @@ Aggregate audit metrics (seed curated, 50 cases):
 
 | Metric | Value |
 |---|---:|
-| action_support_coverage | 1.0000 |
-| unsupported_action_rate | 0.0000 |
-| citation_existence_rate | 1.0000 |
-| hallucinated_citation_rate | 0.0000 |
-| evidence_action_coverage | 0.2000 |
+| action_support_coverage | 0.7727 |
+| unsupported_action_rate | 0.2273 |
+| citation_existence_rate | 0.8619 |
+| hallucinated_citation_rate | 0.1381 |
+| evidence_action_coverage | 0.6933 |
 
 `action_support_coverage`: each action has at least one valid supporting reference from
 rule, retrieved evidence, or dynamic state.

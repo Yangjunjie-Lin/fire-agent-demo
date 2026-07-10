@@ -1360,7 +1360,18 @@ def build_missing_confirmations(
     return confirmations
 
 
-def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
+def run_agent_brain(
+    behavior_payload: dict[str, Any],
+    *,
+    risk_assessment: dict[str, Any] | None = None,
+    evidence_registry: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Deterministic Agent Brain.
+
+    Risk Assessment must be supplied by the pipeline (single data source).
+    When ``risk_assessment`` is omitted for legacy callers, a one-time compute
+    is allowed only if the payload does not mark risk as ablated/unavailable.
+    """
     rule_matches = behavior_payload.get("rule_matches", {})
     evidence_results = behavior_payload.get("evidence_results", {})
     tool_results = behavior_payload.get("tool_results", {})
@@ -1379,7 +1390,36 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
     top_evidence = extract_top_evidence(evidence_results)
     dynamic_state = extract_dynamic_state(tool_results)
 
-    risk_assessment = run_risk_confidence_assessment(behavior_payload)
+    if risk_assessment is None:
+        preloaded = behavior_payload.get("risk_assessment")
+        if isinstance(preloaded, dict) and preloaded:
+            risk_assessment = preloaded
+        elif behavior_payload.get("risk_assessment_disabled"):
+            risk_assessment = {
+                "stage": "risk_assessment_unavailable",
+                "risk_level": "unknown",
+                "all_risk_signals": [],
+                "hazard_flags": [],
+                "uncertainty_flags": [],
+                "decision_gate": "insufficient_confidence_requires_state_refresh",
+                "call_count": 0,
+                "status": "ablated",
+            }
+        else:
+            # Legacy compatibility only — mainline pipeline must pass risk explicitly.
+            risk_assessment = run_risk_confidence_assessment(behavior_payload)
+            if isinstance(risk_assessment, dict):
+                risk_assessment = dict(risk_assessment)
+                risk_assessment["call_count"] = int(risk_assessment.get("call_count") or 1)
+                risk_assessment["risk_source"] = "legacy_implicit_recompute"
+    else:
+        risk_assessment = dict(risk_assessment)
+        risk_assessment.setdefault("risk_source", "pipeline_injected")
+        risk_assessment.setdefault("call_count", 0 if risk_assessment.get("status") in {"ablated", "unavailable"} else 1)
+
+    if evidence_registry is None and isinstance(behavior_payload.get("evidence_registry"), dict):
+        evidence_registry = behavior_payload.get("evidence_registry")
+
     hazard_flags = _as_list(risk_assessment.get("hazard_flags"))
     uncertainty_flags = _as_list(risk_assessment.get("uncertainty_flags"))
     all_risk_signals = _as_list(risk_assessment.get("all_risk_signals"))
@@ -1443,16 +1483,51 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
     )
     for action in candidate_actions:
         action.setdefault("risk_signals", [])
-        action.setdefault("supporting_rule_ids", [])
-        action.setdefault("supporting_evidence_chunk_ids", [])
-        action.setdefault("supporting_state_ids", [])
         action.setdefault("requires_human_confirmation", False)
         action.setdefault("confidence", None)
+        if evidence_registry:
+            from fire_agent_demo.agent.evidence_registry import select_supports_for_action
+
+            # Drop blanket top-k binding; re-select action-specific supports.
+            action["supporting_rule_ids"] = []
+            action["supporting_evidence_chunk_ids"] = []
+            action["supporting_state_ids"] = []
+            supports = select_supports_for_action(
+                action=action,
+                registry=evidence_registry,
+                risk_signals=combined_risk_signals,
+            )
+            action["supporting_rule_ids"] = supports["supporting_rule_ids"]
+            action["supporting_evidence_chunk_ids"] = supports[
+                "supporting_evidence_chunk_ids"
+            ]
+            action["supporting_state_ids"] = supports["supporting_state_ids"]
+        else:
+            action.setdefault("supporting_rule_ids", [])
+            action.setdefault("supporting_evidence_chunk_ids", [])
+            action.setdefault("supporting_state_ids", [])
     for action in blocked_actions:
         action.setdefault("triggering_risk_signals", [])
-        action.setdefault("supporting_rule_ids", [])
-        action.setdefault("supporting_evidence_chunk_ids", [])
-        action.setdefault("supporting_state_ids", [])
+        if evidence_registry:
+            from fire_agent_demo.agent.evidence_registry import select_supports_for_action
+
+            action["supporting_rule_ids"] = []
+            action["supporting_evidence_chunk_ids"] = []
+            action["supporting_state_ids"] = []
+            supports = select_supports_for_action(
+                action=action,
+                registry=evidence_registry,
+                risk_signals=combined_risk_signals,
+            )
+            action["supporting_rule_ids"] = supports["supporting_rule_ids"]
+            action["supporting_evidence_chunk_ids"] = supports[
+                "supporting_evidence_chunk_ids"
+            ]
+            action["supporting_state_ids"] = supports["supporting_state_ids"]
+        else:
+            action.setdefault("supporting_rule_ids", [])
+            action.setdefault("supporting_evidence_chunk_ids", [])
+            action.setdefault("supporting_state_ids", [])
     for confirmation in missing_confirmations:
         confirmation.setdefault("source", "agent_brain")
         confirmation.setdefault("required_for", [])
@@ -1505,6 +1580,7 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         "hitl_exempt_scenario": exempt_hitl,
         "situation_summary": summary,
         "risk_assessment": risk_assessment,
+        "evidence_registry": evidence_registry or {},
         "hazard_flags": hazard_flags,
         "uncertainty_flags": uncertainty_flags,
         "all_risk_signals": all_risk_signals,

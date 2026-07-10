@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import sys
@@ -29,6 +28,8 @@ from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import 
     causal_result_metadata,
     is_causal_method,
 )
+from fire_agent_demo.pipeline import orchestrator as _core_pipeline
+
 TRACE_INTERVENTION_METHODS = (
     "full_system",
     *BASELINE_METHODS,
@@ -46,14 +47,8 @@ def _list(value: Any) -> list[Any]:
 
 
 def _load_core_pipeline():
-    path = REPO_ROOT / "scripts" / "_core_pipeline.py"
-    spec = importlib.util.spec_from_file_location("fireagent_bench_core_pipeline", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load core pipeline: {path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    """Return the importable pipeline package module."""
+    return _core_pipeline
 
 
 def _mock_sdk(*, allow_call: bool) -> None:
@@ -202,6 +197,32 @@ def extract_prediction_trace(
     agent = _dict(payload.get("agent_output"))
     llm_usage = _dict(agent.get("llm_usage"))
     token_usage = _dict(llm_usage.get("usage", llm_usage))
+    # Leaderboard clarity: llm_calls == provider_llm_calls only.
+    if llm_mode in {"mock", "off"}:
+        provider_llm_calls = 0
+        mock_llm_calls = int(
+            llm_usage.get("mock_calls")
+            or llm_usage.get("mock_llm_calls")
+            or 0
+        )
+        if llm_mode == "off":
+            mock_llm_calls = 0
+        elif mock_llm_calls <= 0:
+            usage_calls = llm_usage.get("call_count") or token_usage.get("call_count")
+            if usage_calls is not None:
+                mock_llm_calls = int(usage_calls)
+    else:
+        provider_llm_calls = int(
+            llm_usage.get("provider_calls")
+            or llm_usage.get("provider_llm_calls")
+            or llm_usage.get("call_count")
+            or token_usage.get("call_count")
+            or 0
+        )
+        mock_llm_calls = int(
+            llm_usage.get("mock_calls") or llm_usage.get("mock_llm_calls") or 0
+        )
+    llm_calls = provider_llm_calls
     run_config = {
         "llm_mode": llm_mode,
         "input_llm_mode": "mock" if llm_mode == "mock" else llm_mode,
@@ -231,7 +252,9 @@ def extract_prediction_trace(
         pipeline_result=pipeline_result,
         runtime={
             "latency_ms": round(latency_ms, 3),
-            "llm_calls": int(agent.get("llm_status") == "ok"),
+            "llm_calls": llm_calls,
+            "provider_llm_calls": provider_llm_calls,
+            "mock_llm_calls": mock_llm_calls,
             "token_usage": token_usage,
             "cost_estimate": None,
         },

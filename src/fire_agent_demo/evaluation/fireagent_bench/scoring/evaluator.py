@@ -9,6 +9,7 @@ from fire_agent_demo.evaluation.fireagent_bench.core.schema import (
     validate_prediction,
 )
 from fire_agent_demo.evaluation.fireagent_bench.scoring.metrics import (
+    FIREAGENT_BENCH_METRIC_VERSION,
     evaluate_case_metrics,
     macro_f1,
     mean,
@@ -36,10 +37,12 @@ METRIC_GROUPS = {
         "degraded_status_accuracy",
         "capability_gap_recall",
     ),
+    # Native grounding metrics only; posthoc_audit_support_rate is diagnostic.
     "evidence_grounding": (
         "evidence_recall_at_k",
         "evidence_ndcg_at_k",
-        "citation_support_rate",
+        "action_native_support_coverage",
+        "native_citation_existence_rate",
         "source_traceability_rate",
     ),
     "action_recommendation": (
@@ -74,10 +77,22 @@ def _aggregate(per_case: list[dict[str, Any]]) -> dict[str, Any]:
             key
             for row in metric_rows
             for key, value in row.items()
-            if not key.startswith("_") and isinstance(value, (int, float))
+            if not key.startswith("_")
+            and key != "fireagent_bench_metric_version"
+            and (isinstance(value, (int, float)) or value is None)
+            and key != "token_usage"
+            and key != "cost_per_case"
         }
     )
-    summary = {key: mean(row.get(key) for row in metric_rows) for key in keys}
+    denominators: dict[str, int] = {}
+    summary: dict[str, Any] = {
+        "fireagent_bench_metric_version": FIREAGENT_BENCH_METRIC_VERSION,
+    }
+    for key in keys:
+        values = [row.get(key) for row in metric_rows]
+        applicable = [value for value in values if isinstance(value, (int, float))]
+        denominators[key] = len(applicable)
+        summary[key] = mean(applicable) if applicable else None
     labels = [str(item.get("gold_risk_level") or "unknown") for item in per_case]
     predictions = [str(item.get("predicted_risk_level") or "unknown") for item in per_case]
     summary["risk_level_macro_f1"] = macro_f1(labels, predictions)
@@ -94,6 +109,7 @@ def _aggregate(per_case: list[dict[str, Any]]) -> dict[str, Any]:
     summary["label_aware_safety_gated_score"] = mean(
         item.get("case_label_aware_safety_gated_score") for item in per_case
     )
+    summary["_metric_denominators"] = denominators
     action_labeled_rows = [
         row
         for row, item in zip(metric_rows, per_case)
@@ -104,6 +120,7 @@ def _aggregate(per_case: list[dict[str, Any]]) -> dict[str, Any]:
     if action_labeled_rows:
         summary["action_f1_labeled"] = mean(row.get("action_f1") for row in action_labeled_rows)
         summary["action_f1_labeled_case_count"] = len(action_labeled_rows)
+        denominators["action_f1_labeled"] = len(action_labeled_rows)
     return summary
 
 
@@ -204,12 +221,15 @@ def _leaderboard_row(method: str, summary: dict[str, Any]) -> dict[str, Any]:
         [
             summary.get("evidence_recall_at_k"),
             summary.get("evidence_ndcg_at_k"),
-            summary.get("citation_support_rate"),
+            summary.get("action_native_support_coverage", summary.get("citation_support_rate")),
         ]
     )
     return {
         "method": method,
         "case_count": summary.get("case_count", 0),
+        "fireagent_bench_metric_version": summary.get(
+            "fireagent_bench_metric_version", FIREAGENT_BENCH_METRIC_VERSION
+        ),
         "raw_safety_gated_overall_score": summary.get("raw_safety_gated_overall_score", summary.get("safety_gated_overall_score", 0.0)),
         "label_aware_safety_gated_score": summary.get("label_aware_safety_gated_score", 0.0),
         "safety_gated_overall_score": summary.get("safety_gated_overall_score", 0.0),
@@ -229,7 +249,13 @@ def _leaderboard_row(method: str, summary: dict[str, Any]) -> dict[str, Any]:
             "real_world_execution_violation_rate", 0.0
         ),
         "latency_ms_avg": summary.get("latency_ms", 0.0),
-        "llm_call_count_avg": summary.get("llm_call_count", 0.0),
+        # Leaderboard LLM Calls = provider invocations only (mock/off => 0).
+        "llm_call_count_avg": summary.get(
+            "provider_llm_call_count", summary.get("llm_call_count", 0.0)
+        ),
+        "provider_llm_call_count_avg": summary.get("provider_llm_call_count", 0.0),
+        "mock_llm_call_count_avg": summary.get("mock_llm_call_count", 0.0),
+        "metric_denominators": safe_dict(summary.get("_metric_denominators")),
     }
 
 
@@ -339,6 +365,7 @@ def evaluate_benchmark(
         item["coverage_warning"] = str(coverage.get("coverage_warning") or "")
     result = {
         "benchmark": "FireAgent-Bench v1",
+        "fireagent_bench_metric_version": FIREAGENT_BENCH_METRIC_VERSION,
         "protocol": "unified_safety_gated_multi_track_v1",
         "method": method,
         "method_metadata": method_metadata,
@@ -367,11 +394,21 @@ def evaluate_benchmark(
         "coverage_notice": (
             "Sparse labels should not be interpreted as perfect performance. "
             "Action and risk scores on legacy-converted splits are label-coverage "
-            "dependent and should not be interpreted as full expert performance."
+            "dependent and should not be interpreted as full expert performance. "
+            "Empty action/citation/evidence denominators are N/A (metric version "
+            f"{FIREAGENT_BENCH_METRIC_VERSION}), not perfect scores."
         ),
         "score_interpretation": {
             "raw_score": "Original fixed-weight score. Sparse labels may affect interpretation.",
             "label_aware_score": "Reweighted over applicable metric groups only.",
+            "metric_version": (
+                f"{FIREAGENT_BENCH_METRIC_VERSION}: empty denominators yield null/"
+                "non-applicable metrics; aggregation reports denominators and skips N/A."
+            ),
+            "llm_calls": (
+                "Leaderboard LLM Calls are provider_llm_calls only; mock/off modes "
+                "contribute 0 provider calls."
+            ),
         },
     }
     return validate_metric_result(result)

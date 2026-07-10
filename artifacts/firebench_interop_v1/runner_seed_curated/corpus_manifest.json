@@ -1,5 +1,7 @@
 {
   "schema_version": "firebench-interop-v1",
+  "corpus_id": "fireagent_shared_corpus_v1",
+  "track": "shared_corpus",
   "case_count": 50,
   "case_ids": [
     "FB_SEED_ELECTRICAL_FIRE_001",
@@ -53,8 +55,53 @@
     "FB_SEED_ELECTRICAL_FIRE_005",
     "FB_SEED_HEAVY_SMOKE_005"
   ],
-  "source_cases": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo\\tests\\evaluation\\fireagent_bench\\cases\\fireagent_bench_seed_curated.jsonl",
+  "source_cases": "benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl",
   "source_split": "seed_curated",
   "dataset_limitations": "synthetic/template-based/single-curator",
-  "contains_gold_labels": false
+  "contains_gold_labels": false,
+  "documents": [
+    {
+      "document_id": "stable_rules",
+      "document_version": "v1",
+      "relative_path": "data/processed/4A_cag_rules/stable_rules.jsonl",
+      "license_status": "project_internal_redistributable",
+      "sha256": "7d7c26467774f92b42b72de3c834ba55f5dd3c824a6ce7ca86454de9d2862b8b",
+      "language": "zh-CN/en-mixed"
+    },
+    {
+      "document_id": "safety_constraints",
+      "document_version": "v1",
+      "relative_path": "data/processed/4A_cag_rules/safety_constraints.jsonl",
+      "license_status": "project_internal_redistributable",
+      "sha256": "fb734cac931c3fb50b6b25a9fcf0f1d30af53d7aba8af0847219e8bcf014a861",
+      "language": "zh-CN/en-mixed"
+    },
+    {
+      "document_id": "sop_templates",
+      "document_version": "v1",
+      "relative_path": "data/processed/4A_cag_rules/sop_templates.jsonl",
+      "license_status": "project_internal_redistributable",
+      "sha256": "e035b82c18b60431b4886a7345a7e1efa8b9158802397d0b4f7cd39a17780475",
+      "language": "zh-CN/en-mixed"
+    },
+    {
+      "document_id": "evidence_chunks",
+      "document_version": "v1",
+      "relative_path": "data/processed/4B_fire_kg_graphrag/evidence_chunks.jsonl",
+      "license_status": "project_internal_redistributable",
+      "sha256": "a8157ec08cc0a14c9cdffd3145b745c204de5784343adf0cf139902a7df1be92",
+      "language": "zh-CN/en-mixed"
+    }
+  ],
+  "extraction_version": "fireagent_bench_v1",
+  "chunking_configuration": {
+    "evidence": "4B_fire_kg_graphrag/evidence_chunks.jsonl as shipped",
+    "rules": "4A_cag_rules jsonl files as shipped"
+  },
+  "normalization_rules": [
+    "repo_relative_paths_only",
+    "no_absolute_user_paths"
+  ],
+  "preprocessing_sha": "8a74e1987bf55206f454d18b6b61092dac063a2be425f53c345b5c7b746f98a1",
+  "index_building_instructions": "Use repository data/processed/{4A_cag_rules,4B_fire_kg_graphrag} as the read-only shared corpus. Do not substitute local absolute paths."
 }

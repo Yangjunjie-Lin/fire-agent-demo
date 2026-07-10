@@ -18,13 +18,21 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_EVAL,
     SEED_CURATED_EVIDENCE_VALIDATION,
     SEED_CURATED_PREDICTIONS,
+    TEST_PUBLIC_EVAL,
 )
 from fire_agent_demo.evaluation.fireagent_bench.reporting.paper_report import build_paper_style_report
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build paper-style benchmark report.")
-    parser.add_argument("--legacy-eval", type=Path, default=LEGACY_PUBLIC_EVAL)
+    public_default = TEST_PUBLIC_EVAL if TEST_PUBLIC_EVAL.is_file() else LEGACY_PUBLIC_EVAL
+    parser.add_argument("--legacy-eval", type=Path, default=public_default)
+    parser.add_argument(
+        "--public-eval",
+        type=Path,
+        default=None,
+        help="Alias for --legacy-eval; prefers test_public results when present.",
+    )
     parser.add_argument("--seed-eval", type=Path, default=SEED_CURATED_EVAL)
     parser.add_argument(
         "--seed-predictions",
@@ -51,9 +59,10 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=PAPER_STYLE_REPORT)
     args = parser.parse_args()
     aggregate_eval = args.external_eval or args.legacy_internal_aggregate_eval
+    public_eval = args.public_eval or args.legacy_eval
     try:
         build_paper_style_report(
-            legacy_evaluation_path=args.legacy_eval,
+            legacy_evaluation_path=public_eval,
             seed_evaluation_path=args.seed_eval,
             seed_predictions_path=args.seed_predictions,
             seed_evidence_validation_path=args.seed_evidence_validation,

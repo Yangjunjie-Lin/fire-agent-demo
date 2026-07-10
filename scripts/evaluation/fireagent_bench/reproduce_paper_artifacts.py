@@ -95,28 +95,71 @@ def build_manifest(config: dict[str, Any], config_path: Path) -> dict[str, Any]:
             str(SEED_CURATED_CASES.relative_to(REPO_ROOT)).replace("\\", "/"),
         )
     )
+    dirty = False
+    try:
+        dirty = bool(
+            subprocess.check_output(
+                ["git", "status", "--porcelain"],
+                cwd=REPO_ROOT,
+                text=True,
+            ).strip()
+        )
+    except Exception:
+        dirty = True
+    branch = "unknown"
+    try:
+        branch = subprocess.check_output(
+            ["git", "branch", "--show-current"],
+            cwd=REPO_ROOT,
+            text=True,
+        ).strip()
+    except Exception:
+        pass
+    seed_eval = results_path = SEED_CURATED_RESULTS_DIR / "full_system_mock.json"
     return {
         "schema": "paper_artifact_manifest_v1",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "commit_sha": _git_sha(),
+        "git_dirty": dirty,
+        "branch": branch,
         "dataset_sha": _sha256_file(case_path),
+        "split_sha": {
+            "seed_curated": _sha256_file(SEED_CURATED_CASES),
+        },
         "config_sha": _sha256_file(config_path),
+        "schema_sha": {
+            "case": _sha256_file(REPO_ROOT / "schemas/fireagent_bench_v1/case.schema.json"),
+            "prediction": _sha256_file(
+                REPO_ROOT / "schemas/fireagent_bench_v1/prediction.schema.json"
+            ),
+            "metric_result": _sha256_file(
+                REPO_ROOT / "schemas/fireagent_bench_v1/metric_result.schema.json"
+            ),
+        },
         "corpus_sha": _sha256_file(
             REPO_ROOT / "data/processed/4B_fire_kg_graphrag/evidence_chunks.jsonl"
         ),
+        "source_result_sha": _sha256_file(seed_eval),
         "model": config.get("model", "mock_offline"),
         "method": config.get("method", "full_system"),
+        "protocol": "independent_execution_mock",
+        "metric_version": "1.1",
         "random_seed": config.get("random_seed", 0),
         "environment": {
             "python": sys.version.split()[0],
             "platform": platform.platform(),
         },
         "schema_version": "firebench-interop-v1",
+        "paid_api_used": False,
         "real_world_execution_allowed": False,
+        "exact_commands": [
+            "python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml"
+        ],
         "notes": [
             "mock results are engineering-only and must not enter final paper leaderboards",
             "seed_curated is synthetic/template-based/single-curator",
             "legacy_internal_aggregate is an internal aggregate (formerly misnamed external_holdout); not external generalization",
+            "git_dirty=true means this manifest must not be claimed as a clean reproduction",
         ],
     }
 

@@ -14,6 +14,17 @@ from fire_agent_demo.tools.dynamic_kg import build_dynamic_kg_update
 DEFAULT_DYNAMIC_STATE_DIR = PROCESSED_DATA_DIR / "4C_dynamic_tools"
 DEFAULT_DYNAMIC_STATE_BACKEND = "mock"
 SQLITE_DYNAMIC_STATE_BACKEND = "sqlite"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _repo_relative(path: Path | str | None) -> str | None:
+    if path is None:
+        return None
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        return resolved.as_posix()
 
 DYNAMIC_STATE_FILE_CANDIDATES = (
     "mock_dynamic_state.json",
@@ -124,10 +135,10 @@ def load_dynamic_state(
             "equipment": {},
             "resources": {},
             "occupancy": {},
-            "_source_file": str(state_file),
+            "_source_file": _repo_relative(state_file),
         }
 
-    state["_source_file"] = str(state_file)
+    state["_source_file"] = _repo_relative(state_file)
 
     for section in ("routes", "sensors", "equipment", "resources", "occupancy"):
         if not isinstance(state.get(section), dict):
@@ -198,7 +209,7 @@ def load_dynamic_state_from_db(
         "equipment": {},
         "resources": {},
         "occupancy": {},
-        "_source_file": str(path),
+        "_source_file": _repo_relative(path),
         "_source_backend": SQLITE_DYNAMIC_STATE_BACKEND,
     }
 

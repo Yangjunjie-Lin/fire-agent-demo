@@ -84,6 +84,42 @@ def _match_policy(
     return None
 
 
+def _filter_support_ids(
+    *,
+    action_id: str,
+    rule_ids: list[str],
+    evidence_ids: list[str],
+    state_ids: list[str],
+    valid_rule_ids: set[str],
+    valid_evidence_ids: set[str],
+    valid_state_ids: set[str],
+    diagnostics: dict,
+) -> tuple[list[str], list[str], list[str]]:
+    invalid_refs = diagnostics.setdefault("invalid_support_references", [])
+
+    def _keep(field: str, values: list[str], valid: set[str]) -> list[str]:
+        kept: list[str] = []
+        for identifier in values:
+            if identifier in valid:
+                if identifier not in kept:
+                    kept.append(identifier)
+                continue
+            entry = {
+                "action_id": action_id,
+                "field": field,
+                "identifier": identifier,
+            }
+            if entry not in invalid_refs:
+                invalid_refs.append(entry)
+        return kept
+
+    return (
+        _keep("supporting_rule_ids", rule_ids, valid_rule_ids),
+        _keep("supporting_evidence_chunk_ids", evidence_ids, valid_evidence_ids),
+        _keep("supporting_state_ids", state_ids, valid_state_ids),
+    )
+
+
 def bind_action_supports(
     *,
     candidate_actions: list[dict],
@@ -92,13 +128,29 @@ def bind_action_supports(
     evidence: list[dict],
     dynamic_states: list[dict],
     diagnostics: dict,
+    invent_supports: bool = False,
 ) -> tuple[list[dict], list[dict]]:
+    """Validate or optionally invent action supports.
+
+    By default (invent_supports=False) only keeps/filters existing supporting_*
+    fields against available assets and records missing supports in diagnostics.
+    When invent_supports=True, may auto-bind via policy match (legacy behavior).
+    """
+
     bindings: list[dict[str, Any]] = []
     required_topics = _strings(_list(diagnostics.get("required_evidence_topics")))
+    valid_rule_ids = {str(item.get("rule_id") or "") for item in rules if item.get("rule_id")}
+    valid_evidence_ids = {
+        str(item.get("chunk_id") or "") for item in evidence if item.get("chunk_id")
+    }
+    valid_state_ids = {
+        str(item.get("state_id") or "") for item in dynamic_states if item.get("state_id")
+    }
 
     def bind_one(action: dict[str, Any], *, blocked: bool) -> dict[str, Any]:
         action_id = "" if blocked else str(action.get("action_id") or "")
         blocked_id = str(action.get("blocked_action_id") or "") if blocked else ""
+        target = action_id or blocked_id
         action_signals = _strings(
             _list(action.get("risk_signals") or action.get("triggering_risk_signals"))
         )
@@ -111,19 +163,42 @@ def bind_action_supports(
         policies: list[str] = []
 
         if has_explicit_support:
+            rule_ids, evidence_ids, state_ids = _filter_support_ids(
+                action_id=target,
+                rule_ids=rule_ids,
+                evidence_ids=evidence_ids,
+                state_ids=state_ids,
+                valid_rule_ids=valid_rule_ids,
+                valid_evidence_ids=valid_evidence_ids,
+                valid_state_ids=valid_state_ids,
+                diagnostics=diagnostics,
+            )
             if rule_ids or evidence_ids or state_ids:
                 bindings.append(
                     {
-                        "action_id": action_id or blocked_id,
+                        "action_id": target,
                         "bound_rule_ids": rule_ids,
                         "bound_evidence_chunk_ids": evidence_ids,
                         "bound_state_ids": state_ids,
                         "binding_policy": ["explicit_supports_kept"],
                     }
                 )
+            else:
+                missing = diagnostics.setdefault("missing_supports", [])
+                if target and target not in missing:
+                    missing.append(target)
             action["supporting_rule_ids"] = rule_ids
             action["supporting_evidence_chunk_ids"] = evidence_ids
             action["supporting_state_ids"] = state_ids
+            return action
+
+        if not invent_supports:
+            action["supporting_rule_ids"] = []
+            action["supporting_evidence_chunk_ids"] = []
+            action["supporting_state_ids"] = []
+            missing = diagnostics.setdefault("missing_supports", [])
+            if target and target not in missing:
+                missing.append(target)
             return action
 
         for rule in rules:
@@ -179,7 +254,7 @@ def bind_action_supports(
         if rule_ids or evidence_ids or state_ids:
             bindings.append(
                 {
-                    "action_id": action_id or blocked_id,
+                    "action_id": target,
                     "bound_rule_ids": rule_ids,
                     "bound_evidence_chunk_ids": evidence_ids,
                     "bound_state_ids": state_ids,
@@ -188,7 +263,6 @@ def bind_action_supports(
             )
         else:
             missing = diagnostics.setdefault("missing_supports", [])
-            target = action_id or blocked_id
             if target and target not in missing:
                 missing.append(target)
         return action

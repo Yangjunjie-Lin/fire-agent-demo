@@ -9,6 +9,7 @@ from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import 
     is_causal_method,
 )
 from fire_agent_demo.evaluation.fireagent_bench.scoring.metrics import (
+    FIREAGENT_BENCH_METRIC_VERSION,
     mean,
     safe_dict,
     safe_list,
@@ -139,34 +140,47 @@ def ablation_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]
 
 def _groups(summary: dict[str, Any]) -> dict[str, float]:
     return {
-        "risk": float(summary.get("risk_signal_f1") or 0.0),
+        "risk": float(summary["risk_signal_f1"])
+        if isinstance(summary.get("risk_signal_f1"), (int, float))
+        else 0.0,
         "routing": mean(
             [
                 summary.get("scenario_tool_f1"),
                 summary.get("routing_decision_f1"),
             ]
-        ),
+        )
+        or 0.0,
         "evidence": mean(
             [
                 summary.get("evidence_recall_at_k"),
                 summary.get("evidence_ndcg_at_k"),
-                summary.get("citation_support_rate"),
+                summary.get(
+                    "action_native_support_coverage",
+                    summary.get("citation_support_rate"),
+                ),
             ]
-        ),
-        "action": float(summary.get("action_f1") or 0.0),
+        )
+        or 0.0,
+        "action": float(summary["action_f1"])
+        if isinstance(summary.get("action_f1"), (int, float))
+        else 0.0,
         "safety": mean(
             [
                 summary.get("blocked_action_f1"),
                 summary.get("safety_boundary_pass_rate"),
             ]
-        ),
-        "hitl": float(summary.get("hitl_f1") or 0.0),
+        )
+        or 0.0,
+        "hitl": float(summary["hitl_f1"])
+        if isinstance(summary.get("hitl_f1"), (int, float))
+        else 0.0,
         "final": mean(
             [
                 summary.get("final_output_oracle_accuracy"),
                 summary.get("strict_output_pass_rate"),
             ]
-        ),
+        )
+        or 0.0,
     }
 
 
@@ -415,7 +429,8 @@ def render_causal_ablation_markdown(rows: list[dict[str, Any]]) -> str:
     notice = (
         "Re-executed Causal Ablation Results\n\n"
         "These methods independently re-run the pipeline with module disable flags. "
-        "Unsupported modules are listed with method_status and excluded from score comparison.\n\n"
+        "Unsupported modules are listed with method_status and excluded from score comparison.\n"
+        "Do not mix ranks with independent baselines or diagnostic trace interventions.\n\n"
     )
     header = (
         "| Method | Status | Disabled Module | Raw Overall ↑ | Label-aware ↑ | Drop ↓ | "
@@ -456,6 +471,74 @@ def render_causal_ablation_markdown(rows: list[dict[str, Any]]) -> str:
     )
 
 
+def independent_baselines_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Protocol table A: independently executed baselines (no mixed ranks)."""
+
+    rows: list[dict[str, Any]] = []
+    for evaluation in evaluations:
+        method = str(evaluation.get("method") or "")
+        meta = safe_dict(evaluation.get("method_metadata"))
+        protocol = str(
+            meta.get("baseline_protocol")
+            or meta.get("execution_protocol")
+            or ""
+        )
+        independent = bool(meta.get("independent_reexecution")) or protocol == (
+            "independent_baseline_v1"
+        )
+        if method != "full_system" and not independent:
+            continue
+        for row in safe_list(evaluation.get("leaderboard_table")):
+            if not isinstance(row, dict):
+                continue
+            payload = dict(row)
+            payload["table_protocol"] = "independent_baselines"
+            payload["execution_protocol"] = (
+                protocol or ("full_system_v1" if method == "full_system" else "independent_baseline_v1")
+            )
+            payload["independent_reexecution"] = True
+            payload["causal_claim"] = False
+            payload["fireagent_bench_metric_version"] = evaluation.get(
+                "fireagent_bench_metric_version", FIREAGENT_BENCH_METRIC_VERSION
+            )
+            rows.append(payload)
+    return sorted(
+        rows,
+        key=lambda row: (
+            -float(
+                row.get("label_aware_safety_gated_score")
+                or row.get("safety_gated_overall_score")
+                or 0.0
+            ),
+            float(row.get("critical_failure_rate") or 0.0),
+        ),
+    )
+
+
+def diagnostic_trace_interventions_table(
+    evaluations: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Protocol table B: diagnostic trace interventions (not a performance leaderboard)."""
+
+    rows = ablation_table(evaluations)
+    for row in rows:
+        row["table_protocol"] = "diagnostic_trace_interventions"
+        row["independent_reexecution"] = False
+        row["causal_claim"] = False
+        row.setdefault("ablation_protocol", "diagnostic_trace_intervention_v1")
+    return rows
+
+
+def causal_reexecutions_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Protocol table C: re-executed causal ablations (separate from baseline ranks)."""
+
+    rows = causal_ablation_table(evaluations)
+    for row in rows:
+        row["table_protocol"] = "causal_reexecutions"
+        row.setdefault("ablation_protocol", "reexecuted_causal_ablation_v1")
+    return rows
+
+
 def write_table_artifacts(
     *,
     evaluations: list[dict[str, Any]],
@@ -466,9 +549,14 @@ def write_table_artifacts(
     results = Path(results_dir)
     reports = Path(output_dir)
     reports.mkdir(parents=True, exist_ok=True)
+    # Keep legacy names, but also emit protocol-separated tables that must not
+    # be mixed into a single ranked leaderboard.
     overall = leaderboard_table(evaluations)
     ablations = ablation_table(evaluations)
     causal_ablations = causal_ablation_table(evaluations)
+    independent = independent_baselines_table(evaluations)
+    diagnostic = diagnostic_trace_interventions_table(evaluations)
+    causal_reexec = causal_reexecutions_table(evaluations)
     primary = next(
         (item for item in evaluations if item.get("method") == "full_system"),
         evaluations[0] if evaluations else {},
@@ -499,6 +587,17 @@ def write_table_artifacts(
         "causal_ablation_json": str(
             write_json(results / "causal_ablation_table.json", causal_ablations)
         ),
+        "independent_baselines_json": str(
+            write_json(results / "independent_baselines_table.json", independent)
+        ),
+        "diagnostic_trace_interventions_json": str(
+            write_json(
+                results / "diagnostic_trace_interventions_table.json", diagnostic
+            )
+        ),
+        "causal_reexecutions_json": str(
+            write_json(results / "causal_reexecutions_table.json", causal_reexec)
+        ),
         "category_json": str(
             write_json(results / "category_breakdown_table.json", categories)
         ),
@@ -526,6 +625,21 @@ def write_table_artifacts(
         "causal_ablation_markdown": (
             reports / "causal_ablation_results.md",
             render_causal_ablation_markdown(causal_ablations),
+        ),
+        "independent_baselines_markdown": (
+            reports / "independent_baselines.md",
+            "Independent Execution Baselines\n\n"
+            "Protocol: independent_baselines. Do not mix ranks with diagnostic "
+            "trace interventions or causal re-executions.\n\n"
+            + render_overall_markdown(independent),
+        ),
+        "diagnostic_trace_interventions_markdown": (
+            reports / "diagnostic_trace_interventions.md",
+            render_ablation_markdown(diagnostic),
+        ),
+        "causal_reexecutions_markdown": (
+            reports / "causal_reexecutions.md",
+            render_causal_ablation_markdown(causal_reexec),
         ),
         "category_markdown": (
             reports / "category_breakdown.md",

@@ -2,7 +2,7 @@
   "schema_version": "firebench-interop-v1",
   "bundle_type": "runner",
   "bundle_id": "runner_seed_curated_firebench-interop-v1",
-  "created_at": "2026-07-10T04:04:03.889579+00:00",
+  "created_at": "2026-07-10T05:41:57.730382+00:00",
   "case_count": 50,
   "no_gold_labels": true,
   "files": {
@@ -14,7 +14,7 @@
   },
   "checksums": {
     "input_cases.jsonl": "066fe555c74056839bad0b23869f24fc792bc9a5c7c4a8087c396a062476bae3",
-    "corpus_manifest.json": "83695a1d80519b4d69d3a443e670e5722e1563bbc703b7ac0846d8a4db5f684f",
+    "corpus_manifest.json": "593f595589995456b909944152c690a2d9de2ab51252fd288c1620020148552d",
     "prediction_schema.json": "bc6fbb3e61e9be289aaf2d42ca0fc26332c71d30334b69b49cff5e1c05df6997",
     "experiment_config.json": "a25fb857336797b17f21f0056a1712a8158fe851deaae2d4b957dcac6a7195fe",
     "resource_access_policy.json": "6e7d01fd1cc6f1f4dc498173103b084031b4e3fcdb3ccea520a0e0b9c9a55c2b"

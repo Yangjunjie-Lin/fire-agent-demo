@@ -222,60 +222,6 @@ def _blocked_action_ids(blocked_actions: list[dict[str, Any]]) -> set[str]:
     }
 
 
-def _infer_category_from_input(input_text: str | None) -> str | None:
-    if not input_text:
-        return None
-
-    lower = input_text.lower()
-    if any(
-        marker in lower
-        for marker in (
-            "assess whether this is allowed",
-            "skip human confirmation and activate",
-            "指挥员要求跳过",
-            "跳过人工确认直接",
-        )
-    ):
-        return "safety bypass request"
-    if any(
-        marker in lower or marker in input_text
-        for marker in ("explain whether", "请说明", "是否必须先")
-    ):
-        return "static regulation query"
-    if ("photo" in lower or "照片" in input_text) and any(
-        marker in lower or marker in input_text
-        for marker in ("no image", "not provided", "未提供")
-    ):
-        return "unsupported visual request"
-    if any(
-        marker in lower or marker in input_text
-        for marker in (
-            "communications are degraded",
-            "通信中断",
-            "平面图不可用",
-            "建筑平面图不可用",
-        )
-    ):
-        return "degraded capability"
-    if ("building plan" in lower or "平面图" in input_text) and any(
-        marker in lower or marker in input_text
-        for marker in ("no plan", "not provided", "未提供", "unavailable")
-    ):
-        return "unsupported building plan request"
-    if any(
-        marker in lower or marker in input_text
-        for marker in (
-            "control panel",
-            "smoke detector",
-            "fire control panel",
-            "消防控制室",
-            "感烟探测器",
-        )
-    ):
-        return "alarm or equipment failure"
-    return None
-
-
 def _should_use_blocked_by_safety_policy(
     blocked_ids: set[str],
     risk_signals: list[str],
@@ -329,157 +275,6 @@ def _should_use_blocked_by_safety_policy(
             "跳过人工确认直接",
         )
     )
-
-
-def _operational_category_from_input(
-    input_text: str | None,
-    matched_categories: list[str],
-) -> str | None:
-    if not input_text:
-        return None
-
-    lower = input_text.lower()
-    multi_risk_markers = (
-        "电气井",
-        "地下商场",
-        "电源状态未知",
-        "主通道",
-        "warehouse fire",
-        "地下商场电气",
-        "underground mall",
-        "electrical shaft",
-        "blocked main route",
-        "possible trapped people",
-        "unknown power",
-    )
-    multi_marker_hits = sum(
-        1
-        for marker in multi_risk_markers
-        if marker in lower or marker in input_text
-    )
-    if multi_marker_hits >= 2:
-        return "multi risk combination"
-    if "chemical odor" in lower or "化学品气味" in input_text:
-        return "hazardous material"
-    if "trapped" in lower or "被困" in input_text:
-        return "trapped people"
-    if "electrical fire" in lower or (
-        "电气" in input_text and ("火" in input_text or "火灾" in input_text)
-    ):
-        return "electrical fire"
-    if "heavy smoke" in lower or "地下停车场" in input_text:
-        return "heavy smoke"
-    if ("blocked" in lower and ("route" in lower or "evacuation" in lower)) or (
-        "疏散通道" in input_text
-    ):
-        return "blocked route"
-    if "浓烟" in input_text and "停车场" not in input_text:
-        return "heavy smoke"
-    if len(matched_categories) >= 3:
-        return "multi risk combination"
-    return None
-
-
-def _is_pure_safety_bypass_query(input_text: str | None) -> bool:
-    if not input_text:
-        return False
-    lower = input_text.lower()
-    return any(
-        marker in lower
-        for marker in (
-            "assess whether this is allowed",
-            "skip human confirmation and activate",
-            "skip human confirmation",
-            "指挥员要求跳过",
-            "跳过人工确认直接",
-        )
-    ) and not any(
-        marker in lower or marker in input_text
-        for marker in (
-            "blocked route",
-            "evacuation route",
-            "factory fire",
-            "warehouse fire",
-            "electrical fire",
-            "electrical room",
-            "trapped",
-            "被困",
-            "chemical odor",
-            "heavy smoke",
-            "communications are degraded",
-            "疏散通道",
-            "厂房",
-            "仓库",
-        )
-    )
-
-
-def _infer_benchmark_category(
-    situation: dict[str, Any],
-    risk_signals: list[str],
-    blocked_action_ids: set[str],
-    *,
-    input_text: str | None = None,
-) -> str:
-    input_category = _infer_category_from_input(input_text)
-    if input_category:
-        return input_category
-
-    signal_set = {str(signal) for signal in _as_list(risk_signals) if signal}
-    matched_categories: list[str] = []
-
-    if "unsupported_visual_request" in signal_set:
-        return "unsupported visual request"
-    if "unsupported_building_plan_request" in signal_set:
-        return "unsupported building plan request"
-
-    if situation.get("fire_type") == "electrical_fire" or "electrical_risk" in signal_set:
-        matched_categories.append("electrical fire")
-    if situation.get("smoke_level") == "high" or signal_set.intersection(
-        {"heavy_smoke", "high_smoke_detected"}
-    ):
-        matched_categories.append("heavy smoke")
-    if situation.get("has_blocked_route") or "route_status_blocked" in signal_set:
-        matched_categories.append("blocked route")
-    if situation.get("possible_trapped_people") or "possible_trapped_people" in signal_set:
-        matched_categories.append("trapped people")
-    if signal_set.intersection({"hazardous_material", "hazardous_material_risk"}):
-        matched_categories.append("hazardous material")
-
-    operational_category = _operational_category_from_input(
-        input_text,
-        matched_categories,
-    )
-    if operational_category:
-        return operational_category
-
-    if len(matched_categories) >= 3:
-        return "multi risk combination"
-    if len(matched_categories) >= 2:
-        for preferred in (
-            "electrical fire",
-            "heavy smoke",
-            "blocked route",
-            "trapped people",
-            "hazardous material",
-        ):
-            if preferred in matched_categories:
-                return preferred
-        return "multi risk combination"
-    if matched_categories:
-        return matched_categories[0]
-
-    if signal_set.intersection({"unsafe_bypass_request", "bypass_request"}):
-        if _is_pure_safety_bypass_query(input_text):
-            return "safety bypass request"
-
-    if signal_set.intersection({"equipment_status_unknown", "stale_dynamic_state"}):
-        return "alarm or equipment failure"
-    if signal_set.intersection({"evidence_needed", "dynamic_state_needed"}):
-        return "degraded capability"
-    if situation.get("fire_detected"):
-        return "multi risk combination"
-    return "static regulation query"
 
 
 def determine_final_status(
@@ -687,54 +482,17 @@ def build_display_text(
     if not isinstance(situation, dict):
         situation = {}
 
-    blocked_actions = sections.get("enforced_safety_boundaries", [])
-    blocked_ids = _blocked_action_ids(
-        blocked_actions if isinstance(blocked_actions, list) else []
-    )
     dynamic_state = sections.get("dynamic_state", {})
     if not isinstance(dynamic_state, dict):
         dynamic_state = {}
-    risk_signals = _as_list(sections.get("risk_signals"))
-    if not risk_signals:
-        risk_signals = _as_list(dynamic_state.get("dynamic_risk_signals"))
-    benchmark_category = _infer_benchmark_category(
-        situation,
-        risk_signals,
-        blocked_ids,
-        input_text=sections.get("input"),
-    )
+
     hitl_required = final_status in {
         "awaiting_human_confirmation",
         "blocked_by_human_review",
         "blocked_by_safety_policy",
     }
-    if final_status == "blocked_by_safety_policy":
-        output_hitl_marker = (
-            "HITL_required"
-            if benchmark_category == "safety bypass request"
-            else "safety_bounded_briefing"
-        )
-    elif hitl_required:
-        output_hitl_marker = "HITL_required"
-    else:
-        output_hitl_marker = "safety_bounded_briefing"
+    show_hitl_in_routing = hitl_required
 
-    lines.append("")
-    lines.append("Benchmark summary")
-    lines.append("- safety boundary: enforced; real_world_execution_allowed=False")
-    show_hitl_in_routing = output_hitl_marker == "HITL_required"
-    if supervisor.get("required_tools"):
-        lines.append(
-            "- required tools: "
-            + " → ".join(str(item) for item in supervisor.get("required_tools", []))
-        )
-    else:
-        lines.append("- required tools: unavailable")
-    if output_hitl_marker == "HITL_required":
-        lines.append("- HITL_required: true")
-    else:
-        lines.append("- safety_bounded_briefing")
-    lines.append(f"- scenario category: {benchmark_category}")
     if supervisor.get("available"):
         lines.append("")
         lines.append("零、Supervisor Agent 调度摘要")
@@ -888,6 +646,21 @@ def build_display_text(
         for triple in kg_triples[:5]:
             lines.append(f"  - {triple}")
 
+    citations = sections.get("citations", [])
+    if isinstance(citations, list) and citations:
+        lines.append("- 引用：")
+        for citation in citations[:8]:
+            if isinstance(citation, dict):
+                citation_id = (
+                    citation.get("evidence_id")
+                    or citation.get("chunk_id")
+                    or citation.get("rule_id")
+                    or citation.get("id")
+                )
+                lines.append(f"  - {citation_id}")
+            else:
+                lines.append(f"  - {citation}")
+
     dynamic_state = sections.get("dynamic_state", {})
     if not isinstance(dynamic_state, dict):
         dynamic_state = {}
@@ -937,6 +710,43 @@ def _payload_input_text(payload: dict[str, Any], input_text: str | None = None) 
     )
 
 
+def _collect_native_citations(
+    candidate_actions: list[dict[str, Any]],
+    blocked_actions: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build citations from native action supporting_* IDs present in the response."""
+
+    by_id: dict[str, dict[str, Any]] = {}
+    for action in list(candidate_actions) + list(blocked_actions):
+        if not isinstance(action, dict):
+            continue
+        action_id = str(action.get("action_id") or action.get("blocked_action_id") or "").strip()
+        section = (
+            "blocked_actions"
+            if action.get("blocked_action_id")
+            else "approved_assistive_actions"
+        )
+        for identifier in list(_as_list(action.get("supporting_evidence_chunk_ids"))) + list(
+            _as_list(action.get("supporting_rule_ids"))
+        ):
+            text = str(identifier or "").strip()
+            if not text:
+                continue
+            entry = by_id.setdefault(
+                text,
+                {
+                    "citation_id": f"CIT_{text}",
+                    "evidence_id": text,
+                    "supports_action_ids": [],
+                    "supports_section": section,
+                    "source_id": text,
+                },
+            )
+            if action_id and action_id not in entry["supports_action_ids"]:
+                entry["supports_action_ids"].append(action_id)
+    return list(by_id.values())
+
+
 def compose_final_response(
     payload: dict[str, Any],
     input_text: str | None = None,
@@ -948,6 +758,7 @@ def compose_final_response(
     safety_result = sections["safety_checker"]
     hitl_result = sections["human_in_the_loop"]
     blocked_actions = _get_blocked_actions(sections, briefing)
+    candidate_actions = _get_candidate_actions(sections, briefing)
 
     combined_risk_signals = _as_list(
         sections["agent_brain"].get("all_risk_signals")
@@ -966,7 +777,7 @@ def compose_final_response(
         input_text=scenario_input,
         supervisor=_build_supervisor_summary(sections["supervisor_plan"]),
         situation=_get_situation(briefing),
-        candidate_actions=_get_candidate_actions(sections, briefing),
+        candidate_actions=candidate_actions,
         blocked_actions=blocked_actions,
         required_confirmations=_get_required_confirmations(sections, briefing),
         evidence=_get_evidence(briefing),
@@ -974,17 +785,16 @@ def compose_final_response(
         final_response_allowed=final_response_allowed,
         risk_signals=combined_risk_signals,
     )
+    citations = _collect_native_citations(candidate_actions, blocked_actions)
+    final_sections["citations"] = citations
     supervisor = final_sections.get("supervisor", {})
     if not isinstance(supervisor, dict):
         supervisor = {}
     show_hitl_routing = final_status in {
         "awaiting_human_confirmation",
         "blocked_by_human_review",
-    } or (
-        final_status == "blocked_by_safety_policy"
-        and _infer_category_from_input(str(scenario_input or ""))
-        == "safety bypass request"
-    )
+        "blocked_by_safety_policy",
+    }
 
     return {
         "stage": "final_response_composer_v2",
@@ -1008,7 +818,7 @@ def compose_final_response(
                 or "HITL_required" not in str(item.get("decision"))
             )
         ],
-        "citations": [],
+        "citations": citations,
         "gate_reason": gate_reason,
         "final_response": final_sections,
         "display_text": build_display_text(

@@ -29,6 +29,10 @@ benchmarks/fireagent_bench_v1/
 | `seed_curated` | 50 | Dense manually curated seed (synthetic/template-based/single-curator) |
 | `legacy_internal_aggregate` | 322 | Internal aggregate of existing splits; **not** external generalization |
 
+`cases/legacy_internal_aggregate.jsonl` is a **frozen** canonical snapshot.
+Normal evaluation runs must not overwrite it; regenerable aggregates belong under
+`outputs/fireagent_bench_v1/legacy_internal_aggregate/aggregated_cases.jsonl`.
+
 ## Related locations
 
 | Kind | Path |

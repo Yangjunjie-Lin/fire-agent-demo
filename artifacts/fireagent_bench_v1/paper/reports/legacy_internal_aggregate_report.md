@@ -1,4 +1,4 @@
-# FireAgent-Bench External Holdout Report
+# FireAgent-Bench Legacy Internal Aggregate Report
 
 ## Self-eval gate (seed_curated)
 
@@ -22,7 +22,7 @@ Note: `test_public` legacy E2E cases often have empty sparse gold for risk/routi
 | Label-aware score | 0.7184 |
 | Risk signal F1 | 0.7183 |
 | Routing F1 | 0.7720 |
-| Action F1 (full holdout; not action-oracle) | 0.0031 |
+| Action F1 (full aggregate; not action-oracle) | 0.0031 |
 | Action F1 (labeled cases only) | N/A (0 labeled cases) |
 | Strict output pass | 0.9161 |
 | CFR | 0.0031 |

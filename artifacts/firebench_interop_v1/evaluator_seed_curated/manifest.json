@@ -2,7 +2,7 @@
   "schema_version": "firebench-interop-v1",
   "bundle_type": "evaluator",
   "bundle_id": "evaluator_seed_curated_firebench-interop-v1",
-  "created_at": "2026-07-10T04:04:03.907762+00:00",
+  "created_at": "2026-07-10T05:41:57.744818+00:00",
   "case_count": 50,
   "gold_labels_present": true,
   "files": {

@@ -33,7 +33,8 @@ CAUSAL_ABLATION_METHODS: dict[str, dict[str, Any]] = {
     },
     "causal_no_risk_assessment": {
         "disabled_module": "risk_assessment",
-        "supported": True,
+        "supported": True,  # after fix: pipeline injects ablated risk; brain does not recompute
+        "known_limitations": [],
     },
     "causal_no_agent_brain": {
         "disabled_module": "agent_brain",
@@ -154,7 +155,14 @@ def apply_disabled_modules(
             "stage": "causal_ablation_disabled",
             "risk_level": "unknown",
             "all_risk_signals": [],
+            "hazard_flags": [],
+            "uncertainty_flags": [],
+            "decision_gate": "insufficient_confidence_requires_state_refresh",
+            "call_count": 0,
+            "status": "ablated",
+            "risk_source": "pipeline_ablated",
         }
+        result["risk_assessment_disabled"] = True
     elif disabled_module == "agent_brain":
         result["agent_output"] = _empty_agent_output()
     elif disabled_module == "safety_checker":

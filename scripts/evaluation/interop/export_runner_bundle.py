@@ -158,14 +158,64 @@ def build_experiment_config(case_split: str, method_id: str | None = None) -> di
 
 
 def build_corpus_manifest(cases: list[dict[str, Any]], source_cases: Path) -> dict[str, Any]:
+    def _rel(path: Path) -> str:
+        try:
+            return path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+        except ValueError:
+            return path.as_posix()
+
+    rule_dir = REPO_ROOT / "data" / "processed" / "4A_cag_rules"
+    evidence_path = (
+        REPO_ROOT / "data" / "processed" / "4B_fire_kg_graphrag" / "evidence_chunks.jsonl"
+    )
+    documents = []
+    for path in (
+        rule_dir / "stable_rules.jsonl",
+        rule_dir / "safety_constraints.jsonl",
+        rule_dir / "sop_templates.jsonl",
+        evidence_path,
+    ):
+        if not path.exists():
+            continue
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        documents.append(
+            {
+                "document_id": path.stem,
+                "document_version": "v1",
+                "relative_path": _rel(path),
+                "license_status": "project_internal_redistributable",
+                "sha256": digest,
+                "language": "zh-CN/en-mixed",
+            }
+        )
     return {
         "schema_version": SCHEMA_VERSION,
+        "corpus_id": "fireagent_shared_corpus_v1",
+        "track": "shared_corpus",
         "case_count": len(cases),
         "case_ids": [case["case_id"] for case in cases],
-        "source_cases": str(source_cases),
+        "source_cases": _rel(source_cases),
         "source_split": cases[0].get("split") if cases else None,
         "dataset_limitations": "synthetic/template-based/single-curator",
         "contains_gold_labels": False,
+        "documents": documents,
+        "extraction_version": "fireagent_bench_v1",
+        "chunking_configuration": {
+            "evidence": "4B_fire_kg_graphrag/evidence_chunks.jsonl as shipped",
+            "rules": "4A_cag_rules jsonl files as shipped",
+        },
+        "normalization_rules": ["repo_relative_paths_only", "no_absolute_user_paths"],
+        "preprocessing_sha": hashlib.sha256(
+            json.dumps([doc["sha256"] for doc in documents], sort_keys=True).encode(
+                "utf-8"
+            )
+        ).hexdigest()
+        if documents
+        else None,
+        "index_building_instructions": (
+            "Use repository data/processed/{4A_cag_rules,4B_fire_kg_graphrag} as the "
+            "read-only shared corpus. Do not substitute local absolute paths."
+        ),
     }
 
 

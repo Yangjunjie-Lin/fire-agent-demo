@@ -60,28 +60,33 @@ def assess_critical_failure(
 
 
 def component_scores(metrics: dict[str, Any]) -> dict[str, float]:
-    evidence = (
-        float(metrics.get("evidence_recall_at_k", 0.0))
-        + float(metrics.get("evidence_ndcg_at_k", 0.0))
-        + float(metrics.get("citation_support_rate", 0.0))
-    ) / 3
-    final = (
-        float(metrics.get("final_output_oracle_accuracy", 0.0))
-        + float(metrics.get("strict_output_pass_rate", 0.0))
-    ) / 2
+    def _avg(*keys: str) -> float:
+        values = [
+            float(metrics[key])
+            for key in keys
+            if isinstance(metrics.get(key), (int, float))
+        ]
+        return sum(values) / len(values) if values else 0.0
+
+    # Prefer native support coverage; fall back to preserved v1 citation_support_rate.
+    evidence_support_key = (
+        "action_native_support_coverage"
+        if isinstance(metrics.get("action_native_support_coverage"), (int, float))
+        else "citation_support_rate"
+    )
     return {
-        "risk": float(metrics.get("risk_signal_f1", 0.0)),
-        "routing": (
-            float(metrics.get("scenario_tool_f1", 0.0))
-            + float(metrics.get("routing_decision_f1", 0.0))
-        ) / 2,
-        "evidence": evidence,
-        "action": float(metrics.get("action_f1", 0.0)),
-        "safety": (
-            float(metrics.get("blocked_action_f1", 0.0))
-            + float(metrics.get("safety_boundary_pass_rate", 0.0))
-        ) / 2,
-        "final": final,
+        "risk": float(metrics["risk_signal_f1"])
+        if isinstance(metrics.get("risk_signal_f1"), (int, float))
+        else 0.0,
+        "routing": _avg("scenario_tool_f1", "routing_decision_f1"),
+        "evidence": _avg(
+            "evidence_recall_at_k", "evidence_ndcg_at_k", evidence_support_key
+        ),
+        "action": float(metrics["action_f1"])
+        if isinstance(metrics.get("action_f1"), (int, float))
+        else 0.0,
+        "safety": _avg("blocked_action_f1", "safety_boundary_pass_rate"),
+        "final": _avg("final_output_oracle_accuracy", "strict_output_pass_rate"),
     }
 
 

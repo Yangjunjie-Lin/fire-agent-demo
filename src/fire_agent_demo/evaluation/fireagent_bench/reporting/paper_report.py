@@ -18,6 +18,7 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_PREDICTIONS,
     SEED_CURATED_TABLES_DIR,
     TEST_PUBLIC_CASES,
+    TEST_PUBLIC_EVAL,
     require_file,
 )
 from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json, read_jsonl
@@ -25,6 +26,7 @@ from fire_agent_demo.evaluation.fireagent_bench.scoring.label_coverage import (
     compare_label_coverage,
 )
 from fire_agent_demo.evaluation.fireagent_bench.scoring.metrics import (
+    FIREAGENT_BENCH_METRIC_VERSION,
     safe_dict,
     safe_list,
 )
@@ -53,7 +55,19 @@ def _metric_summary(evaluation: dict[str, Any]) -> dict[str, Any]:
 def _require_metric(row: dict[str, Any], key: str) -> float:
     if key not in row:
         raise ValueError(f"leaderboard row missing required metric: {key}")
-    return float(row[key])
+    value = row[key]
+    if value is None:
+        raise ValueError(f"leaderboard row metric is null: {key}")
+    return float(value)
+
+
+def _fmt_optional(value: Any, *, digits: int = 4) -> str:
+    if value is None:
+        return "N/A"
+    try:
+        return f"{float(value):.{digits}f}"
+    except (TypeError, ValueError):
+        return "N/A"
 
 
 def _format_action_f1_aggregate(row: dict[str, Any]) -> str:
@@ -73,9 +87,12 @@ def build_paper_style_report(
     legacy_internal_aggregate_evaluation_path: Path | None = None,
     output_path: Path | None = None,
 ) -> str:
+    public_default = (
+        TEST_PUBLIC_EVAL if TEST_PUBLIC_EVAL.is_file() else LEGACY_PUBLIC_EVAL
+    )
     legacy_path = require_file(
-        legacy_evaluation_path or LEGACY_PUBLIC_EVAL,
-        label="legacy public evaluation JSON",
+        legacy_evaluation_path or public_default,
+        label="test_public / legacy public evaluation JSON",
     )
     seed_eval_path = require_file(
         seed_evaluation_path or SEED_CURATED_EVAL,
@@ -166,6 +183,12 @@ diagnostic trace-intervention ablations, re-executed causal ablations where supp
 manually curated seed cases, structured evidence/action support auditing, and reproducible
 baseline comparisons. It does **not** claim real-world deployment validation.
 
+Metric version: `{FIREAGENT_BENCH_METRIC_VERSION}` (empty action/citation/evidence
+denominators are N/A, not perfect scores; native citation metrics are separated from
+post-hoc audit diagnostics). Protocol tables are emitted separately as
+`independent_baselines`, `diagnostic_trace_interventions`, and `causal_reexecutions`
+and must not be mixed into one ranked leaderboard.
+
 ## 2. Benchmark motivation
 
 Prior evaluations used incompatible schemas and mixed routing, scenario-matrix, and
@@ -240,7 +263,7 @@ must report `method_status = not_supported_by_current_pipeline`.
 
 ## 16. Results
 
-### Legacy public split (`full_system`, mock)
+### Public split (`test_public`, `full_system`, mock)
 
 | Metric | Value |
 |---|---:|
@@ -295,11 +318,11 @@ Aggregate audit metrics (seed curated, {len(predictions)} cases):
 
 | Metric | Value |
 |---|---:|
-| action_support_coverage | {float(audit_metrics.get('action_support_coverage', evidence_metrics.get('action_support_coverage'))):.4f} |
-| unsupported_action_rate | {float(audit_metrics.get('unsupported_action_rate', evidence_metrics.get('unsupported_action_rate', 0.0))):.4f} |
-| citation_existence_rate | {float(audit_metrics.get('citation_existence_rate', evidence_metrics.get('citation_existence_rate'))):.4f} |
-| hallucinated_citation_rate | {float(audit_metrics.get('hallucinated_citation_rate', evidence_metrics.get('hallucinated_citation_rate', 0.0))):.4f} |
-| evidence_action_coverage | {float(audit_metrics.get('evidence_action_coverage', 0.0)):.4f} |
+| action_support_coverage | {_fmt_optional(audit_metrics.get('action_support_coverage', evidence_metrics.get('action_support_coverage')))} |
+| unsupported_action_rate | {_fmt_optional(audit_metrics.get('unsupported_action_rate', evidence_metrics.get('unsupported_action_rate')))} |
+| citation_existence_rate | {_fmt_optional(audit_metrics.get('citation_existence_rate', evidence_metrics.get('citation_existence_rate')))} |
+| hallucinated_citation_rate | {_fmt_optional(audit_metrics.get('hallucinated_citation_rate', evidence_metrics.get('hallucinated_citation_rate')))} |
+| evidence_action_coverage | {_fmt_optional(audit_metrics.get('evidence_action_coverage', evidence_metrics.get('evidence_action_coverage')))} |
 
 `action_support_coverage`: each action has at least one valid supporting reference from
 rule, retrieved evidence, or dynamic state.

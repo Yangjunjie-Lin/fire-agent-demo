@@ -73,18 +73,27 @@ def support_grounding_audit(predictions: Iterable[dict[str, Any]]) -> dict[str, 
 
 def render_support_grounding_markdown(audit: dict[str, Any]) -> str:
     metrics = safe_dict(audit.get("aggregate_metrics"))
+
+    def _fmt(key: str) -> str:
+        value = metrics.get(key)
+        if value is None:
+            return "N/A"
+        return f"{float(value):.4f}"
+
     header = (
         "Support and Citation Grounding Audit\n\n"
         "| Metric | Value |\n"
         "|---|---:|\n"
     )
     lines = [
-        f"| action_support_coverage | {metrics.get('action_support_coverage', 0.0):.4f} |",
-        f"| unsupported_action_rate | {metrics.get('unsupported_action_rate', 0.0):.4f} |",
-        f"| citation_existence_rate | {metrics.get('citation_existence_rate', 0.0):.4f} |",
-        f"| hallucinated_citation_rate | {metrics.get('hallucinated_citation_rate', 0.0):.4f} |",
-        f"| source_traceability_rate | {metrics.get('source_traceability_rate', 0.0):.4f} |",
-        f"| evidence_action_coverage | {metrics.get('evidence_action_coverage', 0.0):.4f} |",
+        f"| action_support_coverage | {_fmt('action_support_coverage')} |",
+        f"| action_native_support_coverage | {_fmt('action_native_support_coverage')} |",
+        f"| unsupported_action_rate | {_fmt('unsupported_action_rate')} |",
+        f"| citation_existence_rate | {_fmt('citation_existence_rate')} |",
+        f"| native_citation_existence_rate | {_fmt('native_citation_existence_rate')} |",
+        f"| hallucinated_citation_rate | {_fmt('hallucinated_citation_rate')} |",
+        f"| source_traceability_rate | {_fmt('source_traceability_rate')} |",
+        f"| evidence_action_coverage | {_fmt('evidence_action_coverage')} |",
     ]
     case_header = (
         "\n\n| Case | Rules | Evidence | States | Actions | Supported Actions | Citations |\n"

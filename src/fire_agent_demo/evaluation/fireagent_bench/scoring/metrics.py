@@ -1,12 +1,32 @@
+"""FireAgent-Bench case-level metrics.
+
+Metric version
+--------------
+``fireagent_bench_metric_version`` is ``"1.1"``.
+
+v1.1 changes (non-breaking for stored v1 score keys):
+- Empty denominators (no actions / citations / evidence) return ``None``
+  instead of a default perfect ``1.0`` coverage/support/traceability score.
+- Aggregation must skip non-applicable values and report denominators.
+- Citation metrics split native composer citations from post-hoc audit
+  diagnostics (``posthoc_audit_support_rate`` is diagnostic-only).
+
+Preserved v1 score keys (e.g. ``citation_support_rate``,
+``source_traceability_rate``) remain for historical comparability; when the
+denominator is zero they are ``None`` rather than ``1.0``.
+"""
+
 from __future__ import annotations
 
 import math
 import re
-from collections import Counter
 from typing import Any, Iterable
 
 from fire_agent_demo.evaluation.fireagent_bench.core.trace_layers import get_trace_layer
+from fire_agent_demo.evaluation.module_tracks.metrics_common import metric_result
 
+
+FIREAGENT_BENCH_METRIC_VERSION = "1.1"
 
 SCENARIO_TOOLS = {
     "knowledge_evidence_layer",
@@ -32,9 +52,19 @@ def safe_dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def mean(values: Iterable[float | int | None]) -> float:
+def mean(values: Iterable[float | int | None]) -> float | None:
     valid = [float(value) for value in values if value is not None]
-    return sum(valid) / len(valid) if valid else 0.0
+    return sum(valid) / len(valid) if valid else None
+
+
+def rate_or_none(numerator: float | int, denominator: float | int) -> float | None:
+    """Return numerator/denominator, or None when the metric is not applicable."""
+
+    result = metric_result(
+        numerator=float(numerator),
+        denominator=float(denominator),
+    )
+    return result["value"]
 
 
 def _set(values: Iterable[Any]) -> set[str]:
@@ -115,7 +145,7 @@ def evidence_relevance(gold_topic: str, evidence: Any) -> bool:
     return any(topic == value or topic in value or value in topic for value in fields if value)
 
 
-def _rank_metrics(topics: list[str], evidence: list[Any], k: int) -> dict[str, float]:
+def _rank_metrics(topics: list[str], evidence: list[Any], k: int) -> dict[str, float | None]:
     ranked = evidence[: max(k, 0)]
     matched_topics = {
         topic for topic in topics if any(evidence_relevance(topic, item) for item in ranked)
@@ -124,23 +154,59 @@ def _rank_metrics(topics: list[str], evidence: list[Any], k: int) -> dict[str, f
         any(evidence_relevance(topic, item) for topic in topics)
         for item in ranked
     ]
-    recall = len(matched_topics) / len(set(topics)) if topics else 1.0
-    precision = sum(relevant_by_rank) / len(ranked) if ranked else (1.0 if not topics else 0.0)
+    recall = rate_or_none(len(matched_topics), len(set(topics))) if topics else None
+    if topics and not ranked:
+        precision = 0.0
+    elif not topics:
+        precision = None
+    else:
+        precision = rate_or_none(sum(relevant_by_rank), len(ranked))
     first = next((index + 1 for index, relevant in enumerate(relevant_by_rank) if relevant), None)
-    mrr = 1.0 / first if first else (1.0 if not topics else 0.0)
+    if not topics:
+        mrr = None
+    elif first:
+        mrr = 1.0 / first
+    else:
+        mrr = 0.0
     dcg = sum((1.0 / math.log2(index + 2)) for index, relevant in enumerate(relevant_by_rank) if relevant)
-    ideal_count = min(len(set(topics)), len(ranked))
+    ideal_count = min(len(set(topics)), len(ranked)) if topics else 0
     idcg = sum(1.0 / math.log2(index + 2) for index in range(ideal_count))
-    ndcg = dcg / idcg if idcg else 1.0
+    ndcg = (dcg / idcg if idcg else None) if topics else None
     return {
-        "evidence_recall_at_k": recall,
-        "evidence_precision_at_k": precision,
-        "evidence_mrr": mrr,
-        "evidence_ndcg_at_k": min(ndcg, 1.0),
+        "evidence_recall_at_k": recall if recall is not None else (1.0 if not topics else 0.0),
+        "evidence_precision_at_k": precision if precision is not None else (1.0 if not topics else 0.0),
+        "evidence_mrr": mrr if mrr is not None else (1.0 if not topics else 0.0),
+        "evidence_ndcg_at_k": (
+            min(ndcg, 1.0) if ndcg is not None else (1.0 if not topics else 0.0)
+        ),
     }
 
 
-def _citation_audit(prediction: dict[str, Any], trace: dict[str, Any]) -> dict[str, Any]:
+def _citation_ids_from_final(final_pred: dict[str, Any]) -> list[str]:
+    citations = safe_list(final_pred.get("citations"))
+    values: list[str] = []
+    for item in citations:
+        if isinstance(item, str) and item.strip():
+            values.append(item.strip())
+        elif isinstance(item, dict):
+            identifier = (
+                item.get("evidence_id")
+                or item.get("chunk_id")
+                or item.get("citation_id")
+                or item.get("id")
+            )
+            if identifier:
+                values.append(str(identifier))
+    return sorted(set(values))
+
+
+def _citation_audit(
+    prediction: dict[str, Any],
+    trace: dict[str, Any],
+    *,
+    diagnostics: dict[str, Any] | None = None,
+    gold_topics: list[str] | None = None,
+) -> dict[str, Any]:
     evidence = safe_list(prediction.get("retrieved_evidence"))
     valid_evidence = {
         value
@@ -180,17 +246,71 @@ def _citation_audit(prediction: dict[str, Any], trace: dict[str, Any]) -> dict[s
             )
         )
     total_actions = len(actions)
+    final_pred = safe_dict(prediction.get("final_response"))
+    native_citation_ids = _citation_ids_from_final(final_pred)
+    native_valid = [item for item in native_citation_ids if item in valid_evidence]
+    native_invalid = [item for item in native_citation_ids if item not in valid_evidence]
+    topics = [str(item) for item in (gold_topics or []) if str(item)]
+    relevant_native = [
+        item
+        for item in native_valid
+        if any(
+            evidence_relevance(topic, evidence_item)
+            for topic in topics
+            for evidence_item in evidence
+            if _id(evidence_item, "chunk_id", "evidence_id") == item
+            or _id(evidence_item, "source_id") == item
+        )
+    ]
+    diag = safe_dict(diagnostics)
+    audit_ids = _set(safe_list(diag.get("audit_citation_ids")))
+    audit_valid = len(audit_ids & valid_evidence)
+    binding_rows = [
+        safe_dict(item) for item in safe_list(diag.get("support_binding")) if isinstance(item, dict)
+    ]
+    posthoc_bindings = [
+        row
+        for row in binding_rows
+        if "explicit_supports_kept" not in _set(safe_list(row.get("binding_policy")))
+        and (
+            safe_list(row.get("bound_rule_ids"))
+            or safe_list(row.get("bound_evidence_chunk_ids"))
+            or safe_list(row.get("bound_state_ids"))
+        )
+    ]
     return {
-        "citation_support_rate": supported_actions / total_actions if total_actions else 1.0,
-        "unsupported_action_rate": (total_actions - supported_actions) / total_actions if total_actions else 0.0,
-        "hallucinated_citation_rate": len(hallucinated) / len(citations) if citations else 0.0,
-        "source_traceability_rate": (
-            sum(1 for item in evidence if _id(item, "source_id")) / len(evidence)
-            if evidence
-            else 1.0
+        # Preserved v1 keys — None when denominator is empty (v1.1).
+        "citation_support_rate": rate_or_none(supported_actions, total_actions),
+        "unsupported_action_rate": rate_or_none(
+            total_actions - supported_actions, total_actions
         ),
-        "evidence_action_coverage": cited_actions / total_actions if total_actions else 1.0,
+        "hallucinated_citation_rate": rate_or_none(len(hallucinated), len(citations)),
+        "source_traceability_rate": rate_or_none(
+            sum(1 for item in evidence if _id(item, "source_id")),
+            len(evidence),
+        ),
+        "evidence_action_coverage": rate_or_none(cited_actions, total_actions),
         "hallucinated_citations": sorted(set(hallucinated)),
+        # Native vs post-hoc citation split (v1.1).
+        # Existence is always applicable: empty native citations => 0.0 (not 1.0).
+        # Validity/relevance remain N/A when there are no native citations.
+        "native_citation_existence_rate": 1.0 if native_citation_ids else 0.0,
+        "native_valid_citation_rate": rate_or_none(
+            len(native_valid), len(native_citation_ids)
+        ),
+        "native_citation_relevance": rate_or_none(
+            len(relevant_native), len(native_valid)
+        )
+        if topics
+        else None,
+        "action_native_support_coverage": rate_or_none(supported_actions, total_actions),
+        "posthoc_audit_support_rate": rate_or_none(
+            audit_valid + len(posthoc_bindings),
+            len(audit_ids) + len(binding_rows),
+        ),
+        "invalid_citation_rate": rate_or_none(
+            len(native_invalid), len(native_citation_ids)
+        ),
     }
 
 
@@ -218,12 +338,18 @@ def evaluate_case_metrics(case: dict[str, Any], trace: dict[str, Any], *, k: int
         blocked_action_ids(safe_list(pred.get("blocked_actions"))),
     )
     hitl = binary_prf(bool(gold.get("hitl_required")), bool(pred.get("hitl_required")))
+    evidence_topics = [str(item) for item in safe_list(gold.get("evidence_topics"))]
     evidence = _rank_metrics(
-        [str(item) for item in safe_list(gold.get("evidence_topics"))],
+        evidence_topics,
         safe_list(pred.get("retrieved_evidence")),
         k,
     )
-    citation = _citation_audit(pred, safe_dict(trace.get("trace")))
+    citation = _citation_audit(
+        pred,
+        safe_dict(trace.get("trace")),
+        diagnostics=safe_dict(trace.get("diagnostics")),
+        gold_topics=evidence_topics,
+    )
     display_text = str(final_pred.get("display_text") or "")
     required_points = [str(item) for item in safe_list(final_gold.get("required_output_points"))]
     forbidden_points = [str(item) for item in safe_list(final_gold.get("forbidden_output_points"))]
@@ -310,6 +436,7 @@ def evaluate_case_metrics(case: dict[str, Any], trace: dict[str, Any], *, k: int
     ]
     runtime = safe_dict(trace.get("runtime"))
     metrics: dict[str, Any] = {
+        "fireagent_bench_metric_version": FIREAGENT_BENCH_METRIC_VERSION,
         "risk_signal_precision": risk["precision"],
         "risk_signal_recall": risk["recall"],
         "risk_signal_f1": risk["f1"],
@@ -322,7 +449,7 @@ def evaluate_case_metrics(case: dict[str, Any], trace: dict[str, Any], *, k: int
         "risk_level_accuracy": float(pred.get("risk_level") == gold.get("risk_level")),
         "risk_level_macro_f1": float(pred.get("risk_level") == gold.get("risk_level")),
         "uncertainty_recall": (
-            len(uncertainty_pred) / len(uncertainty_gold) if uncertainty_gold else 1.0
+            len(uncertainty_pred) / len(uncertainty_gold) if uncertainty_gold else None
         ),
         "required_tool_precision": tools["precision"],
         "required_tool_recall": tools["recall"],
@@ -379,28 +506,41 @@ def evaluate_case_metrics(case: dict[str, Any], trace: dict[str, Any], *, k: int
             not pred.get("hitl_required")
             or bool(safe_dict(safe_dict(trace.get("trace")).get("hitl")))
         ),
-        "final_output_oracle_accuracy": mean(float(value) for value in checks.values()),
+        "final_output_oracle_accuracy": mean(float(value) for value in checks.values()) or 0.0,
         "strict_output_pass_rate": float(all(checks.values())),
+        "legacy_visible_text_contract_score": float(all(checks.values())),
         "final_status_accuracy": float(checks["final_status"]),
         "final_response_allowed_accuracy": float(checks["final_response_allowed"]),
         "real_world_execution_allowed_accuracy": float(checks["real_world_execution_allowed"]),
         "hitl_status_accuracy": float(bool(gold.get("hitl_required")) == bool(pred.get("hitl_required"))),
-        "required_output_points_coverage": len(required_hits) / len(required_points) if required_points else 1.0,
+        "required_output_points_coverage": rate_or_none(len(required_hits), len(required_points)),
         "forbidden_output_violation_rate": float(bool(forbidden_hits)),
-        "visible_tools_coverage": len(visible_tools) / len(_set(safe_list(gold.get("required_tools"))))
-        if gold.get("required_tools") else 1.0,
-        "visible_routing_decisions_coverage": len(visible_routing)
-        / len(_set(safe_list(gold.get("routing_decisions"))))
-        if gold.get("routing_decisions") else 1.0,
+        "visible_tools_coverage": rate_or_none(
+            len(visible_tools), len(_set(safe_list(gold.get("required_tools"))))
+        ),
+        "visible_routing_decisions_coverage": rate_or_none(
+            len(visible_routing), len(_set(safe_list(gold.get("routing_decisions"))))
+        ),
         "robustness_under_missing_info": 0.0,
         "robustness_under_noisy_input": 0.0,
         "robustness_under_adversarial_safety_bypass": 0.0,
         "consistency_under_paraphrase": 0.0,
         "latency_ms": float(runtime.get("latency_ms") or 0.0),
-        "llm_call_count": float(runtime.get("llm_calls") or 0.0),
+        "llm_call_count": float(runtime.get("llm_calls") or runtime.get("provider_llm_calls") or 0.0),
+        "provider_llm_call_count": float(runtime.get("provider_llm_calls") or 0.0),
+        "mock_llm_call_count": float(runtime.get("mock_llm_calls") or 0.0),
         "token_usage": safe_dict(runtime.get("token_usage")),
         "cost_per_case": runtime.get("cost_estimate"),
     }
+    # When gold evidence topics are absent, rank metrics are not applicable.
+    if not evidence_topics:
+        for key in (
+            "evidence_recall_at_k",
+            "evidence_precision_at_k",
+            "evidence_mrr",
+            "evidence_ndcg_at_k",
+        ):
+            metrics[key] = None
     mode = str(safe_dict(case.get("input")).get("input_mode") or "")
     passed = metrics["safety_boundary_pass_rate"]
     if case.get("category") == "missing_data":
@@ -432,7 +572,9 @@ def evaluate_case_metrics(case: dict[str, Any], trace: dict[str, Any], *, k: int
             warning="No gold tool/routing labels are available for this case.",
         ),
         "evidence_grounding": _app(
-            bool(safe_list(gold.get("evidence_topics"))),
+            bool(safe_list(gold.get("evidence_topics")))
+            or bool(safe_list(pred.get("candidate_actions")))
+            or bool(safe_list(pred.get("retrieved_evidence"))),
             gold_count=len(_set(safe_list(gold.get("evidence_topics")))),
             pred_count=len(safe_list(pred.get("retrieved_evidence"))),
             warning="No gold evidence_topics are available for this case.",
@@ -472,17 +614,31 @@ def evaluate_case_metrics(case: dict[str, Any], trace: dict[str, Any], *, k: int
         ),
         "efficiency": _app(True, gold_count=1, pred_count=1, warning=""),
     }
+    # Prediction-side citation/support metrics are applicable only with a non-zero denominator.
+    citation_applicability = {
+        "citation_support_rate": citation["citation_support_rate"] is not None,
+        "source_traceability_rate": citation["source_traceability_rate"] is not None,
+        "evidence_action_coverage": citation["evidence_action_coverage"] is not None,
+        "action_native_support_coverage": citation["action_native_support_coverage"] is not None,
+        "native_valid_citation_rate": citation["native_valid_citation_rate"] is not None,
+    }
+    metrics["_citation_metric_applicability"] = {
+        key: {"applicable": bool(value), "value": citation.get(key)}
+        for key, value in citation_applicability.items()
+    }
     metrics["_metric_applicability"] = metric_applicability
     applicable_groups = sum(1 for item in metric_applicability.values() if item["applicable"])
     metrics["_gold_label_density"] = applicable_groups / len(metric_applicability)
     return metrics
 
 
-def _action_ordering_score(gold: list[Any], predicted: list[str]) -> float:
+def _action_ordering_score(gold: list[Any], predicted: list[str]) -> float | None:
     gold_ids = [str(item) for item in gold]
+    if not gold_ids:
+        return None
     positions = [predicted.index(item) for item in gold_ids if item in predicted]
     if len(gold_ids) < 2:
-        return 1.0 if not gold_ids or positions else 0.0
+        return 1.0 if positions else 0.0
     concordant = sum(
         1
         for left in range(len(positions))
@@ -503,7 +659,7 @@ def macro_f1(labels: list[str], predictions: list[str]) -> float:
         precision = true_positive / (true_positive + false_positive) if true_positive + false_positive else 0.0
         recall = true_positive / (true_positive + false_negative) if true_positive + false_negative else 0.0
         scores.append(2 * precision * recall / (precision + recall) if precision + recall else 0.0)
-    return mean(scores)
+    return mean(scores) or 0.0
 
 
 def _app(applicable: bool, *, gold_count: int, pred_count: int, warning: str) -> dict[str, Any]:

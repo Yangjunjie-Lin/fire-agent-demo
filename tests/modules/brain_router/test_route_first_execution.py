@@ -19,14 +19,11 @@ from fire_agent_demo.agent.semantic_adapter import run_semantic_adapter
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-PIPELINE_PATH = REPO_ROOT / "scripts" / "_core_pipeline.py"
 
 
 def _load_pipeline():
-    spec = importlib.util.spec_from_file_location("core_pipeline_route_first", PIPELINE_PATH)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    from fire_agent_demo.pipeline import orchestrator as module
+
     return module
 
 

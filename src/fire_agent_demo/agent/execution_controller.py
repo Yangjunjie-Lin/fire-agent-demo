@@ -77,12 +77,13 @@ def selected_layer_plan(
     """Resolve which evidence layers should execute."""
     disabled = set(disabled_modules or ())
     selected_tools = _safe_list(supervisor_plan.get("selected_tools"))
-    requested = {
+    router_requested = {
         "rule_evidence_layer": _tool_required(selected_tools, "4A_rule_filter"),
         "knowledge_evidence_layer": _tool_required(selected_tools, "4B_evidence_grounding"),
         "dynamic_state_layer": _tool_required(selected_tools, "4C_dynamic_state_tools"),
     }
     # Explicit benchmark/case snapshots are themselves a request to inspect state.
+    requested = dict(router_requested)
     if force_dynamic_from_case_snapshot:
         requested["dynamic_state_layer"] = True
     selected = {
@@ -96,6 +97,7 @@ def selected_layer_plan(
         elif not want:
             skip_reasons[layer] = "not_selected_by_safe_router"
     return {
+        "router_requested": router_requested,
         "requested": requested,
         "selected": selected,
         "disabled": sorted(disabled),
@@ -157,6 +159,23 @@ def execute_selected_modules(
     requested = plan["requested"]
     selected = plan["selected"]
     skip_reasons = plan["skip_reasons"]
+    router_requested = plan["router_requested"]
+    force_dynamic = bool(plan["force_dynamic_from_case_snapshot"])
+
+    def _dynamic_provenance(entry: dict[str, Any]) -> dict[str, Any]:
+        """Annotate dynamic-state selection when case snapshots force execution."""
+        if not force_dynamic:
+            return entry
+        entry = dict(entry)
+        entry.update(
+            {
+                "selection_source": "forced_by_case_snapshot",
+                "router_selected": bool(router_requested.get("dynamic_state_layer")),
+                "execution_selected": bool(selected.get("dynamic_state_layer")),
+                "forced_by_track_policy": True,
+            }
+        )
+        return entry
 
     rule_impl = rule_fn or match_rules
     evidence_impl = evidence_fn or retrieve_evidence
@@ -332,16 +351,18 @@ def execute_selected_modules(
         tool_results.pop("skip_reason", None)
         output_ids = sorted(str(key) for key in _safe_dict(tool_results.get("tool_results")))
         execution_trace.append(
-            _trace_entry(
-                module_id="dynamic_state_layer",
-                requested=True,
-                selected=True,
-                executed=True,
-                call_count=tool_results["call_count"],
-                latency_ms=latency,
-                skip_reason=None,
-                input_provenance=["structured_incident", "tool_queries"],
-                output_provenance=output_ids,
+            _dynamic_provenance(
+                _trace_entry(
+                    module_id="dynamic_state_layer",
+                    requested=True,
+                    selected=True,
+                    executed=True,
+                    call_count=tool_results["call_count"],
+                    latency_ms=latency,
+                    skip_reason=None,
+                    input_provenance=["structured_incident", "tool_queries"],
+                    output_provenance=output_ids,
+                )
             )
         )
         provenance_manifest["layers"]["dynamic_state_layer"] = {
@@ -362,16 +383,18 @@ def execute_selected_modules(
         tool_results["state_source"] = "none"
         tool_results["dynamic_state_backend"] = "none"
         execution_trace.append(
-            _trace_entry(
-                module_id="dynamic_state_layer",
-                requested=requested["dynamic_state_layer"],
-                selected=False,
-                executed=False,
-                call_count=0,
-                latency_ms=0.0,
-                skip_reason=reason,
-                input_provenance=[],
-                output_provenance=[],
+            _dynamic_provenance(
+                _trace_entry(
+                    module_id="dynamic_state_layer",
+                    requested=requested["dynamic_state_layer"],
+                    selected=False,
+                    executed=False,
+                    call_count=0,
+                    latency_ms=0.0,
+                    skip_reason=reason,
+                    input_provenance=[],
+                    output_provenance=[],
+                )
             )
         )
         provenance_manifest["layers"]["dynamic_state_layer"] = {

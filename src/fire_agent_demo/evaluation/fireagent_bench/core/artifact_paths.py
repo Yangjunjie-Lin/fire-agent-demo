@@ -21,6 +21,8 @@ TEST_PUBLIC_CASES = CASES_DIR / "test_public.jsonl"
 CHALLENGE_CASES = CASES_DIR / "challenge.jsonl"
 SEED_CURATED_CASES = CASES_DIR / "seed_curated.jsonl"
 LEGACY_INTERNAL_AGGREGATE_CASES = CASES_DIR / "legacy_internal_aggregate.jsonl"
+# Frozen canonical aggregate under benchmarks/; normal runs must not overwrite it.
+LEGACY_INTERNAL_AGGREGATE_CASES_FROZEN = LEGACY_INTERNAL_AGGREGATE_CASES
 
 ANNOTATION_GUIDELINES = ANNOTATION_DIR / "guidelines.md"
 ANNOTATION_PROTOCOL = ANNOTATION_DIR / "protocol.md"
@@ -36,6 +38,10 @@ OUTPUTS_ROOT = REPO_ROOT / "outputs" / "fireagent_bench_v1"
 SEED_CURATED_RESULTS_DIR = OUTPUTS_ROOT / "seed_curated"
 LEGACY_PUBLIC_RESULTS_DIR = OUTPUTS_ROOT / "legacy_public"
 LEGACY_INTERNAL_AGGREGATE_RESULTS_DIR = OUTPUTS_ROOT / "legacy_internal_aggregate"
+TEST_PUBLIC_RESULTS_DIR = OUTPUTS_ROOT / "test_public"
+LEGACY_INTERNAL_AGGREGATE_AGGREGATED_CASES = (
+    LEGACY_INTERNAL_AGGREGATE_RESULTS_DIR / "aggregated_cases.jsonl"
+)
 
 # Paper-facing compact artifacts (versioned)
 ARTIFACTS_ROOT = REPO_ROOT / "artifacts" / "fireagent_bench_v1"
@@ -66,6 +72,8 @@ SEED_CURATED_CAUSAL_ABLATION = SEED_CURATED_RESULTS_DIR / "causal_ablation_table
 
 LEGACY_PUBLIC_EVAL = LEGACY_PUBLIC_RESULTS_DIR / "full_system_mock.json"
 LEGACY_PUBLIC_PREDICTIONS = LEGACY_PUBLIC_RESULTS_DIR / "full_system_mock_predictions.json"
+TEST_PUBLIC_EVAL = TEST_PUBLIC_RESULTS_DIR / "full_system_mock.json"
+TEST_PUBLIC_PREDICTIONS = TEST_PUBLIC_RESULTS_DIR / "full_system_mock_predictions.json"
 
 LEGACY_INTERNAL_AGGREGATE_EVAL = (
     LEGACY_INTERNAL_AGGREGATE_RESULTS_DIR / "full_system_legacy_internal_aggregate.json"

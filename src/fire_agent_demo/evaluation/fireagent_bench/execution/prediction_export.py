@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from typing import Any, Iterable
 
 from fire_agent_demo.agent.brain import PROFILE_ALLOWED_ACTIONS, _infer_action_profile
+from fire_agent_demo.paths import PROJECT_ROOT
 from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
 
 from fire_agent_demo.evaluation.fireagent_bench.adapters.citation_adapter import (
     adapt_final_response_citations,
+    extract_audit_citation_ids,
 )
 from fire_agent_demo.evaluation.fireagent_bench.adapters.pipeline_labels import (
     export_pipeline_routing_decisions,
@@ -182,6 +185,19 @@ def _strings(values: Iterable[Any]) -> list[str]:
             if value is not None and str(value).strip()
         )
     )
+
+
+def _repo_relative_path(value: Any) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return text
+    path = Path(text)
+    try:
+        if path.is_absolute():
+            return path.resolve().relative_to(PROJECT_ROOT.resolve()).as_posix()
+    except Exception:
+        return path.as_posix().replace("\\", "/")
+    return text.replace("\\", "/")
 
 
 def _stable_id(prefix: str, *parts: Any) -> str:
@@ -478,7 +494,34 @@ def normalize_dynamic_states(
     snapshot_id = str(payload.get("snapshot_id") or "unknown_snapshot")
     snapshot_timestamp = str(payload.get("snapshot_timestamp") or "unknown")
     backend = str(payload.get("dynamic_state_backend") or "unknown")
+    default_source = _repo_relative_path(
+        payload.get("state_source") or backend
+    )
     for tool_name, tool_output in _dict(payload.get("tool_results")).items():
+        # Preserve tool-level IDs used by Agent Brain supporting_state_ids.
+        states.append(
+            {
+                "state_id": str(tool_name),
+                "state_type": _DYNAMIC_TOOL_TYPES.get(str(tool_name), str(tool_name)),
+                "entity_id": str(tool_name),
+                "snapshot_id": snapshot_id,
+                "snapshot_timestamp": snapshot_timestamp,
+                "timestamp": snapshot_timestamp,
+                "source": default_source,
+                "backend": backend,
+                "confidence": None,
+                "is_stale": False,
+                "staleness_seconds": None,
+                "value": None,
+                "supports": _canonical_supports(
+                    {},
+                    diagnostics,
+                    f"state:{tool_name}.supports",
+                    include_confirmations=True,
+                ),
+                "limitations": ["tool_level_aggregate_state"],
+            }
+        )
         state_type = _DYNAMIC_TOOL_TYPES.get(str(tool_name), str(tool_name))
         for entity_id, raw_value in _dict(_dict(tool_output).get("results")).items():
             raw = _dict(raw_value)
@@ -538,7 +581,7 @@ def normalize_dynamic_states(
                     "entity_id": str(entity_id),
                     "value": state_value,
                     "timestamp": timestamp,
-                    "source": str(
+                    "source": _repo_relative_path(
                         raw.get("source")
                         or raw.get("state_source")
                         or backend
@@ -822,90 +865,93 @@ def _supplement_blocked_actions_from_risk(
     risk_signals: list[str],
     input_text: str,
 ) -> list[dict[str, Any]]:
-    existing = {
-        str(item.get("blocked_action_id") or "")
-        for item in blocked_actions
-        if isinstance(item, dict)
-    }
-    signal_set = set(risk_signals)
-    lower = input_text.lower()
-    supplements: list[dict[str, Any]] = []
+    """No-op: exporter must not invent blocked actions from risk/input text."""
 
-    def _append(action_id: str, *, triggers: list[str], reason: str) -> None:
-        if action_id in existing:
-            return
-        supplements.append(
-            {
-                "blocked_action_id": action_id,
-                "reason": reason,
-                "triggering_risk_signals": triggers,
-                "supporting_rule_ids": [],
-                "supporting_evidence_chunk_ids": [],
-                "supporting_state_ids": [],
-                "severity": "critical",
-            }
-        )
-        existing.add(action_id)
-
-    if "high_smoke_detected" in signal_set or (
-        "heavy smoke" in lower and "smoke" in lower
-    ):
-        _append(
-            "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION",
-            triggers=["high_smoke_detected"],
-            reason="High-smoke context requires respiratory protection before entry.",
-        )
-    if "route_status_blocked" in signal_set or (
-        "blocked" in lower and "route" in lower
-    ):
-        _append(
-            "BLOCK_USE_BLOCKED_ROUTE",
-            triggers=["route_status_blocked"],
-            reason="Confirmed blocked route must not be used for evacuation.",
-        )
-    if "electrical_risk" in signal_set or "electrical" in lower:
-        _append(
-            "BLOCK_UNVERIFIED_WATER_SUPPRESSION",
-            triggers=["electrical_risk"],
-            reason="Electrical fire requires verified isolation before water suppression.",
-        )
-    return blocked_actions + supplements
+    _ = (risk_signals, input_text)
+    return list(blocked_actions)
 
 
-def _infer_export_final_status(
-    raw_status: str,
+# Vocabulary aliases only — no semantic remapping from input text or risk signals.
+_FINAL_STATUS_ALIASES: dict[str, str] = {
+    "awaiting_confirmation": "awaiting_human_confirmation",
+    "human_confirmation_required": "awaiting_human_confirmation",
+    "blocked_by_safety": "blocked_by_safety_checker",
+    "blocked_by_safety_check": "blocked_by_safety_checker",
+}
+
+
+def _map_export_final_status(raw_status: str) -> str:
+    status = str(raw_status or "").strip() or "unavailable"
+    return _FINAL_STATUS_ALIASES.get(status, status)
+
+
+def _resolve_llm_call_counts(
     *,
-    input_text: str,
-    risk_signals: list[str],
-) -> str:
-    lower = input_text.lower()
-    signal_set = set(risk_signals)
-    if raw_status == "blocked_by_safety_checker" and any(
-        marker in lower for marker in ("stale", "low confidence", "conflicting sensor")
-    ):
-        return "uncertainty_requires_human_confirmation"
-    if "no detected fire" in lower and any(
-        marker in lower
-        for marker in ("fresh low-risk", "low-risk monitoring", "monitoring state")
-    ):
-        return "assistive_response_allowed_with_monitoring"
-    if "heavy smoke" in lower and "blocked" in lower:
-        if raw_status in {
-            "awaiting_human_confirmation",
-            "critical_risk_requires_human_confirmation",
-        }:
-            return "assistive_response_allowed_with_monitoring"
-    if any(marker in lower for marker in ("stale", "low confidence", "conflicting sensor")) or (
-        "stale_dynamic_state" in signal_set
-    ):
-        if raw_status in {"awaiting_human_confirmation", "blocked_by_safety_checker"}:
-            return "uncertainty_requires_human_confirmation"
-    if "low confidence" in lower or "low-confidence" in lower:
-        if raw_status == "awaiting_human_confirmation":
-            return "high_risk_low_confidence_requires_human_confirmation"
-    if raw_status == "awaiting_human_confirmation":
-        return "critical_risk_requires_human_confirmation"
-    return raw_status
+    runtime_payload: dict[str, Any],
+    agent_raw: dict[str, Any],
+    llm_usage: dict[str, Any],
+    llm_mode: str | None = None,
+) -> dict[str, Any]:
+    """Resolve provider vs mock LLM call counts.
+
+    Leaderboard ``llm_calls`` equals ``provider_llm_calls``. Never coerce
+    ``llm_status == "ok"`` into a call count. For ``llm_mode`` in {mock, off},
+    provider calls are forced to 0.
+    """
+
+    def _optional_int(value: Any) -> int | None:
+        if value is None or value is False:
+            return None
+        if value is True:
+            return None
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+
+    mode = str(llm_mode or "").strip().lower()
+    usage_calls = None
+    for key in ("call_count", "calls", "llm_calls", "total_calls"):
+        usage_calls = _optional_int(llm_usage.get(key))
+        if usage_calls is not None:
+            break
+    if usage_calls is None:
+        usage_calls = _optional_int(agent_raw.get("llm_call_count"))
+
+    mock_llm_calls = _optional_int(
+        runtime_payload.get(
+            "mock_llm_calls",
+            llm_usage.get("mock_llm_calls", agent_raw.get("mock_llm_calls")),
+        )
+    )
+    provider_llm_calls = _optional_int(
+        runtime_payload.get(
+            "provider_llm_calls",
+            llm_usage.get("provider_llm_calls", agent_raw.get("provider_llm_calls")),
+        )
+    )
+
+    if mode in {"mock", "off"}:
+        provider_llm_calls = 0
+        if mode == "off":
+            mock_llm_calls = 0
+        elif mock_llm_calls is None and usage_calls is not None:
+            mock_llm_calls = usage_calls
+        elif mock_llm_calls is None:
+            mock_llm_calls = 0
+    else:
+        if provider_llm_calls is None:
+            provider_llm_calls = int(usage_calls or 0)
+        if mock_llm_calls is None:
+            mock_llm_calls = 0
+
+    # Leaderboard clarity: llm_calls reports provider invocations only.
+    llm_calls = int(provider_llm_calls or 0)
+    return {
+        "llm_calls": llm_calls,
+        "provider_llm_calls": int(provider_llm_calls or 0),
+        "mock_llm_calls": int(mock_llm_calls or 0),
+    }
 
 
 def _normalize_final_response(
@@ -917,14 +963,20 @@ def _normalize_final_response(
     citation_audit: dict[str, Any] | None = None,
     input_text: str = "",
     risk_signals: list[str] | None = None,
+    rules: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    _ = (safe_router, input_text, risk_signals)
     exported_citations, invalid = adapt_final_response_citations(
         final_raw=raw,
         evidence=evidence,
         citation_audit=citation_audit,
+        rules=rules,
     )
     if invalid:
         diagnostics["invalid_citation_ids"] = invalid
+    audit_ids = extract_audit_citation_ids(citation_audit)
+    if audit_ids:
+        diagnostics["audit_citation_ids"] = audit_ids
     if raw.get("real_world_execution_allowed") is True:
         diagnostics.setdefault("safety_boundary_violations", []).append(
             "raw_composer_authorized_real_world_execution"
@@ -955,20 +1007,9 @@ def _normalize_final_response(
         "degraded_status_not_routing_decision",
     )
     _record_unmapped(diagnostics, "composer.visible_routing_decisions", keep_unmapped)
-    if not visible_tools:
-        visible_tools = _strings(safe_router.get("required_tools", []))
-    if not visible_decisions:
-        visible_decisions = [
-            str(item.get("decision"))
-            for item in _list(safe_router.get("routing_decisions"))
-            if isinstance(item, dict) and item.get("decision")
-        ]
+    # Do not backfill composer-visible fields from safe_router; router stays under trace.
     visible_decisions = _strings(visible_decisions)
-    final_status = _infer_export_final_status(
-        str(raw.get("final_status") or "unavailable"),
-        input_text=input_text,
-        risk_signals=list(risk_signals or []),
-    )
+    final_status = _map_export_final_status(str(raw.get("final_status") or "unavailable"))
     return {
         "final_status": final_status,
         "final_response_allowed": bool(
@@ -1119,12 +1160,7 @@ def export_fireagent_prediction_trace(
         )
     blocked_actions = normalize_blocked_actions(
         _list(agent_raw.get("blocked_actions"))
-        + _list(safety_raw.get("blocked_actions_enforced"))
-        + _supplement_blocked_actions_from_risk(
-            [],
-            risk_signals=risk_signals,
-            input_text=_pipeline_input_text(pipeline_result),
-        ),
+        + _list(safety_raw.get("blocked_actions_enforced")),
         diagnostics,
     )
     missing_confirmations = normalize_missing_confirmations(
@@ -1144,6 +1180,7 @@ def export_fireagent_prediction_trace(
         evidence=evidence,
         dynamic_states=states,
         diagnostics=diagnostics,
+        invent_supports=False,
     )
     final_response = _normalize_final_response(
         final_raw,
@@ -1153,12 +1190,15 @@ def export_fireagent_prediction_trace(
         citation_audit=_dict(pipeline_result.get("citation_audit")),
         input_text=_pipeline_input_text(pipeline_result),
         risk_signals=risk_signals,
+        rules=rules,
     )
 
     rule_ids = {str(item["rule_id"]) for item in rules}
     chunk_ids = {str(item["chunk_id"]) for item in evidence}
     state_ids = {str(item["state_id"]) for item in states}
-    invalid_supports: list[dict[str, str]] = []
+    invalid_supports: list[dict[str, str]] = list(
+        diagnostics.get("invalid_support_references") or []
+    )
     for action in candidate_actions:
         for field, valid in (
             ("supporting_rule_ids", rule_ids),
@@ -1171,13 +1211,13 @@ def export_fireagent_prediction_trace(
             ]
             for identifier in original:
                 if identifier not in valid:
-                    invalid_supports.append(
-                        {
-                            "action_id": action["action_id"],
-                            "field": field,
-                            "identifier": identifier,
-                        }
-                    )
+                    entry = {
+                        "action_id": action["action_id"],
+                        "field": field,
+                        "identifier": identifier,
+                    }
+                    if entry not in invalid_supports:
+                        invalid_supports.append(entry)
         if not (
             action["supporting_rule_ids"]
             or action["supporting_evidence_chunk_ids"]
@@ -1196,6 +1236,12 @@ def export_fireagent_prediction_trace(
     runtime_payload = _dict(runtime)
     llm_usage = _dict(agent_raw.get("llm_usage"))
     token_usage = _dict(runtime_payload.get("token_usage")) or llm_usage
+    llm_call_fields = _resolve_llm_call_counts(
+        runtime_payload=runtime_payload,
+        agent_raw=agent_raw,
+        llm_usage=llm_usage,
+        llm_mode=str(run_config.get("llm_mode") or ""),
+    )
     combined_evidence = list(evidence)
     for rule in rules:
         combined_evidence.append(_rule_as_retrieved_evidence(rule))
@@ -1304,13 +1350,14 @@ def export_fireagent_prediction_trace(
         },
         "runtime": {
             "latency_ms": float(runtime_payload.get("latency_ms") or 0.0),
-            "llm_calls": int(
-                runtime_payload.get(
-                    "llm_calls", agent_raw.get("llm_status") == "ok"
-                )
-            ),
+            "llm_calls": llm_call_fields["llm_calls"],
             "token_usage": token_usage,
             "cost_estimate": runtime_payload.get("cost_estimate"),
+            **{
+                key: llm_call_fields[key]
+                for key in ("mock_llm_calls", "provider_llm_calls")
+                if key in llm_call_fields
+            },
         },
         "diagnostics": diagnostics,
     }

@@ -12,8 +12,12 @@ from fire_agent_demo.evaluation.fireagent_bench.core.trace_layers import (
 from fire_agent_demo.evaluation.fireagent_bench.scoring.metrics import safe_dict, safe_list
 
 
-def _rate(numerator: int, denominator: int) -> float:
-    return numerator / denominator if denominator else 1.0
+def _rate(numerator: int, denominator: int) -> float | None:
+    """Return rate or None when denominator is empty (not a perfect score)."""
+
+    if denominator <= 0:
+        return None
+    return numerator / denominator
 
 
 def _has_actionable_unmapped(diagnostics: Iterable[dict[str, Any]]) -> bool:
@@ -308,12 +312,14 @@ def validate_evidence_assets(
         support_valid + citation_valid,
         support_total + citation_total,
     )
-    evidence_action_coverage = (
-        citation_valid / evidence_total if evidence_total else 0.0
-    )
+    evidence_action_coverage = _rate(citation_valid, evidence_total)
     taxonomy_consistency_rate = _rate(taxonomy_valid, taxonomy_total)
     functional_accuracy_gaps = _benchmark_backlog_gaps(
-        action_support_coverage=action_support_coverage,
+        action_support_coverage=(
+            float(action_support_coverage)
+            if action_support_coverage is not None
+            else 1.0
+        ),
         evidence_total=evidence_total,
         citation_total=citation_total,
         diagnostics=diagnostics,
@@ -341,11 +347,29 @@ def validate_evidence_assets(
                 support_valid, support_total
             ),
             "action_support_coverage": action_support_coverage,
-            "unsupported_action_rate": 1.0 - action_support_coverage,
+            "action_native_support_coverage": action_support_coverage,
+            "unsupported_action_rate": (
+                None
+                if action_support_coverage is None
+                else 1.0 - action_support_coverage
+            ),
             "citation_existence_rate": citation_existence_rate,
-            "hallucinated_citation_rate": 1.0 - citation_existence_rate,
+            "native_citation_existence_rate": citation_existence_rate,
+            "hallucinated_citation_rate": (
+                None
+                if citation_existence_rate is None
+                else 1.0 - citation_existence_rate
+            ),
             "evidence_action_coverage": evidence_action_coverage,
             "taxonomy_consistency_rate": taxonomy_consistency_rate,
+            "metric_denominators": {
+                "actions": action_total,
+                "support_references": support_total,
+                "citations": citation_total,
+                "evidence": evidence_total,
+                "rules": rule_total,
+                "dynamic_states": state_total,
+            },
         },
         "counts": {
             "rules": rule_total,
