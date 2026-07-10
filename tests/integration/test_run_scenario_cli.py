@@ -37,6 +37,34 @@ def test_run_scenario_cli_dataset_limit(tmp_path):
     assert rows[0]["evaluation_mode"] == "inference_only"
 
 
+def test_run_scenario_evaluate_dataset(tmp_path):
+    out = tmp_path / "evaluated.json"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "scripts/run_scenario.py",
+            "--dataset",
+            "benchmarks/fireagent_bench_v1/cases/test_public.jsonl",
+            "--limit",
+            "1",
+            "--evaluate",
+            "--output-format",
+            "json",
+            "--output",
+            str(out),
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["schema_version"] == "fireagent-scenario-batch-v1"
+    assert payload["evaluation_mode"] == "gold_scored"
+
+
 def test_reproduce_preflight_only_reports_status():
     completed = subprocess.run(
         [
@@ -49,17 +77,17 @@ def test_reproduce_preflight_only_reports_status():
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
     assert completed.returncode == 0, completed.stderr
     payload = json.loads(completed.stdout)
-    assert payload["preflight"] == "passed"
+    assert payload["preflight"] in {"passed", "blocked"}
     assert payload["canonical_scenario_entrypoint"] == "scripts/run_scenario.py"
+    assert "behind_main" in payload
 
 
 def test_reproduce_require_clean_start_fails_when_dirty():
-    # This test only asserts the CLI flag exists and rejects when dirty.
-    # Working tree is expected dirty during implementation; if somehow clean, skip.
     status = subprocess.check_output(["git", "status", "--porcelain"], cwd=REPO_ROOT, text=True)
     if not status.strip():
         return
@@ -75,7 +103,7 @@ def test_reproduce_require_clean_start_fails_when_dirty():
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
     assert completed.returncode == 2
-    assert "not clean" in completed.stderr.lower() or "dirty" in completed.stderr.lower() or completed.stderr

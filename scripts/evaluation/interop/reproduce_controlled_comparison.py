@@ -25,6 +25,12 @@ from fire_agent_demo.evaluation.interop.method_run_manifest import (
     sha256_file,
     write_method_run_manifest,
 )
+from fire_agent_demo.evaluation.freeze.path_roots import (
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 
 def git_sha() -> str:
@@ -61,11 +67,15 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=20260710)
     parser.add_argument("--mode", choices=("smoke", "formal"), default="smoke")
     parser.add_argument("--dry-run", action="store_true")
+    add_path_root_arguments(parser)
     args = parser.parse_args()
 
     if args.resource_track != "closed_book":
         print("ERROR: only closed_book supported in this entrypoint", file=sys.stderr)
         return 2
+
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
 
     cases = args.cases or (
         REPO_ROOT / "benchmarks" / "fireagent_bench_v1" / "cases" / f"{args.split}.jsonl"
@@ -85,7 +95,13 @@ def main() -> int:
             file=sys.stderr,
         )
 
-    root = REPO_ROOT / "outputs" / "interop" / args.split / effective_mode
+    root = remap_under_root(
+        REPO_ROOT / "outputs" / "interop" / args.split / effective_mode,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
     runner = root / "runner"
     evaluator = root / "evaluator"
     predictions_dir = root / "predictions"
@@ -112,10 +128,23 @@ def main() -> int:
 
     native = args.native_predictions
     if native is None:
-        native = REPO_ROOT / "outputs/fireagent_bench_v1" / args.split / "full_system_mock_predictions.json"
+        native = remap_under_root(
+            REPO_ROOT / "outputs/fireagent_bench_v1" / args.split / "full_system_mock_predictions.json",
+            kind="output",
+            output_root=output_root,
+            artifact_root=artifact_root,
+            repo_root=REPO_ROOT,
+        )
         if not native.is_file():
             native = None
-
+    else:
+        native = remap_under_root(
+            native,
+            kind="output",
+            output_root=output_root,
+            artifact_root=artifact_root,
+            repo_root=REPO_ROOT,
+        )
     method_id = args.method_id
     track_a = predictions_dir / f"{method_id}.jsonl"
     metrics_out = metrics_dir / f"{method_id}.metrics.json"

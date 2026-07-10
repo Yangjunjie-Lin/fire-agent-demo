@@ -23,6 +23,12 @@ from fire_agent_demo.evaluation.fireagent_bench.core.io import (
     read_jsonl,
     write_json,
 )
+from fire_agent_demo.evaluation.freeze.path_roots import (
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 
 DEFAULT_CASES = TEST_PUBLIC_CASES
@@ -43,7 +49,24 @@ def main() -> None:
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--predictions", type=Path, default=DEFAULT_PREDICTIONS)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    add_path_root_arguments(parser)
     args = parser.parse_args()
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+    args.predictions = remap_under_root(
+        args.predictions,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    args.output = remap_under_root(
+        args.output,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
     result = evaluate_benchmark(
         read_jsonl(args.cases),
         _predictions(read_json(args.predictions)),

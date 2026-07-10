@@ -16,6 +16,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
     PAPER_ARTIFACT_MANIFEST,
     PAPER_MANIFESTS_DIR,
+    PAPER_REPORTS_DIR,
     PAPER_STYLE_REPORT,
     SEED_CURATED_CASES,
     SEED_CURATED_EVAL,
@@ -31,6 +32,12 @@ from fire_agent_demo.evaluation.fireagent_bench.reporting.result_registry import
 from fire_agent_demo.evaluation.fireagent_bench.scoring.metrics import (  # noqa: E402
     FIREAGENT_BENCH_METRIC_VERSION,
 )
+from fire_agent_demo.evaluation.freeze.path_roots import (  # noqa: E402
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 
 def main() -> int:
@@ -40,17 +47,77 @@ def main() -> int:
         type=Path,
         default=REPO_ROOT / "outputs/fireagent_bench_v1/result_registry.json",
     )
+    add_path_root_arguments(parser)
     args = parser.parse_args()
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+    args.output = remap_under_root(
+        args.output,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    manifest_path = remap_under_root(
+        PAPER_ARTIFACT_MANIFEST,
+        kind="artifact",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    manifests_dir = remap_under_root(
+        PAPER_MANIFESTS_DIR,
+        kind="artifact",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    paper_style = remap_under_root(
+        PAPER_STYLE_REPORT,
+        kind="artifact",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
 
-    registry_path = write_result_registry(args.output)
+    registry_path = write_result_registry(
+        args.output,
+        mirror_path=manifests_dir / "experiment_results.json",
+    )
     registry = build_result_registry()
-    update_summary_file(registry)
+    update_summary_file(
+        registry,
+        summary_path=remap_under_root(
+            PAPER_REPORTS_DIR / "fireagent_bench_summary.md",
+            kind="artifact",
+            output_root=output_root,
+            artifact_root=artifact_root,
+            repo_root=REPO_ROOT,
+        ),
+    )
 
     config_path = REPO_ROOT / "configs/experiments/paper_v1.yaml"
-    corpus_manifest = (
-        REPO_ROOT / "artifacts/firebench_interop_v1/runner_seed_curated/corpus_manifest.json"
+    corpus_manifest = remap_under_root(
+        REPO_ROOT / "artifacts/firebench_interop_v1/runner_seed_curated/corpus_manifest.json",
+        kind="artifact",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
     )
-    public_eval = REPO_ROOT / "outputs/fireagent_bench_v1/test_public/full_system_mock.json"
+    public_eval = remap_under_root(
+        REPO_ROOT / "outputs/fireagent_bench_v1/test_public/full_system_mock.json",
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    seed_eval = remap_under_root(
+        SEED_CURATED_EVAL,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
     manifest = {
         "schema": "paper_artifact_manifest_v1",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
@@ -76,11 +143,11 @@ def main() -> int:
         "protocol": "independent_execution_mock",
         "formal_eligible": False,
         "source_result_file_sha": {
-            "seed_curated": sha256_file(SEED_CURATED_EVAL),
+            "seed_curated": sha256_file(seed_eval),
             "test_public": sha256_file(public_eval),
             "result_registry": sha256_file(registry_path),
         },
-        "generated_report_sha": {"paper_style_report": sha256_file(PAPER_STYLE_REPORT)},
+        "generated_report_sha": {"paper_style_report": sha256_file(paper_style)},
         "paid_api_used": False,
         "real_world_execution_allowed": False,
         "environment": {"python": sys.version.split()[0], "platform": platform.platform()},
@@ -89,10 +156,10 @@ def main() -> int:
             "seed_curated is synthetic_template_based/single_curator/not_expert_adjudicated",
         ],
     }
-    PAPER_MANIFESTS_DIR.mkdir(parents=True, exist_ok=True)
-    PAPER_ARTIFACT_MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    manifests_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"wrote {registry_path}")
-    print(f"wrote {PAPER_ARTIFACT_MANIFEST}")
+    print(f"wrote {manifest_path}")
     return 0
 
 

@@ -30,6 +30,12 @@ SCHEMA_VERSION = "firebench-interop-v1"
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
     SEED_CURATED_CASES as DEFAULT_CASES,
 )
+from fire_agent_demo.evaluation.freeze.path_roots import (  # noqa: E402
+    add_path_root_arguments,
+    remap_generated_path,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "artifacts" / "firebench_interop_v1" / "runner_seed_curated"
 SCHEMA_DIR = REPO_ROOT / "schemas" / "firebench_interop_v1"
@@ -510,7 +516,23 @@ def main() -> None:
         default="closed_book",
         help="Default formal track is closed_book until shared corpus licenses are verified.",
     )
+    add_path_root_arguments(parser)
     args = parser.parse_args()
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+    args.output_dir = remap_generated_path(
+        args.output_dir,
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    if args.evaluator_output_dir is not None:
+        args.evaluator_output_dir = remap_generated_path(
+            args.evaluator_output_dir,
+            output_root=output_root,
+            artifact_root=artifact_root,
+            repo_root=REPO_ROOT,
+        )
 
     cases = read_jsonl(args.cases)
     exported = export_runner_bundle(

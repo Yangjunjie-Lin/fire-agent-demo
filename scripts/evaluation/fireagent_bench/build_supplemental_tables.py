@@ -31,6 +31,12 @@ from fire_agent_demo.evaluation.fireagent_bench.validation.support_grounding_aud
     support_grounding_audit,
 )
 from fire_agent_demo.evaluation.fireagent_bench.reporting.tables import render_diagnostics_markdown
+from fire_agent_demo.evaluation.freeze.path_roots import (
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 
 def main() -> None:
@@ -50,7 +56,31 @@ def main() -> None:
         type=Path,
         default=SEED_CURATED_EVAL,
     )
+    add_path_root_arguments(parser)
     args = parser.parse_args()
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+    args.predictions = remap_under_root(
+        args.predictions,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    args.evaluation = remap_under_root(
+        args.evaluation,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    args.reports_dir = remap_under_root(
+        args.reports_dir,
+        kind="artifact",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
     require_file(args.predictions, label="seed_curated predictions JSON")
     require_file(args.evaluation, label="seed_curated evaluation JSON")
     args.reports_dir.mkdir(parents=True, exist_ok=True)

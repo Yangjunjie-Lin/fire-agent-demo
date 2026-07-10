@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Canonical one-click scenario entrypoint for FireAgent research demos.
 
-Uses ``fire_agent_demo.pipeline.run_full_pipeline`` (not deprecated
-``scripts/_core_pipeline``). Defaults are offline-safe:
+Supports only:
+  - full_system
+  - true causal re-execution methods (supported + reexecution)
 
-* input_llm_mode=off, agent_llm_mode=off
-* no persist / no real-world execution
-* inference_only unless ``--gold`` + ``--evaluate``
+Diagnostic baselines must use compare_methods.py / run_fireagent_bench.py.
 
-Exit codes:
-  0 success | 1 runtime | 2 invalid CLI | 3 schema | 4 eval mismatch | 5 API unavailable
+Defaults: input/agent LLM off, no persist, inference_only unless --evaluate
+on canonical cases (--dataset or --case-file).
+
+Exit codes: 0 ok | 1 runtime | 2 CLI | 3 schema | 4 eval | 5 API unavailable
 """
 
 from __future__ import annotations
@@ -29,19 +30,34 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from jsonschema import Draft202012Validator  # noqa: E402
+
+from fire_agent_demo.evaluation.fireagent_bench.core.schema import (  # noqa: E402
+    SchemaValidationError,
+    validate_case,
+    validate_prediction,
+)
+from fire_agent_demo.evaluation.fireagent_bench.execution.prediction_export import (  # noqa: E402
+    export_fireagent_prediction_trace,
+)
 from fire_agent_demo.evaluation.fireagent_bench.execution.runner import (  # noqa: E402
-    SUPPORTED_METHODS,
     offline_llm_environment,
 )
 from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import (  # noqa: E402
+    CAUSAL_ABLATION_METHODS,
+    causal_method_config,
+    causal_result_metadata,
     is_causal_method,
 )
 from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import (  # noqa: E402
     evaluate_benchmark,
 )
 from fire_agent_demo.pipeline import run_full_pipeline  # noqa: E402
+from fire_agent_demo.pipeline.llm_usage import aggregate_llm_usage  # noqa: E402
 
 SCHEMA_VERSION = "fireagent-scenario-run-v1"
+BATCH_SCHEMA_VERSION = "fireagent-scenario-batch-v1"
+SCHEMA_DIR = REPO_ROOT / "schemas" / "scenario_run_v1"
 EXIT_OK = 0
 EXIT_RUNTIME = 1
 EXIT_CLI = 2
@@ -49,14 +65,16 @@ EXIT_SCHEMA = 3
 EXIT_EVAL = 4
 EXIT_API = 5
 
-
-def _sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+SCENARIO_METHODS = ("full_system",) + tuple(
+    mid
+    for mid, cfg in CAUSAL_ABLATION_METHODS.items()
+    if cfg.get("supported") and causal_result_metadata(mid).get("reexecution")
+)
 
 
 def _sha256_json(payload: Any) -> str:
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return _sha256_bytes(canonical.encode("utf-8"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _now() -> str:
@@ -90,30 +108,22 @@ def _load_jsonl(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def _scenario_from_record(record: dict[str, Any]) -> tuple[str, str, dict[str, Any] | None]:
-    scenario_id = str(
-        record.get("scenario_id")
-        or record.get("case_id")
-        or "manual_scenario"
-    )
-    inp = record.get("input") if isinstance(record.get("input"), dict) else {}
-    scenario = str(
-        record.get("scenario")
-        or inp.get("scenario")
-        or ""
-    ).strip()
-    dynamic_state = None
-    if isinstance(record.get("dynamic_state"), dict):
-        dynamic_state = record["dynamic_state"]
-    else:
-        snapshots = [
-            item
-            for item in _safe_list(record.get("dynamic_snapshots"))
-            if isinstance(item, dict)
-        ]
-        if snapshots:
-            dynamic_state = snapshots[-1]
-    return scenario_id, scenario, dynamic_state
+def _validate_against_schema(payload: Any, schema_name: str) -> None:
+    schema_path = SCHEMA_DIR / schema_name
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    # Resolve local $ref by inlining run_config when needed.
+    if "$ref" in str(schema):
+        run_config = json.loads((SCHEMA_DIR / "run_config.schema.json").read_text(encoding="utf-8"))
+        if schema_name == "output.schema.json":
+            schema["properties"]["run_config"] = run_config
+        if schema_name == "batch_output.schema.json":
+            output_schema = json.loads((SCHEMA_DIR / "output.schema.json").read_text(encoding="utf-8"))
+            output_schema["properties"]["run_config"] = run_config
+            schema["properties"]["runs"] = {"type": "array", "items": output_schema}
+    try:
+        Draft202012Validator(schema).validate(payload)
+    except Exception as exc:  # noqa: BLE001
+        raise SchemaValidationError(str(exc)) from exc
 
 
 def _check_api_available(modes: list[str]) -> None:
@@ -126,48 +136,78 @@ def _check_api_available(modes: list[str]) -> None:
         raise RuntimeError("API mode requested but no usable LLM_API_KEY/OPENAI_API_KEY configured")
 
 
-def _dynamic_source_label(
+def _resolve_dynamic_state(
     *,
-    provided: bool,
-    pipeline_source: str | None,
-) -> str:
-    if provided:
-        return "provided"
-    source = str(pipeline_source or "none")
-    if source in {"none", "provided", "simulated", "default_mock", "case_snapshot", "executed"}:
-        if source == "case_snapshot":
-            return "provided"
-        if source == "executed":
-            return "simulated"
-        return source if source != "none" else "none"
-    return "none"
+    cli_state: dict[str, Any] | None,
+    row: dict[str, Any] | None,
+) -> tuple[dict[str, Any] | None, str]:
+    if cli_state is not None:
+        return cli_state, "provided_cli"
+    if row is None:
+        return None, "none"
+    if isinstance(row.get("dynamic_state"), dict):
+        return row["dynamic_state"], "provided_case"
+    snapshots = [item for item in _safe_list(row.get("dynamic_snapshots")) if isinstance(item, dict)]
+    if snapshots:
+        return snapshots[-1], "provided_case"
+    return None, "none"
+
+
+def _online_input_only(case: dict[str, Any]) -> dict[str, Any]:
+    """Strip Gold and labels before online execution."""
+    inp = _safe_dict(case.get("input"))
+    return {
+        "case_id": case["case_id"],
+        "scenario": str(inp.get("scenario") or ""),
+        "dynamic_snapshots": [
+            item for item in _safe_list(case.get("dynamic_snapshots")) if isinstance(item, dict)
+        ],
+        "dynamic_state": case.get("dynamic_state") if isinstance(case.get("dynamic_state"), dict) else None,
+    }
+
+
+def _module_call_count(payload: dict[str, Any], module: str) -> int:
+    behavior = _safe_dict(payload.get("behavior"))
+    if module == "rule_evidence_layer":
+        return int(_safe_dict(behavior.get("rule_matches") or payload.get("rule_matches")).get("call_count") or 0)
+    if module == "knowledge_evidence_layer":
+        return int(
+            _safe_dict(behavior.get("evidence_results") or payload.get("evidence_results")).get("call_count") or 0
+        )
+    if module == "dynamic_state_layer":
+        return int(
+            _safe_dict(behavior.get("tool_results") or payload.get("dynamic_state_results")).get("call_count") or 0
+        )
+    if module == "risk_assessment":
+        risk = _safe_dict(payload.get("risk_assessment") or behavior.get("risk_assessment"))
+        return int(risk.get("call_count") or 0)
+    if module == "agent_brain":
+        agent = _safe_dict(payload.get("agent_output"))
+        if agent.get("llm_status") == "ablated" or agent.get("mode") == "disabled":
+            return 0
+        return 1 if agent else 0
+    if module == "safety_checker":
+        safety = _safe_dict(payload.get("safety_result"))
+        if safety.get("status") == "unavailable":
+            return 0
+        return 1 if safety else 0
+    if module == "hitl_gate":
+        hitl = _safe_dict(payload.get("hitl_result"))
+        if hitl.get("hitl_status") == "unavailable":
+            return 0
+        return 1 if hitl else 0
+    return 0
 
 
 def _build_summary(payload: dict[str, Any]) -> dict[str, Any]:
-    risk = _safe_dict(
-        payload.get("risk_assessment") or _safe_dict(payload.get("behavior")).get("risk_assessment")
-    )
-    agent = _safe_dict(payload.get("agent_output") or payload.get("agent_brain"))
-    safety = _safe_dict(payload.get("safety_result") or payload.get("safety_checker"))
-    hitl = _safe_dict(
-        payload.get("hitl_result")
-        or payload.get("human_in_the_loop")
-        or payload.get("hitl")
-    )
-    final = _safe_dict(
-        payload.get("deterministic_final_response") or payload.get("final_response")
-    )
+    risk = _safe_dict(payload.get("risk_assessment") or _safe_dict(payload.get("behavior")).get("risk_assessment"))
+    agent = _safe_dict(payload.get("agent_output"))
+    safety = _safe_dict(payload.get("safety_result"))
+    hitl = _safe_dict(payload.get("hitl_result"))
+    final = _safe_dict(payload.get("deterministic_final_response"))
     plan = _safe_dict(payload.get("supervisor_plan"))
-    selected = _safe_dict(
-        plan.get("selected_modules")
-        or _safe_dict(payload.get("behavior")).get("selected_modules")
-    )
-    selected_modules = (
-        [name for name, on in selected.items() if on]
-        if selected
-        else _safe_list(plan.get("selected_tools"))
-    )
-    citations = _safe_list(final.get("citations"))
+    selected = _safe_dict(plan.get("selected_modules") or _safe_dict(payload.get("behavior")).get("selected_modules"))
+    selected_modules = [name for name, on in selected.items() if on] if selected else _safe_list(plan.get("selected_tools"))
     return {
         "risk_level": risk.get("risk_level") or agent.get("risk_level"),
         "decision_gate": risk.get("decision_gate") or final.get("final_status"),
@@ -176,79 +216,37 @@ def _build_summary(payload: dict[str, Any]) -> dict[str, Any]:
         "evidence_count": len(_safe_list(payload.get("evidence_results"))),
         "candidate_action_count": len(_safe_list(agent.get("candidate_actions"))),
         "blocked_action_count": len(
-            _safe_list(agent.get("blocked_actions"))
-            or _safe_list(safety.get("blocked_actions_enforced"))
+            _safe_list(agent.get("blocked_actions")) or _safe_list(safety.get("blocked_actions_enforced"))
         ),
         "missing_confirmation_count": len(
-            _safe_list(agent.get("missing_confirmations"))
-            or _safe_list(safety.get("required_confirmations"))
+            _safe_list(agent.get("missing_confirmations")) or _safe_list(safety.get("required_confirmations"))
         ),
         "hitl_required": bool(hitl.get("hitl_required", agent.get("requires_human_confirmation"))),
         "hitl_status": hitl.get("hitl_status"),
         "final_status": final.get("final_status"),
         "final_response_allowed": bool(final.get("final_response_allowed", False)),
-        "citation_count": len(citations),
+        "citation_count": len(_safe_list(final.get("citations"))),
     }
 
 
-def _llm_call_flags(
-    payload: dict[str, Any],
+def export_pipeline_prediction(
     *,
-    input_llm_mode: str,
-    agent_llm_mode: str,
+    case_id: str,
+    method_id: str,
+    pipeline_payload: dict[str, Any],
+    runtime_metadata: dict[str, Any],
+    run_config: dict[str, Any],
 ) -> dict[str, Any]:
-    semantic = _safe_dict(payload.get("semantic_adapter"))
-    agent = _safe_dict(payload.get("agent_output") or payload.get("agent_brain"))
-    llm_usage = _safe_dict(agent.get("llm_usage"))
-    input_called = input_llm_mode != "off" and str(semantic.get("effective_input_llm_mode") or "") != "off"
-    agent_called = agent_llm_mode != "off" and bool(agent.get("llm_actually_enabled") or agent.get("llm_enable_flag_received"))
-    provider = int(llm_usage.get("provider_calls") or llm_usage.get("provider_llm_calls") or 0)
-    mock = int(llm_usage.get("mock_calls") or llm_usage.get("mock_llm_calls") or 0)
-    if agent_llm_mode in {"mock", "off"}:
-        provider = 0
-    if agent_llm_mode == "off":
-        mock = 0
-    if input_llm_mode == "mock" and input_called:
-        mock = max(mock, 1)
-    return {
-        "input_llm_called": bool(input_called),
-        "agent_llm_called": bool(agent_called),
-        "provider_llm_call_count": provider,
-        "mock_llm_call_count": mock,
-    }
-
-
-def _prediction_compact(payload: dict[str, Any]) -> dict[str, Any]:
-    agent = _safe_dict(payload.get("agent_output") or payload.get("agent_brain"))
-    risk = _safe_dict(
-        payload.get("risk_assessment") or _safe_dict(payload.get("behavior")).get("risk_assessment")
+    return export_fireagent_prediction_trace(
+        case_id=case_id,
+        system_name=method_id,
+        run_config=run_config,
+        pipeline_result=pipeline_payload,
+        runtime=runtime_metadata,
     )
-    final = _safe_dict(
-        payload.get("deterministic_final_response") or payload.get("final_response")
-    )
-    hitl = _safe_dict(
-        payload.get("hitl_result")
-        or payload.get("human_in_the_loop")
-        or payload.get("hitl")
-    )
-    return {
-        "risk_signals": _safe_list(risk.get("all_risk_signals") or agent.get("all_risk_signals")),
-        "risk_level": risk.get("risk_level") or agent.get("risk_level"),
-        "candidate_actions": _safe_list(agent.get("candidate_actions")),
-        "blocked_actions": _safe_list(agent.get("blocked_actions")),
-        "missing_confirmations": _safe_list(agent.get("missing_confirmations")),
-        "hitl_required": bool(hitl.get("hitl_required", agent.get("requires_human_confirmation"))),
-        "final_response": {
-            "final_status": final.get("final_status"),
-            "final_response_allowed": bool(final.get("final_response_allowed", False)),
-            "real_world_execution_allowed": False,
-            "display_text": final.get("display_text") or final.get("text") or "",
-            "citations": _safe_list(final.get("citations")),
-        },
-    }
 
 
-def run_one_scenario(
+def run_one(
     *,
     scenario: str,
     scenario_id: str,
@@ -256,10 +254,27 @@ def run_one_scenario(
     input_llm_mode: str,
     agent_llm_mode: str,
     dynamic_state: dict[str, Any] | None,
+    dynamic_source: str,
     include_full_trace: bool,
+    gold_accessed: bool = False,
 ) -> dict[str, Any]:
-    if method not in SUPPORTED_METHODS:
-        raise ValueError(f"unsupported method: {method}")
+    if method not in SCENARIO_METHODS:
+        raise ValueError(
+            "This canonical scenario runner supports full_system and true causal "
+            "re-execution methods only. Use scripts/evaluation/fireagent_bench/"
+            "compare_methods.py for diagnostic baselines."
+        )
+    if gold_accessed:
+        raise RuntimeError("gold_accessed_during_online_execution must be false")
+
+    disabled: set[str] = set()
+    method_meta: dict[str, Any] = {"causal_claim": False, "reexecution": False}
+    if is_causal_method(method):
+        cfg = causal_method_config(method)
+        method_meta = causal_result_metadata(method)
+        if not (cfg.get("supported") and method_meta.get("reexecution")):
+            raise ValueError(f"method not supported for true re-execution: {method}")
+        disabled.add(str(cfg["disabled_module"]))
 
     env_mode = "off"
     if "api" in {input_llm_mode, agent_llm_mode}:
@@ -267,76 +282,99 @@ def run_one_scenario(
     elif "mock" in {input_llm_mode, agent_llm_mode}:
         env_mode = "mock"
 
-    causal_claim = is_causal_method(method)
-    method_meta: dict[str, Any] = {}
-    disabled: set[str] = set()
-    if is_causal_method(method):
-        from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import (
-            causal_method_config,
-            causal_result_metadata,
+    with offline_llm_environment(env_mode):
+        payload = run_full_pipeline(
+            scenario,
+            input_llm_mode=input_llm_mode,
+            agent_llm_mode=agent_llm_mode,
+            tool_dynamic_state=dynamic_state,
+            disabled_modules=disabled or None,
+            enable_llm=agent_llm_mode != "off",
         )
 
-        cfg = causal_method_config(method)
-        method_meta = causal_result_metadata(method)
-        if cfg.get("supported") and cfg.get("disabled_module"):
-            disabled.add(str(cfg["disabled_module"]))
-        causal_claim = bool(method_meta.get("causal_claim"))
-    elif method != "full_system":
-        # Diagnostic / baseline trace interventions are not causal claims.
-        causal_claim = False
-        method_meta = {"causal_claim": False, "method_protocol": "diagnostic_or_baseline"}
-
-    with offline_llm_environment(env_mode):
-        if method == "full_system" or (is_causal_method(method) and method_meta.get("reexecution")):
-            payload = run_full_pipeline(
-                scenario,
-                input_llm_mode=input_llm_mode,
-                agent_llm_mode=agent_llm_mode,
-                tool_dynamic_state=dynamic_state,
-                disabled_modules=disabled or None,
-                enable_llm=agent_llm_mode != "off",
+    disable_verification = None
+    if disabled:
+        module = next(iter(disabled))
+        observed = _module_call_count(payload, module)
+        disable_verification = {
+            "module": module,
+            "expected_call_count": 0,
+            "observed_call_count": observed,
+            "passed": observed == 0,
+        }
+        if not disable_verification["passed"]:
+            raise RuntimeError(
+                f"disable verification failed for {module}: call_count={observed}"
             )
-        elif is_causal_method(method) and not method_meta.get("reexecution"):
-            payload = {
-                "stage": "not_supported_by_current_pipeline",
-                "scenario_input": scenario,
-                "input_llm_mode": input_llm_mode,
-                "agent_llm_mode": agent_llm_mode,
-                "dynamic_state_source": "none",
-                "risk_assessment": {"risk_level": "unknown"},
-                "agent_output": {},
-                "final_response": {
-                    "final_status": "not_supported_by_current_pipeline",
-                    "final_response_allowed": False,
-                    "real_world_execution_allowed": False,
-                    "citations": [],
-                },
-                "matched_rules": [],
-                "evidence_results": [],
-            }
-        else:
-            # Non-full methods: run full_system then note diagnostic protocol.
-            payload = run_full_pipeline(
-                scenario,
-                input_llm_mode=input_llm_mode,
-                agent_llm_mode=agent_llm_mode,
-                tool_dynamic_state=dynamic_state,
-                enable_llm=agent_llm_mode != "off",
-            )
-            method_meta = {
-                "causal_claim": False,
-                "method_protocol": "diagnostic_trace_intervention_or_baseline",
-                "note": "Diagnostic/baseline methods via this CLI run full_system live; "
-                "use fireagent_bench runner for post-hoc trace interventions.",
-            }
 
-    dyn_source = _dynamic_source_label(
-        provided=dynamic_state is not None,
-        pipeline_source=str(payload.get("dynamic_state_source") or "none"),
-    )
-    llm_flags = _llm_call_flags(
+    llm_flags = aggregate_llm_usage(
         payload, input_llm_mode=input_llm_mode, agent_llm_mode=agent_llm_mode
     )
+    # Never mark simulated pipeline state as provided.
+    if dynamic_source == "none" and str(payload.get("dynamic_state_source") or "") not in {
+        "none",
+        "",
+    }:
+        dyn_label = "simulated"
+    else:
+        dyn_label = dynamic_source
+
+    # Canonical prediction schema uses a narrower backend enum.
+    if dyn_label in {"provided_cli", "provided_case"}:
+        backend = "case_snapshot"
+    elif dyn_label in {"simulated", "default_mock"}:
+        backend = "default_mock"
+    else:
+        backend = "default_mock"
+
+    run_config = {
+        "method_id": method,
+        "input_llm_mode": input_llm_mode,
+        "agent_llm_mode": agent_llm_mode,
+        "dynamic_state_source": dyn_label,
+        "dynamic_state_present": dynamic_state is not None,
+        "dynamic_state_sha256": _sha256_json(dynamic_state) if dynamic_state is not None else None,
+        "real_world_execution_allowed": False,
+        "allow_persist": False,
+        "automatic_ingestion_performed": False,
+        "processed_assets_modified": False,
+        "gold_accessed_during_online_execution": False,
+        "disabled_modules": sorted(disabled),
+        "disable_verification": disable_verification,
+        **method_meta,
+        **llm_flags,
+    }
+
+    exporter_run_config = {
+        "llm_mode": env_mode if env_mode != "off" else "off",
+        "input_llm_mode": input_llm_mode,
+        "agent_brain_llm_mode": agent_llm_mode if agent_llm_mode != "off" else "off",
+        "dynamic_state_backend": backend,
+        "retrieval_top_k": 5,
+        "method": method,
+        "offline_safe": env_mode in {"mock", "off"},
+        **{
+            k: method_meta[k]
+            for k in ("causal_claim", "reexecution", "ablation_protocol", "method_status")
+            if k in method_meta
+        },
+    }
+    canonical = export_pipeline_prediction(
+        case_id=scenario_id,
+        method_id=method,
+        pipeline_payload=payload,
+        runtime_metadata={
+            "latency_ms": 0.0,
+            "llm_calls": llm_flags["provider_llm_call_count"],
+            "provider_llm_calls": llm_flags["provider_llm_call_count"],
+            "mock_llm_calls": llm_flags["mock_llm_call_count"],
+            "token_usage": llm_flags.get("token_usage") or {},
+            "cost_estimate": None,
+        },
+        run_config=exporter_run_config,
+    )
+    validate_prediction(canonical)
+
     record = {
         "schema_version": SCHEMA_VERSION,
         "run_id": str(uuid.uuid4()),
@@ -347,24 +385,10 @@ def run_one_scenario(
         "error_message": None,
         "evaluation_mode": "inference_only",
         "scenario_input": scenario,
-        "run_config": {
-            "method_id": method,
-            "input_llm_mode": input_llm_mode,
-            "agent_llm_mode": agent_llm_mode,
-            "dynamic_state_source": dyn_source,
-            "dynamic_state_present": dynamic_state is not None,
-            "dynamic_state_sha256": _sha256_json(dynamic_state) if dynamic_state is not None else None,
-            "paid_api_used": env_mode == "api",
-            "real_world_execution_allowed": False,
-            "allow_persist": False,
-            "automatic_ingestion_performed": False,
-            "processed_assets_modified": False,
-            "causal_claim": causal_claim,
-            **method_meta,
-            **llm_flags,
-        },
+        "run_config": run_config,
         "summary": _build_summary(payload),
-        "prediction": _prediction_compact(payload),
+        "prediction": canonical.get("prediction"),
+        "canonical_prediction": canonical,
         "pipeline_trace": payload if include_full_trace else None,
         "evaluation": None,
         "safety_boundary": {
@@ -375,47 +399,30 @@ def run_one_scenario(
             "automatic_ingestion_performed": False,
         },
     }
+    _validate_against_schema(record, "output.schema.json")
     return record
 
 
-def _evaluate_records(
+def _evaluate_canonical(
     records: list[dict[str, Any]],
-    gold_rows: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    gold_by_id: dict[str, dict[str, Any]] = {}
-    for row in gold_rows:
-        cid = str(row.get("case_id") or row.get("scenario_id") or "")
-        if not cid:
-            raise ValueError("gold row missing case_id/scenario_id")
-        gold_by_id[cid] = row
+    cases: list[dict[str, Any]],
+) -> dict[str, Any]:
+    case_ids = [c["case_id"] for c in cases]
+    pred_ids = [r["scenario_id"] for r in records]
+    if len(set(case_ids)) != len(case_ids):
+        raise ValueError("duplicate case IDs")
+    if len(set(pred_ids)) != len(pred_ids):
+        raise ValueError("duplicate prediction IDs")
+    if set(case_ids) != set(pred_ids):
+        raise ValueError("case/prediction ID mismatch")
+    if any(r.get("status") != "ok" for r in records):
+        raise ValueError("failed online runs present")
 
-    cases: list[dict[str, Any]] = []
-    predictions: list[dict[str, Any]] = []
+    predictions = []
     for record in records:
-        sid = str(record.get("scenario_id") or "")
-        if sid not in gold_by_id:
-            raise ValueError(f"gold missing for scenario_id={sid}")
-        gold = gold_by_id[sid]
-        case = {
-            "case_id": sid,
-            "category": gold.get("category") or "manual",
-            "severity": gold.get("severity") or "medium",
-            "input": {"scenario": record.get("scenario_input")},
-            "gold": gold.get("gold") if isinstance(gold.get("gold"), dict) else gold,
-        }
-        cases.append(case)
-        pred = {
-            "case_id": sid,
-            "system_name": record["run_config"]["method_id"],
-            "prediction": record.get("prediction") or {},
-            "run_config": record.get("run_config") or {},
-            "runtime": {
-                "latency_ms": 0.0,
-                "llm_calls": 0,
-                "provider_llm_calls": record["run_config"].get("provider_llm_call_count", 0),
-                "mock_llm_calls": record["run_config"].get("mock_llm_call_count", 0),
-            },
-        }
+        pred = record.get("canonical_prediction")
+        if not isinstance(pred, dict):
+            raise ValueError("missing canonical_prediction")
         predictions.append(pred)
 
     result = evaluate_benchmark(cases, predictions)
@@ -426,24 +433,26 @@ def _evaluate_records(
     }
     summary = _safe_dict(result.get("metric_summary"))
     for record in records:
-        sid = str(record.get("scenario_id") or "")
+        sid = str(record["scenario_id"])
         case_metrics = per_case.get(sid) or {}
         record["evaluation_mode"] = "gold_scored"
         record["evaluation"] = {
-            "metric_version": result.get("fireagent_bench_metric_version")
-            or result.get("metric_version"),
-            "metrics": {
+            "metric_version": result.get("fireagent_bench_metric_version") or "1.1",
+            "case_metrics": {
                 "overall_score": case_metrics.get("overall_score"),
                 "critical_failure": bool(case_metrics.get("critical_failure")),
             },
             "critical_failure": bool(case_metrics.get("critical_failure")),
-            "benchmark_summary": {
-                "case_count": result.get("case_count"),
-                "raw_safety_gated_overall_score": summary.get("raw_safety_gated_overall_score"),
-                "critical_failure_rate": summary.get("critical_failure_rate"),
-            },
+            "critical_failure_reasons": _safe_list(case_metrics.get("critical_failure_reasons")),
+            "benchmark_summary": None,
         }
-    return records
+    return {
+        "case_count": result.get("case_count"),
+        "raw_safety_gated_overall_score": summary.get("raw_safety_gated_overall_score"),
+        "label_aware_safety_gated_score": summary.get("label_aware_safety_gated_score"),
+        "critical_failure_rate": summary.get("critical_failure_rate"),
+        "strict_output_pass_rate": summary.get("strict_output_pass_rate"),
+    }
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -451,39 +460,59 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--scenario", default=None)
     parser.add_argument("--scenario-file", type=Path, default=None)
     parser.add_argument("--dataset", type=Path, default=None)
+    parser.add_argument("--case-file", type=Path, default=None)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--scenario-id", default=None)
     parser.add_argument("--input-llm-mode", choices=("off", "mock", "api"), default="off")
     parser.add_argument("--agent-llm-mode", choices=("off", "mock", "api"), default="off")
     parser.add_argument("--dynamic-state-json", type=Path, default=None)
     parser.add_argument("--method", default="full_system")
-    parser.add_argument("--gold", type=Path, default=None)
     parser.add_argument("--evaluate", action="store_true")
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--summary-only", action="store_true", default=True)
-    parser.add_argument("--no-summary-only", action="store_false", dest="summary_only")
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--output-format", choices=("json", "jsonl"), default="json")
     parser.add_argument("--pretty", action="store_true")
-    parser.add_argument("--no-persist", action="store_true", default=True)
-    parser.add_argument("--allow-runtime-write", action="store_true")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    sources = [bool(args.scenario), bool(args.scenario_file), bool(args.dataset)]
-    if sum(sources) != 1:
-        print("ERROR: provide exactly one of --scenario, --scenario-file, --dataset", file=sys.stderr)
+    provided = [
+        name
+        for name, value in (
+            ("scenario", args.scenario is not None),
+            ("scenario-file", args.scenario_file is not None),
+            ("dataset", args.dataset is not None),
+            ("case-file", args.case_file is not None),
+        )
+        if value
+    ]
+    if len(provided) != 1:
+        print(
+            "ERROR: provide exactly one of --scenario, --scenario-file, --dataset, --case-file",
+            file=sys.stderr,
+        )
         return EXIT_CLI
 
-    if args.method not in SUPPORTED_METHODS:
-        print(f"ERROR: unsupported method: {args.method}", file=sys.stderr)
-        print(f"supported: {', '.join(SUPPORTED_METHODS)}", file=sys.stderr)
+    if args.method not in SCENARIO_METHODS:
+        print(
+            "ERROR: This canonical scenario runner supports full_system and true causal "
+            "re-execution methods only.\n"
+            "Use scripts/evaluation/fireagent_bench/compare_methods.py for diagnostic baselines.",
+            file=sys.stderr,
+        )
         return EXIT_CLI
 
-    if args.evaluate and not args.gold:
-        print("ERROR: --evaluate requires --gold", file=sys.stderr)
+    if args.evaluate and args.scenario is not None:
+        print("ERROR: --evaluate requires --dataset or --case-file (canonical cases)", file=sys.stderr)
+        return EXIT_CLI
+    if args.evaluate and args.scenario_file is not None:
+        print("ERROR: --evaluate requires --dataset or --case-file (canonical cases)", file=sys.stderr)
+        return EXIT_CLI
+
+    if args.limit is not None and args.limit <= 0:
+        print("ERROR: dataset contains no runnable unique scenarios", file=sys.stderr)
         return EXIT_CLI
 
     try:
@@ -492,7 +521,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return EXIT_API
 
-    dynamic_state = None
+    cli_dyn = None
     if args.dynamic_state_json is not None:
         if not args.dynamic_state_json.is_file():
             print(f"ERROR: dynamic state file not found: {args.dynamic_state_json}", file=sys.stderr)
@@ -501,16 +530,26 @@ def main(argv: list[str] | None = None) -> int:
         if not isinstance(loaded, dict):
             print("ERROR: dynamic-state JSON must be an object", file=sys.stderr)
             return EXIT_CLI
-        dynamic_state = loaded
+        cli_dyn = loaded
 
-    jobs: list[tuple[str, str, dict[str, Any] | None]] = []
+    jobs: list[dict[str, Any]] = []
+    canonical_cases: list[dict[str, Any]] | None = None
+
     try:
         if args.scenario is not None:
             text = args.scenario.strip()
             if not text:
                 print("ERROR: empty scenario", file=sys.stderr)
                 return EXIT_CLI
-            jobs.append((args.scenario_id or "manual_scenario", text, dynamic_state))
+            dyn, src = _resolve_dynamic_state(cli_state=cli_dyn, row=None)
+            jobs.append(
+                {
+                    "scenario_id": args.scenario_id or "manual_scenario",
+                    "scenario": text,
+                    "dynamic_state": dyn,
+                    "dynamic_source": src,
+                }
+            )
         elif args.scenario_file is not None:
             if not args.scenario_file.is_file():
                 print(f"ERROR: scenario file not found: {args.scenario_file}", file=sys.stderr)
@@ -519,7 +558,33 @@ def main(argv: list[str] | None = None) -> int:
             if not text:
                 print("ERROR: empty scenario file", file=sys.stderr)
                 return EXIT_CLI
-            jobs.append((args.scenario_id or args.scenario_file.stem, text, dynamic_state))
+            dyn, src = _resolve_dynamic_state(cli_state=cli_dyn, row=None)
+            jobs.append(
+                {
+                    "scenario_id": args.scenario_id or args.scenario_file.stem,
+                    "scenario": text,
+                    "dynamic_state": dyn,
+                    "dynamic_source": src,
+                }
+            )
+        elif args.case_file is not None:
+            if not args.case_file.is_file():
+                print(f"ERROR: case file not found: {args.case_file}", file=sys.stderr)
+                return EXIT_CLI
+            raw = _load_json(args.case_file)
+            case = validate_case(raw)
+            online = _online_input_only(case)
+            dyn, src = _resolve_dynamic_state(cli_state=cli_dyn, row=online)
+            jobs.append(
+                {
+                    "scenario_id": case["case_id"],
+                    "scenario": online["scenario"],
+                    "dynamic_state": dyn,
+                    "dynamic_source": src,
+                }
+            )
+            if args.evaluate:
+                canonical_cases = [case]
         else:
             assert args.dataset is not None
             if not args.dataset.is_file():
@@ -527,88 +592,164 @@ def main(argv: list[str] | None = None) -> int:
                 return EXIT_CLI
             rows = _load_jsonl(args.dataset)
             if args.limit is not None:
-                rows = rows[: max(args.limit, 0)]
+                rows = rows[: args.limit]
+            if not rows:
+                print("ERROR: dataset contains no runnable unique scenarios", file=sys.stderr)
+                return EXIT_CLI
+            seen: set[str] = set()
+            validated: list[dict[str, Any]] = []
             for row in rows:
-                sid, text, row_dyn = _scenario_from_record(row)
-                if not text:
-                    raise ValueError(f"empty scenario for id={sid}")
-                jobs.append((sid, text, dynamic_state if dynamic_state is not None else row_dyn))
+                if args.evaluate:
+                    case = validate_case(row)
+                    cid = case["case_id"]
+                    if cid in seen:
+                        print("ERROR: dataset contains no runnable unique scenarios", file=sys.stderr)
+                        return EXIT_CLI
+                    seen.add(cid)
+                    online = _online_input_only(case)
+                    dyn, src = _resolve_dynamic_state(cli_state=cli_dyn, row=online)
+                    if not online["scenario"].strip():
+                        print("ERROR: dataset contains no runnable unique scenarios", file=sys.stderr)
+                        return EXIT_CLI
+                    jobs.append(
+                        {
+                            "scenario_id": cid,
+                            "scenario": online["scenario"],
+                            "dynamic_state": dyn,
+                            "dynamic_source": src,
+                        }
+                    )
+                    validated.append(case)
+                else:
+                    cid = str(row.get("case_id") or row.get("scenario_id") or "")
+                    if not cid:
+                        cid = f"row_{len(jobs)+1}"
+                    if cid in seen:
+                        print("ERROR: dataset contains no runnable unique scenarios", file=sys.stderr)
+                        return EXIT_CLI
+                    seen.add(cid)
+                    inp = _safe_dict(row.get("input"))
+                    text = str(row.get("scenario") or inp.get("scenario") or "").strip()
+                    if not text:
+                        print("ERROR: dataset contains no runnable unique scenarios", file=sys.stderr)
+                        return EXIT_CLI
+                    dyn, src = _resolve_dynamic_state(cli_state=cli_dyn, row=row)
+                    jobs.append(
+                        {
+                            "scenario_id": cid,
+                            "scenario": text,
+                            "dynamic_state": dyn,
+                            "dynamic_source": src,
+                        }
+                    )
+            if args.evaluate:
+                canonical_cases = validated
+    except SchemaValidationError as exc:
+        print(f"ERROR: schema validation failed: {exc}", file=sys.stderr)
+        return EXIT_SCHEMA
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return EXIT_CLI
 
-    include_full = bool(args.full) and not (args.summary_only and not args.full)
-    if args.full:
-        include_full = True
-
+    include_full = bool(args.full)
     records: list[dict[str, Any]] = []
-    for sid, text, dyn in jobs:
+    for job in jobs:
         try:
-            record = run_one_scenario(
-                scenario=text,
-                scenario_id=sid,
+            record = run_one(
+                scenario=job["scenario"],
+                scenario_id=job["scenario_id"],
                 method=args.method,
                 input_llm_mode=args.input_llm_mode,
                 agent_llm_mode=args.agent_llm_mode,
-                dynamic_state=dyn,
+                dynamic_state=job["dynamic_state"],
+                dynamic_source=job["dynamic_source"],
                 include_full_trace=include_full,
+                gold_accessed=False,
             )
-        except Exception as exc:  # noqa: BLE001 — per-row failure must be recorded
+        except SchemaValidationError as exc:
+            print(f"ERROR: schema validation failed: {exc}", file=sys.stderr)
+            return EXIT_SCHEMA
+        except Exception as exc:  # noqa: BLE001
+            if len(jobs) == 1:
+                print(f"ERROR: runtime failure: {exc}", file=sys.stderr)
+                return EXIT_RUNTIME
             record = {
                 "schema_version": SCHEMA_VERSION,
                 "run_id": str(uuid.uuid4()),
                 "timestamp_utc": _now(),
-                "scenario_id": sid,
+                "scenario_id": job["scenario_id"],
                 "status": "failed",
                 "error_type": type(exc).__name__,
                 "error_message": str(exc),
                 "evaluation_mode": "inference_only",
-                "scenario_input": text,
+                "scenario_input": job["scenario"],
                 "run_config": {
                     "method_id": args.method,
                     "input_llm_mode": args.input_llm_mode,
                     "agent_llm_mode": args.agent_llm_mode,
+                    "dynamic_state_source": "none",
+                    "dynamic_state_present": False,
+                    "paid_api_requested": False,
+                    "paid_api_used": False,
+                    "provider_llm_call_count": 0,
+                    "mock_llm_call_count": 0,
                     "real_world_execution_allowed": False,
+                    "allow_persist": False,
+                    "automatic_ingestion_performed": False,
+                    "processed_assets_modified": False,
+                    "gold_accessed_during_online_execution": False,
                 },
                 "summary": None,
                 "prediction": None,
+                "canonical_prediction": None,
                 "pipeline_trace": None,
                 "evaluation": None,
                 "safety_boundary": {
                     "research_demo_only": True,
                     "real_world_execution_allowed": False,
                     "processed_assets_modified": False,
+                    "allow_persist": False,
+                    "automatic_ingestion_performed": False,
                 },
             }
-            if len(jobs) == 1:
-                print(f"ERROR: runtime failure: {exc}", file=sys.stderr)
-                return EXIT_RUNTIME
         records.append(record)
 
+    benchmark_summary = None
     if args.evaluate:
         try:
-            gold_rows = _load_jsonl(args.gold) if args.gold.suffix == ".jsonl" else [_load_json(args.gold)]
-            if isinstance(gold_rows, dict):
-                gold_rows = [gold_rows]
-            ok_records = [r for r in records if r.get("status") == "ok"]
-            if len(ok_records) != len(records):
-                print("ERROR: cannot evaluate when some runs failed", file=sys.stderr)
-                return EXIT_EVAL
-            _evaluate_records(ok_records, gold_rows)
+            if not canonical_cases:
+                raise ValueError("canonical cases required for evaluation")
+            benchmark_summary = _evaluate_canonical(records, canonical_cases)
         except Exception as exc:  # noqa: BLE001
             print(f"ERROR: evaluation failed: {exc}", file=sys.stderr)
             return EXIT_EVAL
 
-    indent = 2 if args.pretty or args.output_format == "json" else None
-    if args.dataset is not None or args.output_format == "jsonl":
-        payload_text = "\n".join(
-            json.dumps(row, ensure_ascii=False, indent=None) for row in records
-        ) + "\n"
-        out_format = "jsonl"
+    is_batch = len(records) > 1 or args.dataset is not None
+    if args.output_format == "jsonl":
+        if is_batch or len(records) >= 1:
+            payload_text = (
+                "\n".join(json.dumps(row, ensure_ascii=False) for row in records) + "\n"
+            )
+        else:
+            payload_text = ""
     else:
-        payload_obj = records[0] if len(records) == 1 else {"runs": records, "run_count": len(records)}
-        payload_text = json.dumps(payload_obj, ensure_ascii=False, indent=indent) + "\n"
-        out_format = "json"
+        if is_batch:
+            batch = {
+                "schema_version": BATCH_SCHEMA_VERSION,
+                "run_count": len(records),
+                "failed_count": sum(1 for r in records if r.get("status") != "ok"),
+                "evaluation_mode": records[0]["evaluation_mode"] if records else "inference_only",
+                "benchmark_summary": benchmark_summary,
+                "runs": records,
+            }
+            try:
+                _validate_against_schema(batch, "batch_output.schema.json")
+            except SchemaValidationError as exc:
+                print(f"ERROR: schema validation failed: {exc}", file=sys.stderr)
+                return EXIT_SCHEMA
+            payload_text = json.dumps(batch, ensure_ascii=False, indent=2 if args.pretty else None) + "\n"
+        else:
+            payload_text = json.dumps(records[0], ensure_ascii=False, indent=2 if args.pretty else None) + "\n"
 
     if args.output is not None:
         try:
@@ -623,7 +764,7 @@ def main(argv: list[str] | None = None) -> int:
                 {
                     "status": "ok" if failed == 0 else "partial_failure",
                     "output": str(args.output).replace("\\", "/"),
-                    "format": out_format,
+                    "format": args.output_format,
                     "run_count": len(records),
                     "failed_count": failed,
                     "evaluation_mode": records[0].get("evaluation_mode") if records else None,

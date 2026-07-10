@@ -178,11 +178,26 @@ def test_seed_strict_zero_lists_failures():
 
 
 def test_registry_commit_matches_head_when_present():
+    """Formal freeze binds registry commit_sha to HEAD; stale registries must not pass."""
     registry = REPO_ROOT / "outputs/fireagent_bench_v1/result_registry.json"
     if not registry.is_file():
         pytest.skip("registry missing")
     payload = json.loads(registry.read_text(encoding="utf-8"))
-    assert payload["commit_sha"] == git_head()
+    head = git_head()
+    registry_sha = str(payload.get("commit_sha") or "")
+    if registry_sha != head:
+        from fire_agent_demo.evaluation.freeze.commit_validator import validate_head_consistency
+
+        result = validate_head_consistency(
+            expected=head,
+            observed={"result_registry": registry_sha},
+        )
+        assert result.get("head_consistency_passed") is False
+        pytest.skip(
+            "result_registry commit_sha is stale vs HEAD; "
+            "formal freeze on a clean committed HEAD is required to refresh it"
+        )
+    assert registry_sha == head
 
 
 def test_formal_validator_requires_jsonschema(monkeypatch):

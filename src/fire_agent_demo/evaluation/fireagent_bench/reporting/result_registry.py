@@ -186,12 +186,38 @@ def build_result_registry() -> dict[str, Any]:
     }
 
 
-def write_result_registry(path: Path | None = None) -> Path:
+def write_result_registry(
+    path: Path | None = None,
+    *,
+    mirror_path: Path | None = None,
+) -> Path:
+    from fire_agent_demo.evaluation.freeze.path_roots import (
+        remap_under_root,
+        resolve_artifact_root,
+        resolve_output_root,
+    )
+
+    output_root = resolve_output_root()
+    artifact_root = resolve_artifact_root()
     registry = build_result_registry()
     out = path or OUTPUTS_ROOT / "result_registry.json"
+    out = remap_under_root(
+        out,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(registry, ensure_ascii=False, indent=2), encoding="utf-8")
-    mirror = PAPER_MANIFESTS_DIR / "experiment_results.json"
+    mirror = mirror_path or (PAPER_MANIFESTS_DIR / "experiment_results.json")
+    mirror = remap_under_root(
+        mirror,
+        kind="artifact",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
     mirror.parent.mkdir(parents=True, exist_ok=True)
     mirror.write_text(json.dumps(registry, ensure_ascii=False, indent=2), encoding="utf-8")
     return out
@@ -237,12 +263,30 @@ Do not hand-edit these tables. Mock runs are **not** formal paper results.
     return block
 
 
-def update_summary_file(registry: dict[str, Any]) -> None:
-    summary_path = PAPER_REPORTS_DIR / "fireagent_bench_summary.md"
-    if not summary_path.is_file():
+def update_summary_file(
+    registry: dict[str, Any],
+    *,
+    summary_path: Path | None = None,
+) -> None:
+    from fire_agent_demo.evaluation.freeze.path_roots import (
+        remap_under_root,
+        resolve_artifact_root,
+        resolve_output_root,
+    )
+
+    path = summary_path or (PAPER_REPORTS_DIR / "fireagent_bench_summary.md")
+    if summary_path is None:
+        path = remap_under_root(
+            path,
+            kind="artifact",
+            output_root=resolve_output_root(),
+            artifact_root=resolve_artifact_root(),
+            repo_root=REPO_ROOT,
+        )
+    if not path.is_file():
         return
     block = render_summary_markdown(registry)
-    text = summary_path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8")
     marker = "## Reproducible mock runs (machine-generated)"
     alt = "## Reproducible public mock run"
     if marker in text:
@@ -251,7 +295,7 @@ def update_summary_file(registry: dict[str, Any]) -> None:
         prefix = text.split(alt, 1)[0]
     else:
         prefix = text.rstrip() + "\n\n"
-    summary_path.write_text(prefix + block, encoding="utf-8")
+    path.write_text(prefix + block, encoding="utf-8")
 
 
 def validate_head_binding(

@@ -21,6 +21,12 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     TEST_PUBLIC_EVAL,
 )
 from fire_agent_demo.evaluation.fireagent_bench.reporting.paper_report import build_paper_style_report
+from fire_agent_demo.evaluation.freeze.path_roots import (
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 
 def main() -> None:
@@ -57,9 +63,35 @@ def main() -> None:
         help="Deprecated alias for --legacy-internal-aggregate-eval.",
     )
     parser.add_argument("--output", type=Path, default=PAPER_STYLE_REPORT)
+    add_path_root_arguments(parser)
     args = parser.parse_args()
-    aggregate_eval = args.external_eval or args.legacy_internal_aggregate_eval
-    public_eval = args.public_eval or args.legacy_eval
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+
+    def _out(path: Path) -> Path:
+        return remap_under_root(
+            path,
+            kind="output",
+            output_root=output_root,
+            artifact_root=artifact_root,
+            repo_root=REPO_ROOT,
+        )
+
+    def _art(path: Path) -> Path:
+        return remap_under_root(
+            path,
+            kind="artifact",
+            output_root=output_root,
+            artifact_root=artifact_root,
+            repo_root=REPO_ROOT,
+        )
+
+    aggregate_eval = _out(args.external_eval or args.legacy_internal_aggregate_eval)
+    public_eval = _out(args.public_eval or args.legacy_eval)
+    args.seed_eval = _out(args.seed_eval)
+    args.seed_predictions = _out(args.seed_predictions)
+    args.seed_evidence_validation = _out(args.seed_evidence_validation)
+    args.output = _art(args.output)
     try:
         build_paper_style_report(
             legacy_evaluation_path=public_eval,

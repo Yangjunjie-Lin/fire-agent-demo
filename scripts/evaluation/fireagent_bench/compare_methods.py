@@ -25,6 +25,12 @@ from fire_agent_demo.evaluation.fireagent_bench.execution.runner import (
 from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import is_causal_method
 from fire_agent_demo.evaluation.fireagent_bench.reporting.result_registry import attach_causal_reference
 from fire_agent_demo.evaluation.fireagent_bench.reporting.tables import write_table_artifacts
+from fire_agent_demo.evaluation.freeze.path_roots import (
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 
 DEFAULT_CASES = TEST_PUBLIC_CASES
@@ -50,9 +56,24 @@ def main() -> None:
         action="store_true",
         help="Persist every method's full trace (large); summaries are always saved.",
     )
+    add_path_root_arguments(parser)
     args = parser.parse_args()
-    args.output_dir = args.output_dir.resolve()
-    args.reports_dir = args.reports_dir.resolve()
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+    args.output_dir = remap_under_root(
+        args.output_dir,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    ).resolve()
+    args.reports_dir = remap_under_root(
+        args.reports_dir,
+        kind="artifact",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    ).resolve()
     args.cases = args.cases.resolve()
     methods = args.methods or list(SUPPORTED_METHODS)
     if "full_system" in methods:

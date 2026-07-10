@@ -2,13 +2,50 @@
 
 ## Canonical Experiment Entrypoint
 
-```powershell
-python scripts/run_scenario.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
-python scripts/run_scenario.py --scenario "..." --full
-python scripts/run_scenario.py --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl --limit 10 --output outputs/manual/results.jsonl
+`scripts/run_scenario.py` is the offline-safe research entry. It supports only `full_system` and true causal re-execution methods. Diagnostic baselines use `compare_methods.py`. Persistence is always off (no `--no-persist` / `--allow-runtime-write`). `--evaluate` requires `--dataset` or `--case-file` with full canonical cases (`validate_case`); do not pass `--gold` — the dataset is the Gold source.
+
+Scenario inference:
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --full
 ```
 
-This is the canonical offline-safe research entry. Admin Walkthrough below is a **display** entry, not the experiment entry.
+Benchmark evaluation:
+
+```bash
+python scripts/run_scenario.py \
+  --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
+  --evaluate \
+  --output outputs/manual/test_public_evaluation.json
+```
+
+Baseline / diagnostic:
+
+```bash
+python scripts/evaluation/fireagent_bench/compare_methods.py \
+  --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
+  --llm-mode mock
+```
+
+Training (data / preflight only this round; no model download or GPU train): `docs/en/training/README.md`.
+
+Formal freeze (clean committed HEAD, not behind `main`):
+
+```bash
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --preflight-only \
+  --require-clean-start
+
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --require-clean-start \
+  --verify-deterministic
+```
+
+Admin Walkthrough below is a **display** entry, not the experiment entry.
 
 ## Recommended Display Route (Admin Walkthrough)
 
@@ -22,7 +59,7 @@ python scripts/admin/01_admin_control_panel_v2.py --version-details
 python scripts/admin/01_admin_control_panel_v2.py `
   --non-interactive `
   --full-system-walkthrough `
-  --operator Junjie `
+  --operator junjie `
   --admin-password demo-admin `
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" `
   --review pending `
@@ -95,4 +132,4 @@ This command is the secure pipeline showcase, not the current full-system resear
 - The LLM does not bypass HITL.
 - Safety Checker does not authorize real-world execution.
 - Evaluation preview is not full benchmark execution.
-
+- Canonical `run_scenario.py` never persists runtime / processed assets; `--output` writes only the run result file.

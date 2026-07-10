@@ -18,6 +18,17 @@ DEFAULT_OUTPUT = (
     REPO_ROOT / "artifacts" / "fireagent_bench_v1" / "paper" / "reports" / "test_status.md"
 )
 
+SRC_DIR = REPO_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from fire_agent_demo.evaluation.freeze.path_roots import (  # noqa: E402
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
+
 
 def git_sha() -> str:
     try:
@@ -150,7 +161,17 @@ def main() -> int:
     parser.add_argument("--command", nargs=argparse.REMAINDER, default=[])
     parser.add_argument("--clean-at-start", action="store_true")
     parser.add_argument("--artifact-result", default="pending")
+    add_path_root_arguments(parser)
     args = parser.parse_args()
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+    args.output = remap_under_root(
+        args.output,
+        kind="artifact",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
     dirty_before = git_porcelain() if not args.clean_at_start else []
     dirty_after = git_porcelain()
     unexpected = [

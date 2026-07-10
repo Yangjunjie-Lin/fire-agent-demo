@@ -20,6 +20,12 @@ from fire_agent_demo.evaluation.fireagent_bench.validation.asset_validation impo
     validate_evidence_assets,
 )
 from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json, write_json
+from fire_agent_demo.evaluation.freeze.path_roots import (
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 DEFAULT_PREDICTIONS = LEGACY_PUBLIC_PREDICTIONS
 DEFAULT_OUTPUT = LEGACY_PUBLIC_RESULTS_DIR / "evidence_asset_validation.json"
@@ -45,7 +51,24 @@ def main() -> None:
         "--predictions", type=Path, default=DEFAULT_PREDICTIONS
     )
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    add_path_root_arguments(parser)
     args = parser.parse_args()
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+    args.predictions = remap_under_root(
+        args.predictions,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    args.output = remap_under_root(
+        args.output,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
     result = validate_evidence_assets(
         _predictions(read_json(args.predictions))
     )

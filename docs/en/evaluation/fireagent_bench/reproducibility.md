@@ -1,11 +1,57 @@
 # Reproducibility
 
-## Offline mock reproduction (default)
+## Canonical scenario runner (research entry)
 
-```powershell
-$env:PYTHONPATH="src"
-python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml
+`scripts/run_scenario.py` runs only `full_system` and true causal re-execution methods. Diagnostic baselines use `compare_methods.py`. Persistence is always false. `--evaluate` requires `--dataset` or `--case-file` (canonical `validate_case`); no `--gold` flag — cases carry Gold.
+
+Scenario inference:
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --full
 ```
+
+Benchmark evaluation:
+
+```bash
+python scripts/run_scenario.py \
+  --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
+  --evaluate \
+  --output outputs/manual/test_public_evaluation.json
+```
+
+Baseline / diagnostic:
+
+```bash
+python scripts/evaluation/fireagent_bench/compare_methods.py \
+  --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
+  --llm-mode mock
+```
+
+## Freeze preflight
+
+Requires a clean working tree. If the branch is behind `main`, preflight reports `formal_freeze_allowed: false` (`reason: branch_behind_main`). Engineering tests may still run; formal freeze must not proceed until the branch is synced.
+
+```bash
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --preflight-only \
+  --require-clean-start
+```
+
+## Formal freeze
+
+Formal freeze requires a **clean committed HEAD** that is **not behind `main`**, then dual staging + deterministic verify + transactional publish:
+
+```bash
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --require-clean-start \
+  --verify-deterministic
+```
+
+This regenerates seed_curated mock predictions/metrics, supplemental tables, paper-style report, interop bundles, and module-track reports under staging first. It does **not** call paid LLM APIs. Mock/smoke outputs stay isolated (`formal_result=false`).
 
 Deprecated alias (prints a warning and forwards):
 
@@ -13,21 +59,29 @@ Deprecated alias (prints a warning and forwards):
 python scripts/evaluation/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml
 ```
 
-This regenerates seed_curated mock predictions/metrics, supplemental tables, paper-style report, interop bundles, and module-track reports. It does **not** call paid LLM APIs.
+## Offline mock reproduction (without formal freeze gates)
+
+```powershell
+$env:PYTHONPATH="src"
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml
+```
+
+Without `--require-clean-start`, this is an engineering regeneration path — it must not be treated as a passed formal freeze.
 
 ## Manifest binding
 
-Each reproduction writes:
+Each formal reproduction writes:
 
 `artifacts/fireagent_bench_v1/paper/manifests/paper_artifact_manifest.json`
 
-Fields: commit SHA, dataset SHA, corpus SHA, config SHA, model, method, seed, timestamp, environment, schema version.
+Fields: commit SHA, dataset SHA, corpus SHA, config SHA, model, method, seed, timestamp, environment, schema version, freeze status.
 
 ## Gold isolation
 
 - Runner Bundle (`artifacts/firebench_interop_v1/runner_*`) contains inputs only — no gold.
 - Evaluator Bundle contains gold separately.
 - Prediction generation must not read gold labels.
+- Canonical `run_scenario.py --evaluate` scores from Gold embedded in validated benchmark cases, not from a separate `--gold` file.
 
 ## Real LLM experiments (manual; do not auto-run)
 

@@ -15,18 +15,56 @@ scripts/
 │   └── 01_admin_control_panel_v2.py   # display walkthrough (not experiment entry)
 ├── modules/
 ├── integration/             # legacy-compatible layer scripts
+├── training/                # SFT data + readiness (no GPU train this round)
 └── evaluation/
 ```
 
 ## 0. Canonical Scenario Entrypoint
 
-```powershell
-python scripts/run_scenario.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
-python scripts/run_scenario.py --scenario "..." --full
-python scripts/run_scenario.py --dataset path/to/cases.jsonl --output outputs/manual/results.jsonl
+Allows only `full_system` and true causal re-execution methods. Diagnostic baselines go through `scripts/evaluation/fireagent_bench/compare_methods.py` (or `run_fireagent_bench.py`). Persistence is always `false` (no `--no-persist` / `--allow-runtime-write`). `--evaluate` only with `--dataset` or `--case-file` (canonical `validate_case` rows; no separate `--gold`).
+
+Scenario inference:
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --full
 ```
 
-Uses `fire_agent_demo.pipeline.run_full_pipeline` directly. Defaults are offline-safe and inference-only.
+Benchmark evaluation:
+
+```bash
+python scripts/run_scenario.py \
+  --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
+  --evaluate \
+  --output outputs/manual/test_public_evaluation.json
+```
+
+Baseline / diagnostic:
+
+```bash
+python scripts/evaluation/fireagent_bench/compare_methods.py \
+  --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
+  --llm-mode mock
+```
+
+Uses `fire_agent_demo.pipeline.run_full_pipeline` directly. Defaults: input/agent LLM off, no persist, inference-only unless `--evaluate` on canonical cases.
+
+Training CLIs live under `scripts/training/` (infrastructure ready; no model download / GPU train this round). Formal freeze:
+
+```bash
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --preflight-only \
+  --require-clean-start
+
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --require-clean-start \
+  --verify-deterministic
+```
+
+Formal freeze requires a clean committed HEAD that is not behind `main`.
 
 ## 1. Module Scripts
 

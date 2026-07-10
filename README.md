@@ -170,13 +170,50 @@ python scripts/modules/08_run_llm_briefing.py
 
 ### 3. Canonical Scenario Entrypoint (recommended)
 
-```powershell
-python scripts/run_scenario.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
-python scripts/run_scenario.py --scenario "..." --full
-python scripts/run_scenario.py --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl --limit 10 --output outputs/manual/results.jsonl
+`scripts/run_scenario.py` is the one-click research entry. It allows only `full_system` and true causal re-execution methods. Diagnostic baselines (`llm_only`, `rag_only`, `rule_only`, fixed routers, trace interventions) use `compare_methods.py` / `run_fireagent_bench.py`. Persistence is always off (`allow_persist=false`); there is no `--no-persist` / `--allow-runtime-write`. `--evaluate` requires `--dataset` or `--case-file` with full canonical cases (`validate_case`); the dataset itself carries Gold — do not pass `--gold`.
+
+Scenario inference:
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --full
 ```
 
-Defaults: `input_llm_mode=off`, `agent_llm_mode=off`, no persist, `real_world_execution_allowed=false`, inference-only (no scores without `--gold --evaluate`).
+Benchmark evaluation (canonical cases; no `--gold`):
+
+```bash
+python scripts/run_scenario.py \
+  --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
+  --evaluate \
+  --output outputs/manual/test_public_evaluation.json
+```
+
+Baseline / diagnostic:
+
+```bash
+python scripts/evaluation/fireagent_bench/compare_methods.py \
+  --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
+  --llm-mode mock
+```
+
+Training infrastructure (no model download / GPU train this round): see `docs/en/training/README.md`.
+
+Formal artifact freeze requires a clean committed HEAD that is not behind `main`:
+
+```bash
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --preflight-only \
+  --require-clean-start
+
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --require-clean-start \
+  --verify-deterministic
+```
+
+Defaults for `run_scenario.py`: `input_llm_mode=off`, `agent_llm_mode=off`, no persist, `real_world_execution_allowed=false`, inference-only unless `--evaluate` on canonical cases.
 
 ### 4. Three-layer Integration (legacy-compatible)
 
@@ -224,6 +261,8 @@ Start from the Chinese documentation index:
 - [Methodology and research narrative](docs/zh-CN/02-方法论与研究叙事.md)
 - [Innovation points and module mapping](docs/zh-CN/03-创新点与模块映射.md)
 - [Run, test, and next-stage plan](docs/zh-CN/04-运行测试与下一步计划.md)
+- [Training infrastructure](docs/en/training/README.md)
+- [Reproducibility / freeze](docs/en/evaluation/fireagent_bench/reproducibility.md)
 
 ## Boundary
 

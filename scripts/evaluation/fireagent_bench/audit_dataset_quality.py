@@ -13,6 +13,12 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
 from fire_agent_demo.evaluation.fireagent_bench.validation.dataset_quality import audit_cases
+from fire_agent_demo.evaluation.freeze.path_roots import (
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 
 def main() -> int:
@@ -26,7 +32,17 @@ def main() -> int:
         default=[],
         help="Pairs split_name:path for cross-split overlap checks.",
     )
+    add_path_root_arguments(parser)
     args = parser.parse_args()
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+    args.output = remap_under_root(
+        args.output,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
     cases = read_jsonl(args.cases)
     split_name = args.split_name or args.cases.stem
     other_splits: dict[str, list] = {}

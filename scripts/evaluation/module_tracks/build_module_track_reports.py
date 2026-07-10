@@ -24,6 +24,12 @@ from fire_agent_demo.evaluation.module_tracks.report_builder import (  # noqa: E
     build_module_level_report,
     build_track_report,
 )
+from fire_agent_demo.evaluation.freeze.path_roots import (  # noqa: E402
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 
 CAUSAL_METHOD_BY_MODULE = {
@@ -69,7 +75,24 @@ def main() -> None:
         type=Path,
         default=PAPER_REPORTS_DIR / "module_tracks",
     )
+    add_path_root_arguments(parser)
     args = parser.parse_args()
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+    args.seed_results_dir = remap_under_root(
+        args.seed_results_dir,
+        kind="output",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
+    args.track_reports_dir = remap_under_root(
+        args.track_reports_dir,
+        kind="artifact",
+        output_root=output_root,
+        artifact_root=artifact_root,
+        repo_root=REPO_ROOT,
+    )
 
     outputs = build_reports(
         seed_results_dir=args.seed_results_dir,

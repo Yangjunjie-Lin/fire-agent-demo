@@ -174,13 +174,50 @@ python scripts/modules/08_run_llm_briefing.py
 
 ### 3. 统一场景入口（推荐）
 
-```powershell
-python scripts/run_scenario.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
-python scripts/run_scenario.py --scenario "..." --full
-python scripts/run_scenario.py --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl --limit 10 --output outputs/manual/results.jsonl
+`scripts/run_scenario.py` 是一键研究入口。仅允许 `full_system` 与真实 causal re-execution 方法。诊断基线（`llm_only` / `rag_only` / `rule_only`、固定路由、trace intervention 等）请用 `compare_methods.py` / `run_fireagent_bench.py`。持久化永远关闭（`allow_persist=false`），无 `--no-persist` / `--allow-runtime-write`。`--evaluate` 必须配合 `--dataset` 或 `--case-file`，且每条 case 经 `validate_case`；数据集本身即含 Gold，不要传 `--gold`。
+
+场景推理：
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --full
 ```
 
-默认离线安全：`input_llm_mode=off`、`agent_llm_mode=off`、不写 runtime、无 Gold 时仅 inference（不输出 accuracy/F1）。
+Benchmark 评估（canonical cases；无 `--gold`）：
+
+```bash
+python scripts/run_scenario.py \
+  --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
+  --evaluate \
+  --output outputs/manual/test_public_evaluation.json
+```
+
+Baseline / Diagnostic：
+
+```bash
+python scripts/evaluation/fireagent_bench/compare_methods.py \
+  --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
+  --llm-mode mock
+```
+
+训练基础设施（本轮不下载模型、不跑 GPU 训练）：见 `docs/zh-CN/training/README.md`。
+
+正式 artifact freeze 要求干净已提交 HEAD，且不落后于 `main`：
+
+```bash
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --preflight-only \
+  --require-clean-start
+
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --require-clean-start \
+  --verify-deterministic
+```
+
+`run_scenario.py` 默认：`input_llm_mode=off`、`agent_llm_mode=off`、不写 runtime、`real_world_execution_allowed=false`；未 `--evaluate` 时仅 inference。
 
 ### 4. 三层集成运行（legacy-compatible）
 
@@ -228,6 +265,8 @@ python -m unittest discover tests -v
 - [方法论与研究叙事](docs/zh-CN/02-方法论与研究叙事.md)
 - [创新点与模块映射](docs/zh-CN/03-创新点与模块映射.md)
 - [运行测试与下一步计划](docs/zh-CN/04-运行测试与下一步计划.md)
+- [训练基础设施](docs/zh-CN/training/README.md)
+- [复现 / freeze](docs/en/evaluation/fireagent_bench/reproducibility.md)
 
 ## 安全边界
 

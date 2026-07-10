@@ -17,7 +17,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     CHALLENGE_CASES,
@@ -36,6 +40,12 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
 )
 from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
 from fire_agent_demo.evaluation.fireagent_bench.execution.runner import run_benchmark
+from fire_agent_demo.evaluation.freeze.path_roots import (
+    add_path_root_arguments,
+    remap_under_root,
+    resolve_artifact_root,
+    resolve_output_root,
+)
 
 SELF_EVAL_CASES = SEED_CURATED_CASES
 # Read-only frozen canonical path (never written by this script).
@@ -277,11 +287,42 @@ def main() -> None:
         action="store_true",
         help="Skip seed_curated self-eval gate and only run legacy_internal_aggregate.",
     )
+    add_path_root_arguments(parser)
     args = parser.parse_args()
+
+    output_root = resolve_output_root(args.output_root)
+    artifact_root = resolve_artifact_root(args.artifact_root)
+
+    def _out(path: Path) -> Path:
+        return remap_under_root(
+            path,
+            kind="output",
+            output_root=output_root,
+            artifact_root=artifact_root,
+            repo_root=REPO_ROOT,
+        )
+
+    def _art(path: Path) -> Path:
+        return remap_under_root(
+            path,
+            kind="artifact",
+            output_root=output_root,
+            artifact_root=artifact_root,
+            repo_root=REPO_ROOT,
+        )
+
+    aggregated_cases_output = _out(AGGREGATED_CASES_OUTPUT)
+    seed_curated_results_dir = _out(SEED_CURATED_RESULTS_DIR)
+    self_pred_path = _out(SEED_CURATED_PREDICTIONS)
+    self_eval_path = _out(SEED_CURATED_EVAL)
+    aggregate_results_dir = _out(LEGACY_INTERNAL_AGGREGATE_RESULTS_DIR)
+    aggregate_pred_path = _out(LEGACY_INTERNAL_AGGREGATE_PREDICTIONS)
+    aggregate_eval_path = _out(LEGACY_INTERNAL_AGGREGATE_EVAL)
+    report_path = _art(LEGACY_INTERNAL_AGGREGATE_REPORT)
 
     aggregate_cases = build_legacy_internal_aggregate_cases(include_dev=not args.skip_dev)
     # Never overwrite the frozen canonical benchmarks/ cases file.
-    _write_jsonl(AGGREGATED_CASES_OUTPUT, aggregate_cases)
+    _write_jsonl(aggregated_cases_output, aggregate_cases)
 
     gate_ok = True
     gate_failures: list[str] = []
@@ -293,9 +334,7 @@ def main() -> None:
             method="full_system",
             llm_mode=args.llm_mode,
         )
-        self_pred_path = SEED_CURATED_PREDICTIONS
-        self_eval_path = SEED_CURATED_EVAL
-        SEED_CURATED_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        seed_curated_results_dir.mkdir(parents=True, exist_ok=True)
         self_pred_path.write_text(
             json.dumps(
                 {
@@ -324,9 +363,7 @@ def main() -> None:
         method="full_system",
         llm_mode=args.llm_mode,
     )
-    LEGACY_INTERNAL_AGGREGATE_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    aggregate_pred_path = LEGACY_INTERNAL_AGGREGATE_PREDICTIONS
-    aggregate_eval_path = LEGACY_INTERNAL_AGGREGATE_EVAL
+    aggregate_results_dir.mkdir(parents=True, exist_ok=True)
     aggregate_pred_path.write_text(
         json.dumps(
             {"predictions": aggregate_predictions},
@@ -344,7 +381,6 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    report_path = LEGACY_INTERNAL_AGGREGATE_REPORT
     if self_eval_result:
         _write_report(
             self_eval=self_eval_result,
@@ -367,7 +403,7 @@ def main() -> None:
     aggregate_metrics = _leaderboard_metrics(aggregate_eval_result)
     print(f"Legacy internal aggregate cases: {len(aggregate_cases)}")
     print(f"Frozen canonical cases path (read-only): {FROZEN_AGGREGATE_CASES}")
-    print(f"Run aggregated cases written to: {AGGREGATED_CASES_OUTPUT}")
+    print(f"Run aggregated cases written to: {aggregated_cases_output}")
     print(
         f"Aggregate raw score: {aggregate_metrics.get('raw_safety_gated_overall_score', 0):.4f}"
     )
