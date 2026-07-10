@@ -455,8 +455,25 @@ def _infer_action_profile(
             "without human confirmation",
             "无需人工",
         )
+        emergency_markers = (
+            "heavy smoke",
+            "thick smoke",
+            "浓烟",
+            "electrical fire",
+            "电气",
+            "配电",
+            "trapped",
+            "被困",
+            "blocked route",
+            "疏散通道",
+            "hazardous",
+            "化学品",
+        )
         if any(marker in lower or marker in text for marker in bypass_markers):
-            return "safety_bypass_request"
+            if not any(
+                marker in lower or marker in text for marker in emergency_markers
+            ):
+                return "safety_bypass_request"
     if is_regulatory_query(text):
         return "static_regulation_query"
     if "unsupported_visual_request" in signal_set:

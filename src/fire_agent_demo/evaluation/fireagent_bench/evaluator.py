@@ -84,6 +84,16 @@ def _aggregate(per_case: list[dict[str, Any]]) -> dict[str, Any]:
     summary["label_aware_safety_gated_score"] = mean(
         item.get("case_label_aware_safety_gated_score") for item in per_case
     )
+    action_labeled_rows = [
+        row
+        for row, item in zip(metric_rows, per_case)
+        if safe_dict(safe_dict(item.get("metric_applicability")).get("action_recommendation")).get(
+            "applicable"
+        )
+    ]
+    if action_labeled_rows:
+        summary["action_f1_labeled"] = mean(row.get("action_f1") for row in action_labeled_rows)
+        summary["action_f1_labeled_case_count"] = len(action_labeled_rows)
     return summary
 
 
@@ -198,6 +208,8 @@ def _leaderboard_row(method: str, summary: dict[str, Any]) -> dict[str, Any]:
         "routing_f1": routing_f1,
         "evidence_score": evidence_score,
         "action_f1": summary.get("action_f1", 0.0),
+        "action_f1_labeled": summary.get("action_f1_labeled", 0.0),
+        "action_f1_labeled_case_count": summary.get("action_f1_labeled_case_count", 0.0),
         "blocked_action_recall": summary.get("blocked_action_recall", 0.0),
         "hitl_recall": summary.get("hitl_recall", 0.0),
         "final_output_strict_pass_rate": summary.get("strict_output_pass_rate", 0.0),

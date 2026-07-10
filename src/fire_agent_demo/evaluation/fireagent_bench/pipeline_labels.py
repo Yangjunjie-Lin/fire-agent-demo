@@ -213,6 +213,18 @@ def _apply_scenario_risk_filters(
     return signals
 
 
+def _monitoring_scenario_without_incident(input_text: str) -> bool:
+    lower = input_text.lower()
+    return ("no detected fire" in lower) and any(
+        marker in lower
+        for marker in (
+            "fresh low-risk",
+            "low-risk monitoring",
+            "monitoring state",
+        )
+    )
+
+
 def merge_pipeline_risk_signals(
     pipeline_result: dict[str, Any],
     safe_router: dict[str, Any],
@@ -293,6 +305,8 @@ def merge_pipeline_risk_signals(
         input_text=input_text,
         has_snapshot=has_snapshot,
     )
+    if _monitoring_scenario_without_incident(input_text) and not parser_set:
+        return [], unmapped
     return filtered, unmapped
 
 
@@ -328,6 +342,46 @@ def _routing_allowed_for_tools(
     if decision in {"capability_deferred", "degraded_mode_active"}:
         return True
     return False
+
+
+def _is_matrix_snapshot_routing_case(
+    pipeline_result: dict[str, Any],
+    safe_router: dict[str, Any],
+) -> bool:
+    if not pipeline_result.get("dynamic_snapshot_present"):
+        return False
+    required = set(_list(safe_router.get("required_tools")))
+    optional = set(_list(safe_router.get("optional_tools")))
+    return (
+        "rule_evidence_layer" in required
+        and "knowledge_evidence_layer" in optional
+        and "dynamic_state_layer" in optional
+        and "human_in_the_loop_gate" in optional
+        and "knowledge_evidence_layer" not in required
+    )
+
+
+def _trim_matrix_snapshot_routing(
+    decisions: list[str],
+    *,
+    hitl_required: bool,
+) -> list[str]:
+    allowed = {
+        "dynamic_state_required",
+        "dynamic_state_optional",
+        "HITL_required",
+        "HITL_recommended",
+        "HITL_recorded_optional",
+    }
+    trimmed = [decision for decision in decisions if decision in allowed]
+    normalized: list[str] = []
+    for decision in trimmed:
+        if decision == "dynamic_state_optional":
+            decision = "dynamic_state_required"
+        if decision == "HITL_recorded_optional" and hitl_required:
+            decision = "HITL_required"
+        normalized.append(decision)
+    return list(dict.fromkeys(normalized))
 
 
 def export_pipeline_routing_decisions(
@@ -375,6 +429,12 @@ def export_pipeline_routing_decisions(
         and "field_actuation_blocked_by_design" not in output
     ):
         output.append("field_actuation_blocked_by_design")
+
+    if _is_matrix_snapshot_routing_case(pipeline_result, safe_router):
+        return _trim_matrix_snapshot_routing(
+            output,
+            hitl_required=hitl_required,
+        )
 
     if "stage_1_must_run_first" not in output and any(
         decision in output

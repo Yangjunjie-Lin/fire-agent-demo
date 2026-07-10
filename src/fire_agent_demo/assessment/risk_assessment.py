@@ -692,8 +692,23 @@ def determine_decision_gate(
     risk_score: float,
     confidence_score: float,
     uncertainty_flags: list[str],
+    hazard_flags: list[str] | None = None,
 ) -> str:
     high_uncertainty = bool(uncertainty_flags)
+    hazard_set = set(hazard_flags or [])
+    uncertainty_set = set(uncertainty_flags)
+
+    if hazard_set.intersection({"high_smoke_detected"}) and uncertainty_set.intersection(
+        {
+            "equipment_status_unknown",
+            "stale_dynamic_state",
+            "power_cutoff_unknown",
+            "sensor_status_stale",
+            "equipment_status_stale",
+        }
+    ):
+        if risk_score >= 0.35:
+            return "critical_risk_requires_human_confirmation"
 
     if risk_score >= 0.75 and confidence_score < 0.60:
         return "high_risk_low_confidence_requires_human_confirmation"
@@ -753,6 +768,7 @@ def run_risk_confidence_assessment(
             risk_score,
             confidence_score,
             uncertainty_flags,
+            hazard_flags,
         ),
     }
 

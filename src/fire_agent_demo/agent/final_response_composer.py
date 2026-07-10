@@ -949,19 +949,17 @@ def compose_final_response(
     hitl_result = sections["human_in_the_loop"]
     blocked_actions = _get_blocked_actions(sections, briefing)
 
+    combined_risk_signals = _as_list(
+        sections["agent_brain"].get("all_risk_signals")
+        or _get_situation(briefing).get("risk_signals")
+    )
+
     final_status, final_response_allowed, gate_reason = determine_final_status(
         safety_result=safety_result,
         hitl_result=hitl_result,
         blocked_actions=blocked_actions,
         input_text=scenario_input,
-        risk_signals=_as_list(
-            _get_situation(briefing).get("risk_signals")
-            or sections["agent_brain"].get("all_risk_signals")
-        ),
-    )
-    combined_risk_signals = _as_list(
-        sections["agent_brain"].get("all_risk_signals")
-        or _get_situation(briefing).get("risk_signals")
+        risk_signals=combined_risk_signals,
     )
 
     final_sections = build_final_sections(

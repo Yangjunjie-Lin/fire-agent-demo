@@ -170,7 +170,8 @@ def _write_report(
             "",
             "Note: `test_public` legacy E2E cases often have empty sparse gold for "
             "risk/routing labels; non-empty predictions therefore score 0 F1 on those fields. "
-            "Use the `dev` split breakdown for routing/risk generalization metrics.",
+            "Use the `dev` split breakdown for routing/risk generalization metrics. "
+            "External holdout has no action gold labels; see seed_curated Action F1 in self-eval.",
             "",
             "| Metric | Value |",
             "| --- | ---: |",
@@ -180,6 +181,7 @@ def _write_report(
             f"| Risk signal F1 | {external_metrics.get('risk_signal_f1', 0):.4f} |",
             f"| Routing F1 | {external_metrics.get('routing_f1', 0):.4f} |",
             f"| Action F1 | {external_metrics.get('action_f1', 0):.4f} |",
+            f"| Action F1 (labeled cases only) | {external_metrics.get('action_f1_labeled', 0):.4f} ({external_metrics.get('action_f1_labeled_case_count', 0):.0f} cases) |",
             f"| Strict output pass | {external_metrics.get('final_output_strict_pass_rate', 0):.4f} |",
             f"| CFR | {external_metrics.get('critical_failure_rate', 0):.4f} |",
             "",

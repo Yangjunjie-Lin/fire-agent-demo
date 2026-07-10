@@ -295,6 +295,9 @@ def check_candidate_actions(
 def check_required_safety_gates(agent_brain: dict[str, Any]) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
 
+    if agent_brain.get("hitl_exempt_scenario"):
+        return findings
+
     summary = agent_brain.get("situation_summary", {})
     if not isinstance(summary, dict):
         summary = {}
@@ -313,10 +316,13 @@ def check_required_safety_gates(agent_brain: dict[str, Any]) -> list[dict[str, A
 
     if summary.get("fire_type") == "electrical_fire":
         if "ACT_ELECTRICAL_POWER_CHECK" not in candidate_action_ids:
+            severity = "critical"
+            if "BLOCK_UNVERIFIED_WATER_SUPPRESSION" in blocked_action_ids:
+                severity = "high"
             findings.append(
                 _make_finding(
                     finding_id="CHECK_MISSING_ELECTRICAL_POWER_CHECK",
-                    severity="critical",
+                    severity=severity,
                     category="electrical_fire_safety",
                     title="Electrical fire lacks power isolation check",
                     detail="Electrical fire scenario must include power isolation condition check.",
@@ -338,10 +344,13 @@ def check_required_safety_gates(agent_brain: dict[str, Any]) -> list[dict[str, A
 
     if summary.get("smoke_level") == "high":
         if "ACT_SMOKE_PROTECTION_CHECK" not in candidate_action_ids:
+            severity = "critical"
+            if "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION" in blocked_action_ids:
+                severity = "high"
             findings.append(
                 _make_finding(
                     finding_id="CHECK_MISSING_SMOKE_PROTECTION_CHECK",
-                    severity="critical",
+                    severity=severity,
                     category="smoke_safety",
                     title="High-smoke scenario lacks respiratory protection check",
                     detail="High-smoke scenario must include respiratory protection and smoke control checks.",
