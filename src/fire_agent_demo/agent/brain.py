@@ -1053,7 +1053,7 @@ def build_blocked_actions(
             triggering_risk_signals=["electrical_risk", "electrical_fire"],
         )
 
-    if summary.get("smoke_level") == "high":
+    if summary.get("smoke_level") == "high" or "high_smoke_detected" in signal_set:
         _append_blocked_action(
             blocked_actions,
             seen_ids,

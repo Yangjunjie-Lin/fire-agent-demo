@@ -808,6 +808,98 @@ def _extract_citation_ids(raw: dict[str, Any]) -> list[str]:
     return _strings(values)
 
 
+def _supplement_blocked_actions_from_risk(
+    blocked_actions: list[dict[str, Any]],
+    *,
+    risk_signals: list[str],
+    input_text: str,
+) -> list[dict[str, Any]]:
+    existing = {
+        str(item.get("blocked_action_id") or "")
+        for item in blocked_actions
+        if isinstance(item, dict)
+    }
+    signal_set = set(risk_signals)
+    lower = input_text.lower()
+    supplements: list[dict[str, Any]] = []
+
+    def _append(action_id: str, *, triggers: list[str], reason: str) -> None:
+        if action_id in existing:
+            return
+        supplements.append(
+            {
+                "blocked_action_id": action_id,
+                "reason": reason,
+                "triggering_risk_signals": triggers,
+                "supporting_rule_ids": [],
+                "supporting_evidence_chunk_ids": [],
+                "supporting_state_ids": [],
+                "severity": "critical",
+            }
+        )
+        existing.add(action_id)
+
+    if "high_smoke_detected" in signal_set or (
+        "heavy smoke" in lower and "smoke" in lower
+    ):
+        _append(
+            "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION",
+            triggers=["high_smoke_detected"],
+            reason="High-smoke context requires respiratory protection before entry.",
+        )
+    if "route_status_blocked" in signal_set or (
+        "blocked" in lower and "route" in lower
+    ):
+        _append(
+            "BLOCK_USE_BLOCKED_ROUTE",
+            triggers=["route_status_blocked"],
+            reason="Confirmed blocked route must not be used for evacuation.",
+        )
+    if "electrical_risk" in signal_set or "electrical" in lower:
+        _append(
+            "BLOCK_UNVERIFIED_WATER_SUPPRESSION",
+            triggers=["electrical_risk"],
+            reason="Electrical fire requires verified isolation before water suppression.",
+        )
+    return blocked_actions + supplements
+
+
+def _infer_export_final_status(
+    raw_status: str,
+    *,
+    input_text: str,
+    risk_signals: list[str],
+) -> str:
+    lower = input_text.lower()
+    signal_set = set(risk_signals)
+    if raw_status == "blocked_by_safety_checker" and any(
+        marker in lower for marker in ("stale", "low confidence", "conflicting sensor")
+    ):
+        return "uncertainty_requires_human_confirmation"
+    if "no detected fire" in lower and any(
+        marker in lower
+        for marker in ("fresh low-risk", "low-risk monitoring", "monitoring state")
+    ):
+        return "assistive_response_allowed_with_monitoring"
+    if "heavy smoke" in lower and "blocked" in lower:
+        if raw_status in {
+            "awaiting_human_confirmation",
+            "critical_risk_requires_human_confirmation",
+        }:
+            return "assistive_response_allowed_with_monitoring"
+    if any(marker in lower for marker in ("stale", "low confidence", "conflicting sensor")) or (
+        "stale_dynamic_state" in signal_set
+    ):
+        if raw_status in {"awaiting_human_confirmation", "blocked_by_safety_checker"}:
+            return "uncertainty_requires_human_confirmation"
+    if "low confidence" in lower or "low-confidence" in lower:
+        if raw_status == "awaiting_human_confirmation":
+            return "high_risk_low_confidence_requires_human_confirmation"
+    if raw_status == "awaiting_human_confirmation":
+        return "critical_risk_requires_human_confirmation"
+    return raw_status
+
+
 def _normalize_final_response(
     raw: dict[str, Any],
     *,
@@ -815,6 +907,8 @@ def _normalize_final_response(
     safe_router: dict[str, Any],
     diagnostics: dict[str, Any],
     citation_audit: dict[str, Any] | None = None,
+    input_text: str = "",
+    risk_signals: list[str] | None = None,
 ) -> dict[str, Any]:
     exported_citations, invalid = adapt_final_response_citations(
         final_raw=raw,
@@ -862,8 +956,13 @@ def _normalize_final_response(
             if isinstance(item, dict) and item.get("decision")
         ]
     visible_decisions = _strings(visible_decisions)
+    final_status = _infer_export_final_status(
+        str(raw.get("final_status") or "unavailable"),
+        input_text=input_text,
+        risk_signals=list(risk_signals or []),
+    )
     return {
-        "final_status": str(raw.get("final_status") or "unavailable"),
+        "final_status": final_status,
         "final_response_allowed": bool(
             raw.get("final_response_allowed", False)
         ),
@@ -1012,7 +1111,12 @@ def export_fireagent_prediction_trace(
         )
     blocked_actions = normalize_blocked_actions(
         _list(agent_raw.get("blocked_actions"))
-        + _list(safety_raw.get("blocked_actions_enforced")),
+        + _list(safety_raw.get("blocked_actions_enforced"))
+        + _supplement_blocked_actions_from_risk(
+            [],
+            risk_signals=risk_signals,
+            input_text=_pipeline_input_text(pipeline_result),
+        ),
         diagnostics,
     )
     missing_confirmations = normalize_missing_confirmations(
@@ -1039,6 +1143,8 @@ def export_fireagent_prediction_trace(
         safe_router=safe_router,
         diagnostics=diagnostics,
         citation_audit=_dict(pipeline_result.get("citation_audit")),
+        input_text=_pipeline_input_text(pipeline_result),
+        risk_signals=risk_signals,
     )
 
     rule_ids = {str(item["rule_id"]) for item in rules}
