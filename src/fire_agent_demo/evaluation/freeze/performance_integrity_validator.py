@@ -25,6 +25,17 @@ def _as_float(value: Any) -> float | None:
     return numeric_value(value)
 
 
+def _module_latency_value(value: Any) -> float | None:
+    """Extract a comparable latency from a float or percentile summary dict."""
+    if isinstance(value, dict):
+        for key in ("max", "mean", "p50", "median"):
+            parsed = _as_float(value.get(key))
+            if parsed is not None:
+                return parsed
+        return None
+    return _as_float(value)
+
+
 def validate_performance_integrity(
     performance: dict[str, Any] | None = None,
     *,
@@ -139,11 +150,13 @@ def validate_performance_integrity(
     module_calls = performance.get("module_call_counts") or performance.get(
         "module_calls"
     )
+    module_lat_values: dict[str, float] = {}
     if isinstance(module_latency, dict):
         for module, lat in module_latency.items():
-            lat_v = _as_float(lat)
+            lat_v = _module_latency_value(lat)
             if lat_v is None:
                 continue
+            module_lat_values[str(module)] = lat_v
             if lat_v < 0:
                 errors.append(f"module {module} latency_ms < 0: {lat_v}")
             if isinstance(module_calls, dict):
@@ -152,6 +165,46 @@ def validate_performance_integrity(
                     errors.append(
                         f"module {module} call_count=0 but latency_ms={lat_v}"
                     )
+
+        # Executed modules must not all be fixed zeros; skipped must be 0.
+        if isinstance(module_calls, dict) and module_calls:
+            executed_lats = [
+                module_lat_values[m]
+                for m, calls in module_calls.items()
+                if _as_float(calls) is not None
+                and _as_float(calls) > 0
+                and m in module_lat_values
+            ]
+            skipped_nonzero = [
+                m
+                for m, calls in module_calls.items()
+                if _as_float(calls) is not None
+                and _as_float(calls) == 0
+                and module_lat_values.get(str(m), 0.0) != 0.0
+            ]
+            if executed_lats and all(v == 0.0 for v in executed_lats):
+                errors.append(
+                    "executed module latencies are all fixed 0; real timing required"
+                )
+            for m in skipped_nonzero:
+                errors.append(f"skipped module {m} must have latency_ms=0")
+        elif module_lat_values:
+            # No call counts: still reject all-zero module latency maps.
+            if all(v == 0.0 for v in module_lat_values.values()):
+                errors.append(
+                    "module latencies are all fixed 0; real timing required"
+                )
+
+        # end_to_end >= max single-module latency.
+        e2e = _as_float(performance.get("end_to_end_latency_ms"))
+        if e2e is None and isinstance(latency, dict):
+            e2e = _as_float(latency.get("max"))
+        if e2e is not None and module_lat_values:
+            max_module = max(module_lat_values.values())
+            if e2e + 1e-9 < max_module:
+                errors.append(
+                    f"end_to_end latency ({e2e}) < max module latency ({max_module})"
+                )
 
     # Also accept nested module stats: {module: {latency_ms, call_count}}
     modules = performance.get("modules")

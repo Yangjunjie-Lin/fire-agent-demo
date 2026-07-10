@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import statistics
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import time
 import yaml
@@ -42,19 +43,35 @@ from fire_agent_demo.evaluation.resource_experiments.scheduling import (
     run_indexed,
     select_shard,
 )
+from fire_agent_demo.knowledge.evidence_retriever import get_chunk_id, get_triple_id
+from fire_agent_demo.knowledge.rule_matcher import get_record_id
 from fire_agent_demo.paths import PROJECT_ROOT
 from fire_agent_demo.resources import load_resource_bundle
 from fire_agent_demo.resources.cache import ResourceCache
+from fire_agent_demo.resources.fingerprint import sha256_text, stable_json_dumps
+from fire_agent_demo.resources.manifest import build_resource_manifest
 from fire_agent_demo.resources.models import LoadedResourceBundle
 from fire_agent_demo.scenario_runner.inputs import online_input_only, resolve_dynamic_state
 from fire_agent_demo.scenario_runner.outputs import build_failed_record, build_run_record
 
 
+@dataclass(frozen=True)
+class ExperimentWorkItem:
+    execution_id: str
+    case_id: str
+    repetition_index: int
+    phase: Literal["warmup", "formal"]
+    input_index: int
+    case: dict[str, Any]
+
+
 @dataclass
 class CaseResult:
+    execution_id: str
     index: int
     case_id: str
-    is_warmup: bool
+    repetition_index: int
+    phase: Literal["warmup", "formal"]
     status: str
     latency_ms: float
     prediction: dict[str, Any] | None
@@ -63,6 +80,25 @@ class CaseResult:
     provider_llm_calls: int
     mock_llm_calls: int
     case: dict[str, Any]
+
+    @property
+    def is_warmup(self) -> bool:
+        return self.phase == "warmup"
+
+
+@dataclass(frozen=True)
+class AblationFingerprint:
+    parent_resource_bundle_id: str | None
+    parent_resource_bundle_sha256: str | None
+    effective_resource_bundle_id: str
+    effective_resource_bundle_sha256: str
+    effective_rule_count: int
+    effective_evidence_chunk_count: int
+    effective_triple_count: int
+    suppress_dynamic_snapshots: bool
+    resource_ablation_id: str | None
+    disabled_resources: tuple[str, ...]
+    is_ablation: bool
 
 
 def sha256_file(path: Path) -> str:
@@ -75,6 +111,94 @@ def sha256_file(path: Path) -> str:
 
 def _normalize_disabled_token(token: str) -> str:
     return str(token).strip().lower().replace("-", "_")
+
+
+def _record_ids(
+    records: list[dict[str, Any]],
+    *,
+    kind: Literal["rule", "evidence", "triple"],
+) -> list[str]:
+    ids: list[str] = []
+    for index, record in enumerate(records):
+        if kind == "rule":
+            ids.append(get_record_id(record, "rule", index))
+        elif kind == "evidence":
+            ids.append(str(record.get("_chunk_id") or get_chunk_id(record)))
+        else:
+            ids.append(str(record.get("_triple_id") or get_triple_id(record)))
+    return sorted({item for item in ids if item})
+
+
+def compute_effective_resource_fingerprint(
+    *,
+    parent_bundle: LoadedResourceBundle,
+    filtered_bundle: LoadedResourceBundle,
+    suppress_dynamic: bool,
+    experiment_type: str,
+    resource_ablation_id: str | None,
+    disabled_resources: list[str],
+) -> AblationFingerprint:
+    """Derive parent/effective resource identity after in-memory ablation."""
+    parent_id = str(
+        (parent_bundle.manifest or {}).get("bundle_id")
+        or parent_bundle.config.bundle_id
+        or ""
+    )
+    parent_sha = str(
+        (parent_bundle.manifest or {}).get("resource_bundle_sha256") or ""
+    )
+    is_ablation = (
+        experiment_type == "resource_ablation"
+        or bool(resource_ablation_id)
+        or bool(disabled_resources)
+    )
+    rule_ids = _record_ids(filtered_bundle.rule_records, kind="rule")
+    evidence_ids = _record_ids(filtered_bundle.evidence_chunks, kind="evidence")
+    triple_ids = _record_ids(filtered_bundle.kg_triples, kind="triple")
+    disabled_sorted = tuple(sorted(str(item) for item in disabled_resources))
+
+    if not is_ablation:
+        return AblationFingerprint(
+            parent_resource_bundle_id=None,
+            parent_resource_bundle_sha256=None,
+            effective_resource_bundle_id=parent_id,
+            effective_resource_bundle_sha256=parent_sha,
+            effective_rule_count=len(filtered_bundle.rule_records),
+            effective_evidence_chunk_count=len(filtered_bundle.evidence_chunks),
+            effective_triple_count=len(filtered_bundle.kg_triples),
+            suppress_dynamic_snapshots=suppress_dynamic,
+            resource_ablation_id=None,
+            disabled_resources=(),
+            is_ablation=False,
+        )
+
+    ablation_key = resource_ablation_id or (
+        "+".join(disabled_sorted) if disabled_sorted else "custom"
+    )
+    effective_id = f"{parent_id}::{ablation_key}"
+    payload = {
+        "parent_resource_bundle_sha256": parent_sha,
+        "resource_ablation_id": resource_ablation_id,
+        "disabled_resources": list(disabled_sorted),
+        "rule_ids": rule_ids,
+        "evidence_ids": evidence_ids,
+        "triple_ids": triple_ids,
+        "suppress_dynamic_snapshots": bool(suppress_dynamic),
+    }
+    effective_sha = sha256_text(stable_json_dumps(payload))
+    return AblationFingerprint(
+        parent_resource_bundle_id=parent_id,
+        parent_resource_bundle_sha256=parent_sha,
+        effective_resource_bundle_id=effective_id,
+        effective_resource_bundle_sha256=effective_sha,
+        effective_rule_count=len(filtered_bundle.rule_records),
+        effective_evidence_chunk_count=len(filtered_bundle.evidence_chunks),
+        effective_triple_count=len(filtered_bundle.kg_triples),
+        suppress_dynamic_snapshots=suppress_dynamic,
+        resource_ablation_id=resource_ablation_id,
+        disabled_resources=disabled_sorted,
+        is_ablation=True,
+    )
 
 
 def apply_resource_ablation(
@@ -121,6 +245,50 @@ def apply_resource_ablation(
     return filtered, suppress_dynamic
 
 
+def build_experiment_work_items(
+    sharded_cases: list[dict[str, Any]],
+    *,
+    warmup_cases: int,
+    repetitions: int,
+) -> list[ExperimentWorkItem]:
+    """Warmup copies first N unique cases, then full formal set × repetitions."""
+    unique = list(sharded_cases)
+    warmup_n = min(max(int(warmup_cases), 0), len(unique))
+    reps = max(int(repetitions), 1)
+    items: list[ExperimentWorkItem] = []
+    input_index = 0
+
+    for warmup_index, case in enumerate(unique[:warmup_n]):
+        case_id = str(case["case_id"])
+        items.append(
+            ExperimentWorkItem(
+                execution_id=f"warmup::{case_id}::{warmup_index}",
+                case_id=case_id,
+                repetition_index=0,
+                phase="warmup",
+                input_index=input_index,
+                case=copy.deepcopy(case),
+            )
+        )
+        input_index += 1
+
+    for rep in range(reps):
+        for case in unique:
+            case_id = str(case["case_id"])
+            items.append(
+                ExperimentWorkItem(
+                    execution_id=f"formal::{case_id}::rep_{rep}",
+                    case_id=case_id,
+                    repetition_index=rep,
+                    phase="formal",
+                    input_index=input_index,
+                    case=copy.deepcopy(case),
+                )
+            )
+            input_index += 1
+    return items
+
+
 def _rel(path: Path) -> str:
     try:
         return path.resolve().relative_to(PROJECT_ROOT.resolve()).as_posix()
@@ -152,31 +320,66 @@ def _write_resolved_yamls(
     )
 
 
+def _annotate_prediction(
+    prediction: dict[str, Any] | None,
+    *,
+    work_item: ExperimentWorkItem,
+    experiment: ExperimentConfig,
+    ablation: AblationFingerprint,
+) -> dict[str, Any] | None:
+    if not isinstance(prediction, dict):
+        return None
+    run_config = dict(prediction.get("run_config") or {})
+    run_config["execution_id"] = work_item.execution_id
+    run_config["repetition_index"] = work_item.repetition_index
+    run_config["phase"] = work_item.phase
+    run_config["parent_resource_bundle_id"] = ablation.parent_resource_bundle_id
+    run_config["parent_resource_bundle_sha256"] = ablation.parent_resource_bundle_sha256
+    run_config["effective_resource_bundle_id"] = ablation.effective_resource_bundle_id
+    run_config["effective_resource_bundle_sha256"] = (
+        ablation.effective_resource_bundle_sha256
+    )
+    if ablation.is_ablation or experiment.experiment_type == "resource_ablation":
+        run_config["experiment_type"] = "resource_ablation"
+        run_config["resource_ablation_id"] = experiment.resource_ablation_id
+        run_config["disabled_resources"] = list(experiment.disabled_resources)
+        run_config["reexecution"] = True
+        run_config["causal_module_claim"] = False
+    annotated = {
+        **prediction,
+        "execution_id": work_item.execution_id,
+        "repetition_index": work_item.repetition_index,
+        "phase": work_item.phase,
+        "run_config": run_config,
+    }
+    return annotated
+
+
 def _execute_one_case(
     *,
-    case: dict[str, Any],
-    index: int,
-    is_warmup: bool,
+    work_item: ExperimentWorkItem,
     experiment: ExperimentConfig,
     resource_bundle: LoadedResourceBundle,
     runtime_config: Any,
     suppress_dynamic: bool,
+    ablation: AblationFingerprint,
 ) -> CaseResult:
-    case_id = str(case["case_id"])
+    case = work_item.case
+    case_id = work_item.case_id
     online = online_input_only(case)
     scenario = str(online.get("scenario") or "")
-    if suppress_dynamic:
-        dynamic_state = None
-        dynamic_source = "none"
-    else:
-        dynamic_state, dynamic_source = resolve_dynamic_state(
-            cli_state=None,
-            row=online,
-            resource_bundle=resource_bundle,
-        )
 
     started = time.perf_counter()
     try:
+        if suppress_dynamic:
+            dynamic_state = None
+            dynamic_source = "none"
+        else:
+            dynamic_state, dynamic_source = resolve_dynamic_state(
+                cli_state=None,
+                row=online,
+                resource_bundle=resource_bundle,
+            )
         record = build_run_record(
             scenario=scenario,
             scenario_id=case_id,
@@ -191,31 +394,29 @@ def _execute_one_case(
             runtime_config=runtime_config,
         )
         latency_ms = (time.perf_counter() - started) * 1000.0
-        # Prefer pipeline timing when present.
         run_cfg = record.get("run_config") or {}
         module_latency = dict(run_cfg.get("module_latency_ms") or {})
         if record.get("canonical_prediction"):
             runtime = (record["canonical_prediction"].get("runtime") or {})
             if runtime.get("latency_ms") is not None:
                 latency_ms = float(runtime["latency_ms"])
-        prediction = record.get("canonical_prediction")
-        if experiment.experiment_type == "resource_ablation" and isinstance(
-            prediction, dict
-        ):
-            run_config = dict(prediction.get("run_config") or {})
-            run_config["experiment_type"] = "resource_ablation"
-            run_config["resource_ablation_id"] = experiment.resource_ablation_id
-            run_config["disabled_resources"] = list(experiment.disabled_resources)
-            run_config["reexecution"] = True
-            run_config["causal_module_claim"] = False
-            prediction = {**prediction, "run_config": run_config}
+        prediction = _annotate_prediction(
+            record.get("canonical_prediction")
+            if isinstance(record.get("canonical_prediction"), dict)
+            else None,
+            work_item=work_item,
+            experiment=experiment,
+            ablation=ablation,
+        )
         return CaseResult(
-            index=index,
+            execution_id=work_item.execution_id,
+            index=work_item.input_index,
             case_id=case_id,
-            is_warmup=is_warmup,
+            repetition_index=work_item.repetition_index,
+            phase=work_item.phase,
             status="ok",
             latency_ms=float(latency_ms),
-            prediction=prediction if isinstance(prediction, dict) else None,
+            prediction=prediction,
             failure=None,
             module_latency_ms={str(k): float(v) for k, v in module_latency.items()},
             provider_llm_calls=int(run_cfg.get("provider_llm_call_count") or 0),
@@ -233,17 +434,22 @@ def _execute_one_case(
             exc=exc,
         )
         return CaseResult(
-            index=index,
+            execution_id=work_item.execution_id,
+            index=work_item.input_index,
             case_id=case_id,
-            is_warmup=is_warmup,
+            repetition_index=work_item.repetition_index,
+            phase=work_item.phase,
             status="failed",
             latency_ms=float(latency_ms),
             prediction=None,
             failure={
+                "execution_id": work_item.execution_id,
                 "case_id": case_id,
+                "repetition_index": work_item.repetition_index,
+                "phase": work_item.phase,
+                "is_warmup": work_item.phase == "warmup",
                 "error_type": failed.get("error_type"),
                 "error_message": failed.get("error_message"),
-                "is_warmup": is_warmup,
             },
             module_latency_ms={},
             provider_llm_calls=0,
@@ -252,21 +458,180 @@ def _execute_one_case(
         )
 
 
+def _formal_predictions(results: list[CaseResult]) -> list[dict[str, Any]]:
+    return [
+        row.prediction
+        for row in results
+        if row.phase == "formal"
+        and row.status == "ok"
+        and isinstance(row.prediction, dict)
+    ]
+
+
 def _persist_progress(
     run_dir: Path,
     *,
     checkpoint: CheckpointStore,
     results: list[CaseResult],
+    repetitions: int,
 ) -> None:
-    predictions = [
-        row.prediction
-        for row in results
-        if row.status == "ok" and isinstance(row.prediction, dict)
-    ]
+    formal_preds = _formal_predictions(results)
     failures = [row.failure for row in results if row.failure is not None]
-    atomic_write_jsonl(run_dir / "predictions.jsonl", predictions)
+    if repetitions <= 1:
+        atomic_write_jsonl(run_dir / "predictions.jsonl", formal_preds)
+    else:
+        atomic_write_jsonl(run_dir / "predictions_by_execution.jsonl", formal_preds)
     atomic_write_jsonl(run_dir / "failures.jsonl", failures)  # type: ignore[arg-type]
     checkpoint.persist()
+
+
+def _load_prior_predictions(
+    run_dir: Path,
+    *,
+    repetitions: int,
+) -> dict[str, dict[str, Any]]:
+    prior: dict[str, dict[str, Any]] = {}
+    paths = (
+        [run_dir / "predictions_by_execution.jsonl", run_dir / "predictions.jsonl"]
+        if repetitions > 1
+        else [run_dir / "predictions.jsonl", run_dir / "predictions_by_execution.jsonl"]
+    )
+    for path in paths:
+        if not path.is_file():
+            continue
+        for row in read_jsonl(path):
+            if not isinstance(row, dict):
+                continue
+            execution_id = row.get("execution_id")
+            if execution_id:
+                prior[str(execution_id)] = row
+            elif row.get("case_id") and repetitions <= 1:
+                prior[f"formal::{row['case_id']}::rep_0"] = row
+        if prior:
+            break
+    return prior
+
+
+def _result_from_prior(
+    work_item: ExperimentWorkItem,
+    prior: dict[str, dict[str, Any]],
+) -> CaseResult | None:
+    prediction = prior.get(work_item.execution_id)
+    if prediction is None:
+        return None
+    return CaseResult(
+        execution_id=work_item.execution_id,
+        index=work_item.input_index,
+        case_id=work_item.case_id,
+        repetition_index=work_item.repetition_index,
+        phase=work_item.phase,
+        status="ok",
+        latency_ms=float((prediction.get("runtime") or {}).get("latency_ms") or 0.0),
+        prediction=prediction,
+        failure=None,
+        module_latency_ms={},
+        provider_llm_calls=0,
+        mock_llm_calls=0,
+        case=work_item.case,
+    )
+
+
+def _aggregate_evaluations_by_case(
+    by_repetition: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    scores_by_case: dict[str, list[float]] = {}
+    label_scores_by_case: dict[str, list[float]] = {}
+    for payload in by_repetition.values():
+        for row in payload.get("per_case_results") or []:
+            if not isinstance(row, dict) or not row.get("case_id"):
+                continue
+            case_id = str(row["case_id"])
+            scores_by_case.setdefault(case_id, []).append(
+                float(row.get("case_safety_gated_score") or 0.0)
+            )
+            label_scores_by_case.setdefault(case_id, []).append(
+                float(row.get("case_label_aware_safety_gated_score") or 0.0)
+            )
+
+    per_case: list[dict[str, Any]] = []
+    for case_id in sorted(scores_by_case):
+        scores = scores_by_case[case_id]
+        label_scores = label_scores_by_case.get(case_id) or []
+        per_case.append(
+            {
+                "case_id": case_id,
+                "repetition_count": len(scores),
+                "case_safety_gated_score_mean": statistics.fmean(scores),
+                "case_safety_gated_score_variance": (
+                    statistics.pvariance(scores) if len(scores) > 1 else 0.0
+                ),
+                "case_label_aware_safety_gated_score_mean": (
+                    statistics.fmean(label_scores) if label_scores else 0.0
+                ),
+                "case_label_aware_safety_gated_score_variance": (
+                    statistics.pvariance(label_scores) if len(label_scores) > 1 else 0.0
+                ),
+            }
+        )
+
+    overall_means = [row["case_safety_gated_score_mean"] for row in per_case]
+    return {
+        "aggregation": "mean_variance_by_case_id",
+        "per_repetition_keys": sorted(by_repetition.keys()),
+        "per_case_results": per_case,
+        "summary": {
+            "case_count": len(per_case),
+            "mean_case_safety_gated_score": (
+                statistics.fmean(overall_means) if overall_means else 0.0
+            ),
+        },
+    }
+
+
+def _evaluate_formal_results(
+    formal_ok: list[CaseResult],
+    *,
+    repetitions: int,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, list[dict[str, Any]]]:
+    """Return (evaluations, by_repetition, aggregated, case_metrics_rows)."""
+    if not formal_ok:
+        return None, None, None, []
+
+    if repetitions <= 1:
+        eval_cases = [row.case for row in formal_ok]
+        eval_preds = [row.prediction for row in formal_ok if row.prediction is not None]
+        if len(eval_cases) != len(eval_preds):
+            return None, None, None, []
+        evaluation = evaluate_benchmark(eval_cases, eval_preds)
+        case_metrics = [
+            item
+            for item in (evaluation.get("per_case_results") or [])
+            if isinstance(item, dict)
+        ]
+        return evaluation, None, None, case_metrics
+
+    by_repetition: dict[str, dict[str, Any]] = {}
+    case_metrics: list[dict[str, Any]] = []
+    for rep in range(repetitions):
+        rep_rows = [row for row in formal_ok if row.repetition_index == rep]
+        if not rep_rows:
+            continue
+        eval_cases = [row.case for row in rep_rows]
+        eval_preds = [row.prediction for row in rep_rows if row.prediction is not None]
+        if len(eval_cases) != len(eval_preds):
+            continue
+        # Gold matching uses case_id; each repetition is scored independently.
+        payload = evaluate_benchmark(eval_cases, eval_preds)
+        by_repetition[str(rep)] = payload
+        for item in payload.get("per_case_results") or []:
+            if isinstance(item, dict):
+                case_metrics.append({**item, "repetition_index": rep})
+
+    if not by_repetition:
+        return None, None, None, []
+    aggregated = _aggregate_evaluations_by_case(by_repetition)
+    # Primary evaluations.json mirrors aggregated summary for multi-rep runs.
+    return aggregated, by_repetition, aggregated, case_metrics
 
 
 def run_resource_experiment(
@@ -286,6 +651,7 @@ def run_resource_experiment(
 
     git_clean = git_clean_at_start()
     wall_started = time.perf_counter()
+    repetitions = max(int(experiment.repetitions), 1)
 
     # Load resource + runtime ONCE.
     resource_cache = ResourceCache()
@@ -295,8 +661,21 @@ def run_resource_experiment(
     bundle, suppress_dynamic = apply_resource_ablation(
         resource_cache.get(), experiment.disabled_resources
     )
+    ablation = compute_effective_resource_fingerprint(
+        parent_bundle=base_bundle,
+        filtered_bundle=bundle,
+        suppress_dynamic=suppress_dynamic,
+        experiment_type=experiment.experiment_type,
+        resource_ablation_id=experiment.resource_ablation_id,
+        disabled_resources=list(experiment.disabled_resources),
+    )
     # Ablation filters in-memory only; cache must not reload.
     assert resource_cache.metrics()["resource_reload_count"] == 0
+
+    # P1-8: disk fingerprint of parent bundle files at start.
+    resource_bundle_sha256_start = str(
+        build_resource_manifest(base_bundle).get("resource_bundle_sha256") or ""
+    )
 
     cases = read_jsonl(experiment.cases_path)
     validated = [validate_case(case) for case in cases]
@@ -307,26 +686,25 @@ def run_resource_experiment(
         shard_count=experiment.shard_count,
         shard_index=experiment.shard_index,
     )
-    # Expand repetitions while preserving base order blocks.
-    work_cases: list[dict[str, Any]] = []
-    for _rep in range(max(experiment.repetitions, 1)):
-        work_cases.extend(copy.deepcopy(sharded))
-
-    case_ids = [str(case["case_id"]) for case in work_cases]
-    warmup_n = min(int(experiment.warmup_cases), len(work_cases))
-    # Keep at least one formal case when evaluation is requested.
-    if experiment.evaluate and len(work_cases) > 0 and warmup_n >= len(work_cases):
-        warmup_n = max(0, len(work_cases) - 1)
-    warmup_ids = case_ids[:warmup_n]
+    work_items = build_experiment_work_items(
+        sharded,
+        warmup_cases=experiment.warmup_cases,
+        repetitions=repetitions,
+    )
+    unique_case_ids = [str(case["case_id"]) for case in sharded]
+    warmup_ids = [
+        item.case_id for item in work_items if item.phase == "warmup"
+    ]
+    execution_order = [item.execution_id for item in work_items]
+    formal_items = [item for item in work_items if item.phase == "formal"]
 
     dataset_sha = sha256_file(experiment.cases_path)
     resolved_payload = experiment.to_resolved_dict()
     exp_sha = experiment_config_sha256(resolved_payload)
-    resource_sha = str((bundle.manifest or {}).get("resource_bundle_sha256") or "")
     runtime_sha = config_fingerprint(runtime_config)
     fingerprints = build_resume_fingerprints(
         experiment_config_sha256=exp_sha,
-        resource_bundle_sha256=resource_sha,
+        resource_bundle_sha256=ablation.effective_resource_bundle_sha256,
         runtime_config_sha256=runtime_sha,
         dataset_sha256=dataset_sha,
         method=experiment.method,
@@ -334,12 +712,25 @@ def run_resource_experiment(
         agent_llm_mode=experiment.agent_llm_mode,
         shard_count=experiment.shard_count,
         shard_index=experiment.shard_index,
+        repetitions=repetitions,
+        warmup_cases=int(experiment.warmup_cases),
     )
 
     if resume_run_dir is not None:
         run_dir = Path(resume_run_dir)
         run_id_value = run_dir.name
-        checkpoint = CheckpointStore.load_for_resume(run_dir, fingerprints)
+        run_dir.mkdir(parents=True, exist_ok=True)
+        if (run_dir / "run_state.json").is_file():
+            checkpoint = CheckpointStore.load_for_resume(run_dir, fingerprints)
+        else:
+            # --run-id with resume enabled but no prior state → start fresh under that id.
+            checkpoint = CheckpointStore.create(
+                run_dir,
+                fingerprints,
+                case_order=unique_case_ids,
+                execution_order=execution_order,
+                warmup_case_ids=warmup_ids,
+            )
     else:
         run_id_value = run_id or str(uuid.uuid4())
         run_dir = experiment.output_root / experiment.experiment_id / run_id_value
@@ -350,46 +741,31 @@ def run_resource_experiment(
             checkpoint = CheckpointStore.create(
                 run_dir,
                 fingerprints,
-                case_order=case_ids,
+                case_order=unique_case_ids,
+                execution_order=execution_order,
                 warmup_case_ids=warmup_ids,
             )
 
     _write_resolved_yamls(run_dir, experiment=experiment, runtime_config=runtime_config)
 
-    done = set(checkpoint.completed_case_ids) | set(checkpoint.failed_case_ids)
-    pending: list[tuple[int, dict[str, Any], bool]] = []
-    for index, case in enumerate(work_cases):
-        case_id = str(case["case_id"])
-        if case_id in done:
-            continue
-        pending.append((index, case, index < warmup_n))
+    done = set(checkpoint.completed_execution_ids) | set(checkpoint.failed_execution_ids)
+    pending = [item for item in work_items if item.execution_id not in done]
 
-    results_by_index: dict[int, CaseResult] = {}
+    results_by_execution: dict[str, CaseResult] = {}
+    prior_predictions = _load_prior_predictions(run_dir, repetitions=repetitions)
 
-    # Reload prior predictions/failures for resume continuity.
-    prior_predictions: dict[str, dict[str, Any]] = {}
-    pred_path = run_dir / "predictions.jsonl"
-    if pred_path.is_file():
-        for row in read_jsonl(pred_path):
-            if isinstance(row, dict) and row.get("case_id"):
-                prior_predictions[str(row["case_id"])] = row
-
-    def _worker(local_index: int, item: tuple[int, dict[str, Any], bool]) -> CaseResult:
-        index, case, is_warmup = item
+    def _worker(_local_index: int, item: ExperimentWorkItem) -> CaseResult:
         return _execute_one_case(
-            case=case,
-            index=index,
-            is_warmup=is_warmup,
+            work_item=item,
             experiment=experiment,
             resource_bundle=bundle,
             runtime_config=runtime_config,
             suppress_dynamic=suppress_dynamic,
+            ablation=ablation,
         )
 
-    failure_count = len(checkpoint.failed_case_ids)
-    completed_results: list[CaseResult] = []
+    failure_count = len(checkpoint.failed_execution_ids)
 
-    # Process in chunks for checkpointing while preserving global order.
     chunk_size = max(int(experiment.checkpoint_every), 1)
     for start in range(0, len(pending), chunk_size):
         chunk = pending[start : start + chunk_size]
@@ -400,16 +776,15 @@ def run_resource_experiment(
             preserve_order=experiment.preserve_input_order,
         )
         for result in chunk_results:
-            results_by_index[result.index] = result
-            completed_results.append(result)
+            results_by_execution[result.execution_id] = result
             if result.status == "ok":
-                checkpoint.mark_completed(result.case_id)
+                checkpoint.mark_completed(result.execution_id)
             else:
-                checkpoint.mark_failed(result.case_id)
+                checkpoint.mark_failed(result.execution_id)
                 failure_count += 1
                 if experiment.fail_fast:
                     raise RuntimeError(
-                        f"fail_fast: case {result.case_id} failed: "
+                        f"fail_fast: execution {result.execution_id} failed: "
                         f"{(result.failure or {}).get('error_message')}"
                     )
                 if failure_count > experiment.max_failures:
@@ -417,76 +792,72 @@ def run_resource_experiment(
                         f"max_failures exceeded ({experiment.max_failures})"
                     )
 
-        # Merge ordered snapshot for checkpoint write.
         ordered_snapshot: list[CaseResult] = []
-        for index, case in enumerate(work_cases):
-            case_id = str(case["case_id"])
-            if index in results_by_index:
-                ordered_snapshot.append(results_by_index[index])
-            elif case_id in prior_predictions:
-                ordered_snapshot.append(
-                    CaseResult(
-                        index=index,
-                        case_id=case_id,
-                        is_warmup=index < warmup_n,
-                        status="ok",
-                        latency_ms=float(
-                            (prior_predictions[case_id].get("runtime") or {}).get(
-                                "latency_ms"
-                            )
-                            or 0.0
-                        ),
-                        prediction=prior_predictions[case_id],
-                        failure=None,
-                        module_latency_ms={},
-                        provider_llm_calls=0,
-                        mock_llm_calls=0,
-                        case=case,
-                    )
-                )
-        _persist_progress(run_dir, checkpoint=checkpoint, results=ordered_snapshot)
+        for item in work_items:
+            if item.execution_id in results_by_execution:
+                ordered_snapshot.append(results_by_execution[item.execution_id])
+            else:
+                prior = _result_from_prior(item, prior_predictions)
+                if prior is not None:
+                    ordered_snapshot.append(prior)
+        _persist_progress(
+            run_dir,
+            checkpoint=checkpoint,
+            results=ordered_snapshot,
+            repetitions=repetitions,
+        )
 
-    # Build final ordered results covering all cases.
     final_results: list[CaseResult] = []
-    for index, case in enumerate(work_cases):
-        case_id = str(case["case_id"])
-        if index in results_by_index:
-            final_results.append(results_by_index[index])
-        elif case_id in prior_predictions:
+    for item in work_items:
+        if item.execution_id in results_by_execution:
+            final_results.append(results_by_execution[item.execution_id])
+            continue
+        prior = _result_from_prior(item, prior_predictions)
+        if prior is not None:
+            final_results.append(prior)
+            continue
+        if item.execution_id in checkpoint.failed_execution_ids:
             final_results.append(
                 CaseResult(
-                    index=index,
-                    case_id=case_id,
-                    is_warmup=index < warmup_n,
+                    execution_id=item.execution_id,
+                    index=item.input_index,
+                    case_id=item.case_id,
+                    repetition_index=item.repetition_index,
+                    phase=item.phase,
+                    status="failed",
+                    latency_ms=0.0,
+                    prediction=None,
+                    failure={
+                        "execution_id": item.execution_id,
+                        "case_id": item.case_id,
+                        "phase": item.phase,
+                        "is_warmup": item.phase == "warmup",
+                        "error_type": "resumed_failure",
+                    },
+                    module_latency_ms={},
+                    provider_llm_calls=0,
+                    mock_llm_calls=0,
+                    case=item.case,
+                )
+            )
+            continue
+        if item.execution_id in checkpoint.completed_execution_ids:
+            # Completed on a prior attempt (e.g. warmup discarded from predictions).
+            final_results.append(
+                CaseResult(
+                    execution_id=item.execution_id,
+                    index=item.input_index,
+                    case_id=item.case_id,
+                    repetition_index=item.repetition_index,
+                    phase=item.phase,
                     status="ok",
-                    latency_ms=float(
-                        (prior_predictions[case_id].get("runtime") or {}).get(
-                            "latency_ms"
-                        )
-                        or 0.0
-                    ),
-                    prediction=prior_predictions[case_id],
+                    latency_ms=0.0,
+                    prediction=None,
                     failure=None,
                     module_latency_ms={},
                     provider_llm_calls=0,
                     mock_llm_calls=0,
-                    case=case,
-                )
-            )
-        elif case_id in checkpoint.failed_case_ids:
-            final_results.append(
-                CaseResult(
-                    index=index,
-                    case_id=case_id,
-                    is_warmup=index < warmup_n,
-                    status="failed",
-                    latency_ms=0.0,
-                    prediction=None,
-                    failure={"case_id": case_id, "error_type": "resumed_failure"},
-                    module_latency_ms={},
-                    provider_llm_calls=0,
-                    mock_llm_calls=0,
-                    case=case,
+                    case=item.case,
                 )
             )
 
@@ -497,10 +868,19 @@ def run_resource_experiment(
             f"resource_reload_count must stay 0, observed {reload_count}"
         )
 
-    formal_results = [row for row in final_results if not row.is_warmup]
-    warmup_results = [row for row in final_results if row.is_warmup]
+    # P1-8: recompute parent disk SHA before writing formal evaluations.
+    resource_bundle_sha256_end = str(
+        build_resource_manifest(base_bundle).get("resource_bundle_sha256") or ""
+    )
+    resource_mutation_detected = (
+        resource_bundle_sha256_start != resource_bundle_sha256_end
+    )
+
+    formal_results = [row for row in final_results if row.phase == "formal"]
+    warmup_results = [row for row in final_results if row.phase == "warmup"]
     formal_ok = [row for row in formal_results if row.status == "ok"]
     formal_failed = [row for row in formal_results if row.status != "ok"]
+    warmup_failed = [row for row in warmup_results if row.status != "ok"]
 
     performance = build_performance_summary(
         case_count=len(formal_results),
@@ -514,34 +894,67 @@ def run_resource_experiment(
         mock_llm_calls=sum(row.mock_llm_calls for row in final_results),
         resource_reload_count=reload_count,
         warmup_wall_clock_seconds=sum(row.latency_ms for row in warmup_results) / 1000.0,
+        formal_execution_count=len(formal_results),
+        unique_case_count=len(sharded),
+        repetitions=repetitions,
     )
 
-    evaluation_payload: dict[str, Any] | None = None
-    case_metrics_rows: list[dict[str, Any]] = []
-    if experiment.evaluate and formal_ok:
-        eval_cases = [row.case for row in formal_ok]
-        eval_preds = [row.prediction for row in formal_ok if row.prediction is not None]
-        if len(eval_cases) == len(eval_preds):
-            evaluation_payload = evaluate_benchmark(eval_cases, eval_preds)
-            for item in evaluation_payload.get("per_case_results") or []:
-                if isinstance(item, dict):
-                    case_metrics_rows.append(item)
+    warmup_metrics = {
+        "warmup_execution_count": len(warmup_results),
+        "warmup_success_count": sum(1 for row in warmup_results if row.status == "ok"),
+        "warmup_failure_count": len(warmup_failed),
+        "warmup_case_ids": warmup_ids,
+        "warmup_execution_ids": [row.execution_id for row in warmup_results],
+        "latencies_ms": [row.latency_ms for row in warmup_results],
+        "failures": [row.failure for row in warmup_failed if row.failure is not None],
+        "discarded_from_formal_scoring": True,
+    }
+    atomic_write_json(run_dir / "warmup_metrics.json", warmup_metrics)
 
-    predictions_out = [
-        row.prediction
-        for row in final_results
-        if row.status == "ok" and isinstance(row.prediction, dict)
-    ]
+    evaluation_payload: dict[str, Any] | None = None
+    evaluations_by_repetition: dict[str, Any] | None = None
+    evaluations_aggregated: dict[str, Any] | None = None
+    case_metrics_rows: list[dict[str, Any]] = []
+    if resource_mutation_detected:
+        evaluation_payload = {
+            "evaluate": False,
+            "reason": "resource_mutation_detected",
+            "resource_bundle_sha256_start": resource_bundle_sha256_start,
+            "resource_bundle_sha256_end": resource_bundle_sha256_end,
+        }
+        checkpoint.status = "failed"
+    elif experiment.evaluate and formal_ok:
+        (
+            evaluation_payload,
+            evaluations_by_repetition,
+            evaluations_aggregated,
+            case_metrics_rows,
+        ) = _evaluate_formal_results(formal_ok, repetitions=repetitions)
+    elif not experiment.evaluate:
+        evaluation_payload = {"evaluate": False, "reason": "evaluate disabled"}
+    else:
+        evaluation_payload = {
+            "evaluate": False,
+            "reason": "evaluate disabled or no formal successes",
+        }
+
+    formal_preds = _formal_predictions(final_results)
     failures_out = [row.failure for row in final_results if row.failure is not None]
-    atomic_write_jsonl(run_dir / "predictions.jsonl", predictions_out)
+    if repetitions <= 1:
+        atomic_write_jsonl(run_dir / "predictions.jsonl", formal_preds)
+    else:
+        atomic_write_jsonl(run_dir / "predictions_by_execution.jsonl", formal_preds)
     atomic_write_jsonl(run_dir / "failures.jsonl", failures_out)  # type: ignore[arg-type]
     atomic_write_json(run_dir / "performance.json", performance)
     if evaluation_payload is not None:
         atomic_write_json(run_dir / "evaluations.json", evaluation_payload)
-    else:
+    if evaluations_by_repetition is not None:
         atomic_write_json(
-            run_dir / "evaluations.json",
-            {"evaluate": False, "reason": "evaluate disabled or no formal successes"},
+            run_dir / "evaluations_by_repetition.json", evaluations_by_repetition
+        )
+    if evaluations_aggregated is not None:
+        atomic_write_json(
+            run_dir / "evaluations_aggregated.json", evaluations_aggregated
         )
     atomic_write_jsonl(run_dir / "case_metrics.jsonl", case_metrics_rows)
 
@@ -554,14 +967,15 @@ def run_resource_experiment(
         api_provider=None,
         api_model=None,
     )
+    parent_manifest = dict(base_bundle.manifest or {})
     manifest = build_experiment_manifest(
         experiment_id=experiment.experiment_id,
         run_id=run_id_value,
         dataset_path=_rel(experiment.cases_path),
         dataset_sha256=dataset_sha,
         split=experiment.split,
-        case_count=len(work_cases),
-        resource_manifest=bundle.manifest,
+        case_count=len(formal_items),
+        resource_manifest=parent_manifest,
         runtime_config_id=runtime_config.config_id,
         runtime_config_sha256=runtime_sha,
         method=experiment.method,
@@ -577,12 +991,26 @@ def run_resource_experiment(
         shard_case_count=len(sharded),
         formal_eligible=False,
         git_clean=git_clean,
+        parent_resource_bundle_id=ablation.parent_resource_bundle_id,
+        parent_resource_bundle_sha256=ablation.parent_resource_bundle_sha256,
+        effective_resource_bundle_id=ablation.effective_resource_bundle_id,
+        effective_resource_bundle_sha256=ablation.effective_resource_bundle_sha256,
+        effective_rule_count=ablation.effective_rule_count,
+        effective_evidence_chunk_count=ablation.effective_evidence_chunk_count,
+        effective_triple_count=ablation.effective_triple_count,
+        resource_bundle_sha256_start=resource_bundle_sha256_start,
+        resource_bundle_sha256_end=resource_bundle_sha256_end,
+        resource_mutation_detected=resource_mutation_detected,
+        warmup_cases=int(experiment.warmup_cases),
+        repetitions=repetitions,
+        formal_execution_count=len(formal_items),
+        unique_case_count=len(sharded),
     )
     write_registry_artifacts(
         run_dir,
         manifest=manifest,
         environment=environment,
-        resource_manifest=bundle.manifest,
+        resource_manifest=parent_manifest,
     )
     write_summary_md(
         run_dir,
@@ -591,8 +1019,10 @@ def run_resource_experiment(
         evaluation=evaluation_payload,
     )
 
-    checkpoint.status = "completed"
-    checkpoint.case_order = case_ids
+    if not resource_mutation_detected:
+        checkpoint.status = "completed"
+    checkpoint.case_order = unique_case_ids
+    checkpoint.execution_order = execution_order
     checkpoint.warmup_case_ids = warmup_ids
     checkpoint.persist()
 
@@ -602,7 +1032,17 @@ def run_resource_experiment(
         "manifest": manifest,
         "performance": performance,
         "evaluation": evaluation_payload,
-        "case_count": len(work_cases),
+        "case_count": len(formal_items),
         "formal_case_count": len(formal_results),
+        "formal_execution_count": len(formal_results),
+        "unique_case_count": len(sharded),
+        "warmup_execution_count": len(warmup_results),
         "resource_reload_count": reload_count,
+        "resource_mutation_detected": resource_mutation_detected,
+        "ablation": {
+            "parent_resource_bundle_id": ablation.parent_resource_bundle_id,
+            "parent_resource_bundle_sha256": ablation.parent_resource_bundle_sha256,
+            "effective_resource_bundle_id": ablation.effective_resource_bundle_id,
+            "effective_resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
+        },
     }

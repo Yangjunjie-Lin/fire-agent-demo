@@ -14,7 +14,12 @@ python scripts/run_scenario.py \
   --full
 ```
 
-Optional `--resource-config` / `--runtime-config` pin Resource Bundle and Runtime Config (defaults: `configs/resources/default_v1.yaml`, `configs/runtime/default_v1.yaml`). Large-scale batch, sharding, resume, and resource comparison: [`07-resource-configuration-and-large-scale-experiments.md`](07-resource-configuration-and-large-scale-experiments.md).
+Optional `--resource-config` / `--runtime-config` pin Resource Bundle and Runtime Config (defaults: `configs/resources/default_v1.yaml`, `configs/runtime/default_v1.yaml`).
+
+- `default_v1`: development unreviewed bundle; `formal_reviewed_v1`: approved-only (may fail until resources are reviewed).
+- Large-scale runs: warmup **copies** cases (does not shrink the formal set); `execution_id` distinguishes repetitions; ablation uses effective resource SHA.
+
+Large-scale batch, sharding, resume, and resource comparison: [`07-resource-configuration-and-large-scale-experiments.md`](07-resource-configuration-and-large-scale-experiments.md).
 
 ## Modules
 

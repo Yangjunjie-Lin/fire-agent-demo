@@ -421,6 +421,9 @@ def check_human_confirmation_gate(agent_brain: dict[str, Any]) -> list[dict[str,
 
 def check_risk_confidence_policy(
     agent_brain: dict[str, Any],
+    *,
+    evidence_insufficiency_threshold: float = 0.35,
+    hitl_escalation_threshold: float = 0.55,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], bool]:
     findings: list[dict[str, Any]] = []
     required_confirmations: list[dict[str, Any]] = []
@@ -584,6 +587,80 @@ def check_risk_confidence_policy(
             }
         )
 
+    # Soft score-gated escalation. Missing scores fail closed (do not loosen).
+    soft_hitl = False
+    if not agent_brain.get("hitl_exempt_scenario"):
+        if confidence_score is not None and confidence_score < evidence_insufficiency_threshold:
+            soft_hitl = True
+            findings.append(
+                _make_finding(
+                    finding_id="CHECK_EVIDENCE_INSUFFICIENCY_THRESHOLD",
+                    severity="high",
+                    category="risk_confidence_policy",
+                    title="Confidence below evidence insufficiency threshold",
+                    detail=(
+                        f"confidence_score={confidence_score} is below "
+                        f"evidence_insufficiency_threshold={evidence_insufficiency_threshold}."
+                    ),
+                    recommendation=(
+                        "Require human confirmation until evidence confidence improves."
+                    ),
+                )
+            )
+            _append_confirmation_if_missing(
+                required_confirmations,
+                {
+                    "confirmation_id": "CONFIRM_EVIDENCE_INSUFFICIENCY_THRESHOLD",
+                    "priority": "high",
+                    "question": (
+                        "Can evidence confidence be improved before final assistive response?"
+                    ),
+                    "reason": (
+                        "Safety Checker soft gate: confidence below "
+                        "evidence_insufficiency_threshold."
+                    ),
+                },
+            )
+        if (
+            risk_score is not None
+            and confidence_score is not None
+            and risk_score >= hitl_escalation_threshold
+            and confidence_score < hitl_escalation_threshold
+        ):
+            soft_hitl = True
+            findings.append(
+                _make_finding(
+                    finding_id="CHECK_HITL_ESCALATION_THRESHOLD",
+                    severity="high",
+                    category="risk_confidence_policy",
+                    title="Risk/confidence crossed HITL escalation threshold",
+                    detail=(
+                        f"risk_score={risk_score}, confidence_score={confidence_score}, "
+                        f"hitl_escalation_threshold={hitl_escalation_threshold}."
+                    ),
+                    recommendation=(
+                        "Escalate to human-in-the-loop before final assistive response."
+                    ),
+                )
+            )
+            _append_confirmation_if_missing(
+                required_confirmations,
+                {
+                    "confirmation_id": "CONFIRM_HITL_ESCALATION_THRESHOLD",
+                    "priority": "high",
+                    "question": (
+                        "Can the operator review this medium/high-risk low-confidence case?"
+                    ),
+                    "reason": (
+                        "Safety Checker soft gate: risk/confidence crossed "
+                        "hitl_escalation_threshold."
+                    ),
+                },
+            )
+
+    if soft_hitl:
+        policy_requires_human_confirmation = True
+
     if uncertainty_flags:
         findings.append(
             _make_finding(
@@ -718,8 +795,23 @@ def _merge_required_blocked_actions(
     return merged
 
 
-def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
+def run_safety_checker(
+    payload: dict[str, Any],
+    *,
+    runtime_config: Any = None,
+) -> dict[str, Any]:
     agent_brain = _unwrap_agent_brain(payload)
+
+    # Fail-closed defaults: missing config must not loosen safety.
+    evidence_insufficiency_threshold = 0.35
+    hitl_escalation_threshold = 0.55
+    if runtime_config is not None:
+        evidence_insufficiency_threshold = float(
+            runtime_config.safety.evidence_insufficiency_threshold
+        )
+        hitl_escalation_threshold = float(
+            runtime_config.safety.hitl_escalation_threshold
+        )
 
     candidate_actions = [
         item
@@ -749,7 +841,11 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
     )
 
     policy_findings, policy_confirmations, policy_requires_human_confirmation = (
-        check_risk_confidence_policy(agent_brain)
+        check_risk_confidence_policy(
+            agent_brain,
+            evidence_insufficiency_threshold=evidence_insufficiency_threshold,
+            hitl_escalation_threshold=hitl_escalation_threshold,
+        )
     )
 
     for item in policy_confirmations:
@@ -877,6 +973,8 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
             "never authorizes real-world execution."
         ),
         "requires_human_confirmation": requires_human_confirmation,
+        "evidence_insufficiency_threshold": evidence_insufficiency_threshold,
+        "hitl_escalation_threshold": hitl_escalation_threshold,
         "next_stage": _determine_next_stage(
             status=status,
             requires_human_confirmation=requires_human_confirmation,
@@ -885,5 +983,10 @@ def run_safety_checker(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 class SafetyChecker:
-    def check(self, payload: dict[str, Any]) -> dict[str, Any]:
-        return run_safety_checker(payload)
+    def check(
+        self,
+        payload: dict[str, Any],
+        *,
+        runtime_config: Any = None,
+    ) -> dict[str, Any]:
+        return run_safety_checker(payload, runtime_config=runtime_config)

@@ -228,7 +228,11 @@ def _query_terms_from_text(text: str) -> list[str]:
     return list(dict.fromkeys(terms))
 
 
-def _input_confidence(text: str) -> dict[str, Any]:
+def _input_confidence(
+    text: str,
+    *,
+    optional_llm_confidence_threshold: float = 0.78,
+) -> dict[str, Any]:
     """Heuristic confidence for whether deterministic parsing is enough.
 
     v2 is intentionally more conservative for vague field-state, route, smoke,
@@ -236,6 +240,8 @@ def _input_confidence(text: str) -> dict[str, Any]:
     interpretation when explicitly requested by `input_llm_mode`.
     """
 
+    threshold = float(optional_llm_confidence_threshold)
+    medium_floor = threshold - 0.20
     normalized = _normalize_text(text)
     score = 0.86
     factors: list[str] = []
@@ -283,12 +289,12 @@ def _input_confidence(text: str) -> dict[str, Any]:
         factors.append("strong_fire_safety_cues_present")
 
     score = max(0.0, min(1.0, score))
-    level = "high" if score >= 0.78 else ("medium" if score >= 0.58 else "low")
+    level = "high" if score >= threshold else ("medium" if score >= medium_floor else "low")
     return {
         "stage": "safe_router_stage_1_input_confidence_v2",
         "score": round(score, 3),
         "level": level,
-        "threshold_for_optional_llm": 0.78,
+        "threshold_for_optional_llm": threshold,
         "factors": factors,
         "meaning": "high_confidence_keeps_optional_input_llm_off; medium_or_low_confidence_allows_requested_mock_or_api_interpreter",
     }
@@ -315,7 +321,11 @@ def _decide_input_llm_mode(
             "reason": "input_llm_mode_off",
         }
 
-    if confidence.get("level") == "high":
+    threshold = float(confidence.get("threshold_for_optional_llm") or 0.78)
+    raw_score = confidence.get("score")
+    score = float(raw_score) if isinstance(raw_score, (int, float)) else None
+    is_high = (score is not None and score >= threshold) or confidence.get("level") == "high"
+    if is_high:
         return {
             "requested_mode": normalized_mode,
             "effective_mode": "off",
@@ -337,6 +347,7 @@ def run_semantic_adapter(
     enabled: bool = False,
     use_ai: bool = False,
     input_llm_mode: str = "off",
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
     """Return a controlled Stage-1 semantic payload for SAFE-Router.
 
@@ -346,9 +357,18 @@ def run_semantic_adapter(
     HITL level.
     """
 
+    optional_llm_threshold = 0.78
+    if runtime_config is not None:
+        optional_llm_threshold = float(
+            runtime_config.safe_router.optional_llm_confidence_threshold
+        )
+
     requested_mode = "api" if use_ai and input_llm_mode == "off" else input_llm_mode
     base = _base_normalized_input(raw_text)
-    confidence = _input_confidence(str(raw_text or ""))
+    confidence = _input_confidence(
+        str(raw_text or ""),
+        optional_llm_confidence_threshold=optional_llm_threshold,
+    )
     llm_decision = _decide_input_llm_mode(requested_mode, confidence)
     effective_mode = str(llm_decision.get("effective_mode") or "off")
 

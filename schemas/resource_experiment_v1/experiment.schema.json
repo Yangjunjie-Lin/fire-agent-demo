@@ -31,6 +31,11 @@
       ],
       "default": "resource_benchmark"
     },
+    "formal_mode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, refuse runs unless reviewed resources, non-mock LLM modes, and clean git (not behind main)."
+    },
     "resource_ablation_id": {
       "type": ["string", "null"]
     },

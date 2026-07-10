@@ -9,6 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from fire_agent_demo.evaluation.fireagent_bench.core.schema import validate_case
+from fire_agent_demo.resources.dynamic_state_validation import (
+    DynamicStateValidationError,
+    validate_dynamic_state_snapshot,
+)
 
 
 class InputError(Exception):
@@ -55,11 +59,35 @@ def check_api_available(modes: list[str]) -> None:
         raise RuntimeError("API mode requested but no usable LLM_API_KEY/OPENAI_API_KEY configured")
 
 
+def _validate_resolved_dynamic_state(
+    snapshot: dict[str, Any] | None,
+    *,
+    source_kind: str,
+    case_id: str | None,
+    formal_mode: bool,
+) -> dict[str, Any] | None:
+    if snapshot is None:
+        return None
+    try:
+        return validate_dynamic_state_snapshot(
+            snapshot,
+            source_kind=source_kind,
+            case_id=case_id,
+            allow_missing_timestamp=False,
+            formal_mode=formal_mode,
+            auto_fill=not formal_mode,
+        )
+    except DynamicStateValidationError as exc:
+        raise InputError(str(exc), exit_code=2) from exc
+
+
 def resolve_dynamic_state(
     *,
     cli_state: dict[str, Any] | None,
     row: dict[str, Any] | None,
     resource_bundle: Any = None,
+    case_id: str | None = None,
+    formal_mode: bool = False,
 ) -> tuple[dict[str, Any] | None, str]:
     """Resolve dynamic state with formal priority.
 
@@ -68,17 +96,40 @@ def resolve_dynamic_state(
       > resource bundle dynamic default > none
 
     Formal: ``allow_default_mock=false`` means never inject mock when none.
+    Validates CLI / case / snapshot payloads before pipeline execution.
     """
+    resolved_case_id = case_id
+    if resolved_case_id is None and row is not None:
+        resolved_case_id = str(row.get("case_id") or "") or None
+
     if cli_state is not None:
-        return cli_state, "provided_cli"
+        validated = _validate_resolved_dynamic_state(
+            cli_state,
+            source_kind="provided_cli",
+            case_id=resolved_case_id,
+            formal_mode=formal_mode,
+        )
+        return validated, "provided_cli"
     if row is not None:
         if isinstance(row.get("dynamic_state"), dict):
-            return row["dynamic_state"], "provided_case"
+            validated = _validate_resolved_dynamic_state(
+                row["dynamic_state"],
+                source_kind="provided_case",
+                case_id=resolved_case_id,
+                formal_mode=formal_mode,
+            )
+            return validated, "provided_case"
         snapshots = [
             item for item in safe_list(row.get("dynamic_snapshots")) if isinstance(item, dict)
         ]
         if snapshots:
-            return snapshots[-1], "provided_case"
+            validated = _validate_resolved_dynamic_state(
+                snapshots[-1],
+                source_kind="provided_case_snapshot",
+                case_id=resolved_case_id,
+                formal_mode=formal_mode,
+            )
+            return validated, "provided_case"
 
     dynamic_layer = getattr(getattr(resource_bundle, "config", None), "dynamic_layer", None)
     if dynamic_layer is not None:
@@ -105,7 +156,18 @@ def online_input_only(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def load_cli_dynamic_state(path: Path | None) -> dict[str, Any] | None:
+def load_cli_dynamic_state(
+    path: Path | None,
+    *,
+    formal_mode: bool = False,
+    case_id: str | None = None,
+) -> dict[str, Any] | None:
+    """Load CLI dynamic-state JSON.
+
+    Structural validation runs in ``resolve_dynamic_state`` / ``prepare_inputs``
+    before pipeline execution (with case_id and formal_mode context).
+    """
+    del formal_mode, case_id  # accepted for API symmetry; validation happens later
     if path is None:
         return None
     if not path.is_file():
@@ -114,6 +176,7 @@ def load_cli_dynamic_state(path: Path | None) -> dict[str, Any] | None:
     if not isinstance(loaded, dict):
         raise InputError("dynamic-state JSON must be an object", exit_code=2)
     return loaded
+
 
 
 @dataclass(frozen=True)
@@ -138,6 +201,7 @@ def prepare_inputs(
     evaluate: bool,
     cli_dynamic_state: dict[str, Any] | None,
     resource_bundle: Any = None,
+    formal_mode: bool = False,
 ) -> PreparedInputs:
     """Load jobs from exactly one input source; enforce uniqueness and Gold isolation."""
     provided = [
@@ -179,7 +243,11 @@ def prepare_inputs(
         if not text:
             raise InputError("empty scenario", exit_code=2)
         dyn, src = resolve_dynamic_state(
-            cli_state=cli_dynamic_state, row=None, resource_bundle=resource_bundle
+            cli_state=cli_dynamic_state,
+            row=None,
+            resource_bundle=resource_bundle,
+            case_id=scenario_id or "manual_scenario",
+            formal_mode=formal_mode,
         )
         jobs.append(
             {
@@ -196,7 +264,11 @@ def prepare_inputs(
         if not text:
             raise InputError("empty scenario file", exit_code=2)
         dyn, src = resolve_dynamic_state(
-            cli_state=cli_dynamic_state, row=None, resource_bundle=resource_bundle
+            cli_state=cli_dynamic_state,
+            row=None,
+            resource_bundle=resource_bundle,
+            case_id=scenario_id or scenario_file.stem,
+            formal_mode=formal_mode,
         )
         jobs.append(
             {
@@ -213,7 +285,11 @@ def prepare_inputs(
         case = validate_case(raw)
         online = online_input_only(case)
         dyn, src = resolve_dynamic_state(
-            cli_state=cli_dynamic_state, row=online, resource_bundle=resource_bundle
+            cli_state=cli_dynamic_state,
+            row=online,
+            resource_bundle=resource_bundle,
+            case_id=case["case_id"],
+            formal_mode=formal_mode,
         )
         jobs.append(
             {
@@ -249,6 +325,8 @@ def prepare_inputs(
                     cli_state=cli_dynamic_state,
                     row=online,
                     resource_bundle=resource_bundle,
+                    case_id=cid,
+                    formal_mode=formal_mode,
                 )
                 if not online["scenario"].strip():
                     raise _empty_dataset_error()
@@ -276,6 +354,8 @@ def prepare_inputs(
                     cli_state=cli_dynamic_state,
                     row=row,
                     resource_bundle=resource_bundle,
+                    case_id=cid,
+                    formal_mode=formal_mode,
                 )
                 jobs.append(
                     {

@@ -60,6 +60,7 @@ def default_publish_map(repo_root: Path, source_root: Path) -> PublishMap:
             / "formal"
             / "awaiting_real_model_predictions.json",
         ),
+        # Includes reports/ and manifests/paper_artifact_manifest.json.
         (
             source_root / "artifacts" / "fireagent_bench_v1" / "paper",
             repo_root / "artifacts" / "fireagent_bench_v1" / "paper",

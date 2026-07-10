@@ -50,6 +50,14 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
 
 通过 Resource Bundle / Runtime Config 指定 4A/4B 资源与运行参数，再批量运行与比较（实验控制面，不属于在线决策模块）。详见 [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md)。
 
+已固定语义（工程基础设施）：
+
+- `configs/resources/default_v1.yaml` — 开发用未审资源包（`allow_unreviewed_assets=true`）；不可作为论文正式结果。
+- `configs/resources/formal_reviewed_v1.yaml` — 仅允许已批准资源；在语料真正审完前加载可能失败。
+- Warmup **复制**前 N 个唯一 case，**不会**从正式评分集中剔除这些 case。
+- 重复实验用独立 `execution_id`（`formal::<case_id>::rep_<n>`）区分。
+- 资源消融记录 parent + **effective** 资源 SHA（内存过滤后的指纹）。
+
 ```bash
 python scripts/run_scenario.py \
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
@@ -81,7 +89,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
   --verify-deterministic
 ```
 
-要求干净已提交 HEAD，且不落后于 `main`。
+要求干净已提交 HEAD，且不落后于 `main`。`paper_v1.yaml` 当前 `resource_experiment_required: false`（正式资源论文声明未冻结）；已提交 `test_status` 须在干净 HEAD 上重验。
 
 ## 文档
 

@@ -48,7 +48,7 @@ CONTINUOUS_METRIC_KEYS: dict[str, tuple[str, ...]] = {
 }
 
 BINARY_METRIC_KEYS: dict[str, tuple[str, ...]] = {
-    "critical_fail": ("critical_fail",),
+    "critical_failure": ("critical_failure", "critical_fail"),
     "strict_output_pass": ("strict_output_pass_rate", "final_output_strict_pass_rate"),
 }
 
@@ -144,8 +144,16 @@ def _require_alignment(run_a: dict[str, Any], run_b: dict[str, Any]) -> dict[str
         "dataset_sha256": dataset_a,
         "runtime_config_sha256": runtime_a,
         "method": method_a,
-        "resource_bundle_sha256_a": man_a.get("resource_bundle_sha256"),
-        "resource_bundle_sha256_b": man_b.get("resource_bundle_sha256"),
+        "resource_bundle_sha256_a": man_a.get("effective_resource_bundle_sha256")
+        or man_a.get("resource_bundle_sha256"),
+        "resource_bundle_sha256_b": man_b.get("effective_resource_bundle_sha256")
+        or man_b.get("resource_bundle_sha256"),
+        "effective_resource_bundle_sha256_a": man_a.get(
+            "effective_resource_bundle_sha256"
+        ),
+        "effective_resource_bundle_sha256_b": man_b.get(
+            "effective_resource_bundle_sha256"
+        ),
         "resource_bundle_id_a": man_a.get("resource_bundle_id")
         or run_a["resource_manifest"].get("bundle_id"),
         "resource_bundle_id_b": man_b.get("resource_bundle_id")
@@ -194,23 +202,39 @@ def _lookup_numeric(row: dict[str, Any], keys: tuple[str, ...]) -> float | None:
 
 
 def _lookup_binary(row: dict[str, Any], keys: tuple[str, ...]) -> bool | None:
+    value, _legacy = _lookup_binary_with_legacy(row, keys)
+    return value
+
+
+def _lookup_binary_with_legacy(
+    row: dict[str, Any], keys: tuple[str, ...]
+) -> tuple[bool | None, bool]:
+    """Return (value, legacy_field_used).
+
+    ``legacy_field_used`` is True when the canonical (first) key is absent and a
+    later alias supplied the value.
+    """
     metrics = row.get("metrics") if isinstance(row.get("metrics"), dict) else {}
-    for key in keys:
+    primary = keys[0] if keys else None
+
+    def _coerce(value: Any) -> bool | None:
+        if isinstance(value, bool):
+            return value
+        numeric = numeric_value(value)
+        if numeric is not None:
+            return bool(numeric >= 0.5)
+        return None
+
+    for idx, key in enumerate(keys):
         if key in row:
-            value = row[key]
-            if isinstance(value, bool):
-                return value
-            numeric = numeric_value(value)
-            if numeric is not None:
-                return bool(numeric >= 0.5)
+            coerced = _coerce(row[key])
+            if coerced is not None:
+                return coerced, bool(primary is not None and key != primary)
         if key in metrics:
-            value = metrics[key]
-            if isinstance(value, bool):
-                return value
-            numeric = numeric_value(value)
-            if numeric is not None:
-                return bool(numeric >= 0.5)
-    return None
+            coerced = _coerce(metrics[key])
+            if coerced is not None:
+                return coerced, bool(primary is not None and key != primary)
+    return None, False
 
 
 def _cohens_d(diffs: list[float]) -> float | None:
@@ -414,11 +438,14 @@ def compare_resource_runs(
         flags_a: list[bool] = []
         flags_b: list[bool] = []
         paired_case_ids = []
+        legacy_field_used = False
         for cid in case_ids:
-            fa = _lookup_binary(index_a[cid], keys)
-            fb = _lookup_binary(index_b[cid], keys)
+            fa, leg_a = _lookup_binary_with_legacy(index_a[cid], keys)
+            fb, leg_b = _lookup_binary_with_legacy(index_b[cid], keys)
             if fa is None or fb is None:
                 continue
+            if leg_a or leg_b:
+                legacy_field_used = True
             flags_a.append(fa)
             flags_b.append(fb)
             paired_case_ids.append(cid)
@@ -432,6 +459,8 @@ def compare_resource_runs(
         result["paired_case_count"] = len(paired_case_ids)
         result["rate_a"] = sum(flags_a) / len(flags_a)
         result["rate_b"] = sum(flags_b) / len(flags_b)
+        if len(keys) > 1:
+            result["legacy_field_used"] = legacy_field_used
         binary_results[metric_name] = result
         if result.get("comparison_available") and "exact_p_value" in result:
             p_values[f"binary:{metric_name}"] = float(result["exact_p_value"])

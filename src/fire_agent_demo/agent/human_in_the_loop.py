@@ -187,23 +187,141 @@ def determine_next_stage(status: str) -> str:
     return "operator_review"
 
 
+def _hard_hitl_conditions(safety_result: dict[str, Any]) -> bool:
+    """Hard HITL conditions that cannot be cancelled by raising thresholds."""
+
+    risk_assessment = safety_result.get("risk_assessment")
+    if not isinstance(risk_assessment, dict):
+        risk_assessment = {}
+
+    risk_level = str(
+        risk_assessment.get("risk_level")
+        or safety_result.get("risk_level")
+        or ""
+    ).lower()
+    if risk_level in {"critical", "prohibited_auto"}:
+        return True
+
+    signals = {
+        str(item).lower()
+        for item in _as_list(safety_result.get("all_risk_signals"))
+        + _as_list(safety_result.get("hazard_flags"))
+        + _as_list(safety_result.get("uncertainty_flags"))
+    }
+    hard_signal_markers = {
+        "bypass",
+        "hitl_bypass",
+        "trapped",
+        "blocked_route",
+        "power_cutoff_unknown",
+        "equipment_status_unknown",
+        "hazardous",
+        "hazmat",
+    }
+    if any(any(marker in signal for marker in hard_signal_markers) for signal in signals):
+        return True
+
+    blocked = _as_list(safety_result.get("blocked_actions_enforced")) or _as_list(
+        safety_result.get("blocked_actions")
+    )
+    if blocked:
+        return True
+
+    if safety_result.get("status") == "requires_revision":
+        return True
+
+    if safety_result.get("requires_human_confirmation"):
+        # Upstream safety checker hard/soft requirement is treated as hard for
+        # cancellation purposes: raising HITL threshold cannot clear it.
+        return True
+
+    return False
+
+
+def _soft_hitl_from_scores(
+    safety_result: dict[str, Any],
+    *,
+    hitl_escalation_threshold: float,
+) -> bool:
+    risk_assessment = safety_result.get("risk_assessment")
+    if not isinstance(risk_assessment, dict):
+        risk_assessment = {}
+
+    def _score(value: Any) -> float | None:
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, (int, float)):
+            return max(0.0, min(1.0, float(value)))
+        return None
+
+    risk_score = _score(risk_assessment.get("risk_severity_score"))
+    confidence_score = _score(risk_assessment.get("confidence_score"))
+    if risk_score is None or confidence_score is None:
+        return False
+    return (
+        risk_score >= hitl_escalation_threshold
+        and confidence_score < hitl_escalation_threshold
+    )
+
+
 def run_human_in_the_loop(
     payload: dict[str, Any],
     human_responses: dict[str, Any] | None = None,
+    *,
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
     safety_result = _unwrap_safety_result(payload)
 
+    # Fail-closed defaults: missing config must not loosen safety.
+    hitl_escalation_threshold = 0.55
+    if runtime_config is not None:
+        hitl_escalation_threshold = float(
+            runtime_config.safety.hitl_escalation_threshold
+        )
+
+    hard_hitl = _hard_hitl_conditions(safety_result)
+    soft_hitl = _soft_hitl_from_scores(
+        safety_result,
+        hitl_escalation_threshold=hitl_escalation_threshold,
+    )
+    requires_human_confirmation = bool(hard_hitl or soft_hitl)
+
+    # Soft-only escalation may clear when threshold is raised; hard cannot.
+    effective_safety = dict(safety_result)
+    effective_safety["requires_human_confirmation"] = requires_human_confirmation
+
     confirmation_tasks = build_confirmation_tasks(
-        safety_result=safety_result,
+        safety_result=effective_safety,
         human_responses=human_responses,
     )
+    if soft_hitl and not hard_hitl and not confirmation_tasks:
+        confirmation_tasks.append(
+            {
+                "task_id": "HITL_CONFIRM_SOFT_ESCALATION_THRESHOLD",
+                "confirmation_id": "CONFIRM_SOFT_ESCALATION_THRESHOLD",
+                "priority": "high",
+                "question": (
+                    "Can the operator review this soft-escalation case before "
+                    "final assistive response?"
+                ),
+                "reason": (
+                    "HITL soft gate: risk/confidence crossed hitl_escalation_threshold."
+                ),
+                "status": "pending",
+                "response_status_raw": "pending",
+                "operator": None,
+                "operator_note": None,
+                "source": "human_in_the_loop.soft_escalation",
+            }
+        )
+
     blocked_action_acknowledgements = build_blocked_action_acknowledgements(
-        safety_result=safety_result
+        safety_result=effective_safety
     )
 
     task_summary = summarize_tasks(confirmation_tasks)
     status = determine_human_gate_status(
-        safety_result=safety_result,
+        safety_result=effective_safety,
         task_summary=task_summary,
     )
 
@@ -223,6 +341,9 @@ def run_human_in_the_loop(
                 blocked_action_acknowledgements
             ),
             "safety_checker_status": safety_result.get("status"),
+            "hard_hitl": hard_hitl,
+            "soft_hitl": soft_hitl,
+            "hitl_escalation_threshold": hitl_escalation_threshold,
         },
         "confirmation_tasks": confirmation_tasks,
         "required_confirmations": confirmation_tasks,
@@ -242,12 +363,9 @@ def run_human_in_the_loop(
                 "but it never authorizes real-world emergency execution."
             ),
         },
-        "requires_human_confirmation": bool(
-            safety_result.get("requires_human_confirmation")
-        ),
-        "hitl_required": bool(
-            safety_result.get("requires_human_confirmation")
-        ),
+        "requires_human_confirmation": requires_human_confirmation,
+        "hitl_required": requires_human_confirmation,
+        "hitl_escalation_threshold": hitl_escalation_threshold,
         "human_confirmation_received": status == "human_confirmed",
         "next_stage": determine_next_stage(status),
     }
@@ -258,5 +376,11 @@ class HumanInTheLoop:
         self,
         payload: dict[str, Any],
         human_responses: dict[str, Any] | None = None,
+        *,
+        runtime_config: Any = None,
     ) -> dict[str, Any]:
-        return run_human_in_the_loop(payload, human_responses=human_responses)
+        return run_human_in_the_loop(
+            payload,
+            human_responses=human_responses,
+            runtime_config=runtime_config,
+        )

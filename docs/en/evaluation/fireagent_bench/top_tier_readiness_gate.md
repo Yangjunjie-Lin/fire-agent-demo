@@ -10,6 +10,8 @@ Do not invent paper readiness: `paper_ready` stays `false` until expert labels, 
 
 ## Engineering readiness flags (honest)
 
+After Formal Experiment Correctness Closure, the following **engineering infra** flags are `true` (code + tests + docs aligned). Research / paper claims stay false or partial.
+
 | Flag | Status |
 |---|---|
 | engineering_ready | true |
@@ -22,6 +24,11 @@ Do not invent paper readiness: `paper_ready` stays `false` until expert labels, 
 | resource_injection_ready | true |
 | resource_versioning_ready | true |
 | runtime_parameter_configuration_ready | true |
+| dynamic_state_validation_ready | true |
+| warmup_protocol_ready | true (warmup **copies** cases; does not shrink formal dataset) |
+| repetition_identity_ready | true (`execution_id` for repetitions / resume) |
+| resource_ablation_fingerprint_ready | true (parent + **effective** resource SHA) |
+| full_module_latency_ready | true |
 | large_scale_batch_runner_ready | true |
 | sharding_ready | true |
 | resume_ready | true |
@@ -29,18 +36,27 @@ Do not invent paper readiness: `paper_ready` stays `false` until expert labels, 
 | throughput_measurement_ready | true |
 | resource_ablation_ready | true |
 | resource_comparison_ready | true |
+| freeze_resource_validation_ready | true (validators exist; see `resource_experiment_required` note below) |
 | benchmark_driven_optimization_ready | true |
-| parameter_calibration_ready | false (research calibration of weights/thresholds still open) |
 | resource_enrichment_ready | partial (infra ready; formal reviewed corpora still expanding) |
 | artifact_freeze_code_ready | true (staging dual-run, real validators, transactional publish) |
-| artifact_freeze_executed_on_clean_head | false until formal freeze on clean committed HEAD not behind `main` |
 | dataset_pipeline_ready | true |
 | annotation_tools_ready | true |
 | statistics_tools_ready | true |
-| external_baseline_ready | partial |
+
+### Still false / honest (not engineering-infra closure)
+
+| Flag | Status |
+|---|---|
+| formal_reviewed_resource_ready | false (`formal_reviewed_v1` is approved-only and may fail until corpora are reviewed) |
+| parameter_calibration_ready | false (research calibration of weights/thresholds still open) |
 | expert_evaluation_ready | false |
+| external_baseline_ready | partial |
 | real_model_ready | false |
+| artifact_freeze_executed_on_clean_head | false until formal freeze on clean committed HEAD not behind `main` |
 | paper_ready | false |
+
+`configs/experiments/paper_v1.yaml` sets `resource_experiment_required: false` — formal resource paper claims are **not** frozen yet. Committed `test_status` may refer to an earlier formal run; re-validate on a clean HEAD.
 
 Mock `mock_offline` runs are isolated under `outputs/interop/<split>/smoke/` and always set `formal_result=false`.
 Overall score is secondary; safety-critical metrics are reported separately.
@@ -88,17 +104,22 @@ If behind `main`: `preflight: blocked`, `reason: branch_behind_main`, `formal_fr
 - Numeric `0.0` must not be treated as missing via `or` fallbacks
 - Formal freeze requires clean committed HEAD not behind `main`
 - No foundation-model SFT / QLoRA / PEFT training in project scope
-- Formal freeze must bind `resource_bundle_sha256`, `runtime_config_sha256`, `dataset_sha256`
+- Formal freeze must bind `resource_bundle_sha256` (and effective SHA under ablation), `runtime_config_sha256`, `dataset_sha256`
+- Warmup copies cases and must not shrink the formal scoring set
+- Repetitions must use distinct `execution_id` values
+- `formal_reviewed_v1` must not silently accept unreviewed assets
 
 ## Next user-owned steps
 
 1. Sync branch with `main` if behind, commit clean HEAD, run formal freeze
-2. Expert adjudication + IAA
-3. License/permission review for corpora (before shared_corpus track)
-4. Paid real-LLM **inference** experiments
-5. Private test split lock
-6. External baseline predictions under firebench-interop-v1
-7. Confidence intervals / significance tests
-8. Parameter / threshold calibration and resource enrichment (not model fine-tuning)
+2. Review / approve resource corpora so `formal_reviewed_v1` can load (`formal_reviewed_resource_ready`)
+3. Expert adjudication + IAA
+4. License/permission review for corpora (before shared_corpus track)
+5. Paid real-LLM **inference** experiments
+6. Private test split lock
+7. External baseline predictions under firebench-interop-v1
+8. Confidence intervals / significance tests
+9. Parameter / threshold calibration and resource enrichment (not model fine-tuning)
+10. When formal resource evidence is frozen, set `resource_experiment_required: true` in `paper_v1.yaml` and re-run freeze validators
 
 Resource experiment commands: [`../../07-resource-configuration-and-large-scale-experiments.md`](../../07-resource-configuration-and-large-scale-experiments.md).

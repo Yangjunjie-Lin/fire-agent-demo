@@ -50,6 +50,14 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
 
 Pin 4A/4B resources and runtime parameters, then batch-run and compare (evaluation control plane — not online decision modules). Details: [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md).
 
+Fixed semantics (engineering infra):
+
+- `configs/resources/default_v1.yaml` — development bundle (`allow_unreviewed_assets=true`); not paper-eligible.
+- `configs/resources/formal_reviewed_v1.yaml` — approved-only; load may fail until corpora are actually reviewed.
+- Warmup **copies** the first N unique cases; it does **not** shrink the formal scoring set.
+- Repetitions use distinct `execution_id` values (`formal::<case_id>::rep_<n>`).
+- Resource ablation records parent + **effective** resource SHA (in-memory filter fingerprint).
+
 ```bash
 python scripts/run_scenario.py \
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
@@ -81,7 +89,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
   --verify-deterministic
 ```
 
-Requires a clean committed HEAD that is not behind `main`.
+Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `resource_experiment_required: false` until formal resource paper evidence is frozen; re-validate any committed `test_status` on clean HEAD.
 
 ## Docs
 

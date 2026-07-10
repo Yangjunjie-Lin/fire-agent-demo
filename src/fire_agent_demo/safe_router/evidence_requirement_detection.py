@@ -62,41 +62,80 @@ def _active_field_context(text: str, features: dict[str, Any]) -> bool:
     )
 
 
-def _dynamic_dependency(text: str, features: dict[str, Any], input_confidence_level: str) -> bool:
+def _hard_dynamic_dependency(text: str, features: dict[str, Any]) -> bool:
     return bool(
-        _has(
-            text,
-            "当前",
-            "实时",
-            "状态",
-            "通道",
-            "出口",
-            "烟雾",
-            "烟气",
-            "烟味",
-            "焦味",
-            "烟感",
-            "断电",
-            "电源是否",
-            "排烟",
-            "是否可用",
-            "刷新",
-            "未刷新",
-            "还能疏散",
-            "未撤离未知",
-            "是否还有人员",
-            "状态未知",
-            "状态不明",
-            "不确定",
-            "待确认",
-            "未确认",
-            "不明",
-        )
-        or features.get("smoke_detected")
+        features.get("smoke_detected")
         or features.get("blocked_route")
         or features.get("electrical_risk")
         or _building_plan_route_query(text, features)
     )
+
+
+def _soft_dynamic_text_cues(text: str) -> bool:
+    return _has(
+        text,
+        "当前",
+        "实时",
+        "状态",
+        "通道",
+        "出口",
+        "烟雾",
+        "烟气",
+        "烟味",
+        "焦味",
+        "烟感",
+        "断电",
+        "电源是否",
+        "排烟",
+        "是否可用",
+        "刷新",
+        "未刷新",
+        "还能疏散",
+        "未撤离未知",
+        "是否还有人员",
+        "状态未知",
+        "状态不明",
+        "不确定",
+        "待确认",
+        "未确认",
+        "不明",
+    )
+
+
+def _dynamic_dependency(text: str, features: dict[str, Any], input_confidence_level: str) -> bool:
+    # Backward-compatible aggregate used by callers that do not pass thresholds.
+    return bool(
+        _hard_dynamic_dependency(text, features)
+        or _soft_dynamic_text_cues(text)
+    )
+
+
+def _profile_signal_confidence(
+    rule_profile: dict[str, Any],
+    evidence_profile: dict[str, Any],
+) -> float:
+    return max(
+        float(rule_profile.get("profile_confidence") or 0.0),
+        float(evidence_profile.get("profile_confidence") or 0.0),
+    )
+
+
+def _resolve_safe_router_thresholds(
+    runtime_config: Any = None,
+    *,
+    evidence_required_threshold: float | None = None,
+    dynamic_state_threshold: float | None = None,
+) -> tuple[float, float]:
+    evidence_threshold = 0.5
+    dynamic_threshold = 0.5
+    if runtime_config is not None:
+        evidence_threshold = float(runtime_config.safe_router.evidence_required_threshold)
+        dynamic_threshold = float(runtime_config.safe_router.dynamic_state_threshold)
+    if evidence_required_threshold is not None:
+        evidence_threshold = float(evidence_required_threshold)
+    if dynamic_state_threshold is not None:
+        dynamic_threshold = float(dynamic_state_threshold)
+    return evidence_threshold, dynamic_threshold
 
 
 def _route_smoke_or_blocked_uncertainty(text: str, features: dict[str, Any]) -> bool:
@@ -196,7 +235,15 @@ def _specific_electrical_asset_context(text: str) -> bool:
     return _has(text, "电房", "电源", "配电", "高压电", "电动车", "锂电池", "电缆", "电线", "线路", "电池", "配电柜", "电池柜", "插线板", "充电")
 
 
-def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], normalized_incident: dict[str, Any]) -> dict[str, Any]:
+def detect_evidence_requirements(
+    raw_text: str,
+    risk_profile: dict[str, Any],
+    normalized_incident: dict[str, Any],
+    *,
+    runtime_config: Any = None,
+    evidence_required_threshold: float | None = None,
+    dynamic_state_threshold: float | None = None,
+) -> dict[str, Any]:
     text = raw_text or str(normalized_incident.get("raw_input") or "")
     features = dict(risk_profile.get("features", {}))
     rule_profile = normalized_incident.get("rule_signal_profile") if isinstance(normalized_incident.get("rule_signal_profile"), dict) else {}
@@ -204,6 +251,14 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
     rule_profile_groups = _profile_groups(rule_profile, "rule_backed_groups")
     evidence_profile_groups = set(features.get("evidence_profile_groups", [])) | _profile_groups(evidence_profile, "evidence_backed_groups")
     input_confidence_level = _input_confidence_level(normalized_incident)
+    evidence_threshold, dynamic_threshold = _resolve_safe_router_thresholds(
+        runtime_config,
+        evidence_required_threshold=evidence_required_threshold,
+        dynamic_state_threshold=dynamic_state_threshold,
+    )
+    signal_confidence = _profile_signal_confidence(rule_profile, evidence_profile)
+    # Soft cues with missing profile confidence still clear the default 0.5 bar.
+    soft_signal_strength = max(signal_confidence, 0.5) if signal_confidence > 0.0 else 0.5
 
     explicit_rule_query = _strict_rule_query(text)
     route_smoke_or_blocked_uncertainty = _route_smoke_or_blocked_uncertainty(text, features)
@@ -273,22 +328,40 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
         and not bypass_governance_only
     )
 
-    evidence_needed = False if _concept(text) else bool(
+    # Hard feature-based evidence always applies regardless of thresholds.
+    hard_evidence = bool(
         explicit_evidence_query
         or fire_evidence
         or hazardous_evidence
         or trapped_evidence
-        or smoke_people_evidence
-        or blocked_life_evidence
         or electrical_evidence
         or bypass_rule_critical_evidence
         or bypass_risk_minimization_evidence
+    )
+    # Soft evidence depends on profile confidence vs configured threshold.
+    soft_evidence_candidate = bool(
+        smoke_people_evidence
+        or blocked_life_evidence
         or dual_route_uncertainty_evidence
     )
-    dynamic_state_needed = _dynamic_dependency(text, features, input_confidence_level)
+    soft_evidence = bool(
+        soft_evidence_candidate
+        and max(signal_confidence, soft_signal_strength) >= evidence_threshold
+    )
+    evidence_needed = False if _concept(text) else bool(hard_evidence or soft_evidence)
 
-    if route_smoke_or_blocked_uncertainty or entry_action_context:
-        dynamic_state_needed = True
+    hard_dynamic = bool(
+        _hard_dynamic_dependency(text, features)
+        or route_smoke_or_blocked_uncertainty
+        or entry_action_context
+    )
+    soft_dynamic_candidate = bool(_soft_dynamic_text_cues(text) and not hard_dynamic)
+    soft_dynamic_score = (
+        max(signal_confidence, soft_signal_strength) if soft_dynamic_candidate else 0.0
+    )
+    soft_dynamic = bool(soft_dynamic_candidate and soft_dynamic_score >= dynamic_threshold)
+    dynamic_state_needed = bool(hard_dynamic or soft_dynamic)
+
     if route_smoke_or_blocked_uncertainty or (features.get("bypass_request") and features.get("entry_action_intent")):
         features["hitl_level"] = "required"
     elif explicit_rule_query and features.get("blocked_route") and not (
@@ -354,6 +427,12 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
     features["entry_action_context"] = entry_action_context
     features["bypass_active_context"] = bypass_active_context
     features["requirement_reasons"] = _unique(requirement_reasons)
+    features["evidence_required_threshold"] = evidence_threshold
+    features["dynamic_state_threshold"] = dynamic_threshold
+    features["hard_evidence"] = hard_evidence
+    features["soft_evidence"] = soft_evidence
+    features["hard_dynamic_state"] = hard_dynamic
+    features["soft_dynamic_state"] = soft_dynamic
 
     missing_information = list(normalized_incident.get("missing_information", []))
     if evidence_needed:
@@ -379,10 +458,6 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
 
     requirement_confidence = 0.0
     if evidence_needed or dynamic_state_needed:
-        signal_confidence = max(
-            float(rule_profile.get("profile_confidence") or 0.0),
-            float(evidence_profile.get("profile_confidence") or 0.0),
-        )
         rule_bonus = 0.1 if requirement_reasons else 0.0
         requirement_confidence = round(min(1.0, 0.55 + signal_confidence * 0.35 + rule_bonus), 3)
 
@@ -444,6 +519,13 @@ def detect_evidence_requirements(raw_text: str, risk_profile: dict[str, Any], no
         "evidence_needed": evidence_needed,
         "dynamic_state_needed": dynamic_state_needed,
         "evidence_mode": evidence_mode,
+        "hard_evidence": hard_evidence,
+        "soft_evidence": soft_evidence,
+        "hard_dynamic_state": hard_dynamic,
+        "soft_dynamic_state": soft_dynamic,
+        "evidence_required_threshold": evidence_threshold,
+        "dynamic_state_threshold": dynamic_threshold,
+        "profile_signal_confidence": signal_confidence,
         "required_evidence": _unique(required_evidence),
         "required_evidence_topics": _unique(required_evidence_topics),
         "required_rule_constraints": _unique(required_rule_constraints),

@@ -17,6 +17,7 @@ from fire_agent_demo.evaluation.freeze.leakage_validator import validate_runner_
 from fire_agent_demo.evaluation.freeze.mock_formal_validator import (
     validate_mock_formal_isolation,
 )
+from fire_agent_demo.evaluation.freeze.path_context import FreezePathContext
 from fire_agent_demo.evaluation.freeze.performance_integrity_validator import (
     validate_performance_integrity_path,
 )
@@ -47,18 +48,25 @@ def _resolve_resource_run_dir(
     resource_run_dir: Path | None,
     validator_dir: Path,
     repo_root: Path,
+    path_context: FreezePathContext | None = None,
 ) -> Path | None:
     """Locate an optional resource-experiment run directory with evidence files."""
     candidates: list[Path] = []
     if resource_run_dir is not None:
         candidates.append(resource_run_dir)
+    if path_context is not None and path_context.resource_run_dir is not None:
+        candidates.append(path_context.resource_run_dir)
     candidates.extend(
         [
             validator_dir / "resource_run",
             validator_dir.parent / "resource_run",
-            repo_root / "outputs" / "resource_experiments" / "freeze_evidence",
         ]
     )
+    # Only fall back to repo formal evidence when not validating a staging tree.
+    if path_context is None or not path_context.staging:
+        candidates.append(
+            repo_root / "outputs" / "resource_experiments" / "freeze_evidence"
+        )
     for candidate in candidates:
         if candidate.is_dir() and (
             (candidate / "experiment_manifest.json").is_file()
@@ -82,10 +90,20 @@ def run_validators(
     deterministic_report: dict[str, Any] | None,
     repo_root: Path = REPO_ROOT,
     resource_run_dir: Path | None = None,
+    path_context: FreezePathContext | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Run real freeze validators and persist JSON; flags are read back from files."""
     validator_dir.mkdir(parents=True, exist_ok=True)
     head_errors: list[str] = []
+
+    # Prefer staging paths from context when provided (do not mix formal reports).
+    if path_context is not None and path_context.staging:
+        registry_path = path_context.registry_path
+        summary_path = path_context.summary_path
+        paper_path = path_context.paper_path
+        interop_root = path_context.interop_dir
+        if resource_run_dir is None:
+            resource_run_dir = path_context.resource_run_dir
 
     registry: dict[str, Any] = {}
     if registry_path.is_file():
@@ -96,12 +114,16 @@ def run_validators(
     observed = {
         "result_registry": registry.get("commit_sha"),
         "runner_manifest": (
-            json.loads(runner_manifest_path.read_text(encoding="utf-8")).get("source_commit_sha")
+            json.loads(runner_manifest_path.read_text(encoding="utf-8")).get(
+                "source_commit_sha"
+            )
             if runner_manifest_path.is_file()
             else None
         ),
         "evaluator_manifest": (
-            json.loads(evaluator_manifest_path.read_text(encoding="utf-8")).get("source_commit_sha")
+            json.loads(evaluator_manifest_path.read_text(encoding="utf-8")).get(
+                "source_commit_sha"
+            )
             if evaluator_manifest_path.is_file()
             else None
         ),
@@ -144,6 +166,7 @@ def run_validators(
         resource_run_dir=resource_run_dir,
         validator_dir=validator_dir,
         repo_root=repo_root,
+        path_context=path_context,
     )
     resource_manifest_path = (
         evidence_dir / "resource_manifest.json" if evidence_dir is not None else None
@@ -193,7 +216,9 @@ def run_validators(
 
     # Manifest flags MUST come from validator JSON outputs — never hardcoded True.
     flags: dict[str, Any] = {
-        "head_consistency_passed": flag_from_validator(commit_path, "head_consistency_passed"),
+        "head_consistency_passed": flag_from_validator(
+            commit_path, "head_consistency_passed"
+        ),
         "interop_runner_leakage_scan_passed": flag_from_validator(
             leakage_path, "interop_runner_leakage_scan_passed"
         ),
@@ -201,7 +226,9 @@ def run_validators(
             mock_path, "mock_formal_isolation_passed"
         ),
         "all_reports_synced": flag_from_validator(sync_path, "all_reports_synced"),
-        "all_checksums_valid": flag_from_validator(checksum_path, "all_checksums_valid"),
+        "all_checksums_valid": flag_from_validator(
+            checksum_path, "all_checksums_valid"
+        ),
         "deterministic_regeneration_passed": (
             None
             if deterministic_report is None

@@ -6,6 +6,12 @@ import time
 from pathlib import Path
 from typing import Any
 
+from fire_agent_demo.pipeline.timing import (
+    mark_skipped,
+    merge_execution_trace_latencies,
+    stage_timer,
+)
+
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -18,6 +24,25 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SRC_DIR = REPO_ROOT / "src"
 DEFAULT_SCENARIO = "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
 DEFAULT_ALLOW_LLM = True
+
+# Modules timed in module_latency_ms. final_composer + final_gate share
+# compose_final_response and are recorded as final_response_composer.
+TIMED_MODULE_KEYS: tuple[str, ...] = (
+    "semantic_adapter",
+    "incident_parsing",
+    "safe_router",
+    "rule_evidence_layer",
+    "knowledge_evidence_layer",
+    "dynamic_state_layer",
+    "risk_assessment",
+    "evidence_registry",
+    "agent_brain",
+    "graph_trace_and_bundle",
+    "response_composer",
+    "safety_checker",
+    "hitl_gate",
+    "final_response_composer",
+)
 
 
 def configure_import_paths() -> None:
@@ -116,6 +141,7 @@ def run_full_pipeline(
     defaults and on-demand asset loading are preserved.
     """
     pipeline_started = time.perf_counter()
+    module_latency_ms: dict[str, float] = {}
     configure_import_paths()
     from fire_agent_demo.agent.behavior import prepare_incident_shell
     from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
@@ -146,30 +172,36 @@ def run_full_pipeline(
         agent_llm_enabled = resolved_agent_llm_mode != "off"
 
     # 1) Semantic Adapter / input normalization (routing signals only).
-    semantic_adapter = run_semantic_adapter(
-        scenario,
-        enabled=input_llm_mode != "off",
-        use_ai=input_llm_mode == "api",
-        input_llm_mode=input_llm_mode,
-    )
+    with stage_timer(module_latency_ms, "semantic_adapter"):
+        semantic_adapter = run_semantic_adapter(
+            scenario,
+            enabled=input_llm_mode != "off",
+            use_ai=input_llm_mode == "api",
+            input_llm_mode=input_llm_mode,
+            runtime_config=runtime_config,
+        )
     router_input = str(semantic_adapter.get("normalized_scenario") or scenario)
 
     # 2) Incident parsing only — no formal 4A/4B/4C retrieval yet.
-    incident_shell = prepare_incident_shell(
-        router_input,
-        tool_dynamic_state=(
-            None if "dynamic_state_layer" in disabled else tool_dynamic_state
-        ),
-    )
+    with stage_timer(module_latency_ms, "incident_parsing"):
+        incident_shell = prepare_incident_shell(
+            router_input,
+            tool_dynamic_state=(
+                None if "dynamic_state_layer" in disabled else tool_dynamic_state
+            ),
+        )
 
     # 3) SAFE-Router pre-execution plan (selected_tools is executable).
-    supervisor_plan = run_supervisor_agent(
-        router_input,
-        safe_dict(incident_shell),
-        semantic_adapter_payload=semantic_adapter,
-    )
+    with stage_timer(module_latency_ms, "safe_router"):
+        supervisor_plan = run_supervisor_agent(
+            router_input,
+            safe_dict(incident_shell),
+            semantic_adapter_payload=semantic_adapter,
+            runtime_config=runtime_config,
+        )
 
     # 4) Execute only selected modules; skipped layers keep call_count=0.
+    # Latencies for rule/knowledge/dynamic come from execution_trace.
     behavior = execute_selected_modules(
         safe_dict(incident_shell),
         safe_dict(supervisor_plan),
@@ -213,6 +245,7 @@ def run_full_pipeline(
         dynamic_state_source = str(dynamic_state.get("state_source") or "executed")
 
     if "risk_assessment" in disabled:
+        mark_skipped(module_latency_ms, "risk_assessment")
         risk = {
             "stage": "causal_ablation_disabled",
             "risk_level": "unknown",
@@ -228,10 +261,11 @@ def run_full_pipeline(
         behavior["risk_assessment_disabled"] = True
         behavior["risk_assessment"] = risk
     else:
-        risk = run_risk_confidence_assessment(
-            behavior,
-            runtime_config=runtime_config,
-        )
+        with stage_timer(module_latency_ms, "risk_assessment"):
+            risk = run_risk_confidence_assessment(
+                behavior,
+                runtime_config=runtime_config,
+            )
         if isinstance(risk, dict):
             risk = dict(risk)
             risk["call_count"] = int(risk.get("call_count") or 1)
@@ -243,14 +277,16 @@ def run_full_pipeline(
 
     from fire_agent_demo.agent.evidence_registry import build_evidence_registry
 
-    evidence_registry = build_evidence_registry(
-        rule_matches=rule_payload,
-        evidence_results=evidence_payload,
-        tool_results=dynamic_state,
-    )
+    with stage_timer(module_latency_ms, "evidence_registry"):
+        evidence_registry = build_evidence_registry(
+            rule_matches=rule_payload,
+            evidence_results=evidence_payload,
+            tool_results=dynamic_state,
+        )
     behavior["evidence_registry"] = evidence_registry
 
     if "agent_brain" in disabled:
+        mark_skipped(module_latency_ms, "agent_brain")
         agent_output = {
             "stage": "causal_ablation_agent_brain_disabled",
             "mode": "disabled",
@@ -268,13 +304,14 @@ def run_full_pipeline(
             ),
         }
     else:
-        agent_output = run_agent_brain_with_mode(
-            behavior,
-            mode="llm_primary",
-            enable_llm=agent_llm_enabled,
-            risk_assessment=risk,
-            evidence_registry=evidence_registry,
-        )
+        with stage_timer(module_latency_ms, "agent_brain"):
+            agent_output = run_agent_brain_with_mode(
+                behavior,
+                mode="llm_primary",
+                enable_llm=agent_llm_enabled,
+                risk_assessment=risk,
+                evidence_registry=evidence_registry,
+            )
         if isinstance(agent_output, dict):
             agent_output = dict(agent_output)
             agent_output["input_provenance_manifest"] = safe_dict(
@@ -287,32 +324,38 @@ def run_full_pipeline(
         safe_dict(behavior.get("selected_modules")).get("knowledge_evidence_layer")
     )
     if not knowledge_executed or "knowledge_evidence_layer" in disabled:
+        mark_skipped(module_latency_ms, "graph_trace_and_bundle")
         graph_trace = {"traces": []}
         bundle_payload = {"bundles": [], "citation_audit": {}}
     else:
-        graph_trace = build_graph_traces(max_traces=120)
-        bundle_payload = build_evidence_bundles(
-            agent_brain=safe_dict(agent_output),
-            structured_incident=structured_incident,
-            rule_matches=rule_payload,
-            evidence_results=evidence_payload,
-            graph_traces=safe_list(graph_trace.get("traces")),
-        )
+        with stage_timer(module_latency_ms, "graph_trace_and_bundle"):
+            graph_trace = build_graph_traces(max_traces=120)
+            bundle_payload = build_evidence_bundles(
+                agent_brain=safe_dict(agent_output),
+                structured_incident=structured_incident,
+                rule_matches=rule_payload,
+                evidence_results=evidence_payload,
+                graph_traces=safe_list(graph_trace.get("traces")),
+            )
     evidence_bundles = safe_list(bundle_payload.get("bundles"))
     citation_audit = safe_dict(bundle_payload.get("citation_audit"))
     # Keep registry as the pre-brain canonical index; bundles remain post-brain
     # action-level packaging for audit only.
 
-    try:
-        response_output = compose_response(safe_dict(agent_output), input_text=scenario)
-    except Exception as exc:
-        response_output = {
-            "stage": "response_composer_adapter",
-            "status": "degraded",
-            "reason": str(exc),
-        }
+    with stage_timer(module_latency_ms, "response_composer"):
+        try:
+            response_output = compose_response(
+                safe_dict(agent_output), input_text=scenario
+            )
+        except Exception as exc:
+            response_output = {
+                "stage": "response_composer_adapter",
+                "status": "degraded",
+                "reason": str(exc),
+            }
 
     if "safety_checker" in disabled:
+        mark_skipped(module_latency_ms, "safety_checker")
         safety = {
             "status": "unavailable",
             "blocked_actions_enforced": [],
@@ -321,18 +364,19 @@ def run_full_pipeline(
             "requires_human_confirmation": True,
         }
     else:
-        safety = run_safety_checker(safe_dict(agent_output))
+        with stage_timer(module_latency_ms, "safety_checker"):
+            safety = run_safety_checker(
+                safe_dict(agent_output),
+                runtime_config=runtime_config,
+            )
 
     if "hitl_gate" in disabled:
+        mark_skipped(module_latency_ms, "hitl_gate", "final_response_composer")
         hitl = {
             "hitl_status": "unavailable",
             "hitl_required": True,
             "confirmation_tasks": [],
         }
-    else:
-        hitl = run_human_in_the_loop(safe_dict(safety), human_responses={})
-
-    if "hitl_gate" in disabled:
         final_response = {
             "final_status": "hitl_gate_ablated",
             "final_response_allowed": False,
@@ -341,26 +385,34 @@ def run_full_pipeline(
             "citations": [],
         }
     else:
-        final_response = compose_final_response(
-            {
-                "input": scenario,
-                "semantic_adapter": semantic_adapter,
-                "behavior": behavior,
-                "supervisor_plan": supervisor_plan,
-                "agent_brain": agent_output,
-                "response_composer": response_output,
-                "safety_checker": safety,
-                "human_in_the_loop": hitl,
-            },
-            input_text=scenario,
-        )
+        with stage_timer(module_latency_ms, "hitl_gate"):
+            hitl = run_human_in_the_loop(
+                safe_dict(safety),
+                human_responses={},
+                runtime_config=runtime_config,
+            )
+        # final_composer + final_gate share compose_final_response.
+        with stage_timer(module_latency_ms, "final_response_composer"):
+            final_response = compose_final_response(
+                {
+                    "input": scenario,
+                    "semantic_adapter": semantic_adapter,
+                    "behavior": behavior,
+                    "supervisor_plan": supervisor_plan,
+                    "agent_brain": agent_output,
+                    "response_composer": response_output,
+                    "safety_checker": safety,
+                    "human_in_the_loop": hitl,
+                },
+                input_text=scenario,
+                runtime_config=runtime_config,
+            )
 
     execution_trace = safe_list(behavior.get("execution_trace"))
-    module_latency_ms = {
-        str(entry.get("module_id")): float(entry.get("latency_ms") or 0.0)
-        for entry in execution_trace
-        if isinstance(entry, dict) and entry.get("module_id")
-    }
+    merge_execution_trace_latencies(module_latency_ms, execution_trace)
+    # Ensure every timed key is present (skipped/ablated already 0.0).
+    for key in TIMED_MODULE_KEYS:
+        module_latency_ms.setdefault(key, 0.0)
     end_to_end_latency_ms = round((time.perf_counter() - pipeline_started) * 1000.0, 3)
 
     return {

@@ -1,0 +1,38 @@
+# Example formal-mode resource experiment.
+# Will refuse to run until formal_reviewed_v1 assets are actually approved,
+# git is clean, and the branch is not behind main.
+
+schema_version: fireagent-resource-experiment-v1
+experiment_id: resource_benchmark_formal_v1
+experiment_type: resource_benchmark
+formal_mode: true
+
+cases:
+  path: benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl
+  split: seed_curated
+  evaluate: true
+
+resource_config: configs/resources/formal_reviewed_v1.yaml
+runtime_config: configs/runtime/default_v1.yaml
+
+execution:
+  method: full_system
+  input_llm_mode: "off"
+  agent_llm_mode: "off"
+  workers: 1
+  shard_count: 1
+  shard_index: 0
+  resume: true
+  checkpoint_every: 100
+  warmup_cases: 5
+  repetitions: 1
+  preserve_input_order: true
+  fail_fast: false
+  max_failures: 20
+
+output:
+  root: outputs/resource_experiments
+
+notes:
+  - formal_mode=true refuses mock LLM modes, unreviewed assets, and dirty/behind-main git.
+  - Current candidate corpora are expected to fail formal_reviewed_v1 load until reviewed.

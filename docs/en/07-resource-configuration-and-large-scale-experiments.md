@@ -13,7 +13,7 @@ Online mainline (unchanged)
 
 Experiment control plane (this doc)
   Resource Bundle + Runtime Config
-  → Large-scale Runner (sharding / resume)
+  → Large-scale Runner (warmup / repetitions / sharding / resume)
   → Experiment Registry + Performance Metrics
   → Resource Comparison / Ablation / Report
 ```
@@ -24,20 +24,24 @@ Experiment control plane (this doc)
 | Runtime Config | `configs/runtime/*.yaml`; top-k, risk weights, thresholds; fingerprint `runtime_config_sha256` |
 | Large-scale Runner | `run_resource_experiment.py`; batch execute, score, write artifacts |
 | Experiment Registry | Experiment manifest / environment / dataset·resource·runtime SHAs |
-| Performance Metrics | Real `latency_ms`, per-module latency, throughput; cold vs warm cache |
+| Performance Metrics | Real `latency_ms`, full-module latency, throughput; cold vs warm cache; warmup isolated in `warmup_metrics.json` |
 | Resource Comparison | `compare_resource_bundles.py`; paired comparison under same dataset / runtime / method |
 
 Interactive entry: `scripts/run_scenario.py`. Formal large-scale entry: `run_resource_experiment.py`. Both share the same Resource Bundle and Runtime Config loaders.
 
-## 2. Defaults
+## 2. Defaults and review policy
 
-| Kind | Default path |
-| --- | --- |
-| Resource Bundle | `configs/resources/default_v1.yaml` |
-| Runtime Config | `configs/runtime/default_v1.yaml` |
-| Large-scale experiment | `configs/experiments/resource_benchmark_v1.yaml` |
+| Kind | Default path | Notes |
+| --- | --- | --- |
+| Resource Bundle (dev) | `configs/resources/default_v1.yaml` | `allow_unreviewed_assets=true`; usable with current candidate corpora; **not** paper-eligible |
+| Resource Bundle (formal) | `configs/resources/formal_reviewed_v1.yaml` | Approved-only; load **may fail** until corpora are actually reviewed (expected) |
+| Runtime Config | `configs/runtime/default_v1.yaml` | Versioned runtime parameters |
+| Large-scale experiment (dev) | `configs/experiments/resource_benchmark_v1.yaml` | `formal_mode=false`; binds `default_v1` |
+| Large-scale experiment (formal example) | `configs/experiments/resource_benchmark_formal_v1.example.yaml` | `formal_mode=true`; binds `formal_reviewed_v1` |
 
 `run_scenario.py` and `run_fireagent_bench.py` both accept `--resource-config` and `--runtime-config`.
+
+`formal_reviewed_resource_ready` remains **false**: approved-only loading/validation exists in engineering, but reviewed corpora are not ready yet.
 
 ## 3. Canonical commands
 
@@ -60,6 +64,8 @@ python scripts/run_scenario.py \
   --runtime-config configs/runtime/default_v1.yaml \
   --dynamic-state-json data/examples/dynamic_state.json
 ```
+
+Dynamic-state snapshots are schema/policy-validated (`dynamic_state_validation`); invalid snapshots are rejected.
 
 ### Large-scale experiment
 
@@ -89,7 +95,7 @@ python scripts/evaluation/fireagent_bench/run_resource_experiment.py \
   --resume
 ```
 
-Completed cases are skipped; config / resource SHA mismatch refuses resume.
+Skips completed work by `execution_id`; refuses resume on config / resource / runtime / dataset SHA mismatch, or repetitions / warmup mismatch.
 
 ### Resource comparison
 
@@ -103,23 +109,59 @@ python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
 
 Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id`. Outputs include `resource_comparison.json`, `resource_comparison.md`, and `paired_case_differences.jsonl`.
 
-## 4. Code map (control plane)
+## 4. Fixed semantics (Formal Experiment Correctness)
+
+### 4.1 Warmup
+
+- Warmup **copies** the first N unique cases after sharding and **before** repetition expand (`phase=warmup`).
+- Warmup does **not** remove those cases from the formal scoring set; formal still runs the **full** unique set × `repetitions`.
+- Warmup predictions are excluded from `predictions.jsonl` / evaluations / case_metrics; written separately to `warmup_metrics.json`.
+- Warmup `execution_id`: `warmup::<case_id>::<index>`.
+
+### 4.2 Repetition identity (`execution_id`)
+
+- Formal repetitions: `execution_id=formal::<case_id>::rep_<n>` with `repetition_index=n`.
+- Checkpoint / resume / failure tracking keys on `execution_id` so multi-rep rows for the same `case_id` do not overwrite each other.
+- Evaluation artifacts may split by repetition (e.g. `evaluations_by_repetition/`).
+
+### 4.3 Resource ablation fingerprint (effective SHA)
+
+- Non-ablation: `effective_resource_bundle_sha256` equals the parent bundle SHA.
+- Ablation: compute an **effective** fingerprint after in-memory filtering (parent SHA, disabled list, rule/evidence/triple ids, suppress-dynamic flag); `effective_resource_bundle_id = parent_id::ablation_key`.
+- Manifests record both parent and effective identity so filtered runs are not mislabeled as the parent bundle.
+
+### 4.4 Full-module latency
+
+- Pipeline records real `module_latency_ms` (including 4A/4B/4C and surrounding modules); skipped modules are `0.0` with an explicit skip mark.
+- Performance artifacts separate warmup vs formal; do not invent fixed latencies.
+
+### 4.5 Freeze and resource validation
+
+- Freeze can run resource / runtime / performance-integrity validators (`freeze_resource_validation_ready=true`).
+- `configs/experiments/paper_v1.yaml` currently sets `resource_experiment_required: false` — **formal resource paper claims are not frozen yet**.
+- Committed `test_status` may refer to an earlier formal run; re-validate on a clean HEAD and do not treat it as current evidence.
+
+## 5. Code map (control plane)
 
 | Layer | Path |
 | --- | --- |
 | Resource Bundle | `src/fire_agent_demo/resources/`, `configs/resources/`, `schemas/resource_bundle_v1/` |
+| Dynamic-state validation | `src/fire_agent_demo/resources/dynamic_state_validation.py`, `schemas/dynamic_state_v1/` |
 | Runtime Config | `src/fire_agent_demo/config/`, `configs/runtime/`, `schemas/runtime_config_v1/` |
 | Resource Experiment Runner | `src/fire_agent_demo/evaluation/resource_experiments/`, `scripts/evaluation/fireagent_bench/run_resource_experiment.py` |
 | Resource Comparison | `scripts/evaluation/fireagent_bench/compare_resource_bundles.py` |
+| Module timing | `src/fire_agent_demo/pipeline/timing.py` |
+| Freeze validators | `src/fire_agent_demo/evaluation/freeze/` |
 | Scenario CLI injection | `scripts/run_scenario.py` → `scenario_runner` (`--resource-config` / `--runtime-config`) |
 | Bench CLI injection | `scripts/evaluation/fireagent_bench/run_fireagent_bench.py` |
 
-## 5. Boundaries
+## 6. Boundaries
 
 - Do not change the route-first mainline or SAFE-Router stage order.
 - Keep resource ablation separate from parameter ablation.
-- Formal freeze must bind `resource_bundle_sha256`, `runtime_config_sha256`, and `dataset_sha256`.
+- Formal freeze must bind `resource_bundle_sha256` (and effective SHA under ablation), `runtime_config_sha256`, and `dataset_sha256`.
 - Do not claim foundation-model fine-tuning or `top_journal_ready=true`. Top-tier readiness still needs expert labels, IAA, private test, external baselines, real-model inference, significance tests, and a clean formal freeze.
+- Keep honest: `formal_reviewed_resource_ready`, `parameter_calibration_ready`, `expert_evaluation_ready`, `real_model_ready`, `paper_ready`, and `artifact_freeze_executed_on_clean_head` remain false (`external_baseline_ready` is partial).
 
 Chinese: [`../zh-CN/07-资源配置与大规模实验.md`](../zh-CN/07-资源配置与大规模实验.md).  
 Note: [`07-dynamic-reg-design.md`](07-dynamic-reg-design.md) is a separate Dynamic REG design note, not this experiment-infra guide.

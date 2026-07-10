@@ -68,7 +68,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     resume_dir = None
     if args.run_id and experiment.resume:
-        resume_dir = experiment.output_root / experiment.experiment_id / args.run_id
+        candidate = experiment.output_root / experiment.experiment_id / str(args.run_id)
+        # Only resume when a prior run_state exists; otherwise treat --run-id as a fresh id.
+        if (candidate / "run_state.json").is_file():
+            resume_dir = candidate
     result = run_resource_experiment(
         experiment,
         run_id=args.run_id,

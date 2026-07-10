@@ -124,12 +124,33 @@ def build_experiment_manifest(
     shard_case_count: int | None = None,
     formal_eligible: bool = False,
     git_clean: bool | None = None,
+    parent_resource_bundle_id: str | None = None,
+    parent_resource_bundle_sha256: str | None = None,
+    effective_resource_bundle_id: str | None = None,
+    effective_resource_bundle_sha256: str | None = None,
+    effective_rule_count: int | None = None,
+    effective_evidence_chunk_count: int | None = None,
+    effective_triple_count: int | None = None,
+    resource_bundle_sha256_start: str | None = None,
+    resource_bundle_sha256_end: str | None = None,
+    resource_mutation_detected: bool = False,
+    warmup_cases: int | None = None,
+    repetitions: int | None = None,
+    formal_execution_count: int | None = None,
+    unique_case_count: int | None = None,
 ) -> dict[str, Any]:
     # formal_eligible may only become true via external validators — default false.
     if formal_eligible is not False:
         formal_eligible = False
 
     is_ablation = experiment_type == "resource_ablation"
+    parent_sha = resource_manifest.get("resource_bundle_sha256")
+    effective_id = effective_resource_bundle_id or resource_manifest.get("bundle_id")
+    effective_sha = (
+        effective_resource_bundle_sha256
+        if effective_resource_bundle_sha256 is not None
+        else parent_sha
+    )
     manifest: dict[str, Any] = {
         "schema_version": "fireagent-experiment-manifest-v1",
         "experiment_id": experiment_id,
@@ -143,7 +164,11 @@ def build_experiment_manifest(
         "split": split,
         "case_count": int(case_count),
         "resource_bundle_id": resource_manifest.get("bundle_id"),
-        "resource_bundle_sha256": resource_manifest.get("resource_bundle_sha256"),
+        "resource_bundle_sha256": parent_sha,
+        "parent_resource_bundle_id": parent_resource_bundle_id,
+        "parent_resource_bundle_sha256": parent_resource_bundle_sha256,
+        "effective_resource_bundle_id": effective_id,
+        "effective_resource_bundle_sha256": effective_sha,
         "rule_corpus_sha256": (resource_manifest.get("rule_layer") or {}).get(
             "corpus_sha256"
         ),
@@ -165,12 +190,31 @@ def build_experiment_manifest(
         "real_world_execution_allowed": False,
         "allow_persist": False,
         "formal_eligible": False,
+        "resource_mutation_detected": bool(resource_mutation_detected),
         "shard_count": int(shard_count),
         "shard_index": int(shard_index),
         "shard_case_count": int(
             shard_case_count if shard_case_count is not None else case_count
         ),
     }
+    if resource_bundle_sha256_start is not None:
+        manifest["resource_bundle_sha256_start"] = resource_bundle_sha256_start
+    if resource_bundle_sha256_end is not None:
+        manifest["resource_bundle_sha256_end"] = resource_bundle_sha256_end
+    if warmup_cases is not None:
+        manifest["warmup_cases"] = int(warmup_cases)
+    if repetitions is not None:
+        manifest["repetitions"] = int(repetitions)
+    if formal_execution_count is not None:
+        manifest["formal_execution_count"] = int(formal_execution_count)
+    if unique_case_count is not None:
+        manifest["unique_case_count"] = int(unique_case_count)
+    if effective_rule_count is not None:
+        manifest["effective_rule_count"] = int(effective_rule_count)
+    if effective_evidence_chunk_count is not None:
+        manifest["effective_evidence_chunk_count"] = int(effective_evidence_chunk_count)
+    if effective_triple_count is not None:
+        manifest["effective_triple_count"] = int(effective_triple_count)
     if is_ablation or resource_ablation_id or disabled_resources:
         manifest["resource_ablation_id"] = resource_ablation_id
         manifest["disabled_resources"] = list(disabled_resources or [])

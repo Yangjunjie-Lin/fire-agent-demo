@@ -38,6 +38,7 @@ from fire_agent_demo.evaluation.freeze.mock_formal_validator import (
     validate_mock_formal_isolation,
 )
 from fire_agent_demo.evaluation.freeze.orchestration import FreezeOptions, run_freeze
+from fire_agent_demo.evaluation.freeze.path_context import FreezePathContext
 from fire_agent_demo.evaluation.freeze.performance_integrity_validator import (
     validate_performance_integrity,
     validate_performance_integrity_path,
@@ -80,6 +81,13 @@ from fire_agent_demo.evaluation.freeze.report_sync_validator import (
     validate_report_sync,
     validate_report_sync_paths,
 )
+from fire_agent_demo.evaluation.freeze.required_validators import (
+    CORE_VALIDATOR_KEYS,
+    RESOURCE_EXPERIMENT_VALIDATOR_KEYS,
+    core_validators_ok,
+    required_validator_passed,
+    resource_validators_ok,
+)
 from fire_agent_demo.evaluation.freeze.staging import (
     awaiting_formal_payload,
     run_pipeline,
@@ -93,12 +101,15 @@ from fire_agent_demo.evaluation.freeze.validator_runner import (
 
 __all__ = [
     "ALLOWED_GENERATED_PATH_PREFIXES",
+    "CORE_VALIDATOR_KEYS",
     "DETERMINISTIC_COMPARE_PATHS",
     "EXTENDED_FORBIDDEN_KEYS",
     "FORBIDDEN_KEYS",
     "FORBIDDEN_SOURCE_PREFIXES",
     "FreezeOptions",
+    "FreezePathContext",
     "NORMALIZED_JSON_KEYS",
+    "RESOURCE_EXPERIMENT_VALIDATOR_KEYS",
     "assert_same_source_commit",
     "atomic_publish",
     "awaiting_formal_payload",
@@ -109,6 +120,7 @@ __all__ = [
     "changed_paths",
     "compare_deterministic_trees",
     "compare_metric_dicts",
+    "core_validators_ok",
     "default_publish_map",
     "extract_metrics_from_evaluation",
     "extract_metrics_from_registry_entry",
@@ -119,6 +131,8 @@ __all__ = [
     "load_yaml_or_json",
     "normalize_for_compare",
     "parse_markdown_metric_tables",
+    "required_validator_passed",
+    "resource_validators_ok",
     "run_freeze",
     "run_pipeline",
     "run_preflight",

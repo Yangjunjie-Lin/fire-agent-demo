@@ -39,6 +39,7 @@ def _valid_performance(**overrides):
         },
         "module_latency_ms": {"rule_layer": 10.0, "skipped_module": 0.0},
         "module_call_counts": {"rule_layer": 9, "skipped_module": 0},
+        "end_to_end_latency_ms": 220.0,
         "provider_llm_calls": 0,
         "mock_llm_calls": 0,
         "resource_reload_count": 0,
@@ -124,6 +125,74 @@ def test_performance_integrity_skips_when_absent():
     report = validate_performance_integrity(path=None)
     assert report["performance_integrity_passed"] is None
     assert report["status"] == "skipped"
+
+
+def test_performance_integrity_rejects_all_zero_executed_modules():
+    report = validate_performance_integrity(
+        _valid_performance(
+            module_latency_ms={"rule_layer": 0.0, "skipped_module": 0.0},
+            module_call_counts={"rule_layer": 9, "skipped_module": 0},
+        )
+    )
+    assert report["performance_integrity_passed"] is False
+    assert any("executed module" in err for err in report["errors"])
+
+
+def test_performance_integrity_rejects_end_to_end_below_max_module():
+    report = validate_performance_integrity(
+        _valid_performance(
+            end_to_end_latency_ms=5.0,
+            module_latency_ms={"rule_layer": 10.0, "skipped_module": 0.0},
+            latency_ms={
+                "mean": 100.0,
+                "median": 90.0,
+                "p50": 90.0,
+                "p95": 150.0,
+                "p99": 200.0,
+                "min": 50.0,
+                "max": 4.0,  # also below module max; e2e field takes precedence
+            },
+        )
+    )
+    assert report["performance_integrity_passed"] is False
+    assert any("end_to_end" in err for err in report["errors"])
+
+
+def test_performance_integrity_rejects_negative_module_latency():
+    report = validate_performance_integrity(
+        _valid_performance(
+            module_latency_ms={"rule_layer": -1.0, "skipped_module": 0.0},
+        )
+    )
+    assert report["performance_integrity_passed"] is False
+    assert any("< 0" in err for err in report["errors"])
+
+
+def test_performance_integrity_accepts_percentile_summary_modules():
+    report = validate_performance_integrity(
+        _valid_performance(
+            end_to_end_latency_ms=250.0,
+            module_latency_ms={
+                "rule_layer": {
+                    "mean": 10.0,
+                    "p50": 9.0,
+                    "p95": 12.0,
+                    "p99": 15.0,
+                    "max": 20.0,
+                },
+                "skipped_module": {
+                    "mean": 0.0,
+                    "p50": 0.0,
+                    "p95": 0.0,
+                    "p99": 0.0,
+                    "max": 0.0,
+                },
+            },
+            module_call_counts={"rule_layer": 9, "skipped_module": 0},
+        )
+    )
+    assert report["performance_integrity_passed"] is True
+    assert report["errors"] == []
 
 
 def test_resource_and_experiment_manifest_validators():

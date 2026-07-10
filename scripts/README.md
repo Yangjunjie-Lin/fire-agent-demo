@@ -98,6 +98,14 @@ python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
 
 Formal large-scale resource experiments (evaluation control plane). Defaults: `workers=1`, input/agent LLM off, no paid APIs. Docs: [`docs/en/07-resource-configuration-and-large-scale-experiments.md`](../docs/en/07-resource-configuration-and-large-scale-experiments.md).
 
+Fixed semantics:
+
+- `default_v1` = development unreviewed; `formal_reviewed_v1` = approved-only (may fail until resources are reviewed).
+- Warmup **copies** first N unique cases; does **not** shrink the formal dataset.
+- Repetitions keyed by `execution_id` (`formal::<case_id>::rep_<n>`).
+- Ablation records parent + **effective** resource SHA.
+- Resume skips by `execution_id`; SHA / repetitions / warmup mismatch refuses resume.
+
 ```bash
 python scripts/run_scenario.py \
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
@@ -150,7 +158,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
   --verify-deterministic
 ```
 
-Requires a clean committed HEAD that is not behind `main`.
+Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `resource_experiment_required: false` until formal resource paper evidence is frozen; re-validate any committed `test_status` on clean HEAD.
 
 ## 6. Admin Presentation
 

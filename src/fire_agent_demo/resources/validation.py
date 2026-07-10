@@ -24,7 +24,21 @@ from fire_agent_demo.resources.models import (
     ResourceBundleConfig,
 )
 
-UNREVIEWED_STATUSES = frozenset({"candidate", "unreviewed", "draft"})
+APPROVED_STATUSES = frozenset(
+    {"approved", "adjudicated", "verified", "reviewed", "accepted"}
+)
+UNREVIEWED_STATUSES = frozenset(
+    {"candidate", "unreviewed", "draft", "pending", "unknown", "missing"}
+)
+REVIEW_COUNT_KEYS = (
+    "approved",
+    "adjudicated",
+    "verified",
+    "reviewed",
+    "candidate",
+    "missing",
+    "other",
+)
 ISO_TIMESTAMP_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$"
 )
@@ -58,8 +72,83 @@ def _record_review_status(record: dict[str, Any]) -> str | None:
 def is_unreviewed_record(record: dict[str, Any]) -> bool:
     status = _record_review_status(record)
     if status is None:
+        return True  # missing = unreviewed
+    if status in APPROVED_STATUSES:
         return False
-    return status in UNREVIEWED_STATUSES
+    return True
+
+
+def empty_review_counts() -> dict[str, int]:
+    return {key: 0 for key in REVIEW_COUNT_KEYS}
+
+
+def compute_review_counts(records: list[dict[str, Any]]) -> dict[str, int]:
+    counts = empty_review_counts()
+    for record in records:
+        status = _record_review_status(record)
+        if status is None:
+            counts["missing"] += 1
+        elif status == "accepted":
+            # Fold into approved bucket; parent count schema has no accepted key.
+            counts["approved"] += 1
+        elif status in ("approved", "adjudicated", "verified", "reviewed", "candidate"):
+            counts[status] += 1
+        elif status == "missing":
+            counts["missing"] += 1
+        else:
+            counts["other"] += 1
+    return counts
+
+
+def merge_review_counts(*count_maps: dict[str, int]) -> dict[str, int]:
+    merged = empty_review_counts()
+    for counts in count_maps:
+        for key in REVIEW_COUNT_KEYS:
+            merged[key] += int(counts.get(key) or 0)
+    return merged
+
+
+def review_status_from_counts(
+    counts: dict[str, int],
+    *,
+    allow_unreviewed_assets: bool,
+) -> str:
+    total = sum(int(counts.get(key) or 0) for key in REVIEW_COUNT_KEYS)
+    if total == 0:
+        return "empty"
+    approved = sum(
+        int(counts.get(key) or 0)
+        for key in ("approved", "adjudicated", "verified", "reviewed")
+    )
+    unreviewed = (
+        int(counts.get("candidate") or 0)
+        + int(counts.get("missing") or 0)
+        + int(counts.get("other") or 0)
+    )
+    if unreviewed == 0:
+        status = "approved_only"
+    elif approved == 0:
+        status = "unreviewed"
+    else:
+        status = "mixed"
+    if allow_unreviewed_assets and status == "approved_only":
+        # Policy allows unreviewed assets; never claim approved_only.
+        return "mixed"
+    return status
+
+
+def formal_resource_eligible(
+    *,
+    allow_unreviewed_assets: bool,
+    records: list[dict[str, Any]],
+) -> bool:
+    if allow_unreviewed_assets:
+        return False
+    for record in records:
+        status = _record_review_status(record)
+        if status is None or status not in APPROVED_STATUSES:
+            return False
+    return True
 
 
 def _duplicate_ids(ids: list[str]) -> list[str]:

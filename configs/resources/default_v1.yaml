@@ -1,12 +1,11 @@
-# Default FireAgent resource bundle for current processed 4A/4B assets.
+# Development FireAgent resource bundle for current processed 4A/4B assets.
 # Current processed rule/triple records carry review_status=candidate, so
 # allow_unreviewed_assets remains true until formal reviewed corpora land.
-# Formal experiments that require approved-only assets must set
-# allow_unreviewed_assets: false on a dedicated bundle config.
+# Not eligible for formal paper results. Use formal_reviewed_v1.yaml for that.
 
 schema_version: fireagent-resource-bundle-v1
 bundle_id: fireagent_resources_default_v1
-description: Default FireAgent resource bundle for current processed 4A/4B assets
+description: "Development bundle allowing candidate/unreviewed assets. Not eligible for formal paper results."
 
 rule_layer:
   enabled: true

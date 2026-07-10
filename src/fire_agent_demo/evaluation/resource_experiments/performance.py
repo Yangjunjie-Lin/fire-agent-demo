@@ -86,13 +86,23 @@ def build_performance_summary(
     mock_llm_calls: int = 0,
     resource_reload_count: int = 0,
     warmup_wall_clock_seconds: float = 0.0,
+    formal_execution_count: int | None = None,
+    unique_case_count: int | None = None,
+    repetitions: int = 1,
 ) -> dict[str, Any]:
-    failure_rate = (failure_count / case_count) if case_count else 0.0
+    formal_n = int(
+        formal_execution_count if formal_execution_count is not None else case_count
+    )
+    unique_n = int(unique_case_count if unique_case_count is not None else case_count)
+    failure_rate = (failure_count / formal_n) if formal_n else 0.0
     throughput = (success_count / wall_clock_seconds) if wall_clock_seconds > 0 else 0.0
     formal = latency_summary(formal_latencies_ms)
     warmup = latency_summary(warmup_latencies_ms)
     return {
         "case_count": case_count,
+        "formal_execution_count": formal_n,
+        "unique_case_count": unique_n,
+        "repetitions": int(repetitions),
         "success_count": success_count,
         "failure_count": failure_count,
         "failure_rate": round(failure_rate, 6),

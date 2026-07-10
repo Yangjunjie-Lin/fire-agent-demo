@@ -12,7 +12,6 @@ from typing import Any
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     PAPER_ARTIFACT_MANIFEST,
     PAPER_MANIFESTS_DIR,
-    PAPER_REPORTS_DIR,
     REPO_ROOT,
     TEST_STATUS_REPORT,
 )
@@ -25,6 +24,7 @@ from fire_agent_demo.evaluation.freeze.deterministic_validator import (
     compare_deterministic_trees,
 )
 from fire_agent_demo.evaluation.freeze.manifest_builder import build_manifest
+from fire_agent_demo.evaluation.freeze.path_context import FreezePathContext
 from fire_agent_demo.evaluation.freeze.plan import (
     DETERMINISTIC_COMPARE_PATHS,
     build_pipeline_steps,
@@ -38,6 +38,10 @@ from fire_agent_demo.evaluation.freeze.preflight import (
     run_preflight,
 )
 from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
+from fire_agent_demo.evaluation.freeze.required_validators import (
+    core_validators_ok,
+    resource_validators_ok,
+)
 from fire_agent_demo.evaluation.freeze.staging import (
     run_command,
     run_pipeline,
@@ -312,39 +316,62 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         if primary_root is not None
         else repo_root / "outputs/fireagent_bench_v1/validators"
     )
+    path_ctx = FreezePathContext.resolve(
+        primary_root=primary_root,
+        repo_root=repo_root,
+    )
+    # Formal resource paper claims are not frozen yet unless config opts in.
+    resource_experiment_required = bool(
+        config.get("resource_experiment_required", False)
+    )
     head_errors: list[str] = []
     validator_results: dict[str, Any]
     if not options.dry_run:
-        registry_path = (
-            primary_root / "outputs/fireagent_bench_v1/result_registry.json"
-            if primary_root is not None
-            and (primary_root / "outputs/fireagent_bench_v1/result_registry.json").is_file()
-            else repo_root / "outputs/fireagent_bench_v1/result_registry.json"
-        )
-        interop_root = (
-            primary_root / "outputs/interop"
-            if primary_root is not None
-            else repo_root / "outputs/interop"
-        )
+        registry_path = path_ctx.registry_path
+        if not registry_path.is_file() and not path_ctx.staging:
+            registry_path = repo_root / "outputs/fireagent_bench_v1/result_registry.json"
+        interop_root = path_ctx.interop_dir
         # Ensure formal tree only has awaiting status (never mock-as-formal).
         if primary_root is not None:
-            formal_dir = primary_root / "outputs/interop/test_public/formal"
+            formal_dir = path_ctx.interop_dir / "test_public" / "formal"
             formal_dir.mkdir(parents=True, exist_ok=True)
             awaiting_path = formal_dir / "awaiting_real_model_predictions.json"
             if not awaiting_path.is_file():
                 write_awaiting_formal(awaiting_path)
 
+        # Staging interop bundles live under the staging root when present.
+        resolved_runner = (
+            interop_runner
+            if interop_runner.is_absolute()
+            else (
+                primary_root / interop_runner
+                if primary_root is not None
+                else repo_root / interop_runner
+            )
+        )
+        resolved_eval = (
+            interop_eval
+            if interop_eval.is_absolute()
+            else (
+                primary_root / interop_eval
+                if primary_root is not None
+                else repo_root / interop_eval
+            )
+        )
+
         validator_results, head_errors = run_validators(
             validator_dir=validator_dir,
             head_at_start=head_at_start,
-            interop_runner=interop_runner if interop_runner.is_absolute() else repo_root / interop_runner,
-            interop_eval=interop_eval if interop_eval.is_absolute() else repo_root / interop_eval,
+            interop_runner=resolved_runner,
+            interop_eval=resolved_eval,
             interop_root=interop_root,
             registry_path=registry_path,
-            summary_path=PAPER_REPORTS_DIR / "fireagent_bench_summary.md",
-            paper_path=PAPER_REPORTS_DIR / "fireagent_bench_paper_style_report.md",
+            summary_path=path_ctx.summary_path,
+            paper_path=path_ctx.paper_path,
             deterministic_report=deterministic_report,
             repo_root=repo_root,
+            resource_run_dir=path_ctx.resource_run_dir,
+            path_context=path_ctx,
         )
     else:
         validator_results = {
@@ -376,20 +403,10 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         and not manifest["unexpected_changed_paths"]
         and (det_ok is None or det_ok is True)
         and (clean_at_start if options.require_clean_start else True)
-        and all(
-            validator_results.get(key) is not False
-            for key in (
-                "head_consistency_passed",
-                "interop_runner_leakage_scan_passed",
-                "mock_formal_isolation_passed",
-                "all_reports_synced",
-                "all_checksums_valid",
-                # Resource-experiment validators: null/N/A when evidence absent.
-                "resource_manifest_validation_passed",
-                "runtime_config_validation_passed",
-                "experiment_manifest_validation_passed",
-                "performance_integrity_passed",
-            )
+        and core_validators_ok(validator_results)
+        and resource_validators_ok(
+            validator_results,
+            resource_experiment_required=resource_experiment_required,
         )
     )
     # Second-round / deterministic failure forces freeze_status=failed.
@@ -397,6 +414,7 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         passed = False
 
     manifest["freeze_status"] = "passed" if passed else "failed"
+    manifest["resource_experiment_required"] = resource_experiment_required
     manifest["deterministic_regeneration_passed"] = validator_results.get(
         "deterministic_regeneration_passed"
     )
@@ -410,6 +428,18 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
     manifest["all_checksums_valid"] = validator_results.get("all_checksums_valid")
     manifest["all_reports_synced"] = validator_results.get("all_reports_synced")
     manifest["head_consistency_passed"] = validator_results.get("head_consistency_passed")
+    manifest["resource_manifest_validation_passed"] = validator_results.get(
+        "resource_manifest_validation_passed"
+    )
+    manifest["runtime_config_validation_passed"] = validator_results.get(
+        "runtime_config_validation_passed"
+    )
+    manifest["experiment_manifest_validation_passed"] = validator_results.get(
+        "experiment_manifest_validation_passed"
+    )
+    manifest["performance_integrity_passed"] = validator_results.get(
+        "performance_integrity_passed"
+    )
     manifest["validator_evidence_dir"] = str(validator_dir).replace("\\", "/")
     manifest["canonical_scenario_entrypoint"] = "scripts/run_scenario.py"
     manifest["formal_eligible"] = False
@@ -427,7 +457,8 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         print("ERROR: HEAD consistency failed:", head_errors, file=sys.stderr)
 
     if not options.dry_run:
-        if (options.require_clean_start and not passed) or det_ok is False:
+        if not passed:
+            # Never write formal PAPER_ARTIFACT_MANIFEST on failure.
             fail_root = primary_root or (repo_root / "outputs" / "freeze_staging" / run_id)
             fail_root.mkdir(parents=True, exist_ok=True)
             fail_manifest = fail_root / "paper_artifact_manifest.failed.json"
@@ -440,21 +471,36 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
             )
             if det_ok is False:
                 return 4
-            return 3
-        PAPER_MANIFESTS_DIR.mkdir(parents=True, exist_ok=True)
-        PAPER_ARTIFACT_MANIFEST.write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        print(f"wrote {PAPER_ARTIFACT_MANIFEST}")
-        if use_staging and passed and primary_root is not None:
+            return 3 if options.require_clean_start else 0
+
+        # Success: write staging manifest first; formal path only via publish.
+        if use_staging and primary_root is not None:
+            staging_manifest = path_ctx.paper_artifact_manifest
+            staging_manifest.parent.mkdir(parents=True, exist_ok=True)
+            staging_manifest.write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            print(f"wrote staging manifest {staging_manifest}")
             publish_report = atomic_publish(primary_root, repo_root=repo_root)
             if publish_report.get("publish_status") != "passed":
                 print(
                     f"ERROR: transactional publish failed: {publish_report}",
                     file=sys.stderr,
                 )
+                fail_manifest = path_ctx.paper_artifact_manifest_failed
+                fail_manifest.write_text(
+                    json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
                 return 3
             print(f"publish_status={publish_report.get('publish_status')}")
+            print(f"formal manifest published to {PAPER_ARTIFACT_MANIFEST}")
+        else:
+            # Engineering non-staging path: write formal only after validators pass.
+            PAPER_MANIFESTS_DIR.mkdir(parents=True, exist_ok=True)
+            PAPER_ARTIFACT_MANIFEST.write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            print(f"wrote {PAPER_ARTIFACT_MANIFEST}")
         if manifest["unexpected_changed_paths"]:
             print(
                 "ERROR: unexpected non-artifact paths changed:",

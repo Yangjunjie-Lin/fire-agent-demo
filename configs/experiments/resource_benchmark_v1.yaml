@@ -4,6 +4,7 @@
 schema_version: fireagent-resource-experiment-v1
 experiment_id: resource_benchmark_v1
 experiment_type: resource_benchmark
+formal_mode: false
 
 cases:
   path: benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl

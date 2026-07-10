@@ -32,6 +32,8 @@ python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
 
 Sharding / resume / metrics: [`07-resource-configuration-and-large-scale-experiments.md`](07-resource-configuration-and-large-scale-experiments.md).
 
+Fixed semantics (short): warmup **copies** cases (does not shrink the formal scoring set); repetitions use `execution_id`; ablation records effective resource SHA; `paper_v1.yaml` has `resource_experiment_required: false` (formal resource paper claim not frozen). Committed `test_status` may refer to an earlier formal run — re-validate on a clean HEAD.
+
 ## Artifact freeze (only)
 
 ```bash
@@ -45,5 +47,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
   --require-clean-start \
   --verify-deterministic
 ```
+
+`paper_v1.yaml` has `resource_experiment_required: false`. Committed `test_status` may refer to an earlier formal run — re-validate on a clean HEAD.
 
 `legacy_internal_aggregate` is an **internal** aggregate only. Do not treat it as an external generalization set.

@@ -72,6 +72,7 @@ def _minimal_bundle_yaml(
             {
                 "chunk_id": "CHK_1",
                 "text": "商场疏散通道不得占用",
+                "review_status": "approved",
             }
         ],
     )
@@ -334,7 +335,7 @@ class TestResourceBundle(unittest.TestCase):
                 load_resource_bundle(config_path, repo_root=tmp)
             self.assertIn("unreviewed", str(ctx.exception).lower())
 
-    def test_missing_review_status_treated_as_approved(self):
+    def test_missing_review_status_rejected_when_disallowed(self):
         with tempfile.TemporaryDirectory() as tmp_name:
             tmp = Path(tmp_name)
             config_path = _minimal_bundle_yaml(tmp, allow_unreviewed=False)
@@ -343,7 +344,7 @@ class TestResourceBundle(unittest.TestCase):
                 [
                     {
                         "rule_id": "RULE_NO_STATUS",
-                        "rule_statement": "无审核字段的规则视为已批准",
+                        "rule_statement": "无审核字段的规则视为未审核",
                     }
                 ],
             )
@@ -359,9 +360,9 @@ class TestResourceBundle(unittest.TestCase):
                     }
                 ],
             )
-            bundle = load_resource_bundle(config_path, repo_root=tmp)
-            self.assertEqual(len(bundle.rule_records), 1)
-            self.assertEqual(bundle.manifest["review_status"], "approved_only")
+            with self.assertRaises(ValueError) as ctx:
+                load_resource_bundle(config_path, repo_root=tmp)
+            self.assertIn("unreviewed", str(ctx.exception).lower())
 
 
 if __name__ == "__main__":

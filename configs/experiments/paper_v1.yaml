@@ -11,8 +11,13 @@ results_dir: outputs/fireagent_bench_v1/seed_curated
 schema_version: firebench-interop-v1
 real_world_execution_allowed: false
 
+# Formal resource-experiment claims are not yet part of paper freeze.
+# When true, resource_* and performance_integrity validators must be strictly True.
+resource_experiment_required: false
+
 notes:
   - mock results are engineering-only
   - seed_curated is synthetic/template-based/single-curator
   - legacy_internal_aggregate is an internal aggregate (formerly misnamed external_holdout); not external generalization
   - do not tune on private test
+  - resource_experiment_required=false until formal resource paper evidence is frozen

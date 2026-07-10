@@ -12,6 +12,12 @@ from fire_agent_demo.resources.fingerprint import (
     normalize_relative_path,
 )
 from fire_agent_demo.resources.models import LoadedResourceBundle, ResourceBundleConfig
+from fire_agent_demo.resources.validation import (
+    compute_review_counts,
+    formal_resource_eligible,
+    merge_review_counts,
+    review_status_from_counts,
+)
 
 
 def _config_payload(config: ResourceBundleConfig) -> dict[str, Any]:
@@ -110,10 +116,26 @@ def build_resource_manifest(bundle: LoadedResourceBundle) -> dict[str, Any]:
         if key is not None and key in file_sha256
     }
 
-    review_status = (
-        "approved_only"
-        if not config.safety.allow_unreviewed_assets
-        else "allow_unreviewed"
+    rule_review_counts = compute_review_counts(bundle.rule_records)
+    evidence_review_counts = compute_review_counts(bundle.evidence_chunks)
+    triple_review_counts = compute_review_counts(bundle.kg_triples)
+    review_counts = merge_review_counts(
+        rule_review_counts,
+        evidence_review_counts,
+        triple_review_counts,
+    )
+    all_records = [
+        *bundle.rule_records,
+        *bundle.evidence_chunks,
+        *bundle.kg_triples,
+    ]
+    review_status = review_status_from_counts(
+        review_counts,
+        allow_unreviewed_assets=config.safety.allow_unreviewed_assets,
+    )
+    eligible = formal_resource_eligible(
+        allow_unreviewed_assets=config.safety.allow_unreviewed_assets,
+        records=all_records,
     )
 
     return {
@@ -127,6 +149,7 @@ def build_resource_manifest(bundle: LoadedResourceBundle) -> dict[str, Any]:
             "file_sha256": rule_file_sha,
             "record_count": len(bundle.rule_records),
             "corpus_sha256": fingerprint_corpus(rule_file_sha),
+            "review_counts": rule_review_counts,
         },
         "knowledge_layer": {
             "directory": config.knowledge_layer.directory.replace("\\", "/"),
@@ -136,10 +159,14 @@ def build_resource_manifest(bundle: LoadedResourceBundle) -> dict[str, Any]:
             "evidence_chunk_count": len(bundle.evidence_chunks),
             "triple_count": len(bundle.kg_triples),
             "corpus_sha256": fingerprint_corpus(knowledge_file_sha),
+            "evidence_review_counts": evidence_review_counts,
+            "triple_review_counts": triple_review_counts,
         },
         "dynamic_layer": {
             "default_backend": config.dynamic_layer.default_backend,
         },
         "review_status": review_status,
+        "formal_resource_eligible": eligible,
+        "review_counts": review_counts,
         "real_world_execution_allowed": config.safety.real_world_execution_allowed,
     }

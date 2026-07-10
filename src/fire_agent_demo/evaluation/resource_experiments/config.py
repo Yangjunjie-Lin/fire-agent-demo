@@ -64,12 +64,14 @@ class ExperimentConfig:
     output_root: Path
     max_cases: int | None = None
     allow_api_concurrency: bool = False
+    formal_mode: bool = False
     notes: list[str] = field(default_factory=list)
     source_path: Path | None = None
 
     def to_resolved_dict(self) -> dict[str, Any]:
         payload = copy.deepcopy(self.raw)
         payload["experiment_type"] = self.experiment_type
+        payload["formal_mode"] = self.formal_mode
         payload["resource_ablation_id"] = self.resource_ablation_id
         payload["disabled_resources"] = list(self.disabled_resources)
         payload["cases"] = {
@@ -244,6 +246,7 @@ def load_experiment_config(
         output_root=out_root,
         max_cases=max_cases,
         allow_api_concurrency=allow_api_concurrency,
+        formal_mode=bool(raw.get("formal_mode", False)),
         notes=[str(item) for item in (raw.get("notes") or [])],
         source_path=config_path,
     )

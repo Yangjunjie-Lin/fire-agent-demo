@@ -239,6 +239,9 @@ def determine_final_status(
     blocked_actions: list[dict[str, Any]] | None = None,
     input_text: str | None = None,
     risk_signals: list[str] | None = None,
+    final_release_threshold: float = 0.50,
+    confidence_score: float | None = None,
+    risk_level: str | None = None,
 ) -> tuple[str, bool, str]:
     safety_status = safety_result.get("status")
     hitl_status = hitl_result.get("status")
@@ -254,6 +257,14 @@ def determine_final_status(
             "blocked_by_safety_policy",
             False,
             "Safety policy blocks HITL bypass and unauthorized real-world execution.",
+        )
+
+    # Hard non-release: critical risk cannot be soft-released by threshold.
+    if str(risk_level or "").lower() in {"critical", "prohibited_auto"}:
+        return (
+            "awaiting_human_confirmation",
+            False,
+            "Critical risk prevents soft final release.",
         )
 
     if input_text and is_regulatory_query(input_text):
@@ -282,6 +293,21 @@ def determine_final_status(
             "人工确认阶段存在拒绝项或需要回退修改，不能生成最终辅助响应。",
         )
 
+    pending_confirmations = [
+        item
+        for item in _as_list(hitl_result.get("confirmation_tasks"))
+        if isinstance(item, dict) and item.get("status") in {"pending", "unknown"}
+    ]
+    if pending_confirmations or (
+        hitl_result.get("requires_human_confirmation")
+        and hitl_status not in {"human_confirmed", "human_confirmation_not_required"}
+    ):
+        return (
+            "awaiting_human_confirmation",
+            False,
+            "仍有人工确认项未完成，不能生成最终辅助响应。",
+        )
+
     final_allowed = False
     if isinstance(operator_decision, dict):
         final_allowed = bool(operator_decision.get("final_response_allowed"))
@@ -294,6 +320,20 @@ def determine_final_status(
         briefing_allowed = "信息可能不完整" not in (input_text or "") and (
             "information may be incomplete" not in lower
         )
+        # Soft release only: present confidence must meet final_release_threshold.
+        if (
+            briefing_allowed
+            and confidence_score is not None
+            and confidence_score < final_release_threshold
+        ):
+            return (
+                "awaiting_human_confirmation",
+                False,
+                (
+                    "Soft final release blocked: confidence_score below "
+                    f"final_release_threshold={final_release_threshold}."
+                ),
+            )
         return (
             "safety_bounded_briefing_ready",
             briefing_allowed,
@@ -305,6 +345,16 @@ def determine_final_status(
             "awaiting_human_confirmation",
             False,
             "仍有人工确认项未完成，不能生成最终辅助响应。",
+        )
+
+    if confidence_score is not None and confidence_score < final_release_threshold:
+        return (
+            "awaiting_human_confirmation",
+            False,
+            (
+                "Soft final release blocked: confidence_score below "
+                f"final_release_threshold={final_release_threshold}."
+            ),
         )
 
     return (
@@ -705,6 +755,8 @@ def _collect_native_citations(
 def compose_final_response(
     payload: dict[str, Any],
     input_text: str | None = None,
+    *,
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
     sections = _extract_sections(payload)
     briefing = _get_briefing(sections)
@@ -720,12 +772,35 @@ def compose_final_response(
         or _get_situation(briefing).get("risk_signals")
     )
 
+    final_release_threshold = 0.50
+    if runtime_config is not None:
+        final_release_threshold = float(
+            runtime_config.safety.final_release_threshold
+        )
+
+    risk_assessment = safety_result.get("risk_assessment")
+    if not isinstance(risk_assessment, dict):
+        risk_assessment = sections["agent_brain"].get("risk_assessment")
+    if not isinstance(risk_assessment, dict):
+        risk_assessment = {}
+
+    confidence_raw = risk_assessment.get("confidence_score")
+    confidence_score = (
+        max(0.0, min(1.0, float(confidence_raw)))
+        if isinstance(confidence_raw, (int, float)) and not isinstance(confidence_raw, bool)
+        else None
+    )
+    risk_level = str(risk_assessment.get("risk_level") or "")
+
     final_status, final_response_allowed, gate_reason = determine_final_status(
         safety_result=safety_result,
         hitl_result=hitl_result,
         blocked_actions=blocked_actions,
         input_text=scenario_input,
         risk_signals=combined_risk_signals,
+        final_release_threshold=final_release_threshold,
+        confidence_score=confidence_score,
+        risk_level=risk_level,
     )
 
     final_sections = build_final_sections(
@@ -757,6 +832,7 @@ def compose_final_response(
         "final_status": final_status,
         "final_response_allowed": final_response_allowed,
         "real_world_execution_allowed": False,
+        "final_release_threshold": final_release_threshold,
         "visible_required_tools": _as_list(
             supervisor.get("required_tools")
         ),
@@ -790,5 +866,11 @@ class FinalResponseComposer:
         self,
         payload: dict[str, Any],
         input_text: str | None = None,
+        *,
+        runtime_config: Any = None,
     ) -> dict[str, Any]:
-        return compose_final_response(payload, input_text=input_text)
+        return compose_final_response(
+            payload,
+            input_text=input_text,
+            runtime_config=runtime_config,
+        )

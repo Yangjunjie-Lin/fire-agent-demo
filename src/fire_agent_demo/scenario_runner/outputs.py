@@ -140,6 +140,11 @@ def build_run_record(
         "gold_accessed_during_online_execution": False,
         "disabled_modules": sorted(disabled),
         "disable_verification": disable_verification,
+        "timing": {
+            "end_to_end_latency_ms": end_to_end_latency_ms,
+            "module_latency_ms": module_latency_ms,
+        },
+        "end_to_end_latency_ms": end_to_end_latency_ms,
         "module_latency_ms": module_latency_ms,
         "resource_load_latency_ms": resource_load_latency_ms,
         **method_meta,
