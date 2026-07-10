@@ -19,6 +19,10 @@ from fire_agent_demo.evaluation.freeze.deterministic_validator import (
     compare_deterministic_trees,
     normalize_for_compare,
 )
+from fire_agent_demo.evaluation.freeze.experiment_manifest_validator import (
+    validate_experiment_manifest,
+    validate_experiment_manifest_path,
+)
 from fire_agent_demo.evaluation.freeze.leakage_validator import (
     EXTENDED_FORBIDDEN_KEYS,
     FORBIDDEN_KEYS,
@@ -34,11 +38,22 @@ from fire_agent_demo.evaluation.freeze.mock_formal_validator import (
     validate_mock_formal_isolation,
 )
 from fire_agent_demo.evaluation.freeze.orchestration import FreezeOptions, run_freeze
+from fire_agent_demo.evaluation.freeze.performance_integrity_validator import (
+    validate_performance_integrity,
+    validate_performance_integrity_path,
+)
 from fire_agent_demo.evaluation.freeze.plan import (
     ALLOWED_GENERATED_PATH_PREFIXES,
     DETERMINISTIC_COMPARE_PATHS,
     FORBIDDEN_SOURCE_PREFIXES,
     build_pipeline_steps,
+)
+from fire_agent_demo.evaluation.freeze.resource_manifest_validator import (
+    validate_resource_manifest,
+    validate_resource_manifest_path,
+)
+from fire_agent_demo.evaluation.freeze.runtime_config_validator import (
+    validate_runtime_config_artifacts,
 )
 from fire_agent_demo.evaluation.freeze.preflight import (
     behind_main_count,
@@ -117,13 +132,20 @@ __all__ = [
     "unexpected_changes",
     "validate_checksum_references",
     "validate_checksums",
+    "validate_experiment_manifest",
+    "validate_experiment_manifest_path",
     "validate_head_consistency",
     "validate_manifest_checksums",
     "validate_mock_formal_isolation",
+    "validate_performance_integrity",
+    "validate_performance_integrity_path",
     "validate_registry_checksums",
     "validate_report_sync",
     "validate_report_sync_paths",
+    "validate_resource_manifest",
+    "validate_resource_manifest_path",
     "validate_runner_leakage",
+    "validate_runtime_config_artifacts",
     "write_json",
     "write_publish_status",
     "write_summary_from_registry",

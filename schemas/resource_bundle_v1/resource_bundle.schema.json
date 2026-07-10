@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/resource_bundle_v1/resource_bundle.schema.json",
+  "title": "FireAgent Resource Bundle v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bundle_id",
+    "rule_layer",
+    "knowledge_layer",
+    "dynamic_layer",
+    "cache",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "fireagent-resource-bundle-v1"
+    },
+    "bundle_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "rule_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "directory",
+        "stable_rules_file",
+        "safety_constraints_file",
+        "sop_templates_file",
+        "top_k"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stable_rules_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "safety_constraints_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sop_templates_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "top_k": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "knowledge_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "directory",
+        "evidence_file_candidates",
+        "triple_file_candidates",
+        "top_k"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_file_candidates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "triple_file_candidates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "top_k": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "require_triples": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "dynamic_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "default_backend",
+        "allow_case_snapshot",
+        "allow_cli_snapshot",
+        "allow_default_mock"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "default_backend": {
+          "type": "string",
+          "enum": ["none", "case_snapshot", "default_mock"]
+        },
+        "allow_case_snapshot": {
+          "type": "boolean"
+        },
+        "allow_cli_snapshot": {
+          "type": "boolean"
+        },
+        "allow_default_mock": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preload_at_experiment_start",
+        "immutable_during_run",
+        "verify_fingerprint_before_run"
+      ],
+      "properties": {
+        "preload_at_experiment_start": {
+          "type": "boolean"
+        },
+        "immutable_during_run": {
+          "type": "boolean"
+        },
+        "verify_fingerprint_before_run": {
+          "type": "boolean"
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "real_world_execution_allowed",
+        "allow_runtime_asset_mutation",
+        "allow_unreviewed_assets"
+      ],
+      "properties": {
+        "real_world_execution_allowed": {
+          "const": false
+        },
+        "allow_runtime_asset_mutation": {
+          "const": false
+        },
+        "allow_unreviewed_assets": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

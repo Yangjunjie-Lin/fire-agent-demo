@@ -17,7 +17,9 @@ This project does not train or fine-tune foundation language models. LLM APIs ar
 | 4 | [04-running-and-testing.md](04-running-and-testing.md) | Run / test commands |
 | 5 | [05-evaluation-and-reproducibility.md](05-evaluation-and-reproducibility.md) | Bench + freeze |
 | 6 | [06-demo-and-presentation-guide.md](06-demo-and-presentation-guide.md) | Demo commands |
+| 7 | [07-resource-configuration-and-large-scale-experiments.md](07-resource-configuration-and-large-scale-experiments.md) | Resource Bundle / Runtime Config / batch experiments |
 | — | [evaluation/fireagent_bench/](evaluation/fireagent_bench/README.md) | Detailed eval docs |
+| — | [07-dynamic-reg-design.md](07-dynamic-reg-design.md) | Dynamic REG design note (separate from experiment infra) |
 
 ## Legacy aliases (kept for old links)
 

@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SRC_DIR = REPO_ROOT / "src"
+for path in (REPO_ROOT, SRC_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+from fire_agent_demo.evaluation.resource_experiments.config import load_experiment_config
+from fire_agent_demo.evaluation.resource_experiments.runner import run_resource_experiment
+
+DEFAULT_CONFIG = REPO_ROOT / "configs" / "experiments" / "resource_benchmark_v1.yaml"
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Large-scale Resource Experiment Runner "
+            "(offline-safe defaults: workers=1, LLM off)."
+        )
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=DEFAULT_CONFIG,
+        help="Experiment YAML (default: configs/experiments/resource_benchmark_v1.yaml)",
+    )
+    parser.add_argument("--workers", type=int, default=None)
+    parser.add_argument("--shard-count", type=int, default=None)
+    parser.add_argument("--shard-index", type=int, default=None)
+    parser.add_argument(
+        "--resume",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Resume from existing run_state when --run-id is set.",
+    )
+    parser.add_argument("--max-cases", type=int, default=None)
+    parser.add_argument("--output-root", type=Path, default=None)
+    parser.add_argument(
+        "--allow-api-concurrency",
+        action="store_true",
+        help="Allow workers>1 when input/agent LLM mode is api.",
+    )
+    parser.add_argument(
+        "--run-id",
+        default=None,
+        help="Optional run id (required with --resume to continue a prior run).",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
+    experiment = load_experiment_config(
+        args.config,
+        workers=args.workers,
+        shard_count=args.shard_count,
+        shard_index=args.shard_index,
+        resume=args.resume,
+        max_cases=args.max_cases,
+        output_root=args.output_root,
+        allow_api_concurrency=bool(args.allow_api_concurrency),
+    )
+    resume_dir = None
+    if args.run_id and experiment.resume:
+        resume_dir = experiment.output_root / experiment.experiment_id / args.run_id
+    result = run_resource_experiment(
+        experiment,
+        run_id=args.run_id,
+        resume_run_dir=resume_dir,
+    )
+    print(
+        f"Resource experiment complete: {result['case_count']} cases -> {result['run_dir']}"
+    )
+    print(
+        f"formal_cases={result['formal_case_count']} "
+        f"resource_reload_count={result['resource_reload_count']} "
+        f"formal_eligible={result['manifest'].get('formal_eligible')}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

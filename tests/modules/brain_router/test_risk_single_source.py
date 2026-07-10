@@ -103,9 +103,9 @@ def test_full_pipeline_risk_called_once(monkeypatch: pytest.MonkeyPatch):
 
     real = risk_mod.run_risk_confidence_assessment
 
-    def counted(behavior):
+    def counted(behavior, **kwargs):
         calls["n"] += 1
-        result = real(behavior)
+        result = real(behavior, **kwargs)
         if isinstance(result, dict):
             result = dict(result)
             result["call_count"] = calls["n"]
@@ -137,7 +137,7 @@ def test_causal_no_risk_zero_calls(monkeypatch: pytest.MonkeyPatch):
 
     import fire_agent_demo.assessment.risk_assessment as risk_mod
 
-    def counted(behavior):
+    def counted(behavior, **kwargs):
         calls["n"] += 1
         return risk_mod.run_risk_confidence_assessment.__wrapped__(behavior) if False else {
             "stage": "should_not_run",

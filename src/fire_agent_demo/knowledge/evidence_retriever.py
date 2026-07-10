@@ -599,11 +599,14 @@ def build_query_text(
 def score_vector_similarity(
     search_text: str,
     query_vector: Counter[str],
+    *,
+    vector_score_scale: float | None = None,
 ) -> float:
     text_vector = build_text_vector(search_text)
     similarity = cosine_similarity(query_vector, text_vector)
+    scale = VECTOR_SCORE_SCALE if vector_score_scale is None else float(vector_score_scale)
 
-    return round(similarity * VECTOR_SCORE_SCALE, 3)
+    return round(similarity * scale, 3)
 
 
 def trim_text(text: str, max_chars: int = 700) -> str:
@@ -620,10 +623,51 @@ def retrieve_evidence(
     *,
     evidence_dir: str | Path = DEFAULT_EVIDENCE_DIR,
     top_k: int = 8,
+    chunks: list[dict[str, Any]] | None = None,
+    triples: list[dict[str, Any]] | None = None,
+    retrieval_config: Any = None,
 ) -> dict[str, Any]:
     match_terms = build_match_terms(structured_incident)
-    chunks = load_evidence_chunks(evidence_dir)
-    triples = load_kg_triples(evidence_dir)
+    if chunks is None:
+        chunks = load_evidence_chunks(evidence_dir)
+    if triples is None:
+        triples = load_kg_triples(evidence_dir)
+
+    min_evidence_score = (
+        float(retrieval_config.minimum_evidence_score)
+        if retrieval_config is not None
+        else float(MIN_EVIDENCE_SCORE)
+    )
+    vector_score_scale = (
+        float(retrieval_config.vector_score_scale)
+        if retrieval_config is not None
+        else float(VECTOR_SCORE_SCALE)
+    )
+    graph_expansion_score = (
+        float(retrieval_config.graph_expansion_score)
+        if retrieval_config is not None
+        else float(GRAPH_EXPANSION_SCORE)
+    )
+    max_graph_score_per_chunk = (
+        float(retrieval_config.max_graph_score_per_chunk)
+        if retrieval_config is not None
+        else float(MAX_GRAPH_SCORE_PER_CHUNK)
+    )
+    max_graph_expansion_per_entity = (
+        int(retrieval_config.max_graph_expansion_per_entity)
+        if retrieval_config is not None
+        else int(MAX_GRAPH_EXPANSION_PER_ENTITY)
+    )
+    max_graph_paths_per_chunk = (
+        int(retrieval_config.max_graph_paths_per_chunk)
+        if retrieval_config is not None
+        else int(MAX_GRAPH_PATHS_PER_CHUNK)
+    )
+    max_triples_per_chunk = (
+        int(retrieval_config.max_triples_per_chunk)
+        if retrieval_config is not None
+        else int(MAX_TRIPLES_PER_CHUNK)
+    )
 
     query_text = build_query_text(structured_incident, match_terms)
     query_vector = build_text_vector(query_text)
@@ -635,7 +679,7 @@ def retrieve_evidence(
     kg_terms_by_chunk: dict[str, set[str]] = defaultdict(set)
     kg_triples_by_chunk: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
-    graph_score_by_chunk: dict[str, int] = defaultdict(int)
+    graph_score_by_chunk: dict[str, float] = defaultdict(float)
     graph_paths_by_chunk: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     for triple in triples:
@@ -644,7 +688,7 @@ def retrieve_evidence(
             match_terms,
         )
 
-        if triple_score < MIN_EVIDENCE_SCORE:
+        if triple_score < min_evidence_score:
             continue
 
         linked_chunk_ids = triple.get("_linked_chunk_ids", [])
@@ -684,7 +728,7 @@ def retrieve_evidence(
             kg_score_by_chunk[chunk_id] += min(triple_score, 8)
             kg_terms_by_chunk[chunk_id].update(matched_terms)
 
-            if len(kg_triples_by_chunk[chunk_id]) < MAX_TRIPLES_PER_CHUNK:
+            if len(kg_triples_by_chunk[chunk_id]) < max_triples_per_chunk:
                 kg_triples_by_chunk[chunk_id].append(triple_payload)
 
         # GraphRAG-style expansion:
@@ -696,13 +740,13 @@ def retrieve_evidence(
 
             neighbor_chunk_ids = sorted(entity_to_chunk_ids.get(entity, set()))
 
-            for neighbor_chunk_id in neighbor_chunk_ids[:MAX_GRAPH_EXPANSION_PER_ENTITY]:
+            for neighbor_chunk_id in neighbor_chunk_ids[:max_graph_expansion_per_entity]:
                 if neighbor_chunk_id in linked_chunk_ids:
                     continue
 
-                graph_score_by_chunk[neighbor_chunk_id] += GRAPH_EXPANSION_SCORE
+                graph_score_by_chunk[neighbor_chunk_id] += graph_expansion_score
 
-                if len(graph_paths_by_chunk[neighbor_chunk_id]) >= MAX_GRAPH_PATHS_PER_CHUNK:
+                if len(graph_paths_by_chunk[neighbor_chunk_id]) >= max_graph_paths_per_chunk:
                     continue
 
                 graph_paths_by_chunk[neighbor_chunk_id].append(
@@ -728,21 +772,22 @@ def retrieve_evidence(
         vector_score = score_vector_similarity(
             chunk.get("_search_text", ""),
             query_vector,
+            vector_score_scale=vector_score_scale,
         )
 
         kg_score = kg_score_by_chunk.get(chunk_id, 0)
         kg_terms = sorted(kg_terms_by_chunk.get(chunk_id, set()))
-        
+
         raw_graph_score = graph_score_by_chunk.get(chunk_id, 0)
-        graph_score = min(raw_graph_score, MAX_GRAPH_SCORE_PER_CHUNK)
+        graph_score = min(raw_graph_score, max_graph_score_per_chunk)
         graph_paths = graph_paths_by_chunk.get(chunk_id, [])
-        
+
         if keyword_score <= 0 and vector_score < 0.5 and kg_score <= 0:
             graph_score = 0
 
         total_score = keyword_score + kg_score + vector_score + graph_score
 
-        if total_score < MIN_EVIDENCE_SCORE:
+        if total_score < min_evidence_score:
             continue
 
         matched_terms = sorted(set(keyword_terms) | set(kg_terms))

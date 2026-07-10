@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -98,6 +99,8 @@ def run_full_pipeline(
     tool_dynamic_state: dict[str, Any] | None = None,
     disabled_modules: set[str] | None = None,
     enable_llm: bool | None = None,
+    resource_bundle: Any = None,
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
     """Route-first mainline pipeline.
 
@@ -109,7 +112,10 @@ def run_full_pipeline(
     ``input_llm_mode`` controls Semantic Adapter / SAFE-Router Stage-1 only.
     ``agent_llm_mode`` controls Agent Brain constrained reasoning only.
     When ``agent_llm_mode`` is omitted, ``enable_llm`` preserves legacy callers.
+    When ``runtime_config`` / ``resource_bundle`` are omitted, current module
+    defaults and on-demand asset loading are preserved.
     """
+    pipeline_started = time.perf_counter()
     configure_import_paths()
     from fire_agent_demo.agent.behavior import prepare_incident_shell
     from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
@@ -171,6 +177,8 @@ def run_full_pipeline(
         tool_dynamic_state=(
             None if "dynamic_state_layer" in disabled else tool_dynamic_state
         ),
+        resource_bundle=resource_bundle,
+        runtime_config=runtime_config,
     )
 
     # Refresh degraded_mode with post-execution gaps (no mock fallback).
@@ -220,7 +228,10 @@ def run_full_pipeline(
         behavior["risk_assessment_disabled"] = True
         behavior["risk_assessment"] = risk
     else:
-        risk = run_risk_confidence_assessment(behavior)
+        risk = run_risk_confidence_assessment(
+            behavior,
+            runtime_config=runtime_config,
+        )
         if isinstance(risk, dict):
             risk = dict(risk)
             risk["call_count"] = int(risk.get("call_count") or 1)
@@ -344,6 +355,14 @@ def run_full_pipeline(
             input_text=scenario,
         )
 
+    execution_trace = safe_list(behavior.get("execution_trace"))
+    module_latency_ms = {
+        str(entry.get("module_id")): float(entry.get("latency_ms") or 0.0)
+        for entry in execution_trace
+        if isinstance(entry, dict) and entry.get("module_id")
+    }
+    end_to_end_latency_ms = round((time.perf_counter() - pipeline_started) * 1000.0, 3)
+
     return {
         "stage": "run_oriented_full_pipeline_v2_route_first",
         "pipeline_order": [
@@ -367,7 +386,7 @@ def run_full_pipeline(
         "disabled_modules": sorted(disabled),
         "incident_shell": incident_shell,
         "behavior": behavior,
-        "execution_trace": safe_list(behavior.get("execution_trace")),
+        "execution_trace": execution_trace,
         "provenance_manifest": safe_dict(behavior.get("provenance_manifest")),
         "semantic_adapter": semantic_adapter,
         "supervisor_plan": supervisor_plan,
@@ -385,6 +404,10 @@ def run_full_pipeline(
         "safety_result": safety,
         "hitl_result": hitl,
         "deterministic_final_response": final_response,
+        "timing": {
+            "end_to_end_latency_ms": end_to_end_latency_ms,
+            "module_latency_ms": module_latency_ms,
+        },
         **base_flags(),
     }
 

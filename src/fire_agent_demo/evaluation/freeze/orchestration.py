@@ -354,6 +354,10 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
             "all_reports_synced": False,
             "all_checksums_valid": False,
             "deterministic_regeneration_passed": None,
+            "resource_manifest_validation_passed": None,
+            "runtime_config_validation_passed": None,
+            "experiment_manifest_validation_passed": None,
+            "performance_integrity_passed": None,
         }
 
     manifest = build_manifest(
@@ -380,6 +384,11 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 "mock_formal_isolation_passed",
                 "all_reports_synced",
                 "all_checksums_valid",
+                # Resource-experiment validators: null/N/A when evidence absent.
+                "resource_manifest_validation_passed",
+                "runtime_config_validation_passed",
+                "experiment_manifest_validation_passed",
+                "performance_integrity_passed",
             )
         )
     )

@@ -193,6 +193,7 @@ def extract_prediction_trace(
     llm_mode: str,
     latency_ms: float,
     dynamic_state_source: str = "default_mock",
+    retrieval_top_k: int = 5,
 ) -> dict[str, Any]:
     agent = _dict(payload.get("agent_output"))
     llm_usage = _dict(agent.get("llm_usage"))
@@ -228,7 +229,7 @@ def extract_prediction_trace(
         "input_llm_mode": "mock" if llm_mode == "mock" else llm_mode,
         "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else llm_mode,
         "dynamic_state_backend": dynamic_state_source,
-        "retrieval_top_k": 5,
+        "retrieval_top_k": int(retrieval_top_k),
         "method": method,
         "offline_safe": llm_mode in {"mock", "off"},
         "method_protocol": _method_protocol(method),
@@ -266,6 +267,8 @@ def run_methods(
     *,
     methods: Iterable[str],
     llm_mode: str = "mock",
+    resource_bundle: Any = None,
+    runtime_config: Any = None,
 ) -> dict[str, list[dict[str, Any]]]:
     method_list = list(dict.fromkeys(methods))
     unsupported = sorted(set(method_list) - set(SUPPORTED_METHODS))
@@ -277,6 +280,11 @@ def run_methods(
     input_mode = "mock" if llm_mode == "mock" else llm_mode
     trace_methods = [method for method in method_list if method in TRACE_INTERVENTION_METHODS]
     causal_methods = [method for method in method_list if is_causal_method(method)]
+    retrieval_top_k = 5
+    if runtime_config is not None:
+        retrieval = getattr(runtime_config, "retrieval", None)
+        if retrieval is not None:
+            retrieval_top_k = int(getattr(retrieval, "evidence_top_k", retrieval_top_k))
     with offline_llm_environment(llm_mode):
         for case in validated_cases:
             scenario = str(_dict(case.get("input")).get("scenario") or "")
@@ -285,10 +293,29 @@ def run_methods(
                 for item in _list(case.get("dynamic_snapshots"))
                 if isinstance(item, dict)
             ]
-            dynamic_state = snapshots[-1] if snapshots else None
-            dynamic_state_source = (
-                "case_snapshot" if dynamic_state is not None else "default_mock"
-            )
+            # Priority: case snapshots > resource bundle dynamic default > none
+            # Formal: allow_default_mock=false means never inject mock when none.
+            if snapshots:
+                dynamic_state = snapshots[-1]
+                dynamic_state_source = "case_snapshot"
+            else:
+                dynamic_layer = getattr(
+                    getattr(resource_bundle, "config", None), "dynamic_layer", None
+                )
+                allow_mock = bool(
+                    getattr(dynamic_layer, "allow_default_mock", False)
+                ) if dynamic_layer is not None else False
+                default_backend = (
+                    str(getattr(dynamic_layer, "default_backend", "none") or "none")
+                    if dynamic_layer is not None
+                    else "none"
+                )
+                if allow_mock and default_backend == "default_mock":
+                    dynamic_state = None
+                    dynamic_state_source = "default_mock"
+                else:
+                    dynamic_state = None
+                    dynamic_state_source = "none"
             full_payload = None
             full_latency = 0.0
             # Offline/mock evaluation must never call paid LLM APIs.
@@ -300,8 +327,14 @@ def run_methods(
                     input_llm_mode=input_mode,
                     tool_dynamic_state=dynamic_state,
                     enable_llm=enable_llm,
+                    resource_bundle=resource_bundle,
+                    runtime_config=runtime_config,
                 )
-                full_latency = (time.perf_counter() - started) * 1000
+                timing = _dict(full_payload.get("timing"))
+                full_latency = float(
+                    timing.get("end_to_end_latency_ms")
+                    or ((time.perf_counter() - started) * 1000)
+                )
                 for method in trace_methods:
                     method_payload = _trace_intervention_payload(
                         full_payload, method, scenario
@@ -313,7 +346,12 @@ def run_methods(
                             method=method,
                             llm_mode=llm_mode,
                             latency_ms=full_latency,
-                            dynamic_state_source=dynamic_state_source,
+                            dynamic_state_source=(
+                                "case_snapshot"
+                                if dynamic_state_source == "case_snapshot"
+                                else "default_mock"
+                            ),
+                            retrieval_top_k=retrieval_top_k,
                         )
                     )
             for method in causal_methods:
@@ -327,8 +365,12 @@ def run_methods(
                                 "llm_mode": llm_mode,
                                 "input_llm_mode": input_mode,
                                 "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else llm_mode,
-                                "dynamic_state_backend": dynamic_state_source,
-                                "retrieval_top_k": 5,
+                                "dynamic_state_backend": (
+                                    "case_snapshot"
+                                    if dynamic_state_source == "case_snapshot"
+                                    else "default_mock"
+                                ),
+                                "retrieval_top_k": retrieval_top_k,
                                 "method": method,
                                 "offline_safe": llm_mode in {"mock", "off"},
                                 **_method_metadata(method),
@@ -431,8 +473,14 @@ def run_methods(
                     tool_dynamic_state=dynamic_state,
                     disabled_modules=disabled,
                     enable_llm=False if ("agent_brain" in disabled or not enable_llm) else True,
+                    resource_bundle=resource_bundle,
+                    runtime_config=runtime_config,
                 )
-                latency_ms = (time.perf_counter() - started) * 1000
+                timing = _dict(causal_payload.get("timing"))
+                latency_ms = float(
+                    timing.get("end_to_end_latency_ms")
+                    or ((time.perf_counter() - started) * 1000)
+                )
                 output[method].append(
                     extract_prediction_trace(
                         case=case,
@@ -440,7 +488,12 @@ def run_methods(
                         method=method,
                         llm_mode=llm_mode,
                         latency_ms=latency_ms,
-                        dynamic_state_source=dynamic_state_source,
+                        dynamic_state_source=(
+                            "case_snapshot"
+                            if dynamic_state_source == "case_snapshot"
+                            else "default_mock"
+                        ),
+                        retrieval_top_k=retrieval_top_k,
                     )
                 )
     return output
@@ -451,5 +504,13 @@ def run_benchmark(
     *,
     method: str = "full_system",
     llm_mode: str = "mock",
+    resource_bundle: Any = None,
+    runtime_config: Any = None,
 ) -> list[dict[str, Any]]:
-    return run_methods(cases, methods=[method], llm_mode=llm_mode)[method]
+    return run_methods(
+        cases,
+        methods=[method],
+        llm_mode=llm_mode,
+        resource_bundle=resource_bundle,
+        runtime_config=runtime_config,
+    )[method]

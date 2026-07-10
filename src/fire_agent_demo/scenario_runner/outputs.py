@@ -87,6 +87,8 @@ def build_run_record(
     dynamic_source: str,
     include_full_trace: bool,
     gold_accessed: bool = False,
+    resource_bundle: Any = None,
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
     payload, exec_meta, llm_flags, env_mode = run_pipeline_execution(
         scenario=scenario,
@@ -96,12 +98,15 @@ def build_run_record(
         dynamic_state=dynamic_state,
         dynamic_source=dynamic_source,
         gold_accessed=gold_accessed,
+        resource_bundle=resource_bundle,
+        runtime_config=runtime_config,
     )
 
     disabled = exec_meta["disabled"]
     disable_verification = exec_meta["disable_verification"]
     method_meta = exec_meta["method_meta"]
     dyn_label = exec_meta["dyn_label"]
+    resource_extras = safe_dict(exec_meta.get("resource_runtime_extras"))
 
     # Canonical prediction schema uses a narrower backend enum.
     if dyn_label in {"provided_cli", "provided_case"}:
@@ -109,7 +114,17 @@ def build_run_record(
     elif dyn_label in {"simulated", "default_mock"}:
         backend = "default_mock"
     else:
+        # Schema enum has no "none"; keep default_mock for exporter compatibility.
         backend = "default_mock"
+
+    timing = safe_dict(payload.get("timing"))
+    end_to_end_latency_ms = float(timing.get("end_to_end_latency_ms") or 0.0)
+    module_latency_ms = safe_dict(timing.get("module_latency_ms"))
+    load_metrics = safe_dict(getattr(resource_bundle, "load_metrics", None))
+    resource_load_latency_ms = float(load_metrics.get("resource_load_latency_ms") or 0.0)
+
+    rule_top_k = int(resource_extras.get("rule_top_k") or 5)
+    evidence_top_k = int(resource_extras.get("evidence_top_k") or 5)
 
     run_config = {
         "method_id": method,
@@ -125,8 +140,11 @@ def build_run_record(
         "gold_accessed_during_online_execution": False,
         "disabled_modules": sorted(disabled),
         "disable_verification": disable_verification,
+        "module_latency_ms": module_latency_ms,
+        "resource_load_latency_ms": resource_load_latency_ms,
         **method_meta,
         **llm_flags,
+        **resource_extras,
     }
 
     exporter_run_config = {
@@ -134,7 +152,7 @@ def build_run_record(
         "input_llm_mode": input_llm_mode,
         "agent_brain_llm_mode": agent_llm_mode if agent_llm_mode != "off" else "off",
         "dynamic_state_backend": backend,
-        "retrieval_top_k": 5,
+        "retrieval_top_k": evidence_top_k or rule_top_k,
         "method": method,
         "offline_safe": env_mode in {"mock", "off"},
         **{
@@ -148,7 +166,7 @@ def build_run_record(
         method_id=method,
         pipeline_payload=payload,
         runtime_metadata={
-            "latency_ms": 0.0,
+            "latency_ms": end_to_end_latency_ms,
             "llm_calls": llm_flags["provider_llm_call_count"],
             "provider_llm_calls": llm_flags["provider_llm_call_count"],
             "mock_llm_calls": llm_flags["mock_llm_call_count"],

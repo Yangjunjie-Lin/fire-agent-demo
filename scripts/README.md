@@ -9,7 +9,7 @@ scripts/
 ├── modules/
 ├── integration/             # Layer 1 module + Layer 2 cross-module
 └── evaluation/
-    ├── fireagent_bench/     # benchmark + artifact freeze
+    ├── fireagent_bench/     # benchmark + artifact freeze + resource experiments
     ├── brain_router/        # SAFE-Router module eval
     ├── full_pipeline/       # e2e / ablation helpers
     ├── interop/             # firebench-interop-v1
@@ -23,17 +23,21 @@ Allows only `full_system` and true causal re-execution methods. Diagnostic basel
 ```bash
 python scripts/run_scenario.py \
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --resource-config configs/resources/default_v1.yaml \
+  --runtime-config configs/runtime/default_v1.yaml \
   --full
 ```
 
 ```bash
 python scripts/run_scenario.py \
   --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
+  --resource-config configs/resources/default_v1.yaml \
+  --runtime-config configs/runtime/default_v1.yaml \
   --evaluate \
   --output outputs/manual/test_public_evaluation.json
 ```
 
-Uses `fire_agent_demo.pipeline.run_full_pipeline` via `scenario_runner`. Defaults: input/agent LLM off, no persist, inference-only unless `--evaluate`.
+Uses `fire_agent_demo.pipeline.run_full_pipeline` via `scenario_runner`. Defaults: input/agent LLM off, no persist, inference-only unless `--evaluate`. Optional `--resource-config` / `--runtime-config` (defaults under `configs/resources/` and `configs/runtime/`).
 
 This project does not train or fine-tune foundation language models. LLM APIs are inference-only.
 
@@ -88,6 +92,36 @@ SAFE-Router module-level (300-case reference):
 
 ```powershell
 python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+```
+
+## 3b. Resource Experiment Runner
+
+Formal large-scale resource experiments (evaluation control plane). Defaults: `workers=1`, input/agent LLM off, no paid APIs. Docs: [`docs/en/07-resource-configuration-and-large-scale-experiments.md`](../docs/en/07-resource-configuration-and-large-scale-experiments.md).
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --resource-config configs/resources/default_v1.yaml \
+  --runtime-config configs/runtime/default_v1.yaml \
+  --full
+
+python scripts/evaluation/fireagent_bench/run_resource_experiment.py \
+  --config configs/experiments/resource_benchmark_v1.yaml
+
+python scripts/evaluation/fireagent_bench/run_resource_experiment.py \
+  --config configs/experiments/resource_benchmark_v1.yaml \
+  --shard-count 4 \
+  --shard-index 0
+
+python scripts/evaluation/fireagent_bench/run_resource_experiment.py \
+  --config configs/experiments/resource_benchmark_v1.yaml \
+  --resume
+
+python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
+  --runs \
+    outputs/resource_experiments/resource_v1/RUN_ID \
+    outputs/resource_experiments/resource_v2/RUN_ID \
+  --output outputs/resource_experiments/comparisons/resource_v1_vs_v2
 ```
 
 ## 4. External Interop

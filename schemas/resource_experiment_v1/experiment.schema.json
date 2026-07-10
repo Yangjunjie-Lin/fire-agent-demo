@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/resource_experiment_v1/experiment.schema.json",
+  "title": "FireAgent Resource Experiment Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "cases",
+    "resource_config",
+    "runtime_config",
+    "execution",
+    "output"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "fireagent-resource-experiment-v1"
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment_type": {
+      "type": "string",
+      "enum": [
+        "resource_benchmark",
+        "resource_ablation",
+        "runtime_comparison"
+      ],
+      "default": "resource_benchmark"
+    },
+    "resource_ablation_id": {
+      "type": ["string", "null"]
+    },
+    "disabled_resources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": []
+    },
+    "cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "split", "evaluate"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "split": {"type": "string", "minLength": 1},
+        "evaluate": {"type": "boolean"}
+      }
+    },
+    "resource_config": {
+      "type": "string",
+      "minLength": 1
+    },
+    "runtime_config": {
+      "type": "string",
+      "minLength": 1
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "input_llm_mode",
+        "agent_llm_mode",
+        "workers",
+        "shard_count",
+        "shard_index",
+        "resume",
+        "checkpoint_every",
+        "warmup_cases",
+        "repetitions",
+        "preserve_input_order",
+        "fail_fast",
+        "max_failures"
+      ],
+      "properties": {
+        "method": {"type": "string", "minLength": 1},
+        "input_llm_mode": {"type": "string", "enum": ["off", "mock", "api"]},
+        "agent_llm_mode": {"type": "string", "enum": ["off", "mock", "api"]},
+        "workers": {"type": "integer", "minimum": 1},
+        "shard_count": {"type": "integer", "minimum": 1},
+        "shard_index": {"type": "integer", "minimum": 0},
+        "resume": {"type": "boolean"},
+        "checkpoint_every": {"type": "integer", "minimum": 1},
+        "warmup_cases": {"type": "integer", "minimum": 0},
+        "repetitions": {"type": "integer", "minimum": 1},
+        "preserve_input_order": {"type": "boolean"},
+        "fail_fast": {"type": "boolean"},
+        "max_failures": {"type": "integer", "minimum": 0}
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root"],
+      "properties": {
+        "root": {"type": "string", "minLength": 1}
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {"type": "string"}
+    }
+  }
+}

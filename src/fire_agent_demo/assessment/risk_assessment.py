@@ -618,7 +618,12 @@ def _score_human_confirmation(payload: dict[str, Any]) -> tuple[float, str]:
     return 0.55, "no explicit human confirmation requirement found"
 
 
-def build_risk_factors(payload: dict[str, Any]) -> list[AssessmentFactor]:
+def build_risk_factors(
+    payload: dict[str, Any],
+    *,
+    risk_weights: dict[str, float] | None = None,
+) -> list[AssessmentFactor]:
+    weights = risk_weights or RISK_WEIGHTS
     life_safety_score, life_safety_reason = _score_life_safety(payload)
     rule_severity_score, rule_severity_reason = _score_rule_severity(payload)
     dynamic_hazard_score, dynamic_hazard_reason = _score_dynamic_hazard(payload)
@@ -628,31 +633,36 @@ def build_risk_factors(payload: dict[str, Any]) -> list[AssessmentFactor]:
         _factor(
             "life_safety",
             life_safety_score,
-            RISK_WEIGHTS["life_safety"],
+            weights["life_safety"],
             life_safety_reason,
         ),
         _factor(
             "rule_severity",
             rule_severity_score,
-            RISK_WEIGHTS["rule_severity"],
+            weights["rule_severity"],
             rule_severity_reason,
         ),
         _factor(
             "dynamic_hazard",
             dynamic_hazard_score,
-            RISK_WEIGHTS["dynamic_hazard"],
+            weights["dynamic_hazard"],
             dynamic_hazard_reason,
         ),
         _factor(
             "resource_constraint",
             resource_score,
-            RISK_WEIGHTS["resource_constraint"],
+            weights["resource_constraint"],
             resource_reason,
         ),
     ]
 
 
-def build_confidence_factors(payload: dict[str, Any]) -> list[AssessmentFactor]:
+def build_confidence_factors(
+    payload: dict[str, Any],
+    *,
+    confidence_weights: dict[str, float] | None = None,
+) -> list[AssessmentFactor]:
+    weights = confidence_weights or CONFIDENCE_WEIGHTS
     evidence_score, evidence_reason = _score_evidence_support(payload)
     dynamic_confidence_score, dynamic_confidence_reason = (
         _score_dynamic_state_confidence(payload)
@@ -664,25 +674,25 @@ def build_confidence_factors(payload: dict[str, Any]) -> list[AssessmentFactor]:
         _factor(
             "evidence_support",
             evidence_score,
-            CONFIDENCE_WEIGHTS["evidence_support"],
+            weights["evidence_support"],
             evidence_reason,
         ),
         _factor(
             "dynamic_state_confidence",
             dynamic_confidence_score,
-            CONFIDENCE_WEIGHTS["dynamic_state_confidence"],
+            weights["dynamic_state_confidence"],
             dynamic_confidence_reason,
         ),
         _factor(
             "freshness",
             freshness_score,
-            CONFIDENCE_WEIGHTS["freshness"],
+            weights["freshness"],
             freshness_reason,
         ),
         _factor(
             "human_confirmation",
             human_score,
-            CONFIDENCE_WEIGHTS["human_confirmation"],
+            weights["human_confirmation"],
             human_reason,
         ),
     ]
@@ -693,6 +703,12 @@ def determine_decision_gate(
     confidence_score: float,
     uncertainty_flags: list[str],
     hazard_flags: list[str] | None = None,
+    *,
+    low_threshold: float = 0.30,
+    medium_threshold: float = 0.55,
+    high_threshold: float = 0.75,
+    evidence_insufficiency_threshold: float = 0.35,
+    final_release_threshold: float = 0.50,
 ) -> str:
     high_uncertainty = bool(uncertainty_flags)
     hazard_set = set(hazard_flags or [])
@@ -707,22 +723,22 @@ def determine_decision_gate(
             "equipment_status_stale",
         }
     ):
-        if risk_score >= 0.35:
+        if risk_score >= evidence_insufficiency_threshold:
             return "critical_risk_requires_human_confirmation"
 
-    if risk_score >= 0.75 and confidence_score < 0.60:
+    if risk_score >= high_threshold and confidence_score < 0.60:
         return "high_risk_low_confidence_requires_human_confirmation"
 
-    if risk_score >= 0.75:
+    if risk_score >= high_threshold:
         return "critical_risk_requires_human_confirmation"
 
-    if risk_score >= 0.55 and confidence_score < 0.50:
+    if risk_score >= medium_threshold and confidence_score < final_release_threshold:
         return "high_risk_low_confidence_requires_human_confirmation"
 
-    if confidence_score < 0.35:
+    if confidence_score < evidence_insufficiency_threshold:
         return "insufficient_confidence_requires_state_refresh"
 
-    if high_uncertainty and risk_score >= 0.30:
+    if high_uncertainty and risk_score >= low_threshold:
         return "uncertainty_requires_human_confirmation"
 
     return "assistive_response_allowed_with_monitoring"
@@ -730,18 +746,47 @@ def determine_decision_gate(
 
 def run_risk_confidence_assessment(
     payload: dict[str, Any],
+    runtime_config: Any = None,
 ) -> RiskConfidenceAssessment:
     """Run deterministic rule-based risk and confidence assessment.
 
     This module does not call an LLM and does not mutate the main pipeline.
     It only reads structured incident data, rules/evidence, dynamic state,
     freshness metadata, confidence values, and human confirmation status.
+    When ``runtime_config`` is omitted, module-level weight/threshold constants
+    are used unchanged.
     """
     if not isinstance(payload, dict):
         payload = {}
 
-    risk_factors = build_risk_factors(payload)
-    confidence_factors = build_confidence_factors(payload)
+    if runtime_config is not None:
+        risk_cfg = runtime_config.risk
+        safety_cfg = runtime_config.safety
+        risk_weights = risk_cfg.risk_weights()
+        confidence_weights = risk_cfg.confidence_weights()
+        risk_level_thresholds = risk_cfg.risk_level_thresholds()
+        confidence_level_thresholds = risk_cfg.confidence_level_thresholds()
+        gate_kwargs = {
+            "low_threshold": float(risk_cfg.low_threshold),
+            "medium_threshold": float(risk_cfg.medium_threshold),
+            "high_threshold": float(risk_cfg.high_threshold),
+            "evidence_insufficiency_threshold": float(
+                safety_cfg.evidence_insufficiency_threshold
+            ),
+            "final_release_threshold": float(safety_cfg.final_release_threshold),
+        }
+    else:
+        risk_weights = None
+        confidence_weights = None
+        risk_level_thresholds = RISK_LEVEL_THRESHOLDS
+        confidence_level_thresholds = CONFIDENCE_LEVEL_THRESHOLDS
+        gate_kwargs = {}
+
+    risk_factors = build_risk_factors(payload, risk_weights=risk_weights)
+    confidence_factors = build_confidence_factors(
+        payload,
+        confidence_weights=confidence_weights,
+    )
 
     risk_score = _weighted_score(risk_factors)
     confidence_score = _weighted_score(confidence_factors)
@@ -753,11 +798,11 @@ def run_risk_confidence_assessment(
         "stage": "risk_confidence_assessment_v1",
         "mode": "deterministic_rule_based_scoring",
         "risk_severity_score": risk_score,
-        "risk_level": classify_score(risk_score, RISK_LEVEL_THRESHOLDS),
+        "risk_level": classify_score(risk_score, risk_level_thresholds),
         "confidence_score": confidence_score,
         "confidence_level": classify_score(
             confidence_score,
-            CONFIDENCE_LEVEL_THRESHOLDS,
+            confidence_level_thresholds,
         ),
         "risk_factors": risk_factors,
         "confidence_factors": confidence_factors,
@@ -769,6 +814,7 @@ def run_risk_confidence_assessment(
             confidence_score,
             uncertainty_flags,
             hazard_flags,
+            **gate_kwargs,
         ),
     }
 

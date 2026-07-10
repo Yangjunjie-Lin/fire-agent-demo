@@ -57,6 +57,20 @@
     },
     "ablation_protocol": {"type": "string"},
     "method_status": {"type": "string"},
-    "known_limitations": {"type": "array", "items": {"type": "string"}}
+    "known_limitations": {"type": "array", "items": {"type": "string"}},
+    "resource_bundle_id": {"type": ["string", "null"]},
+    "resource_bundle_sha256": {"type": ["string", "null"]},
+    "rule_corpus_sha256": {"type": ["string", "null"]},
+    "evidence_corpus_sha256": {"type": ["string", "null"]},
+    "kg_triples_sha256": {"type": ["string", "null"]},
+    "runtime_config_id": {"type": ["string", "null"]},
+    "runtime_config_sha256": {"type": ["string", "null"]},
+    "rule_top_k": {"type": ["integer", "null"], "minimum": 0},
+    "evidence_top_k": {"type": ["integer", "null"], "minimum": 0},
+    "module_latency_ms": {
+      "type": ["object", "null"],
+      "additionalProperties": {"type": "number"}
+    },
+    "resource_load_latency_ms": {"type": ["number", "null"], "minimum": 0}
   }
 }

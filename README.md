@@ -46,6 +46,27 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --llm-mode mock
 ```
 
+## Resource experiments
+
+Pin 4A/4B resources and runtime parameters, then batch-run and compare (evaluation control plane — not online decision modules). Details: [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md).
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --resource-config configs/resources/default_v1.yaml \
+  --runtime-config configs/runtime/default_v1.yaml \
+  --full
+
+python scripts/evaluation/fireagent_bench/run_resource_experiment.py \
+  --config configs/experiments/resource_benchmark_v1.yaml
+
+python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
+  --runs \
+    outputs/resource_experiments/resource_v1/RUN_ID \
+    outputs/resource_experiments/resource_v2/RUN_ID \
+  --output outputs/resource_experiments/comparisons/resource_v1_vs_v2
+```
+
 ## Artifact Freeze
 
 ```bash
@@ -71,6 +92,7 @@ Requires a clean committed HEAD that is not behind `main`.
 | Architecture | [docs/zh-CN/01-系统架构.md](docs/zh-CN/01-系统架构.md) |
 | Run & test | [docs/zh-CN/04-运行与测试.md](docs/zh-CN/04-运行与测试.md) |
 | Evaluation | [docs/zh-CN/05-评估与复现.md](docs/zh-CN/05-评估与复现.md) |
+| Resource experiments | [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md) |
 | Scripts | [scripts/README.md](scripts/README.md) |
 
 ## Readiness (short)

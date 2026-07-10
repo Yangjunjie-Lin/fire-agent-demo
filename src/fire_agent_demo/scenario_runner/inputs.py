@@ -59,16 +59,36 @@ def resolve_dynamic_state(
     *,
     cli_state: dict[str, Any] | None,
     row: dict[str, Any] | None,
+    resource_bundle: Any = None,
 ) -> tuple[dict[str, Any] | None, str]:
+    """Resolve dynamic state with formal priority.
+
+    Priority (highest first):
+      CLI > case.dynamic_state > latest snapshots
+      > resource bundle dynamic default > none
+
+    Formal: ``allow_default_mock=false`` means never inject mock when none.
+    """
     if cli_state is not None:
         return cli_state, "provided_cli"
-    if row is None:
+    if row is not None:
+        if isinstance(row.get("dynamic_state"), dict):
+            return row["dynamic_state"], "provided_case"
+        snapshots = [
+            item for item in safe_list(row.get("dynamic_snapshots")) if isinstance(item, dict)
+        ]
+        if snapshots:
+            return snapshots[-1], "provided_case"
+
+    dynamic_layer = getattr(getattr(resource_bundle, "config", None), "dynamic_layer", None)
+    if dynamic_layer is not None:
+        allow_mock = bool(getattr(dynamic_layer, "allow_default_mock", False))
+        default_backend = str(getattr(dynamic_layer, "default_backend", "none") or "none")
+        if allow_mock and default_backend == "default_mock":
+            # Bundle default is mock backend; no explicit state payload is injected.
+            return None, "default_mock"
+        # Formal: allow_default_mock=false means never inject mock when none.
         return None, "none"
-    if isinstance(row.get("dynamic_state"), dict):
-        return row["dynamic_state"], "provided_case"
-    snapshots = [item for item in safe_list(row.get("dynamic_snapshots")) if isinstance(item, dict)]
-    if snapshots:
-        return snapshots[-1], "provided_case"
     return None, "none"
 
 
@@ -117,6 +137,7 @@ def prepare_inputs(
     limit: int | None,
     evaluate: bool,
     cli_dynamic_state: dict[str, Any] | None,
+    resource_bundle: Any = None,
 ) -> PreparedInputs:
     """Load jobs from exactly one input source; enforce uniqueness and Gold isolation."""
     provided = [
@@ -157,7 +178,9 @@ def prepare_inputs(
         text = scenario.strip()
         if not text:
             raise InputError("empty scenario", exit_code=2)
-        dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=None)
+        dyn, src = resolve_dynamic_state(
+            cli_state=cli_dynamic_state, row=None, resource_bundle=resource_bundle
+        )
         jobs.append(
             {
                 "scenario_id": scenario_id or "manual_scenario",
@@ -172,7 +195,9 @@ def prepare_inputs(
         text = scenario_file.read_text(encoding="utf-8").strip()
         if not text:
             raise InputError("empty scenario file", exit_code=2)
-        dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=None)
+        dyn, src = resolve_dynamic_state(
+            cli_state=cli_dynamic_state, row=None, resource_bundle=resource_bundle
+        )
         jobs.append(
             {
                 "scenario_id": scenario_id or scenario_file.stem,
@@ -187,7 +212,9 @@ def prepare_inputs(
         raw = load_json(case_file)
         case = validate_case(raw)
         online = online_input_only(case)
-        dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=online)
+        dyn, src = resolve_dynamic_state(
+            cli_state=cli_dynamic_state, row=online, resource_bundle=resource_bundle
+        )
         jobs.append(
             {
                 "scenario_id": case["case_id"],
@@ -218,7 +245,11 @@ def prepare_inputs(
                     raise _empty_dataset_error()
                 seen.add(cid)
                 online = online_input_only(case)
-                dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=online)
+                dyn, src = resolve_dynamic_state(
+                    cli_state=cli_dynamic_state,
+                    row=online,
+                    resource_bundle=resource_bundle,
+                )
                 if not online["scenario"].strip():
                     raise _empty_dataset_error()
                 jobs.append(
@@ -241,7 +272,11 @@ def prepare_inputs(
                 text = str(row.get("scenario") or inp.get("scenario") or "").strip()
                 if not text:
                     raise _empty_dataset_error()
-                dyn, src = resolve_dynamic_state(cli_state=cli_dynamic_state, row=row)
+                dyn, src = resolve_dynamic_state(
+                    cli_state=cli_dynamic_state,
+                    row=row,
+                    resource_bundle=resource_bundle,
+                )
                 jobs.append(
                     {
                         "scenario_id": cid,

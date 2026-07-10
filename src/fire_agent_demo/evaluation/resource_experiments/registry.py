@@ -1,0 +1,195 @@
+"""Experiment manifest and environment.json writers."""
+
+from __future__ import annotations
+
+import os
+import platform
+import subprocess
+import sys
+from datetime import datetime, timezone
+from importlib import metadata
+from pathlib import Path
+from typing import Any
+
+from fire_agent_demo.paths import PROJECT_ROOT
+
+
+def _layer_file_sha(layer: dict[str, Any], *, key: str) -> str | None:
+    rel = layer.get(key)
+    file_sha = layer.get("file_sha256") or {}
+    if isinstance(rel, str) and isinstance(file_sha, dict):
+        return file_sha.get(rel)
+    return layer.get("corpus_sha256")
+
+
+def git_head(repo_root: Path | None = None) -> str:
+    root = repo_root or PROJECT_ROOT
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def git_branch(repo_root: Path | None = None) -> str:
+    root = repo_root or PROJECT_ROOT
+    try:
+        return subprocess.check_output(
+            ["git", "branch", "--show-current"], cwd=root, text=True
+        ).strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def git_clean_at_start(repo_root: Path | None = None) -> bool:
+    """Return True only when ``git status --porcelain`` is empty."""
+    root = repo_root or PROJECT_ROOT
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=root, text=True
+        )
+        return len(out.strip()) == 0
+    except Exception:
+        return False
+
+
+def _package_versions(names: list[str]) -> dict[str, str | None]:
+    versions: dict[str, str | None] = {}
+    for name in names:
+        try:
+            versions[name] = metadata.version(name)
+        except Exception:
+            versions[name] = None
+    return versions
+
+
+def build_environment_json(
+    *,
+    workers: int,
+    random_seed: int | None,
+    api_provider: str | None = None,
+    api_model: str | None = None,
+) -> dict[str, Any]:
+    mem_gb: float | None = None
+    try:
+        import psutil  # type: ignore
+
+        mem_gb = round(psutil.virtual_memory().total / (1024**3), 2)
+    except Exception:
+        mem_gb = None
+
+    return {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "python": sys.version.split()[0],
+        "python_implementation": platform.python_implementation(),
+        "os": platform.system(),
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "cpu_count": os.cpu_count(),
+        "worker_count": int(workers),
+        "available_memory_gb": mem_gb,
+        "package_versions": _package_versions(
+            ["jsonschema", "PyYAML", "openai", "httpx", "pytest"]
+        ),
+        "api_provider": api_provider,
+        "api_model": api_model,
+        "random_seed": random_seed,
+        # Never record secrets.
+        "secrets_recorded": False,
+    }
+
+
+def build_experiment_manifest(
+    *,
+    experiment_id: str,
+    run_id: str,
+    dataset_path: str,
+    dataset_sha256: str,
+    split: str,
+    case_count: int,
+    resource_manifest: dict[str, Any],
+    runtime_config_id: str,
+    runtime_config_sha256: str,
+    method: str,
+    input_llm_mode: str,
+    agent_llm_mode: str,
+    provider_llm_call_count: int,
+    mock_llm_call_count: int,
+    experiment_type: str = "resource_benchmark",
+    resource_ablation_id: str | None = None,
+    disabled_resources: list[str] | None = None,
+    shard_count: int = 1,
+    shard_index: int = 0,
+    shard_case_count: int | None = None,
+    formal_eligible: bool = False,
+    git_clean: bool | None = None,
+) -> dict[str, Any]:
+    # formal_eligible may only become true via external validators — default false.
+    if formal_eligible is not False:
+        formal_eligible = False
+
+    is_ablation = experiment_type == "resource_ablation"
+    manifest: dict[str, Any] = {
+        "schema_version": "fireagent-experiment-manifest-v1",
+        "experiment_id": experiment_id,
+        "run_id": run_id,
+        "experiment_type": experiment_type,
+        "source_commit_sha": git_head(),
+        "branch": git_branch(),
+        "git_clean_at_start": bool(git_clean_at_start() if git_clean is None else git_clean),
+        "dataset_path": dataset_path,
+        "dataset_sha256": dataset_sha256,
+        "split": split,
+        "case_count": int(case_count),
+        "resource_bundle_id": resource_manifest.get("bundle_id"),
+        "resource_bundle_sha256": resource_manifest.get("resource_bundle_sha256"),
+        "rule_corpus_sha256": (resource_manifest.get("rule_layer") or {}).get(
+            "corpus_sha256"
+        ),
+        "evidence_corpus_sha256": _layer_file_sha(
+            resource_manifest.get("knowledge_layer") or {},
+            key="evidence_file",
+        ),
+        "kg_triples_sha256": _layer_file_sha(
+            resource_manifest.get("knowledge_layer") or {},
+            key="triple_file",
+        ),
+        "runtime_config_id": runtime_config_id,
+        "runtime_config_sha256": runtime_config_sha256,
+        "method": method,
+        "input_llm_mode": input_llm_mode,
+        "agent_llm_mode": agent_llm_mode,
+        "provider_llm_call_count": int(provider_llm_call_count),
+        "mock_llm_call_count": int(mock_llm_call_count),
+        "real_world_execution_allowed": False,
+        "allow_persist": False,
+        "formal_eligible": False,
+        "shard_count": int(shard_count),
+        "shard_index": int(shard_index),
+        "shard_case_count": int(
+            shard_case_count if shard_case_count is not None else case_count
+        ),
+    }
+    if is_ablation or resource_ablation_id or disabled_resources:
+        manifest["resource_ablation_id"] = resource_ablation_id
+        manifest["disabled_resources"] = list(disabled_resources or [])
+        manifest["reexecution"] = True
+        manifest["causal_module_claim"] = False
+    return manifest
+
+
+def write_registry_artifacts(
+    run_dir: Path,
+    *,
+    manifest: dict[str, Any],
+    environment: dict[str, Any],
+    resource_manifest: dict[str, Any],
+) -> None:
+    from fire_agent_demo.evaluation.resource_experiments.checkpointing import (
+        atomic_write_json,
+    )
+
+    atomic_write_json(run_dir / "experiment_manifest.json", manifest)
+    atomic_write_json(run_dir / "environment.json", environment)
+    atomic_write_json(run_dir / "resource_manifest.json", resource_manifest)

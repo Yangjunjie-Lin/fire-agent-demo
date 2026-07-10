@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from fire_agent_demo.evaluation.fireagent_bench.core.schema import SchemaValidationError
+from fire_agent_demo.paths import PROJECT_ROOT
 from fire_agent_demo.scenario_runner.evaluation import evaluate_canonical
 from fire_agent_demo.scenario_runner.execution import SCENARIO_METHODS
 from fire_agent_demo.scenario_runner.inputs import (
@@ -34,6 +35,9 @@ EXIT_CLI = 2
 EXIT_SCHEMA = 3
 EXIT_EVAL = 4
 EXIT_API = 5
+
+DEFAULT_RESOURCE_CONFIG = PROJECT_ROOT / "configs" / "resources" / "default_v1.yaml"
+DEFAULT_RUNTIME_CONFIG = PROJECT_ROOT / "configs" / "runtime" / "default_v1.yaml"
 
 CLI_DESCRIPTION = """Canonical one-click scenario entrypoint for FireAgent research demos.
 
@@ -73,6 +77,18 @@ def build_arg_parser(description: str | None = None) -> argparse.ArgumentParser:
     parser.add_argument("--input-llm-mode", choices=("off", "mock", "api"), default="off")
     parser.add_argument("--agent-llm-mode", choices=("off", "mock", "api"), default="off")
     parser.add_argument("--dynamic-state-json", type=Path, default=None)
+    parser.add_argument(
+        "--resource-config",
+        type=Path,
+        default=DEFAULT_RESOURCE_CONFIG,
+        help="Resource bundle YAML (default: configs/resources/default_v1.yaml)",
+    )
+    parser.add_argument(
+        "--runtime-config",
+        type=Path,
+        default=DEFAULT_RUNTIME_CONFIG,
+        help="Runtime config YAML (default: configs/runtime/default_v1.yaml)",
+    )
     parser.add_argument("--method", default="full_system")
     parser.add_argument("--evaluate", action="store_true")
     parser.add_argument("--full", action="store_true")
@@ -87,6 +103,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return build_arg_parser().parse_args(argv)
 
 
+def _load_online_configs(
+    *,
+    resource_config: Path | None,
+    runtime_config: Path | None,
+) -> tuple[Any, Any]:
+    """Load resource bundle + runtime config once per request (not per case)."""
+    from fire_agent_demo.config import load_runtime_config
+    from fire_agent_demo.resources import load_resource_bundle
+
+    bundle = load_resource_bundle(resource_config or DEFAULT_RESOURCE_CONFIG)
+    runtime = load_runtime_config(runtime_config or DEFAULT_RUNTIME_CONFIG)
+    return bundle, runtime
+
+
 def run_scenario_request(
     *,
     scenario: str,
@@ -99,8 +129,21 @@ def run_scenario_request(
     include_full_trace: bool = False,
     evaluate: bool = False,
     canonical_case: dict[str, Any] | None = None,
+    resource_config: Path | None = None,
+    runtime_config: Path | None = None,
+    resource_bundle: Any = None,
+    runtime_config_obj: Any = None,
 ) -> ScenarioRequestResult:
     """Run a single scenario; optionally Gold-score against one canonical case."""
+    if resource_bundle is None or runtime_config_obj is None:
+        loaded_bundle, loaded_runtime = _load_online_configs(
+            resource_config=resource_config,
+            runtime_config=runtime_config,
+        )
+        if resource_bundle is None:
+            resource_bundle = loaded_bundle
+        if runtime_config_obj is None:
+            runtime_config_obj = loaded_runtime
     record = build_run_record(
         scenario=scenario,
         scenario_id=scenario_id,
@@ -111,6 +154,8 @@ def run_scenario_request(
         dynamic_source=dynamic_source,
         include_full_trace=include_full_trace,
         gold_accessed=False,
+        resource_bundle=resource_bundle,
+        runtime_config=runtime_config_obj,
     )
     benchmark_summary = None
     if evaluate:
@@ -129,8 +174,21 @@ def run_dataset_request(
     include_full_trace: bool = False,
     evaluate: bool = False,
     canonical_cases: list[dict[str, Any]] | None = None,
+    resource_config: Path | None = None,
+    runtime_config: Path | None = None,
+    resource_bundle: Any = None,
+    runtime_config_obj: Any = None,
 ) -> DatasetRequestResult:
     """Run dataset/case jobs; keep per-row failures when batch size > 1."""
+    if resource_bundle is None or runtime_config_obj is None:
+        loaded_bundle, loaded_runtime = _load_online_configs(
+            resource_config=resource_config,
+            runtime_config=runtime_config,
+        )
+        if resource_bundle is None:
+            resource_bundle = loaded_bundle
+        if runtime_config_obj is None:
+            runtime_config_obj = loaded_runtime
     records: list[dict[str, Any]] = []
     for job in jobs:
         try:
@@ -144,6 +202,8 @@ def run_dataset_request(
                 dynamic_source=job["dynamic_source"],
                 include_full_trace=include_full_trace,
                 gold_accessed=False,
+                resource_bundle=resource_bundle,
+                runtime_config=runtime_config_obj,
             )
         except SchemaValidationError:
             raise
@@ -186,6 +246,10 @@ def run_cli(args: argparse.Namespace) -> int:
         return EXIT_API
 
     try:
+        resource_bundle, runtime_config_obj = _load_online_configs(
+            resource_config=args.resource_config,
+            runtime_config=args.runtime_config,
+        )
         cli_dyn = load_cli_dynamic_state(args.dynamic_state_json)
         prepared = prepare_inputs(
             scenario=args.scenario,
@@ -196,6 +260,7 @@ def run_cli(args: argparse.Namespace) -> int:
             limit=args.limit,
             evaluate=args.evaluate,
             cli_dynamic_state=cli_dyn,
+            resource_bundle=resource_bundle,
         )
     except InputError as exc:
         print(f"ERROR: {exc.message}", file=sys.stderr)
@@ -204,6 +269,9 @@ def run_cli(args: argparse.Namespace) -> int:
         print(f"ERROR: schema validation failed: {exc}", file=sys.stderr)
         return EXIT_SCHEMA
     except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return EXIT_CLI
+    except FileNotFoundError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return EXIT_CLI
 
@@ -218,6 +286,8 @@ def run_cli(args: argparse.Namespace) -> int:
             include_full_trace=include_full,
             evaluate=False,
             canonical_cases=None,
+            resource_bundle=resource_bundle,
+            runtime_config_obj=runtime_config_obj,
         )
         records = batch_result.records
     except SchemaValidationError as exc:

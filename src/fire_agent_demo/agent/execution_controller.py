@@ -131,6 +131,58 @@ def _trace_entry(
     }
 
 
+def _resolve_retrieval_top_k(
+    *,
+    resource_bundle: Any,
+    runtime_config: Any,
+    rule_top_k: int,
+    evidence_top_k: int,
+) -> tuple[int, int]:
+    """Prefer runtime_config.retrieval, else bundle layer top_k, else kwargs."""
+    resolved_rule = rule_top_k
+    resolved_evidence = evidence_top_k
+    if runtime_config is not None:
+        retrieval = getattr(runtime_config, "retrieval", None)
+        if retrieval is not None:
+            resolved_rule = int(getattr(retrieval, "rule_top_k", resolved_rule))
+            resolved_evidence = int(getattr(retrieval, "evidence_top_k", resolved_evidence))
+            return resolved_rule, resolved_evidence
+    if resource_bundle is not None:
+        config = getattr(resource_bundle, "config", None)
+        if config is not None:
+            rule_layer = getattr(config, "rule_layer", None)
+            knowledge_layer = getattr(config, "knowledge_layer", None)
+            if rule_layer is not None and getattr(rule_layer, "top_k", None) is not None:
+                resolved_rule = int(rule_layer.top_k)
+            if knowledge_layer is not None and getattr(knowledge_layer, "top_k", None) is not None:
+                resolved_evidence = int(knowledge_layer.top_k)
+    return resolved_rule, resolved_evidence
+
+
+def _resolve_dynamic_backend(
+    *,
+    tool_dynamic_state: dict[str, Any] | None,
+    tool_dynamic_state_backend: str,
+    resource_bundle: Any,
+) -> str:
+    """When no explicit state is provided, honor bundle allow_default_mock policy."""
+    if tool_dynamic_state is not None:
+        return "in_memory"
+    if resource_bundle is None:
+        return tool_dynamic_state_backend
+    dynamic_layer = getattr(getattr(resource_bundle, "config", None), "dynamic_layer", None)
+    if dynamic_layer is None:
+        return tool_dynamic_state_backend
+    allow_mock = bool(getattr(dynamic_layer, "allow_default_mock", False))
+    default_backend = str(getattr(dynamic_layer, "default_backend", "none") or "none")
+    if allow_mock and default_backend == "default_mock":
+        return "mock"
+    # Formal: allow_default_mock=false means never inject mock when none.
+    if not allow_mock or default_backend == "none":
+        return "none"
+    return tool_dynamic_state_backend
+
+
 def execute_selected_modules(
     incident_shell: dict[str, Any],
     supervisor_plan: dict[str, Any],
@@ -144,11 +196,18 @@ def execute_selected_modules(
     tool_dynamic_state: dict[str, Any] | None = None,
     tool_dynamic_state_backend: str = "mock",
     tool_dynamic_state_db_path: Any = None,
+    resource_bundle: Any = None,
+    runtime_config: Any = None,
     rule_fn: Callable[..., dict[str, Any]] | None = None,
     evidence_fn: Callable[..., dict[str, Any]] | None = None,
     tools_fn: Callable[..., dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Execute only SAFE-Router-selected layers and return updated behavior + trace."""
+    """Execute only SAFE-Router-selected layers and return updated behavior + trace.
+
+    When ``resource_bundle`` is omitted, modules load corpora from directories
+    (current default behavior). When provided, preloaded records/chunks/triples
+    are injected and top_k comes from ``runtime_config.retrieval`` or bundle layers.
+    """
     shell = dict(incident_shell)
     structured = _safe_dict(shell.get("structured_incident"))
     plan = selected_layer_plan(
@@ -161,6 +220,13 @@ def execute_selected_modules(
     skip_reasons = plan["skip_reasons"]
     router_requested = plan["router_requested"]
     force_dynamic = bool(plan["force_dynamic_from_case_snapshot"])
+    resolved_rule_top_k, resolved_evidence_top_k = _resolve_retrieval_top_k(
+        resource_bundle=resource_bundle,
+        runtime_config=runtime_config,
+        rule_top_k=rule_top_k,
+        evidence_top_k=evidence_top_k,
+    )
+    retrieval_cfg = getattr(runtime_config, "retrieval", None) if runtime_config else None
 
     def _dynamic_provenance(entry: dict[str, Any]) -> dict[str, Any]:
         """Annotate dynamic-state selection when case snapshots force execution."""
@@ -191,10 +257,12 @@ def execute_selected_modules(
     # --- Rule layer ---
     if selected["rule_evidence_layer"]:
         started = time.perf_counter()
-        if rule_dir is None:
-            rule_matches = rule_impl(structured, top_k=rule_top_k)
-        else:
-            rule_matches = rule_impl(structured, rule_dir=rule_dir, top_k=rule_top_k)
+        rule_kwargs: dict[str, Any] = {"top_k": resolved_rule_top_k}
+        if resource_bundle is not None:
+            rule_kwargs["records"] = list(getattr(resource_bundle, "rule_records", []) or [])
+        elif rule_dir is not None:
+            rule_kwargs["rule_dir"] = rule_dir
+        rule_matches = rule_impl(structured, **rule_kwargs)
         latency = (time.perf_counter() - started) * 1000.0
         if not isinstance(rule_matches, dict):
             rule_matches = {"matches": [], "raw": rule_matches}
@@ -255,14 +323,23 @@ def execute_selected_modules(
     # --- Knowledge evidence layer ---
     if selected["knowledge_evidence_layer"]:
         started = time.perf_counter()
-        if evidence_dir is None:
-            evidence_results = evidence_impl(structured, top_k=evidence_top_k)
-        else:
-            evidence_results = evidence_impl(
-                structured,
-                evidence_dir=evidence_dir,
-                top_k=evidence_top_k,
+        evidence_kwargs: dict[str, Any] = {"top_k": resolved_evidence_top_k}
+        if resource_bundle is not None:
+            evidence_kwargs["chunks"] = list(
+                getattr(resource_bundle, "evidence_chunks", []) or []
             )
+            evidence_kwargs["triples"] = list(
+                getattr(resource_bundle, "kg_triples", []) or []
+            )
+            if retrieval_cfg is not None:
+                evidence_kwargs["retrieval_config"] = retrieval_cfg
+        elif evidence_dir is not None:
+            evidence_kwargs["evidence_dir"] = evidence_dir
+            if retrieval_cfg is not None:
+                evidence_kwargs["retrieval_config"] = retrieval_cfg
+        elif retrieval_cfg is not None:
+            evidence_kwargs["retrieval_config"] = retrieval_cfg
+        evidence_results = evidence_impl(structured, **evidence_kwargs)
         latency = (time.perf_counter() - started) * 1000.0
         if not isinstance(evidence_results, dict):
             evidence_results = {"matches": [], "raw": evidence_results}
@@ -327,10 +404,10 @@ def execute_selected_modules(
         started = time.perf_counter()
         # Explicit case snapshots use in-memory backend; never invent default mock
         # when the layer was not selected/disabled.
-        backend = (
-            "in_memory"
-            if tool_dynamic_state is not None
-            else tool_dynamic_state_backend
+        backend = _resolve_dynamic_backend(
+            tool_dynamic_state=tool_dynamic_state,
+            tool_dynamic_state_backend=tool_dynamic_state_backend,
+            resource_bundle=resource_bundle,
         )
         tool_kwargs: dict[str, Any] = {
             "dynamic_state_backend": backend,

@@ -26,10 +26,14 @@ from fire_agent_demo.evaluation.freeze.path_roots import (
     resolve_artifact_root,
     resolve_output_root,
 )
+from fire_agent_demo.config import load_runtime_config
+from fire_agent_demo.resources import load_resource_bundle
 
 
 DEFAULT_CASES = TEST_PUBLIC_CASES
 DEFAULT_OUTPUT = LEGACY_PUBLIC_PREDICTIONS
+DEFAULT_RESOURCE_CONFIG = REPO_ROOT / "configs" / "resources" / "default_v1.yaml"
+DEFAULT_RUNTIME_CONFIG = REPO_ROOT / "configs" / "runtime" / "default_v1.yaml"
 
 
 def main() -> None:
@@ -39,6 +43,18 @@ def main() -> None:
     parser.add_argument("--llm-mode", choices=("mock", "off", "api"), default="mock")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--max-cases", type=int)
+    parser.add_argument(
+        "--resource-config",
+        type=Path,
+        default=DEFAULT_RESOURCE_CONFIG,
+        help="Resource bundle YAML (default: configs/resources/default_v1.yaml)",
+    )
+    parser.add_argument(
+        "--runtime-config",
+        type=Path,
+        default=DEFAULT_RUNTIME_CONFIG,
+        help="Runtime config YAML (default: configs/runtime/default_v1.yaml)",
+    )
     add_path_root_arguments(parser)
     args = parser.parse_args()
     output_root = resolve_output_root(args.output_root)
@@ -53,12 +69,22 @@ def main() -> None:
     cases = read_jsonl(args.cases)
     if args.max_cases is not None:
         cases = cases[: max(args.max_cases, 0)]
-    predictions = run_benchmark(cases, method=args.method, llm_mode=args.llm_mode)
+    resource_bundle = load_resource_bundle(args.resource_config)
+    runtime_config = load_runtime_config(args.runtime_config)
+    predictions = run_benchmark(
+        cases,
+        method=args.method,
+        llm_mode=args.llm_mode,
+        resource_bundle=resource_bundle,
+        runtime_config=runtime_config,
+    )
     payload = {
         "benchmark": "FireAgent-Bench v1",
         "method": args.method,
         "llm_mode": args.llm_mode,
         "case_source": str(args.cases),
+        "resource_config": str(args.resource_config),
+        "runtime_config": str(args.runtime_config),
         "predictions": predictions,
     }
     write_json(args.output, payload)

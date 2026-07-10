@@ -190,3 +190,24 @@ def test_subprocess_cli_smoke():
     assert completed.returncode == 0, completed.stderr
     payload = json.loads(completed.stdout)
     assert payload["schema_version"] == "fireagent-scenario-run-v1"
+
+
+def test_latency_ms_not_always_zero(rs, capsys):
+    code = rs.main(
+        [
+            "--scenario",
+            "Electrical fire with heavy smoke in a mall utility room.",
+            "--output-format",
+            "json",
+        ]
+    )
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["status"] == "ok"
+    latency = float(payload["canonical_prediction"]["runtime"]["latency_ms"])
+    assert latency > 0.0
+    assert payload["run_config"]["resource_bundle_id"]
+    assert payload["run_config"]["runtime_config_id"]
+    assert isinstance(payload["run_config"].get("module_latency_ms"), dict)
+    assert float(payload["run_config"].get("resource_load_latency_ms") or 0.0) >= 0.0
+    assert payload["run_config"]["dynamic_state_source"] == "none"

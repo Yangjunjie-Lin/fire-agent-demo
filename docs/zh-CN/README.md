@@ -23,6 +23,7 @@ Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent
 | 4 | [04 运行与测试](04-运行与测试.md) | 规范运行 / 测试命令 |
 | 5 | [05 评估与复现](05-评估与复现.md) | FireAgent-Bench、interop、freeze |
 | 6 | [06 演示与汇报指南](06-演示与汇报指南.md) | Demo / 汇报命令 |
+| 7 | [07 资源配置与大规模实验](07-资源配置与大规模实验.md) | Resource Bundle / Runtime Config / 批量实验 |
 | — | [02 方法论与研究叙事](02-方法论与研究叙事.md) | 研究叙事（补充） |
 | — | [03 创新点与模块映射](03-创新点与模块映射.md) | 创新点叙事（补充） |
 | — | [评估文档](evaluation/README.md) | 评估中文索引 |
@@ -34,7 +35,7 @@ Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent
 scripts/run_scenario.py
 scripts/modules/
 scripts/integration/          # Layer1 + Layer2 only
-scripts/evaluation/fireagent_bench/
+scripts/evaluation/fireagent_bench/   # bench + freeze + resource experiments
 scripts/evaluation/brain_router/
 scripts/evaluation/interop/
 tests/modules/

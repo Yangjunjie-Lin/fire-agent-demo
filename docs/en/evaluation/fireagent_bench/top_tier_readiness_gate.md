@@ -14,16 +14,24 @@ Do not invent paper readiness: `paper_ready` stays `false` until expert labels, 
 |---|---|
 | engineering_ready | true |
 | system_architecture_frozen | true |
-| canonical_scenario_entrypoint_ready | true (`scripts/run_scenario.py`: full_system + true causal re-execution only; persist always false; `--evaluate` on canonical cases only) |
+| canonical_scenario_entrypoint_ready | true (`scripts/run_scenario.py`: full_system + true causal re-execution only; persist always false; `--evaluate` on canonical cases only; `--resource-config` / `--runtime-config`) |
 | gold_scored_evaluation_ready | true (dataset IS canonical cases; no `--gold` flag) |
 | llm_api_inference_ready | true (OpenAI client + `off`/`mock`/`api` modes; no paid calls by default) |
 | llm_finetuning_required | false |
-| parameter_configuration_ready | false |
-| parameter_calibration_ready | false |
-| benchmark_driven_optimization_ready | false |
-| resource_enrichment_ready | partial |
-| resource_versioning_ready | partial |
-| resource_ablation_ready | partial |
+| resource_bundle_configuration_ready | true |
+| resource_injection_ready | true |
+| resource_versioning_ready | true |
+| runtime_parameter_configuration_ready | true |
+| large_scale_batch_runner_ready | true |
+| sharding_ready | true |
+| resume_ready | true |
+| real_latency_measurement_ready | true |
+| throughput_measurement_ready | true |
+| resource_ablation_ready | true |
+| resource_comparison_ready | true |
+| benchmark_driven_optimization_ready | true |
+| parameter_calibration_ready | false (research calibration of weights/thresholds still open) |
+| resource_enrichment_ready | partial (infra ready; formal reviewed corpora still expanding) |
 | artifact_freeze_code_ready | true (staging dual-run, real validators, transactional publish) |
 | artifact_freeze_executed_on_clean_head | false until formal freeze on clean committed HEAD not behind `main` |
 | dataset_pipeline_ready | true |
@@ -80,6 +88,7 @@ If behind `main`: `preflight: blocked`, `reason: branch_behind_main`, `formal_fr
 - Numeric `0.0` must not be treated as missing via `or` fallbacks
 - Formal freeze requires clean committed HEAD not behind `main`
 - No foundation-model SFT / QLoRA / PEFT training in project scope
+- Formal freeze must bind `resource_bundle_sha256`, `runtime_config_sha256`, `dataset_sha256`
 
 ## Next user-owned steps
 
@@ -91,3 +100,5 @@ If behind `main`: `preflight: blocked`, `reason: branch_behind_main`, `formal_fr
 6. External baseline predictions under firebench-interop-v1
 7. Confidence intervals / significance tests
 8. Parameter / threshold calibration and resource enrichment (not model fine-tuning)
+
+Resource experiment commands: [`../../07-resource-configuration-and-large-scale-experiments.md`](../../07-resource-configuration-and-large-scale-experiments.md).

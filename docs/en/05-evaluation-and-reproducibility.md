@@ -7,6 +7,8 @@ Index for FireAgent-Bench, interop, and artifact freeze. Detailed docs: [`evalua
 ```bash
 python scripts/run_scenario.py \
   --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
+  --resource-config configs/resources/default_v1.yaml \
+  --runtime-config configs/runtime/default_v1.yaml \
   --evaluate \
   --output outputs/manual/test_public_evaluation.json
 
@@ -14,6 +16,21 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
   --llm-mode mock
 ```
+
+## Resource experiments (large-scale)
+
+```bash
+python scripts/evaluation/fireagent_bench/run_resource_experiment.py \
+  --config configs/experiments/resource_benchmark_v1.yaml
+
+python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
+  --runs \
+    outputs/resource_experiments/resource_v1/RUN_ID \
+    outputs/resource_experiments/resource_v2/RUN_ID \
+  --output outputs/resource_experiments/comparisons/resource_v1_vs_v2
+```
+
+Sharding / resume / metrics: [`07-resource-configuration-and-large-scale-experiments.md`](07-resource-configuration-and-large-scale-experiments.md).
 
 ## Artifact freeze (only)
 

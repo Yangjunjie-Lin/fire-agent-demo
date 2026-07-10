@@ -310,7 +310,27 @@ def load_dynamic_state_with_backend(
 
     normalized_backend = backend.lower().strip()
 
-    if normalized_backend in {"mock", "json", "file"}:
+    if normalized_backend in {"none", "disabled"}:
+        return {
+            "_source_backend": "none",
+            "routes": {},
+            "sensors": {},
+            "equipment": {},
+            "resources": {},
+            "occupancy": {},
+        }
+
+    if normalized_backend in {"in_memory"}:
+        return {
+            "_source_backend": "in_memory",
+            "routes": {},
+            "sensors": {},
+            "equipment": {},
+            "resources": {},
+            "occupancy": {},
+        }
+
+    if normalized_backend in {"mock", "json", "file", "default_mock"}:
         state = load_dynamic_state(state_dir)
         state.setdefault("_source_backend", "mock")
         return state

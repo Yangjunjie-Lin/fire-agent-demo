@@ -46,6 +46,27 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --llm-mode mock
 ```
 
+## 资源实验
+
+通过 Resource Bundle / Runtime Config 指定 4A/4B 资源与运行参数，再批量运行与比较（实验控制面，不属于在线决策模块）。详见 [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md)。
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --resource-config configs/resources/default_v1.yaml \
+  --runtime-config configs/runtime/default_v1.yaml \
+  --full
+
+python scripts/evaluation/fireagent_bench/run_resource_experiment.py \
+  --config configs/experiments/resource_benchmark_v1.yaml
+
+python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
+  --runs \
+    outputs/resource_experiments/resource_v1/RUN_ID \
+    outputs/resource_experiments/resource_v2/RUN_ID \
+  --output outputs/resource_experiments/comparisons/resource_v1_vs_v2
+```
+
 ## Artifact Freeze
 
 ```bash
@@ -71,6 +92,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 | 系统架构 | [docs/zh-CN/01-系统架构.md](docs/zh-CN/01-系统架构.md) |
 | 运行与测试 | [docs/zh-CN/04-运行与测试.md](docs/zh-CN/04-运行与测试.md) |
 | 评估与复现 | [docs/zh-CN/05-评估与复现.md](docs/zh-CN/05-评估与复现.md) |
+| 资源配置与大规模实验 | [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md) |
 | 脚本说明 | [scripts/README.md](scripts/README.md) |
 
 ## 就绪摘要

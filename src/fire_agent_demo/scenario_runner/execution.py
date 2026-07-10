@@ -71,6 +71,8 @@ def run_pipeline_execution(
     dynamic_state: dict[str, Any] | None,
     dynamic_source: str,
     gold_accessed: bool = False,
+    resource_bundle: Any = None,
+    runtime_config: Any = None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], str]:
     """Execute one scenario; return payload, run_config extras, llm_flags, env_mode.
 
@@ -111,6 +113,8 @@ def run_pipeline_execution(
             tool_dynamic_state=dynamic_state,
             disabled_modules=disabled or None,
             enable_llm=agent_llm_mode != "off",
+            resource_bundle=resource_bundle,
+            runtime_config=runtime_config,
         )
 
     disable_verification = None
@@ -140,6 +144,11 @@ def run_pipeline_execution(
     else:
         dyn_label = dynamic_source
 
+    resource_extras = _resource_runtime_run_config_extras(
+        resource_bundle=resource_bundle,
+        runtime_config=runtime_config,
+    )
+
     exec_meta = {
         "disabled": disabled,
         "disable_verification": disable_verification,
@@ -149,5 +158,52 @@ def run_pipeline_execution(
         "method": method,
         "input_llm_mode": input_llm_mode,
         "agent_llm_mode": agent_llm_mode,
+        "resource_runtime_extras": resource_extras,
     }
     return payload, exec_meta, llm_flags, env_mode
+
+
+def _resource_runtime_run_config_extras(
+    *,
+    resource_bundle: Any,
+    runtime_config: Any,
+) -> dict[str, Any]:
+    extras: dict[str, Any] = {}
+    if resource_bundle is not None:
+        config = getattr(resource_bundle, "config", None)
+        manifest = safe_dict(getattr(resource_bundle, "manifest", None))
+        extras["resource_bundle_id"] = getattr(config, "bundle_id", None) or manifest.get(
+            "bundle_id"
+        )
+        extras["resource_bundle_sha256"] = manifest.get("resource_bundle_sha256")
+        rule_layer = safe_dict(manifest.get("rule_layer"))
+        knowledge_layer = safe_dict(manifest.get("knowledge_layer"))
+        extras["rule_corpus_sha256"] = rule_layer.get("corpus_sha256") or manifest.get(
+            "rule_corpus_sha256"
+        )
+        extras["evidence_corpus_sha256"] = knowledge_layer.get(
+            "corpus_sha256"
+        ) or manifest.get("evidence_corpus_sha256")
+        # Prefer dedicated triple fingerprint when present; else knowledge corpus.
+        extras["kg_triples_sha256"] = (
+            knowledge_layer.get("triple_corpus_sha256")
+            or manifest.get("kg_triples_sha256")
+            or knowledge_layer.get("corpus_sha256")
+        )
+        if getattr(config, "rule_layer", None) is not None:
+            extras.setdefault("rule_top_k", int(config.rule_layer.top_k))
+        if getattr(config, "knowledge_layer", None) is not None:
+            extras.setdefault("evidence_top_k", int(config.knowledge_layer.top_k))
+    if runtime_config is not None:
+        extras["runtime_config_id"] = getattr(runtime_config, "config_id", None)
+        try:
+            from fire_agent_demo.config import config_fingerprint
+
+            extras["runtime_config_sha256"] = config_fingerprint(runtime_config)
+        except Exception:  # noqa: BLE001
+            extras["runtime_config_sha256"] = None
+        retrieval = getattr(runtime_config, "retrieval", None)
+        if retrieval is not None:
+            extras["rule_top_k"] = int(getattr(retrieval, "rule_top_k", 5))
+            extras["evidence_top_k"] = int(getattr(retrieval, "evidence_top_k", 5))
+    return extras

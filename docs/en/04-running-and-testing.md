@@ -9,8 +9,12 @@ This project does not train or fine-tune foundation language models. `real_world
 ```bash
 python scripts/run_scenario.py \
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --resource-config configs/resources/default_v1.yaml \
+  --runtime-config configs/runtime/default_v1.yaml \
   --full
 ```
+
+Optional `--resource-config` / `--runtime-config` pin Resource Bundle and Runtime Config (defaults: `configs/resources/default_v1.yaml`, `configs/runtime/default_v1.yaml`). Large-scale batch, sharding, resume, and resource comparison: [`07-resource-configuration-and-large-scale-experiments.md`](07-resource-configuration-and-large-scale-experiments.md).
 
 ## Modules
 

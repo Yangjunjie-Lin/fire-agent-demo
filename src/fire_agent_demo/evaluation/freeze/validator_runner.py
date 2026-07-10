@@ -7,14 +7,27 @@ from pathlib import Path
 from typing import Any
 
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import REPO_ROOT
+from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
 from fire_agent_demo.evaluation.freeze.checksum_validator import validate_checksums
 from fire_agent_demo.evaluation.freeze.commit_validator import validate_head_consistency
+from fire_agent_demo.evaluation.freeze.experiment_manifest_validator import (
+    validate_experiment_manifest_path,
+)
 from fire_agent_demo.evaluation.freeze.leakage_validator import validate_runner_leakage
 from fire_agent_demo.evaluation.freeze.mock_formal_validator import (
     validate_mock_formal_isolation,
 )
+from fire_agent_demo.evaluation.freeze.performance_integrity_validator import (
+    validate_performance_integrity_path,
+)
 from fire_agent_demo.evaluation.freeze.report_sync_validator import (
     validate_report_sync_paths,
+)
+from fire_agent_demo.evaluation.freeze.resource_manifest_validator import (
+    validate_resource_manifest_path,
+)
+from fire_agent_demo.evaluation.freeze.runtime_config_validator import (
+    validate_runtime_config_artifacts,
 )
 from fire_agent_demo.evaluation.freeze.staging import write_json
 
@@ -29,6 +42,33 @@ def flag_from_validator(path: Path, key: str) -> Any:
     return payload[key]
 
 
+def _resolve_resource_run_dir(
+    *,
+    resource_run_dir: Path | None,
+    validator_dir: Path,
+    repo_root: Path,
+) -> Path | None:
+    """Locate an optional resource-experiment run directory with evidence files."""
+    candidates: list[Path] = []
+    if resource_run_dir is not None:
+        candidates.append(resource_run_dir)
+    candidates.extend(
+        [
+            validator_dir / "resource_run",
+            validator_dir.parent / "resource_run",
+            repo_root / "outputs" / "resource_experiments" / "freeze_evidence",
+        ]
+    )
+    for candidate in candidates:
+        if candidate.is_dir() and (
+            (candidate / "experiment_manifest.json").is_file()
+            or (candidate / "resource_manifest.json").is_file()
+            or (candidate / "performance.json").is_file()
+        ):
+            return candidate
+    return None
+
+
 def run_validators(
     *,
     validator_dir: Path,
@@ -41,6 +81,7 @@ def run_validators(
     paper_path: Path,
     deterministic_report: dict[str, Any] | None,
     repo_root: Path = REPO_ROOT,
+    resource_run_dir: Path | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Run real freeze validators and persist JSON; flags are read back from files."""
     validator_dir.mkdir(parents=True, exist_ok=True)
@@ -98,6 +139,58 @@ def run_validators(
         det_path = validator_dir / "deterministic_validator.json"
         write_json(det_path, deterministic_report)
 
+    # Resource-experiment validators: skip with passed=null when evidence absent.
+    evidence_dir = _resolve_resource_run_dir(
+        resource_run_dir=resource_run_dir,
+        validator_dir=validator_dir,
+        repo_root=repo_root,
+    )
+    resource_manifest_path = (
+        evidence_dir / "resource_manifest.json" if evidence_dir is not None else None
+    )
+    experiment_manifest_path = (
+        evidence_dir / "experiment_manifest.json" if evidence_dir is not None else None
+    )
+    runtime_resolved_path = None
+    if evidence_dir is not None:
+        for name in (
+            "runtime_config.resolved.yaml",
+            "runtime_config.resolved.yml",
+            "runtime_config.resolved.json",
+        ):
+            candidate = evidence_dir / name
+            if candidate.is_file():
+                runtime_resolved_path = candidate
+                break
+    performance_path = (
+        evidence_dir / "performance.json" if evidence_dir is not None else None
+    )
+    case_metrics: list[dict[str, Any]] | None = None
+    if evidence_dir is not None and (evidence_dir / "case_metrics.jsonl").is_file():
+        case_metrics = read_jsonl(evidence_dir / "case_metrics.jsonl")
+
+    resource_report = validate_resource_manifest_path(resource_manifest_path)
+    resource_path = validator_dir / "resource_manifest_validator.json"
+    write_json(resource_path, resource_report)
+
+    experiment_report = validate_experiment_manifest_path(experiment_manifest_path)
+    experiment_path = validator_dir / "experiment_manifest_validator.json"
+    write_json(experiment_path, experiment_report)
+
+    runtime_report = validate_runtime_config_artifacts(
+        resolved_config_path=runtime_resolved_path,
+        experiment_manifest_path=experiment_manifest_path,
+    )
+    runtime_path = validator_dir / "runtime_config_validator.json"
+    write_json(runtime_path, runtime_report)
+
+    performance_report = validate_performance_integrity_path(
+        performance_path,
+        case_metrics=case_metrics,
+    )
+    performance_path_out = validator_dir / "performance_integrity_validator.json"
+    write_json(performance_path_out, performance_report)
+
     # Manifest flags MUST come from validator JSON outputs — never hardcoded True.
     flags: dict[str, Any] = {
         "head_consistency_passed": flag_from_validator(commit_path, "head_consistency_passed"),
@@ -116,6 +209,18 @@ def run_validators(
                 validator_dir / "deterministic_validator.json",
                 "deterministic_regeneration_passed",
             )
+        ),
+        "resource_manifest_validation_passed": flag_from_validator(
+            resource_path, "resource_manifest_validation_passed"
+        ),
+        "runtime_config_validation_passed": flag_from_validator(
+            runtime_path, "runtime_config_validation_passed"
+        ),
+        "experiment_manifest_validation_passed": flag_from_validator(
+            experiment_path, "experiment_manifest_validation_passed"
+        ),
+        "performance_integrity_passed": flag_from_validator(
+            performance_path_out, "performance_integrity_passed"
         ),
     }
     return flags, head_errors
