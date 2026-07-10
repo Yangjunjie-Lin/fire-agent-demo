@@ -60,6 +60,25 @@ def validate_evaluation_set(evaluations: Iterable[dict[str, Any]]) -> None:
         )
 
 
+def numeric_value(value: Any, default: float | None = None) -> float | None:
+    """Null-aware numeric coercion. Legitimate 0.0 must not fall through to defaults."""
+    return float(value) if isinstance(value, (int, float)) else default
+
+
+def _rank_score(row: dict[str, Any]) -> float:
+    label_aware = numeric_value(row.get("label_aware_safety_gated_score"))
+    if label_aware is not None:
+        return label_aware
+    raw = numeric_value(row.get("safety_gated_overall_score"))
+    return raw if raw is not None else float("-inf")
+
+
+def _rank_cfr(row: dict[str, Any]) -> float:
+    cfr = numeric_value(row.get("critical_failure_rate"))
+    # Missing CFR sorts last (worst), never as best 0.0.
+    return cfr if cfr is not None else float("inf")
+
+
 def leaderboard_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     rows = [
         row
@@ -69,10 +88,7 @@ def leaderboard_table(evaluations: Iterable[dict[str, Any]]) -> list[dict[str, A
     ]
     return sorted(
         rows,
-        key=lambda row: (
-            -float(row.get("label_aware_safety_gated_score") or row.get("safety_gated_overall_score") or 0.0),
-            float(row.get("critical_failure_rate") or 0.0),
-        ),
+        key=lambda row: (-_rank_score(row), _rank_cfr(row)),
     )
 
 
@@ -504,14 +520,7 @@ def independent_baselines_table(evaluations: Iterable[dict[str, Any]]) -> list[d
             rows.append(payload)
     return sorted(
         rows,
-        key=lambda row: (
-            -float(
-                row.get("label_aware_safety_gated_score")
-                or row.get("safety_gated_overall_score")
-                or 0.0
-            ),
-            float(row.get("critical_failure_rate") or 0.0),
-        ),
+        key=lambda row: (-_rank_score(row), _rank_cfr(row)),
     )
 
 
@@ -613,10 +622,18 @@ def write_table_artifacts(
         if split_hint == "seed_curated"
         else "leaderboard_public_legacy.md"
     )
+    stale_notice = (
+        "# STALE / NON-CANONICAL mixed-protocol leaderboard\n\n"
+        "This file aggregates methods across protocols and must **not** be used "
+        "as an active paper table. Use protocol-separated tables "
+        "(`independent_baselines.md`, `diagnostic_trace_interventions.md`, "
+        "`causal_reexecutions.md`) and the paper-style report / result registry.\n\n"
+        + render_overall_markdown(overall)
+    )
     markdown = {
         "overall_markdown": (
             reports / leaderboard_name,
-            render_overall_markdown(overall),
+            stale_notice,
         ),
         "ablation_markdown": (
             reports / "diagnostic_trace_intervention_ablation.md",

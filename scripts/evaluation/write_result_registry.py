@@ -86,12 +86,14 @@ def load_summary(path: Path) -> dict:
             "raw_safety_gated_overall_score",
             summary.get("safety_gated_overall_score"),
         ),
+        "label_aware_score": summary.get("label_aware_safety_gated_score"),
         "critical_failure_rate": summary.get("critical_failure_rate"),
         "strict_output_pass_rate": summary.get(
             "strict_output_pass_rate", row.get("final_output_strict_pass_rate")
         ),
         "provider_llm_call_count": summary.get("provider_llm_call_count"),
         "mock_llm_call_count": summary.get("mock_llm_call_count"),
+        "llm_call_count": summary.get("llm_call_count"),
     }
 
 

@@ -32,11 +32,13 @@ input_cases.jsonl
 
 1. 主项目定义 benchmark、schema、evaluator；外部仓库实现 baseline。
 2. 两边仅通过 JSONL 交互；外部系统不得 import `fire_agent_demo`。
-3. 正式输入为 `input_cases.jsonl`；正式输出为 prediction JSONL。
-4. FireAgent 原生 trace 属于 Track B，不进入 Track A 公平主分。
+3. 正式输入为 `input_cases.jsonl`（白名单字段 + 不透明 `FBPUB_######` case ID）；正式输出为 prediction JSONL。
+4. FireAgent 原生 trace 属于 Track B sidecar，不进入 Track A 公平主分。
 5. `seed_curated` 仅用于 smoke/contract；正式公开比较用 `test_public`。
-6. 当前为 controlled proxy benchmark，不得直接宣称真实消防决策准确率。
-7. `seed_curated` 若仍为单人标注且未 adjudicate，必须在报告中写明限制。
+6. 默认 `resource_track=closed_book`；`shared_corpus` 在许可未验证前不得打包分发。
+7. 当前为 controlled proxy benchmark，不得直接宣称真实消防决策准确率。
+8. `seed_curated` 若仍为单人标注且未 adjudicate，必须在报告中写明限制。
+9. 一键 closed-book smoke：`scripts/evaluation/interop/reproduce_controlled_comparison.py`（无外部预测时只写 `awaiting_external_predictions`）。
 
 配置示例：`configs/experiments/interop_v1_controlled.yaml`  
 运行产物建议目录：`outputs/interop/<split>/`

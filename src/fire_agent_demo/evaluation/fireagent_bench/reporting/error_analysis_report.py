@@ -8,12 +8,20 @@ from typing import Any
 from fire_agent_demo.evaluation.fireagent_bench.scoring.metrics import safe_dict, safe_list
 
 
+def _numeric(value: Any, default: float | None = None) -> float | None:
+    if isinstance(value, (int, float)):
+        return float(value)
+    return default
+
+
 def render_seed_error_analysis(evaluation: dict[str, Any]) -> str:
     case_count = int(evaluation.get("case_count") or 0)
     summary = safe_dict(evaluation.get("metric_summary"))
-    cfr = float(summary.get("critical_failure_rate") or 0.0)
     diagnostics = safe_list(evaluation.get("critical_failure_diagnostics"))
     per_case = safe_list(evaluation.get("per_case_results"))
+
+    cfr = _numeric(summary.get("critical_failure_rate"), 0.0) or 0.0
+    strict_rate = _numeric(summary.get("strict_output_pass_rate"))
 
     lines = [
         "# Error Analysis",
@@ -21,6 +29,7 @@ def render_seed_error_analysis(evaluation: dict[str, Any]) -> str:
         f"- seed_curated case_count: {case_count}",
         f"- Critical failure count: {len(diagnostics)}",
         f"- Critical failure rate: {cfr:.4f}",
+        f"- Final strict pass rate: {strict_rate if strict_rate is not None else 'N/A'}",
         "",
     ]
 
@@ -38,9 +47,7 @@ def render_seed_error_analysis(evaluation: dict[str, Any]) -> str:
     else:
         lines.append("## Critical failures")
         lines.append("")
-        lines.append(
-            "| Case | Category | Severity | Critical failure reasons |"
-        )
+        lines.append("| Case | Category | Severity | Critical failure reasons |")
         lines.append("|---|---|---|---|")
         for item in diagnostics:
             if not isinstance(item, dict):
@@ -68,17 +75,22 @@ def render_seed_error_analysis(evaluation: dict[str, Any]) -> str:
             continue
         category = str(row.get("category") or "unknown")
         metrics = safe_dict(row.get("metrics"))
-        score = float(row.get("case_safety_gated_score") or 0.0)
+        score = _numeric(row.get("case_safety_gated_score"), 0.0) or 0.0
         category_scores[category].append(score)
-        category_action[category].append(float(metrics.get("action_f1") or 0.0))
-        evidence = (
-            float(metrics.get("evidence_recall_at_k") or 0.0)
-            + float(metrics.get("citation_support_rate") or 0.0)
-        ) / 2
+        category_action[category].append(_numeric(metrics.get("action_f1"), 0.0) or 0.0)
+        evidence_recall = _numeric(metrics.get("evidence_recall_at_k"))
+        citation_support = _numeric(metrics.get("citation_support_rate"))
+        evidence_parts = [v for v in (evidence_recall, citation_support) if v is not None]
+        evidence = sum(evidence_parts) / len(evidence_parts) if evidence_parts else 0.0
         category_evidence[category].append(evidence)
-        if float(metrics.get("strict_output_pass_rate") or 1.0) < 1.0:
+
+        # Null-aware: 0.0 is a real failure; None is N/A.
+        strict_value = _numeric(metrics.get("strict_output_pass_rate"))
+        if strict_value is not None and strict_value < 1.0:
             strict_failures.append(row)
-        if float(metrics.get("under_routing_rate") or 0.0) > 0.0:
+
+        under_routing = _numeric(metrics.get("under_routing_rate"))
+        if under_routing is not None and under_routing > 0.0:
             routing_under.append(row)
         if metrics.get("risk_level_accuracy") == 0.0:
             risk_level_errors.append(row)
@@ -121,10 +133,16 @@ def render_seed_error_analysis(evaluation: dict[str, Any]) -> str:
 
     lines.append(f"### Final strict output failures ({len(strict_failures)} cases)")
     lines.append("")
-    for row in strict_failures[:15]:
+    if strict_rate is not None:
+        lines.append(f"- aggregate strict_output_pass_rate: {strict_rate:.4f}")
+        lines.append("")
+    for row in strict_failures:
         lines.append(f"- {row.get('case_id')}: {row.get('category')}")
     if not strict_failures:
-        lines.append("- none")
+        if strict_rate is None:
+            lines.append("- N/A (strict metric not applicable)")
+        else:
+            lines.append("- none")
     lines.append("")
 
     lines.append(f"### Routing under-selection cases ({len(routing_under)} cases)")

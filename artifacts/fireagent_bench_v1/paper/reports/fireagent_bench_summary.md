@@ -66,21 +66,22 @@ trace 进行受控干预，并传播依赖字段的降级，用于检查模块�
 7. Real-world emergency deployment validation remains out of scope.
    Tracked backlog: [backlog.md](backlog.md).
 
-## Reproducible public mock run
+## Reproducible mock runs (machine-generated)
 
-The committed public-split result is generated from the 12 converted E2E cases.
-See `results/full_system_mock.json` for all metrics and per-case diagnostics,
-and `reports/tables/` for publication-oriented tables.
+Canonical numbers come from evaluation JSON under `outputs/fireagent_bench_v1/`.
+Do not hand-edit these tables.
+
+### test_public (full_system mock)
 
 | Cases | Raw Safety-Gated Overall | Label-Aware Safety-Gated Overall | Critical Failure Rate | Routing F1 | Evidence Score | Blocked Recall | HITL Recall | Final Strict |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 12 | 0.4384 | 0.7080 | 0.0000 | 0.4574 | 0.7986 | 1.0000 | 0.8333 | 0.7500 |
+| 12 | 0.3188 | 0.5314 | 0.0833 | 0.3611 | 0.5000 | 1.0000 | 0.9167 | 0.6667 |
 
-The observed latency is retained in the machine-readable result and is
-environment-specific; it should not be compared across hardware without
-controlled repetition.
+### seed_curated (full_system mock)
 
-These results measure legacy-oracle alignment and offline behavior. Sparse
-legacy action/evidence labels must not be interpreted as a fully expert-labeled
-whole-system benchmark. Sparse labels should not be interpreted as perfect
-performance.
+| Cases | Raw Safety-Gated Overall | Label-Aware Safety-Gated Overall | Critical Failure Rate | Final Strict | Provider LLM Calls |
+|---:|---:|---:|---:|---:|---:|
+| 50 | 0.7357 | 0.7357 | 0.0000 | 0.0000 | 0.0000 |
+
+These results measure offline mock behavior. Sparse legacy labels must not be
+interpreted as expert-adjudicated whole-system accuracy.

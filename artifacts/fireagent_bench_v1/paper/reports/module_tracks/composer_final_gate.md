@@ -1,3 +1,6 @@
+﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
+> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
+> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `composer_final_gate`
 
 ## Problem
@@ -83,3 +86,4 @@ Needs a clean causal_no_composer_final_gate re-execution before claiming indepen
 ## Limitations
 
 - Final text labels check required points, not prose quality judged by independent experts.
+

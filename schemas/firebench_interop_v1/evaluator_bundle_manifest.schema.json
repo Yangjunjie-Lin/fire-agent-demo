@@ -50,6 +50,9 @@
         },
         "experiment_config": {
           "type": "string"
+        },
+        "case_id_map": {
+          "type": "string"
         }
       }
     },

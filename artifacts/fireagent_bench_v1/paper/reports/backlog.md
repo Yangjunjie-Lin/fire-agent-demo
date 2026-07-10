@@ -10,7 +10,7 @@ stage reports.
 | FB-BACKLOG-001 | P0 | open | Expert-labeled seed set |
 | FB-BACKLOG-002 | P0 | partial | Re-executed causal ablation (layers skip with call_count=0; semantic_adapter still not_supported) |
 | FB-BACKLOG-003 | P1 | resolved (public split) | Action support coverage |
-| FB-BACKLOG-004 | P1 | open | Composer citation export |
+| FB-BACKLOG-004 | P1 | resolved | Composer native citation (Track A); provenance adapter in production Composer |
 | FB-BACKLOG-005 | P2 | resolved (known recurrence) | Recurring unmapped taxonomy values |
 | FB-BACKLOG-006 | P3 | documented | Latency comparability |
 | FB-BACKLOG-007 | P2 | documented | Ablation score sensitivity on sparse labels |
@@ -79,17 +79,17 @@ unsupported actions. Re-check when FB-BACKLOG-001 lands.
 
 ## FB-BACKLOG-004 — Composer citation export
 
-**Status:** open  
+**Status:** resolved  
 **Priority:** P1  
-**Scope:** upstream `response_composer`  
-**Linked signal:** `evidence_asset_validation.json` → `citation_count = 0`
+**Scope:** upstream `response_composer` / Track A citation fields
 
-Retrieved evidence exists, but upstream `response_composer` currently exports
-empty `citations: []`. The benchmark exporter preserves this behavior and does
-not synthesize citations.
+Composer now emits provenance-preserving native citations when evidence is
+available. The benchmark exporter preserves Composer output and does not
+synthesize citations. Interop Track A carries `final_response.citations` from
+native predictions.
 
-**Next step:** Add a provenance-preserving Composer citation adapter in the
-upstream pipeline after human review of citation relevance.
+**Remaining:** Expert review of citation relevance; public-split citation
+density may still be low when retrieval returns empty sets.
 
 **Out of v1 scope:** Injecting citations inside the benchmark exporter.
 

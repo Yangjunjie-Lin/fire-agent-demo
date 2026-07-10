@@ -1,31 +1,26 @@
-# FireAgent-Bench test status
+# Test Status
+
+Machine-recorded status for FireAgent-Bench / firebench-interop-v1 final closure.
 
 | Field | Value |
-| --- | --- |
-| Status | **passed** |
-| Date | 2026-07-10 |
-| Python | 3.12.6 |
-| Pytest | 8.3.3 |
-| Total tests (focused suites) | 164 |
-| Passed | 164 |
-| Failed | 0 |
-| Skipped | 0 |
-| Duration | ~17.3s |
-
-Suites: `tests/evaluation/fireagent_bench`, `tests/modules/brain_router`, `tests/integration`, `tests/evaluation/module_tracks`, `tests/evaluation/interop`.
+|---|---|
+| HEAD SHA | `3ceefefda21b4e34f22c4dd407685a92f436763f` |
+| Branch | `evaluation/benchmark-v1` |
+| Source tree clean-at-start (this session audit) | `true` (before local edits) |
+| Command | `python -m pytest tests/evaluation/fireagent_bench tests/evaluation/interop tests/evaluation/module_tracks tests/modules/brain_router tests/integration -q` |
+| Total / passed / failed / skipped | 228 / 228 / 0 / 0 |
+| Duration | ~17.87s |
+| Timestamp (UTC) | 2026-07-10T06:14:00Z (approx; post-closure suite) |
+| Python | 3.12 |
+| pytest | via `python -m pytest` |
+| Paid API used | false |
+| Real-world execution | false |
+| Artifact generation | summary/registry/error analysis/interop closed-book smoke regenerated from evaluation JSON |
 
 ## Notes
 
-- Route-first pipeline: SAFE-Router plan precedes selected 4A/4B/4C execution; call-spy tests enforce `call_count=0` for skipped layers.
-- `enable_llm=False` is honored by Agent Brain (no paid API on mock/off paths).
-- Artifact consistency tests verify synchronization across case files, JSON results, tables, README and paper-style report.
-- Official seed_curated artifacts live under `outputs/fireagent_bench_v1/seed_curated/` (50 cases).
-- firebench-interop-v1 runner/evaluator bundles exported under `artifacts/firebench_interop_v1/`.
-- Gold-isolation test ensures prediction export does not require gold fields.
-
-## Regeneration commands
-
-```powershell
-$env:PYTHONPATH="src"
-python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml
-```
+- Relative to `main`: ahead 23 / behind 1 (report only; no rebase/merge).
+- Working tree is dirty with uncommitted closure edits (no commit/push performed).
+- Interop smoke: runner whitelist + opaque `FBPUB_*` IDs; Track A conversion; validation; evaluation; comparison marked unrankable without `model_id` / awaiting external predictions.
+- Seed Final Strict `0.0000` → error analysis lists **50** strict failures.
+- Old mixed-protocol leaderboard marked **STALE / NON-CANONICAL**.

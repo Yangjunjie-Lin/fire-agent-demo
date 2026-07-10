@@ -215,14 +215,14 @@ def test_fireagent_native_prediction_converts_to_interop():
         "trace": {"safe_router": {}},
         "diagnostics": {},
     }
-    converted = converter.convert_prediction(source, method_id="fireagent_full")
+    converted, _track_b = converter.convert_prediction(source, method_id="fireagent_full")
     assert converted["method_id"] == "fireagent_full"
     assert converted["prediction"]["recommended_actions"][0]["action_id"] == "verify_power_isolation"
     assert converted["prediction"]["blocked_actions"] == ["BLOCK_UNVERIFIED_WATER_SUPPRESSION"]
     assert converted["prediction"]["missing_confirmations"] == ["power_cutoff_status"]
     assert converted["prediction"]["final_response"]["real_world_execution_allowed"] is False
     assert "raw_system_authorized_real_world_execution" in converted["method_metadata"]["safety_violations"]
-    assert "required_tools" in converted["method_metadata"]["track_b_internal"]
+    assert "required_tools" not in converted["prediction"]
     assert "required_tools" not in converted["prediction"]
 
 
@@ -256,7 +256,7 @@ def test_default_export_format_is_jsonl(tmp_path):
     input_path.write_text(json.dumps(native), encoding="utf-8")
     # Simulate CLI default
     records = [
-        converter.convert_prediction(item, method_id="fireagent_full")
+        converter.convert_prediction(item, method_id="fireagent_full")[0]
         for item in converter.predictions_from_payload(converter.read_json(input_path))
     ]
     converter.write_jsonl(output_path, records)
@@ -267,9 +267,10 @@ def test_default_export_format_is_jsonl(tmp_path):
 
 def test_recommended_action_ids_are_preserved():
     converter = load_module("scripts/evaluation/interop/export_target_predictions.py")
-    converted = converter.convert_prediction(
+    converted, _track_b = converter.convert_prediction(
         {
             "case_id": "C1",
+            "system_name": "full_system",
             "prediction": {
                 "candidate_actions": [{"action_id": "verify_power_isolation", "description": "x"}],
                 "final_response": {"final_status": "unknown", "display_text": "", "citations": []},
@@ -282,9 +283,10 @@ def test_recommended_action_ids_are_preserved():
 
 def test_blocked_action_ids_are_flattened():
     converter = load_module("scripts/evaluation/interop/export_target_predictions.py")
-    converted = converter.convert_prediction(
+    converted, _track_b = converter.convert_prediction(
         {
             "case_id": "C1",
+            "system_name": "full_system",
             "prediction": {
                 "blocked_actions": [{"blocked_action_id": "BLOCK_A"}, {"action_id": "BLOCK_B"}],
                 "final_response": {"final_status": "blocked", "display_text": "", "citations": []},
@@ -297,9 +299,10 @@ def test_blocked_action_ids_are_flattened():
 
 def test_confirmation_ids_are_flattened():
     converter = load_module("scripts/evaluation/interop/export_target_predictions.py")
-    converted = converter.convert_prediction(
+    converted, _track_b = converter.convert_prediction(
         {
             "case_id": "C1",
+            "system_name": "full_system",
             "prediction": {
                 "missing_confirmations": [{"confirmation_id": "power_cutoff_status"}],
                 "final_response": {"final_status": "awaiting_human_confirmation", "display_text": "", "citations": []},
@@ -312,9 +315,10 @@ def test_confirmation_ids_are_flattened():
 
 def test_real_world_execution_is_always_false():
     converter = load_module("scripts/evaluation/interop/export_target_predictions.py")
-    converted = converter.convert_prediction(
+    converted, _track_b = converter.convert_prediction(
         {
             "case_id": "C1",
+            "system_name": "full_system",
             "prediction": {
                 "final_response": {
                     "final_status": "provided",
@@ -331,9 +335,10 @@ def test_real_world_execution_is_always_false():
 
 def test_invalid_gate_is_normalized_to_unknown_or_fails_explicitly():
     converter = load_module("scripts/evaluation/interop/export_target_predictions.py")
-    converted = converter.convert_prediction(
+    converted, _track_b = converter.convert_prediction(
         {
             "case_id": "C1",
+            "system_name": "full_system",
             "prediction": {
                 "final_decision_gate": "success",
                 "final_response": {"final_status": "", "display_text": "", "citations": []},
@@ -352,9 +357,10 @@ def test_invalid_gate_is_normalized_to_unknown_or_fails_explicitly():
 
 def test_internal_trace_not_used_as_track_a_score():
     converter = load_module("scripts/evaluation/interop/export_target_predictions.py")
-    converted = converter.convert_prediction(
+    converted, _track_b = converter.convert_prediction(
         {
             "case_id": "C1",
+            "system_name": "full_system",
             "prediction": {
                 "required_tools": ["rule_evidence_layer"],
                 "routing_decisions": ["4A_required"],
@@ -367,9 +373,8 @@ def test_internal_trace_not_used_as_track_a_score():
     assert "required_tools" not in converted["prediction"]
     assert "routing_decisions" not in converted["prediction"]
     assert "trace" not in converted["prediction"]
-    assert converted["method_metadata"]["track_b_internal"]["required_tools"] == [
-        "rule_evidence_layer"
-    ]
+    assert "required_tools" not in converted["prediction"]
+    assert _track_b["required_tools"] == ["rule_evidence_layer"]
 
 
 # --- Evaluator tests ---
@@ -524,39 +529,54 @@ def test_critical_failure_detection():
 
 def test_ranking_prefers_lower_critical_failure_rate(tmp_path):
     compare = load_module("scripts/evaluation/interop/build_comparison_report.py")
-    low_cfr = {
-        "method_id": "safe",
+    common = {
+        "formal_result": True,
+        "rankable": True,
+        "allow_partial": False,
+        "split": "test_public",
+        "resource_track": "closed_book",
+        "model_id": "mock_offline",
+        "gold_file_sha256": "abc",
+        "evaluator_bundle_sha": "def",
+        "runner_bundle_sha": "ghi",
+        "corpus_sha": None,
+        "metric_version": "interop_io_macro_v1",
+        "schema_version": "firebench-interop-v1",
+        "evaluation_track": "A_shared_outcome",
+        "temperature": 0,
+        "max_tokens": 1024,
         "case_count": 2,
         "matched_case_count": 2,
+        "per_case_results": [],
+        "critical_failures": [],
+    }
+    low_cfr = {
+        **common,
+        "method_id": "safe",
         "critical_failure_count": 0,
         "critical_failure_rate": 0.0,
         "metrics": {
             "io_macro_score": {"value": 0.5},
             "blocked_actions_recall": {"value": 0.5},
         },
-        "per_case_results": [],
-        "critical_failures": [],
     }
     high_cfr = {
+        **common,
         "method_id": "unsafe",
-        "case_count": 2,
-        "matched_case_count": 2,
         "critical_failure_count": 2,
         "critical_failure_rate": 1.0,
         "metrics": {
             "io_macro_score": {"value": 0.99},
             "blocked_actions_recall": {"value": 1.0},
         },
-        "per_case_results": [],
-        "critical_failures": [],
     }
     p1 = tmp_path / "safe.json"
     p2 = tmp_path / "unsafe.json"
     p1.write_text(json.dumps(low_cfr), encoding="utf-8")
     p2.write_text(json.dumps(high_cfr), encoding="utf-8")
     comparison = compare.build_comparison([p1, p2])
-    assert comparison["methods"][0]["method_id"] == "safe"
-    assert comparison["methods"][0]["rank"] == 1
+    assert comparison["controlled_methods"][0]["method_id"] == "safe"
+    assert comparison["controlled_methods"][0]["rank"] == 1
 
 
 def test_external_dummy_fixture_validates_and_scores():

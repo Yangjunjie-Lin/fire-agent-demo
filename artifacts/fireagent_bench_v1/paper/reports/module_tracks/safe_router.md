@@ -1,3 +1,6 @@
+﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
+> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
+> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `safe_router`
 
 ## Problem
@@ -82,3 +85,4 @@ Compare full_system vs causal_no_safe_router only if the pipeline supports a rea
 
 - No clean whole-router causal ablation is currently registered
 - Stage-level labels are partly inferred from end-to-end gold labels
+

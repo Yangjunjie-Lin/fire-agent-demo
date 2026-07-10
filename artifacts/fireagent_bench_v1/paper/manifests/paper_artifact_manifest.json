@@ -1,7 +1,7 @@
 {
   "schema": "paper_artifact_manifest_v1",
-  "timestamp_utc": "2026-07-10T05:46:49.843460+00:00",
-  "commit_sha": "1a2e9eae6d677c130e224672a5b976252ac84902",
+  "timestamp_utc": "2026-07-10T06:14:05.907197+00:00",
+  "commit_sha": "3ceefefda21b4e34f22c4dd407685a92f436763f",
   "git_dirty": true,
   "branch": "evaluation/benchmark-v1",
   "dataset_sha": "116b2b08a34db59b06d97f732496756f2da458a0ac44efe03e6984a5cff81880",
@@ -29,7 +29,7 @@
   "source_result_file_sha": {
     "seed_curated": "9d353f2811c977b393e16206d91909c255a6d5eda5b2847752fd32ef39cd0213",
     "test_public": "42867960ad623e9609f0ccb3a9360456c09aa5e79a7f186aa54425d115258525",
-    "result_registry": "183a835e2d4ff71351effbce98cabe1b92be5fb0760c2a82786ea69828249d6f"
+    "result_registry": "598bbb2ade0d0345a72efe49dcdba9096d4f99a357c82b58b770cd04395114d1"
   },
   "generated_report_sha": {
     "paper_style_report": "9ed38c3346f8500d91f9251fb43f1f1c33894368d4b96fe3f500ff8336191217"

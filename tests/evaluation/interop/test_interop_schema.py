@@ -103,8 +103,12 @@ def test_export_runner_bundle_strips_gold_and_validates(tmp_path):
     cases = exporter.read_jsonl(SEED_CASES)[:2]
     output_dir = tmp_path / "runner"
     evaluator_dir = tmp_path / "evaluator"
-    exporter.export_runner_bundle(cases, SEED_CASES, output_dir)
-    exporter.export_evaluator_bundle(cases, evaluator_dir)
+    exported = exporter.export_runner_bundle(
+        cases, SEED_CASES, output_dir, resource_track="closed_book"
+    )
+    exporter.export_evaluator_bundle(
+        cases, evaluator_dir, id_map=exported["id_map"], resource_track="closed_book"
+    )
 
     runner_result = validator.validate_bundle(output_dir)
     evaluator_result = validator.validate_bundle(evaluator_dir)
@@ -118,6 +122,8 @@ def test_export_runner_bundle_strips_gold_and_validates(tmp_path):
     assert '"annotation"' not in serialized
     assert "expected_" not in serialized
     assert "gold_" not in serialized
+    assert "category" not in serialized
+    assert runner_cases[0]["case_id"].startswith("FBPUB_")
 
 
 def test_fireagent_prediction_converter_outputs_schema_valid_interop():
@@ -132,7 +138,7 @@ def test_fireagent_prediction_converter_outputs_schema_valid_interop():
                 {
                     "action_id": "verify_power_isolation",
                     "description": "Verify power isolation.",
-                    "priority": "urgent",
+                    "priority": "critical",
                     "supporting_evidence_chunk_ids": ["CHK_1"],
                 }
             ],
@@ -150,7 +156,7 @@ def test_fireagent_prediction_converter_outputs_schema_valid_interop():
         "runtime": {"latency_ms": 3, "llm_calls": 0, "token_usage": {}, "cost_estimate": 0},
     }
 
-    converted = converter.convert_prediction(source_prediction)
+    converted, _track_b = converter.convert_prediction(source_prediction)
     assert converted["prediction"]["risk_level"] == "high"
     assert converted["prediction"]["recommended_actions"][0]["priority"] == "critical"
     assert converted["prediction"]["final_response"]["real_world_execution_allowed"] is False

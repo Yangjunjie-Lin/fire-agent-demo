@@ -1,7 +1,7 @@
 {
   "schema": "fireagent_bench_result_registry_v1",
-  "timestamp_utc": "2026-07-10T05:46:49.714136+00:00",
-  "commit_sha": "1a2e9eae6d677c130e224672a5b976252ac84902",
+  "timestamp_utc": "2026-07-10T06:14:05.771338+00:00",
+  "commit_sha": "3ceefefda21b4e34f22c4dd407685a92f436763f",
   "git_dirty": true,
   "branch": "evaluation/benchmark-v1",
   "metric_version": "1.1",

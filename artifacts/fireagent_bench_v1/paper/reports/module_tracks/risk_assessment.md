@@ -1,3 +1,6 @@
+﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
+> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
+> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `risk_assessment`
 
 ## Problem
@@ -78,3 +81,4 @@ Use causal_no_risk_assessment re-execution; do not merge severity correctness wi
 ## Limitations
 
 - Judgment confidence gold labels are currently thinner than severity labels.
+

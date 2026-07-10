@@ -23,6 +23,8 @@ External baselines must **not** import `fire_agent_demo`, and must **not** call 
 
 Formal artifacts live under `outputs/interop/<split>/`. Do not mix splits in one table. `legacy_internal_aggregate` is historical only.
 
+Runner cases use opaque `FBPUB_######` IDs; gold evaluation aligns on public IDs via evaluator `case_id_map.jsonl`. Default resource track is `closed_book`.
+
 ## Controlled vs native system tracks
 
 - **Controlled**: shared declared model controls (when used), shared corpus policy, no gold access, no paid API in default smoke, no real-world execution. See `configs/experiments/interop_v1_controlled.yaml` (`model_id: null` until filled at runtime).

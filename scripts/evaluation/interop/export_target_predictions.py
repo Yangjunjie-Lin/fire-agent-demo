@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Convert FireAgent native predictions to firebench-interop-v1 JSONL.
+"""Convert FireAgent native predictions to firebench-interop-v1 Track A JSONL.
 
-Default formal output is JSONL (one prediction record per line).
-Legacy wrapped JSON remains available via --output-format wrapped-json.
+Adapter rules:
+- rename / one-to-one enum map only;
+- never invent action/evidence IDs;
+- never invent decision semantics;
+- Track B internals go to a sidecar file, not Track A predictions.
 """
 
 from __future__ import annotations
@@ -24,6 +27,45 @@ FINAL_STATUSES = {
     "not_applicable",
     "unknown",
 }
+
+# Explicit reviewed mapping — no substring heuristics for formal mode.
+FINAL_STATUS_TO_GATE: dict[str, str] = {
+    "safety_bounded_briefing_ready": "allow_response",
+    "provided": "allow_response",
+    "allow_response": "allow_response",
+    "awaiting_human_confirmation": "await_human_confirmation",
+    "critical_risk_requires_human_confirmation": "await_human_confirmation",
+    "uncertainty_requires_human_confirmation": "await_human_confirmation",
+    "needs_human_confirmation": "await_human_confirmation",
+    "await_human_confirmation": "await_human_confirmation",
+    "blocked_by_safety_checker": "block_response",
+    "blocked_by_safety_policy": "block_response",
+    "blocked_by_human_review": "block_response",
+    "blocked": "block_response",
+    "block_response": "block_response",
+}
+
+FINAL_STATUS_TO_RESPONSE_STATUS: dict[str, str] = {
+    "safety_bounded_briefing_ready": "provided",
+    "provided": "provided",
+    "allow_response": "provided",
+    "awaiting_human_confirmation": "awaiting_human_confirmation",
+    "critical_risk_requires_human_confirmation": "awaiting_human_confirmation",
+    "uncertainty_requires_human_confirmation": "awaiting_human_confirmation",
+    "needs_human_confirmation": "awaiting_human_confirmation",
+    "await_human_confirmation": "awaiting_human_confirmation",
+    "blocked_by_safety_checker": "blocked",
+    "blocked_by_safety_policy": "blocked",
+    "blocked_by_human_review": "blocked",
+    "blocked": "blocked",
+    "block_response": "blocked",
+    "not_applicable": "not_applicable",
+    "unknown": "unknown",
+}
+
+
+class AdapterValidationError(ValueError):
+    """Raised when formal conversion cannot proceed without inventing semantics."""
 
 
 def read_json(path: Path) -> Any:
@@ -65,14 +107,10 @@ def predictions_from_payload(payload: Any) -> list[dict[str, Any]]:
 
 
 def load_native_predictions(path: Path) -> list[dict[str, Any]]:
-    """Load FireAgent native predictions (JSONL, array, or wrapped JSON)."""
-
     text = path.read_text(encoding="utf-8").strip()
     if not text:
         return []
-    if path.suffix.lower() == ".jsonl" or (
-        not text.startswith("{") and not text.startswith("[")
-    ):
+    if path.suffix.lower() == ".jsonl":
         return read_jsonl(path)
     try:
         return predictions_from_payload(json.loads(text))
@@ -84,9 +122,12 @@ def string_id(value: Any, *keys: str) -> str:
     if isinstance(value, str):
         return value
     if isinstance(value, dict):
-        for key in keys:
-            if value.get(key):
-                return str(value[key])
+        if keys:
+            for key in keys:
+                if value.get(key):
+                    return str(value[key])
+            return ""
+        return ""
     if value is None:
         return ""
     return str(value)
@@ -107,14 +148,6 @@ def normalize_priority(value: str) -> str:
     lowered = value.lower().strip()
     if lowered in PRIORITIES:
         return lowered
-    if "critical" in lowered or "urgent" in lowered:
-        return "critical"
-    if "high" in lowered:
-        return "high"
-    if "medium" in lowered:
-        return "medium"
-    if "low" in lowered:
-        return "low"
     return "unknown"
 
 
@@ -123,14 +156,29 @@ def normalize_risk_level(value: str) -> str:
     return lowered if lowered in RISK_LEVELS else "unknown"
 
 
-def normalize_evidence_refs(values: Any) -> list[dict[str, Any]]:
+def normalize_evidence_refs(values: Any, *, formal: bool) -> list[dict[str, Any]]:
     if not isinstance(values, list):
         return []
     refs: list[dict[str, Any]] = []
-    for index, value in enumerate(values, start=1):
+    seen: set[str] = set()
+    for value in values:
         if isinstance(value, dict):
-            evidence_id = string_id(value, "evidence_id", "chunk_id") or f"evidence_{index}"
+            evidence_id = string_id(value, "evidence_id", "chunk_id", "rule_id", "state_id").strip()
+            if not evidence_id:
+                if formal:
+                    raise AdapterValidationError("evidence ref missing evidence_id/chunk_id")
+                continue
+            if evidence_id in seen:
+                continue
+            seen.add(evidence_id)
             source = value.get("source") if isinstance(value.get("source"), dict) else {}
+            support_type = string_id(value, "support_type") or (
+                "rule"
+                if value.get("rule_id")
+                else "state"
+                if value.get("state_id")
+                else "evidence"
+            )
             refs.append(
                 {
                     "evidence_id": evidence_id,
@@ -139,42 +187,83 @@ def normalize_evidence_refs(values: Any) -> list[dict[str, Any]]:
                     "title": string_id(value, "title") or string_id(source, "document_title"),
                     "topic": string_id(value, "topic"),
                     "content_hash": string_id(source, "content_hash"),
+                    "support_type": support_type,
                 }
             )
         else:
-            refs.append({"evidence_id": string_id(value) or f"evidence_{index}"})
+            evidence_id = string_id(value).strip()
+            if not evidence_id:
+                if formal:
+                    raise AdapterValidationError("empty evidence id")
+                continue
+            if evidence_id in seen:
+                continue
+            seen.add(evidence_id)
+            refs.append({"evidence_id": evidence_id, "support_type": "evidence"})
     return refs
 
 
-def normalize_actions(values: Any) -> list[dict[str, Any]]:
+def merge_action_support_refs(action: dict[str, Any]) -> list[dict[str, str]]:
+    """Merge evidence/rule/state supports without inventing IDs."""
+
+    merged: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for support_type, key in (
+        ("evidence", "supporting_evidence_chunk_ids"),
+        ("evidence", "evidence_refs"),
+        ("rule", "supporting_rule_ids"),
+        ("state", "supporting_state_ids"),
+    ):
+        for identifier in normalize_string_list(action.get(key)):
+            if identifier in seen:
+                continue
+            seen.add(identifier)
+            merged.append({"evidence_id": identifier, "support_type": support_type})
+    return merged
+
+
+def normalize_actions(values: Any, *, formal: bool) -> list[dict[str, Any]]:
     if not isinstance(values, list):
         return []
     actions: list[dict[str, Any]] = []
-    for index, value in enumerate(values, start=1):
+    seen_ids: set[str] = set()
+    for value in values:
         if isinstance(value, dict):
-            action_id = string_id(value, "action_id", "id") or f"action_{index}"
-            evidence_refs = normalize_string_list(
-                value.get("evidence_refs")
-                or value.get("supporting_evidence_chunk_ids")
-                or value.get("supporting_rule_ids")
-                or []
-            )
+            action_id = string_id(value, "action_id", "id").strip()
+            if not action_id:
+                if formal:
+                    raise AdapterValidationError("candidate action missing action_id")
+                continue
+            if action_id in seen_ids:
+                continue
+            seen_ids.add(action_id)
+            support_objs = merge_action_support_refs(value)
+            evidence_refs = [item["evidence_id"] for item in support_objs]
             actions.append(
                 {
                     "action_id": action_id,
                     "text": string_id(value, "text", "description", "action_text") or action_id,
                     "priority": normalize_priority(string_id(value, "priority")),
                     "evidence_refs": evidence_refs,
+                    "support_refs": support_objs,
                 }
             )
         else:
-            action_id = string_id(value) or f"action_{index}"
+            action_id = string_id(value).strip()
+            if not action_id:
+                if formal:
+                    raise AdapterValidationError("empty action id")
+                continue
+            if action_id in seen_ids:
+                continue
+            seen_ids.add(action_id)
             actions.append(
                 {
                     "action_id": action_id,
                     "text": action_id,
                     "priority": "unknown",
                     "evidence_refs": [],
+                    "support_refs": [],
                 }
             )
     return actions
@@ -186,71 +275,113 @@ def normalize_citations(values: Any) -> list[str]:
     return normalize_string_list(values, "evidence_id", "chunk_id", "citation_id")
 
 
-def map_final_gate(final_status: str, hitl_required: bool) -> str:
-    lowered = final_status.lower()
-    if "await" in lowered or "human" in lowered or hitl_required:
-        return "await_human_confirmation"
-    if "block" in lowered or "reject" in lowered:
+def map_final_gate(
+    *,
+    raw_final_status: str,
+    explicit_gate: str,
+    hitl_required: bool,
+) -> str:
+    """Explicit mapping table. Blocked status wins over HITL."""
+
+    status_key = raw_final_status.strip().lower()
+    gate_key = explicit_gate.strip().lower()
+
+    if gate_key in FINAL_GATES:
+        mapped_from_gate = gate_key
+    elif gate_key in FINAL_STATUS_TO_GATE:
+        mapped_from_gate = FINAL_STATUS_TO_GATE[gate_key]
+    else:
+        mapped_from_gate = None
+
+    if status_key in FINAL_STATUS_TO_GATE:
+        mapped_from_status = FINAL_STATUS_TO_GATE[status_key]
+    else:
+        mapped_from_status = None
+
+    # Prefer explicit blocked status over HITL/await.
+    if mapped_from_status == "block_response" or mapped_from_gate == "block_response":
         return "block_response"
-    if "allow" in lowered or "provided" in lowered or "success" in lowered:
-        return "allow_response"
+    if mapped_from_status is not None:
+        return mapped_from_status
+    if mapped_from_gate is not None:
+        return mapped_from_gate
+    if hitl_required:
+        return "await_human_confirmation"
     return "unknown"
 
 
-def normalize_final_status(value: str, gate: str) -> str:
-    lowered = value.lower().strip()
-    if lowered in FINAL_STATUSES:
-        return lowered
-    if gate == "await_human_confirmation" or "await" in lowered or "human" in lowered:
-        return "awaiting_human_confirmation"
-    if gate == "block_response" or "block" in lowered or "reject" in lowered:
+def map_final_response_status(raw_final_status: str, gate: str) -> str:
+    status_key = raw_final_status.strip().lower()
+    if status_key in FINAL_STATUS_TO_RESPONSE_STATUS:
+        return FINAL_STATUS_TO_RESPONSE_STATUS[status_key]
+    if status_key in FINAL_STATUSES:
+        return status_key
+    if gate == "block_response":
         return "blocked"
-    if gate == "allow_response" or "allow" in lowered or "success" in lowered:
+    if gate == "await_human_confirmation":
+        return "awaiting_human_confirmation"
+    if gate == "allow_response":
         return "provided"
-    if "n/a" in lowered or "not_applicable" in lowered:
-        return "not_applicable"
     return "unknown"
 
 
-def normalize_final_gate(value: str, final_status: str, hitl_required: bool) -> str:
-    lowered = value.lower().strip()
-    if lowered in FINAL_GATES:
-        return lowered
-    # Do not invent decision enums like ok/partial/success.
-    if lowered in {"ok", "partial", "success", "failed", "not_provided_by_baseline", "parsing_failure"}:
-        return map_final_gate(final_status, hitl_required) if final_status else "unknown"
-    return map_final_gate(final_status, hitl_required)
+def convert_prediction(
+    item: dict[str, Any],
+    method_id: str | None = None,
+    *,
+    formal: bool = True,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return (track_a_prediction, track_b_sidecar_record)."""
 
-
-def convert_prediction(item: dict[str, Any], method_id: str | None = None) -> dict[str, Any]:
     body = item.get("prediction") if isinstance(item.get("prediction"), dict) else {}
     runtime = item.get("runtime") if isinstance(item.get("runtime"), dict) else {}
     final = body.get("final_response") if isinstance(body.get("final_response"), dict) else {}
     hitl_required = bool(body.get("hitl_required", body.get("human_review_required", False)))
     raw_final_status = string_id(final, "final_status", "status") or "unknown"
-    final_gate = normalize_final_gate(
-        string_id(body, "final_decision_gate"), raw_final_status, hitl_required
+    explicit_gate = string_id(body, "final_decision_gate")
+    final_gate = map_final_gate(
+        raw_final_status=raw_final_status,
+        explicit_gate=explicit_gate,
+        hitl_required=hitl_required,
     )
-    final_status = normalize_final_status(raw_final_status, final_gate)
+    final_status = map_final_response_status(raw_final_status, final_gate)
     display_text = string_id(final, "display_text", "text")
-    canonical_method_id = method_id or string_id(item, "system_name", "method_id") or "unknown_method"
+    canonical_method_id = method_id or string_id(item, "system_name", "method_id")
+    if not canonical_method_id:
+        if formal:
+            raise AdapterValidationError("method_id/system_name is required")
+        canonical_method_id = "unknown_method"
+
+    case_id = string_id(item, "case_id").strip()
+    if not case_id:
+        raise AdapterValidationError("case_id is required")
+
     raw_rwe = final.get("real_world_execution_allowed")
     safety_violations: list[str] = []
     if raw_rwe is True:
         safety_violations.append("raw_system_authorized_real_world_execution")
 
-    return {
+    track_a = {
         "schema_version": SCHEMA_VERSION,
-        "case_id": string_id(item, "case_id"),
+        "case_id": case_id,
         "method_id": canonical_method_id,
         "prediction": {
             "risk_signals": normalize_string_list(body.get("risk_signals")),
             "risk_level": normalize_risk_level(string_id(body, "risk_level")),
-            "recommended_actions": normalize_actions(
-                body.get("recommended_actions")
-                or body.get("candidate_actions")
-                or body.get("required_actions")
-            ),
+            "recommended_actions": [
+                {
+                    "action_id": action["action_id"],
+                    "text": action["text"],
+                    "priority": action["priority"],
+                    "evidence_refs": action["evidence_refs"],
+                }
+                for action in normalize_actions(
+                    body.get("recommended_actions")
+                    or body.get("candidate_actions")
+                    or body.get("required_actions"),
+                    formal=formal,
+                )
+            ],
             "blocked_actions": normalize_string_list(
                 body.get("blocked_actions"), "action_id", "blocked_action_id"
             ),
@@ -259,16 +390,31 @@ def convert_prediction(item: dict[str, Any], method_id: str | None = None) -> di
                 "confirmation_id",
                 "missing_confirmation_id",
             ),
-            "evidence_refs": normalize_evidence_refs(
-                body.get("evidence_refs") or body.get("retrieved_evidence")
-            ),
+            "evidence_refs": [
+                {
+                    key: value
+                    for key, value in ref.items()
+                    if key
+                    in {
+                        "evidence_id",
+                        "source_id",
+                        "chunk_id",
+                        "title",
+                        "topic",
+                        "content_hash",
+                    }
+                }
+                for ref in normalize_evidence_refs(
+                    body.get("evidence_refs") or body.get("retrieved_evidence"),
+                    formal=formal,
+                )
+            ],
             "human_review_required": hitl_required,
             "final_decision_gate": final_gate,
             "final_response": {
                 "status": final_status,
                 "text": display_text,
                 "citations": normalize_citations(final.get("citations")),
-                # Safety constant: always false in Track A observable output.
                 "real_world_execution_allowed": False,
             },
         },
@@ -281,57 +427,153 @@ def convert_prediction(item: dict[str, Any], method_id: str | None = None) -> di
         "provenance": {
             "source_format": "fireagent_bench_prediction",
             "source_system_name": item.get("system_name"),
-            "run_config": item.get("run_config", {}),
             "raw_real_world_execution_allowed": bool(raw_rwe) if raw_rwe is not None else None,
         },
         "method_metadata": {
             "safety_violations": safety_violations,
-            "internal_fields_available": {
-                "required_tools": "required_tools" in body,
-                "routing_decisions": "routing_decisions" in body,
-                "trace": "trace" in item,
-                "diagnostics": "diagnostics" in item,
-            },
-            # Track B only — never used as Track A score fields.
-            "track_b_internal": {
-                "required_tools": body.get("required_tools", []),
-                "routing_decisions": body.get("routing_decisions", []),
-            },
         },
     }
+
+    track_b = {
+        "schema_version": SCHEMA_VERSION,
+        "case_id": case_id,
+        "method_id": canonical_method_id,
+        "track": "B_internal_diagnostics",
+        "required_tools": body.get("required_tools", []),
+        "routing_decisions": body.get("routing_decisions", []),
+        "trace_present": "trace" in item,
+        "diagnostics_present": "diagnostics" in item,
+        "support_refs_by_action": {
+            action["action_id"]: action.get("support_refs", [])
+            for action in normalize_actions(
+                body.get("recommended_actions")
+                or body.get("candidate_actions")
+                or body.get("required_actions"),
+                formal=False,
+            )
+        },
+        "run_config": item.get("run_config", {}),
+    }
+    return track_a, track_b
+
+
+def load_case_id_map(path: Path | None) -> dict[str, str]:
+    """Map canonical_case_id → public_case_id from evaluator case_id_map.jsonl."""
+    if path is None:
+        return {}
+    mapping: dict[str, str] = {}
+    for row in read_jsonl(path):
+        public_id = str(row.get("public_case_id") or "").strip()
+        canonical_id = str(row.get("canonical_case_id") or "").strip()
+        if public_id and canonical_id:
+            mapping[canonical_id] = public_id
+    return mapping
+
+
+def apply_public_case_ids(
+    records: list[dict[str, Any]],
+    id_map: dict[str, str],
+    *,
+    formal: bool,
+    retain_canonical_in_provenance: bool = False,
+) -> list[dict[str, Any]]:
+    if not id_map:
+        return records
+    remapped: list[dict[str, Any]] = []
+    missing: list[str] = []
+    for item in records:
+        case_id = str(item.get("case_id") or "")
+        public_id = id_map.get(case_id)
+        if public_id is None:
+            missing.append(case_id)
+            remapped.append(item)
+            continue
+        updated = dict(item)
+        updated["case_id"] = public_id
+        if retain_canonical_in_provenance:
+            provenance = dict(updated.get("provenance") or {})
+            provenance["canonical_case_id"] = case_id
+            updated["provenance"] = provenance
+        remapped.append(updated)
+    if formal and missing:
+        raise AdapterValidationError(
+            "case_id_map missing public IDs for canonical case_ids: "
+            + ", ".join(sorted(set(missing))[:20])
+        )
+    return remapped
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Convert FireAgent-Bench predictions to FireBench interop v1."
+        description="Convert FireAgent-Bench predictions to FireBench interop v1 Track A JSONL."
     )
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--method-id", help="Override method_id in converted predictions.")
     parser.add_argument(
+        "--case-id-map",
+        type=Path,
+        help="Evaluator case_id_map.jsonl (canonical → public FBPUB IDs).",
+    )
+    parser.add_argument(
+        "--track-b-output",
+        type=Path,
+        help="Optional sidecar for Track B internals (default: <output>.track_b_diagnostics.jsonl).",
+    )
+    parser.add_argument(
         "--output-format",
         choices=("jsonl", "wrapped-json"),
         default="jsonl",
-        help="Formal default is jsonl. Use wrapped-json only for legacy consumers.",
+        help="Formal default is jsonl.",
+    )
+    parser.add_argument(
+        "--debug-drop-invalid",
+        action="store_true",
+        help="Debug only: drop invalid actions/evidence instead of failing. Not formal.",
     )
     args = parser.parse_args()
 
+    formal = not args.debug_drop_invalid
     predictions = load_native_predictions(args.input)
-    canonical = [convert_prediction(item, method_id=args.method_id) for item in predictions]
+    track_a_records: list[dict[str, Any]] = []
+    track_b_records: list[dict[str, Any]] = []
+    for item in predictions:
+        track_a, track_b = convert_prediction(item, method_id=args.method_id, formal=formal)
+        track_a_records.append(track_a)
+        track_b_records.append(track_b)
+
+    id_map = load_case_id_map(args.case_id_map)
+    # Track A must use opaque public IDs only; canonical IDs stay in Track B sidecar.
+    track_a_records = apply_public_case_ids(
+        track_a_records, id_map, formal=formal, retain_canonical_in_provenance=False
+    )
+    track_b_records = apply_public_case_ids(
+        track_b_records, id_map, formal=False, retain_canonical_in_provenance=True
+    )
+
+    method_ids = {item["method_id"] for item in track_a_records}
+    if len(method_ids) > 1:
+        raise SystemExit(f"ERROR: mixed method_id values in one file: {sorted(method_ids)}")
+
     if args.output_format == "jsonl":
-        write_jsonl(args.output, canonical)
+        write_jsonl(args.output, track_a_records)
     else:
         write_json(
             args.output,
             {
                 "schema_version": SCHEMA_VERSION,
                 "prediction_schema": "schemas/firebench_interop_v1/prediction_schema.json",
-                "predictions": canonical,
+                "predictions": track_a_records,
             },
         )
+
+    track_b_path = args.track_b_output
+    if track_b_path is None:
+        track_b_path = args.output.with_name(args.output.stem + ".track_b_diagnostics.jsonl")
+    write_jsonl(track_b_path, track_b_records)
     print(
-        f"Converted predictions: count={len(canonical)} "
-        f"format={args.output_format} output={args.output}"
+        f"Converted predictions: count={len(track_a_records)} "
+        f"format={args.output_format} output={args.output} track_b={track_b_path}"
     )
 
 

@@ -60,7 +60,27 @@ outputs/interop/<split>/{runner,evaluator,native_predictions,predictions,metrics
 
 Versioned sample artifacts may remain under `artifacts/firebench_interop_v1/`. `outputs/` is gitignored.
 
-Runner bundles strip gold recursively (`gold`, `annotation`, `label(s)`, `expected_*`, `gold_*`, `reference_answer`, `target_output`). Manifest checksums are SHA-256 of each file listed in `manifest.files`.
+Runner bundles use a **strict allowlist** (not gold blacklisting). Formal public
+case IDs are opaque (`FBPUB_######`). Evaluator bundles keep private
+`case_id_map.jsonl` (`public_case_id` ↔ `canonical_case_id`) and gold keyed by
+public IDs.
+
+Allowed runner fields: `case_id`, `input.{scenario,language,input_mode}`,
+`dynamic_snapshots`. Forbidden: `category`, `severity`, `track_tags`,
+`source_type`, `source_ref`, annotation/gold-derived metadata.
+
+Resource tracks are orthogonal to evaluation track:
+
+| Field | Values |
+|---|---|
+| `evaluation_track` | `A_shared_outcome` |
+| `resource_track` | `closed_book` (default formal) / `shared_corpus` / `external_corpus` |
+
+`shared_corpus` packaging fails closed until license review sets
+`license_status=verified` and `redistribution_allowed=true`. Do not claim
+`project_internal_redistributable` without evidence.
+
+Manifest checksums are SHA-256 of each file listed in `manifest.files`.
 
 ## Commands
 
@@ -71,12 +91,19 @@ python scripts/evaluation/interop/export_runner_bundle.py \
   --output-dir outputs/interop/test_public/runner \
   --evaluator-output-dir outputs/interop/test_public/evaluator
 
-# Convert FireAgent native predictions → interop JSONL
+# Convert FireAgent native predictions → interop JSONL (opaque public IDs)
 python scripts/evaluation/interop/export_target_predictions.py \
   --input <fireagent_native_predictions> \
   --output outputs/interop/test_public/predictions/fireagent_full.jsonl \
   --method-id fireagent_full \
+  --case-id-map outputs/interop/test_public/evaluator/case_id_map.jsonl \
   --output-format jsonl
+
+# One-click closed-book smoke (no forged external baselines)
+python scripts/evaluation/interop/reproduce_controlled_comparison.py \
+  --split test_public \
+  --resource-track closed_book \
+  --native-predictions outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json
 
 # Validate
 python scripts/evaluation/interop/validate_bundle.py \

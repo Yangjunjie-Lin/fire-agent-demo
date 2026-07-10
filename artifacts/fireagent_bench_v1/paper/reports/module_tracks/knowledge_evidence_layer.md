@@ -1,3 +1,6 @@
+﻿> **STALE / NON-CANONICAL:** Module-track numbers below may predate exporter-purity / metric-v1.1.
+> Use `outputs/fireagent_bench_v1/result_registry.json` and the paper-style report for current full-system scores.
+> Re-run `scripts/evaluation/module_tracks/build_module_track_reports.py` after a clean seed re-execution to refresh.
 # Module Track: `knowledge_evidence_layer`
 
 ## Problem
@@ -81,3 +84,4 @@ Use causal_no_knowledge_evidence_layer re-execution; describe the component as l
 
 - Current retrieval is GraphRAG-style but not a full GraphRAG implementation
 - Evidence relevance labels are topic-level rather than expert passage judgments
+
