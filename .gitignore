@@ -42,10 +42,15 @@ scrapers/fire_scraper/.scrapy/
 # =========================
 *.log
 logs/
-outputs/
+# Regenerable benchmark predictions/traces (keep README only in git)
+# Regenerable benchmark predictions/traces (keep README stubs only)
+outputs/**
+!outputs/**/
+!outputs/**/README.md
 reports/
-!tests/evaluation/fireagent_bench/reports/
-!tests/evaluation/fireagent_bench/reports/**
+# Paper-facing compact artifacts are versioned under artifacts/
+!artifacts/fireagent_bench_v1/paper/
+!artifacts/fireagent_bench_v1/paper/**
 demo_output.json
 *_demo_output.json
 

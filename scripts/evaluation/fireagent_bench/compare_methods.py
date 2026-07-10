@@ -11,25 +11,23 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.evaluator import evaluate_benchmark
-from fire_agent_demo.evaluation.fireagent_bench.io import read_jsonl, write_json
-from fire_agent_demo.evaluation.fireagent_bench.runner import (
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+    LEGACY_PUBLIC_RESULTS_DIR,
+    PAPER_TABLES_DIR,
+    TEST_PUBLIC_CASES,
+)
+from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
+from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl, write_json
+from fire_agent_demo.evaluation.fireagent_bench.execution.runner import (
     SUPPORTED_METHODS,
     run_methods,
 )
-from fire_agent_demo.evaluation.fireagent_bench.tables import write_table_artifacts
+from fire_agent_demo.evaluation.fireagent_bench.reporting.tables import write_table_artifacts
 
 
-DEFAULT_CASES = (
-    REPO_ROOT / "tests" / "evaluation" / "fireagent_bench" / "cases"
-    / "fireagent_bench_test_public.jsonl"
-)
-DEFAULT_RESULTS = (
-    REPO_ROOT / "tests" / "evaluation" / "fireagent_bench" / "results"
-)
-DEFAULT_REPORTS = (
-    REPO_ROOT / "tests" / "evaluation" / "fireagent_bench" / "reports" / "tables"
-)
+DEFAULT_CASES = TEST_PUBLIC_CASES
+DEFAULT_RESULTS = LEGACY_PUBLIC_RESULTS_DIR
+DEFAULT_REPORTS = PAPER_TABLES_DIR
 
 
 def main() -> None:

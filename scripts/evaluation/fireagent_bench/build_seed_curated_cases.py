@@ -11,7 +11,10 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.seed_curated_builder import (
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+    SEED_CURATED_CASES,
+)
+from fire_agent_demo.evaluation.fireagent_bench.datasets.seed_curated_builder import (
     write_seed_curated_cases,
 )
 
@@ -22,12 +25,7 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        default=REPO_ROOT
-        / "tests"
-        / "evaluation"
-        / "fireagent_bench"
-        / "cases"
-        / "fireagent_bench_seed_curated.jsonl",
+        default=SEED_CURATED_CASES,
     )
     args = parser.parse_args()
     path = write_seed_curated_cases(args.output, target_count=max(args.count, 30))

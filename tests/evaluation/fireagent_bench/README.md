@@ -6,14 +6,16 @@ FireAgent-Bench v1 是一个面向消防应急 Agent pipeline 的统一、安全
 
 > This benchmark evaluates offline functional correctness, safety-boundary compliance, and expert/legacy-oracle alignment. It does not authorize real-world emergency execution and is not a deployed emergency response accuracy claim.
 
-Latest local test status is recorded in [reports/test_status.md](reports/test_status.md).
-Follow-up backlog items are tracked in [reports/backlog.md](reports/backlog.md).
+Latest local test status is recorded in
+[`artifacts/fireagent_bench_v1/paper/reports/test_status.md`](../../../../artifacts/fireagent_bench_v1/paper/reports/test_status.md).
+Follow-up backlog items are tracked in
+[`artifacts/fireagent_bench_v1/paper/reports/backlog.md`](../../../../artifacts/fireagent_bench_v1/paper/reports/backlog.md).
 
 **Pipeline note (route-first):** the mainline runner now plans with SAFE-Router before executing selected 4A/4B/4C modules (`execution_controller.py`). Skipped layers keep `call_count=0` and do not fall back to default mock state.
 
-**Interop:** external baselines should use system-neutral `firebench-interop-v1` (`docs/firebench_interop_v1.md`). Track A compares shared outcomes; Track B is ours-only internals.
+**Interop:** external baselines should use system-neutral `firebench-interop-v1` (`docs/en/evaluation/fireagent_bench/firebench_interop_v1.md`). Track A compares shared outcomes; Track B is ours-only internals.
 
-**Split naming:** `seed_curated` = synthetic/template-based/single-curator. The former `external_holdout` aggregate is conceptually `legacy_internal_aggregate` (not external generalization).
+**Split naming:** `seed_curated` = synthetic/template-based/single-curator. The former `external_holdout` name (legacy path) is `legacy_internal_aggregate` (not external generalization).
 
 ## Why one benchmark
 
@@ -30,17 +32,20 @@ mixed with v1 results.
 
 ## Layout
 
+Canonical assets (not under `tests/`):
+
 ```text
-tests/evaluation/fireagent_bench/
-├── cases/                 # fixed dev/public/challenge JSONL splits
-├── schemas/               # case, prediction, and metric JSON Schemas
-├── converters/            # compatibility imports for legacy converters
-├── results/               # stable machine-readable artifacts
-├── reports/               # summary and test-status artifacts
-├── reports/tables/        # Markdown paper/report tables
-├── annotation_guidelines.md
-└── test_*.py
+benchmarks/fireagent_bench_v1/cases/     # fixed JSONL splits
+schemas/fireagent_bench_v1/              # case/prediction/metric schemas
+outputs/fireagent_bench_v1/              # regenerable run outputs
+artifacts/fireagent_bench_v1/paper/       # paper reports/tables/manifests
+benchmarks/fireagent_bench_v1/annotation/
+docs/en/evaluation/fireagent_bench/
 ```
+
+This directory (`tests/evaluation/fireagent_bench/`) holds pytest suites only
+(`contracts/`, `integration/`, `unit/`, `converters/`). Path defaults come from
+`fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths`.
 
 Implementation code is under
 `src/fire_agent_demo/evaluation/fireagent_bench/`; repo-root CLIs are under
@@ -154,7 +159,7 @@ trace 进行受控干预，并传播依赖字段的降级，用于检查模块�
 3. Action-level support coverage remains limited by the available explicit supports in legacy outputs.
 4. Current ablations are diagnostic trace interventions, not independently re-executed causal ablations.
 5. Expert-labeled seed set and re-executed external baselines remain future work.
-   Tracked backlog: [reports/backlog.md](reports/backlog.md).
+   Tracked backlog: [backlog.md](../../../../artifacts/fireagent_bench_v1/paper/reports/backlog.md).
 
 ## Commands from repository root
 
@@ -167,13 +172,13 @@ python scripts/evaluation/fireagent_bench/convert_legacy_benchmarks.py
 Run the real full pipeline in deterministic offline mock mode:
 
 ```powershell
-python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --cases tests/evaluation/fireagent_bench/cases/fireagent_bench_test_public.jsonl --method full_system --llm-mode mock --output tests/evaluation/fireagent_bench/results/full_system_mock_predictions.json
+python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl --method full_system --llm-mode mock --output outputs/fireagent_bench_v1/legacy_public/full_system_mock_predictions.json
 ```
 
 Evaluate those traces:
 
 ```powershell
-python scripts/evaluation/fireagent_bench/evaluate_fireagent_bench.py --cases tests/evaluation/fireagent_bench/cases/fireagent_bench_test_public.jsonl --predictions tests/evaluation/fireagent_bench/results/full_system_mock_predictions.json --output tests/evaluation/fireagent_bench/results/full_system_mock.json
+python scripts/evaluation/fireagent_bench/evaluate_fireagent_bench.py --cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl --predictions outputs/fireagent_bench_v1/legacy_public/full_system_mock_predictions.json --output outputs/fireagent_bench_v1/legacy_public/full_system_mock.json
 ```
 
 Run baselines or ablations with `--method`, for example:
@@ -186,7 +191,7 @@ python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --method no_4b 
 Compare every registered method through the same runner/evaluator:
 
 ```powershell
-python scripts/evaluation/fireagent_bench/compare_methods.py --cases tests/evaluation/fireagent_bench/cases/fireagent_bench_test_public.jsonl --llm-mode mock --output-dir tests/evaluation/fireagent_bench/results
+python scripts/evaluation/fireagent_bench/compare_methods.py --cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl --llm-mode mock --output-dir outputs/fireagent_bench_v1/legacy_public
 ```
 
 Keep separate result directories for different case cohorts or LLM modes.
@@ -196,7 +201,7 @@ of silently combining incompatible experiments.
 Build JSON and Markdown tables:
 
 ```powershell
-python scripts/evaluation/fireagent_bench/build_leaderboard_table.py --results-dir tests/evaluation/fireagent_bench/results --output-dir tests/evaluation/fireagent_bench/reports/tables
+python scripts/evaluation/fireagent_bench/build_leaderboard_table.py --results-dir outputs/fireagent_bench_v1/legacy_public --output-dir artifacts/fireagent_bench_v1/paper/tables
 ```
 
 Smoke and unit tests:

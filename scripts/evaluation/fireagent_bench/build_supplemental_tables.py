@@ -11,26 +11,26 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.artifact_paths import (
-    CASES_DIR,
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
     SEED_CURATED_EVAL,
     SEED_CURATED_PREDICTIONS,
     SEED_CURATED_TABLES_DIR,
+    TEST_PUBLIC_CASES,
     require_file,
 )
-from fire_agent_demo.evaluation.fireagent_bench.error_analysis_report import (
+from fire_agent_demo.evaluation.fireagent_bench.reporting.error_analysis_report import (
     render_seed_error_analysis,
 )
-from fire_agent_demo.evaluation.fireagent_bench.io import read_json, read_jsonl
-from fire_agent_demo.evaluation.fireagent_bench.label_coverage import (
+from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json, read_jsonl
+from fire_agent_demo.evaluation.fireagent_bench.scoring.label_coverage import (
     compare_label_coverage,
 )
-from fire_agent_demo.evaluation.fireagent_bench.support_grounding_audit import (
+from fire_agent_demo.evaluation.fireagent_bench.validation.support_grounding_audit import (
     render_support_grounding_markdown,
     support_grounding_audit,
 )
-from fire_agent_demo.evaluation.fireagent_bench.tables import render_diagnostics_markdown
+from fire_agent_demo.evaluation.fireagent_bench.reporting.tables import render_diagnostics_markdown
 
 
 def main() -> None:
@@ -71,7 +71,7 @@ def main() -> None:
         support_md,
         encoding="utf-8",
     )
-    legacy = read_jsonl(CASES_DIR / "fireagent_bench_test_public.jsonl")
+    legacy = read_jsonl(TEST_PUBLIC_CASES)
     seed = read_jsonl(SEED_CURATED_CASES)
     coverage = compare_label_coverage(legacy, seed)
     lines = ["# Label Coverage Summary\n"]

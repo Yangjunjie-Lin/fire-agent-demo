@@ -6,16 +6,13 @@ from pathlib import Path
 from typing import Any
 
 
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+    SEED_CURATED_CASES,
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_DIR = REPO_ROOT / "schemas" / "firebench_interop_v1"
-SEED_CASES = (
-    REPO_ROOT
-    / "tests"
-    / "evaluation"
-    / "fireagent_bench"
-    / "cases"
-    / "fireagent_bench_seed_curated.jsonl"
-)
+SEED_CASES = SEED_CURATED_CASES
 
 
 def load_module(relative_path: str):

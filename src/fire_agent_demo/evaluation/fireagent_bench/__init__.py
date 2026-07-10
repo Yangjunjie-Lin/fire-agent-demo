@@ -14,29 +14,42 @@ __all__ = [
     "evaluate_benchmark",
     "export_fireagent_prediction_trace",
     "run_benchmark",
+    "run_methods",
     "validate_case",
     "validate_prediction",
 ]
 
 
 def __getattr__(name: str) -> Any:
-    if name in {"SUPPORTED_METHODS", "run_benchmark"}:
-        from .runner import SUPPORTED_METHODS, run_benchmark
+    if name in {"SUPPORTED_METHODS", "run_benchmark", "run_methods"}:
+        from fire_agent_demo.evaluation.fireagent_bench.execution.runner import (
+            SUPPORTED_METHODS,
+            run_benchmark,
+            run_methods,
+        )
 
         return {
             "SUPPORTED_METHODS": SUPPORTED_METHODS,
             "run_benchmark": run_benchmark,
+            "run_methods": run_methods,
         }[name]
     if name == "evaluate_benchmark":
-        from .evaluator import evaluate_benchmark
+        from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import (
+            evaluate_benchmark,
+        )
 
         return evaluate_benchmark
     if name == "export_fireagent_prediction_trace":
-        from .prediction_export import export_fireagent_prediction_trace
+        from fire_agent_demo.evaluation.fireagent_bench.execution.prediction_export import (
+            export_fireagent_prediction_trace,
+        )
 
         return export_fireagent_prediction_trace
     if name in {"validate_case", "validate_prediction"}:
-        from .schema import validate_case, validate_prediction
+        from fire_agent_demo.evaluation.fireagent_bench.core.schema import (
+            validate_case,
+            validate_prediction,
+        )
 
         return {
             "validate_case": validate_case,

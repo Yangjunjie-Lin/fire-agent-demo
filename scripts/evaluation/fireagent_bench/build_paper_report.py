@@ -11,15 +11,15 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.artifact_paths import (
-    EXTERNAL_HOLDOUT_EVAL,
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+    LEGACY_INTERNAL_AGGREGATE_EVAL,
     LEGACY_PUBLIC_EVAL,
     PAPER_STYLE_REPORT,
     SEED_CURATED_EVAL,
     SEED_CURATED_EVIDENCE_VALIDATION,
     SEED_CURATED_PREDICTIONS,
 )
-from fire_agent_demo.evaluation.fireagent_bench.paper_report import build_paper_style_report
+from fire_agent_demo.evaluation.fireagent_bench.reporting.paper_report import build_paper_style_report
 
 
 def main() -> None:
@@ -37,19 +37,27 @@ def main() -> None:
         default=SEED_CURATED_EVIDENCE_VALIDATION,
     )
     parser.add_argument(
+        "--legacy-internal-aggregate-eval",
+        type=Path,
+        default=LEGACY_INTERNAL_AGGREGATE_EVAL,
+        help="legacy_internal_aggregate evaluation JSON (not external generalization).",
+    )
+    parser.add_argument(
         "--external-eval",
         type=Path,
-        default=EXTERNAL_HOLDOUT_EVAL,
+        default=None,
+        help="Deprecated alias for --legacy-internal-aggregate-eval.",
     )
     parser.add_argument("--output", type=Path, default=PAPER_STYLE_REPORT)
     args = parser.parse_args()
+    aggregate_eval = args.external_eval or args.legacy_internal_aggregate_eval
     try:
         build_paper_style_report(
             legacy_evaluation_path=args.legacy_eval,
             seed_evaluation_path=args.seed_eval,
             seed_predictions_path=args.seed_predictions,
             seed_evidence_validation_path=args.seed_evidence_validation,
-            external_evaluation_path=args.external_eval,
+            legacy_internal_aggregate_evaluation_path=aggregate_eval,
             output_path=args.output,
         )
     except (FileNotFoundError, ValueError) as exc:

@@ -11,21 +11,19 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.io import read_jsonl, write_json
-from fire_agent_demo.evaluation.fireagent_bench.runner import (
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+    LEGACY_PUBLIC_PREDICTIONS,
+    TEST_PUBLIC_CASES,
+)
+from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl, write_json
+from fire_agent_demo.evaluation.fireagent_bench.execution.runner import (
     SUPPORTED_METHODS,
     run_benchmark,
 )
 
 
-DEFAULT_CASES = (
-    REPO_ROOT / "tests" / "evaluation" / "fireagent_bench" / "cases"
-    / "fireagent_bench_test_public.jsonl"
-)
-DEFAULT_OUTPUT = (
-    REPO_ROOT / "tests" / "evaluation" / "fireagent_bench" / "results"
-    / "full_system_mock_predictions.json"
-)
+DEFAULT_CASES = TEST_PUBLIC_CASES
+DEFAULT_OUTPUT = LEGACY_PUBLIC_PREDICTIONS
 
 
 def main() -> None:

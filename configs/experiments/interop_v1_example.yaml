@@ -21,6 +21,6 @@ metrics:
   - llm_calls
   - cost
 notes:
-  case_source: tests/evaluation/fireagent_bench/cases/fireagent_bench_seed_curated.jsonl
+  case_source: benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl
   dataset_limitations: synthetic/template-based/single-curator
   runner_bundle_must_not_contain_gold: true

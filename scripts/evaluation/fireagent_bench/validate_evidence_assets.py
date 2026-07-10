@@ -12,23 +12,17 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.asset_validation import (
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+    LEGACY_PUBLIC_PREDICTIONS,
+    LEGACY_PUBLIC_RESULTS_DIR,
+)
+from fire_agent_demo.evaluation.fireagent_bench.validation.asset_validation import (
     validate_evidence_assets,
 )
-from fire_agent_demo.evaluation.fireagent_bench.io import read_json, write_json
+from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json, write_json
 
-
-DEFAULT_PREDICTIONS = (
-    REPO_ROOT
-    / "tests"
-    / "evaluation"
-    / "fireagent_bench"
-    / "results"
-    / "full_system_mock_predictions.json"
-)
-DEFAULT_OUTPUT = DEFAULT_PREDICTIONS.with_name(
-    "evidence_asset_validation.json"
-)
+DEFAULT_PREDICTIONS = LEGACY_PUBLIC_PREDICTIONS
+DEFAULT_OUTPUT = LEGACY_PUBLIC_RESULTS_DIR / "evidence_asset_validation.json"
 
 
 def _predictions(payload: Any) -> list[dict[str, Any]]:

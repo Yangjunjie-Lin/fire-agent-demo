@@ -12,10 +12,12 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.artifact_paths import (  # noqa: E402
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
+    PAPER_REPORTS_DIR,
+    SEED_CURATED_CASES,
     SEED_CURATED_RESULTS_DIR,
 )
-from fire_agent_demo.evaluation.fireagent_bench.io import read_json  # noqa: E402
+from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json  # noqa: E402
 from fire_agent_demo.evaluation.module_tracks.benefit import benefit_vector  # noqa: E402
 from fire_agent_demo.evaluation.module_tracks.registry import TRACKS  # noqa: E402
 from fire_agent_demo.evaluation.module_tracks.report_builder import (  # noqa: E402
@@ -45,22 +47,27 @@ def main() -> None:
     parser.add_argument(
         "--docs-output",
         type=Path,
-        default=REPO_ROOT / "docs" / "module_level_evaluation.md",
+        default=REPO_ROOT
+        / "docs"
+        / "en"
+        / "evaluation"
+        / "fireagent_bench"
+        / "module_level_evaluation.md",
     )
     parser.add_argument(
         "--claims-output",
         type=Path,
-        default=REPO_ROOT / "docs" / "research_claims_and_evidence.md",
+        default=REPO_ROOT
+        / "docs"
+        / "en"
+        / "evaluation"
+        / "fireagent_bench"
+        / "research_claims_and_evidence.md",
     )
     parser.add_argument(
         "--track-reports-dir",
         type=Path,
-        default=REPO_ROOT
-        / "tests"
-        / "evaluation"
-        / "fireagent_bench"
-        / "reports"
-        / "module_tracks",
+        default=PAPER_REPORTS_DIR / "module_tracks",
     )
     args = parser.parse_args()
 
@@ -194,7 +201,7 @@ def _evidence_paths(seed_results_dir: Path) -> list[str]:
         seed_results_dir / "full_system_mock_predictions.json",
         seed_results_dir / "ablation_table.json",
         seed_results_dir / "causal_ablation_table.json",
-        REPO_ROOT / "tests" / "evaluation" / "fireagent_bench" / "cases" / "fireagent_bench_seed_curated.jsonl",
+        SEED_CURATED_CASES,
     ]
     return [str(path.relative_to(REPO_ROOT)).replace("\\", "/") for path in candidates if path.exists()]
 

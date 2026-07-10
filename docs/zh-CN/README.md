@@ -47,6 +47,7 @@ SAFE-Router Stage 2-5 仍然是 deterministic policy kernel。AI Semantic Adapte
 | 4 | [04 运行测试与下一步计划](04-运行测试与下一步计划.md) | 脚本结构、测试结构、运行命令、下一步计划 |
 | 5 | [AI Semantic Adapter 专项说明](专项突破日志/04-AI-Semantic-Adapter.md) | 新增语义辅助层的目的、边界、schema、评估路线 |
 | 6 | [专项突破日志](专项突破日志/README.md) | 各板块专项突破记录、运行核对和评估记录 |
+| 7 | [评估文档索引](evaluation/README.md) | FireAgent-Bench 评估入口（详细文档以英文为主） |
 
 ## 当前主线入口
 

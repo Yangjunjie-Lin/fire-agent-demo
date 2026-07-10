@@ -39,8 +39,8 @@ Scenario Input
 → Evaluation Record
 ```
 
-Interop protocol for external baselines: `docs/firebench_interop_v1.md` (`firebench-interop-v1`).
-Readiness gate: `docs/top_tier_readiness_gate.md`.
+Interop protocol for external baselines: `docs/en/evaluation/fireagent_bench/firebench_interop_v1.md` (`firebench-interop-v1`).
+Readiness gate: `docs/en/evaluation/fireagent_bench/top_tier_readiness_gate.md`.
 
 The AI Semantic Adapter is the current SAFE-Router Stage-1. It runs before deterministic behavior parsing so messy or colloquial input is normalized before deterministic semantic cutting occurs. It can produce normalized scenario text, advisory feature suggestions, evidence query terms, ambiguity notes, LLM input interpretation, consistency checks, and a 4B evidence signal profile. It cannot decide required tools, HITL level, degraded mode, or final routing.
 

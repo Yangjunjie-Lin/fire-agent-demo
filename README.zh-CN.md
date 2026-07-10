@@ -39,8 +39,8 @@ Scenario Input
 → Evaluation Record
 ```
 
-外部 baseline 中立协议：`docs/firebench_interop_v1.md`  
-就绪门控：`docs/top_tier_readiness_gate.md`
+外部 baseline 中立协议：`docs/en/evaluation/fireagent_bench/firebench_interop_v1.md`
+就绪门控：`docs/en/evaluation/fireagent_bench/top_tier_readiness_gate.md`
 
 AI Semantic Adapter 就是当前 SAFE-Router Stage-1。它必须发生在 deterministic behavior parsing / input understanding 之前，用于先处理口语化、含混、多意图输入，避免后续 deterministic parser 在原始文本上过早语义切割。它可以输出 normalized scenario、suggested features、evidence query terms、ambiguity notes、LLM input interpretation、consistency check 和 4B evidence signal profile；但它不能决定 required tools、HITL level、degraded mode 或 final routing。
 

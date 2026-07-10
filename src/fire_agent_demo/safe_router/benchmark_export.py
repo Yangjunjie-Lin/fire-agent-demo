@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.evaluation.fireagent_bench.taxonomy import canonicalize
+from fire_agent_demo.evaluation.fireagent_bench.core.taxonomy import canonicalize
 
 
 def _dict(value: Any) -> dict[str, Any]:

@@ -10,16 +10,20 @@ from pathlib import Path
 from typing import Any
 
 
+import sys
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
+SRC_DIR = REPO_ROOT / "src"
+for path in (REPO_ROOT, SRC_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
 SCHEMA_VERSION = "firebench-interop-v1"
-DEFAULT_CASES = (
-    REPO_ROOT
-    / "tests"
-    / "evaluation"
-    / "fireagent_bench"
-    / "cases"
-    / "fireagent_bench_seed_curated.jsonl"
+
+from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
+    SEED_CURATED_CASES as DEFAULT_CASES,
 )
+
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "artifacts" / "firebench_interop_v1" / "runner_seed_curated"
 SCHEMA_DIR = REPO_ROOT / "schemas" / "firebench_interop_v1"
 
