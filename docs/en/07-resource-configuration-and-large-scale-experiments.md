@@ -161,8 +161,12 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 | Post-execution integrity | After cases: formal failures, resource mutation, resume/performance integrity, manifest identity. |
 | Dynamic coverage | `dynamic_snapshot_suppressed=false` does **not** imply availability; required dynamic layer needs valid per-case snapshots or an audited bundle default. |
 | Corpus SHA | Parent file SHA vs effective in-memory record corpus SHA are separate; ablations fingerprint filtered records via `fingerprint_records()`. |
-| Formal eligibility | Structured `formal_eligibility_evidence` in experiment manifest; freeze requires `effective_experiment_contract_passed=true` when `resource_experiment_required=true`. |
-| Freeze status | Artifact validation, publish transaction, and completion status are separate; cleanup/lock warnings are **not** full freeze success. |
+| Performance integrity | Real `validate_performance_integrity()` result in runner; not derived from resource mutation. Written to `performance_integrity_validation.json`. |
+| Formal eligibility | Single formula via `compute_final_formal_eligible()`; `formal_eligible` and `experiment_formal_eligible` must match. |
+| Bundle default dynamic | Requires verified snapshot + SHA via `resolve_bundle_default_dynamic_state()`; backend name alone is insufficient. |
+| Dynamic coverage audit | Invalid per-case snapshots become `invalid_dynamic_state_case_ids`; audit continues for remaining cases. |
+| Freeze completion | `freeze_status_consistency_validator` runs after publish; failure → `failed_status_consistency`. |
+| Parent corpus SHA | Parent `evidence_corpus_sha256` and `triple_corpus_sha256` are independent; combined `knowledge_layer.corpus_sha256` hashes both. |
 
 Example ablation config: `configs/experiments/resource_ablation_formal_v1.example.yaml`.
 

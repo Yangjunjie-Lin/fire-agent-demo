@@ -115,11 +115,27 @@ def build_resource_manifest(bundle: LoadedResourceBundle) -> dict[str, Any]:
         if bundle.triple_file is not None and bundle.triple_file.is_file()
         else None
     )
-    knowledge_file_sha = {
-        key: file_sha256[key]
-        for key in (evidence_rel, triple_rel)
-        if key is not None and key in file_sha256
-    }
+    evidence_file_sha = (
+        {evidence_rel: file_sha256[evidence_rel]}
+        if evidence_rel is not None and evidence_rel in file_sha256
+        else {}
+    )
+    triple_file_sha = (
+        {triple_rel: file_sha256[triple_rel]}
+        if triple_rel is not None and triple_rel in file_sha256
+        else {}
+    )
+    knowledge_file_sha = {**evidence_file_sha, **triple_file_sha}
+    evidence_corpus_sha = fingerprint_corpus(evidence_file_sha)
+    triple_corpus_sha = fingerprint_corpus(triple_file_sha)
+    knowledge_corpus_sha = sha256_text(
+        stable_json_dumps(
+            {
+                "evidence_corpus_sha256": evidence_corpus_sha,
+                "triple_corpus_sha256": triple_corpus_sha,
+            }
+        )
+    )
 
     rule_review_counts = compute_review_counts(bundle.rule_records)
     evidence_review_counts = compute_review_counts(bundle.evidence_chunks)
@@ -184,7 +200,9 @@ def build_resource_manifest(bundle: LoadedResourceBundle) -> dict[str, Any]:
             "file_sha256": knowledge_file_sha,
             "evidence_chunk_count": len(bundle.evidence_chunks),
             "triple_count": len(bundle.kg_triples),
-            "corpus_sha256": fingerprint_corpus(knowledge_file_sha),
+            "evidence_corpus_sha256": evidence_corpus_sha,
+            "triple_corpus_sha256": triple_corpus_sha,
+            "corpus_sha256": knowledge_corpus_sha,
             "evidence_review_counts": evidence_review_counts,
             "triple_review_counts": triple_review_counts,
         },

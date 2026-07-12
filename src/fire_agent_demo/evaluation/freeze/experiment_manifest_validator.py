@@ -41,11 +41,13 @@ def _validate_formal_eligibility_evidence(evidence: Any) -> list[str]:
     if not isinstance(evidence, dict):
         return ["formal_eligibility_evidence must be an object when formal_eligible=true"]
     checks = (
+        ("formal_mode", True),
         ("parent_formal_gate_passed", True),
         ("pre_execution_effective_contract_passed", True),
         ("post_execution_integrity_passed", True),
         ("effective_experiment_contract_passed", True),
         ("effective_manifest_validation_passed", True),
+        ("performance_integrity_passed", True),
         ("resource_mutation_detected", False),
         ("git_clean_at_start", True),
     )
@@ -130,6 +132,18 @@ def validate_experiment_manifest(
             errors.append(
                 f"formal_eligible=true requires allowed formal_eligible_set_by, got {set_by!r}"
             )
+        if manifest.get("formal_mode") is not True:
+            errors.append("formal_eligible=true requires manifest.formal_mode=true")
+        experiment_formal_eligible = manifest.get("experiment_formal_eligible")
+        if experiment_formal_eligible is not None and experiment_formal_eligible is not True:
+            errors.append("formal_eligible=true requires experiment_formal_eligible=true")
+        if (
+            experiment_formal_eligible is not None
+            and bool(experiment_formal_eligible) != bool(manifest.get("formal_eligible"))
+        ):
+            errors.append(
+                "formal_eligible and experiment_formal_eligible must match when both present"
+            )
         evidence = manifest.get("formal_eligibility_evidence")
         if not evidence:
             errors.append(
@@ -137,6 +151,15 @@ def validate_experiment_manifest(
             )
         else:
             errors.extend(_validate_formal_eligibility_evidence(evidence))
+            if evidence.get("formal_mode") is not True:
+                errors.append("formal_eligibility_evidence.formal_mode must be true")
+            if (
+                manifest.get("formal_mode") is not None
+                and evidence.get("formal_mode") != manifest.get("formal_mode")
+            ):
+                errors.append(
+                    "manifest.formal_mode must match formal_eligibility_evidence.formal_mode"
+                )
         if manifest.get("effective_experiment_contract_passed") is not True:
             errors.append("formal_eligible=true requires effective_experiment_contract_passed=true")
         if manifest.get("pre_execution_effective_contract_passed") is not True:
@@ -147,6 +170,8 @@ def validate_experiment_manifest(
             errors.append(
                 "formal_eligible=true requires post_execution_integrity_passed=true"
             )
+        if manifest.get("performance_integrity_passed") is not True:
+            errors.append("formal_eligible=true requires performance_integrity_passed=true")
 
     return {
         "experiment_manifest_validation_passed": not errors,

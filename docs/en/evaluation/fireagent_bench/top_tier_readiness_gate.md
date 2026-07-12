@@ -73,6 +73,7 @@ Overall score is secondary; safety-critical metrics are reported separately.
 Committed `artifacts/fireagent_bench_v1/paper/reports/test_status.md` still references HEAD `0eb570a` — **historical / stale for current HEAD** (`119a560`+). Do not treat it as evidence for uncommitted contract-closure changes. Regenerate only after sync main → commit → clean tree → full pytest → deterministic formal freeze.
 
 Engineering evidence for contract closure: `outputs/manual/final_contract_closure_test_status.json`.
+Engineering evidence for gate closure: `outputs/manual/final_gate_closure_test_status.json`.
 
 | Gate | Status | Evidence | Blocker |
 |---|---|---|---|

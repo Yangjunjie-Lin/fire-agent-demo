@@ -55,7 +55,9 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 
 - Resource experiments record `pre_execution_effective_contract_passed`, `post_execution_integrity_passed`, and `effective_experiment_contract_passed` separately in `experiment_manifest.json`.
 - When `resource_experiment_required=true`, freeze validators require `effective_experiment_contract_passed=true` in addition to manifest validation.
-- Publish may return `passed_with_cleanup_warning` or `passed_with_lock_warning`; these are **not** full freeze success (`failed_cleanup` / `failed_lock_cleanup`).
+- Publish may return `passed_with_cleanup_warning` or `passed_with_lock_warning`; these are **not** full freeze success (`failed_cleanup` / `failed_lock_cleanup` / `failed_status_consistency`).
+- Performance integrity in resource experiments uses real `validate_performance_integrity()` output, not resource-mutation inference.
+- Formal eligibility uses one formula; `formal_eligible` and `experiment_formal_eligible` must match.
 - Committed `test_status.md` may be stale for the current HEAD; use engineering evidence under `outputs/manual/` until a clean formal freeze regenerates formal test status.
 
 This regenerates seed_curated mock predictions/metrics, supplemental tables, paper-style report, interop bundles, and module-track reports under staging first. It does **not** call paid LLM APIs. Mock/smoke outputs stay isolated (`formal_result=false`).

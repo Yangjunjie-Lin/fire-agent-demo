@@ -81,6 +81,145 @@ def _validate_resolved_dynamic_state(
         raise InputError(str(exc), exit_code=2) from exc
 
 
+@dataclass(frozen=True)
+class ResolvedDynamicDefault:
+    available: bool
+    snapshot: dict[str, Any] | None
+    source_kind: str
+    source_sha256: str | None
+    reviewed: bool
+    reasons: tuple[str, ...]
+
+
+def resolve_bundle_default_dynamic_state(
+    resource_bundle: Any,
+    *,
+    formal_mode: bool,
+    case_id: str | None,
+) -> ResolvedDynamicDefault:
+    """Resolve a verified bundle-level dynamic default, if one exists."""
+    del case_id  # reserved for bundle providers that vary by case
+    config = getattr(resource_bundle, "config", None)
+    dynamic = getattr(config, "dynamic_layer", None)
+    safety = getattr(config, "safety", None)
+    if dynamic is None:
+        return ResolvedDynamicDefault(
+            available=False,
+            snapshot=None,
+            source_kind="none",
+            source_sha256=None,
+            reviewed=False,
+            reasons=("no_dynamic_layer",),
+        )
+    if bool(getattr(safety, "real_world_execution_allowed", False)):
+        return ResolvedDynamicDefault(
+            available=False,
+            snapshot=None,
+            source_kind="none",
+            source_sha256=None,
+            reviewed=False,
+            reasons=("real_world_execution_allowed",),
+        )
+
+    backend = str(getattr(dynamic, "default_backend", "none") or "none").strip().lower()
+    allow_mock = bool(getattr(dynamic, "allow_default_mock", False))
+    if allow_mock or backend in {"default_mock", "mock"}:
+        if formal_mode:
+            return ResolvedDynamicDefault(
+                available=False,
+                snapshot=None,
+                source_kind="default_mock",
+                source_sha256=None,
+                reviewed=False,
+                reasons=("default_mock_not_allowed_in_formal",),
+            )
+        return ResolvedDynamicDefault(
+            available=False,
+            snapshot=None,
+            source_kind="default_mock",
+            source_sha256=None,
+            reviewed=False,
+            reasons=("default_mock_no_snapshot",),
+        )
+
+    bundle_default = getattr(resource_bundle, "verified_default_dynamic_state", None)
+    if isinstance(bundle_default, dict):
+        snapshot = bundle_default.get("snapshot")
+        source_sha = bundle_default.get("source_sha256")
+        reviewed = bool(bundle_default.get("reviewed", False))
+        if not isinstance(snapshot, dict):
+            return ResolvedDynamicDefault(
+                available=False,
+                snapshot=None,
+                source_kind="bundle_default",
+                source_sha256=None,
+                reviewed=False,
+                reasons=("invalid_bundle_default_snapshot",),
+            )
+        if not source_sha:
+            return ResolvedDynamicDefault(
+                available=False,
+                snapshot=None,
+                source_kind="bundle_default",
+                source_sha256=None,
+                reviewed=False,
+                reasons=("bundle_default_missing_source_sha",),
+            )
+        if formal_mode and not reviewed:
+            return ResolvedDynamicDefault(
+                available=False,
+                snapshot=None,
+                source_kind="bundle_default",
+                source_sha256=str(source_sha),
+                reviewed=False,
+                reasons=("bundle_default_not_reviewed",),
+            )
+        try:
+            validated = validate_dynamic_state_snapshot(
+                snapshot,
+                source_kind="bundle_default",
+                case_id=case_id,
+                allow_missing_timestamp=False,
+                formal_mode=formal_mode,
+                auto_fill=not formal_mode,
+            )
+        except DynamicStateValidationError:
+            return ResolvedDynamicDefault(
+                available=False,
+                snapshot=None,
+                source_kind="bundle_default",
+                source_sha256=str(source_sha),
+                reviewed=reviewed,
+                reasons=("bundle_default_invalid_snapshot",),
+            )
+        return ResolvedDynamicDefault(
+            available=True,
+            snapshot=validated,
+            source_kind="bundle_default",
+            source_sha256=str(source_sha),
+            reviewed=reviewed,
+            reasons=(),
+        )
+
+    if backend not in {"", "none"}:
+        return ResolvedDynamicDefault(
+            available=False,
+            snapshot=None,
+            source_kind=backend,
+            source_sha256=None,
+            reviewed=False,
+            reasons=("bundle_default_not_implemented",),
+        )
+    return ResolvedDynamicDefault(
+        available=False,
+        snapshot=None,
+        source_kind="none",
+        source_sha256=None,
+        reviewed=False,
+        reasons=("bundle_default_not_implemented",),
+    )
+
+
 def resolve_dynamic_state(
     *,
     cli_state: dict[str, Any] | None,
@@ -131,15 +270,13 @@ def resolve_dynamic_state(
             )
             return validated, "provided_case"
 
-    dynamic_layer = getattr(getattr(resource_bundle, "config", None), "dynamic_layer", None)
-    if dynamic_layer is not None:
-        allow_mock = bool(getattr(dynamic_layer, "allow_default_mock", False))
-        default_backend = str(getattr(dynamic_layer, "default_backend", "none") or "none")
-        if allow_mock and default_backend == "default_mock":
-            # Bundle default is mock backend; no explicit state payload is injected.
-            return None, "default_mock"
-        # Formal: allow_default_mock=false means never inject mock when none.
-        return None, "none"
+    default = resolve_bundle_default_dynamic_state(
+        resource_bundle,
+        formal_mode=formal_mode,
+        case_id=resolved_case_id,
+    )
+    if default.available and default.snapshot is not None:
+        return default.snapshot, default.source_kind
     return None, "none"
 
 

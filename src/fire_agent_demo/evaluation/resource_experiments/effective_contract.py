@@ -11,19 +11,25 @@ from fire_agent_demo.evaluation.resource_experiments.config import (
 )
 from fire_agent_demo.resources.dynamic_state_validation import (
     DynamicStateValidationError,
-    validate_dynamic_state_snapshot,
 )
-from fire_agent_demo.scenario_runner.inputs import resolve_dynamic_state
+from fire_agent_demo.scenario_runner.inputs import (
+    InputError,
+    resolve_bundle_default_dynamic_state,
+    resolve_dynamic_state,
+)
 
 
 @dataclass(frozen=True)
 class DynamicStateCoverage:
     formal_case_count: int
     valid_dynamic_state_case_count: int
+    case_snapshot_case_count: int
+    bundle_default_case_count: int
     missing_dynamic_state_case_ids: tuple[str, ...]
     invalid_dynamic_state_case_ids: tuple[str, ...]
     dynamic_backend: str
     bundle_default_available: bool
+    bundle_default_source_sha256: str | None = None
 
     @property
     def coverage_passed(self) -> bool:
@@ -38,10 +44,13 @@ class DynamicStateCoverage:
         return {
             "formal_case_count": self.formal_case_count,
             "valid_dynamic_state_case_count": self.valid_dynamic_state_case_count,
+            "case_snapshot_case_count": self.case_snapshot_case_count,
+            "bundle_default_case_count": self.bundle_default_case_count,
             "missing_dynamic_state_case_ids": list(self.missing_dynamic_state_case_ids),
             "invalid_dynamic_state_case_ids": list(self.invalid_dynamic_state_case_ids),
             "dynamic_backend": self.dynamic_backend,
             "bundle_default_available": self.bundle_default_available,
+            "bundle_default_source_sha256": self.bundle_default_source_sha256,
             "coverage_passed": self.coverage_passed,
         }
 
@@ -73,19 +82,12 @@ class PreExecutionContractBlockedError(RuntimeError):
 
 
 def _bundle_default_dynamic_available(resource_bundle: Any) -> bool:
-    config = getattr(resource_bundle, "config", None)
-    dynamic = getattr(config, "dynamic_layer", None)
-    safety = getattr(config, "safety", None)
-    if dynamic is None:
-        return False
-    backend = str(getattr(dynamic, "default_backend", "none") or "none").strip().lower()
-    if backend in {"", "none"}:
-        return False
-    if bool(getattr(dynamic, "allow_default_mock", False)):
-        return False
-    if bool(getattr(safety, "real_world_execution_allowed", False)):
-        return False
-    return True
+    default = resolve_bundle_default_dynamic_state(
+        resource_bundle,
+        formal_mode=True,
+        case_id=None,
+    )
+    return bool(default.available)
 
 
 def audit_dynamic_state_coverage(
@@ -98,57 +100,79 @@ def audit_dynamic_state_coverage(
     missing: list[str] = []
     invalid: list[str] = []
     valid_count = 0
-    backend = "none"
-    bundle_default = _bundle_default_dynamic_available(resource_bundle)
+    case_snapshot_count = 0
+    bundle_default_count = 0
+    backends: set[str] = set()
+    bundle_default = resolve_bundle_default_dynamic_state(
+        resource_bundle,
+        formal_mode=formal_mode,
+        case_id=None,
+    )
+    bundle_default_sha = bundle_default.source_sha256
 
     if suppress_dynamic:
         return DynamicStateCoverage(
             formal_case_count=len(cases),
             valid_dynamic_state_case_count=0,
+            case_snapshot_case_count=0,
+            bundle_default_case_count=0,
             missing_dynamic_state_case_ids=tuple(
                 str(case.get("case_id") or f"case_{idx}") for idx, case in enumerate(cases)
             ),
             invalid_dynamic_state_case_ids=(),
             dynamic_backend="suppressed",
-            bundle_default_available=bundle_default,
+            bundle_default_available=False,
+            bundle_default_source_sha256=bundle_default_sha,
         )
 
     for case in cases:
         case_id = str(case.get("case_id") or "")
-        snapshot, source_kind = resolve_dynamic_state(
-            cli_state=None,
-            row=case,
-            resource_bundle=resource_bundle,
-            case_id=case_id or None,
-            formal_mode=formal_mode,
-        )
-        backend = source_kind
+        try:
+            snapshot, source_kind = resolve_dynamic_state(
+                cli_state=None,
+                row=case,
+                resource_bundle=resource_bundle,
+                case_id=case_id or None,
+                formal_mode=formal_mode,
+            )
+        except (DynamicStateValidationError, InputError, ValueError, TypeError):
+            invalid.append(case_id or "unknown")
+            continue
+
+        backends.add(source_kind)
         if snapshot is None:
-            if bundle_default:
-                valid_count += 1
-                continue
             missing.append(case_id or "unknown")
             continue
-        try:
-            validate_dynamic_state_snapshot(
-                snapshot,
-                source_kind=source_kind,
-                case_id=case_id or None,
-                allow_missing_timestamp=False,
+
+        if source_kind in {"provided_case", "provided_case_snapshot", "provided_cli"}:
+            case_snapshot_count += 1
+        elif source_kind == "bundle_default":
+            bundle_default_count += 1
+            per_case_default = resolve_bundle_default_dynamic_state(
+                resource_bundle,
                 formal_mode=formal_mode,
-                auto_fill=not formal_mode,
+                case_id=case_id or None,
             )
-            valid_count += 1
-        except DynamicStateValidationError:
-            invalid.append(case_id or "unknown")
+            bundle_default_sha = per_case_default.source_sha256 or bundle_default_sha
+        valid_count += 1
+
+    if len(backends) > 1:
+        backend = "mixed"
+    elif backends:
+        backend = next(iter(backends))
+    else:
+        backend = "none"
 
     return DynamicStateCoverage(
         formal_case_count=len(cases),
         valid_dynamic_state_case_count=valid_count,
+        case_snapshot_case_count=case_snapshot_count,
+        bundle_default_case_count=bundle_default_count,
         missing_dynamic_state_case_ids=tuple(missing),
         invalid_dynamic_state_case_ids=tuple(invalid),
         dynamic_backend=backend,
-        bundle_default_available=bundle_default,
+        bundle_default_available=bundle_default.available,
+        bundle_default_source_sha256=bundle_default_sha,
     )
 
 
@@ -283,6 +307,7 @@ def build_formal_eligibility_evidence(
     post_execution_integrity_passed: bool,
     effective_experiment_contract_passed: bool,
     effective_manifest_validation_passed: bool,
+    performance_integrity_passed: bool,
     resource_mutation_detected: bool,
     formal_case_failure_count: int,
     git_clean_at_start: bool,
@@ -301,11 +326,37 @@ def build_formal_eligibility_evidence(
         "effective_manifest_validation_passed": bool(
             effective_manifest_validation_passed
         ),
+        "performance_integrity_passed": bool(performance_integrity_passed),
         "resource_mutation_detected": bool(resource_mutation_detected),
         "formal_case_failure_count": int(formal_case_failure_count),
         "git_clean_at_start": bool(git_clean_at_start),
         "behind_main": behind_main,
     }
+
+
+def compute_final_formal_eligible(
+    *,
+    formal_mode: bool,
+    formal_gate_passed: bool,
+    pre_contract_passed: bool,
+    post_integrity_passed: bool,
+    effective_manifest_validation_passed: bool,
+    performance_integrity_passed: bool,
+    effective_experiment_contract_passed: bool,
+    resource_mutation_detected: bool,
+    formal_case_failure_count: int,
+) -> bool:
+    return bool(
+        formal_mode
+        and formal_gate_passed
+        and pre_contract_passed
+        and post_integrity_passed
+        and effective_manifest_validation_passed
+        and performance_integrity_passed
+        and effective_experiment_contract_passed
+        and not resource_mutation_detected
+        and formal_case_failure_count == 0
+    )
 
 
 @dataclass(frozen=True)
@@ -360,8 +411,16 @@ def validate_effective_experiment_contract(
     )
     passed = pre.passed and post.passed
     reasons = list(dict.fromkeys([*pre.reasons, *post.reasons]))
-    experiment_formal_eligible = bool(
-        formal_mode and formal_gate_passed and pre.passed and not resource_mutation_detected
+    final_eligible = compute_final_formal_eligible(
+        formal_mode=formal_mode,
+        formal_gate_passed=formal_gate_passed,
+        pre_contract_passed=pre.passed,
+        post_integrity_passed=post.passed,
+        effective_manifest_validation_passed=effective_manifest_validation_passed is True,
+        performance_integrity_passed=True,
+        effective_experiment_contract_passed=passed,
+        resource_mutation_detected=resource_mutation_detected,
+        formal_case_failure_count=int(formal_case_failures),
     )
     return EffectiveExperimentContractResult(
         passed=passed,
@@ -369,5 +428,5 @@ def validate_effective_experiment_contract(
         required_layers=list(pre.required_layers),
         available_layers=list(pre.available_layers),
         resource_formal_eligible=pre.resource_formal_eligible,
-        experiment_formal_eligible=experiment_formal_eligible,
+        experiment_formal_eligible=final_eligible,
     )

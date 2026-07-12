@@ -36,6 +36,9 @@ from fire_agent_demo.evaluation.freeze.preflight import (
     run_preflight,
 )
 from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
+from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    validate_freeze_status_consistency,
+)
 from fire_agent_demo.evaluation.freeze.required_validators import (
     core_validators_ok,
     resource_validators_ok,
@@ -800,6 +803,99 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 publish_completed = True
                 print(f"publish_status={publish_status}")
                 print(f"formal manifest published to {PAPER_ARTIFACT_MANIFEST}")
+
+                publish_status_path = run_root / "publish_status.json"
+                publish_status_path.write_text(
+                    json.dumps(publish_report, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                manifest["transaction_id"] = publish_transaction_id
+                manifest["artifact_validation_status"] = "passed"
+                manifest["publish_status"] = publish_status
+                manifest["publish_completed"] = True
+                manifest["post_publish_validation_passed"] = post_publish_validation_passed
+                manifest["freeze_status"] = "pending"
+                manifest["freeze_completion_status"] = "pending"
+
+                provisional_freeze = {
+                    "execution_class": execution_class,
+                    "freeze_status": "pending",
+                    "formal_artifacts_modified": formal_artifacts_modified,
+                    "publish_attempted": True,
+                    "publish_completed": publish_completed,
+                    "publish_status": publish_status,
+                    "post_publish_validation_passed": post_publish_validation_passed,
+                    "backup_cleanup_attempted": backup_cleanup_attempted,
+                    "backup_cleanup_completed": backup_cleanup_completed,
+                    "cleanup_warning": cleanup_warning,
+                    "lock_acquired": lock_acquired,
+                    "lock_released": lock_released,
+                    "lock_release_error": lock_release_error,
+                    "lock_warning": lock_warning,
+                    "transaction_id": publish_transaction_id,
+                }
+                consistency = validate_freeze_status_consistency(
+                    paper_manifest=manifest,
+                    freeze_run_status=provisional_freeze,
+                    publish_status=publish_report,
+                )
+                write_json(
+                    run_root / "freeze_status_consistency_validator.json",
+                    consistency,
+                )
+
+                freeze_completion_passed = bool(
+                    publish_status == "passed"
+                    and publish_completed
+                    and post_publish_validation_passed
+                    and lock_released
+                    and not cleanup_warning
+                    and not lock_warning
+                    and consistency.get("freeze_status_consistency_passed")
+                )
+                if not freeze_completion_passed:
+                    print(
+                        f"ERROR: freeze completion gate failed: {consistency}",
+                        file=sys.stderr,
+                    )
+                    manifest["freeze_status"] = "failed_status_consistency"
+                    manifest["freeze_completion_status"] = "failed_status_consistency"
+                    fail_manifest = path_ctx.paper_artifact_manifest_failed
+                    fail_manifest.write_text(
+                        json.dumps(manifest, ensure_ascii=False, indent=2),
+                        encoding="utf-8",
+                    )
+                    return finish(
+                        4,
+                        freeze_status="failed_status_consistency",
+                        freeze_completion_status_override="failed_status_consistency",
+                        publish_status_override=publish_status,
+                        transaction_id_override=publish_transaction_id,
+                        publish_completed_override=True,
+                        formal_artifacts_modified_override=True,
+                        post_publish_validation_passed_override=post_publish_validation_passed,
+                        lock_acquired_override=lock_acquired,
+                        lock_released_override=lock_released,
+                        lock_release_error_override=lock_release_error,
+                        lock_warning_override=lock_warning,
+                        cleanup_warning_override=cleanup_warning,
+                    )
+
+                manifest["freeze_status"] = "passed"
+                manifest["freeze_completion_status"] = "passed"
+                return finish(
+                    0,
+                    freeze_status="passed",
+                    freeze_completion_status_override="passed",
+                    publish_status_override=publish_status,
+                    transaction_id_override=publish_transaction_id,
+                    publish_completed_override=True,
+                    formal_artifacts_modified_override=True,
+                    post_publish_validation_passed_override=post_publish_validation_passed,
+                    lock_acquired_override=lock_acquired,
+                    lock_released_override=lock_released,
+                    lock_release_error_override=lock_release_error,
+                )
         else:
             # This branch is retained for defensive completeness; current runs
             # always use an isolated engineering or formal staging root.

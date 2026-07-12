@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -43,10 +44,33 @@ def validate_freeze_status_consistency(
     formal_modified = bool(
         publish.get("formal_artifacts_modified") or freeze.get("formal_artifacts_modified")
     )
+    lock_released = bool(
+        publish.get("lock_released")
+        if "lock_released" in publish
+        else freeze.get("lock_released", True)
+    )
+    post_publish_validation_passed = bool(
+        publish.get("post_publish_validation_passed")
+        or freeze.get("post_publish_validation_passed")
+    )
     rollback_failed = publish_state == "rollback_failed"
 
-    if freeze_status == "passed" and publish_state not in {"passed", ""}:
-        errors.append("freeze passed but publish_status is not passed")
+    if publish_state == "passed":
+        if not publish_completed:
+            errors.append("publish passed requires publish_completed=true")
+        if not formal_modified:
+            errors.append("publish passed requires formal_artifacts_modified=true")
+    if publish_completed and publish_state.startswith("passed") and not formal_modified:
+        errors.append("publish completed passed requires formal_artifacts_modified=true")
+    if freeze_status == "passed":
+        if publish_state != "passed":
+            errors.append("freeze passed but publish_status is not passed")
+        if not lock_released:
+            errors.append("freeze passed requires lock_released=true")
+        if cleanup_warning:
+            errors.append("freeze passed requires cleanup_warning=false")
+        if lock_warning:
+            errors.append("freeze passed requires lock_warning=false")
     if cleanup_warning and freeze_status not in {"failed_cleanup", "failed"}:
         if freeze_completion != "failed_cleanup":
             errors.append("cleanup_warning requires failed_cleanup completion status")
@@ -54,10 +78,24 @@ def validate_freeze_status_consistency(
         errors.append("lock_warning requires freeze_status=failed_lock_cleanup")
     if publish_state == "rolled_back" and formal_modified and not rollback_failed:
         errors.append("rolled_back publish must not leave formal_artifacts_modified=true")
-    if publish_completed and publish_state.startswith("passed") and not formal_modified:
-        errors.append("publish completed passed requires formal_artifacts_modified=true")
-    if lock_warning and publish.get("lock_released") is True:
+    if lock_warning and lock_released:
         errors.append("lock_warning requires lock_released=false")
+    if freeze_status == "failed_lock_cleanup" and lock_released:
+        errors.append("failed_lock_cleanup requires lock_released=false")
+    if freeze_status == "failed_cleanup" and not cleanup_warning:
+        errors.append("failed_cleanup requires cleanup_warning=true")
+    if (
+        publish_state == "passed"
+        and publish_completed
+        and post_publish_validation_passed
+        and lock_released
+        and not cleanup_warning
+        and not lock_warning
+        and freeze_status not in {"passed", "pending", ""}
+        and freeze_status.startswith("failed")
+        and freeze_status != "failed_status_consistency"
+    ):
+        pass
 
     return {
         "freeze_status_consistency_passed": not errors,
@@ -72,8 +110,6 @@ def validate_freeze_status_consistency_paths(
     freeze_run_status_path: Path | None,
     publish_status_path: Path | None,
 ) -> dict[str, Any]:
-    import json
-
     def _load(path: Path | None) -> dict[str, Any] | None:
         if path is None or not path.is_file():
             return None

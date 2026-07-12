@@ -35,8 +35,12 @@ from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
     PreExecutionContractBlockedError,
     PreExecutionContractResult,
     build_formal_eligibility_evidence,
+    compute_final_formal_eligible,
     validate_post_execution_integrity,
     validate_pre_execution_effective_contract,
+)
+from fire_agent_demo.evaluation.freeze.performance_integrity_validator import (
+    validate_performance_integrity,
 )
 from fire_agent_demo.evaluation.resource_experiments.formal_gate import (
     FormalExperimentBlockedError,
@@ -1310,10 +1314,29 @@ def run_resource_experiment(
         effective_manifest_validation.get("resource_manifest_validation_passed")
     )
 
+    performance_validation = validate_performance_integrity(
+        performance,
+        case_metrics=case_metrics_rows,
+    )
+    performance_integrity_passed = (
+        performance_validation.get("performance_integrity_passed") is True
+    )
+    atomic_write_json(
+        run_dir / "performance_integrity_validation.json",
+        {
+            "performance_integrity_passed": performance_validation.get(
+                "performance_integrity_passed"
+            ),
+            "status": performance_validation.get("status"),
+            "errors": list(performance_validation.get("errors") or []),
+            "warnings": list(performance_validation.get("warnings") or []),
+        },
+    )
+
     post_integrity = validate_post_execution_integrity(
         formal_case_failures=len(formal_failed),
         resource_mutation_detected=resource_mutation_detected,
-        performance_integrity_passed=not resource_mutation_detected,
+        performance_integrity_passed=performance_integrity_passed,
         resume_integrity_passed=bool(integrity.passed),
         effective_manifest_identity_unchanged=effective_manifest_identity_unchanged,
     )
@@ -1332,37 +1355,34 @@ def run_resource_experiment(
         post_execution_integrity_passed=bool(post_integrity.passed),
         effective_experiment_contract_passed=effective_experiment_contract_passed,
         effective_manifest_validation_passed=effective_manifest_validation_passed,
+        performance_integrity_passed=performance_integrity_passed,
         resource_mutation_detected=resource_mutation_detected,
         formal_case_failure_count=len(formal_failed),
         git_clean_at_start=git_clean,
         behind_main=behind_main,
     )
 
+    final_formal_eligible = compute_final_formal_eligible(
+        formal_mode=bool(experiment.formal_mode),
+        formal_gate_passed=bool(formal_gate.passed),
+        pre_contract_passed=bool(pre_contract.passed),
+        post_integrity_passed=bool(post_integrity.passed),
+        effective_manifest_validation_passed=effective_manifest_validation_passed,
+        performance_integrity_passed=performance_integrity_passed,
+        effective_experiment_contract_passed=effective_experiment_contract_passed,
+        resource_mutation_detected=resource_mutation_detected,
+        formal_case_failure_count=len(formal_failed),
+    )
+
     if resource_mutation_detected:
         experiment_status = "failed"
-        post_run_formal_eligible = False
     elif formal_failed:
         experiment_status = "completed_with_failures"
-        post_run_formal_eligible = False
     else:
         experiment_status = "completed"
-        post_run_formal_eligible = bool(
-            formal_gate.formal_mode
-            and formal_gate.passed
-            and pre_contract.passed
-            and post_integrity.passed
-            and effective_manifest_validation_passed
-            and effective_experiment_contract_passed
-            and not resource_mutation_detected
-            and len(formal_failed) == 0
-        )
 
-    experiment_formal_eligible = bool(
-        experiment.formal_mode
-        and formal_gate.passed
-        and pre_contract.passed
-        and not resource_mutation_detected
-    )
+    post_run_formal_eligible = final_formal_eligible
+    experiment_formal_eligible = final_formal_eligible
     contract_reasons = list(
         dict.fromkeys([*pre_contract.reasons, *post_integrity.reasons])
     )
@@ -1405,6 +1425,7 @@ def run_resource_experiment(
         post_execution_integrity_passed=post_integrity.passed,
         formal_eligibility_evidence=formal_eligibility_evidence,
         formal_ineligibility_reasons=contract_reasons,
+        performance_integrity_passed=performance_integrity_passed,
         git_clean=git_clean,
         parent_resource_bundle_id=ablation.parent_resource_bundle_id,
         parent_resource_bundle_sha256=ablation.parent_resource_bundle_sha256,

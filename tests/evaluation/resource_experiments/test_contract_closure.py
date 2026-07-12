@@ -215,11 +215,14 @@ def test_formal_eligibility_evidence_validator():
         "resource_bundle_sha256": "b",
         "runtime_config_sha256": "c",
         "method": "full_system",
+        "formal_mode": True,
         "formal_eligible": True,
+        "experiment_formal_eligible": True,
         "formal_eligible_set_by": "formal_gate_effective_contract_and_post_run_integrity",
         "effective_experiment_contract_passed": True,
         "pre_execution_effective_contract_passed": True,
         "post_execution_integrity_passed": True,
+        "performance_integrity_passed": True,
         "formal_eligibility_evidence": {
             "formal_mode": True,
             "parent_formal_gate_passed": True,
@@ -227,6 +230,7 @@ def test_formal_eligibility_evidence_validator():
             "post_execution_integrity_passed": True,
             "effective_experiment_contract_passed": True,
             "effective_manifest_validation_passed": True,
+            "performance_integrity_passed": True,
             "resource_mutation_detected": False,
             "formal_case_failure_count": 0,
             "git_clean_at_start": True,
@@ -313,6 +317,8 @@ def test_freeze_status_consistency_lock_warning():
         freeze_run_status={
             "freeze_status": "failed_lock_cleanup",
             "transaction_id": "tx1",
+            "lock_released": False,
+            "lock_warning": True,
         },
     )
     assert report["freeze_status_consistency_passed"] is True

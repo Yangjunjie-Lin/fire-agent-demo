@@ -32,6 +32,7 @@ def _formal_eligibility_evidence_complete(evidence: dict[str, Any] | None) -> bo
         "post_execution_integrity_passed",
         "effective_experiment_contract_passed",
         "effective_manifest_validation_passed",
+        "performance_integrity_passed",
         "resource_mutation_detected",
         "formal_case_failure_count",
         "git_clean_at_start",
@@ -40,6 +41,8 @@ def _formal_eligibility_evidence_complete(evidence: dict[str, Any] | None) -> bo
     for key in required_keys:
         if key not in evidence:
             return False
+    if evidence.get("formal_mode") is not True:
+        return False
     if evidence.get("parent_formal_gate_passed") is not True:
         return False
     if evidence.get("pre_execution_effective_contract_passed") is not True:
@@ -49,6 +52,8 @@ def _formal_eligibility_evidence_complete(evidence: dict[str, Any] | None) -> bo
     if evidence.get("effective_experiment_contract_passed") is not True:
         return False
     if evidence.get("effective_manifest_validation_passed") is not True:
+        return False
+    if evidence.get("performance_integrity_passed") is not True:
         return False
     if evidence.get("resource_mutation_detected") is not False:
         return False
@@ -188,6 +193,7 @@ def build_experiment_manifest(
     post_execution_integrity_passed: bool | None = None,
     formal_eligibility_evidence: dict[str, Any] | None = None,
     formal_ineligibility_reasons: list[str] | None = None,
+    performance_integrity_passed: bool | None = None,
 ) -> dict[str, Any]:
     ineligibility = list(formal_ineligibility_reasons or [])
     # formal_eligible may only become true via FormalGate + post-run integrity.
@@ -198,8 +204,23 @@ def build_experiment_manifest(
         elif not _formal_eligibility_evidence_complete(formal_eligibility_evidence):
             formal_eligible = False
             ineligibility.append("incomplete_formal_eligibility_evidence")
+        elif experiment_formal_eligible is not True:
+            formal_eligible = False
+            ineligibility.append("experiment_formal_eligible_mismatch")
+        elif formal_mode is not True:
+            formal_eligible = False
+            ineligibility.append("formal_mode_not_true")
+        elif performance_integrity_passed is not True:
+            formal_eligible = False
+            ineligibility.append("performance_integrity_failed")
     else:
         formal_eligible = False
+    if experiment_formal_eligible is None:
+        experiment_formal_eligible = formal_eligible
+    elif experiment_formal_eligible != formal_eligible:
+        experiment_formal_eligible = formal_eligible
+        if "experiment_formal_eligible_mismatch" not in ineligibility:
+            ineligibility.append("experiment_formal_eligible_mismatch")
 
     is_ablation = experiment_type == "resource_ablation"
     parent_sha = resource_manifest.get("resource_bundle_sha256")
@@ -279,6 +300,8 @@ def build_experiment_manifest(
         manifest["post_execution_integrity_passed"] = bool(
             post_execution_integrity_passed
         )
+    if performance_integrity_passed is not None:
+        manifest["performance_integrity_passed"] = bool(performance_integrity_passed)
     if formal_eligibility_evidence is not None:
         manifest["formal_eligibility_evidence"] = dict(formal_eligibility_evidence)
     if ineligibility:
