@@ -214,6 +214,30 @@ def run_validators(
     performance_path_out = validator_dir / "performance_integrity_validator.json"
     write_json(performance_path_out, performance_report)
 
+    effective_contract_passed: bool | None = None
+    if experiment_manifest_path is not None and experiment_manifest_path.is_file():
+        experiment_payload = json.loads(
+            experiment_manifest_path.read_text(encoding="utf-8")
+        )
+        if "effective_experiment_contract_passed" in experiment_payload:
+            effective_contract_passed = bool(
+                experiment_payload.get("effective_experiment_contract_passed")
+            )
+    effective_contract_path = validator_dir / "effective_contract_validator.json"
+    write_json(
+        effective_contract_path,
+        {
+            "effective_experiment_contract_passed": effective_contract_passed,
+            "status": (
+                "passed"
+                if effective_contract_passed is True
+                else "skipped"
+                if effective_contract_passed is None
+                else "failed"
+            ),
+        },
+    )
+
     # Manifest flags MUST come from validator JSON outputs — never hardcoded True.
     flags: dict[str, Any] = {
         "head_consistency_passed": flag_from_validator(
@@ -248,6 +272,9 @@ def run_validators(
         ),
         "performance_integrity_passed": flag_from_validator(
             performance_path_out, "performance_integrity_passed"
+        ),
+        "effective_experiment_contract_passed": flag_from_validator(
+            effective_contract_path, "effective_experiment_contract_passed"
         ),
     }
     return flags, head_errors

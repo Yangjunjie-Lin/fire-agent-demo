@@ -8,9 +8,14 @@ from typing import Any
 from fire_agent_demo.resources.fingerprint import (
     fingerprint_corpus,
     fingerprint_files,
+    fingerprint_records,
     fingerprint_resource_bundle,
     normalize_relative_path,
+    sha256_text,
+    stable_json_dumps,
 )
+from fire_agent_demo.knowledge.evidence_retriever import get_chunk_id, get_triple_id
+from fire_agent_demo.knowledge.rule_matcher import get_record_id
 from fire_agent_demo.resources.models import LoadedResourceBundle, ResourceBundleConfig
 from fire_agent_demo.resources.validation import (
     actual_review_status_from_counts,
@@ -198,13 +203,19 @@ def build_resource_manifest(bundle: LoadedResourceBundle) -> dict[str, Any]:
 def _manifest_resource_snapshot(manifest: dict[str, Any]) -> dict[str, Any]:
     rule_layer = dict(manifest.get("rule_layer") or {})
     knowledge_layer = dict(manifest.get("knowledge_layer") or {})
+    evidence_sha = knowledge_layer.get("evidence_corpus_sha256") or knowledge_layer.get(
+        "corpus_sha256"
+    )
+    triple_sha = knowledge_layer.get("triple_corpus_sha256") or knowledge_layer.get(
+        "corpus_sha256"
+    )
     return {
         "bundle_id": manifest.get("bundle_id"),
         "bundle_sha256": manifest.get("resource_bundle_sha256"),
         "bundle_config_sha256": manifest.get("bundle_config_sha256"),
         "rule_corpus_sha256": rule_layer.get("corpus_sha256"),
-        "evidence_corpus_sha256": knowledge_layer.get("corpus_sha256"),
-        "triple_corpus_sha256": knowledge_layer.get("corpus_sha256"),
+        "evidence_corpus_sha256": evidence_sha,
+        "triple_corpus_sha256": triple_sha,
         "review_counts": dict(manifest.get("review_counts") or {}),
         "actual_review_status": manifest.get("actual_review_status"),
     }
@@ -219,9 +230,48 @@ def build_effective_resource_manifest_from_bundle(
     """Build effective manifest metadata from the filtered in-memory bundle."""
     effective_core = build_resource_manifest(filtered_bundle)
     source_resource = _manifest_resource_snapshot(parent_manifest)
-    effective_resource = _manifest_resource_snapshot(effective_core)
+
+    rule_corpus_sha = fingerprint_records(
+        filtered_bundle.rule_records,
+        id_getter=lambda record, index: get_record_id(record, "rule", index),
+    )
+    evidence_corpus_sha = fingerprint_records(
+        filtered_bundle.evidence_chunks,
+        id_getter=lambda record, index: str(record.get("_chunk_id") or get_chunk_id(record)),
+    )
+    triple_corpus_sha = fingerprint_records(
+        filtered_bundle.kg_triples,
+        id_getter=lambda record, index: str(record.get("_triple_id") or get_triple_id(record)),
+    )
+    knowledge_corpus_sha = sha256_text(
+        stable_json_dumps(
+            {
+                "evidence_corpus_sha256": evidence_corpus_sha,
+                "triple_corpus_sha256": triple_corpus_sha,
+            }
+        )
+    )
+
+    rule_layer = dict(effective_core.get("rule_layer") or {})
+    knowledge_layer = dict(effective_core.get("knowledge_layer") or {})
+    rule_layer["record_count"] = ablation.effective_rule_count
+    rule_layer["corpus_sha256"] = rule_corpus_sha
+    rule_layer["effective_record_ids_sha256"] = rule_corpus_sha
+    rule_layer["source_file_sha256"] = dict(parent_manifest.get("rule_layer", {}).get("file_sha256") or {})
+
+    knowledge_layer["evidence_chunk_count"] = ablation.effective_evidence_chunk_count
+    knowledge_layer["triple_count"] = ablation.effective_triple_count
+    knowledge_layer["evidence_corpus_sha256"] = evidence_corpus_sha
+    knowledge_layer["triple_corpus_sha256"] = triple_corpus_sha
+    knowledge_layer["corpus_sha256"] = knowledge_corpus_sha
+    knowledge_layer["source_file_sha256"] = dict(
+        parent_manifest.get("knowledge_layer", {}).get("file_sha256") or {}
+    )
 
     effective = dict(effective_core)
+    effective["rule_layer"] = rule_layer
+    effective["knowledge_layer"] = knowledge_layer
+    effective_resource = _manifest_resource_snapshot(effective)
     effective["source_resource"] = source_resource
     effective["effective_resource"] = effective_resource
     effective["parent_resource_bundle_id"] = ablation.parent_resource_bundle_id

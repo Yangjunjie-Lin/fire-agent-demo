@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from fire_agent_demo.evaluation.resource_experiments.config import ExperimentConfigError
-from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
+from fire_agent_demo.evaluation.resource_experiments.config import (
+    ExperimentConfigError,
+    RequiredLayers,
+    parse_required_layers,
     resolve_required_layers,
+)
+from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
     validate_effective_experiment_contract,
 )
 from fire_agent_demo.resources.disabled_resources import normalize_disabled_resources
@@ -26,14 +30,14 @@ class _Cfg:
 
 def test_explicit_no_rule_layer_ablation_allowed():
     class _Exp:
-        raw = {
-            "required_layers": {
+        required_layers = parse_required_layers(
+            {
                 "rule_layer": False,
                 "evidence_layer": True,
                 "kg_triples": True,
                 "dynamic_state": False,
             }
-        }
+        )
 
     result = validate_effective_experiment_contract(
         experiment=_Exp(),
@@ -55,7 +59,7 @@ def test_explicit_no_rule_layer_ablation_allowed():
 
 def test_resolve_required_layers_from_resource_config():
     class _Exp:
-        raw = {}
+        required_layers = RequiredLayers()
 
     layers = resolve_required_layers(experiment=_Exp(), resource_config=_Cfg())
     assert layers.rule_layer is True

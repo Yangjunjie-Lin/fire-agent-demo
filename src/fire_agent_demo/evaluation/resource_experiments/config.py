@@ -38,6 +38,37 @@ class ExperimentConfigError(ValueError):
     """Invalid experiment configuration."""
 
 
+@dataclass(frozen=True)
+class RequiredLayers:
+    rule_layer: bool | None = None
+    evidence_layer: bool | None = None
+    kg_triples: bool | None = None
+    dynamic_state: bool | None = None
+
+    def to_dict(self) -> dict[str, bool]:
+        payload: dict[str, bool] = {}
+        if self.rule_layer is not None:
+            payload["rule_layer"] = bool(self.rule_layer)
+        if self.evidence_layer is not None:
+            payload["evidence_layer"] = bool(self.evidence_layer)
+        if self.kg_triples is not None:
+            payload["kg_triples"] = bool(self.kg_triples)
+        if self.dynamic_state is not None:
+            payload["dynamic_state"] = bool(self.dynamic_state)
+        return payload
+
+
+def parse_required_layers(raw: dict[str, Any] | None) -> RequiredLayers:
+    if not isinstance(raw, dict):
+        return RequiredLayers()
+    return RequiredLayers(
+        rule_layer=raw.get("rule_layer") if "rule_layer" in raw else None,
+        evidence_layer=raw.get("evidence_layer") if "evidence_layer" in raw else None,
+        kg_triples=raw.get("kg_triples") if "kg_triples" in raw else None,
+        dynamic_state=raw.get("dynamic_state") if "dynamic_state" in raw else None,
+    )
+
+
 @dataclass
 class ExperimentConfig:
     """Resolved experiment configuration used by the runner."""
@@ -69,6 +100,7 @@ class ExperimentConfig:
     max_cases: int | None = None
     allow_api_concurrency: bool = False
     formal_mode: bool = False
+    required_layers: RequiredLayers = field(default_factory=RequiredLayers)
     notes: list[str] = field(default_factory=list)
     source_path: Path | None = None
 
@@ -104,7 +136,57 @@ class ExperimentConfig:
         if self.max_cases is not None:
             payload["max_cases"] = self.max_cases
         payload["allow_api_concurrency"] = self.allow_api_concurrency
+        explicit = self.required_layers.to_dict()
+        if explicit:
+            payload["required_layers"] = explicit
         return payload
+
+
+def resolve_required_layers(
+    *,
+    experiment: Any,
+    resource_config: Any,
+) -> RequiredLayers:
+    configured = getattr(experiment, "required_layers", RequiredLayers())
+    knowledge = getattr(resource_config, "knowledge_layer", None)
+    dynamic = getattr(resource_config, "dynamic_layer", None)
+    rule = getattr(resource_config, "rule_layer", None)
+
+    def _layer(explicit: bool | None, default: bool) -> bool:
+        return default if explicit is None else bool(explicit)
+
+    return RequiredLayers(
+        rule_layer=_layer(configured.rule_layer, bool(getattr(rule, "enabled", True))),
+        evidence_layer=_layer(
+            configured.evidence_layer,
+            bool(getattr(knowledge, "enabled", True)),
+        ),
+        kg_triples=_layer(
+            configured.kg_triples,
+            bool(getattr(knowledge, "require_triples", False)),
+        ),
+        dynamic_state=_layer(
+            configured.dynamic_state,
+            bool(getattr(dynamic, "enabled", False)),
+        ),
+    )
+
+
+def resolved_required_layers_dict(
+    *,
+    experiment: ExperimentConfig,
+    resource_config: Any,
+) -> dict[str, bool]:
+    layers = resolve_required_layers(
+        experiment=experiment,
+        resource_config=resource_config,
+    )
+    return {
+        "rule_layer": bool(layers.rule_layer),
+        "evidence_layer": bool(layers.evidence_layer),
+        "kg_triples": bool(layers.kg_triples),
+        "dynamic_state": bool(layers.dynamic_state),
+    }
 
 
 def _rel(path: Path) -> str:
@@ -253,6 +335,7 @@ def load_experiment_config(
         max_cases=max_cases,
         allow_api_concurrency=allow_api_concurrency,
         formal_mode=bool(raw.get("formal_mode", False)),
+        required_layers=parse_required_layers(raw.get("required_layers")),
         notes=[str(item) for item in (raw.get("notes") or [])],
         source_path=config_path,
     )

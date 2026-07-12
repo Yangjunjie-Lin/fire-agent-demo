@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 
 def normalize_relative_path(path: str | Path, *, repo_root: Path | None = None) -> str:
@@ -72,6 +72,47 @@ def fingerprint_corpus(file_sha256: Mapping[str, str]) -> str:
         for key in sorted(file_sha256.keys(), key=lambda item: item.replace("\\", "/"))
     }
     return sha256_text(stable_json_dumps(ordered))
+
+
+_RUNTIME_RECORD_KEYS = frozenset(
+    {
+        "latency_ms",
+        "loaded_at",
+        "module_latency_ms",
+        "absolute_path",
+        "file_path",
+        "runtime_path",
+    }
+)
+
+
+def _canonical_record(record: Mapping[str, Any]) -> dict[str, Any]:
+    payload = {
+        key: value
+        for key, value in record.items()
+        if key not in _RUNTIME_RECORD_KEYS and not str(key).startswith("_runtime_")
+    }
+    return payload
+
+
+def fingerprint_records(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    id_getter: Callable[[Mapping[str, Any], int], str],
+) -> str:
+    """Fingerprint an in-memory record corpus by stable IDs and canonical payloads."""
+    entries: list[tuple[str, dict[str, Any]]] = []
+    for index, record in enumerate(records):
+        record_id = str(id_getter(record, index) or "").strip()
+        if not record_id:
+            continue
+        entries.append((record_id, _canonical_record(record)))
+    entries.sort(key=lambda item: item[0])
+    if not entries:
+        return sha256_text(stable_json_dumps({"records": []}))
+    return sha256_text(
+        stable_json_dumps([{"id": record_id, "record": body} for record_id, body in entries])
+    )
 
 
 def fingerprint_resource_bundle(

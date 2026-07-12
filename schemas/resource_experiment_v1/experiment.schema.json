@@ -47,6 +47,16 @@
       },
       "default": []
     },
+    "required_layers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rule_layer": {"type": "boolean"},
+        "evidence_layer": {"type": "boolean"},
+        "kg_triples": {"type": "boolean"},
+        "dynamic_state": {"type": "boolean"}
+      }
+    },
     "cases": {
       "type": "object",
       "additionalProperties": false,

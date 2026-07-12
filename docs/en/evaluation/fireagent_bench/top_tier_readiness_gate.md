@@ -68,6 +68,12 @@ After Formal Experiment Correctness Closure, the following **engineering infra**
 Mock `mock_offline` runs are isolated under `outputs/interop/<split>/smoke/` and always set `formal_result=false`.
 Overall score is secondary; safety-critical metrics are reported separately.
 
+### Test status staleness (contract closure)
+
+Committed `artifacts/fireagent_bench_v1/paper/reports/test_status.md` still references HEAD `0eb570a` — **historical / stale for current HEAD** (`119a560`+). Do not treat it as evidence for uncommitted contract-closure changes. Regenerate only after sync main → commit → clean tree → full pytest → deterministic formal freeze.
+
+Engineering evidence for contract closure: `outputs/manual/final_contract_closure_test_status.json`.
+
 | Gate | Status | Evidence | Blocker |
 |---|---|---|---|
 | architecture_ready | partial | Route-first + risk single-source + `fire_agent_demo.pipeline` | Legacy `run_behavior_demo(execute_modules=True)` compat wrapper remains |

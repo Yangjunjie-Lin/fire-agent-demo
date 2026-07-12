@@ -191,14 +191,44 @@ def _preflight_mappings(items: list[PublishItemState]) -> list[str]:
         if not mapping.required and not src.exists():
             state.skipped_optional = True
             continue
-        if src.exists() and dest.exists() and _path_is_within(dest, src):
-            errors.append(f"destination must not be inside source: {dest} in {src}")
-        if src.exists() and dest.exists() and _path_is_within(src, dest):
+        if src.exists() and _path_is_within(dest, src):
+            errors.append(
+                f"destination_or_transaction_path_inside_source: {dest} in {src}"
+            )
+        if src.exists() and _path_is_within(src, dest):
             errors.append(f"source must not be inside destination: {src} in {dest}")
         state.source_validated = src.exists()
         active_candidates.append(state)
 
     active = [state for state in active_candidates if not state.skipped_optional]
+    transaction_id = active[0].transaction_id if active else "preflight"
+    for state in active:
+        dest = state.mapping.destination
+        temp = dest.with_name(f".{dest.name}.publish_tmp_{transaction_id}")
+        backup = dest.with_name(f".{dest.name}.publish_bak_{transaction_id}")
+        failed = dest.with_name(f".{dest.name}.publish_failed_{transaction_id}")
+        state.temp_path = temp
+        state.backup_path = backup
+        for label, tx_path in (
+            ("temp", temp),
+            ("backup", backup),
+            ("failed", failed),
+        ):
+            for other in active:
+                other_src = other.mapping.source
+                if other_src.exists() and _path_is_within(tx_path, other_src):
+                    errors.append(
+                        f"destination_or_transaction_path_inside_source: {label} {tx_path} in {other_src}"
+                    )
+            for other in active:
+                other_dest = other.mapping.destination
+                if _path_is_within(tx_path, other_dest) or _path_is_within(
+                    other_dest, tx_path
+                ):
+                    if tx_path != other_dest:
+                        errors.append(
+                            f"transaction path overlap: {label} {tx_path} vs {other_dest}"
+                        )
     for idx, left in enumerate(active):
         left_src = left.mapping.source
         left_dest = left.mapping.destination
@@ -445,6 +475,7 @@ def _base_report(transaction_id: str, mapping_count: int, required_count: int) -
         "lock_path": None,
         "lock_released": False,
         "lock_release_error": None,
+        "lock_warning": False,
         "published_paths": [],
         "errors": [],
         "items": [],
@@ -539,6 +570,16 @@ def transactional_publish_batch(
         report["lock_released"] = release.released
         if release.release_error:
             report["lock_release_error"] = release.release_error
+            report["lock_warning"] = True
+
+    def _finalize_publish_status() -> None:
+        if not report.get("publish_completed"):
+            return
+        if report.get("lock_warning"):
+            if report.get("publish_status") == "passed_with_cleanup_warning":
+                report["publish_status"] = "passed_with_post_commit_warning"
+            elif report.get("publish_status") == "passed":
+                report["publish_status"] = "passed_with_lock_warning"
 
     try:
         preflight_errors = _preflight_mappings(items)
@@ -678,9 +719,11 @@ def transactional_publish_batch(
             report["publish_status"] = "passed"
 
         report["items"] = [_item_report(state) for state in items]
+        _finalize_publish_status()
         return report
     finally:
         _release_lock()
+        _finalize_publish_status()
 
 
 def transactional_publish(

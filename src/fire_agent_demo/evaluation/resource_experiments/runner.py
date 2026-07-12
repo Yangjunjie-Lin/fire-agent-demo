@@ -29,9 +29,14 @@ from fire_agent_demo.evaluation.resource_experiments.config import (
     ExperimentConfig,
     experiment_config_sha256,
     load_experiment_config,
+    resolved_required_layers_dict,
 )
 from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
-    validate_effective_experiment_contract,
+    PreExecutionContractBlockedError,
+    PreExecutionContractResult,
+    build_formal_eligibility_evidence,
+    validate_post_execution_integrity,
+    validate_pre_execution_effective_contract,
 )
 from fire_agent_demo.evaluation.resource_experiments.formal_gate import (
     FormalExperimentBlockedError,
@@ -426,11 +431,18 @@ def _write_resolved_yamls(
     *,
     experiment: ExperimentConfig,
     runtime_config: Any,
+    resource_config: Any | None = None,
 ) -> None:
+    payload = experiment.to_resolved_dict()
+    if resource_config is not None:
+        payload["required_layers"] = resolved_required_layers_dict(
+            experiment=experiment,
+            resource_config=resource_config,
+        )
     atomic_write_text(
         run_dir / "experiment_config.resolved.yaml",
         yaml.safe_dump(
-            experiment.to_resolved_dict(),
+            payload,
             sort_keys=False,
             allow_unicode=True,
         ),
@@ -957,7 +969,59 @@ def run_resource_experiment(
             warmup_case_ids=warmup_ids,
         )
 
-    _write_resolved_yamls(run_dir, experiment=experiment, runtime_config=runtime_config)
+    parent_manifest = dict(base_bundle.manifest or {})
+    effective_manifest = build_effective_resource_manifest(
+        parent_manifest=parent_manifest,
+        ablation=ablation,
+        filtered_bundle=bundle,
+    )
+    from fire_agent_demo.evaluation.freeze.resource_manifest_validator import (
+        validate_resource_manifest,
+    )
+
+    effective_manifest_validation = validate_resource_manifest(effective_manifest)
+    effective_manifest_validation_passed = bool(
+        effective_manifest_validation.get("resource_manifest_validation_passed")
+    )
+    effective_manifest_sha256_start = str(
+        effective_manifest.get("resource_bundle_sha256") or ""
+    )
+
+    pre_contract = validate_pre_execution_effective_contract(
+        experiment=experiment,
+        resource_config=base_bundle.config,
+        resource_bundle=bundle,
+        effective_manifest=effective_manifest,
+        formal_cases=list(sharded),
+        formal_gate_passed=bool(formal_gate.passed),
+        formal_mode=bool(experiment.formal_mode),
+        git_clean=git_clean,
+        behind_main=behind_main,
+        suppress_dynamic=suppress_dynamic,
+        effective_manifest_validation_passed=effective_manifest_validation_passed,
+    )
+    pre_contract_payload = {
+        "passed": pre_contract.passed,
+        "reasons": list(pre_contract.reasons),
+        "required_layers": list(pre_contract.required_layers),
+        "available_layers": list(pre_contract.available_layers),
+        "resource_formal_eligible": pre_contract.resource_formal_eligible,
+    }
+    if pre_contract.dynamic_state_coverage is not None:
+        pre_contract_payload["dynamic_state_coverage"] = (
+            pre_contract.dynamic_state_coverage.to_dict()
+        )
+    atomic_write_json(run_dir / "pre_execution_contract.json", pre_contract_payload)
+
+    _write_resolved_yamls(
+        run_dir,
+        experiment=experiment,
+        runtime_config=runtime_config,
+        resource_config=base_bundle.config,
+    )
+
+    if experiment.formal_mode and not pre_contract.passed:
+        raise PreExecutionContractBlockedError(pre_contract)
 
     done = set(checkpoint.completed_execution_ids) | set(checkpoint.failed_execution_ids)
     pending = [item for item in work_items if item.execution_id not in done]
@@ -1231,28 +1295,47 @@ def run_resource_experiment(
         api_model=None,
     )
     parent_manifest = dict(base_bundle.manifest or {})
-    effective_manifest = build_effective_resource_manifest(
+    effective_manifest_end = build_effective_resource_manifest(
         parent_manifest=parent_manifest,
         ablation=ablation,
         filtered_bundle=bundle,
     )
-    from fire_agent_demo.evaluation.freeze.resource_manifest_validator import (
-        validate_resource_manifest,
-    )
+    effective_manifest_identity_unchanged = str(
+        effective_manifest_end.get("resource_bundle_sha256") or ""
+    ) == effective_manifest_sha256_start
+    effective_manifest = effective_manifest_end
 
     effective_manifest_validation = validate_resource_manifest(effective_manifest)
     effective_manifest_validation_passed = bool(
         effective_manifest_validation.get("resource_manifest_validation_passed")
     )
-    contract = validate_effective_experiment_contract(
-        experiment=experiment,
-        resource_config=base_bundle.config,
-        effective_manifest=effective_manifest,
-        formal_gate_passed=bool(formal_gate.passed),
-        formal_mode=bool(experiment.formal_mode),
-        resource_mutation_detected=resource_mutation_detected,
+
+    post_integrity = validate_post_execution_integrity(
         formal_case_failures=len(formal_failed),
+        resource_mutation_detected=resource_mutation_detected,
+        performance_integrity_passed=not resource_mutation_detected,
+        resume_integrity_passed=bool(integrity.passed),
+        effective_manifest_identity_unchanged=effective_manifest_identity_unchanged,
+    )
+    atomic_write_json(
+        run_dir / "post_execution_integrity.json",
+        {"passed": post_integrity.passed, "reasons": list(post_integrity.reasons)},
+    )
+
+    effective_experiment_contract_passed = bool(
+        pre_contract.passed and post_integrity.passed
+    )
+    formal_eligibility_evidence = build_formal_eligibility_evidence(
+        formal_mode=bool(experiment.formal_mode),
+        parent_formal_gate_passed=bool(formal_gate.passed),
+        pre_execution_effective_contract_passed=bool(pre_contract.passed),
+        post_execution_integrity_passed=bool(post_integrity.passed),
+        effective_experiment_contract_passed=effective_experiment_contract_passed,
         effective_manifest_validation_passed=effective_manifest_validation_passed,
+        resource_mutation_detected=resource_mutation_detected,
+        formal_case_failure_count=len(formal_failed),
+        git_clean_at_start=git_clean,
+        behind_main=behind_main,
     )
 
     if resource_mutation_detected:
@@ -1266,11 +1349,23 @@ def run_resource_experiment(
         post_run_formal_eligible = bool(
             formal_gate.formal_mode
             and formal_gate.passed
-            and contract.passed
+            and pre_contract.passed
+            and post_integrity.passed
             and effective_manifest_validation_passed
+            and effective_experiment_contract_passed
             and not resource_mutation_detected
             and len(formal_failed) == 0
         )
+
+    experiment_formal_eligible = bool(
+        experiment.formal_mode
+        and formal_gate.passed
+        and pre_contract.passed
+        and not resource_mutation_detected
+    )
+    contract_reasons = list(
+        dict.fromkeys([*pre_contract.reasons, *post_integrity.reasons])
+    )
 
     artifact_write_latency_ms = round(
         (time.perf_counter() - artifact_write_started) * 1000.0,
@@ -1303,10 +1398,13 @@ def run_resource_experiment(
         shard_case_count=len(sharded),
         formal_eligible=post_run_formal_eligible,
         formal_eligible_set_by="formal_gate_effective_contract_and_post_run_integrity",
-        resource_formal_eligible=contract.resource_formal_eligible,
-        experiment_formal_eligible=contract.experiment_formal_eligible,
-        effective_experiment_contract_passed=contract.passed,
-        formal_ineligibility_reasons=contract.reasons,
+        resource_formal_eligible=pre_contract.resource_formal_eligible,
+        experiment_formal_eligible=experiment_formal_eligible,
+        effective_experiment_contract_passed=effective_experiment_contract_passed,
+        pre_execution_effective_contract_passed=pre_contract.passed,
+        post_execution_integrity_passed=post_integrity.passed,
+        formal_eligibility_evidence=formal_eligibility_evidence,
+        formal_ineligibility_reasons=contract_reasons,
         git_clean=git_clean,
         parent_resource_bundle_id=ablation.parent_resource_bundle_id,
         parent_resource_bundle_sha256=ablation.parent_resource_bundle_sha256,

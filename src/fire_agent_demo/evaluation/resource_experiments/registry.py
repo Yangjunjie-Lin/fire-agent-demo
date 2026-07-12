@@ -22,6 +22,45 @@ def _layer_file_sha(layer: dict[str, Any], *, key: str) -> str | None:
     return layer.get("corpus_sha256")
 
 
+def _formal_eligibility_evidence_complete(evidence: dict[str, Any] | None) -> bool:
+    if not isinstance(evidence, dict):
+        return False
+    required_keys = (
+        "formal_mode",
+        "parent_formal_gate_passed",
+        "pre_execution_effective_contract_passed",
+        "post_execution_integrity_passed",
+        "effective_experiment_contract_passed",
+        "effective_manifest_validation_passed",
+        "resource_mutation_detected",
+        "formal_case_failure_count",
+        "git_clean_at_start",
+        "behind_main",
+    )
+    for key in required_keys:
+        if key not in evidence:
+            return False
+    if evidence.get("parent_formal_gate_passed") is not True:
+        return False
+    if evidence.get("pre_execution_effective_contract_passed") is not True:
+        return False
+    if evidence.get("post_execution_integrity_passed") is not True:
+        return False
+    if evidence.get("effective_experiment_contract_passed") is not True:
+        return False
+    if evidence.get("effective_manifest_validation_passed") is not True:
+        return False
+    if evidence.get("resource_mutation_detected") is not False:
+        return False
+    if int(evidence.get("formal_case_failure_count") or 0) != 0:
+        return False
+    if evidence.get("git_clean_at_start") is not True:
+        return False
+    if evidence.get("behind_main") != 0:
+        return False
+    return True
+
+
 def git_head(repo_root: Path | None = None) -> str:
     root = repo_root or PROJECT_ROOT
     try:
@@ -145,12 +184,20 @@ def build_experiment_manifest(
     resource_formal_eligible: bool | None = None,
     experiment_formal_eligible: bool | None = None,
     effective_experiment_contract_passed: bool | None = None,
+    pre_execution_effective_contract_passed: bool | None = None,
+    post_execution_integrity_passed: bool | None = None,
+    formal_eligibility_evidence: dict[str, Any] | None = None,
     formal_ineligibility_reasons: list[str] | None = None,
 ) -> dict[str, Any]:
+    ineligibility = list(formal_ineligibility_reasons or [])
     # formal_eligible may only become true via FormalGate + post-run integrity.
     if formal_eligible is True:
         if not formal_eligible_set_by:
             formal_eligible = False
+            ineligibility.append("missing_formal_eligible_provenance")
+        elif not _formal_eligibility_evidence_complete(formal_eligibility_evidence):
+            formal_eligible = False
+            ineligibility.append("incomplete_formal_eligibility_evidence")
     else:
         formal_eligible = False
 
@@ -183,14 +230,14 @@ def build_experiment_manifest(
         "rule_corpus_sha256": (resource_manifest.get("rule_layer") or {}).get(
             "corpus_sha256"
         ),
-        "evidence_corpus_sha256": _layer_file_sha(
-            resource_manifest.get("knowledge_layer") or {},
-            key="evidence_file",
-        ),
-        "kg_triples_sha256": _layer_file_sha(
-            resource_manifest.get("knowledge_layer") or {},
-            key="triple_file",
-        ),
+        "evidence_corpus_sha256": (resource_manifest.get("knowledge_layer") or {}).get(
+            "evidence_corpus_sha256"
+        )
+        or _layer_file_sha(resource_manifest.get("knowledge_layer") or {}, key="evidence_file"),
+        "kg_triples_sha256": (resource_manifest.get("knowledge_layer") or {}).get(
+            "triple_corpus_sha256"
+        )
+        or _layer_file_sha(resource_manifest.get("knowledge_layer") or {}, key="triple_file"),
         "runtime_config_id": runtime_config_id,
         "runtime_config_sha256": runtime_config_sha256,
         "method": method,
@@ -224,7 +271,19 @@ def build_experiment_manifest(
         manifest["effective_experiment_contract_passed"] = bool(
             effective_experiment_contract_passed
         )
-    if formal_ineligibility_reasons is not None:
+    if pre_execution_effective_contract_passed is not None:
+        manifest["pre_execution_effective_contract_passed"] = bool(
+            pre_execution_effective_contract_passed
+        )
+    if post_execution_integrity_passed is not None:
+        manifest["post_execution_integrity_passed"] = bool(
+            post_execution_integrity_passed
+        )
+    if formal_eligibility_evidence is not None:
+        manifest["formal_eligibility_evidence"] = dict(formal_eligibility_evidence)
+    if ineligibility:
+        manifest["formal_ineligibility_reasons"] = ineligibility
+    elif formal_ineligibility_reasons is not None:
         manifest["formal_ineligibility_reasons"] = list(formal_ineligibility_reasons)
     if resource_bundle_sha256_start is not None:
         manifest["resource_bundle_sha256_start"] = resource_bundle_sha256_start

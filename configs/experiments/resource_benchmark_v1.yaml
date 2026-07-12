@@ -32,6 +32,12 @@ execution:
 output:
   root: outputs/resource_experiments
 
+required_layers:
+  rule_layer: true
+  evidence_layer: true
+  kg_triples: false
+  dynamic_state: false
+
 notes:
   - Default workers=1; input/agent LLM off; no paid APIs.
   - formal_eligible remains false unless freeze validators say otherwise.

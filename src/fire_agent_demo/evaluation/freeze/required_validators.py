@@ -10,6 +10,7 @@ RESOURCE_EXPERIMENT_VALIDATOR_KEYS: tuple[str, ...] = (
     "runtime_config_validation_passed",
     "experiment_manifest_validation_passed",
     "performance_integrity_passed",
+    "effective_experiment_contract_passed",
 )
 
 # Always-required freeze validators (None / missing / False all fail).

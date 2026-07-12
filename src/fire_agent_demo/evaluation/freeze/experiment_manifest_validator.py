@@ -16,6 +16,15 @@ REQUIRED_FIELDS = (
     "method",
 )
 
+FORMAL_ELIGIBLE_SET_BY_ALLOWED = frozenset(
+    {
+        "validator",
+        "freeze_validator",
+        "validators",
+        "formal_gate_effective_contract_and_post_run_integrity",
+    }
+)
+
 
 def _skipped(reason: str) -> dict[str, Any]:
     return {
@@ -25,6 +34,37 @@ def _skipped(reason: str) -> dict[str, Any]:
         "errors": [],
         "checked_path": None,
     }
+
+
+def _validate_formal_eligibility_evidence(evidence: Any) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(evidence, dict):
+        return ["formal_eligibility_evidence must be an object when formal_eligible=true"]
+    checks = (
+        ("parent_formal_gate_passed", True),
+        ("pre_execution_effective_contract_passed", True),
+        ("post_execution_integrity_passed", True),
+        ("effective_experiment_contract_passed", True),
+        ("effective_manifest_validation_passed", True),
+        ("resource_mutation_detected", False),
+        ("git_clean_at_start", True),
+    )
+    for key, expected in checks:
+        if evidence.get(key) is not expected:
+            errors.append(
+                f"formal_eligibility_evidence.{key} must be {expected!r}, "
+                f"got {evidence.get(key)!r}"
+            )
+    failure_count = evidence.get("formal_case_failure_count")
+    try:
+        if int(failure_count or 0) != 0:
+            errors.append("formal_eligibility_evidence.formal_case_failure_count must be 0")
+    except (TypeError, ValueError):
+        errors.append("formal_eligibility_evidence.formal_case_failure_count must be 0")
+    behind = evidence.get("behind_main")
+    if behind != 0:
+        errors.append(f"formal_eligibility_evidence.behind_main must be 0, got {behind!r}")
+    return errors
 
 
 def validate_experiment_manifest(
@@ -71,17 +111,6 @@ def validate_experiment_manifest(
         if value is None or (isinstance(value, str) and not str(value).strip()):
             errors.append(f"missing required field: {field}")
 
-    # formal_eligible may only be true when validators set it; CLI must not force it.
-    if manifest.get("formal_eligible") is True and manifest.get(
-        "formal_eligible_set_by"
-    ) not in {"validator", "freeze_validator", "validators"}:
-        # Soft check: require explicit provenance when claiming formal eligibility.
-        if not manifest.get("formal_eligibility_evidence"):
-            errors.append(
-                "formal_eligible=true requires validator provenance "
-                "(formal_eligible_set_by or formal_eligibility_evidence)"
-            )
-
     if manifest.get("real_world_execution_allowed") is True:
         errors.append("real_world_execution_allowed must be false")
     if manifest.get("allow_persist") is True:
@@ -94,6 +123,30 @@ def validate_experiment_manifest(
                 errors.append("case_count must be >= 0")
         except (TypeError, ValueError):
             errors.append("case_count must be an integer")
+
+    if manifest.get("formal_eligible") is True:
+        set_by = manifest.get("formal_eligible_set_by")
+        if set_by not in FORMAL_ELIGIBLE_SET_BY_ALLOWED:
+            errors.append(
+                f"formal_eligible=true requires allowed formal_eligible_set_by, got {set_by!r}"
+            )
+        evidence = manifest.get("formal_eligibility_evidence")
+        if not evidence:
+            errors.append(
+                "formal_eligible=true requires complete formal_eligibility_evidence"
+            )
+        else:
+            errors.extend(_validate_formal_eligibility_evidence(evidence))
+        if manifest.get("effective_experiment_contract_passed") is not True:
+            errors.append("formal_eligible=true requires effective_experiment_contract_passed=true")
+        if manifest.get("pre_execution_effective_contract_passed") is not True:
+            errors.append(
+                "formal_eligible=true requires pre_execution_effective_contract_passed=true"
+            )
+        if manifest.get("post_execution_integrity_passed") is not True:
+            errors.append(
+                "formal_eligible=true requires post_execution_integrity_passed=true"
+            )
 
     return {
         "experiment_manifest_validation_passed": not errors,

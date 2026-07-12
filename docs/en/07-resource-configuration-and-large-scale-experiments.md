@@ -152,6 +152,20 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 - Ablation writes `parent_resource_manifest.json` + `effective_resource_manifest.json`; `resource_manifest.json` is the effective view.
 - Preflight: `check_large_scale_readiness.py`. Unified smoke: `run_large_scale_readiness_smoke.py`.
 
+## 4.5 Formal experiment contract (closure)
+
+| Topic | Behavior |
+| --- | --- |
+| `required_layers` | Typed YAML + schema; explicit layer contract. Ablation names do **not** auto-relax requirements. Resolved values are written to `experiment_config.resolved.yaml`. |
+| Pre-execution contract | Runs before warmup/cases: resource eligibility, layer counts, dynamic coverage, git clean, behind-main, manifest schema. Formal failure → `pre_execution_contract.json`, zero provider API calls. |
+| Post-execution integrity | After cases: formal failures, resource mutation, resume/performance integrity, manifest identity. |
+| Dynamic coverage | `dynamic_snapshot_suppressed=false` does **not** imply availability; required dynamic layer needs valid per-case snapshots or an audited bundle default. |
+| Corpus SHA | Parent file SHA vs effective in-memory record corpus SHA are separate; ablations fingerprint filtered records via `fingerprint_records()`. |
+| Formal eligibility | Structured `formal_eligibility_evidence` in experiment manifest; freeze requires `effective_experiment_contract_passed=true` when `resource_experiment_required=true`. |
+| Freeze status | Artifact validation, publish transaction, and completion status are separate; cleanup/lock warnings are **not** full freeze success. |
+
+Example ablation config: `configs/experiments/resource_ablation_formal_v1.example.yaml`.
+
 ## 5. Code map (control plane)
 
 | Layer | Path |

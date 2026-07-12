@@ -91,6 +91,10 @@ def _write_run_status(
     cleanup_warning: bool = False,
     lock_acquired: bool = False,
     lock_released: bool = False,
+    lock_release_error: str | None = None,
+    lock_warning: bool = False,
+    freeze_completion_status: str | None = None,
+    transaction_id: str | None = None,
 ) -> dict[str, Any]:
     payload = {
         "execution_class": execution_class,
@@ -112,7 +116,13 @@ def _write_run_status(
         "cleanup_warning": cleanup_warning,
         "lock_acquired": lock_acquired,
         "lock_released": lock_released,
+        "lock_release_error": lock_release_error,
+        "lock_warning": lock_warning,
     }
+    if freeze_completion_status is not None:
+        payload["freeze_completion_status"] = freeze_completion_status
+    if transaction_id is not None:
+        payload["transaction_id"] = transaction_id
     run_root.mkdir(parents=True, exist_ok=True)
     _status_path(run_root).write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
@@ -152,6 +162,10 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
     cleanup_warning = False
     lock_acquired = False
     lock_released = False
+    lock_release_error: str | None = None
+    lock_warning = False
+    freeze_completion_status: str | None = None
+    publish_transaction_id: str | None = None
 
     def finish(
         exit_code: int,
@@ -170,6 +184,10 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         cleanup_warning_override: bool | None = None,
         lock_acquired_override: bool | None = None,
         lock_released_override: bool | None = None,
+        lock_release_error_override: str | None = None,
+        lock_warning_override: bool | None = None,
+        freeze_completion_status_override: str | None = None,
+        transaction_id_override: str | None = None,
     ) -> int:
         _write_run_status(
             run_root,
@@ -243,6 +261,26 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 lock_released
                 if lock_released_override is None
                 else lock_released_override
+            ),
+            lock_release_error=(
+                lock_release_error
+                if lock_release_error_override is None
+                else lock_release_error_override
+            ),
+            lock_warning=(
+                lock_warning
+                if lock_warning_override is None
+                else lock_warning_override
+            ),
+            freeze_completion_status=(
+                freeze_completion_status
+                if freeze_completion_status_override is None
+                else freeze_completion_status_override
+            ),
+            transaction_id=(
+                publish_transaction_id
+                if transaction_id_override is None
+                else transaction_id_override
             ),
         )
         return exit_code
@@ -704,6 +742,9 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 cleanup_warning = bool(publish_report.get("cleanup_warning"))
                 lock_acquired = bool(publish_report.get("lock_acquired"))
                 lock_released = bool(publish_report.get("lock_released"))
+                lock_release_error = publish_report.get("lock_release_error")
+                lock_warning = bool(publish_report.get("lock_warning"))
+                publish_transaction_id = str(publish_report.get("transaction_id") or "")
 
                 if publish_status == "passed_with_cleanup_warning":
                     print(
@@ -714,10 +755,33 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                     fail_manifest.write_text(
                         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
                     )
+                    freeze_completion_status = "failed_cleanup"
                     return finish(
                         4,
                         freeze_status="failed_cleanup",
                         publish_status_override=publish_status,
+                        freeze_completion_status_override=freeze_completion_status,
+                        transaction_id_override=publish_transaction_id,
+                    )
+                if publish_status in {
+                    "passed_with_lock_warning",
+                    "passed_with_post_commit_warning",
+                }:
+                    print(
+                        f"ERROR: publish succeeded but lock release failed: {publish_report}",
+                        file=sys.stderr,
+                    )
+                    fail_manifest = path_ctx.paper_artifact_manifest_failed
+                    fail_manifest.write_text(
+                        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+                    )
+                    freeze_completion_status = "failed_lock_cleanup"
+                    return finish(
+                        4,
+                        freeze_status="failed_lock_cleanup",
+                        publish_status_override=publish_status,
+                        freeze_completion_status_override=freeze_completion_status,
+                        transaction_id_override=publish_transaction_id,
                     )
                 if publish_status != "passed":
                     print(
