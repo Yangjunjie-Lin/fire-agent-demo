@@ -131,6 +131,9 @@ def _validate(paths: dict[str, Path], **kwargs):
         repo_root=paths["repo_root"],
         run_root=paths["run_root"],
         expected_artifact_manifest_path=paths["paper"],
+        expected_publish_status_path=paths["publish"],
+        expected_freeze_run_status_path=paths["freeze"],
+        expected_consistency_report_path=paths["consistency"],
         **kwargs,
     )
 
@@ -139,7 +142,10 @@ def test_receipt_valid_when_all_shas_match(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
     result = _validate(paths, expected_transaction_id="tx1", expected_source_commit_sha="abc123")
     assert result["validation_passed"] is True
-    assert result["artifact_manifest_sha_matches"] is True
+    assert result["schema_valid"] is True
+    assert result["header_schema_valid"] is True
+    assert result["binding_schema_valid"] is True
+    assert result["semantic_validation_passed"] is True
     assert result["publish_status_sha_matches"] is True
     assert result["freeze_run_status_sha_matches"] is True
     assert result["consistency_report_sha_matches"] is True

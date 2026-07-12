@@ -39,10 +39,10 @@ from fire_agent_demo.evaluation.freeze.preflight import (
 from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
 from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
     FreezeReceiptWriteError,
+    try_write_freeze_completion_receipt_validation_report,
     validate_freeze_completion_receipt,
     validate_freeze_status_consistency_paths,
     write_freeze_completion_receipt,
-    write_freeze_completion_receipt_validation_report,
 )
 from fire_agent_demo.evaluation.freeze.required_validators import (
     core_validators_ok,
@@ -165,6 +165,16 @@ def _write_run_status(
     return payload
 
 
+def _safe_unlink_receipt(path: Path) -> tuple[bool, str | None]:
+    if not path.is_file():
+        return True, None
+    try:
+        path.unlink()
+    except OSError as exc:
+        return False, f"receipt deletion failed: {type(exc).__name__}: {exc}"
+    return True, None
+
+
 def _apply_receipt_validation_outcome(
     *,
     run_root: Path,
@@ -185,15 +195,17 @@ def _apply_receipt_validation_outcome(
     final_mirror: dict[str, Any],
     prior_consistency: dict[str, Any],
 ) -> tuple[int, dict[str, Any]]:
-    write_freeze_completion_receipt_validation_report(
-        receipt_validation_path,
-        receipt_validation,
-    )
     if receipt_validation.get("validation_passed"):
-        return 0, {**prior_consistency, "receipt_validation": receipt_validation}
-
-    if receipt_path.is_file():
-        receipt_path.unlink()
+        report_written, report_error = try_write_freeze_completion_receipt_validation_report(
+            receipt_validation_path,
+            receipt_validation,
+        )
+        enriched = {
+            **receipt_validation,
+            "receipt_validation_report_written": report_written,
+            "receipt_validation_report_error": report_error,
+        }
+        return 0, {**prior_consistency, "receipt_validation": enriched}
 
     _write_run_status(
         run_root,
@@ -229,7 +241,22 @@ def _apply_receipt_validation_outcome(
         allow_provisional_pass=False,
     )
     write_json(consistency_path, final_consistency)
-    final_consistency["receipt_validation"] = receipt_validation
+
+    removal_attempted = receipt_path.is_file()
+    removed, removal_error = _safe_unlink_receipt(receipt_path)
+    enriched = {
+        **receipt_validation,
+        "invalid_receipt_removal_attempted": removal_attempted,
+        "invalid_receipt_removed": removed and removal_attempted,
+        "invalid_receipt_removal_error": removal_error,
+    }
+    report_written, report_error = try_write_freeze_completion_receipt_validation_report(
+        receipt_validation_path,
+        enriched,
+    )
+    enriched["receipt_validation_report_written"] = report_written
+    enriched["receipt_validation_report_error"] = report_error
+    final_consistency["receipt_validation"] = enriched
     return 4, final_consistency
 
 
@@ -428,6 +455,9 @@ def _finalize_serialized_freeze_publish(
                 repo_root=repo_root,
                 run_root=run_root,
                 expected_artifact_manifest_path=paper_manifest_path,
+                expected_publish_status_path=publish_status_path,
+                expected_freeze_run_status_path=freeze_run_status_path,
+                expected_consistency_report_path=consistency_path,
                 expected_transaction_id=str(publish_report.get("transaction_id") or ""),
                 expected_source_commit_sha=source_commit_sha,
             )
@@ -436,7 +466,10 @@ def _finalize_serialized_freeze_publish(
                 "validation_passed": False,
                 "receipt_present": receipt_path.is_file(),
                 "receipt_valid_json": False,
+                "header_schema_valid": False,
+                "binding_schema_valid": False,
                 "schema_valid": False,
+                "semantic_validation_passed": False,
                 "transaction_id_matches": False,
                 "source_commit_matches": False,
                 "artifact_manifest_sha_matches": False,

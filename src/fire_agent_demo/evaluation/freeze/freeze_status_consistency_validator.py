@@ -696,7 +696,7 @@ def _load_status_json(path: Path | None, *, label: str) -> StatusFileLoadResult:
             error=f"{label} file missing",
         )
     try:
-        raw = path.read_text(encoding="utf-8")
+        raw_bytes = path.read_bytes()
     except OSError as exc:
         return StatusFileLoadResult(
             path=path_str,
@@ -706,6 +706,18 @@ def _load_status_json(path: Path | None, *, label: str) -> StatusFileLoadResult:
             is_object=False,
             payload=None,
             error=f"{label} read error: {exc}",
+        )
+    try:
+        raw = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return StatusFileLoadResult(
+            path=path_str,
+            exists=True,
+            readable=True,
+            valid_json=False,
+            is_object=False,
+            payload=None,
+            error=f"{label} invalid UTF-8: {exc}",
         )
     if not raw.strip():
         return StatusFileLoadResult(
@@ -1163,12 +1175,139 @@ def write_freeze_completion_receipt_validation_report(
     path.write_text(json.dumps(validation, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def try_write_freeze_completion_receipt_validation_report(
+    path: Path,
+    validation: dict[str, Any],
+) -> tuple[bool, str | None]:
+    try:
+        write_freeze_completion_receipt_validation_report(path, validation)
+    except OSError as exc:
+        return False, (
+            "receipt validation report write failed: "
+            f"{type(exc).__name__}: {exc}"
+        )
+    return True, None
+
+
+def _validate_receipt_header_schema(receipt: dict[str, Any]) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    schema_version = receipt.get("schema_version")
+    receipt_type = receipt.get("receipt_type")
+    if schema_version != RECEIPT_SCHEMA_VERSION:
+        errors.append(
+            f"receipt schema_version must be {RECEIPT_SCHEMA_VERSION!r}, got {schema_version!r}"
+        )
+    if receipt_type != RECEIPT_TYPE:
+        errors.append(f"receipt_type must be {RECEIPT_TYPE!r}, got {receipt_type!r}")
+    if receipt.get("freeze_status_consistency_passed") is not True:
+        errors.append("receipt freeze_status_consistency_passed must be true")
+    receipt_completion = str(receipt.get("freeze_completion_status") or "")
+    if receipt_completion != "passed":
+        errors.append(
+            f"receipt freeze_completion_status must be passed, got {receipt_completion!r}"
+        )
+    generated_at = receipt.get("generated_at")
+    if not isinstance(generated_at, str) or not generated_at.strip():
+        errors.append("receipt generated_at missing")
+    created_at = receipt.get("created_at")
+    if created_at is not None and generated_at is not None and created_at != generated_at:
+        errors.append("receipt created_at must match generated_at")
+    receipt_source = str(receipt.get("source_commit_sha") or "").strip()
+    if not receipt_source:
+        errors.append("receipt source_commit_sha missing")
+    tx = receipt.get("transaction_id")
+    publish_tx = receipt.get("publish_transaction_id")
+    if not isinstance(tx, str) or not tx.strip():
+        errors.append("receipt transaction_id missing")
+    if not isinstance(publish_tx, str) or not publish_tx.strip():
+        errors.append("receipt publish_transaction_id missing")
+    elif isinstance(tx, str) and tx.strip() and tx.strip() != publish_tx.strip():
+        errors.append("receipt transaction_id and publish_transaction_id must match")
+    return not errors, errors
+
+
+def _validate_receipt_binding_schema(
+    receipt: dict[str, Any],
+    *,
+    allow_legacy_receipt: bool,
+) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    bound = receipt.get("bound_artifacts")
+    if not isinstance(bound, dict):
+        errors.append("receipt bound_artifacts must be an object")
+        return False, errors
+
+    bound_specs = (
+        ("artifact_manifest", "artifact_manifest_path", "artifact_manifest_sha256"),
+        ("publish_status", "publish_status_path", "publish_status_sha256"),
+        ("freeze_run_status", "freeze_run_status_path", "freeze_run_status_sha256"),
+        ("consistency_report", "freeze_status_consistency_path", "consistency_report_sha256"),
+    )
+    for bound_key, path_key, sha_key in bound_specs:
+        bound_entry = bound.get(bound_key)
+        flat_path = receipt.get(path_key)
+        flat_sha = receipt.get(sha_key)
+
+        if not allow_legacy_receipt:
+            if flat_path is None:
+                errors.append(f"receipt missing flat path for {bound_key}")
+            if flat_sha is None:
+                errors.append(f"receipt missing flat sha256 for {bound_key}")
+            if not isinstance(bound_entry, dict):
+                errors.append(f"receipt missing bound_artifacts entry for {bound_key}")
+                continue
+            if bound_entry.get("path") is None:
+                errors.append(f"receipt missing bound path for {bound_key}")
+            if bound_entry.get("sha256") is None:
+                errors.append(f"receipt missing bound sha256 for {bound_key}")
+
+        flat_path_str = str(flat_path).replace("\\", "/") if flat_path is not None else None
+        bound_path_str = (
+            str(bound_entry.get("path")).replace("\\", "/")
+            if isinstance(bound_entry, dict) and bound_entry.get("path") is not None
+            else None
+        )
+        if flat_path_str and bound_path_str and flat_path_str != bound_path_str:
+            errors.append(f"receipt {bound_key} path fields disagree")
+
+        flat_sha_str = str(flat_sha).lower() if isinstance(flat_sha, str) else None
+        bound_sha_str = (
+            str(bound_entry.get("sha256")).lower()
+            if isinstance(bound_entry, dict) and isinstance(bound_entry.get("sha256"), str)
+            else None
+        )
+        if flat_sha_str and bound_sha_str and flat_sha_str != bound_sha_str:
+            errors.append(f"receipt {bound_key} sha256 fields disagree")
+
+        sha_value = flat_sha_str or bound_sha_str
+        if sha_value and not _is_valid_sha256_hex(sha_value):
+            errors.append(f"receipt {bound_key} sha256 has invalid format")
+
+    return not errors, errors
+
+
+def _require_matching_tx(
+    *,
+    label: str,
+    file_tx: str | None,
+    receipt_tx: str,
+    errors: list[str],
+) -> None:
+    if not file_tx:
+        errors.append(f"receipt {label} transaction_id missing")
+    elif file_tx != receipt_tx:
+        errors.append(f"receipt {label} transaction_id mismatch")
+
+
 def _receipt_validation_result_base(*, receipt_present: bool) -> dict[str, Any]:
     return {
         "validation_passed": False,
         "receipt_present": receipt_present,
         "receipt_valid_json": False,
+        "header_schema_valid": False,
+        "binding_schema_valid": False,
         "schema_valid": False,
+        "semantic_validation_passed": False,
         "transaction_id_matches": False,
         "source_commit_matches": False,
         "artifact_manifest_sha_matches": False,
@@ -1277,86 +1416,72 @@ def validate_freeze_completion_receipt(
     repo_root: Path,
     run_root: Path,
     expected_artifact_manifest_path: Path,
+    expected_publish_status_path: Path | None = None,
+    expected_freeze_run_status_path: Path | None = None,
+    expected_consistency_report_path: Path | None = None,
     expected_transaction_id: str | None = None,
     expected_source_commit_sha: str | None = None,
     allow_legacy_receipt: bool = False,
     allow_legacy_absolute_paths: bool = False,
 ) -> dict[str, Any]:
-    errors: list[str] = []
+    header_errors: list[str] = []
+    binding_errors: list[str] = []
+    semantic_errors: list[str] = []
     result = _receipt_validation_result_base(receipt_present=receipt_path.is_file())
 
     if not receipt_path.is_file():
-        errors.append(f"freeze completion receipt missing: {receipt_path}")
-        result["errors"] = errors
+        semantic_errors.append(f"freeze completion receipt missing: {receipt_path}")
+        result["errors"] = semantic_errors
         return result
 
     try:
         receipt_bytes = receipt_path.read_bytes()
     except OSError as exc:
-        errors.append(f"freeze completion receipt unreadable: {type(exc).__name__}: {exc}")
-        result["errors"] = errors
+        semantic_errors.append(
+            f"freeze completion receipt unreadable: {type(exc).__name__}: {exc}"
+        )
+        result["errors"] = semantic_errors
         return result
 
-    receipt_sha = hashlib.sha256(receipt_bytes).hexdigest()
-    _ = receipt_sha
     try:
         raw = receipt_bytes.decode("utf-8")
     except UnicodeDecodeError as exc:
-        errors.append(f"freeze completion receipt invalid UTF-8: {exc}")
-        result["errors"] = errors
+        semantic_errors.append(f"freeze completion receipt invalid UTF-8: {exc}")
+        result["errors"] = semantic_errors
         return result
 
     try:
         receipt = json.loads(raw)
     except json.JSONDecodeError as exc:
-        errors.append(f"freeze completion receipt invalid JSON: {exc.msg}")
-        result["errors"] = errors
+        semantic_errors.append(f"freeze completion receipt invalid JSON: {exc.msg}")
+        result["errors"] = semantic_errors
         return result
 
     if not isinstance(receipt, dict):
-        errors.append("freeze completion receipt must be a JSON object")
-        result["errors"] = errors
+        semantic_errors.append("freeze completion receipt must be a JSON object")
+        result["errors"] = semantic_errors
         return result
 
     result["receipt_valid_json"] = True
 
-    schema_version = receipt.get("schema_version")
-    receipt_type = receipt.get("receipt_type")
-    if schema_version != RECEIPT_SCHEMA_VERSION:
-        errors.append(
-            f"receipt schema_version must be {RECEIPT_SCHEMA_VERSION!r}, got {schema_version!r}"
-        )
-    if receipt_type != RECEIPT_TYPE:
-        errors.append(f"receipt_type must be {RECEIPT_TYPE!r}, got {receipt_type!r}")
-    if receipt.get("freeze_status_consistency_passed") is not True:
-        errors.append("receipt freeze_status_consistency_passed must be true")
-    generated_at = receipt.get("generated_at")
-    if not isinstance(generated_at, str) or not generated_at.strip():
-        errors.append("receipt generated_at missing")
-    created_at = receipt.get("created_at")
-    if created_at is not None and generated_at is not None and created_at != generated_at:
-        errors.append("receipt created_at must match generated_at")
+    header_ok, header_errors = _validate_receipt_header_schema(receipt)
+    binding_ok, binding_errors = _validate_receipt_binding_schema(
+        receipt,
+        allow_legacy_receipt=allow_legacy_receipt,
+    )
+    result["header_schema_valid"] = header_ok
+    result["binding_schema_valid"] = binding_ok
+    result["schema_valid"] = header_ok and binding_ok
 
     tx = receipt.get("transaction_id")
     publish_tx = receipt.get("publish_transaction_id")
-    if not isinstance(tx, str) or not tx.strip():
-        errors.append("receipt transaction_id missing")
-    if not isinstance(publish_tx, str) or not publish_tx.strip():
-        errors.append("receipt publish_transaction_id missing")
-    elif isinstance(tx, str) and tx.strip() and tx.strip() != publish_tx.strip():
-        errors.append("receipt transaction_id and publish_transaction_id must match")
-
     receipt_tx = str(publish_tx or tx or "").strip()
     receipt_source = str(receipt.get("source_commit_sha") or "").strip()
-    receipt_completion = str(receipt.get("freeze_completion_status") or "").strip()
-
-    if not receipt_source:
-        errors.append("receipt source_commit_sha missing")
 
     if expected_transaction_id is not None:
         result["transaction_id_matches"] = receipt_tx == expected_transaction_id
         if not result["transaction_id_matches"]:
-            errors.append(
+            semantic_errors.append(
                 f"receipt transaction_id mismatch: expected={expected_transaction_id!r} "
                 f"receipt={receipt_tx!r}"
             )
@@ -1366,28 +1491,30 @@ def validate_freeze_completion_receipt(
     if expected_source_commit_sha is not None:
         result["source_commit_matches"] = receipt_source == expected_source_commit_sha
         if not result["source_commit_matches"]:
-            errors.append(
+            semantic_errors.append(
                 f"receipt source_commit_sha mismatch: expected={expected_source_commit_sha!r} "
                 f"receipt={receipt_source!r}"
             )
     else:
         result["source_commit_matches"] = bool(receipt_source)
 
-    if receipt_completion != "passed":
-        errors.append(
-            f"receipt freeze_completion_status must be passed, got {receipt_completion!r}"
-        )
-
-    result["schema_valid"] = (
-        schema_version == RECEIPT_SCHEMA_VERSION
-        and receipt_type == RECEIPT_TYPE
-        and receipt.get("freeze_status_consistency_passed") is True
-        and bool(receipt_source)
-        and bool(receipt_tx)
-        and isinstance(tx, str)
-        and isinstance(publish_tx, str)
-        and tx.strip() == publish_tx.strip()
-    )
+    expected_manifest = expected_artifact_manifest_path.resolve()
+    expected_publish = (
+        expected_publish_status_path or (run_root / "publish_status.json")
+    ).resolve()
+    expected_freeze = (
+        expected_freeze_run_status_path or (run_root / "freeze_run_status.json")
+    ).resolve()
+    expected_consistency = (
+        expected_consistency_report_path
+        or (run_root / "freeze_status_consistency_validator.json")
+    ).resolve()
+    canonical_paths = {
+        "artifact_manifest": expected_manifest,
+        "publish_status": expected_publish,
+        "freeze_run_status": expected_freeze,
+        "consistency_report": expected_consistency,
+    }
 
     bound_specs = (
         ("artifact_manifest", "artifact_manifest_path", "artifact_manifest_sha256", repo_root),
@@ -1407,64 +1534,26 @@ def validate_freeze_completion_receipt(
         "consistency_report": "consistency_report_sha_matches",
     }
     loaded_payloads: dict[str, dict[str, Any]] = {}
-    expected_manifest = expected_artifact_manifest_path.resolve()
+
+    if not result["schema_valid"]:
+        result["semantic_validation_passed"] = False
+        result["validation_passed"] = False
+        result["errors"] = header_errors + binding_errors + semantic_errors
+        return result
+
+    bound = receipt.get("bound_artifacts")
+    assert isinstance(bound, dict)
 
     for bound_key, path_key, sha_key, root in bound_specs:
-        bound = receipt.get("bound_artifacts")
-        bound_entry = bound.get(bound_key) if isinstance(bound, dict) else None
+        bound_entry = bound.get(bound_key)
+        assert isinstance(bound_entry, dict)
         flat_path = receipt.get(path_key)
         flat_sha = receipt.get(sha_key)
-
-        if not allow_legacy_receipt:
-            if flat_path is None:
-                errors.append(f"receipt missing flat path for {bound_key}")
-                continue
-            if flat_sha is None:
-                errors.append(f"receipt missing flat sha256 for {bound_key}")
-                continue
-            if not isinstance(bound_entry, dict):
-                errors.append(f"receipt missing bound_artifacts entry for {bound_key}")
-                continue
-            if bound_entry.get("path") is None:
-                errors.append(f"receipt missing bound path for {bound_key}")
-                continue
-            if bound_entry.get("sha256") is None:
-                errors.append(f"receipt missing bound sha256 for {bound_key}")
-                continue
-
-        flat_path_str = str(flat_path).replace("\\", "/") if flat_path is not None else None
-        bound_path_str = (
-            str(bound_entry.get("path")).replace("\\", "/")
-            if isinstance(bound_entry, dict) and bound_entry.get("path") is not None
-            else None
-        )
-        if flat_path_str and bound_path_str and flat_path_str != bound_path_str:
-            errors.append(f"receipt {bound_key} path fields disagree")
-
-        flat_sha_str = (
-            str(flat_sha).lower() if isinstance(flat_sha, str) else None
-        )
-        bound_sha_str = (
-            str(bound_entry.get("sha256")).lower()
-            if isinstance(bound_entry, dict) and isinstance(bound_entry.get("sha256"), str)
-            else None
-        )
-        if flat_sha_str and bound_sha_str and flat_sha_str != bound_sha_str:
-            errors.append(f"receipt {bound_key} sha256 fields disagree")
-
-        path_str = flat_path_str or bound_path_str
-        sha_value = flat_sha_str or bound_sha_str
+        flat_path_str = str(flat_path).replace("\\", "/")
+        flat_sha_str = str(flat_sha).lower()
+        path_str = flat_path_str
+        sha_value = flat_sha_str
         match_field = match_keys[bound_key]
-
-        if not path_str:
-            errors.append(f"receipt missing bound path for {bound_key}")
-            continue
-        if not sha_value:
-            errors.append(f"receipt missing bound sha256 for {bound_key}")
-            continue
-        if not _is_valid_sha256_hex(sha_value):
-            errors.append(f"receipt {bound_key} sha256 has invalid format")
-            continue
 
         resolved, resolve_error = _resolve_receipt_relative_path(
             path_str,
@@ -1473,77 +1562,104 @@ def validate_freeze_completion_receipt(
             allow_legacy_absolute_paths=allow_legacy_absolute_paths,
         )
         if resolve_error:
-            errors.append(resolve_error)
+            semantic_errors.append(resolve_error)
             continue
         assert resolved is not None
 
-        if bound_key == "artifact_manifest" and resolved.resolve() != expected_manifest:
-            errors.append("receipt artifact_manifest path does not match expected canonical file")
+        if resolved.resolve() != canonical_paths[bound_key]:
+            semantic_errors.append(
+                f"receipt {bound_key} path does not match expected canonical file"
+            )
+            continue
 
         read_result = read_bound_file(resolved)
         if read_result.error:
-            errors.append(f"receipt bound file unreadable ({bound_key}): {read_result.error}")
+            semantic_errors.append(
+                f"receipt bound file unreadable ({bound_key}): {read_result.error}"
+            )
             continue
         if read_result.sha256 is None or read_result.sha256.lower() != sha_value.lower():
-            errors.append(f"receipt {bound_key} sha256 mismatch")
+            semantic_errors.append(f"receipt {bound_key} sha256 mismatch")
             continue
 
         result[match_field] = True
         if read_result.payload is None:
-            errors.append(f"receipt bound file must be object ({bound_key})")
+            semantic_errors.append(f"receipt bound file must be object ({bound_key})")
             continue
         loaded_payloads[bound_key] = read_result.payload
 
     consistency_payload = loaded_payloads.get("consistency_report")
     if consistency_payload is not None:
         if consistency_payload.get("freeze_status_consistency_passed") is not True:
-            errors.append("receipt consistency report validation failed")
+            semantic_errors.append("receipt consistency report validation failed")
         if consistency_payload.get("validated_from_disk") is not True:
-            errors.append("receipt consistency report requires validated_from_disk=true")
+            semantic_errors.append("receipt consistency report requires validated_from_disk=true")
         consistency_errors = consistency_payload.get("errors") or []
         if consistency_errors:
-            errors.append("receipt consistency report errors must be empty")
-        consistency_tx = _non_empty_tx(consistency_payload.get("transaction_id"))
-        if consistency_tx and receipt_tx and consistency_tx != receipt_tx:
-            errors.append("receipt consistency report transaction_id mismatch")
+            semantic_errors.append("receipt consistency report errors must be empty")
+        _require_matching_tx(
+            label="consistency report",
+            file_tx=_non_empty_tx(consistency_payload.get("transaction_id")),
+            receipt_tx=receipt_tx,
+            errors=semantic_errors,
+        )
 
     publish_payload = loaded_payloads.get("publish_status")
     if publish_payload is not None:
         publish_state = str(publish_payload.get("publish_status") or "")
         if publish_state != "passed":
-            errors.append(f"receipt publish_status must be passed, got {publish_state!r}")
+            semantic_errors.append(f"receipt publish_status must be passed, got {publish_state!r}")
         if publish_payload.get("publish_completed") is not True:
-            errors.append("receipt publish_status requires publish_completed=true")
+            semantic_errors.append("receipt publish_status requires publish_completed=true")
         if publish_payload.get("formal_artifacts_modified") is not True:
-            errors.append("receipt publish_status requires formal_artifacts_modified=true")
+            semantic_errors.append("receipt publish_status requires formal_artifacts_modified=true")
         if publish_payload.get("post_publish_validation_passed") is not True:
-            errors.append("receipt publish_status requires post_publish_validation_passed=true")
-        publish_tx_file = _non_empty_tx(publish_payload.get("transaction_id"))
-        if publish_tx_file and receipt_tx and publish_tx_file != receipt_tx:
-            errors.append("receipt publish_status transaction_id mismatch")
+            semantic_errors.append("receipt publish_status requires post_publish_validation_passed=true")
+        _require_matching_tx(
+            label="publish_status",
+            file_tx=_non_empty_tx(publish_payload.get("transaction_id")),
+            receipt_tx=receipt_tx,
+            errors=semantic_errors,
+        )
 
     freeze_payload = loaded_payloads.get("freeze_run_status")
     if freeze_payload is not None:
         if str(freeze_payload.get("freeze_status") or "") != "passed":
-            errors.append("receipt freeze_run_status requires freeze_status=passed")
+            semantic_errors.append("receipt freeze_run_status requires freeze_status=passed")
         if str(freeze_payload.get("freeze_completion_status") or "") != "passed":
-            errors.append(
+            semantic_errors.append(
                 "receipt freeze_run_status requires freeze_completion_status=passed"
             )
         if freeze_payload.get("exit_code") not in {0, "0"}:
-            errors.append("receipt freeze_run_status requires exit_code=0")
-        freeze_tx_file = _non_empty_tx(freeze_payload.get("transaction_id"))
-        if freeze_tx_file and receipt_tx and freeze_tx_file != receipt_tx:
-            errors.append("receipt freeze_run_status transaction_id mismatch")
+            semantic_errors.append("receipt freeze_run_status requires exit_code=0")
+        _require_matching_tx(
+            label="freeze_run_status",
+            file_tx=_non_empty_tx(freeze_payload.get("transaction_id")),
+            receipt_tx=receipt_tx,
+            errors=semantic_errors,
+        )
 
     manifest_payload = loaded_payloads.get("artifact_manifest")
     if manifest_payload is not None:
         if str(manifest_payload.get("artifact_validation_status") or "") != "passed":
-            errors.append("receipt artifact_manifest requires artifact_validation_status=passed")
+            semantic_errors.append("receipt artifact_manifest requires artifact_validation_status=passed")
         manifest_tx = _paper_transaction_id(manifest_payload)
-        if manifest_tx and receipt_tx and manifest_tx != receipt_tx:
-            errors.append("receipt artifact_manifest publish_transaction_id mismatch")
+        manifest_plain_tx = _non_empty_tx(manifest_payload.get("transaction_id"))
+        if not manifest_tx:
+            semantic_errors.append("receipt artifact_manifest publish_transaction_id missing")
+        elif manifest_plain_tx and manifest_plain_tx != manifest_tx:
+            semantic_errors.append("receipt artifact_manifest transaction_id fields disagree")
+        else:
+            _require_matching_tx(
+                label="artifact_manifest",
+                file_tx=manifest_tx,
+                receipt_tx=receipt_tx,
+                errors=semantic_errors,
+            )
 
-    result["validation_passed"] = not errors
-    result["errors"] = errors
+    result["semantic_validation_passed"] = not semantic_errors
+    result["validation_passed"] = (
+        result["schema_valid"] and result["semantic_validation_passed"]
+    )
+    result["errors"] = header_errors + binding_errors + semantic_errors
     return result

@@ -12,10 +12,15 @@ from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator impor
     FreezeReceiptWriteError,
     read_bound_file,
     validate_freeze_completion_receipt,
+    validate_freeze_status_consistency_paths,
     write_freeze_completion_receipt,
     write_freeze_completion_receipt_validation_report,
 )
-from fire_agent_demo.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
+from fire_agent_demo.evaluation.freeze.orchestration import (
+    _apply_receipt_validation_outcome,
+    _finalize_serialized_freeze_publish,
+    _mirror_publish_fields,
+)
 
 
 def _publish_status(*, tx: str = "tx1") -> dict:
@@ -184,6 +189,9 @@ def test_receipt_validates_after_run_root_move(tmp_path: Path):
         repo_root=paths["repo_root"],
         run_root=moved_root,
         expected_artifact_manifest_path=paths["repo_root"] / "paper_artifact_manifest.json",
+        expected_publish_status_path=moved_root / "publish_status.json",
+        expected_freeze_run_status_path=moved_root / "freeze_run_status.json",
+        expected_consistency_report_path=moved_root / "freeze_status_consistency_validator.json",
         expected_transaction_id="tx1",
         expected_source_commit_sha="abc123",
     )
@@ -332,3 +340,184 @@ def test_validation_report_writer(tmp_path: Path):
     payload = {"validation_passed": False, "errors": ["forced"]}
     write_freeze_completion_receipt_validation_report(report_path, payload)
     assert json.loads(report_path.read_text(encoding="utf-8")) == payload
+
+
+def _validate_bundle(paths: dict[str, Path], **kwargs):
+    return validate_freeze_completion_receipt(
+        receipt_path=paths["receipt"],
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+        expected_artifact_manifest_path=paths["paper"],
+        expected_publish_status_path=paths["publish"],
+        expected_freeze_run_status_path=paths["freeze"],
+        expected_consistency_report_path=paths["consistency"],
+        **kwargs,
+    )
+
+
+def test_copied_publish_status_rejected_even_with_matching_sha(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    copy_path = paths["run_root"] / "copied_publish_status.json"
+    copy_path.write_bytes(paths["publish"].read_bytes())
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    receipt["publish_status_path"] = "copied_publish_status.json"
+    receipt["bound_artifacts"]["publish_status"]["path"] = "copied_publish_status.json"
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    result = _validate_bundle(paths)
+    assert result["validation_passed"] is False
+    assert any("canonical file" in err for err in result["errors"])
+
+
+def test_missing_consistency_transaction_id_fails(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    consistency = json.loads(paths["consistency"].read_text(encoding="utf-8"))
+    del consistency["transaction_id"]
+    paths["consistency"].write_text(json.dumps(consistency, indent=2) + "\n", encoding="utf-8")
+    write_freeze_completion_receipt(
+        paths["receipt"],
+        transaction_id="tx1",
+        artifact_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        freeze_status_consistency_passed=True,
+        freeze_completion_status="passed",
+        source_commit_sha="abc123",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+    )
+    result = _validate_bundle(paths)
+    assert result["validation_passed"] is False
+    assert any("consistency report transaction_id missing" in err for err in result["errors"])
+
+
+def test_generated_at_missing_schema_invalid(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    del receipt["generated_at"]
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    result = _validate_bundle(paths)
+    assert result["header_schema_valid"] is False
+    assert result["schema_valid"] is False
+    assert result["validation_passed"] is False
+
+
+def test_publish_status_invalid_utf8_structured(tmp_path: Path):
+    paper = tmp_path / "paper.json"
+    publish = tmp_path / "publish.json"
+    freeze = tmp_path / "freeze.json"
+    paper.write_text(json.dumps(_paper_manifest()), encoding="utf-8")
+    publish.write_bytes(b"\xff\xfe")
+    freeze.write_text(json.dumps({**_publish_status(), "freeze_status": "passed", "exit_code": 4}), encoding="utf-8")
+    report = validate_freeze_status_consistency_paths(
+        paper_manifest_path=paper,
+        publish_status_path=publish,
+        freeze_run_status_path=freeze,
+    )
+    assert report["validated_from_disk"] is True
+    assert report["freeze_status_consistency_passed"] is False
+    assert any("invalid UTF-8" in err for err in report["errors"])
+
+
+def test_apply_outcome_report_write_failure_still_rewrites_state(tmp_path: Path, monkeypatch):
+    paper = tmp_path / "paper_artifact_manifest.json"
+    paper.write_text(json.dumps(_paper_manifest()), encoding="utf-8")
+    run_root = tmp_path / "run"
+    run_root.mkdir()
+    publish_report = _publish_status()
+    publish_path = run_root / "publish_status.json"
+    publish_path.write_text(json.dumps(publish_report), encoding="utf-8")
+    freeze_path = run_root / "freeze_run_status.json"
+    freeze_path.write_text(
+        json.dumps({**publish_report, "freeze_status": "passed", "exit_code": 0}),
+        encoding="utf-8",
+    )
+    consistency_path = run_root / "freeze_status_consistency_validator.json"
+    consistency_path.write_text(json.dumps(_consistency_report()), encoding="utf-8")
+    receipt_path = run_root / "freeze_completion_receipt.json"
+    receipt_path.write_text("{}", encoding="utf-8")
+    validation = {"validation_passed": False, "errors": ["forced failure"]}
+
+    monkeypatch.setattr(
+        "fire_agent_demo.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
+        lambda *_args, **_kwargs: (False, "PermissionError: denied"),
+    )
+
+    exit_code, consistency = _apply_receipt_validation_outcome(
+        run_root=run_root,
+        paper_manifest_path=paper,
+        publish_status_path=publish_path,
+        freeze_run_status_path=freeze_path,
+        consistency_path=consistency_path,
+        receipt_path=receipt_path,
+        receipt_validation_path=run_root / "freeze_completion_receipt_validation.json",
+        receipt_validation=validation,
+        publish_report=publish_report,
+        execution_class="formal",
+        source_commit_sha="abc123",
+        behind_main=0,
+        source_tree_clean_at_start=True,
+        staging_used=True,
+        atomic_publish_used=True,
+        final_mirror=_mirror_publish_fields(publish_report),
+        prior_consistency={"freeze_status_consistency_passed": True},
+    )
+    assert exit_code == 4
+    freeze_payload = json.loads(freeze_path.read_text(encoding="utf-8"))
+    assert freeze_payload["freeze_status"] == "failed_receipt_validation"
+    assert consistency["freeze_status_consistency_passed"] is False
+    assert consistency["receipt_validation"]["receipt_validation_report_written"] is False
+    assert "PermissionError" in consistency["receipt_validation"]["receipt_validation_report_error"]
+
+
+def test_apply_outcome_unlink_failure_still_rewrites_state(tmp_path: Path, monkeypatch):
+    paper = tmp_path / "paper_artifact_manifest.json"
+    paper.write_text(json.dumps(_paper_manifest()), encoding="utf-8")
+    run_root = tmp_path / "run"
+    run_root.mkdir()
+    publish_report = _publish_status()
+    publish_path = run_root / "publish_status.json"
+    publish_path.write_text(json.dumps(publish_report), encoding="utf-8")
+    freeze_path = run_root / "freeze_run_status.json"
+    freeze_path.write_text(
+        json.dumps({**publish_report, "freeze_status": "passed", "exit_code": 0}),
+        encoding="utf-8",
+    )
+    consistency_path = run_root / "freeze_status_consistency_validator.json"
+    consistency_path.write_text(json.dumps(_consistency_report()), encoding="utf-8")
+    receipt_path = run_root / "freeze_completion_receipt.json"
+    receipt_path.write_text("{}", encoding="utf-8")
+    validation = {"validation_passed": False, "errors": ["forced failure"]}
+
+    monkeypatch.setattr(
+        "fire_agent_demo.evaluation.freeze.orchestration._safe_unlink_receipt",
+        lambda _path: (False, "PermissionError: denied"),
+    )
+
+    exit_code, consistency = _apply_receipt_validation_outcome(
+        run_root=run_root,
+        paper_manifest_path=paper,
+        publish_status_path=publish_path,
+        freeze_run_status_path=freeze_path,
+        consistency_path=consistency_path,
+        receipt_path=receipt_path,
+        receipt_validation_path=run_root / "freeze_completion_receipt_validation.json",
+        receipt_validation=validation,
+        publish_report=publish_report,
+        execution_class="formal",
+        source_commit_sha="abc123",
+        behind_main=0,
+        source_tree_clean_at_start=True,
+        staging_used=True,
+        atomic_publish_used=True,
+        final_mirror=_mirror_publish_fields(publish_report),
+        prior_consistency={"freeze_status_consistency_passed": True},
+    )
+    assert exit_code == 4
+    assert receipt_path.is_file()
+    assert consistency["receipt_validation"]["invalid_receipt_removed"] is False
+    assert "PermissionError" in consistency["receipt_validation"]["invalid_receipt_removal_error"]
+    assert json.loads(freeze_path.read_text(encoding="utf-8"))["freeze_status"] == "failed_receipt_validation"
