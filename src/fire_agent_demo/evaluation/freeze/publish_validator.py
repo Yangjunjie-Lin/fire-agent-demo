@@ -4,12 +4,20 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import time
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
+
+from fire_agent_demo.evaluation.freeze.publish_lock import (
+    DEFAULT_LOCK_PATH,
+    PublishLockResult,
+    acquire_publish_lock,
+    release_publish_lock,
+)
 
 PublishMap = list[tuple[Path, Path]]
 ValidateCallback = Callable[[Path], list[str]]
@@ -25,6 +33,7 @@ class PublishMapping:
 @dataclass
 class PublishItemState:
     mapping: PublishMapping
+    transaction_id: str = ""
     temp_path: Path | None = None
     backup_path: Path | None = None
     source_required: bool = True
@@ -36,13 +45,15 @@ class PublishItemState:
     destination_validated: bool = False
     rolled_back: bool = False
     skipped_optional: bool = False
+    source_digest: str = ""
+    temp_digest: str = ""
+    destination_digest: str = ""
     errors: list[str] = field(default_factory=list)
 
 
 def normalize_publish_mappings(
     mappings: Sequence[PublishMapping | tuple[Path, Path] | tuple[Path, Path, bool]],
 ) -> list[PublishMapping]:
-    """Normalize legacy tuple maps into ``PublishMapping`` objects."""
     normalized: list[PublishMapping] = []
     for item in mappings:
         if isinstance(item, PublishMapping):
@@ -68,7 +79,6 @@ def normalize_publish_mappings(
 
 
 def load_publish_map(payload: Any, *, root: Path | None = None) -> list[PublishMapping]:
-    """Parse publish map from JSON list of ``{source, dest, required?}`` objects."""
     if not isinstance(payload, list):
         raise ValueError("publish map must be a JSON list")
     mappings: list[PublishMapping] = []
@@ -93,7 +103,6 @@ def load_publish_map(payload: Any, *, root: Path | None = None) -> list[PublishM
 
 
 def default_publish_map(repo_root: Path, source_root: Path) -> list[PublishMapping]:
-    """Formal publish mappings from a validated staging root."""
     return [
         PublishMapping(
             source=source_root / "outputs" / "fireagent_bench_v1",
@@ -139,17 +148,40 @@ def write_publish_status(path: Path, payload: dict[str, Any]) -> Path:
     return path
 
 
+def _norm_path(path: Path) -> str:
+    return os.path.normcase(str(path.resolve(strict=False)))
+
+
 def _path_is_within(child: Path, parent: Path) -> bool:
     try:
-        child.resolve().relative_to(parent.resolve())
+        child.resolve(strict=False).relative_to(parent.resolve(strict=False))
         return True
     except ValueError:
         return False
 
 
+def digest_path(path: Path) -> str:
+    """Stable SHA-256 digest for a publish file or directory tree."""
+    if path.is_file():
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+    if path.is_dir():
+        parts: list[str] = []
+        for child in sorted(path.rglob("*")):
+            if child.is_file():
+                rel = child.relative_to(path).as_posix()
+                parts.append(f"{rel}:{digest_path(child)}")
+        return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
+    return hashlib.sha256(b"").hexdigest()
+
+
 def _preflight_mappings(items: list[PublishItemState]) -> list[str]:
     errors: list[str] = []
-    destinations: list[Path] = []
+    active_candidates: list[PublishItemState] = []
+
     for state in items:
         mapping = state.mapping
         src = mapping.source
@@ -163,10 +195,52 @@ def _preflight_mappings(items: list[PublishItemState]) -> list[str]:
             errors.append(f"destination must not be inside source: {dest} in {src}")
         if src.exists() and dest.exists() and _path_is_within(src, dest):
             errors.append(f"source must not be inside destination: {src} in {dest}")
-        if dest in destinations:
-            errors.append(f"duplicate destination: {dest}")
-        destinations.append(dest)
         state.source_validated = src.exists()
+        active_candidates.append(state)
+
+    active = [state for state in active_candidates if not state.skipped_optional]
+    for idx, left in enumerate(active):
+        left_src = left.mapping.source
+        left_dest = left.mapping.destination
+        left_src_norm = _norm_path(left_src)
+        left_dest_norm = _norm_path(left_dest)
+        for right in active[idx + 1 :]:
+            right_src = right.mapping.source
+            right_dest = right.mapping.destination
+            right_src_norm = _norm_path(right_src)
+            right_dest_norm = _norm_path(right_dest)
+            if left_dest_norm == right_dest_norm:
+                errors.append(
+                    f"duplicate destination: {left.mapping.destination} and {right.mapping.destination}"
+                )
+            if _path_is_within(left.mapping.destination, right.mapping.destination):
+                errors.append(
+                    f"destination overlap: {left.mapping.destination} inside {right.mapping.destination}"
+                )
+            if _path_is_within(right.mapping.destination, left.mapping.destination):
+                errors.append(
+                    f"destination overlap: {right.mapping.destination} inside {left.mapping.destination}"
+                )
+            if left_src_norm == right_dest_norm or right_src_norm == left_dest_norm:
+                errors.append(
+                    f"source equals another destination: {left_src} / {right_dest}"
+                )
+            if _path_is_within(left_src, right.mapping.destination):
+                errors.append(
+                    f"source inside another destination: {left_src} in {right.mapping.destination}"
+                )
+            if _path_is_within(right_src, left.mapping.destination):
+                errors.append(
+                    f"source inside another destination: {right_src} in {left.mapping.destination}"
+                )
+            if _path_is_within(left.mapping.destination, right_src):
+                errors.append(
+                    f"destination inside another source: {left.mapping.destination} in {right_src}"
+                )
+            if _path_is_within(right.mapping.destination, left_src):
+                errors.append(
+                    f"destination inside another source: {right.mapping.destination} in {left_src}"
+                )
     return errors
 
 
@@ -191,28 +265,10 @@ def _remove_path(path: Path) -> None:
         path.unlink()
 
 
-def _digest_path(path: Path) -> str:
-    if path.is_file():
-        digest = hashlib.sha256()
-        with path.open("rb") as handle:
-            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                digest.update(chunk)
-        return digest.hexdigest()
-    if path.is_dir():
-        parts: list[str] = []
-        for child in sorted(path.rglob("*")):
-            if child.is_file():
-                rel = child.relative_to(path).as_posix()
-                parts.append(f"{rel}:{_digest_path(child)}")
-        return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
-    return ""
-
-
 def validate_publish_temp(
     mapping: PublishMapping,
     temp_path: Path,
 ) -> list[str]:
-    """Structural validation for a prepared temp tree/file."""
     errors: list[str] = []
     if not temp_path.exists():
         errors.append(f"temp path missing: {temp_path}")
@@ -222,12 +278,11 @@ def validate_publish_temp(
         errors.append("temp must be a directory when source is a directory")
     if src.is_file() and not temp_path.is_file():
         errors.append("temp must be a file when source is a file")
-    if temp_path.is_file():
+    if temp_path.is_file() and temp_path.suffix.lower() == ".json":
         try:
             json.loads(temp_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
-            if temp_path.suffix.lower() == ".json":
-                errors.append(f"temp JSON invalid: {exc}")
+            errors.append(f"temp JSON invalid: {exc}")
     if temp_path.is_dir():
         manifest = temp_path / "manifests" / "paper_artifact_manifest.json"
         if mapping.destination.name == "paper" and not manifest.is_file():
@@ -242,19 +297,19 @@ def validate_publish_destination(
     mapping: PublishMapping,
     destination_path: Path,
 ) -> list[str]:
-    """Post-publish semantic validation for a destination."""
     errors: list[str] = []
     if not destination_path.exists():
         errors.append(f"destination missing after swap: {destination_path}")
         return errors
     if destination_path.is_file():
-        try:
-            payload = json.loads(destination_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            return [f"destination JSON invalid: {exc}"]
-        if destination_path.name == "awaiting_real_model_predictions.json":
-            if payload.get("formal_result") is True:
-                errors.append("awaiting file must not set formal_result=true")
+        if destination_path.suffix.lower() == ".json":
+            try:
+                payload = json.loads(destination_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                return [f"destination JSON invalid: {exc}"]
+            if destination_path.name == "awaiting_real_model_predictions.json":
+                if payload.get("formal_result") is True:
+                    errors.append("awaiting file must not set formal_result=true")
         return errors
     if destination_path.is_dir():
         manifest = destination_path / "manifests" / "paper_artifact_manifest.json"
@@ -288,7 +343,49 @@ def _cleanup_temps(items: Iterable[PublishItemState]) -> None:
             state.temp_path = None
 
 
-def _rollback_swapped(items: list[PublishItemState]) -> tuple[bool, list[str]]:
+def _backup_owned_by_transaction(backup: Path, transaction_id: str) -> bool:
+    name = backup.name
+    return f".publish_bak_{transaction_id}" in name
+
+
+def cleanup_backups(
+    states: Iterable[PublishItemState],
+    *,
+    transaction_id: str,
+    retries: int = 3,
+    retry_delay_seconds: float = 0.1,
+) -> tuple[bool, list[str]]:
+    cleanup_errors: list[str] = []
+    for state in states:
+        backup = state.backup_path
+        if backup is None or not backup.exists():
+            continue
+        if not _backup_owned_by_transaction(backup, transaction_id):
+            cleanup_errors.append(f"refusing to delete unknown backup: {backup}")
+            continue
+        removed = False
+        for attempt in range(max(1, retries)):
+            try:
+                _remove_path(backup)
+                removed = True
+                break
+            except Exception as exc:  # noqa: BLE001
+                if attempt + 1 >= retries:
+                    cleanup_errors.append(
+                        f"failed to remove backup {backup}: {exc}"
+                    )
+                else:
+                    time.sleep(retry_delay_seconds)
+        if not removed and backup.exists():
+            cleanup_errors.append(f"backup still present after retries: {backup}")
+    return not cleanup_errors, cleanup_errors
+
+
+def _rollback_swapped(
+    items: list[PublishItemState],
+    *,
+    transaction_id: str,
+) -> tuple[bool, list[str]]:
     errors: list[str] = []
     rollback_ok = True
     for state in reversed(items):
@@ -302,7 +399,9 @@ def _rollback_swapped(items: list[PublishItemState]) -> tuple[bool, list[str]]:
         try:
             if state.destination_swapped:
                 if dest.exists():
-                    failed = dest.with_name(f".{dest.name}.publish_failed_{int(time.time())}")
+                    failed = dest.with_name(
+                        f".{dest.name}.publish_failed_{transaction_id}"
+                    )
                     if failed.exists():
                         _remove_path(failed)
                     dest.rename(failed)
@@ -322,6 +421,36 @@ def _rollback_swapped(items: list[PublishItemState]) -> tuple[bool, list[str]]:
     return rollback_ok, errors
 
 
+def _base_report(transaction_id: str, mapping_count: int, required_count: int) -> dict[str, Any]:
+    return {
+        "publish_status": "failed_preflight",
+        "transaction_id": transaction_id,
+        "mapping_count": mapping_count,
+        "required_mapping_count": required_count,
+        "prepared_count": 0,
+        "swapped_count": 0,
+        "validated_count": 0,
+        "publish_completed": False,
+        "rollback_required": False,
+        "rollback_attempted": False,
+        "rollback_completed": False,
+        "formal_artifacts_modified": False,
+        "backup_paths_removed": False,
+        "backup_cleanup_attempted": False,
+        "backup_cleanup_completed": False,
+        "cleanup_warning": False,
+        "cleanup_errors": [],
+        "post_publish_validation_passed": False,
+        "lock_acquired": False,
+        "lock_path": None,
+        "lock_released": False,
+        "lock_release_error": None,
+        "published_paths": [],
+        "errors": [],
+        "items": [],
+    }
+
+
 def transactional_publish_one(
     src: Path,
     dest: Path,
@@ -330,13 +459,18 @@ def transactional_publish_one(
     validate_dest: ValidateCallback | None = None,
     remove_backup: bool = True,
     required: bool = True,
+    repo_root: Path | None = None,
+    source_commit_sha: str | None = None,
+    use_lock: bool = True,
 ) -> dict[str, Any]:
-    """Publish one mapping via the batch transaction engine."""
     report = transactional_publish_batch(
         [PublishMapping(source=src, destination=dest, required=required)],
         validate_temp=validate_temp,
         validate_dest=validate_dest,
         remove_backup=remove_backup,
+        repo_root=repo_root,
+        source_commit_sha=source_commit_sha,
+        use_lock=use_lock,
     )
     if report["items"]:
         return report["items"][0]
@@ -355,149 +489,198 @@ def transactional_publish_batch(
     validate_temp: ValidateCallback | None = None,
     validate_dest: ValidateCallback | None = None,
     remove_backup: bool = True,
+    repo_root: Path | None = None,
+    source_commit_sha: str | None = None,
+    use_lock: bool = True,
+    lock_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Publish all mappings as a single batch transaction."""
     normalized = normalize_publish_mappings(mappings)
     transaction_id = uuid.uuid4().hex
-    stamp = time.strftime("%Y%m%d%H%M%S")
     items = [
-        PublishItemState(mapping=m, source_required=m.required)
+        PublishItemState(mapping=m, source_required=m.required, transaction_id=transaction_id)
         for m in normalized
     ]
+    report = _base_report(
+        transaction_id,
+        len(normalized),
+        sum(1 for m in normalized if m.required),
+    )
 
-    report: dict[str, Any] = {
-        "publish_status": "failed_preflight",
-        "transaction_id": transaction_id,
-        "mapping_count": len(normalized),
-        "required_mapping_count": sum(1 for m in normalized if m.required),
-        "prepared_count": 0,
-        "swapped_count": 0,
-        "validated_count": 0,
-        "rollback_required": False,
-        "rollback_attempted": False,
-        "rollback_completed": False,
-        "formal_artifacts_modified": False,
-        "backup_paths_removed": False,
-        "post_publish_validation_passed": False,
-        "published_paths": [],
-        "errors": [],
-        "items": [],
-    }
-
-    preflight_errors = _preflight_mappings(items)
-    if preflight_errors:
-        report["errors"].extend(preflight_errors)
-        report["items"] = [_item_report(state) for state in items]
-        return report
-
-    active = [state for state in items if not state.skipped_optional]
-
-    # Phase 2: prepare all temps and validate before touching destinations.
-    try:
-        for state in active:
-            mapping = state.mapping
-            src = mapping.source
-            dest = mapping.destination
-            temp = dest.with_name(f".{dest.name}.publish_tmp_{stamp}")
-            state.temp_path = temp
-            _copy_to_temp(src, temp)
-            state.temp_prepared = True
-            temp_errors = (
-                validate_temp(temp)
-                if validate_temp is not None
-                else validate_publish_temp(mapping, temp)
-            )
-            if temp_errors:
-                raise RuntimeError(
-                    f"temp validation failed for {dest}: {temp_errors}"
-                )
-            state.temp_validated = True
-            report["prepared_count"] += 1
-    except Exception as exc:  # noqa: BLE001
-        report["errors"].append(str(exc))
-        _cleanup_temps(active)
-        report["publish_status"] = "preparation_failed"
-        report["items"] = [_item_report(state) for state in items]
-        return report
-
-    # Phase 3: swap all destinations.
-    swapped: list[PublishItemState] = []
-    try:
-        for state in active:
-            mapping = state.mapping
-            dest = mapping.destination
-            temp = state.temp_path
-            assert temp is not None
-            backup = dest.with_name(f".{dest.name}.publish_bak_{stamp}")
-            state.backup_path = backup
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            if dest.exists():
-                if backup.exists():
-                    _remove_path(backup)
-                dest.rename(backup)
-                state.backup_created = True
-            temp.rename(dest)
-            state.destination_swapped = True
-            swapped.append(state)
-            report["swapped_count"] += 1
-    except Exception as exc:  # noqa: BLE001
-        report["errors"].append(f"swap failed: {exc}")
-        report["rollback_required"] = True
-        report["rollback_attempted"] = True
-        rollback_ok, rollback_errors = _rollback_swapped(active)
-        report["rollback_completed"] = rollback_ok
-        report["errors"].extend(rollback_errors)
-        report["publish_status"] = "rollback_failed" if not rollback_ok else "rolled_back"
-        report["items"] = [_item_report(state) for state in items]
-        return report
-
-    # Phase 4: post-validation for all swapped destinations.
-    validation_errors: list[str] = []
-    for state in swapped:
-        mapping = state.mapping
-        dest = mapping.destination
-        dest_errors = (
-            validate_dest(dest)
-            if validate_dest is not None
-            else validate_publish_destination(mapping, dest)
+    lock_result: PublishLockResult | None = None
+    resolved_lock = lock_path
+    if use_lock:
+        if resolved_lock is None:
+            root = repo_root or Path.cwd()
+            resolved_lock = root / DEFAULT_LOCK_PATH
+        lock_result = acquire_publish_lock(
+            lock_path=resolved_lock,
+            transaction_id=transaction_id,
+            source_commit_sha=source_commit_sha,
         )
-        if dest_errors:
-            validation_errors.extend(dest_errors)
-        else:
-            state.destination_validated = True
-            report["validated_count"] += 1
+        report["lock_path"] = lock_result.lock_path
+        if not lock_result.acquired:
+            report["publish_status"] = "lock_conflict"
+            report["errors"].append(lock_result.error or "publish lock conflict")
+            if lock_result.existing is not None:
+                report["errors"].append(
+                    f"existing lock transaction_id={lock_result.existing.transaction_id}"
+                )
+            report["items"] = [_item_report(state) for state in items]
+            return report
+        report["lock_acquired"] = True
 
-    if validation_errors:
-        report["errors"].extend(validation_errors)
-        report["rollback_required"] = True
-        report["rollback_attempted"] = True
-        rollback_ok, rollback_errors = _rollback_swapped(swapped)
-        report["rollback_completed"] = rollback_ok
-        report["errors"].extend(rollback_errors)
-        report["publish_status"] = "rollback_failed" if not rollback_ok else "rolled_back"
-        report["post_publish_validation_passed"] = False
+    def _release_lock() -> None:
+        if lock_result is None or resolved_lock is None or not lock_result.acquired:
+            return
+        release = release_publish_lock(
+            lock_path=resolved_lock,
+            transaction_id=transaction_id,
+        )
+        report["lock_released"] = release.released
+        if release.release_error:
+            report["lock_release_error"] = release.release_error
+
+    try:
+        preflight_errors = _preflight_mappings(items)
+        if preflight_errors:
+            report["errors"].extend(preflight_errors)
+            report["items"] = [_item_report(state) for state in items]
+            return report
+
+        active = [state for state in items if not state.skipped_optional]
+
+        try:
+            for state in active:
+                mapping = state.mapping
+                src = mapping.source
+                dest = mapping.destination
+                state.source_digest = digest_path(src)
+                temp = dest.with_name(f".{dest.name}.publish_tmp_{transaction_id}")
+                state.temp_path = temp
+                _copy_to_temp(src, temp)
+                state.temp_prepared = True
+                state.temp_digest = digest_path(temp)
+                if state.temp_digest != state.source_digest:
+                    raise RuntimeError(
+                        f"temp digest mismatch for {dest}: source={state.source_digest} temp={state.temp_digest}"
+                    )
+                temp_errors = (
+                    validate_temp(temp)
+                    if validate_temp is not None
+                    else validate_publish_temp(mapping, temp)
+                )
+                if temp_errors:
+                    raise RuntimeError(
+                        f"temp validation failed for {dest}: {temp_errors}"
+                    )
+                state.temp_validated = True
+                report["prepared_count"] += 1
+        except Exception as exc:  # noqa: BLE001
+            report["errors"].append(str(exc))
+            _cleanup_temps(active)
+            report["publish_status"] = "preparation_failed"
+            report["items"] = [_item_report(state) for state in items]
+            return report
+
+        swapped: list[PublishItemState] = []
+        try:
+            for state in active:
+                mapping = state.mapping
+                dest = mapping.destination
+                temp = state.temp_path
+                assert temp is not None
+                backup = dest.with_name(f".{dest.name}.publish_bak_{transaction_id}")
+                state.backup_path = backup
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if dest.exists():
+                    if backup.exists():
+                        _remove_path(backup)
+                    dest.rename(backup)
+                    state.backup_created = True
+                temp.rename(dest)
+                state.destination_swapped = True
+                swapped.append(state)
+                report["swapped_count"] += 1
+        except Exception as exc:  # noqa: BLE001
+            report["errors"].append(f"swap failed: {exc}")
+            report["rollback_required"] = True
+            report["rollback_attempted"] = True
+            rollback_ok, rollback_errors = _rollback_swapped(
+                active,
+                transaction_id=transaction_id,
+            )
+            report["rollback_completed"] = rollback_ok
+            report["errors"].extend(rollback_errors)
+            report["publish_status"] = "rollback_failed" if not rollback_ok else "rolled_back"
+            report["items"] = [_item_report(state) for state in items]
+            return report
+
+        validation_errors: list[str] = []
+        for state in swapped:
+            mapping = state.mapping
+            dest = mapping.destination
+            state.destination_digest = digest_path(dest)
+            if state.destination_digest != state.source_digest:
+                validation_errors.append(
+                    f"destination digest mismatch for {dest}: "
+                    f"source={state.source_digest} destination={state.destination_digest}"
+                )
+            dest_errors = (
+                validate_dest(dest)
+                if validate_dest is not None
+                else validate_publish_destination(mapping, dest)
+            )
+            if dest_errors:
+                validation_errors.extend(dest_errors)
+            elif not validation_errors:
+                state.destination_validated = True
+                report["validated_count"] += 1
+
+        if validation_errors:
+            report["errors"].extend(validation_errors)
+            report["rollback_required"] = True
+            report["rollback_attempted"] = True
+            rollback_ok, rollback_errors = _rollback_swapped(
+                active,
+                transaction_id=transaction_id,
+            )
+            report["rollback_completed"] = rollback_ok
+            report["errors"].extend(rollback_errors)
+            report["publish_status"] = "rollback_failed" if not rollback_ok else "rolled_back"
+            report["post_publish_validation_passed"] = False
+            report["items"] = [_item_report(state) for state in items]
+            return report
+
+        report["post_publish_validation_passed"] = True
+        report["publish_completed"] = True
+        report["formal_artifacts_modified"] = True
+        report["published_paths"] = [
+            str(state.mapping.destination).replace("\\", "/") for state in swapped
+        ]
+
+        if remove_backup:
+            report["backup_cleanup_attempted"] = True
+            cleanup_ok, cleanup_errors = cleanup_backups(
+                swapped,
+                transaction_id=transaction_id,
+            )
+            report["backup_cleanup_completed"] = cleanup_ok
+            report["backup_paths_removed"] = cleanup_ok
+            if cleanup_ok:
+                report["publish_status"] = "passed"
+            else:
+                report["cleanup_warning"] = True
+                report["cleanup_errors"] = cleanup_errors
+                report["errors"].extend(cleanup_errors)
+                report["publish_status"] = "passed_with_cleanup_warning"
+        else:
+            report["backup_paths_removed"] = False
+            report["publish_status"] = "passed"
+
         report["items"] = [_item_report(state) for state in items]
         return report
-
-    report["post_publish_validation_passed"] = True
-
-    # Phase 5: commit — remove backups.
-    if remove_backup:
-        for state in swapped:
-            backup = state.backup_path
-            if backup is not None and backup.exists():
-                _remove_path(backup)
-        report["backup_paths_removed"] = True
-    else:
-        report["backup_paths_removed"] = False
-
-    report["publish_status"] = "passed"
-    report["formal_artifacts_modified"] = True
-    report["published_paths"] = [
-        str(state.mapping.destination).replace("\\", "/") for state in swapped
-    ]
-    report["items"] = [_item_report(state) for state in items]
-    return report
+    finally:
+        _release_lock()
 
 
 def transactional_publish(
@@ -506,13 +689,18 @@ def transactional_publish(
     validate_temp: ValidateCallback | None = None,
     validate_dest: ValidateCallback | None = None,
     remove_backup: bool = True,
+    repo_root: Path | None = None,
+    source_commit_sha: str | None = None,
+    use_lock: bool = True,
 ) -> dict[str, Any]:
-    """Publish all mappings as one batch transaction."""
     return transactional_publish_batch(
         mappings,
         validate_temp=validate_temp,
         validate_dest=validate_dest,
         remove_backup=remove_backup,
+        repo_root=repo_root,
+        source_commit_sha=source_commit_sha,
+        use_lock=use_lock,
     )
 
 
@@ -531,6 +719,17 @@ def _item_report(state: PublishItemState) -> dict[str, Any]:
         "destination_validated": state.destination_validated,
         "rolled_back": state.rolled_back,
         "skipped_optional_source": state.skipped_optional,
+        "source_digest": state.source_digest,
+        "temp_digest": state.temp_digest,
+        "destination_digest": state.destination_digest,
+        "source_temp_digest_match": (
+            bool(state.source_digest)
+            and state.source_digest == state.temp_digest
+        ),
+        "source_destination_digest_match": (
+            bool(state.source_digest)
+            and state.source_digest == state.destination_digest
+        ),
         "temp_path": str(state.temp_path).replace("\\", "/") if state.temp_path else None,
         "backup_path": str(state.backup_path).replace("\\", "/") if state.backup_path else None,
         "errors": list(state.errors),
@@ -548,3 +747,7 @@ def _item_report(state: PublishItemState) -> dict[str, Any]:
     else:
         payload["publish_status"] = "failed_preflight"
     return payload
+
+
+# Backward-compatible alias used by tests.
+_digest_path = digest_path

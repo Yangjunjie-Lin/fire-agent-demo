@@ -324,7 +324,7 @@ def test_resource_ablation_filters_in_memory() -> None:
         resource_ablation_id="resource_no_4a",
         disabled_resources=None,
     )
-    assert disabled == RESOURCE_ABLATION_PRESETS["resource_no_4a"]
+    assert disabled == ["rule_layer"]
     bundle = load_resource_bundle(REPO_ROOT / "configs/resources/default_v1.yaml")
     filtered, suppress_dynamic = apply_resource_ablation(bundle, disabled)
     assert suppress_dynamic is False

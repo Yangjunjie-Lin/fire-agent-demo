@@ -142,6 +142,10 @@ def build_experiment_manifest(
     experiment_status: str | None = None,
     execution_class: str | None = None,
     formal_mode: bool | None = None,
+    resource_formal_eligible: bool | None = None,
+    experiment_formal_eligible: bool | None = None,
+    effective_experiment_contract_passed: bool | None = None,
+    formal_ineligibility_reasons: list[str] | None = None,
 ) -> dict[str, Any]:
     # formal_eligible may only become true via FormalGate + post-run integrity.
     if formal_eligible is True:
@@ -212,6 +216,16 @@ def build_experiment_manifest(
         manifest["execution_class"] = execution_class
     if formal_mode is not None:
         manifest["formal_mode"] = bool(formal_mode)
+    if resource_formal_eligible is not None:
+        manifest["resource_formal_eligible"] = bool(resource_formal_eligible)
+    if experiment_formal_eligible is not None:
+        manifest["experiment_formal_eligible"] = bool(experiment_formal_eligible)
+    if effective_experiment_contract_passed is not None:
+        manifest["effective_experiment_contract_passed"] = bool(
+            effective_experiment_contract_passed
+        )
+    if formal_ineligibility_reasons is not None:
+        manifest["formal_ineligibility_reasons"] = list(formal_ineligibility_reasons)
     if resource_bundle_sha256_start is not None:
         manifest["resource_bundle_sha256_start"] = resource_bundle_sha256_start
     if resource_bundle_sha256_end is not None:

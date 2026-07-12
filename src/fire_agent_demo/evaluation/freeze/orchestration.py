@@ -86,6 +86,11 @@ def _write_run_status(
     rollback_attempted: bool = False,
     rollback_completed: bool = False,
     post_publish_validation_passed: bool = False,
+    backup_cleanup_attempted: bool = False,
+    backup_cleanup_completed: bool = False,
+    cleanup_warning: bool = False,
+    lock_acquired: bool = False,
+    lock_released: bool = False,
 ) -> dict[str, Any]:
     payload = {
         "execution_class": execution_class,
@@ -102,6 +107,11 @@ def _write_run_status(
         "rollback_attempted": rollback_attempted,
         "rollback_completed": rollback_completed,
         "post_publish_validation_passed": post_publish_validation_passed,
+        "backup_cleanup_attempted": backup_cleanup_attempted,
+        "backup_cleanup_completed": backup_cleanup_completed,
+        "cleanup_warning": cleanup_warning,
+        "lock_acquired": lock_acquired,
+        "lock_released": lock_released,
     }
     run_root.mkdir(parents=True, exist_ok=True)
     _status_path(run_root).write_text(
@@ -137,6 +147,11 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
     rollback_completed = False
     post_publish_validation_passed = False
     atomic_publish_used = False
+    backup_cleanup_attempted = False
+    backup_cleanup_completed = False
+    cleanup_warning = False
+    lock_acquired = False
+    lock_released = False
 
     def finish(
         exit_code: int,
@@ -150,6 +165,11 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         rollback_attempted_override: bool | None = None,
         rollback_completed_override: bool | None = None,
         post_publish_validation_passed_override: bool | None = None,
+        backup_cleanup_attempted_override: bool | None = None,
+        backup_cleanup_completed_override: bool | None = None,
+        cleanup_warning_override: bool | None = None,
+        lock_acquired_override: bool | None = None,
+        lock_released_override: bool | None = None,
     ) -> int:
         _write_run_status(
             run_root,
@@ -198,6 +218,31 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 post_publish_validation_passed
                 if post_publish_validation_passed_override is None
                 else post_publish_validation_passed_override
+            ),
+            backup_cleanup_attempted=(
+                backup_cleanup_attempted
+                if backup_cleanup_attempted_override is None
+                else backup_cleanup_attempted_override
+            ),
+            backup_cleanup_completed=(
+                backup_cleanup_completed
+                if backup_cleanup_completed_override is None
+                else backup_cleanup_completed_override
+            ),
+            cleanup_warning=(
+                cleanup_warning
+                if cleanup_warning_override is None
+                else cleanup_warning_override
+            ),
+            lock_acquired=(
+                lock_acquired
+                if lock_acquired_override is None
+                else lock_acquired_override
+            ),
+            lock_released=(
+                lock_released
+                if lock_released_override is None
+                else lock_released_override
             ),
         )
         return exit_code
@@ -622,7 +667,11 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 publish_attempted = True
                 atomic_publish_used = True
                 try:
-                    publish_report = atomic_publish(primary_root, repo_root=repo_root)
+                    publish_report = atomic_publish(
+                        primary_root,
+                        repo_root=repo_root,
+                        source_commit_sha=head_at_start,
+                    )
                 except Exception as exc:
                     print(f"ERROR: transactional publish failed: {exc}", file=sys.stderr)
                     fail_manifest = path_ctx.paper_artifact_manifest_failed
@@ -630,18 +679,46 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                         json.dumps(manifest, ensure_ascii=False, indent=2),
                         encoding="utf-8",
                     )
-                    publish_status = "failed_preflight"
+                    publish_status = "preparation_failed"
                     return finish(
                         4,
                         freeze_status="failed",
                         publish_status_override=publish_status,
                     )
                 publish_status = str(publish_report.get("publish_status") or "failed")
+                publish_completed = bool(publish_report.get("publish_completed"))
+                formal_artifacts_modified = bool(
+                    publish_report.get("formal_artifacts_modified")
+                )
                 rollback_attempted = bool(publish_report.get("rollback_attempted"))
                 rollback_completed = bool(publish_report.get("rollback_completed"))
                 post_publish_validation_passed = bool(
                     publish_report.get("post_publish_validation_passed")
                 )
+                backup_cleanup_attempted = bool(
+                    publish_report.get("backup_cleanup_attempted")
+                )
+                backup_cleanup_completed = bool(
+                    publish_report.get("backup_cleanup_completed")
+                )
+                cleanup_warning = bool(publish_report.get("cleanup_warning"))
+                lock_acquired = bool(publish_report.get("lock_acquired"))
+                lock_released = bool(publish_report.get("lock_released"))
+
+                if publish_status == "passed_with_cleanup_warning":
+                    print(
+                        f"ERROR: publish succeeded but backup cleanup failed: {publish_report}",
+                        file=sys.stderr,
+                    )
+                    fail_manifest = path_ctx.paper_artifact_manifest_failed
+                    fail_manifest.write_text(
+                        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+                    )
+                    return finish(
+                        4,
+                        freeze_status="failed_cleanup",
+                        publish_status_override=publish_status,
+                    )
                 if publish_status != "passed":
                     print(
                         f"ERROR: transactional publish failed: {publish_report}",
@@ -657,7 +734,6 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                         publish_status_override=publish_status,
                     )
                 publish_completed = True
-                formal_artifacts_modified = True
                 print(f"publish_status={publish_status}")
                 print(f"formal manifest published to {PAPER_ARTIFACT_MANIFEST}")
         else:

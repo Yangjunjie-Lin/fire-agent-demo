@@ -30,6 +30,9 @@ from fire_agent_demo.evaluation.resource_experiments.config import (
     experiment_config_sha256,
     load_experiment_config,
 )
+from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
+    validate_effective_experiment_contract,
+)
 from fire_agent_demo.evaluation.resource_experiments.formal_gate import (
     FormalExperimentBlockedError,
     FormalGateResult,
@@ -60,7 +63,17 @@ from fire_agent_demo.paths import PROJECT_ROOT
 from fire_agent_demo.resources import load_resource_bundle
 from fire_agent_demo.resources.cache import ResourceCache
 from fire_agent_demo.resources.fingerprint import sha256_text, stable_json_dumps
-from fire_agent_demo.resources.manifest import build_resource_manifest
+from fire_agent_demo.resources.disabled_resources import (
+    disabled_tokens_affect_evidence,
+    disabled_tokens_affect_rules,
+    disabled_tokens_affect_triples,
+    disabled_tokens_suppress_dynamic,
+    normalize_disabled_resources,
+)
+from fire_agent_demo.resources.manifest import (
+    build_effective_resource_manifest_from_bundle,
+    build_resource_manifest,
+)
 from fire_agent_demo.resources.models import LoadedResourceBundle
 from fire_agent_demo.scenario_runner.inputs import online_input_only, resolve_dynamic_state
 from fire_agent_demo.scenario_runner.outputs import build_failed_record, build_run_record
@@ -152,67 +165,72 @@ def build_effective_resource_manifest(
     *,
     parent_manifest: dict[str, Any],
     ablation: AblationFingerprint,
+    filtered_bundle: LoadedResourceBundle | None = None,
 ) -> dict[str, Any]:
     """Build the effective (post-ablation) resource manifest for execution."""
-    if not ablation.is_ablation:
+    if filtered_bundle is None:
+        # Legacy fallback when only counts are available.
+        if not ablation.is_ablation:
+            effective = dict(parent_manifest)
+            effective["parent_resource_bundle_id"] = None
+            effective["parent_resource_bundle_sha256"] = None
+            effective["effective_resource_bundle_id"] = ablation.effective_resource_bundle_id
+            effective["effective_resource_bundle_sha256"] = (
+                ablation.effective_resource_bundle_sha256
+            )
+            effective["resource_ablation_id"] = None
+            effective["disabled_resources"] = []
+            effective["effective_rule_count"] = ablation.effective_rule_count
+            effective["effective_evidence_chunk_count"] = (
+                ablation.effective_evidence_chunk_count
+            )
+            effective["effective_triple_count"] = ablation.effective_triple_count
+            effective["dynamic_snapshot_suppressed"] = bool(
+                ablation.suppress_dynamic_snapshots
+            )
+            effective["resource_formal_eligible"] = bool(
+                parent_manifest.get("formal_resource_eligible")
+            )
+            effective["formal_resource_eligible"] = effective["resource_formal_eligible"]
+            effective["formal_ineligibility_reasons"] = []
+            return effective
+        resource_eligible, ineligibility = _resource_formal_eligible_after_ablation(
+            parent_manifest, ablation
+        )
         effective = dict(parent_manifest)
-        effective["parent_resource_bundle_id"] = None
-        effective["parent_resource_bundle_sha256"] = None
-        effective["effective_resource_bundle_id"] = ablation.effective_resource_bundle_id
-        effective["effective_resource_bundle_sha256"] = (
-            ablation.effective_resource_bundle_sha256
+        rule_layer = dict(effective.get("rule_layer") or {})
+        knowledge_layer = dict(effective.get("knowledge_layer") or {})
+        rule_layer["record_count"] = ablation.effective_rule_count
+        knowledge_layer["evidence_chunk_count"] = ablation.effective_evidence_chunk_count
+        knowledge_layer["triple_count"] = ablation.effective_triple_count
+        effective.update(
+            {
+                "bundle_id": ablation.effective_resource_bundle_id,
+                "resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
+                "parent_resource_bundle_id": ablation.parent_resource_bundle_id,
+                "parent_resource_bundle_sha256": ablation.parent_resource_bundle_sha256,
+                "effective_resource_bundle_id": ablation.effective_resource_bundle_id,
+                "effective_resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
+                "resource_ablation_id": ablation.resource_ablation_id,
+                "disabled_resources": sorted(set(ablation.disabled_resources)),
+                "effective_rule_count": ablation.effective_rule_count,
+                "effective_evidence_chunk_count": ablation.effective_evidence_chunk_count,
+                "effective_triple_count": ablation.effective_triple_count,
+                "dynamic_snapshot_suppressed": bool(ablation.suppress_dynamic_snapshots),
+                "rule_layer": rule_layer,
+                "knowledge_layer": knowledge_layer,
+                "resource_formal_eligible": resource_eligible,
+                "formal_resource_eligible": resource_eligible,
+                "formal_ineligibility_reasons": ineligibility,
+                "real_world_execution_allowed": False,
+            }
         )
-        effective["resource_ablation_id"] = None
-        effective["disabled_resources"] = []
-        effective["effective_rule_count"] = ablation.effective_rule_count
-        effective["effective_evidence_chunk_count"] = (
-            ablation.effective_evidence_chunk_count
-        )
-        effective["effective_triple_count"] = ablation.effective_triple_count
-        effective["dynamic_snapshot_suppressed"] = bool(
-            ablation.suppress_dynamic_snapshots
-        )
-        effective["resource_formal_eligible"] = bool(
-            parent_manifest.get("formal_resource_eligible")
-        )
-        effective["formal_resource_eligible"] = effective["resource_formal_eligible"]
-        effective["formal_ineligibility_reasons"] = []
         return effective
-
-    resource_eligible, ineligibility = _resource_formal_eligible_after_ablation(
-        parent_manifest, ablation
+    return build_effective_resource_manifest_from_bundle(
+        parent_manifest=parent_manifest,
+        filtered_bundle=filtered_bundle,
+        ablation=ablation,
     )
-    effective = dict(parent_manifest)
-    rule_layer = dict(effective.get("rule_layer") or {})
-    knowledge_layer = dict(effective.get("knowledge_layer") or {})
-    rule_layer["record_count"] = ablation.effective_rule_count
-    knowledge_layer["evidence_chunk_count"] = ablation.effective_evidence_chunk_count
-    knowledge_layer["triple_count"] = ablation.effective_triple_count
-
-    effective.update(
-        {
-            "bundle_id": ablation.effective_resource_bundle_id,
-            "resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
-            "parent_resource_bundle_id": ablation.parent_resource_bundle_id,
-            "parent_resource_bundle_sha256": ablation.parent_resource_bundle_sha256,
-            "effective_resource_bundle_id": ablation.effective_resource_bundle_id,
-            "effective_resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
-            "resource_ablation_id": ablation.resource_ablation_id,
-            "disabled_resources": sorted(set(ablation.disabled_resources)),
-            "effective_rule_count": ablation.effective_rule_count,
-            "effective_evidence_chunk_count": ablation.effective_evidence_chunk_count,
-            "effective_triple_count": ablation.effective_triple_count,
-            "dynamic_snapshot_suppressed": bool(ablation.suppress_dynamic_snapshots),
-            "rule_layer": rule_layer,
-            "knowledge_layer": knowledge_layer,
-            "dynamic_layer": dict(effective.get("dynamic_layer") or {}),
-            "resource_formal_eligible": resource_eligible,
-            "formal_resource_eligible": resource_eligible,
-            "formal_ineligibility_reasons": ineligibility,
-            "real_world_execution_allowed": False,
-        }
-    )
-    return effective
 
 
 def sha256_file(path: Path) -> str:
@@ -222,9 +240,6 @@ def sha256_file(path: Path) -> str:
             digest.update(chunk)
     return digest.hexdigest()
 
-
-def _normalize_disabled_token(token: str) -> str:
-    return str(token).strip().lower().replace("-", "_")
 
 
 def _record_ids(
@@ -272,7 +287,7 @@ def compute_effective_resource_fingerprint(
     rule_ids = _record_ids(filtered_bundle.rule_records, kind="rule")
     evidence_ids = _record_ids(filtered_bundle.evidence_chunks, kind="evidence")
     triple_ids = _record_ids(filtered_bundle.kg_triples, kind="triple")
-    disabled_sorted = tuple(sorted(str(item) for item in disabled_resources))
+    disabled_sorted = tuple(normalize_disabled_resources(disabled_resources))
 
     if not is_ablation:
         return AblationFingerprint(
@@ -323,27 +338,19 @@ def apply_resource_ablation(
     bundle: LoadedResourceBundle,
     disabled_resources: list[str],
 ) -> tuple[LoadedResourceBundle, bool]:
-    """Filter loaded records in-memory; never reload from disk.
-
-    Returns (filtered_bundle, suppress_dynamic_snapshots).
-    """
-    tokens = {_normalize_disabled_token(item) for item in disabled_resources}
+    """Filter loaded records in-memory; never reload from disk."""
+    tokens = set(normalize_disabled_resources(disabled_resources))
     rules = list(bundle.rule_records)
     chunks = list(bundle.evidence_chunks)
     triples = list(bundle.kg_triples)
-    suppress_dynamic = False
+    suppress_dynamic = disabled_tokens_suppress_dynamic(tokens)
 
-    if tokens & {"rules", "4a", "rule_layer", "rule"}:
+    if disabled_tokens_affect_rules(tokens):
         rules = []
-    if tokens & {"evidence", "chunks", "evidence_chunks", "4b_evidence"}:
+    if disabled_tokens_affect_evidence(tokens):
         chunks = []
-    if tokens & {"triples", "kg_triples", "4b_triples", "triple"}:
+    if disabled_tokens_affect_triples(tokens):
         triples = []
-    if tokens & {"4b", "knowledge", "knowledge_layer"}:
-        chunks = []
-        triples = []
-    if tokens & {"dynamic", "4c", "dynamic_snapshot", "dynamic_layer", "dynamic_state"}:
-        suppress_dynamic = True
 
     filtered = LoadedResourceBundle(
         config=bundle.config,
@@ -1227,6 +1234,25 @@ def run_resource_experiment(
     effective_manifest = build_effective_resource_manifest(
         parent_manifest=parent_manifest,
         ablation=ablation,
+        filtered_bundle=bundle,
+    )
+    from fire_agent_demo.evaluation.freeze.resource_manifest_validator import (
+        validate_resource_manifest,
+    )
+
+    effective_manifest_validation = validate_resource_manifest(effective_manifest)
+    effective_manifest_validation_passed = bool(
+        effective_manifest_validation.get("resource_manifest_validation_passed")
+    )
+    contract = validate_effective_experiment_contract(
+        experiment=experiment,
+        resource_config=base_bundle.config,
+        effective_manifest=effective_manifest,
+        formal_gate_passed=bool(formal_gate.passed),
+        formal_mode=bool(experiment.formal_mode),
+        resource_mutation_detected=resource_mutation_detected,
+        formal_case_failures=len(formal_failed),
+        effective_manifest_validation_passed=effective_manifest_validation_passed,
     )
 
     if resource_mutation_detected:
@@ -1240,6 +1266,8 @@ def run_resource_experiment(
         post_run_formal_eligible = bool(
             formal_gate.formal_mode
             and formal_gate.passed
+            and contract.passed
+            and effective_manifest_validation_passed
             and not resource_mutation_detected
             and len(formal_failed) == 0
         )
@@ -1274,7 +1302,11 @@ def run_resource_experiment(
         shard_index=experiment.shard_index,
         shard_case_count=len(sharded),
         formal_eligible=post_run_formal_eligible,
-        formal_eligible_set_by="formal_gate_and_post_run_integrity",
+        formal_eligible_set_by="formal_gate_effective_contract_and_post_run_integrity",
+        resource_formal_eligible=contract.resource_formal_eligible,
+        experiment_formal_eligible=contract.experiment_formal_eligible,
+        effective_experiment_contract_passed=contract.passed,
+        formal_ineligibility_reasons=contract.reasons,
         git_clean=git_clean,
         parent_resource_bundle_id=ablation.parent_resource_bundle_id,
         parent_resource_bundle_sha256=ablation.parent_resource_bundle_sha256,

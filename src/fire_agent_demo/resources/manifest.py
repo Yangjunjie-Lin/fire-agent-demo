@@ -193,3 +193,67 @@ def build_resource_manifest(bundle: LoadedResourceBundle) -> dict[str, Any]:
         "review_counts": review_counts,
         "real_world_execution_allowed": config.safety.real_world_execution_allowed,
     }
+
+
+def _manifest_resource_snapshot(manifest: dict[str, Any]) -> dict[str, Any]:
+    rule_layer = dict(manifest.get("rule_layer") or {})
+    knowledge_layer = dict(manifest.get("knowledge_layer") or {})
+    return {
+        "bundle_id": manifest.get("bundle_id"),
+        "bundle_sha256": manifest.get("resource_bundle_sha256"),
+        "bundle_config_sha256": manifest.get("bundle_config_sha256"),
+        "rule_corpus_sha256": rule_layer.get("corpus_sha256"),
+        "evidence_corpus_sha256": knowledge_layer.get("corpus_sha256"),
+        "triple_corpus_sha256": knowledge_layer.get("corpus_sha256"),
+        "review_counts": dict(manifest.get("review_counts") or {}),
+        "actual_review_status": manifest.get("actual_review_status"),
+    }
+
+
+def build_effective_resource_manifest_from_bundle(
+    *,
+    parent_manifest: dict[str, Any],
+    filtered_bundle: LoadedResourceBundle,
+    ablation: Any,
+) -> dict[str, Any]:
+    """Build effective manifest metadata from the filtered in-memory bundle."""
+    effective_core = build_resource_manifest(filtered_bundle)
+    source_resource = _manifest_resource_snapshot(parent_manifest)
+    effective_resource = _manifest_resource_snapshot(effective_core)
+
+    effective = dict(effective_core)
+    effective["source_resource"] = source_resource
+    effective["effective_resource"] = effective_resource
+    effective["parent_resource_bundle_id"] = ablation.parent_resource_bundle_id
+    effective["parent_resource_bundle_sha256"] = ablation.parent_resource_bundle_sha256
+    effective["effective_resource_bundle_id"] = ablation.effective_resource_bundle_id
+    effective["effective_resource_bundle_sha256"] = ablation.effective_resource_bundle_sha256
+    effective["resource_ablation_id"] = ablation.resource_ablation_id
+    effective["disabled_resources"] = sorted(set(ablation.disabled_resources))
+    effective["effective_rule_count"] = ablation.effective_rule_count
+    effective["effective_evidence_chunk_count"] = ablation.effective_evidence_chunk_count
+    effective["effective_triple_count"] = ablation.effective_triple_count
+    effective["dynamic_snapshot_suppressed"] = bool(ablation.suppress_dynamic_snapshots)
+    effective["bundle_id"] = ablation.effective_resource_bundle_id
+    effective["resource_bundle_sha256"] = ablation.effective_resource_bundle_sha256
+
+    if not ablation.is_ablation:
+        effective["resource_formal_eligible"] = bool(
+            parent_manifest.get("formal_resource_eligible")
+        )
+        effective["formal_ineligibility_reasons"] = []
+    else:
+        parent_eligible = bool(parent_manifest.get("formal_resource_eligible"))
+        actual_status = str(parent_manifest.get("actual_review_status") or "")
+        reasons: list[str] = []
+        if not parent_eligible:
+            reasons.append("parent_not_formal_resource_eligible")
+        if actual_status != "approved_only":
+            reasons.append("parent_actual_review_status_not_approved_only")
+        resource_eligible = parent_eligible and actual_status == "approved_only"
+        effective["resource_formal_eligible"] = resource_eligible
+        effective["formal_ineligibility_reasons"] = reasons
+
+    effective["formal_resource_eligible"] = effective["resource_formal_eligible"]
+    effective["real_world_execution_allowed"] = False
+    return effective

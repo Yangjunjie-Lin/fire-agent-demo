@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import REPO_ROOT
+from fire_agent_demo.evaluation.freeze.preflight import git_sha
 from fire_agent_demo.evaluation.freeze.publish_validator import (
     default_publish_map,
     normalize_publish_mappings,
@@ -19,6 +20,7 @@ def atomic_publish(
     mappings: list | None = None,
     *,
     repo_root: Path = REPO_ROOT,
+    source_commit_sha: str | None = None,
 ) -> dict[str, Any]:
     """Transactionally publish validated staging artifacts as one batch."""
     resolved = (
@@ -26,6 +28,12 @@ def atomic_publish(
         if mappings is not None
         else default_publish_map(repo_root, staging_root)
     )
-    report = transactional_publish_batch(resolved)
+    commit_sha = source_commit_sha or git_sha(repo_root=repo_root)
+    report = transactional_publish_batch(
+        resolved,
+        repo_root=repo_root,
+        source_commit_sha=commit_sha,
+        use_lock=True,
+    )
     write_publish_status(staging_root / "publish_status.json", report)
     return report

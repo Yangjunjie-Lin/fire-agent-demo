@@ -39,12 +39,12 @@ After Formal Experiment Correctness Closure, the following **engineering infra**
 | large_scale_smoke_protocol_ready | true (`run_large_scale_readiness_smoke.py`) |
 | real_latency_measurement_ready | true |
 | throughput_measurement_ready | true (formal vs total wall clocks separated; warmup excluded from formal throughput) |
-| resource_ablation_ready | true |
+| resource_ablation_ready | partial / engineering-ready (effective contract + metadata hardening landed; formal ablation evidence pending) |
 | resource_comparison_ready | true |
 | freeze_resource_validation_ready | true (validators exist; see `resource_experiment_required` note below) |
 | benchmark_driven_optimization_ready | true |
 | resource_enrichment_ready | partial (infra ready; formal reviewed corpora still expanding) |
-| artifact_freeze_code_ready | true (staging dual-run, real validators, **batch transactional publish**) |
+| artifact_freeze_code_ready | partial / engineering-ready (batch transactional publish + cleanup warning + publish lock; clean HEAD formal freeze pending) |
 | dataset_pipeline_ready | true |
 | annotation_tools_ready | true |
 | statistics_tools_ready | true |

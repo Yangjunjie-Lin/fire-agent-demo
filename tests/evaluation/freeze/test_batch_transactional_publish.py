@@ -43,7 +43,7 @@ def test_batch_publish_all_required_success(tmp_path: Path):
         digests_before.append(_digest_path(dest))
         mappings.append(PublishMapping(source=src, destination=dest, required=True))
 
-    report = transactional_publish_batch(mappings)
+    report = transactional_publish_batch(mappings, use_lock=False)
     assert report["publish_status"] == "passed"
     assert report["swapped_count"] == 3
     assert report["validated_count"] == 3
@@ -66,7 +66,8 @@ def test_required_source_missing_fails_preflight(tmp_path: Path):
                 destination=dest,
                 required=True,
             )
-        ]
+        ],
+        use_lock=False,
     )
     assert report["publish_status"] == "failed_preflight"
     assert "required source missing" in " ".join(report["errors"])
@@ -122,6 +123,7 @@ def test_temp_validation_failure_rolls_back_entire_batch(tmp_path: Path):
             PublishMapping(source=src_b, destination=dest_b, required=True),
         ],
         validate_temp=validate_temp,
+        use_lock=False,
     )
     assert report["publish_status"] in {"failed_preflight", "preparation_failed"}
     assert _digest_path(dest_a) == before_a
@@ -153,6 +155,7 @@ def test_post_validation_failure_rolls_back_all_destinations(tmp_path: Path):
             PublishMapping(source=src_b, destination=dest_b, required=True),
         ],
         validate_dest=validate_dest,
+        use_lock=False,
     )
     assert report["publish_status"] == "rolled_back"
     assert report["rollback_completed"] is True
@@ -218,7 +221,7 @@ def test_batch_atomicity_checksums_unchanged_on_prepare_failure(tmp_path: Path):
             return ["forced temp validation failure"]
         return []
 
-    report = transactional_publish_batch(mappings, validate_temp=validate_temp)
+    report = transactional_publish_batch(mappings, validate_temp=validate_temp, use_lock=False)
     assert report["publish_status"] == "preparation_failed"
     for idx, digest in enumerate(digests_before):
         assert _digest_path(dest_root / f"bundle_{idx}") == digest

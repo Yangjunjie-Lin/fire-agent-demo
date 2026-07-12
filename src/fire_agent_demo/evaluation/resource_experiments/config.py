@@ -13,6 +13,10 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.resources.disabled_resources import (
+    DisabledResourceTokenError,
+    normalize_disabled_resources,
+)
 
 SCHEMA_PATH = (
     PROJECT_ROOT / "schemas" / "resource_experiment_v1" / "experiment.schema.json"
@@ -146,9 +150,11 @@ def resolve_disabled_resources(
             )
         disabled = list(dict.fromkeys([*preset, *disabled]))
     if experiment_type == "resource_ablation" and resource_ablation_id is None and not disabled:
-        # Explicit empty ablation is allowed (full bundle control).
         pass
-    return disabled
+    try:
+        return normalize_disabled_resources(disabled)
+    except DisabledResourceTokenError as exc:
+        raise ExperimentConfigError(str(exc)) from exc
 
 
 def load_experiment_config(
