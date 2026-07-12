@@ -175,7 +175,7 @@ def _safe_unlink_receipt(path: Path) -> tuple[bool, str | None]:
     return True, None
 
 
-def _apply_receipt_validation_outcome(
+def _finalize_receipt_evidence_failure(
     *,
     run_root: Path,
     paper_manifest_path: Path,
@@ -185,28 +185,14 @@ def _apply_receipt_validation_outcome(
     receipt_path: Path,
     receipt_validation_path: Path,
     receipt_validation: dict[str, Any],
-    publish_report: dict[str, Any],
     execution_class: str,
-    source_commit_sha: str,
     behind_main: int | None,
     source_tree_clean_at_start: bool,
     staging_used: bool,
     atomic_publish_used: bool,
     final_mirror: dict[str, Any],
-    prior_consistency: dict[str, Any],
+    failure_reason: str | None = None,
 ) -> tuple[int, dict[str, Any]]:
-    if receipt_validation.get("validation_passed"):
-        report_written, report_error = try_write_freeze_completion_receipt_validation_report(
-            receipt_validation_path,
-            receipt_validation,
-        )
-        enriched = {
-            **receipt_validation,
-            "receipt_validation_report_written": report_written,
-            "receipt_validation_report_error": report_error,
-        }
-        return 0, {**prior_consistency, "receipt_validation": enriched}
-
     _write_run_status(
         run_root,
         execution_class=execution_class,
@@ -244,12 +230,20 @@ def _apply_receipt_validation_outcome(
 
     removal_attempted = receipt_path.is_file()
     removed, removal_error = _safe_unlink_receipt(receipt_path)
-    enriched = {
+    enriched: dict[str, Any] = {
         **receipt_validation,
         "invalid_receipt_removal_attempted": removal_attempted,
         "invalid_receipt_removed": removed and removal_attempted,
         "invalid_receipt_removal_error": removal_error,
+        "formal_receipt_evidence_complete": False,
     }
+    if failure_reason:
+        enriched["receipt_evidence_failure_reason"] = failure_reason
+        existing_errors = list(enriched.get("errors") or [])
+        if failure_reason not in existing_errors:
+            existing_errors.append(failure_reason)
+        enriched["errors"] = existing_errors
+
     report_written, report_error = try_write_freeze_completion_receipt_validation_report(
         receipt_validation_path,
         enriched,
@@ -258,6 +252,83 @@ def _apply_receipt_validation_outcome(
     enriched["receipt_validation_report_error"] = report_error
     final_consistency["receipt_validation"] = enriched
     return 4, final_consistency
+
+
+def _apply_receipt_validation_outcome(
+    *,
+    run_root: Path,
+    paper_manifest_path: Path,
+    publish_status_path: Path,
+    freeze_run_status_path: Path,
+    consistency_path: Path,
+    receipt_path: Path,
+    receipt_validation_path: Path,
+    receipt_validation: dict[str, Any],
+    publish_report: dict[str, Any],
+    execution_class: str,
+    source_commit_sha: str,
+    behind_main: int | None,
+    source_tree_clean_at_start: bool,
+    staging_used: bool,
+    atomic_publish_used: bool,
+    final_mirror: dict[str, Any],
+    prior_consistency: dict[str, Any],
+) -> tuple[int, dict[str, Any]]:
+    if receipt_validation.get("validation_passed"):
+        report_written, report_error = try_write_freeze_completion_receipt_validation_report(
+            receipt_validation_path,
+            receipt_validation,
+        )
+        enriched = {
+            **receipt_validation,
+            "receipt_validation_passed": True,
+            "receipt_validation_report_written": report_written,
+            "receipt_validation_report_error": report_error,
+            "formal_receipt_evidence_complete": report_written,
+        }
+        if report_written:
+            return 0, {**prior_consistency, "receipt_validation": enriched}
+
+        if execution_class == "formal":
+            return _finalize_receipt_evidence_failure(
+                run_root=run_root,
+                paper_manifest_path=paper_manifest_path,
+                publish_status_path=publish_status_path,
+                freeze_run_status_path=freeze_run_status_path,
+                consistency_path=consistency_path,
+                receipt_path=receipt_path,
+                receipt_validation_path=receipt_validation_path,
+                receipt_validation=enriched,
+                execution_class=execution_class,
+                behind_main=behind_main,
+                source_tree_clean_at_start=source_tree_clean_at_start,
+                staging_used=staging_used,
+                atomic_publish_used=atomic_publish_used,
+                final_mirror=final_mirror,
+                failure_reason=(
+                    "receipt validation succeeded but validation report could not be persisted"
+                ),
+            )
+
+        enriched["formal_eligible"] = False
+        return 0, {**prior_consistency, "receipt_validation": enriched}
+
+    return _finalize_receipt_evidence_failure(
+        run_root=run_root,
+        paper_manifest_path=paper_manifest_path,
+        publish_status_path=publish_status_path,
+        freeze_run_status_path=freeze_run_status_path,
+        consistency_path=consistency_path,
+        receipt_path=receipt_path,
+        receipt_validation_path=receipt_validation_path,
+        receipt_validation=receipt_validation,
+        execution_class=execution_class,
+        behind_main=behind_main,
+        source_tree_clean_at_start=source_tree_clean_at_start,
+        staging_used=staging_used,
+        atomic_publish_used=atomic_publish_used,
+        final_mirror=final_mirror,
+    )
 
 
 def _finalize_serialized_freeze_publish(

@@ -521,3 +521,112 @@ def test_apply_outcome_unlink_failure_still_rewrites_state(tmp_path: Path, monke
     assert consistency["receipt_validation"]["invalid_receipt_removed"] is False
     assert "PermissionError" in consistency["receipt_validation"]["invalid_receipt_removal_error"]
     assert json.loads(freeze_path.read_text(encoding="utf-8"))["freeze_status"] == "failed_receipt_validation"
+
+
+def test_formal_success_report_write_failure_fails_closed(tmp_path: Path, monkeypatch):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    validation = _validate_bundle(paths)
+    assert validation["validation_passed"] is True
+
+    monkeypatch.setattr(
+        "fire_agent_demo.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
+        lambda *_args, **_kwargs: (False, "PermissionError: denied"),
+    )
+
+    publish_report = _publish_status()
+    exit_code, consistency = _apply_receipt_validation_outcome(
+        run_root=paths["run_root"],
+        paper_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        receipt_path=paths["receipt"],
+        receipt_validation_path=paths["run_root"] / "freeze_completion_receipt_validation.json",
+        receipt_validation=validation,
+        publish_report=publish_report,
+        execution_class="formal",
+        source_commit_sha="abc123",
+        behind_main=0,
+        source_tree_clean_at_start=True,
+        staging_used=True,
+        atomic_publish_used=True,
+        final_mirror=_mirror_publish_fields(publish_report),
+        prior_consistency={"freeze_status_consistency_passed": True},
+    )
+    assert exit_code == 4
+    freeze_payload = json.loads(paths["freeze"].read_text(encoding="utf-8"))
+    assert freeze_payload["freeze_status"] == "failed_receipt_validation"
+    assert freeze_payload["exit_code"] == 4
+    assert consistency["freeze_status_consistency_passed"] is False
+    assert consistency["receipt_validation"]["receipt_validation_passed"] is True
+    assert consistency["receipt_validation"]["formal_receipt_evidence_complete"] is False
+    assert consistency["receipt_validation"]["receipt_validation_report_written"] is False
+    assert any(
+        "validation report could not be persisted" in err
+        for err in consistency["receipt_validation"]["errors"]
+    )
+
+
+def test_engineering_success_report_write_failure_allows_zero(tmp_path: Path, monkeypatch):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    validation = _validate_bundle(paths)
+
+    monkeypatch.setattr(
+        "fire_agent_demo.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
+        lambda *_args, **_kwargs: (False, "PermissionError: denied"),
+    )
+
+    publish_report = _publish_status()
+    exit_code, consistency = _apply_receipt_validation_outcome(
+        run_root=paths["run_root"],
+        paper_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        receipt_path=paths["receipt"],
+        receipt_validation_path=paths["run_root"] / "freeze_completion_receipt_validation.json",
+        receipt_validation=validation,
+        publish_report=publish_report,
+        execution_class="engineering",
+        source_commit_sha="abc123",
+        behind_main=0,
+        source_tree_clean_at_start=False,
+        staging_used=False,
+        atomic_publish_used=False,
+        final_mirror=_mirror_publish_fields(publish_report),
+        prior_consistency={"freeze_status_consistency_passed": True},
+    )
+    assert exit_code == 0
+    assert consistency["receipt_validation"]["formal_receipt_evidence_complete"] is False
+    assert consistency["receipt_validation"]["formal_eligible"] is False
+    assert consistency["receipt_validation"]["receipt_validation_report_written"] is False
+
+
+def test_copied_freeze_run_status_rejected(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    copy_path = paths["run_root"] / "copied_freeze_run_status.json"
+    copy_path.write_bytes(paths["freeze"].read_bytes())
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    receipt["freeze_run_status_path"] = "copied_freeze_run_status.json"
+    receipt["bound_artifacts"]["freeze_run_status"]["path"] = "copied_freeze_run_status.json"
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    result = _validate_bundle(paths)
+    assert result["validation_passed"] is False
+    assert any("canonical file" in err for err in result["errors"])
+
+
+def test_copied_consistency_report_rejected(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    copy_path = paths["run_root"] / "copied_consistency.json"
+    copy_path.write_bytes(paths["consistency"].read_bytes())
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    receipt["freeze_status_consistency_path"] = "copied_consistency.json"
+    receipt["bound_artifacts"]["consistency_report"]["path"] = "copied_consistency.json"
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    result = _validate_bundle(paths)
+    assert result["validation_passed"] is False
+    assert any("canonical file" in err for err in result["errors"])

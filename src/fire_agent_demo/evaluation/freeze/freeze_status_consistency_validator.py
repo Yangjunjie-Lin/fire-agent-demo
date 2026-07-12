@@ -304,6 +304,7 @@ class StatusFileLoadResult:
 
 
 def _paper_transaction_id(paper: dict[str, Any]) -> str | None:
+    """Compatibility parser for consistency validation; not for formal receipt identity."""
     value = paper.get("publish_transaction_id")
     if value is None:
         value = paper.get("transaction_id")
@@ -316,6 +317,44 @@ def _non_empty_tx(value: Any) -> str | None:
     if isinstance(value, str) and value.strip():
         return value.strip()
     return None
+
+
+def _required_non_empty_string(
+    value: Any,
+    *,
+    label: str,
+    errors: list[str],
+) -> str | None:
+    if not isinstance(value, str):
+        errors.append(f"{label} must be a string")
+        return None
+    normalized = value.strip()
+    if not normalized:
+        errors.append(f"{label} must be a non-empty string")
+        return None
+    return normalized
+
+
+def _required_sha256_string(
+    value: Any,
+    *,
+    label: str,
+    errors: list[str],
+) -> str | None:
+    if not isinstance(value, str):
+        errors.append(f"{label} must be a string")
+        return None
+    normalized = value.strip()
+    if not normalized:
+        errors.append(f"{label} must be a non-empty string")
+        return None
+    if normalized != normalized.lower():
+        errors.append(f"{label} must use lowercase hexadecimal")
+        return None
+    if not _is_valid_sha256_hex(normalized):
+        errors.append(f"{label} has invalid sha256 format")
+        return None
+    return normalized
 
 
 def publish_state_requires_current_paper_transaction_id(
@@ -1248,40 +1287,80 @@ def _validate_receipt_binding_schema(
         flat_path = receipt.get(path_key)
         flat_sha = receipt.get(sha_key)
 
-        if not allow_legacy_receipt:
-            if flat_path is None:
-                errors.append(f"receipt missing flat path for {bound_key}")
-            if flat_sha is None:
-                errors.append(f"receipt missing flat sha256 for {bound_key}")
-            if not isinstance(bound_entry, dict):
-                errors.append(f"receipt missing bound_artifacts entry for {bound_key}")
-                continue
-            if bound_entry.get("path") is None:
-                errors.append(f"receipt missing bound path for {bound_key}")
-            if bound_entry.get("sha256") is None:
-                errors.append(f"receipt missing bound sha256 for {bound_key}")
+        if allow_legacy_receipt:
+            flat_path_str = str(flat_path).replace("\\", "/") if flat_path is not None else None
+            bound_path_str = (
+                str(bound_entry.get("path")).replace("\\", "/")
+                if isinstance(bound_entry, dict) and bound_entry.get("path") is not None
+                else None
+            )
+            if flat_path_str and bound_path_str and flat_path_str != bound_path_str:
+                errors.append(f"receipt {bound_key} path fields disagree")
+            flat_sha_str = str(flat_sha).lower() if isinstance(flat_sha, str) else None
+            bound_sha_str = (
+                str(bound_entry.get("sha256")).lower()
+                if isinstance(bound_entry, dict) and isinstance(bound_entry.get("sha256"), str)
+                else None
+            )
+            if flat_sha_str and bound_sha_str and flat_sha_str != bound_sha_str:
+                errors.append(f"receipt {bound_key} sha256 fields disagree")
+            sha_value = flat_sha_str or bound_sha_str
+            if sha_value and not _is_valid_sha256_hex(sha_value):
+                errors.append(f"receipt {bound_key} sha256 has invalid format")
+            continue
 
-        flat_path_str = str(flat_path).replace("\\", "/") if flat_path is not None else None
-        bound_path_str = (
-            str(bound_entry.get("path")).replace("\\", "/")
-            if isinstance(bound_entry, dict) and bound_entry.get("path") is not None
-            else None
-        )
-        if flat_path_str and bound_path_str and flat_path_str != bound_path_str:
-            errors.append(f"receipt {bound_key} path fields disagree")
+        if not isinstance(bound_entry, dict):
+            errors.append(f"receipt missing bound_artifacts entry for {bound_key}")
+            continue
 
-        flat_sha_str = str(flat_sha).lower() if isinstance(flat_sha, str) else None
-        bound_sha_str = (
-            str(bound_entry.get("sha256")).lower()
-            if isinstance(bound_entry, dict) and isinstance(bound_entry.get("sha256"), str)
-            else None
-        )
-        if flat_sha_str and bound_sha_str and flat_sha_str != bound_sha_str:
+        if flat_path is None:
+            errors.append(f"receipt missing flat path for {bound_key}")
+            flat_path_norm: str | None = None
+        else:
+            flat_path_norm = _required_non_empty_string(
+                flat_path,
+                label=f"receipt {bound_key} flat path",
+                errors=errors,
+            )
+
+        if bound_entry.get("path") is None:
+            errors.append(f"receipt missing bound path for {bound_key}")
+            bound_path_norm: str | None = None
+        else:
+            bound_path_norm = _required_non_empty_string(
+                bound_entry.get("path"),
+                label=f"receipt {bound_key} bound path",
+                errors=errors,
+            )
+
+        if flat_sha is None:
+            errors.append(f"receipt missing flat sha256 for {bound_key}")
+            flat_sha_norm: str | None = None
+        else:
+            flat_sha_norm = _required_sha256_string(
+                flat_sha,
+                label=f"receipt {bound_key} flat sha256",
+                errors=errors,
+            )
+
+        if bound_entry.get("sha256") is None:
+            errors.append(f"receipt missing bound sha256 for {bound_key}")
+            bound_sha_norm: str | None = None
+        else:
+            bound_sha_norm = _required_sha256_string(
+                bound_entry.get("sha256"),
+                label=f"receipt {bound_key} bound sha256",
+                errors=errors,
+            )
+
+        if flat_path_norm and bound_path_norm:
+            flat_path_cmp = flat_path_norm.replace("\\", "/")
+            bound_path_cmp = bound_path_norm.replace("\\", "/")
+            if flat_path_cmp != bound_path_cmp:
+                errors.append(f"receipt {bound_key} path fields disagree")
+
+        if flat_sha_norm and bound_sha_norm and flat_sha_norm != bound_sha_norm:
             errors.append(f"receipt {bound_key} sha256 fields disagree")
-
-        sha_value = flat_sha_str or bound_sha_str
-        if sha_value and not _is_valid_sha256_hex(sha_value):
-            errors.append(f"receipt {bound_key} sha256 has invalid format")
 
     return not errors, errors
 
@@ -1643,16 +1722,16 @@ def validate_freeze_completion_receipt(
     if manifest_payload is not None:
         if str(manifest_payload.get("artifact_validation_status") or "") != "passed":
             semantic_errors.append("receipt artifact_manifest requires artifact_validation_status=passed")
-        manifest_tx = _paper_transaction_id(manifest_payload)
+        manifest_publish_tx = _non_empty_tx(manifest_payload.get("publish_transaction_id"))
         manifest_plain_tx = _non_empty_tx(manifest_payload.get("transaction_id"))
-        if not manifest_tx:
+        if not manifest_publish_tx:
             semantic_errors.append("receipt artifact_manifest publish_transaction_id missing")
-        elif manifest_plain_tx and manifest_plain_tx != manifest_tx:
+        elif manifest_plain_tx and manifest_plain_tx != manifest_publish_tx:
             semantic_errors.append("receipt artifact_manifest transaction_id fields disagree")
         else:
             _require_matching_tx(
                 label="artifact_manifest",
-                file_tx=manifest_tx,
+                file_tx=manifest_publish_tx,
                 receipt_tx=receipt_tx,
                 errors=semantic_errors,
             )

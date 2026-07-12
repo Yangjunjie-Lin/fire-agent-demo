@@ -201,7 +201,7 @@ def test_receipt_invalid_sha_length_fails(tmp_path: Path):
     paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     result = _validate(paths)
     assert result["validation_passed"] is False
-    assert any("invalid format" in err for err in result["errors"])
+    assert any("invalid sha256 format" in err for err in result["errors"])
 
 
 def test_receipt_non_hex_sha_fails(tmp_path: Path):
@@ -216,7 +216,7 @@ def test_receipt_non_hex_sha_fails(tmp_path: Path):
     paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     result = _validate(paths)
     assert result["validation_passed"] is False
-    assert any("invalid format" in err for err in result["errors"])
+    assert any("invalid sha256 format" in err for err in result["errors"])
 
 
 def test_receipt_bound_file_missing_fails(tmp_path: Path):
@@ -469,3 +469,223 @@ def test_finalize_receipt_validation_failure_returns_nonzero(tmp_path: Path, mon
     assert freeze_payload["freeze_status"] == "failed_receipt_validation"
     assert freeze_payload["freeze_completion_status"] == "failed_receipt_validation"
     assert consistency["receipt_validation"]["validation_passed"] is False
+
+
+def _rewrite_receipt(paths: dict[str, Path], mutate) -> None:
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    mutate(receipt)
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+
+
+def _rewrite_paper(paths: dict[str, Path], mutate) -> None:
+    paper = json.loads(paths["paper"].read_text(encoding="utf-8"))
+    mutate(paper)
+    paths["paper"].write_text(json.dumps(paper, indent=2) + "\n", encoding="utf-8")
+    write_freeze_completion_receipt(
+        paths["receipt"],
+        transaction_id="tx1",
+        artifact_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        freeze_status_consistency_passed=True,
+        freeze_completion_status="passed",
+        source_commit_sha="abc123",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+    )
+
+
+@pytest.mark.parametrize(
+    ("mutate_paper", "expected_error"),
+    [
+        (lambda p: p.pop("publish_transaction_id", None), "publish_transaction_id missing"),
+        (lambda p: p.update({"publish_transaction_id": "tx1", "transaction_id": None}), None),
+        (lambda p: p.update({"publish_transaction_id": None, "transaction_id": "tx1"}), "publish_transaction_id missing"),
+        (lambda p: p.update({"publish_transaction_id": "", "transaction_id": "tx1"}), "publish_transaction_id missing"),
+        (lambda p: p.update({"publish_transaction_id": "   ", "transaction_id": "tx1"}), "publish_transaction_id missing"),
+        (lambda p: p.update({"publish_transaction_id": 123, "transaction_id": "tx1"}), "publish_transaction_id missing"),
+        (lambda p: p.update({"publish_transaction_id": "tx2", "transaction_id": "tx1"}), "transaction_id fields disagree"),
+        (lambda p: p.update({"publish_transaction_id": "tx2", "transaction_id": "tx2"}), "transaction_id mismatch"),
+    ],
+)
+def test_manifest_publish_transaction_id_rules(
+    tmp_path: Path, mutate_paper, expected_error: str | None
+):
+    paths = _write_bound_files(tmp_path)
+    _rewrite_paper(paths, mutate_paper)
+    result = _validate(paths)
+    if expected_error is None:
+        assert result["validation_passed"] is True
+    else:
+        assert result["validation_passed"] is False
+        assert any(expected_error in err for err in result["errors"])
+
+
+def test_manifest_only_transaction_id_fails_without_publish_tx(tmp_path: Path):
+    paths = _write_bound_files(tmp_path)
+    paper = json.loads(paths["paper"].read_text(encoding="utf-8"))
+    del paper["publish_transaction_id"]
+    paths["paper"].write_text(json.dumps(paper, indent=2) + "\n", encoding="utf-8")
+    write_freeze_completion_receipt(
+        paths["receipt"],
+        transaction_id="tx1",
+        artifact_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        freeze_status_consistency_passed=True,
+        freeze_completion_status="passed",
+        source_commit_sha="abc123",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+    )
+    result = _validate(paths)
+    assert result["validation_passed"] is False
+    assert any("publish_transaction_id missing" in err for err in result["errors"])
+
+
+@pytest.mark.parametrize(
+    ("field", "bound_key", "path_key", "bad_value", "expected_fragment"),
+    [
+        ("flat path", "publish_status", "publish_status_path", "", "flat path must be a non-empty string"),
+        ("bound path", "publish_status", "publish_status_path", "", "bound path must be a non-empty string"),
+        ("flat path", "publish_status", "publish_status_path", "   ", "flat path must be a non-empty string"),
+        ("flat path", "publish_status", "publish_status_path", 123, "flat path must be a string"),
+        ("bound path", "publish_status", "publish_status_path", True, "bound path must be a string"),
+        ("flat path", "publish_status", "publish_status_path", [], "flat path must be a string"),
+        ("bound path", "publish_status", "publish_status_path", {}, "bound path must be a string"),
+    ],
+)
+def test_binding_path_schema_strict(
+    tmp_path: Path,
+    field: str,
+    bound_key: str,
+    path_key: str,
+    bad_value,
+    expected_fragment: str,
+):
+    paths = _write_bound_files(tmp_path)
+
+    def mutate(receipt: dict) -> None:
+        if field.startswith("flat"):
+            receipt[path_key] = bad_value
+        else:
+            receipt["bound_artifacts"][bound_key]["path"] = bad_value
+
+    _rewrite_receipt(paths, mutate)
+    result = _validate(paths)
+    assert result["binding_schema_valid"] is False
+    assert result["schema_valid"] is False
+    assert result["validation_passed"] is False
+    assert any(expected_fragment in err for err in result["errors"])
+
+
+@pytest.mark.parametrize(
+    ("field", "bound_key", "sha_key", "bad_value", "expected_fragment"),
+    [
+        ("flat sha", "publish_status", "publish_status_sha256", "", "flat sha256 must be a non-empty string"),
+        ("bound sha", "publish_status", "publish_status_sha256", "", "bound sha256 must be a non-empty string"),
+        ("flat sha", "publish_status", "publish_status_sha256", "   ", "flat sha256 must be a non-empty string"),
+        ("flat sha", "publish_status", "publish_status_sha256", 123, "flat sha256 must be a string"),
+        ("bound sha", "publish_status", "publish_status_sha256", False, "bound sha256 must be a string"),
+        ("flat sha", "publish_status", "publish_status_sha256", "abc", "invalid sha256 format"),
+        ("flat sha", "publish_status", "publish_status_sha256", "g" * 64, "invalid sha256 format"),
+        ("flat sha", "publish_status", "publish_status_sha256", "A" * 64, "lowercase hexadecimal"),
+    ],
+)
+def test_binding_sha_schema_strict(
+    tmp_path: Path,
+    field: str,
+    bound_key: str,
+    sha_key: str,
+    bad_value,
+    expected_fragment: str,
+):
+    paths = _write_bound_files(tmp_path)
+
+    def mutate(receipt: dict) -> None:
+        if field.startswith("flat"):
+            receipt[sha_key] = bad_value
+        else:
+            receipt["bound_artifacts"][bound_key]["sha256"] = bad_value
+
+    _rewrite_receipt(paths, mutate)
+    result = _validate(paths)
+    assert result["binding_schema_valid"] is False
+    assert result["schema_valid"] is False
+    assert result["validation_passed"] is False
+    assert any(expected_fragment in err for err in result["errors"])
+
+
+def test_binding_path_disagreement_fails_schema(tmp_path: Path):
+    paths = _write_bound_files(tmp_path)
+
+    def mutate(receipt: dict) -> None:
+        receipt["publish_status_path"] = "publish_status.json"
+        receipt["bound_artifacts"]["publish_status"]["path"] = "other_publish_status.json"
+
+    _rewrite_receipt(paths, mutate)
+    result = _validate(paths)
+    assert result["binding_schema_valid"] is False
+    assert result["schema_valid"] is False
+    assert any("path fields disagree" in err for err in result["errors"])
+
+
+def test_binding_sha_disagreement_fails_schema(tmp_path: Path):
+    paths = _write_bound_files(tmp_path)
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    good_sha = receipt["publish_status_sha256"]
+    bad_sha = "0" * 64 if good_sha != "0" * 64 else "1" * 64
+    receipt["publish_status_sha256"] = good_sha
+    receipt["bound_artifacts"]["publish_status"]["sha256"] = bad_sha
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    result = _validate(paths)
+    assert result["binding_schema_valid"] is False
+    assert any("sha256 fields disagree" in err for err in result["errors"])
+
+
+def test_missing_publish_status_transaction_id_fails(tmp_path: Path):
+    paths = _write_bound_files(tmp_path)
+    publish = json.loads(paths["publish"].read_text(encoding="utf-8"))
+    del publish["transaction_id"]
+    paths["publish"].write_text(json.dumps(publish, indent=2) + "\n", encoding="utf-8")
+    write_freeze_completion_receipt(
+        paths["receipt"],
+        transaction_id="tx1",
+        artifact_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        freeze_status_consistency_passed=True,
+        freeze_completion_status="passed",
+        source_commit_sha="abc123",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+    )
+    result = _validate(paths)
+    assert result["validation_passed"] is False
+    assert any("publish_status transaction_id missing" in err for err in result["errors"])
+
+
+def test_missing_freeze_run_status_transaction_id_fails(tmp_path: Path):
+    paths = _write_bound_files(tmp_path)
+    freeze = json.loads(paths["freeze"].read_text(encoding="utf-8"))
+    del freeze["transaction_id"]
+    paths["freeze"].write_text(json.dumps(freeze, indent=2) + "\n", encoding="utf-8")
+    write_freeze_completion_receipt(
+        paths["receipt"],
+        transaction_id="tx1",
+        artifact_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        freeze_status_consistency_passed=True,
+        freeze_completion_status="passed",
+        source_commit_sha="abc123",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+    )
+    result = _validate(paths)
+    assert result["validation_passed"] is False
+    assert any("freeze_run_status transaction_id missing" in err for err in result["errors"])
