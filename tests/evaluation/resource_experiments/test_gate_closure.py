@@ -197,6 +197,24 @@ def test_invalid_case_snapshot_recorded_without_stopping_audit():
 
 
 def test_freeze_consistency_passed_flow():
+    status_fields = {
+        "transaction_id": "tx1",
+        "publish_status": "passed",
+        "publish_attempted": True,
+        "publish_completed": True,
+        "formal_artifacts_modified": True,
+        "rollback_attempted": False,
+        "rollback_completed": False,
+        "post_publish_validation_passed": True,
+        "backup_cleanup_attempted": True,
+        "backup_cleanup_completed": True,
+        "backup_paths_removed": True,
+        "cleanup_warning": False,
+        "lock_acquired": True,
+        "lock_released": True,
+        "lock_release_error": None,
+        "lock_warning": False,
+    }
     report = validate_freeze_status_consistency(
         paper_manifest={
             "publish_transaction_id": "tx1",
@@ -207,32 +225,12 @@ def test_freeze_consistency_passed_flow():
             "freeze_completion_status": "pending",
         },
         freeze_run_status={
-            "transaction_id": "tx1",
+            **status_fields,
             "freeze_status": "passed",
             "freeze_completion_status": "passed",
-            "publish_status": "passed",
-            "publish_completed": True,
-            "formal_artifacts_modified": True,
-            "rollback_attempted": False,
-            "rollback_completed": False,
-            "post_publish_validation_passed": True,
-            "lock_released": True,
-            "cleanup_warning": False,
-            "lock_warning": False,
             "exit_code": 0,
         },
-        publish_status={
-            "transaction_id": "tx1",
-            "publish_status": "passed",
-            "publish_completed": True,
-            "formal_artifacts_modified": True,
-            "rollback_attempted": False,
-            "rollback_completed": False,
-            "post_publish_validation_passed": True,
-            "lock_released": True,
-            "cleanup_warning": False,
-            "lock_warning": False,
-        },
+        publish_status=dict(status_fields),
         paper_manifest_present=True,
     )
     assert report["freeze_status_consistency_passed"] is True

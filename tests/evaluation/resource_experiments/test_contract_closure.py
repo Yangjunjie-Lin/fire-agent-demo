@@ -305,39 +305,38 @@ def test_lock_release_failure_status(tmp_path: Path):
 
 
 def test_freeze_status_consistency_lock_warning():
+    publish = {
+        "transaction_id": "tx1",
+        "publish_status": "passed_with_lock_warning",
+        "publish_attempted": True,
+        "publish_completed": True,
+        "formal_artifacts_modified": True,
+        "rollback_attempted": False,
+        "rollback_completed": False,
+        "post_publish_validation_passed": True,
+        "backup_cleanup_attempted": True,
+        "backup_cleanup_completed": True,
+        "backup_paths_removed": True,
+        "lock_warning": True,
+        "lock_acquired": True,
+        "lock_released": False,
+        "lock_release_error": "release failed",
+        "cleanup_warning": False,
+    }
+    freeze = {
+        **publish,
+        "freeze_status": "failed_lock_cleanup",
+        "freeze_completion_status": "failed_lock_cleanup",
+        "exit_code": 4,
+    }
     report = validate_freeze_status_consistency(
         paper_manifest={
             "publish_transaction_id": "tx1",
             "transaction_id": "tx1",
             "artifact_validation_status": "passed",
         },
-        publish_status={
-            "transaction_id": "tx1",
-            "publish_status": "passed_with_lock_warning",
-            "publish_completed": True,
-            "formal_artifacts_modified": True,
-            "rollback_attempted": False,
-            "rollback_completed": False,
-            "post_publish_validation_passed": True,
-            "lock_warning": True,
-            "lock_released": False,
-            "cleanup_warning": False,
-        },
-        freeze_run_status={
-            "transaction_id": "tx1",
-            "freeze_status": "failed_lock_cleanup",
-            "freeze_completion_status": "failed_lock_cleanup",
-            "publish_status": "passed_with_lock_warning",
-            "publish_completed": True,
-            "formal_artifacts_modified": True,
-            "rollback_attempted": False,
-            "rollback_completed": False,
-            "post_publish_validation_passed": True,
-            "lock_released": False,
-            "lock_warning": True,
-            "cleanup_warning": False,
-            "exit_code": 4,
-        },
+        publish_status=publish,
+        freeze_run_status=freeze,
         paper_manifest_present=True,
     )
     assert report["freeze_status_consistency_passed"] is True

@@ -62,6 +62,12 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 - `paper_artifact_manifest.json` records artifact validation only; overall freeze completion is in `freeze_run_status.json` + `freeze_completion_receipt.json`.
 - Only committed publish states require Paper Manifest to carry the current transaction ID; uncommitted/rolled-back paths require publish/freeze ID match only.
 - All committed publish states enforce full committed-transaction semantics (completed publish, formal tree modified, post-publish validation passed, no rollback flags).
+- Final disk Consistency Validation rejects `not_started` publish and `pending` freeze/completion outcomes; only the first provisional `passed`/`pending` check is allowed before finalization.
+- `failed_preflight`, `lock_conflict`, `preparation_failed`, and `rolled_back` each have complete boolean and exit-code contracts.
+- Warning publish states must immediately map to explicit failed freeze states (`failed_cleanup`, `failed_lock_cleanup`, `failed_post_commit_cleanup`); cleanup-only warnings must prove lock was released.
+- `publish_status.json` and `freeze_run_status.json` strictly mirror publish, rollback, backup cleanup, and lock fields (including `publish_attempted`, `backup_paths_removed`, `lock_release_error`).
+- Publisher rollback/temp cleanup and lock release exceptions are converted to structured publish reports and must not escape as orchestration `preparation_failed`.
+- `item.rolled_back` is set only after per-item restore and residue cleanup succeed; destination validation is computed independently per mapping.
 - Publish / freeze / completion statuses use explicit enumerations; unknown or misspelled values fail validation.
 - Successful rollback deletes current-transaction temp, backup, and `.publish_failed_<transaction_id>` residue after restoring destinations.
 - `rollback_failed` conservatively sets `formal_artifacts_modified=true`.

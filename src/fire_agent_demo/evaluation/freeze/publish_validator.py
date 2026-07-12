@@ -426,7 +426,7 @@ def _rollback_swapped(
         backup = state.backup_path
         temp = state.temp_path
         failed_path: Path | None = None
-        state.rolled_back = True
+        item_rollback_ok = True
         try:
             if state.destination_swapped:
                 if dest.exists():
@@ -449,12 +449,23 @@ def _rollback_swapped(
                 state.temp_path = None
             for residue in (temp, backup, failed_path):
                 if residue is not None and residue.exists():
-                    rollback_ok = False
-                    errors.append(f"rollback residue remains: {residue}")
+                    item_rollback_ok = False
+                    msg = f"rollback residue remains: {residue}"
+                    state.errors.append(msg)
+                    errors.append(msg)
         except Exception as exc:  # noqa: BLE001
+            item_rollback_ok = False
+            msg = f"rollback failed for {dest}: {exc}"
+            state.errors.append(str(exc))
+            errors.append(msg)
+        state.rolled_back = item_rollback_ok
+        if not item_rollback_ok:
             rollback_ok = False
-            errors.append(f"rollback failed for {dest}: {exc}")
-    _cleanup_temps(items)
+    try:
+        _cleanup_temps(items)
+    except Exception as exc:  # noqa: BLE001
+        rollback_ok = False
+        errors.append(f"rollback temp cleanup failed: {exc}")
     return rollback_ok, errors
 
 
@@ -494,6 +505,7 @@ def _base_report(transaction_id: str, mapping_count: int, required_count: int) -
         "swapped_count": 0,
         "validated_count": 0,
         "publish_completed": False,
+        "publish_attempted": False,
         "rollback_required": False,
         "rollback_attempted": False,
         "rollback_completed": False,
@@ -595,15 +607,24 @@ def transactional_publish_batch(
         report["lock_acquired"] = True
 
     def _release_lock() -> None:
-        if lock_result is None or resolved_lock is None or not lock_result.acquired:
+        if lock_result is None:
+            if not use_lock:
+                report["lock_released"] = True
             return
-        release = release_publish_lock(
-            lock_path=resolved_lock,
-            transaction_id=transaction_id,
-        )
-        report["lock_released"] = release.released
-        if release.release_error:
-            report["lock_release_error"] = release.release_error
+        if resolved_lock is None or not lock_result.acquired:
+            return
+        try:
+            release = release_publish_lock(
+                lock_path=resolved_lock,
+                transaction_id=transaction_id,
+            )
+            report["lock_released"] = release.released
+            if release.release_error:
+                report["lock_release_error"] = release.release_error
+                report["lock_warning"] = True
+        except Exception as exc:  # noqa: BLE001
+            report["lock_released"] = False
+            report["lock_release_error"] = str(exc)
             report["lock_warning"] = True
 
     def _finalize_publish_status() -> None:
@@ -622,6 +643,7 @@ def transactional_publish_batch(
             report["items"] = [_item_report(state) for state in items]
             return report
 
+        report["publish_attempted"] = True
         active = [state for state in items if not state.skipped_optional]
 
         try:
@@ -695,9 +717,10 @@ def transactional_publish_batch(
         for state in swapped:
             mapping = state.mapping
             dest = mapping.destination
+            current_errors: list[str] = []
             state.destination_digest = digest_path(dest)
             if state.destination_digest != state.source_digest:
-                validation_errors.append(
+                current_errors.append(
                     f"destination digest mismatch for {dest}: "
                     f"source={state.source_digest} destination={state.destination_digest}"
                 )
@@ -707,8 +730,11 @@ def transactional_publish_batch(
                 else validate_publish_destination(mapping, dest)
             )
             if dest_errors:
-                validation_errors.extend(dest_errors)
-            elif not validation_errors:
+                current_errors.extend(dest_errors)
+            if current_errors:
+                validation_errors.extend(current_errors)
+                state.errors.extend(current_errors)
+            else:
                 state.destination_validated = True
                 report["validated_count"] += 1
 
@@ -756,6 +782,29 @@ def transactional_publish_batch(
 
         report["items"] = [_item_report(state) for state in items]
         _finalize_publish_status()
+        return report
+    except Exception as exc:  # noqa: BLE001
+        report["errors"].append(str(exc))
+        swapped_any = report.get("swapped_count", 0) > 0 or any(
+            state.destination_swapped for state in items
+        )
+        if swapped_any:
+            report["rollback_required"] = True
+            report["rollback_attempted"] = True
+            rollback_ok, rollback_errors = _rollback_swapped(
+                [state for state in items if not state.skipped_optional],
+                transaction_id=transaction_id,
+            )
+            report["rollback_completed"] = rollback_ok
+            report["errors"].extend(rollback_errors)
+            report["publish_status"] = "rollback_failed" if not rollback_ok else "rolled_back"
+            report["formal_artifacts_modified"] = report["publish_status"] == "rollback_failed"
+            report["post_publish_validation_passed"] = False
+        else:
+            _cleanup_temps([state for state in items if not state.skipped_optional])
+            report["publish_status"] = "preparation_failed"
+            report["formal_artifacts_modified"] = False
+        report["items"] = [_item_report(state) for state in items]
         return report
     finally:
         _release_lock()

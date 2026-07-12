@@ -69,7 +69,6 @@ def test_committed_statuses_require_full_transaction_semantics(status: str):
     freeze = _freeze_from_publish(
         publish,
         freeze=freeze_name,
-        lock_released=status == "passed",
         exit_code=0 if status == "passed" else 4,
     )
     report = validate_freeze_status_consistency(
@@ -250,11 +249,12 @@ def test_successful_rollback_removes_failed_residue(tmp_path: Path):
         transaction_id="tx-new",
     )
     assert report["publish_status"] == "rolled_back"
+    temp_path = dest.with_name(f".{dest.name}.publish_tmp_tx-new")
+    backup_path = dest.with_name(f".{dest.name}.publish_bak_tx-new")
+    failed_path = dest.with_name(f".{dest.name}.publish_failed_tx-new")
+    assert not temp_path.exists()
+    assert not backup_path.exists()
     assert not failed_path.exists()
-    assert not any(
-        path.exists()
-        for path in dest.parent.glob("*.publish_backup_tx-new")
-    )
     assert json.loads(dest.read_text(encoding="utf-8"))["transaction_id"] == "tx-old"
 
 
@@ -389,7 +389,7 @@ def test_build_publish_report_has_standard_fields(publish_status: str):
             assert isinstance(report[field], bool), field
 
 
-def test_orchestration_fallback_report_passes_consistency(tmp_path: Path):
+def test_preparation_failed_fallback_report_passes_consistency(tmp_path: Path):
     from fire_agent_demo.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
 
     paper = tmp_path / "paper_artifact_manifest.json"
@@ -399,8 +399,9 @@ def test_orchestration_fallback_report_passes_consistency(tmp_path: Path):
     publish_report = build_publish_report(
         transaction_id="tx-new",
         publish_status="preparation_failed",
-        error="unexpected orchestration failure",
+        error="preparation failed before swap",
     )
+    publish_report["publish_attempted"] = True
     exit_code, consistency = _finalize_serialized_freeze_publish(
         run_root=run_root,
         paper_manifest_path=paper,

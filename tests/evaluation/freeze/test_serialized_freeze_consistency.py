@@ -51,17 +51,26 @@ def _publish_status(*, tx: str = "tx1", status: str = "passed", **overrides) -> 
     payload = {
         "transaction_id": tx,
         "publish_status": status,
+        "publish_attempted": status not in {"failed_preflight", "lock_conflict"},
+        "prepared_count": 0,
+        "swapped_count": 0,
+        "validated_count": 0,
         "publish_completed": committed,
         "formal_artifacts_modified": committed,
         "rollback_attempted": status in {"rolled_back", "rollback_failed"},
         "rollback_completed": status == "rolled_back",
         "post_publish_validation_passed": status in COMMITTED_PUBLISH_STATUSES,
-        "cleanup_warning": status in {
-            "passed_with_cleanup_warning",
-            "passed_with_post_commit_warning",
-        },
+        "backup_cleanup_attempted": status
+        in {"passed_with_cleanup_warning", "passed_with_post_commit_warning", "passed"},
+        "backup_cleanup_completed": status == "passed",
+        "backup_paths_removed": status == "passed",
+        "cleanup_warning": status
+        in {"passed_with_cleanup_warning", "passed_with_post_commit_warning"},
         "lock_warning": status in {"passed_with_lock_warning", "passed_with_post_commit_warning"},
-        "lock_released": status == "passed",
+        "lock_acquired": status not in {"failed_preflight", "lock_conflict"},
+        "lock_released": status
+        in {"passed", "passed_with_cleanup_warning", "rolled_back"},
+        "lock_release_error": None,
     }
     if status == "rolled_back":
         payload.update(
@@ -77,6 +86,7 @@ def _publish_status(*, tx: str = "tx1", status: str = "passed", **overrides) -> 
     elif status in {"preparation_failed", "lock_conflict", "failed_preflight"}:
         payload.update(
             {
+                "publish_attempted": status != "failed_preflight",
                 "publish_completed": False,
                 "formal_artifacts_modified": False,
                 "rollback_attempted": False,
@@ -84,7 +94,34 @@ def _publish_status(*, tx: str = "tx1", status: str = "passed", **overrides) -> 
                 "post_publish_validation_passed": False,
                 "cleanup_warning": False,
                 "lock_warning": False,
+                "lock_acquired": False,
                 "lock_released": False,
+                "backup_cleanup_attempted": False,
+                "backup_cleanup_completed": False,
+                "backup_paths_removed": False,
+            }
+        )
+    elif status == "passed_with_lock_warning":
+        payload.update(
+            {
+                "lock_released": False,
+                "lock_release_error": "lock release failed",
+            }
+        )
+    elif status == "passed_with_post_commit_warning":
+        payload.update(
+            {
+                "lock_released": False,
+                "lock_release_error": "lock release failed",
+                "backup_cleanup_completed": False,
+                "backup_paths_removed": False,
+            }
+        )
+    elif status == "passed_with_cleanup_warning":
+        payload.update(
+            {
+                "backup_cleanup_completed": False,
+                "backup_paths_removed": False,
             }
         )
     elif status == "rollback_failed":
@@ -113,14 +150,20 @@ def _freeze_from_publish(
         "freeze_status": freeze,
         "freeze_completion_status": freeze,
         "publish_status": publish["publish_status"],
+        "publish_attempted": publish.get("publish_attempted", False),
         "publish_completed": publish["publish_completed"],
         "formal_artifacts_modified": publish["formal_artifacts_modified"],
         "rollback_attempted": publish["rollback_attempted"],
         "rollback_completed": publish["rollback_completed"],
         "post_publish_validation_passed": publish["post_publish_validation_passed"],
+        "backup_cleanup_attempted": publish.get("backup_cleanup_attempted", False),
+        "backup_cleanup_completed": publish.get("backup_cleanup_completed", False),
+        "backup_paths_removed": publish.get("backup_paths_removed", False),
         "cleanup_warning": publish["cleanup_warning"],
+        "lock_acquired": publish.get("lock_acquired", False),
         "lock_warning": publish["lock_warning"],
         "lock_released": publish["lock_released"],
+        "lock_release_error": publish.get("lock_release_error"),
         "exit_code": 0 if freeze == "passed" else 4,
     }
     payload.update(overrides)
@@ -226,7 +269,6 @@ def test_cleanup_warning_requires_three_way_transaction_id():
             publish,
             freeze="failed_cleanup",
             cleanup_warning=True,
-            lock_released=False,
             exit_code=4,
         ),
         paper_manifest_present=True,

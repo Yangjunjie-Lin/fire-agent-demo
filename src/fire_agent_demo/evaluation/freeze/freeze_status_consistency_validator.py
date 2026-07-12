@@ -16,7 +16,6 @@ COMMITTED_PUBLISH_STATUSES = {
 }
 
 KNOWN_PUBLISH_STATUSES = {
-    "not_started",
     "failed_preflight",
     "lock_conflict",
     "preparation_failed",
@@ -24,6 +23,8 @@ KNOWN_PUBLISH_STATUSES = {
     "rollback_failed",
     *COMMITTED_PUBLISH_STATUSES,
 }
+
+WARNING_PUBLISH_STATUSES = COMMITTED_PUBLISH_STATUSES - {"passed"}
 
 KNOWN_FREEZE_STATUSES = {
     "pending",
@@ -74,14 +75,23 @@ ROLLBACK_UNCERTAIN_PUBLISH_STATUSES = {
 }
 
 MIRRORED_BOOL_FIELDS = (
+    "publish_attempted",
     "publish_completed",
     "formal_artifacts_modified",
     "rollback_attempted",
     "rollback_completed",
     "post_publish_validation_passed",
+    "backup_cleanup_attempted",
+    "backup_cleanup_completed",
+    "backup_paths_removed",
     "cleanup_warning",
-    "lock_warning",
+    "lock_acquired",
     "lock_released",
+    "lock_warning",
+)
+
+MIRRORED_OPTIONAL_FIELDS = (
+    "lock_release_error",
 )
 
 MIRRORED_STRING_FIELDS = (
@@ -194,9 +204,171 @@ def _compare_mirrored_field(
         )
 
 
+def _compare_mirrored_optional_field(
+    errors: list[str],
+    *,
+    field: str,
+    authoritative: dict[str, Any],
+    mirror: dict[str, Any],
+    required: bool = True,
+) -> None:
+    auth_val = authoritative.get(field, _MISSING)
+    mir_val = mirror.get(field, _MISSING)
+    if auth_val is _MISSING or mir_val is _MISSING:
+        if required:
+            if auth_val is _MISSING:
+                errors.append(f"publish_status.json missing {field}")
+            if mir_val is _MISSING:
+                errors.append(f"freeze_run_status.json missing {field}")
+        return
+    if auth_val != mir_val:
+        errors.append(
+            f"{field} mismatch: publish_status.json={auth_val!r} "
+            f"freeze_run_status.json={mir_val!r}"
+        )
+
+
+def _validate_uncommitted_publish_semantics(
+    *,
+    publish_state: str,
+    publish: dict[str, Any],
+    publish_completed: bool | None,
+    formal_modified: bool | None,
+    post_publish_validation_passed: bool | None,
+    rollback_attempted: bool | None,
+    rollback_completed: bool | None,
+    cleanup_warning: bool | None,
+    lock_warning: bool | None,
+    lock_acquired: bool | None,
+    lock_released: bool | None,
+    freeze_status: str,
+    freeze_completion: str,
+    exit_code: Any,
+    errors: list[str],
+) -> None:
+    if publish_state not in UNCOMMITTED_PUBLISH_STATUSES:
+        return
+
+    if publish_completed is not False:
+        errors.append(f"{publish_state} requires publish_completed=false")
+    if formal_modified is not False:
+        errors.append(f"{publish_state} requires formal_artifacts_modified=false")
+    if post_publish_validation_passed is not False:
+        errors.append(f"{publish_state} requires post_publish_validation_passed=false")
+    if rollback_attempted is not False:
+        errors.append(f"{publish_state} requires rollback_attempted=false")
+    if rollback_completed is not False:
+        errors.append(f"{publish_state} requires rollback_completed=false")
+    if cleanup_warning is True:
+        errors.append(f"{publish_state} requires cleanup_warning=false")
+    if lock_warning is True:
+        errors.append(f"{publish_state} requires lock_warning=false")
+    if freeze_status != "failed" or freeze_completion != "failed":
+        errors.append(f"{publish_state} requires freeze_status/completion=failed")
+    if exit_code in {0, "0", None}:
+        errors.append(f"{publish_state} requires exit_code!=0")
+
+    if publish_state == "failed_preflight":
+        for counter in ("prepared_count", "swapped_count", "validated_count"):
+            if publish.get(counter, 0) != 0:
+                errors.append(f"failed_preflight requires {counter}=0")
+        if lock_acquired is True:
+            errors.append("failed_preflight requires lock_acquired=false")
+    elif publish_state == "lock_conflict":
+        if lock_acquired is True:
+            errors.append("lock_conflict requires lock_acquired=false")
+        if lock_released is True:
+            errors.append("lock_conflict requires lock_released=false")
+    elif publish_state == "preparation_failed":
+        if publish.get("swapped_count", 0) != 0:
+            errors.append("preparation_failed requires swapped_count=0")
+
+
+def _validate_rolled_back_publish_semantics(
+    *,
+    publish_completed: bool | None,
+    formal_modified: bool | None,
+    post_publish_validation_passed: bool | None,
+    rollback_attempted: bool | None,
+    rollback_completed: bool | None,
+    cleanup_warning: bool | None,
+    lock_warning: bool | None,
+    lock_acquired: bool | None,
+    lock_released: bool | None,
+    freeze_status: str,
+    freeze_completion: str,
+    exit_code: Any,
+    errors: list[str],
+) -> None:
+    if publish_completed is not False:
+        errors.append("rolled_back requires publish_completed=false")
+    if formal_modified is not False:
+        errors.append("rolled_back requires formal_artifacts_modified=false")
+    if post_publish_validation_passed is not False:
+        errors.append("rolled_back requires post_publish_validation_passed=false")
+    if rollback_attempted is not True:
+        errors.append("rolled_back requires rollback_attempted=true")
+    if rollback_completed is not True:
+        errors.append("rolled_back requires rollback_completed=true")
+    if cleanup_warning is True:
+        errors.append("rolled_back requires cleanup_warning=false")
+    if freeze_status != "failed" or freeze_completion != "failed":
+        errors.append("rolled_back requires freeze_status/completion=failed")
+    if exit_code in {0, "0", None}:
+        errors.append("rolled_back requires exit_code!=0")
+    if lock_released is False and lock_warning is not True:
+        errors.append(
+            "rolled_back with lock_released=false requires lock_warning=true"
+        )
+
+
+def _validate_final_state_policy(
+    *,
+    publish_state: str,
+    freeze_status: str,
+    freeze_completion: str,
+    allow_provisional_pass: bool,
+    errors: list[str],
+) -> None:
+    provisional_allowed = (
+        allow_provisional_pass
+        and publish_state == "passed"
+        and freeze_status == "pending"
+        and freeze_completion == "pending"
+    )
+    if provisional_allowed:
+        return
+
+    if publish_state == "not_started":
+        errors.append("not_started publish_status not allowed in final validation")
+    if publish_state in WARNING_PUBLISH_STATUSES and (
+        freeze_status == "pending" or freeze_completion == "pending"
+    ):
+        errors.append(
+            f"{publish_state} must not have pending freeze_status/completion_status"
+        )
+    if publish_state == "passed" and (
+        freeze_status == "pending" or freeze_completion == "pending"
+    ):
+        errors.append("passed publish requires final freeze_status/completion=passed")
+    if publish_state in UNCOMMITTED_PUBLISH_STATUSES | ROLLED_BACK_PUBLISH_STATUSES | ROLLBACK_UNCERTAIN_PUBLISH_STATUSES:
+        if freeze_status == "pending" or freeze_completion == "pending":
+            errors.append(
+                f"{publish_state} must not have pending freeze_status/completion_status"
+            )
+    if not allow_provisional_pass and (
+        freeze_status == "pending" or freeze_completion == "pending"
+    ) and publish_state not in {"", "passed"}:
+        if publish_state in WARNING_PUBLISH_STATUSES:
+            errors.append(
+                f"{publish_state} must not have pending freeze_status/completion_status"
+            )
+
+
 def _validate_committed_publish_semantics(
     *,
     publish_state: str,
+    publish: dict[str, Any],
     publish_completed: bool | None,
     formal_modified: bool | None,
     post_publish_validation_passed: bool | None,
@@ -205,10 +377,16 @@ def _validate_committed_publish_semantics(
     cleanup_warning: bool | None,
     lock_warning: bool | None,
     lock_released: bool | None,
+    lock_acquired: bool | None,
+    backup_cleanup_attempted: bool | None,
+    backup_cleanup_completed: bool | None,
+    backup_paths_removed: bool | None,
+    lock_release_error: Any,
     artifact_validation: str,
     freeze_status: str,
     freeze_completion: str,
     exit_code: Any,
+    allow_provisional_pass: bool,
     errors: list[str],
 ) -> None:
     if publish_state not in COMMITTED_PUBLISH_STATUSES:
@@ -234,23 +412,35 @@ def _validate_committed_publish_semantics(
             errors.append("passed publish must not have lock_warning=true")
         if lock_released is not True:
             errors.append("passed publish requires lock_released=true")
-        if freeze_status not in {"", "pending"}:
-            if freeze_status != "passed" or freeze_completion != "passed":
-                errors.append("passed publish requires freeze_status/completion=passed")
-            if exit_code not in {0, "0"}:
-                errors.append("passed publish requires exit_code=0")
+        if allow_provisional_pass and freeze_status == "pending" and freeze_completion == "pending":
+            return
+        if freeze_status != "passed" or freeze_completion != "passed":
+            errors.append("passed publish requires freeze_status/completion=passed")
+        if exit_code not in {0, "0"}:
+            errors.append("passed publish requires exit_code=0")
     elif publish_state == "passed_with_cleanup_warning":
         if cleanup_warning is not True:
             errors.append("passed_with_cleanup_warning requires cleanup_warning=true")
         if lock_warning is True:
             errors.append("passed_with_cleanup_warning requires lock_warning=false")
-        if freeze_status not in {"", "pending"}:
-            if freeze_status != "failed_cleanup" or freeze_completion != "failed_cleanup":
-                errors.append(
-                    "passed_with_cleanup_warning requires freeze_status/completion=failed_cleanup"
-                )
-            if exit_code in {0, "0"}:
-                errors.append("passed_with_cleanup_warning requires exit_code!=0")
+        if lock_released is not True:
+            errors.append("passed_with_cleanup_warning requires lock_released=true")
+        if lock_acquired is not True:
+            errors.append("passed_with_cleanup_warning requires lock_acquired=true")
+        if backup_cleanup_attempted is not True:
+            errors.append("passed_with_cleanup_warning requires backup_cleanup_attempted=true")
+        if backup_cleanup_completed is not False:
+            errors.append("passed_with_cleanup_warning requires backup_cleanup_completed=false")
+        if backup_paths_removed is not False:
+            errors.append("passed_with_cleanup_warning requires backup_paths_removed=false")
+        if lock_release_error not in {None, ""}:
+            errors.append("passed_with_cleanup_warning requires empty lock_release_error")
+        if freeze_status != "failed_cleanup" or freeze_completion != "failed_cleanup":
+            errors.append(
+                "passed_with_cleanup_warning requires freeze_status/completion=failed_cleanup"
+            )
+        if exit_code in {0, "0"}:
+            errors.append("passed_with_cleanup_warning requires exit_code!=0")
     elif publish_state == "passed_with_lock_warning":
         if cleanup_warning is True:
             errors.append("passed_with_lock_warning requires cleanup_warning=false")
@@ -258,17 +448,20 @@ def _validate_committed_publish_semantics(
             errors.append("passed_with_lock_warning requires lock_warning=true")
         if lock_released is True:
             errors.append("passed_with_lock_warning requires lock_released=false")
-        if freeze_status not in {"", "pending"}:
-            if (
-                freeze_status != "failed_lock_cleanup"
-                or freeze_completion != "failed_lock_cleanup"
-            ):
-                errors.append(
-                    "passed_with_lock_warning requires "
-                    "freeze_status/completion=failed_lock_cleanup"
-                )
-            if exit_code in {0, "0"}:
-                errors.append("passed_with_lock_warning requires exit_code!=0")
+        if lock_acquired is not True:
+            errors.append("passed_with_lock_warning requires lock_acquired=true")
+        if not isinstance(lock_release_error, str) or not lock_release_error.strip():
+            errors.append("passed_with_lock_warning requires non-empty lock_release_error")
+        if (
+            freeze_status != "failed_lock_cleanup"
+            or freeze_completion != "failed_lock_cleanup"
+        ):
+            errors.append(
+                "passed_with_lock_warning requires "
+                "freeze_status/completion=failed_lock_cleanup"
+            )
+        if exit_code in {0, "0"}:
+            errors.append("passed_with_lock_warning requires exit_code!=0")
     elif publish_state == "passed_with_post_commit_warning":
         if cleanup_warning is not True:
             errors.append("passed_with_post_commit_warning requires cleanup_warning=true")
@@ -276,17 +469,20 @@ def _validate_committed_publish_semantics(
             errors.append("passed_with_post_commit_warning requires lock_warning=true")
         if lock_released is True:
             errors.append("passed_with_post_commit_warning requires lock_released=false")
-        if freeze_status not in {"", "pending"}:
-            if (
-                freeze_status != "failed_post_commit_cleanup"
-                or freeze_completion != "failed_post_commit_cleanup"
-            ):
-                errors.append(
-                    "passed_with_post_commit_warning requires "
-                    "freeze_status/completion=failed_post_commit_cleanup"
-                )
-            if exit_code in {0, "0"}:
-                errors.append("passed_with_post_commit_warning requires exit_code!=0")
+        if lock_acquired is not True:
+            errors.append("passed_with_post_commit_warning requires lock_acquired=true")
+        if not isinstance(lock_release_error, str) or not lock_release_error.strip():
+            errors.append("passed_with_post_commit_warning requires non-empty lock_release_error")
+        if (
+            freeze_status != "failed_post_commit_cleanup"
+            or freeze_completion != "failed_post_commit_cleanup"
+        ):
+            errors.append(
+                "passed_with_post_commit_warning requires "
+                "freeze_status/completion=failed_post_commit_cleanup"
+            )
+        if exit_code in {0, "0"}:
+            errors.append("passed_with_post_commit_warning requires exit_code!=0")
 
 
 def _load_status_json(path: Path | None, *, label: str) -> StatusFileLoadResult:
@@ -382,6 +578,7 @@ def validate_freeze_status_consistency(
     freeze_run_status: dict[str, Any] | None = None,
     publish_status: dict[str, Any] | None = None,
     paper_manifest_present: bool | None = None,
+    allow_provisional_pass: bool = False,
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -436,6 +633,15 @@ def validate_freeze_status_consistency(
                 f"freeze_run_status.json={mir_bool!r}"
             )
 
+    for field in MIRRORED_OPTIONAL_FIELDS:
+        _compare_mirrored_optional_field(
+            errors,
+            field=field,
+            authoritative=publish,
+            mirror=freeze,
+            required=bool(publish and freeze),
+        )
+
     publish_completed = _strict_bool(
         publish, "publish_completed", errors=errors, source_name="publish_status.json"
     )
@@ -466,6 +672,31 @@ def validate_freeze_status_consistency(
     lock_released = _strict_bool(
         publish, "lock_released", errors=errors, source_name="publish_status.json"
     )
+    publish_attempted = _strict_bool(
+        publish, "publish_attempted", errors=errors, source_name="publish_status.json"
+    )
+    lock_acquired = _strict_bool(
+        publish, "lock_acquired", errors=errors, source_name="publish_status.json"
+    )
+    backup_cleanup_attempted = _strict_bool(
+        publish,
+        "backup_cleanup_attempted",
+        errors=errors,
+        source_name="publish_status.json",
+    )
+    backup_cleanup_completed = _strict_bool(
+        publish,
+        "backup_cleanup_completed",
+        errors=errors,
+        source_name="publish_status.json",
+    )
+    backup_paths_removed = _strict_bool(
+        publish,
+        "backup_paths_removed",
+        errors=errors,
+        source_name="publish_status.json",
+    )
+    lock_release_error = publish.get("lock_release_error")
 
     paper_tx = _paper_transaction_id(paper)
     publish_tx = _non_empty_tx(publish.get("transaction_id"))
@@ -499,21 +730,25 @@ def validate_freeze_status_consistency(
     artifact_validation = str(paper.get("artifact_validation_status") or "")
     exit_code = freeze.get("exit_code")
 
-    if publish_state in EXPECTED_FREEZE_STATE_BY_PUBLISH_STATUS and freeze_status not in {
-        "",
-        "pending",
-    }:
-        allowed = EXPECTED_FREEZE_STATE_BY_PUBLISH_STATUS[publish_state]
-        if freeze_status not in allowed:
-            errors.append(
-                f"freeze_status {freeze_status!r} not allowed for publish_status "
-                f"{publish_state!r}; expected one of {sorted(allowed)}"
-            )
-        if freeze_completion not in {"", "pending"} and freeze_completion not in allowed:
-            errors.append(
-                f"freeze_completion_status {freeze_completion!r} not allowed for "
-                f"publish_status {publish_state!r}; expected one of {sorted(allowed)}"
-            )
+    if publish_state in EXPECTED_FREEZE_STATE_BY_PUBLISH_STATUS:
+        provisional_passed = (
+            allow_provisional_pass
+            and publish_state == "passed"
+            and freeze_status == "pending"
+            and freeze_completion == "pending"
+        )
+        if not provisional_passed:
+            allowed = EXPECTED_FREEZE_STATE_BY_PUBLISH_STATUS[publish_state]
+            if freeze_status not in allowed:
+                errors.append(
+                    f"freeze_status {freeze_status!r} not allowed for publish_status "
+                    f"{publish_state!r}; expected one of {sorted(allowed)}"
+                )
+            if freeze_completion not in allowed:
+                errors.append(
+                    f"freeze_completion_status {freeze_completion!r} not allowed for "
+                    f"publish_status {publish_state!r}; expected one of {sorted(allowed)}"
+                )
     elif freeze_completion and freeze_status and freeze_completion != freeze_status:
         allowed_pairs = {
             ("pending", "pending"),
@@ -534,11 +769,49 @@ def validate_freeze_status_consistency(
     if publish_state in COMMITTED_PUBLISH_STATUSES and present is False:
         errors.append("paper_manifest file required for committed publish")
 
+    _validate_final_state_policy(
+        publish_state=publish_state,
+        freeze_status=freeze_status,
+        freeze_completion=freeze_completion,
+        allow_provisional_pass=allow_provisional_pass,
+        errors=errors,
+    )
+
+    if publish_state in UNCOMMITTED_PUBLISH_STATUSES:
+        _validate_uncommitted_publish_semantics(
+            publish_state=publish_state,
+            publish=publish,
+            publish_completed=publish_completed,
+            formal_modified=formal_modified,
+            post_publish_validation_passed=post_publish_validation_passed,
+            rollback_attempted=rollback_attempted,
+            rollback_completed=rollback_completed,
+            cleanup_warning=cleanup_warning,
+            lock_warning=lock_warning,
+            lock_acquired=lock_acquired,
+            lock_released=lock_released,
+            freeze_status=freeze_status,
+            freeze_completion=freeze_completion,
+            exit_code=exit_code,
+            errors=errors,
+        )
+
     if publish_state in ROLLED_BACK_PUBLISH_STATUSES:
-        if rollback_completed is not True:
-            errors.append("rolled_back requires rollback_completed=true")
-        if formal_modified is not False:
-            errors.append("rolled_back requires formal_artifacts_modified=false")
+        _validate_rolled_back_publish_semantics(
+            publish_completed=publish_completed,
+            formal_modified=formal_modified,
+            post_publish_validation_passed=post_publish_validation_passed,
+            rollback_attempted=rollback_attempted,
+            rollback_completed=rollback_completed,
+            cleanup_warning=cleanup_warning,
+            lock_warning=lock_warning,
+            lock_acquired=lock_acquired,
+            lock_released=lock_released,
+            freeze_status=freeze_status,
+            freeze_completion=freeze_completion,
+            exit_code=exit_code,
+            errors=errors,
+        )
 
     if publish_state in ROLLBACK_UNCERTAIN_PUBLISH_STATUSES:
         if rollback_attempted is not True:
@@ -561,6 +834,7 @@ def validate_freeze_status_consistency(
 
     _validate_committed_publish_semantics(
         publish_state=publish_state,
+        publish=publish,
         publish_completed=publish_completed,
         formal_modified=formal_modified,
         post_publish_validation_passed=post_publish_validation_passed,
@@ -569,10 +843,16 @@ def validate_freeze_status_consistency(
         cleanup_warning=cleanup_warning,
         lock_warning=lock_warning,
         lock_released=lock_released,
+        lock_acquired=lock_acquired,
+        backup_cleanup_attempted=backup_cleanup_attempted,
+        backup_cleanup_completed=backup_cleanup_completed,
+        backup_paths_removed=backup_paths_removed,
+        lock_release_error=lock_release_error,
         artifact_validation=artifact_validation,
         freeze_status=freeze_status,
         freeze_completion=freeze_completion,
         exit_code=exit_code,
+        allow_provisional_pass=allow_provisional_pass,
         errors=errors,
     )
 
@@ -593,6 +873,7 @@ def validate_freeze_status_consistency_paths(
     paper_manifest_path: Path | None,
     freeze_run_status_path: Path | None,
     publish_status_path: Path | None,
+    allow_provisional_pass: bool = False,
 ) -> dict[str, Any]:
     paper_load = _load_status_json(paper_manifest_path, label="paper_manifest")
     publish_load = _load_status_json(publish_status_path, label="publish_status")
@@ -670,6 +951,7 @@ def validate_freeze_status_consistency_paths(
         freeze_run_status=freeze_load.payload or {},
         publish_status=publish_payload,
         paper_manifest_present=paper_load.is_object,
+        allow_provisional_pass=allow_provisional_pass,
     )
     result["validated_from_disk"] = True
     result["file_load_status"] = file_load_status

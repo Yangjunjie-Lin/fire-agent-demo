@@ -74,6 +74,30 @@ def _status_path(run_root: Path) -> Path:
     return run_root / "freeze_run_status.json"
 
 
+def _mirror_publish_fields(publish_report: dict[str, Any]) -> dict[str, Any]:
+    def _mirror_bool(name: str) -> bool:
+        return publish_report.get(name) is True
+
+    return {
+        "publish_attempted": _mirror_bool("publish_attempted"),
+        "publish_completed": _mirror_bool("publish_completed"),
+        "formal_artifacts_modified": _mirror_bool("formal_artifacts_modified"),
+        "publish_status": str(publish_report.get("publish_status") or "failed"),
+        "rollback_attempted": _mirror_bool("rollback_attempted"),
+        "rollback_completed": _mirror_bool("rollback_completed"),
+        "post_publish_validation_passed": _mirror_bool("post_publish_validation_passed"),
+        "backup_cleanup_attempted": _mirror_bool("backup_cleanup_attempted"),
+        "backup_cleanup_completed": _mirror_bool("backup_cleanup_completed"),
+        "backup_paths_removed": _mirror_bool("backup_paths_removed"),
+        "cleanup_warning": _mirror_bool("cleanup_warning"),
+        "lock_acquired": _mirror_bool("lock_acquired"),
+        "lock_released": _mirror_bool("lock_released"),
+        "lock_release_error": publish_report.get("lock_release_error"),
+        "lock_warning": _mirror_bool("lock_warning"),
+        "transaction_id": str(publish_report.get("transaction_id") or ""),
+    }
+
+
 def _write_run_status(
     run_root: Path,
     *,
@@ -93,6 +117,7 @@ def _write_run_status(
     post_publish_validation_passed: bool = False,
     backup_cleanup_attempted: bool = False,
     backup_cleanup_completed: bool = False,
+    backup_paths_removed: bool = False,
     cleanup_warning: bool = False,
     lock_acquired: bool = False,
     lock_released: bool = False,
@@ -118,6 +143,7 @@ def _write_run_status(
         "post_publish_validation_passed": post_publish_validation_passed,
         "backup_cleanup_attempted": backup_cleanup_attempted,
         "backup_cleanup_completed": backup_cleanup_completed,
+        "backup_paths_removed": backup_paths_removed,
         "cleanup_warning": cleanup_warning,
         "lock_acquired": lock_acquired,
         "lock_released": lock_released,
@@ -162,39 +188,46 @@ def _finalize_serialized_freeze_publish(
         json.dumps(publish_report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    mirror = _mirror_publish_fields(publish_report)
+    provisional_pass = (
+        freeze_status == "pending"
+        and mirror["publish_status"] == "passed"
+        and not mirror["cleanup_warning"]
+        and not mirror["lock_warning"]
+    )
     _write_run_status(
         run_root,
         execution_class=execution_class,
         freeze_status=freeze_status,
-        formal_artifacts_modified=bool(publish_report.get("formal_artifacts_modified")),
+        formal_artifacts_modified=mirror["formal_artifacts_modified"],
         staging_used=staging_used,
         atomic_publish_used=atomic_publish_used,
         behind_main=behind_main,
         source_tree_clean_at_start=source_tree_clean_at_start,
         exit_code=exit_code,
-        publish_attempted=True,
-        publish_completed=bool(publish_report.get("publish_completed")),
-        publish_status=str(publish_report.get("publish_status") or "failed"),
-        rollback_attempted=bool(publish_report.get("rollback_attempted")),
-        rollback_completed=bool(publish_report.get("rollback_completed")),
-        post_publish_validation_passed=bool(
-            publish_report.get("post_publish_validation_passed")
-        ),
-        backup_cleanup_attempted=bool(publish_report.get("backup_cleanup_attempted")),
-        backup_cleanup_completed=bool(publish_report.get("backup_cleanup_completed")),
-        cleanup_warning=bool(publish_report.get("cleanup_warning")),
-        lock_acquired=bool(publish_report.get("lock_acquired")),
-        lock_released=bool(publish_report.get("lock_released")),
-        lock_release_error=publish_report.get("lock_release_error"),
-        lock_warning=bool(publish_report.get("lock_warning")),
+        publish_attempted=mirror["publish_attempted"] or True,
+        publish_completed=mirror["publish_completed"],
+        publish_status=mirror["publish_status"],
+        rollback_attempted=mirror["rollback_attempted"],
+        rollback_completed=mirror["rollback_completed"],
+        post_publish_validation_passed=mirror["post_publish_validation_passed"],
+        backup_cleanup_attempted=mirror["backup_cleanup_attempted"],
+        backup_cleanup_completed=mirror["backup_cleanup_completed"],
+        backup_paths_removed=mirror["backup_paths_removed"],
+        cleanup_warning=mirror["cleanup_warning"],
+        lock_acquired=mirror["lock_acquired"],
+        lock_released=mirror["lock_released"],
+        lock_release_error=mirror["lock_release_error"],
+        lock_warning=mirror["lock_warning"],
         freeze_completion_status=freeze_completion_status,
-        transaction_id=str(publish_report.get("transaction_id") or ""),
+        transaction_id=mirror["transaction_id"],
     )
 
     consistency = validate_freeze_status_consistency_paths(
         paper_manifest_path=paper_manifest_path,
         freeze_run_status_path=freeze_run_status_path,
         publish_status_path=publish_status_path,
+        allow_provisional_pass=provisional_pass,
     )
     write_json(consistency_path, consistency)
 
@@ -230,6 +263,21 @@ def _finalize_serialized_freeze_publish(
         return 4, consistency
 
     if require_final_pass:
+        final_mirror = _mirror_publish_fields(publish_report)
+        final_mirror.update(
+            {
+                "publish_completed": True,
+                "formal_artifacts_modified": True,
+                "publish_status": "passed",
+                "rollback_attempted": False,
+                "rollback_completed": False,
+                "post_publish_validation_passed": True,
+                "cleanup_warning": False,
+                "lock_released": True,
+                "lock_release_error": None,
+                "lock_warning": False,
+            }
+        )
         _write_run_status(
             run_root,
             execution_class=execution_class,
@@ -240,26 +288,28 @@ def _finalize_serialized_freeze_publish(
             behind_main=behind_main,
             source_tree_clean_at_start=source_tree_clean_at_start,
             exit_code=0,
-            publish_attempted=True,
+            publish_attempted=final_mirror["publish_attempted"] or True,
             publish_completed=True,
             publish_status="passed",
             rollback_attempted=False,
             rollback_completed=False,
             post_publish_validation_passed=True,
-            backup_cleanup_attempted=bool(publish_report.get("backup_cleanup_attempted")),
-            backup_cleanup_completed=bool(publish_report.get("backup_cleanup_completed")),
+            backup_cleanup_attempted=final_mirror["backup_cleanup_attempted"],
+            backup_cleanup_completed=final_mirror["backup_cleanup_completed"],
+            backup_paths_removed=final_mirror["backup_paths_removed"],
             cleanup_warning=False,
-            lock_acquired=bool(publish_report.get("lock_acquired")),
+            lock_acquired=final_mirror["lock_acquired"],
             lock_released=True,
             lock_release_error=None,
             lock_warning=False,
             freeze_completion_status="passed",
-            transaction_id=str(publish_report.get("transaction_id") or ""),
+            transaction_id=final_mirror["transaction_id"],
         )
         final_consistency = validate_freeze_status_consistency_paths(
             paper_manifest_path=paper_manifest_path,
             freeze_run_status_path=freeze_run_status_path,
             publish_status_path=publish_status_path,
+            allow_provisional_pass=False,
         )
         write_json(consistency_path, final_consistency)
         if not final_consistency.get("freeze_status_consistency_passed"):
@@ -904,8 +954,11 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
 
                     publish_report = build_publish_report(
                         transaction_id=publish_transaction_id,
-                        publish_status="preparation_failed",
-                        error=str(exc),
+                        publish_status="rollback_failed",
+                        error=(
+                            "unexpected publish exception; transaction stage unknown: "
+                            f"{exc}"
+                        ),
                     )
                     exit_code, _consistency = _finalize_serialized_freeze_publish(
                         run_root=run_root,
@@ -917,8 +970,8 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                         source_tree_clean_at_start=clean_at_start,
                         staging_used=staging_used,
                         atomic_publish_used=atomic_publish_used,
-                        freeze_status="failed",
-                        freeze_completion_status="failed",
+                        freeze_status="rollback_failed",
+                        freeze_completion_status="rollback_failed",
                         exit_code=4,
                     )
                     return exit_code
