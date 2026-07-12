@@ -80,6 +80,12 @@ def _write_run_status(
     behind_main: int | None,
     source_tree_clean_at_start: bool,
     exit_code: int,
+    publish_attempted: bool = False,
+    publish_completed: bool = False,
+    publish_status: str = "not_started",
+    rollback_attempted: bool = False,
+    rollback_completed: bool = False,
+    post_publish_validation_passed: bool = False,
 ) -> dict[str, Any]:
     payload = {
         "execution_class": execution_class,
@@ -90,6 +96,12 @@ def _write_run_status(
         "behind_main": behind_main,
         "source_tree_clean_at_start": source_tree_clean_at_start,
         "exit_code": exit_code,
+        "publish_attempted": publish_attempted,
+        "publish_completed": publish_completed,
+        "publish_status": publish_status,
+        "rollback_attempted": rollback_attempted,
+        "rollback_completed": rollback_completed,
+        "post_publish_validation_passed": post_publish_validation_passed,
     }
     run_root.mkdir(parents=True, exist_ok=True)
     _status_path(run_root).write_text(
@@ -117,24 +129,76 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         else repo_root / "outputs" / "freeze_engineering" / run_id
     )
     formal_freeze_allowed = behind == 0 and clean_at_start
+    publish_attempted = False
+    publish_completed = False
+    publish_status = "not_started"
+    formal_artifacts_modified = False
+    rollback_attempted = False
+    rollback_completed = False
+    post_publish_validation_passed = False
+    atomic_publish_used = False
 
     def finish(
         exit_code: int,
         *,
         freeze_status: str,
-        formal_artifacts_modified: bool = False,
-        atomic_publish_used: bool = False,
+        formal_artifacts_modified_override: bool | None = None,
+        atomic_publish_used_override: bool | None = None,
+        publish_attempted_override: bool | None = None,
+        publish_completed_override: bool | None = None,
+        publish_status_override: str | None = None,
+        rollback_attempted_override: bool | None = None,
+        rollback_completed_override: bool | None = None,
+        post_publish_validation_passed_override: bool | None = None,
     ) -> int:
         _write_run_status(
             run_root,
             execution_class=execution_class,
             freeze_status=freeze_status,
-            formal_artifacts_modified=formal_artifacts_modified,
+            formal_artifacts_modified=(
+                formal_artifacts_modified
+                if formal_artifacts_modified_override is None
+                else formal_artifacts_modified_override
+            ),
             staging_used=staging_used,
-            atomic_publish_used=atomic_publish_used,
+            atomic_publish_used=(
+                atomic_publish_used
+                if atomic_publish_used_override is None
+                else atomic_publish_used_override
+            ),
             behind_main=behind,
             source_tree_clean_at_start=clean_at_start,
             exit_code=exit_code,
+            publish_attempted=(
+                publish_attempted
+                if publish_attempted_override is None
+                else publish_attempted_override
+            ),
+            publish_completed=(
+                publish_completed
+                if publish_completed_override is None
+                else publish_completed_override
+            ),
+            publish_status=(
+                publish_status
+                if publish_status_override is None
+                else publish_status_override
+            ),
+            rollback_attempted=(
+                rollback_attempted
+                if rollback_attempted_override is None
+                else rollback_attempted_override
+            ),
+            rollback_completed=(
+                rollback_completed
+                if rollback_completed_override is None
+                else rollback_completed_override
+            ),
+            post_publish_validation_passed=(
+                post_publish_validation_passed
+                if post_publish_validation_passed_override is None
+                else post_publish_validation_passed_override
+            ),
         )
         return exit_code
 
@@ -354,12 +418,7 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         )
         if code != 0:
             freeze_failed_step = failed
-            return finish(
-                3,
-                freeze_status="failed",
-                formal_artifacts_modified=execution_class == "formal" and not options.dry_run,
-                atomic_publish_used=execution_class == "formal" and not options.dry_run,
-            )
+            return finish(3, freeze_status="failed")
         if not options.dry_run:
             write_awaiting_formal(awaiting_path)
     if not options.dry_run and primary_root is None:
@@ -560,6 +619,8 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
             )
             print(f"wrote isolated manifest {staging_manifest}")
             if execution_class == "formal":
+                publish_attempted = True
+                atomic_publish_used = True
                 try:
                     publish_report = atomic_publish(primary_root, repo_root=repo_root)
                 except Exception as exc:
@@ -569,12 +630,19 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                         json.dumps(manifest, ensure_ascii=False, indent=2),
                         encoding="utf-8",
                     )
+                    publish_status = "failed_preflight"
                     return finish(
                         4,
                         freeze_status="failed",
-                        atomic_publish_used=True,
+                        publish_status_override=publish_status,
                     )
-                if publish_report.get("publish_status") != "passed":
+                publish_status = str(publish_report.get("publish_status") or "failed")
+                rollback_attempted = bool(publish_report.get("rollback_attempted"))
+                rollback_completed = bool(publish_report.get("rollback_completed"))
+                post_publish_validation_passed = bool(
+                    publish_report.get("post_publish_validation_passed")
+                )
+                if publish_status != "passed":
                     print(
                         f"ERROR: transactional publish failed: {publish_report}",
                         file=sys.stderr,
@@ -586,9 +654,11 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                     return finish(
                         4,
                         freeze_status="failed",
-                        atomic_publish_used=True,
+                        publish_status_override=publish_status,
                     )
-                print(f"publish_status={publish_report.get('publish_status')}")
+                publish_completed = True
+                formal_artifacts_modified = True
+                print(f"publish_status={publish_status}")
                 print(f"formal manifest published to {PAPER_ARTIFACT_MANIFEST}")
         else:
             # This branch is retained for defensive completeness; current runs
@@ -604,9 +674,4 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
     else:
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
     exit_code = 0 if passed else 3
-    return finish(
-        exit_code,
-        freeze_status="passed" if exit_code == 0 else "failed",
-        formal_artifacts_modified=execution_class == "formal" and not options.dry_run,
-        atomic_publish_used=execution_class == "formal" and not options.dry_run and passed,
-    )
+    return finish(exit_code, freeze_status="passed" if exit_code == 0 else "failed")

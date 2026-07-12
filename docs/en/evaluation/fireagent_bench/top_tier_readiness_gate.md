@@ -44,7 +44,7 @@ After Formal Experiment Correctness Closure, the following **engineering infra**
 | freeze_resource_validation_ready | true (validators exist; see `resource_experiment_required` note below) |
 | benchmark_driven_optimization_ready | true |
 | resource_enrichment_ready | partial (infra ready; formal reviewed corpora still expanding) |
-| artifact_freeze_code_ready | true (staging dual-run, real validators, transactional publish) |
+| artifact_freeze_code_ready | true (staging dual-run, real validators, **batch transactional publish**) |
 | dataset_pipeline_ready | true |
 | annotation_tools_ready | true |
 | statistics_tools_ready | true |

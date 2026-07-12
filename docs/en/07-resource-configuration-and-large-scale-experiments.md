@@ -127,8 +127,8 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 ### 4.3 Resource ablation fingerprint (effective SHA)
 
 - Non-ablation: `effective_resource_bundle_sha256` equals the parent bundle SHA.
-- Ablation: compute an **effective** fingerprint after in-memory filtering (parent SHA, disabled list, rule/evidence/triple ids, suppress-dynamic flag); `effective_resource_bundle_id = parent_id::ablation_key`.
-- Manifests record both parent and effective identity so filtered runs are not mislabeled as the parent bundle.
+- Ablation: compute an **effective** fingerprint after in-memory filtering (parent SHA, parent bundle config SHA, disabled list, rule/evidence/triple ids, suppress-dynamic flag); `effective_resource_bundle_id = parent_id::ablation_key`.
+- Effective manifests include `bundle_config_sha256` and parent/effective identity. Resource `formal_resource_eligible` is distinct from experiment formal eligibility.
 
 ### 4.4 Full-module latency
 
@@ -139,7 +139,7 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 
 - Freeze can run resource / runtime / performance-integrity validators (`freeze_resource_validation_ready=true`).
 - **Engineering freeze** (without `--require-clean-start`) writes only under `outputs/freeze_engineering/<run_id>/` and must **not** modify `artifacts/fireagent_bench_v1/paper/`.
-- **Formal freeze** requires `--require-clean-start` + staging + atomic publish; dirty / behind-main / validator failures exit nonzero.
+- **Formal freeze** requires `--require-clean-start` + staging + **batch transactional publish** (all required mappings succeed or the whole batch rolls back); dirty / behind-main / validator failures exit nonzero.
 - `configs/experiments/paper_v1.yaml` currently sets `resource_experiment_required: false` — **formal resource paper claims are not frozen yet**.
 - Committed `test_status` may refer to an earlier formal run; re-validate on a clean HEAD and do not treat it as current evidence.
 

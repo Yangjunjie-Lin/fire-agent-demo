@@ -131,6 +131,23 @@ class ResourceMutationDetectedError(RuntimeError):
         )
 
 
+def _resource_formal_eligible_after_ablation(
+    parent_manifest: dict[str, Any],
+    ablation: AblationFingerprint,
+) -> tuple[bool, list[str]]:
+    """Pure deletion ablation inherits parent review posture when eligible."""
+    reasons: list[str] = []
+    parent_eligible = bool(parent_manifest.get("formal_resource_eligible"))
+    actual_status = str(parent_manifest.get("actual_review_status") or "")
+    if not parent_eligible:
+        reasons.append("parent_not_formal_resource_eligible")
+    if actual_status != "approved_only":
+        reasons.append("parent_actual_review_status_not_approved_only")
+    # Ablation only removes in-memory assets; never introduces unreviewed records.
+    eligible = parent_eligible and actual_status == "approved_only"
+    return eligible, reasons
+
+
 def build_effective_resource_manifest(
     *,
     parent_manifest: dict[str, Any],
@@ -155,37 +172,47 @@ def build_effective_resource_manifest(
         effective["dynamic_snapshot_suppressed"] = bool(
             ablation.suppress_dynamic_snapshots
         )
+        effective["resource_formal_eligible"] = bool(
+            parent_manifest.get("formal_resource_eligible")
+        )
+        effective["formal_resource_eligible"] = effective["resource_formal_eligible"]
+        effective["formal_ineligibility_reasons"] = []
         return effective
 
-    rule_layer = dict(parent_manifest.get("rule_layer") or {})
-    knowledge_layer = dict(parent_manifest.get("knowledge_layer") or {})
+    resource_eligible, ineligibility = _resource_formal_eligible_after_ablation(
+        parent_manifest, ablation
+    )
+    effective = dict(parent_manifest)
+    rule_layer = dict(effective.get("rule_layer") or {})
+    knowledge_layer = dict(effective.get("knowledge_layer") or {})
     rule_layer["record_count"] = ablation.effective_rule_count
     knowledge_layer["evidence_chunk_count"] = ablation.effective_evidence_chunk_count
     knowledge_layer["triple_count"] = ablation.effective_triple_count
-    return {
-        "schema_version": parent_manifest.get("schema_version"),
-        "bundle_id": ablation.effective_resource_bundle_id,
-        "resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
-        "parent_resource_bundle_id": ablation.parent_resource_bundle_id,
-        "parent_resource_bundle_sha256": ablation.parent_resource_bundle_sha256,
-        "effective_resource_bundle_id": ablation.effective_resource_bundle_id,
-        "effective_resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
-        "resource_ablation_id": ablation.resource_ablation_id,
-        "disabled_resources": list(ablation.disabled_resources),
-        "effective_rule_count": ablation.effective_rule_count,
-        "effective_evidence_chunk_count": ablation.effective_evidence_chunk_count,
-        "effective_triple_count": ablation.effective_triple_count,
-        "dynamic_snapshot_suppressed": bool(ablation.suppress_dynamic_snapshots),
-        "rule_layer": rule_layer,
-        "knowledge_layer": knowledge_layer,
-        "dynamic_layer": dict(parent_manifest.get("dynamic_layer") or {}),
-        "actual_review_status": parent_manifest.get("actual_review_status"),
-        "review_policy": parent_manifest.get("review_policy"),
-        "review_status": parent_manifest.get("review_status"),
-        "formal_resource_eligible": False,
-        "review_counts": parent_manifest.get("review_counts"),
-        "real_world_execution_allowed": False,
-    }
+
+    effective.update(
+        {
+            "bundle_id": ablation.effective_resource_bundle_id,
+            "resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
+            "parent_resource_bundle_id": ablation.parent_resource_bundle_id,
+            "parent_resource_bundle_sha256": ablation.parent_resource_bundle_sha256,
+            "effective_resource_bundle_id": ablation.effective_resource_bundle_id,
+            "effective_resource_bundle_sha256": ablation.effective_resource_bundle_sha256,
+            "resource_ablation_id": ablation.resource_ablation_id,
+            "disabled_resources": sorted(set(ablation.disabled_resources)),
+            "effective_rule_count": ablation.effective_rule_count,
+            "effective_evidence_chunk_count": ablation.effective_evidence_chunk_count,
+            "effective_triple_count": ablation.effective_triple_count,
+            "dynamic_snapshot_suppressed": bool(ablation.suppress_dynamic_snapshots),
+            "rule_layer": rule_layer,
+            "knowledge_layer": knowledge_layer,
+            "dynamic_layer": dict(effective.get("dynamic_layer") or {}),
+            "resource_formal_eligible": resource_eligible,
+            "formal_resource_eligible": resource_eligible,
+            "formal_ineligibility_reasons": ineligibility,
+            "real_world_execution_allowed": False,
+        }
+    )
+    return effective
 
 
 def sha256_file(path: Path) -> str:
@@ -234,6 +261,9 @@ def compute_effective_resource_fingerprint(
     parent_sha = str(
         (parent_bundle.manifest or {}).get("resource_bundle_sha256") or ""
     )
+    parent_config_sha = str(
+        (parent_bundle.manifest or {}).get("bundle_config_sha256") or ""
+    )
     is_ablation = (
         experiment_type == "resource_ablation"
         or bool(resource_ablation_id)
@@ -265,6 +295,7 @@ def compute_effective_resource_fingerprint(
     effective_id = f"{parent_id}::{ablation_key}"
     payload = {
         "parent_resource_bundle_sha256": parent_sha,
+        "parent_bundle_config_sha256": parent_config_sha,
         "resource_ablation_id": resource_ablation_id,
         "disabled_resources": list(disabled_sorted),
         "rule_ids": rule_ids,

@@ -66,9 +66,11 @@ from fire_agent_demo.evaluation.freeze.preflight import (
     unexpected_changes,
 )
 from fire_agent_demo.evaluation.freeze.publish_validator import (
+    PublishMapping,
     default_publish_map,
     load_publish_map,
     transactional_publish,
+    transactional_publish_batch,
     transactional_publish_one,
     write_publish_status,
 )
@@ -131,6 +133,7 @@ __all__ = [
     "load_yaml_or_json",
     "normalize_for_compare",
     "parse_markdown_metric_tables",
+    "PublishMapping",
     "required_validator_passed",
     "resource_validators_ok",
     "run_freeze",
@@ -142,6 +145,7 @@ __all__ = [
     "sha256_file",
     "staging_env",
     "transactional_publish",
+    "transactional_publish_batch",
     "transactional_publish_one",
     "unexpected_changes",
     "validate_checksum_references",

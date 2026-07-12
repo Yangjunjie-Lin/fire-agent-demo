@@ -53,6 +53,14 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 
 This regenerates seed_curated mock predictions/metrics, supplemental tables, paper-style report, interop bundles, and module-track reports under staging first. It does **not** call paid LLM APIs. Mock/smoke outputs stay isolated (`formal_result=false`).
 
+### Batch transactional publish
+
+Formal freeze uses **multi-destination batch transactional publish**, not per-mapping best-effort swaps. All required sources are verified in preflight; all temps are validated before any formal tree is modified; any swap or post-publish validation failure rolls back **the entire batch**. Single-target atomic replace is not equivalent to whole-freeze atomic publish. `freeze_run_status.json` records real publish/rollback fields (`publish_attempted`, `publish_status`, `formal_artifacts_modified`) — never inferred from `execution_class` alone.
+
+### Resource ablation effective manifest
+
+Resource ablation writes parent + effective resource identity. Effective SHA binds parent bundle SHA, parent bundle config SHA, ablation id, normalized disabled resources, effective rule/evidence/triple id sets, and dynamic-state suppression. Resource `formal_resource_eligible` is separate from experiment formal eligibility; pure deletion ablation from an approved-only parent does not automatically forfeit resource formal eligibility, but may fail a specific experiment layer contract.
+
 Canonical freeze entry only: `scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py` (do not document the removed root wrapper as the main entry).
 
 ## Offline mock reproduction (without formal freeze gates)

@@ -3,10 +3,12 @@
 
 Flow:
   validated source-root
-  -> copy each mapping to a sibling temp publish directory
-  -> rename current destination to backup
-  -> rename temp to destination
-  -> on failure restore backup and write publish_status=rolled_back
+  -> batch preflight (all required sources must exist)
+  -> copy each mapping to sibling temp directories
+  -> validate all temps before any destination swap
+  -> swap all destinations atomically
+  -> post-validate all destinations
+  -> on any failure roll back the entire batch
 
 Never uses ``rmtree(dest) + copytree(src, dest)`` as the publish path.
 """
@@ -80,8 +82,6 @@ def main() -> int:
     else:
         mappings = default_publish_map(REPO_ROOT, source_root)
 
-    # Drop mappings whose source is missing so partial staging still publishes
-    # what exists; missing sources are recorded as skipped.
     status_path = args.status_out
     if status_path is None:
         status_path = source_root / "publish_status.json"
@@ -97,11 +97,12 @@ def main() -> int:
             "post_publish_validation_passed": False,
             "mappings": [
                 {
-                    "source": str(src).replace("\\", "/"),
-                    "dest": str(dest).replace("\\", "/"),
-                    "source_exists": src.exists(),
+                    "source": str(mapping.source).replace("\\", "/"),
+                    "dest": str(mapping.destination).replace("\\", "/"),
+                    "required": mapping.required,
+                    "source_exists": mapping.source.exists(),
                 }
-                for src, dest in mappings
+                for mapping in mappings
             ],
         }
         write_publish_status(status_path, preview)
