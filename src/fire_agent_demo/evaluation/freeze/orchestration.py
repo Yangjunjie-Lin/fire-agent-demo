@@ -38,6 +38,7 @@ from fire_agent_demo.evaluation.freeze.preflight import (
 )
 from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
 from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    validate_freeze_completion_receipt,
     validate_freeze_status_consistency_paths,
     write_freeze_completion_receipt,
 )
@@ -346,6 +347,38 @@ def _finalize_serialized_freeze_publish(
             freeze_completion_status="passed",
             source_commit_sha=source_commit_sha,
         )
+        receipt_validation = validate_freeze_completion_receipt(
+            receipt_path=receipt_path,
+            expected_transaction_id=str(publish_report.get("transaction_id") or ""),
+            expected_source_commit_sha=source_commit_sha,
+        )
+        if not receipt_validation.get("validation_passed"):
+            if receipt_path.is_file():
+                receipt_path.unlink()
+            _write_run_status(
+                run_root,
+                execution_class=execution_class,
+                freeze_status="failed",
+                formal_artifacts_modified=True,
+                staging_used=staging_used,
+                atomic_publish_used=atomic_publish_used,
+                behind_main=behind_main,
+                source_tree_clean_at_start=source_tree_clean_at_start,
+                exit_code=4,
+                publish_attempted=True,
+                publish_completed=True,
+                publish_status="passed",
+                post_publish_validation_passed=True,
+                lock_acquired=bool(publish_report.get("lock_acquired")),
+                lock_released=True,
+                lock_warning=False,
+                cleanup_warning=False,
+                freeze_completion_status="failed",
+                transaction_id=str(publish_report.get("transaction_id") or ""),
+            )
+            final_consistency["receipt_validation"] = receipt_validation
+            return 4, final_consistency
+        final_consistency["receipt_validation"] = receipt_validation
         return 0, final_consistency
 
     return exit_code, consistency

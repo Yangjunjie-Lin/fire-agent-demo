@@ -548,15 +548,9 @@ def transactional_publish_one(
         source_commit_sha=source_commit_sha,
         use_lock=use_lock,
     )
-    if report["items"]:
-        return report["items"][0]
-    return {
-        "source": str(src).replace("\\", "/"),
-        "dest": str(dest).replace("\\", "/"),
-        "publish_status": report["publish_status"],
-        "rollback_required": report.get("rollback_required", False),
-        "errors": report.get("errors", []),
-    }
+    full_report = dict(report)
+    full_report["item"] = full_report["items"][0] if full_report.get("items") else None
+    return full_report
 
 
 def transactional_publish_batch(

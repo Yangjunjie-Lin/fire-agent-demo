@@ -60,6 +60,8 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 - Formal eligibility uses one formula; `formal_eligible` and `experiment_formal_eligible` must match.
 - Committed `test_status.md` may be stale for the current HEAD; use engineering evidence under `outputs/manual/` (including `final_serialized_freeze_closure_test_status.json`) until a clean formal freeze regenerates formal test status.
 - `paper_artifact_manifest.json` records artifact validation only; overall freeze completion is in `freeze_run_status.json` + `freeze_completion_receipt.json`.
+- Freeze Completion Receipt binds the exact byte-level SHA-256 values of Artifact Manifest, Publish Status, Freeze Run Status, and the final Consistency Report. Any post-receipt modification to a bound status file invalidates the receipt. Formal Freeze success requires both disk consistency validation and receipt validation.
+- `transactional_publish_batch()` and `transactional_publish_one()` both return the full transaction-level Publish Report. `transactional_publish_one()` additionally exposes the single item through `item` / `items` without dropping lock, cleanup, rollback, or transaction metadata.
 - Only committed publish states require Paper Manifest to carry the current transaction ID; uncommitted/rolled-back paths require publish/freeze ID match only.
 - All committed publish states enforce full committed-transaction semantics (completed publish, formal tree modified, post-publish validation passed, no rollback flags).
 - Final disk Consistency Validation rejects `not_started` publish and `pending` freeze/completion outcomes; only the first provisional `passed`/`pending` check is allowed before finalization.
