@@ -165,7 +165,7 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 | Formal eligibility | Single formula via `compute_final_formal_eligible()`; `formal_eligible` and `experiment_formal_eligible` must match. |
 | Bundle default dynamic | Verified snapshot + SHA + review via `resolve_bundle_default_dynamic_state()`; `case_id` passed to validator; backend name alone is insufficient. |
 | Dynamic coverage audit | Invalid per-case snapshots become `invalid_dynamic_state_case_ids`; audit continues for remaining cases. |
-| Freeze completion | Disk validator compares publish/freeze mirrored fields strictly; only committed publish requires Paper current transaction ID; rolled-back Paper may keep prior ID. |
+| Freeze completion | Disk validator compares publish/freeze mirrored fields strictly; only committed publish requires Paper current transaction ID and full committed-transaction semantics; rolled-back Paper may keep prior ID; successful rollback cleans transaction residue; invalid existing Paper fails closed; status enums are explicit. |
 | Numeric integrity | Performance validator treats `latency_ms=0.0` as valid; only `None` triggers fallback fields. |
 | Parent corpus SHA | Parent `evidence_corpus_sha256` and `triple_corpus_sha256` are independent; combined `knowledge_layer.corpus_sha256` hashes both. |
 

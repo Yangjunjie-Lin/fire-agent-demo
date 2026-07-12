@@ -898,16 +898,15 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                         json.dumps(manifest, ensure_ascii=False, indent=2),
                         encoding="utf-8",
                     )
-                    publish_report = {
-                        "transaction_id": publish_transaction_id,
-                        "publish_status": "preparation_failed",
-                        "publish_completed": False,
-                        "formal_artifacts_modified": False,
-                        "post_publish_validation_passed": False,
-                        "cleanup_warning": False,
-                        "lock_warning": False,
-                        "lock_released": False,
-                    }
+                    from fire_agent_demo.evaluation.freeze.publish_validator import (
+                        build_publish_report,
+                    )
+
+                    publish_report = build_publish_report(
+                        transaction_id=publish_transaction_id,
+                        publish_status="preparation_failed",
+                        error=str(exc),
+                    )
                     exit_code, _consistency = _finalize_serialized_freeze_publish(
                         run_root=run_root,
                         paper_manifest_path=path_ctx.paper_artifact_manifest,
@@ -981,6 +980,11 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                     fail_manifest.write_text(
                         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
                     )
+                    warning_freeze_status = (
+                        "failed_post_commit_cleanup"
+                        if publish_status == "passed_with_post_commit_warning"
+                        else "failed_lock_cleanup"
+                    )
                     exit_code, _consistency = _finalize_serialized_freeze_publish(
                         run_root=run_root,
                         paper_manifest_path=paper_manifest_path,
@@ -991,8 +995,8 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                         source_tree_clean_at_start=clean_at_start,
                         staging_used=staging_used,
                         atomic_publish_used=atomic_publish_used,
-                        freeze_status="failed_lock_cleanup",
-                        freeze_completion_status="failed_lock_cleanup",
+                        freeze_status=warning_freeze_status,
+                        freeze_completion_status=warning_freeze_status,
                         exit_code=4,
                     )
                     return exit_code

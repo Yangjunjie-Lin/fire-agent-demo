@@ -77,6 +77,7 @@ Engineering evidence for gate closure: `outputs/manual/final_gate_closure_test_s
 Engineering evidence for formal-readiness bug closure: `outputs/manual/final_formal_readiness_test_status.json`.
 Engineering evidence for serialized-freeze closure: `outputs/manual/final_serialized_freeze_closure_test_status.json`.
 Engineering evidence for rollback consistency closure: `outputs/manual/final_rollback_consistency_closure_test_status.json`.
+Engineering evidence for publish state machine closure: `outputs/manual/final_publish_state_machine_closure_test_status.json`.
 
 ### Serialized freeze state model
 
@@ -87,7 +88,7 @@ Engineering evidence for rollback consistency closure: `outputs/manual/final_rol
 | `freeze_run_status.json` | Overall freeze final conclusion (`freeze_status`, `freeze_completion_status`, `exit_code`) |
 | `freeze_completion_receipt.json` | Written only after final on-disk consistency validation passes |
 
-Status Consistency Validator reads serialized disk files (`validated_from_disk=true`); orchestration pre-assigns `publish_transaction_id` before publish. Only **committed** publish states require Paper Manifest to carry the current transaction ID; `preparation_failed`, `lock_conflict`, and successful `rolled_back` require publish/freeze ID match only (Paper may retain a prior transaction). Mirrored fields are compared strictly between `publish_status.json` and `freeze_run_status.json` without `or`-aggregation. Missing or invalid status JSON returns structured validation failure. `formal_execution_count=0` is preserved as a valid value.
+Status Consistency Validator reads serialized disk files (`validated_from_disk=true`); orchestration pre-assigns `publish_transaction_id` before publish. Only **committed** publish states require Paper Manifest to carry the current transaction ID; `preparation_failed`, `lock_conflict`, and successful `rolled_back` require publish/freeze ID match only (Paper may retain a prior transaction). All committed publish states enforce full committed-transaction semantics (`publish_completed=true`, `formal_artifacts_modified=true`, `post_publish_validation_passed=true`, no rollback flags, artifact validation passed, three-way transaction ID match). Publish / freeze / completion statuses use explicit enumerations; unknown or misspelled values fail closed. Successful rollback restores formal destinations and deletes the current transaction's temp, backup, and `.publish_failed_<transaction_id>` residue. `rollback_failed` conservatively marks `formal_artifacts_modified=true`. All publish reports — including orchestration exception fallbacks — use the unified full-field contract via `build_publish_report()`. If a formal Paper Manifest file exists but is invalid JSON/object, consistency validation fails even after uncommitted or rolled-back publish. Status file load reports use `payload_present`; `paper_manifest_present` / `paper_manifest_valid` are outer Paper-only fields. Mirrored fields are compared strictly between `publish_status.json` and `freeze_run_status.json` without `or`-aggregation. Missing or invalid status JSON returns structured validation failure. `formal_execution_count=0` is preserved as a valid value.
 
 | Gate | Status | Evidence | Blocker |
 |---|---|---|---|

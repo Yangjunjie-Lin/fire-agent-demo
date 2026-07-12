@@ -55,8 +55,11 @@ def _publish_status(*, tx: str = "tx1", status: str = "passed", **overrides) -> 
         "formal_artifacts_modified": committed,
         "rollback_attempted": status in {"rolled_back", "rollback_failed"},
         "rollback_completed": status == "rolled_back",
-        "post_publish_validation_passed": status == "passed",
-        "cleanup_warning": status == "passed_with_cleanup_warning",
+        "post_publish_validation_passed": status in COMMITTED_PUBLISH_STATUSES,
+        "cleanup_warning": status in {
+            "passed_with_cleanup_warning",
+            "passed_with_post_commit_warning",
+        },
         "lock_warning": status in {"passed_with_lock_warning", "passed_with_post_commit_warning"},
         "lock_released": status == "passed",
     }
@@ -363,7 +366,8 @@ def test_real_rollback_restores_old_paper_manifest_on_disk(tmp_path: Path):
         freeze_run_status_path=run_root / "freeze_run_status.json",
     )
     assert consistency["freeze_status_consistency_passed"] is True
-    assert consistency["file_load_status"]["paper_manifest"]["paper_manifest_present"] is True
+    assert consistency["paper_manifest_present"] is True
+    assert consistency["file_load_status"]["paper_manifest"]["payload_present"] is True
 
 
 def test_finalize_preparation_failed_with_old_paper_manifest(tmp_path: Path):

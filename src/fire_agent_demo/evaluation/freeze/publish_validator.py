@@ -425,18 +425,21 @@ def _rollback_swapped(
         dest = mapping.destination
         backup = state.backup_path
         temp = state.temp_path
+        failed_path: Path | None = None
         state.rolled_back = True
         try:
             if state.destination_swapped:
                 if dest.exists():
-                    failed = dest.with_name(
+                    failed_path = dest.with_name(
                         f".{dest.name}.publish_failed_{transaction_id}"
                     )
-                    if failed.exists():
-                        _remove_path(failed)
-                    dest.rename(failed)
+                    if failed_path.exists():
+                        _remove_path(failed_path)
+                    dest.rename(failed_path)
                 if backup is not None and backup.exists():
                     backup.rename(dest)
+                if failed_path is not None and failed_path.exists():
+                    _remove_path(failed_path)
             elif state.backup_created and backup is not None and backup.exists():
                 if dest.exists():
                     _remove_path(dest)
@@ -444,11 +447,41 @@ def _rollback_swapped(
             if temp is not None and temp.exists():
                 _remove_path(temp)
                 state.temp_path = None
+            for residue in (temp, backup, failed_path):
+                if residue is not None and residue.exists():
+                    rollback_ok = False
+                    errors.append(f"rollback residue remains: {residue}")
         except Exception as exc:  # noqa: BLE001
             rollback_ok = False
             errors.append(f"rollback failed for {dest}: {exc}")
     _cleanup_temps(items)
     return rollback_ok, errors
+
+
+def build_publish_report(
+    *,
+    transaction_id: str,
+    publish_status: str,
+    mapping_count: int = 0,
+    required_mapping_count: int = 0,
+    error: str | None = None,
+) -> dict[str, Any]:
+    """Build a complete publish report with standard fields for all exit paths."""
+    report = _base_report(transaction_id, mapping_count, required_mapping_count)
+    report["publish_status"] = publish_status
+    if publish_status == "rollback_failed":
+        report["rollback_attempted"] = True
+        report["rollback_completed"] = False
+        report["formal_artifacts_modified"] = True
+    elif publish_status == "rolled_back":
+        report["rollback_attempted"] = True
+        report["rollback_completed"] = True
+        report["formal_artifacts_modified"] = False
+    elif publish_status == "preparation_failed":
+        report["formal_artifacts_modified"] = False
+    if error:
+        report["errors"].append(error)
+    return report
 
 
 def _base_report(transaction_id: str, mapping_count: int, required_count: int) -> dict[str, Any]:
@@ -654,6 +687,7 @@ def transactional_publish_batch(
             report["rollback_completed"] = rollback_ok
             report["errors"].extend(rollback_errors)
             report["publish_status"] = "rollback_failed" if not rollback_ok else "rolled_back"
+            report["formal_artifacts_modified"] = report["publish_status"] == "rollback_failed"
             report["items"] = [_item_report(state) for state in items]
             return report
 
@@ -689,6 +723,7 @@ def transactional_publish_batch(
             report["rollback_completed"] = rollback_ok
             report["errors"].extend(rollback_errors)
             report["publish_status"] = "rollback_failed" if not rollback_ok else "rolled_back"
+            report["formal_artifacts_modified"] = report["publish_status"] == "rollback_failed"
             report["post_publish_validation_passed"] = False
             report["items"] = [_item_report(state) for state in items]
             return report

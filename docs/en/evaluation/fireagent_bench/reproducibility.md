@@ -61,6 +61,13 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 - Committed `test_status.md` may be stale for the current HEAD; use engineering evidence under `outputs/manual/` (including `final_serialized_freeze_closure_test_status.json`) until a clean formal freeze regenerates formal test status.
 - `paper_artifact_manifest.json` records artifact validation only; overall freeze completion is in `freeze_run_status.json` + `freeze_completion_receipt.json`.
 - Only committed publish states require Paper Manifest to carry the current transaction ID; uncommitted/rolled-back paths require publish/freeze ID match only.
+- All committed publish states enforce full committed-transaction semantics (completed publish, formal tree modified, post-publish validation passed, no rollback flags).
+- Publish / freeze / completion statuses use explicit enumerations; unknown or misspelled values fail validation.
+- Successful rollback deletes current-transaction temp, backup, and `.publish_failed_<transaction_id>` residue after restoring destinations.
+- `rollback_failed` conservatively sets `formal_artifacts_modified=true`.
+- All publish reports, including orchestration exception fallbacks, use the unified full-field contract (`build_publish_report()`).
+- Existing but invalid Paper Manifest fails consistency validation even after uncommitted/rolled-back publish.
+- Status file load reports use `payload_present`; `paper_manifest_present` / `paper_manifest_valid` are outer Paper-only fields.
 - `publish_status.json` is authoritative for publish fields; freeze mirrors must match exactly (no `or` merge).
 - Missing/corrupt status JSON returns structured validation failure; `formal_execution_count=0` is valid.
 
@@ -68,7 +75,7 @@ This regenerates seed_curated mock predictions/metrics, supplemental tables, pap
 
 ### Batch transactional publish
 
-Formal freeze uses **multi-destination batch transactional publish**, not per-mapping best-effort swaps. All required sources are verified in preflight; all temps are validated before any formal tree is modified; any swap or post-publish validation failure rolls back **the entire batch**. Single-target atomic replace is not equivalent to whole-freeze atomic publish. `freeze_run_status.json` records real publish/rollback fields (`publish_attempted`, `publish_status`, `formal_artifacts_modified`) — never inferred from `execution_class` alone.
+Formal freeze uses **multi-destination batch transactional publish**, not per-mapping best-effort swaps. All required sources are verified in preflight; all temps are validated before any formal tree is modified; any swap or post-publish validation failure rolls back **the entire batch** and removes transaction-owned residue on successful rollback. Single-target atomic replace is not equivalent to whole-freeze atomic publish. `freeze_run_status.json` records real publish/rollback fields (`publish_attempted`, `publish_status`, `formal_artifacts_modified`) — never inferred from `execution_class` alone; `rollback_failed` always marks the formal tree as modified.
 
 ### Resource ablation effective manifest
 
