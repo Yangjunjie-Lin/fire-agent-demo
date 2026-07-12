@@ -363,6 +363,29 @@ def test_case_metrics_latency_zero_prefers_primary_field():
     assert report["performance_integrity_passed"] is True
 
 
+def test_formal_execution_count_zero_preserved():
+    perf = _valid_performance(formal_execution_count=0, case_count=10)
+    report = validate_performance_integrity(
+        perf,
+        case_metrics=[{"status": "success", "latency_ms": 5.0}],
+    )
+    assert report["performance_integrity_passed"] is True
+
+
+def test_formal_execution_count_none_falls_back_to_case_count():
+    perf = _valid_performance(
+        case_count=7,
+        success_count=7,
+        failure_count=0,
+        failure_rate=0.0,
+    )
+    perf.pop("formal_execution_count", None)
+    perf.pop("throughput", None)
+    perf.pop("throughput_cases_per_second", None)
+    report = validate_performance_integrity(perf)
+    assert report["performance_integrity_passed"] is True
+
+
 def test_case_metrics_latency_missing_uses_fallback():
     perf = _valid_performance()
     report = validate_performance_integrity(

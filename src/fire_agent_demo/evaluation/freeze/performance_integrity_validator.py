@@ -137,7 +137,9 @@ def validate_performance_integrity(
 
     throughput_payload = performance.get("throughput")
     if isinstance(throughput_payload, dict):
-        formal_count = _as_float(performance.get("formal_execution_count")) or case_count
+        formal_count = _as_float(performance.get("formal_execution_count"))
+        if formal_count is None:
+            formal_count = case_count
         checks = [
             (
                 "formal_cases_per_second",

@@ -60,8 +60,9 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 - Formal eligibility uses one formula; `formal_eligible` and `experiment_formal_eligible` must match.
 - Committed `test_status.md` may be stale for the current HEAD; use engineering evidence under `outputs/manual/` (including `final_serialized_freeze_closure_test_status.json`) until a clean formal freeze regenerates formal test status.
 - `paper_artifact_manifest.json` records artifact validation only; overall freeze completion is in `freeze_run_status.json` + `freeze_completion_receipt.json`.
-- Status Consistency Validator reads serialized disk files (`validated_from_disk=true`); orchestration pre-assigns `publish_transaction_id` before publish.
-- Bundle default dynamic state requires verified snapshot, SHA, and review; legal `0.0` latency values are not treated as missing.
+- Only committed publish states require Paper Manifest to carry the current transaction ID; uncommitted/rolled-back paths require publish/freeze ID match only.
+- `publish_status.json` is authoritative for publish fields; freeze mirrors must match exactly (no `or` merge).
+- Missing/corrupt status JSON returns structured validation failure; `formal_execution_count=0` is valid.
 
 This regenerates seed_curated mock predictions/metrics, supplemental tables, paper-style report, interop bundles, and module-track reports under staging first. It does **not** call paid LLM APIs. Mock/smoke outputs stay isolated (`formal_result=false`).
 

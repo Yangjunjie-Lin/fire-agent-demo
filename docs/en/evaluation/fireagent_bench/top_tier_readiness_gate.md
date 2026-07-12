@@ -39,12 +39,12 @@ After Formal Experiment Correctness Closure, the following **engineering infra**
 | large_scale_smoke_protocol_ready | true (`run_large_scale_readiness_smoke.py`) |
 | real_latency_measurement_ready | true |
 | throughput_measurement_ready | true (formal vs total wall clocks separated; warmup excluded from formal throughput) |
-| resource_ablation_ready | implementation nearly complete; awaiting current-HEAD validation and clean formal freeze |
+| resource_ablation_ready | implementation complete; awaiting clean-HEAD formal validation |
 | resource_comparison_ready | true |
 | freeze_resource_validation_ready | true (validators exist; see `resource_experiment_required` note below) |
 | benchmark_driven_optimization_ready | true |
 | resource_enrichment_ready | partial (infra ready; formal reviewed corpora still expanding) |
-| artifact_freeze_code_ready | implementation nearly complete; awaiting current-HEAD validation and clean formal freeze |
+| artifact_freeze_code_ready | implementation complete; awaiting clean-HEAD formal validation |
 | dataset_pipeline_ready | true |
 | annotation_tools_ready | true |
 | statistics_tools_ready | true |
@@ -76,6 +76,7 @@ Engineering evidence for contract closure: `outputs/manual/final_contract_closur
 Engineering evidence for gate closure: `outputs/manual/final_gate_closure_test_status.json`.
 Engineering evidence for formal-readiness bug closure: `outputs/manual/final_formal_readiness_test_status.json`.
 Engineering evidence for serialized-freeze closure: `outputs/manual/final_serialized_freeze_closure_test_status.json`.
+Engineering evidence for rollback consistency closure: `outputs/manual/final_rollback_consistency_closure_test_status.json`.
 
 ### Serialized freeze state model
 
@@ -86,7 +87,7 @@ Engineering evidence for serialized-freeze closure: `outputs/manual/final_serial
 | `freeze_run_status.json` | Overall freeze final conclusion (`freeze_status`, `freeze_completion_status`, `exit_code`) |
 | `freeze_completion_receipt.json` | Written only after final on-disk consistency validation passes |
 
-Status Consistency Validator reads the three primary files from disk (`validated_from_disk=true`), not in-memory objects. Pre-publish manifest keeps `freeze_status=pending`; orchestration generates `publish_transaction_id` before publish.
+Status Consistency Validator reads serialized disk files (`validated_from_disk=true`); orchestration pre-assigns `publish_transaction_id` before publish. Only **committed** publish states require Paper Manifest to carry the current transaction ID; `preparation_failed`, `lock_conflict`, and successful `rolled_back` require publish/freeze ID match only (Paper may retain a prior transaction). Mirrored fields are compared strictly between `publish_status.json` and `freeze_run_status.json` without `or`-aggregation. Missing or invalid status JSON returns structured validation failure. `formal_execution_count=0` is preserved as a valid value.
 
 | Gate | Status | Evidence | Blocker |
 |---|---|---|---|

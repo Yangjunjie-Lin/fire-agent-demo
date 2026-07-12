@@ -213,6 +213,9 @@ def test_freeze_consistency_passed_flow():
             "publish_status": "passed",
             "publish_completed": True,
             "formal_artifacts_modified": True,
+            "rollback_attempted": False,
+            "rollback_completed": False,
+            "post_publish_validation_passed": True,
             "lock_released": True,
             "cleanup_warning": False,
             "lock_warning": False,
@@ -223,11 +226,14 @@ def test_freeze_consistency_passed_flow():
             "publish_status": "passed",
             "publish_completed": True,
             "formal_artifacts_modified": True,
+            "rollback_attempted": False,
+            "rollback_completed": False,
             "post_publish_validation_passed": True,
             "lock_released": True,
             "cleanup_warning": False,
             "lock_warning": False,
         },
+        paper_manifest_present=True,
     )
     assert report["freeze_status_consistency_passed"] is True
 
