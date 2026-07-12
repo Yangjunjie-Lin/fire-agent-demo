@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import dataclass
@@ -9,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fire_agent_demo.evaluation.freeze.checksum_validator import sha256_file
+from fire_agent_demo.evaluation.freeze.checksum_validator import try_sha256_file
 
 COMMITTED_PUBLISH_STATUSES = {
     "passed",
@@ -37,6 +38,7 @@ KNOWN_FREEZE_STATUSES = {
     "failed_lock_cleanup",
     "failed_post_commit_cleanup",
     "failed_status_consistency",
+    "failed_receipt_validation",
     "rollback_failed",
 }
 
@@ -48,6 +50,7 @@ KNOWN_FREEZE_COMPLETION_STATUSES = {
     "failed_lock_cleanup",
     "failed_post_commit_cleanup",
     "failed_status_consistency",
+    "failed_receipt_validation",
     "rollback_failed",
 }
 
@@ -57,7 +60,7 @@ EXPECTED_FREEZE_STATE_BY_PUBLISH_STATUS: dict[str, set[str]] = {
     "preparation_failed": {"failed"},
     "rolled_back": {"failed"},
     "rollback_failed": {"rollback_failed"},
-    "passed": {"passed"},
+    "passed": {"passed", "failed_receipt_validation"},
     "passed_with_cleanup_warning": {"failed_cleanup"},
     "passed_with_lock_warning": {"failed_lock_cleanup"},
     "passed_with_post_commit_warning": {"failed_post_commit_cleanup"},
@@ -106,12 +109,146 @@ _MISSING = object()
 
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
+RECEIPT_SCHEMA_VERSION = "fireagent-freeze-completion-receipt-v1"
+RECEIPT_TYPE = "fireagent_freeze_completion_receipt_v1"
 
-def _sha256_required(path: Path) -> str:
-    digest = sha256_file(path)
-    if digest is None:
-        raise FileNotFoundError(f"missing bound file for receipt: {path}")
-    return digest
+
+class FreezeReceiptWriteError(RuntimeError):
+    """Raised when freeze completion receipt cannot be written safely."""
+
+
+@dataclass(frozen=True)
+class BoundFileReadResult:
+    path: str
+    exists: bool
+    readable: bool
+    sha256: str | None
+    valid_utf8: bool
+    valid_json: bool
+    is_object: bool
+    payload: dict[str, Any] | None
+    error: str | None
+
+
+def read_bound_file(path: Path) -> BoundFileReadResult:
+    """Read a bound file once; derive SHA-256 and JSON from the same bytes."""
+    path_str = str(path).replace("\\", "/")
+    if not path.is_file():
+        return BoundFileReadResult(
+            path_str,
+            exists=False,
+            readable=False,
+            sha256=None,
+            valid_utf8=False,
+            valid_json=False,
+            is_object=False,
+            payload=None,
+            error="file missing",
+        )
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        return BoundFileReadResult(
+            path_str,
+            exists=True,
+            readable=False,
+            sha256=None,
+            valid_utf8=False,
+            valid_json=False,
+            is_object=False,
+            payload=None,
+            error=f"{type(exc).__name__}: {exc}",
+        )
+    sha256 = hashlib.sha256(data).hexdigest()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return BoundFileReadResult(
+            path_str,
+            exists=True,
+            readable=True,
+            sha256=sha256,
+            valid_utf8=False,
+            valid_json=False,
+            is_object=False,
+            payload=None,
+            error=f"UnicodeDecodeError: {exc}",
+        )
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError as exc:
+        return BoundFileReadResult(
+            path_str,
+            exists=True,
+            readable=True,
+            sha256=sha256,
+            valid_utf8=True,
+            valid_json=False,
+            is_object=False,
+            payload=None,
+            error=f"invalid JSON: {exc.msg}",
+        )
+    if not isinstance(parsed, dict):
+        return BoundFileReadResult(
+            path_str,
+            exists=True,
+            readable=True,
+            sha256=sha256,
+            valid_utf8=True,
+            valid_json=True,
+            is_object=False,
+            payload=None,
+            error="must be a JSON object",
+        )
+    return BoundFileReadResult(
+        path_str,
+        exists=True,
+        readable=True,
+        sha256=sha256,
+        valid_utf8=True,
+        valid_json=True,
+        is_object=True,
+        payload=parsed,
+        error=None,
+    )
+
+
+def _relative_to_required(path: Path, root: Path, *, label: str) -> str:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError as exc:
+        raise FreezeReceiptWriteError(f"{label} outside allowed root") from exc
+
+
+def _resolve_receipt_relative_path(
+    path_str: str,
+    *,
+    root: Path,
+    label: str,
+    allow_legacy_absolute_paths: bool,
+) -> tuple[Path | None, str | None]:
+    normalized = str(path_str).replace("\\", "/").strip()
+    if not normalized:
+        return None, f"{label} path missing"
+    parts = Path(normalized).parts
+    if ".." in parts:
+        return None, f"{label} path traversal rejected"
+    candidate = Path(normalized)
+    if candidate.is_absolute():
+        if not allow_legacy_absolute_paths:
+            return None, f"{label} absolute path rejected"
+        resolved = candidate.resolve()
+        try:
+            resolved.relative_to(root.resolve())
+        except ValueError:
+            return None, f"{label} absolute path outside allowed root"
+        return resolved, None
+    resolved = (root / candidate).resolve()
+    try:
+        resolved.relative_to(root.resolve())
+    except ValueError:
+        return None, f"{label} path outside allowed root"
+    return resolved, None
 
 
 def _is_valid_sha256_hex(value: Any) -> bool:
@@ -448,6 +585,15 @@ def _validate_committed_publish_semantics(
         errors.append("committed publish requires rollback_completed=false")
 
     if publish_state == "passed":
+        if freeze_status == "failed_receipt_validation":
+            if freeze_completion != "failed_receipt_validation":
+                errors.append(
+                    "failed_receipt_validation requires matching freeze_completion_status"
+                )
+            if exit_code in {0, "0"}:
+                errors.append("failed_receipt_validation requires exit_code!=0")
+            errors.append("failed_receipt_validation indicates freeze evidence closure failed")
+            return
         if cleanup_warning is True:
             errors.append("passed publish must not have cleanup_warning=true")
         if lock_warning is True:
@@ -1009,6 +1155,30 @@ def validate_freeze_status_consistency_paths(
     return result
 
 
+def write_freeze_completion_receipt_validation_report(
+    path: Path,
+    validation: dict[str, Any],
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(validation, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _receipt_validation_result_base(*, receipt_present: bool) -> dict[str, Any]:
+    return {
+        "validation_passed": False,
+        "receipt_present": receipt_present,
+        "receipt_valid_json": False,
+        "schema_valid": False,
+        "transaction_id_matches": False,
+        "source_commit_matches": False,
+        "artifact_manifest_sha_matches": False,
+        "publish_status_sha_matches": False,
+        "freeze_run_status_sha_matches": False,
+        "consistency_report_sha_matches": False,
+        "errors": [],
+    }
+
+
 def write_freeze_completion_receipt(
     path: Path,
     *,
@@ -1020,41 +1190,70 @@ def write_freeze_completion_receipt(
     freeze_status_consistency_passed: bool,
     freeze_completion_status: str,
     source_commit_sha: str,
+    repo_root: Path,
+    run_root: Path,
 ) -> dict[str, Any]:
-    artifact_manifest_path = artifact_manifest_path.resolve()
-    publish_status_path = publish_status_path.resolve()
-    freeze_run_status_path = freeze_run_status_path.resolve()
-    consistency_path = consistency_path.resolve()
+    if not transaction_id.strip():
+        raise FreezeReceiptWriteError("receipt transaction_id missing")
+    if not source_commit_sha.strip():
+        raise FreezeReceiptWriteError("receipt source_commit_sha missing")
 
-    artifact_sha = _sha256_required(artifact_manifest_path)
-    publish_sha = _sha256_required(publish_status_path)
-    freeze_sha = _sha256_required(freeze_run_status_path)
-    consistency_sha = _sha256_required(consistency_path)
+    artifact_rel = _relative_to_required(
+        artifact_manifest_path, repo_root, label="artifact_manifest"
+    )
+    publish_rel = _relative_to_required(
+        publish_status_path, run_root, label="publish_status"
+    )
+    freeze_rel = _relative_to_required(
+        freeze_run_status_path, run_root, label="freeze_run_status"
+    )
+    consistency_rel = _relative_to_required(
+        consistency_path, run_root, label="consistency_report"
+    )
 
-    artifact_path_str = str(artifact_manifest_path).replace("\\", "/")
-    publish_path_str = str(publish_status_path).replace("\\", "/")
-    freeze_path_str = str(freeze_run_status_path).replace("\\", "/")
-    consistency_path_str = str(consistency_path).replace("\\", "/")
+    bound_reads = {
+        "artifact_manifest": read_bound_file(repo_root / artifact_rel),
+        "publish_status": read_bound_file(run_root / publish_rel),
+        "freeze_run_status": read_bound_file(run_root / freeze_rel),
+        "consistency_report": read_bound_file(run_root / consistency_rel),
+    }
+    bound_shas: dict[str, str] = {}
+    for label, read_result in bound_reads.items():
+        if read_result.error:
+            raise FreezeReceiptWriteError(
+                f"{label} unreadable for receipt: {read_result.error}"
+            )
+        assert read_result.sha256 is not None
+        bound_shas[label] = read_result.sha256
+
     generated_at = datetime.now(timezone.utc).isoformat()
-
     payload = {
-        "schema_version": "fireagent-freeze-completion-receipt-v1",
-        "receipt_type": "fireagent_freeze_completion_receipt_v1",
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "receipt_type": RECEIPT_TYPE,
         "transaction_id": transaction_id,
         "publish_transaction_id": transaction_id,
-        "artifact_manifest_path": artifact_path_str,
-        "publish_status_path": publish_path_str,
-        "freeze_run_status_path": freeze_path_str,
-        "freeze_status_consistency_path": consistency_path_str,
-        "artifact_manifest_sha256": artifact_sha,
-        "publish_status_sha256": publish_sha,
-        "freeze_run_status_sha256": freeze_sha,
-        "consistency_report_sha256": consistency_sha,
+        "artifact_manifest_path": artifact_rel,
+        "publish_status_path": publish_rel,
+        "freeze_run_status_path": freeze_rel,
+        "freeze_status_consistency_path": consistency_rel,
+        "artifact_manifest_sha256": bound_shas["artifact_manifest"],
+        "publish_status_sha256": bound_shas["publish_status"],
+        "freeze_run_status_sha256": bound_shas["freeze_run_status"],
+        "consistency_report_sha256": bound_shas["consistency_report"],
         "bound_artifacts": {
-            "artifact_manifest": {"path": artifact_path_str, "sha256": artifact_sha},
-            "publish_status": {"path": publish_path_str, "sha256": publish_sha},
-            "freeze_run_status": {"path": freeze_path_str, "sha256": freeze_sha},
-            "consistency_report": {"path": consistency_path_str, "sha256": consistency_sha},
+            "artifact_manifest": {
+                "path": artifact_rel,
+                "sha256": bound_shas["artifact_manifest"],
+            },
+            "publish_status": {"path": publish_rel, "sha256": bound_shas["publish_status"]},
+            "freeze_run_status": {
+                "path": freeze_rel,
+                "sha256": bound_shas["freeze_run_status"],
+            },
+            "consistency_report": {
+                "path": consistency_rel,
+                "sha256": bound_shas["consistency_report"],
+            },
         },
         "freeze_status_consistency_passed": freeze_status_consistency_passed,
         "freeze_completion_status": freeze_completion_status,
@@ -1062,58 +1261,97 @@ def write_freeze_completion_receipt(
         "generated_at": generated_at,
         "created_at": generated_at,
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except OSError as exc:
+        raise FreezeReceiptWriteError(
+            f"freeze completion receipt write failed: {type(exc).__name__}: {exc}"
+        ) from exc
     return payload
 
 
 def validate_freeze_completion_receipt(
     *,
     receipt_path: Path,
+    repo_root: Path,
+    run_root: Path,
+    expected_artifact_manifest_path: Path,
     expected_transaction_id: str | None = None,
     expected_source_commit_sha: str | None = None,
+    allow_legacy_receipt: bool = False,
+    allow_legacy_absolute_paths: bool = False,
 ) -> dict[str, Any]:
     errors: list[str] = []
-    result: dict[str, Any] = {
-        "validation_passed": False,
-        "receipt_present": receipt_path.is_file(),
-        "receipt_valid_json": False,
-        "transaction_id_matches": False,
-        "source_commit_matches": False,
-        "artifact_manifest_sha_matches": False,
-        "publish_status_sha_matches": False,
-        "freeze_run_status_sha_matches": False,
-        "consistency_report_sha_matches": False,
-        "errors": errors,
-    }
+    result = _receipt_validation_result_base(receipt_present=receipt_path.is_file())
 
     if not receipt_path.is_file():
         errors.append(f"freeze completion receipt missing: {receipt_path}")
+        result["errors"] = errors
         return result
 
     try:
-        raw = receipt_path.read_text(encoding="utf-8")
+        receipt_bytes = receipt_path.read_bytes()
     except OSError as exc:
-        errors.append(f"freeze completion receipt unreadable: {exc}")
+        errors.append(f"freeze completion receipt unreadable: {type(exc).__name__}: {exc}")
+        result["errors"] = errors
+        return result
+
+    receipt_sha = hashlib.sha256(receipt_bytes).hexdigest()
+    _ = receipt_sha
+    try:
+        raw = receipt_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        errors.append(f"freeze completion receipt invalid UTF-8: {exc}")
+        result["errors"] = errors
         return result
 
     try:
         receipt = json.loads(raw)
     except json.JSONDecodeError as exc:
         errors.append(f"freeze completion receipt invalid JSON: {exc.msg}")
+        result["errors"] = errors
         return result
 
     if not isinstance(receipt, dict):
         errors.append("freeze completion receipt must be a JSON object")
+        result["errors"] = errors
         return result
 
     result["receipt_valid_json"] = True
 
-    receipt_tx = str(
-        receipt.get("publish_transaction_id") or receipt.get("transaction_id") or ""
-    ).strip()
+    schema_version = receipt.get("schema_version")
+    receipt_type = receipt.get("receipt_type")
+    if schema_version != RECEIPT_SCHEMA_VERSION:
+        errors.append(
+            f"receipt schema_version must be {RECEIPT_SCHEMA_VERSION!r}, got {schema_version!r}"
+        )
+    if receipt_type != RECEIPT_TYPE:
+        errors.append(f"receipt_type must be {RECEIPT_TYPE!r}, got {receipt_type!r}")
+    if receipt.get("freeze_status_consistency_passed") is not True:
+        errors.append("receipt freeze_status_consistency_passed must be true")
+    generated_at = receipt.get("generated_at")
+    if not isinstance(generated_at, str) or not generated_at.strip():
+        errors.append("receipt generated_at missing")
+    created_at = receipt.get("created_at")
+    if created_at is not None and generated_at is not None and created_at != generated_at:
+        errors.append("receipt created_at must match generated_at")
+
+    tx = receipt.get("transaction_id")
+    publish_tx = receipt.get("publish_transaction_id")
+    if not isinstance(tx, str) or not tx.strip():
+        errors.append("receipt transaction_id missing")
+    if not isinstance(publish_tx, str) or not publish_tx.strip():
+        errors.append("receipt publish_transaction_id missing")
+    elif isinstance(tx, str) and tx.strip() and tx.strip() != publish_tx.strip():
+        errors.append("receipt transaction_id and publish_transaction_id must match")
+
+    receipt_tx = str(publish_tx or tx or "").strip()
     receipt_source = str(receipt.get("source_commit_sha") or "").strip()
     receipt_completion = str(receipt.get("freeze_completion_status") or "").strip()
+
+    if not receipt_source:
+        errors.append("receipt source_commit_sha missing")
 
     if expected_transaction_id is not None:
         result["transaction_id_matches"] = receipt_tx == expected_transaction_id
@@ -1124,9 +1362,6 @@ def validate_freeze_completion_receipt(
             )
     else:
         result["transaction_id_matches"] = bool(receipt_tx)
-
-    if not receipt_tx:
-        errors.append("receipt missing publish transaction_id")
 
     if expected_source_commit_sha is not None:
         result["source_commit_matches"] = receipt_source == expected_source_commit_sha
@@ -1143,11 +1378,27 @@ def validate_freeze_completion_receipt(
             f"receipt freeze_completion_status must be passed, got {receipt_completion!r}"
         )
 
+    result["schema_valid"] = (
+        schema_version == RECEIPT_SCHEMA_VERSION
+        and receipt_type == RECEIPT_TYPE
+        and receipt.get("freeze_status_consistency_passed") is True
+        and bool(receipt_source)
+        and bool(receipt_tx)
+        and isinstance(tx, str)
+        and isinstance(publish_tx, str)
+        and tx.strip() == publish_tx.strip()
+    )
+
     bound_specs = (
-        ("artifact_manifest", "artifact_manifest_path", "artifact_manifest_sha256"),
-        ("publish_status", "publish_status_path", "publish_status_sha256"),
-        ("freeze_run_status", "freeze_run_status_path", "freeze_run_status_sha256"),
-        ("consistency_report", "freeze_status_consistency_path", "consistency_report_sha256"),
+        ("artifact_manifest", "artifact_manifest_path", "artifact_manifest_sha256", repo_root),
+        ("publish_status", "publish_status_path", "publish_status_sha256", run_root),
+        ("freeze_run_status", "freeze_run_status_path", "freeze_run_status_sha256", run_root),
+        (
+            "consistency_report",
+            "freeze_status_consistency_path",
+            "consistency_report_sha256",
+            run_root,
+        ),
     )
     match_keys = {
         "artifact_manifest": "artifact_manifest_sha_matches",
@@ -1156,26 +1407,55 @@ def validate_freeze_completion_receipt(
         "consistency_report": "consistency_report_sha_matches",
     }
     loaded_payloads: dict[str, dict[str, Any]] = {}
+    expected_manifest = expected_artifact_manifest_path.resolve()
 
-    for bound_key, path_key, sha_key in bound_specs:
-        path_str, sha_value = _receipt_bound_spec(
-            receipt,
-            bound_key=bound_key,
-            path_key=path_key,
-            sha_key=sha_key,
-        )
+    for bound_key, path_key, sha_key, root in bound_specs:
+        bound = receipt.get("bound_artifacts")
+        bound_entry = bound.get(bound_key) if isinstance(bound, dict) else None
+        flat_path = receipt.get(path_key)
         flat_sha = receipt.get(sha_key)
-        if isinstance(flat_sha, str):
-            flat_sha = flat_sha.lower()
-            if not _is_valid_sha256_hex(flat_sha):
-                errors.append(f"receipt {bound_key} flat sha256 has invalid format")
+
+        if not allow_legacy_receipt:
+            if flat_path is None:
+                errors.append(f"receipt missing flat path for {bound_key}")
                 continue
-            if sha_value and flat_sha != sha_value.lower():
-                errors.append(f"receipt {bound_key} sha256 fields disagree")
+            if flat_sha is None:
+                errors.append(f"receipt missing flat sha256 for {bound_key}")
                 continue
-            if not sha_value:
-                sha_value = flat_sha
+            if not isinstance(bound_entry, dict):
+                errors.append(f"receipt missing bound_artifacts entry for {bound_key}")
+                continue
+            if bound_entry.get("path") is None:
+                errors.append(f"receipt missing bound path for {bound_key}")
+                continue
+            if bound_entry.get("sha256") is None:
+                errors.append(f"receipt missing bound sha256 for {bound_key}")
+                continue
+
+        flat_path_str = str(flat_path).replace("\\", "/") if flat_path is not None else None
+        bound_path_str = (
+            str(bound_entry.get("path")).replace("\\", "/")
+            if isinstance(bound_entry, dict) and bound_entry.get("path") is not None
+            else None
+        )
+        if flat_path_str and bound_path_str and flat_path_str != bound_path_str:
+            errors.append(f"receipt {bound_key} path fields disagree")
+
+        flat_sha_str = (
+            str(flat_sha).lower() if isinstance(flat_sha, str) else None
+        )
+        bound_sha_str = (
+            str(bound_entry.get("sha256")).lower()
+            if isinstance(bound_entry, dict) and isinstance(bound_entry.get("sha256"), str)
+            else None
+        )
+        if flat_sha_str and bound_sha_str and flat_sha_str != bound_sha_str:
+            errors.append(f"receipt {bound_key} sha256 fields disagree")
+
+        path_str = flat_path_str or bound_path_str
+        sha_value = flat_sha_str or bound_sha_str
         match_field = match_keys[bound_key]
+
         if not path_str:
             errors.append(f"receipt missing bound path for {bound_key}")
             continue
@@ -1186,35 +1466,46 @@ def validate_freeze_completion_receipt(
             errors.append(f"receipt {bound_key} sha256 has invalid format")
             continue
 
-        bound_path = Path(path_str)
-        if not bound_path.is_file():
-            errors.append(f"receipt bound file missing: {bound_key} ({bound_path})")
+        resolved, resolve_error = _resolve_receipt_relative_path(
+            path_str,
+            root=root,
+            label=bound_key,
+            allow_legacy_absolute_paths=allow_legacy_absolute_paths,
+        )
+        if resolve_error:
+            errors.append(resolve_error)
             continue
+        assert resolved is not None
 
-        actual_sha = sha256_file(bound_path)
-        if actual_sha is None:
-            errors.append(f"receipt bound file unreadable: {bound_key} ({bound_path})")
+        if bound_key == "artifact_manifest" and resolved.resolve() != expected_manifest:
+            errors.append("receipt artifact_manifest path does not match expected canonical file")
+
+        read_result = read_bound_file(resolved)
+        if read_result.error:
+            errors.append(f"receipt bound file unreadable ({bound_key}): {read_result.error}")
             continue
-
-        if actual_sha.lower() != sha_value.lower():
+        if read_result.sha256 is None or read_result.sha256.lower() != sha_value.lower():
             errors.append(f"receipt {bound_key} sha256 mismatch")
             continue
 
         result[match_field] = True
-        try:
-            payload = json.loads(bound_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            errors.append(f"receipt bound file invalid JSON ({bound_key}): {exc.msg}")
-            continue
-        if not isinstance(payload, dict):
+        if read_result.payload is None:
             errors.append(f"receipt bound file must be object ({bound_key})")
             continue
-        loaded_payloads[bound_key] = payload
+        loaded_payloads[bound_key] = read_result.payload
 
     consistency_payload = loaded_payloads.get("consistency_report")
     if consistency_payload is not None:
         if consistency_payload.get("freeze_status_consistency_passed") is not True:
             errors.append("receipt consistency report validation failed")
+        if consistency_payload.get("validated_from_disk") is not True:
+            errors.append("receipt consistency report requires validated_from_disk=true")
+        consistency_errors = consistency_payload.get("errors") or []
+        if consistency_errors:
+            errors.append("receipt consistency report errors must be empty")
+        consistency_tx = _non_empty_tx(consistency_payload.get("transaction_id"))
+        if consistency_tx and receipt_tx and consistency_tx != receipt_tx:
+            errors.append("receipt consistency report transaction_id mismatch")
 
     publish_payload = loaded_payloads.get("publish_status")
     if publish_payload is not None:
@@ -1223,8 +1514,13 @@ def validate_freeze_completion_receipt(
             errors.append(f"receipt publish_status must be passed, got {publish_state!r}")
         if publish_payload.get("publish_completed") is not True:
             errors.append("receipt publish_status requires publish_completed=true")
-        if publish_state not in COMMITTED_PUBLISH_STATUSES:
-            errors.append(f"receipt publish_status not committed: {publish_state!r}")
+        if publish_payload.get("formal_artifacts_modified") is not True:
+            errors.append("receipt publish_status requires formal_artifacts_modified=true")
+        if publish_payload.get("post_publish_validation_passed") is not True:
+            errors.append("receipt publish_status requires post_publish_validation_passed=true")
+        publish_tx_file = _non_empty_tx(publish_payload.get("transaction_id"))
+        if publish_tx_file and receipt_tx and publish_tx_file != receipt_tx:
+            errors.append("receipt publish_status transaction_id mismatch")
 
     freeze_payload = loaded_payloads.get("freeze_run_status")
     if freeze_payload is not None:
@@ -1236,6 +1532,17 @@ def validate_freeze_completion_receipt(
             )
         if freeze_payload.get("exit_code") not in {0, "0"}:
             errors.append("receipt freeze_run_status requires exit_code=0")
+        freeze_tx_file = _non_empty_tx(freeze_payload.get("transaction_id"))
+        if freeze_tx_file and receipt_tx and freeze_tx_file != receipt_tx:
+            errors.append("receipt freeze_run_status transaction_id mismatch")
+
+    manifest_payload = loaded_payloads.get("artifact_manifest")
+    if manifest_payload is not None:
+        if str(manifest_payload.get("artifact_validation_status") or "") != "passed":
+            errors.append("receipt artifact_manifest requires artifact_validation_status=passed")
+        manifest_tx = _paper_transaction_id(manifest_payload)
+        if manifest_tx and receipt_tx and manifest_tx != receipt_tx:
+            errors.append("receipt artifact_manifest publish_transaction_id mismatch")
 
     result["validation_passed"] = not errors
     result["errors"] = errors

@@ -38,9 +38,11 @@ from fire_agent_demo.evaluation.freeze.preflight import (
 )
 from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
 from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    FreezeReceiptWriteError,
     validate_freeze_completion_receipt,
     validate_freeze_status_consistency_paths,
     write_freeze_completion_receipt,
+    write_freeze_completion_receipt_validation_report,
 )
 from fire_agent_demo.evaluation.freeze.required_validators import (
     core_validators_ok,
@@ -163,6 +165,74 @@ def _write_run_status(
     return payload
 
 
+def _apply_receipt_validation_outcome(
+    *,
+    run_root: Path,
+    paper_manifest_path: Path,
+    publish_status_path: Path,
+    freeze_run_status_path: Path,
+    consistency_path: Path,
+    receipt_path: Path,
+    receipt_validation_path: Path,
+    receipt_validation: dict[str, Any],
+    publish_report: dict[str, Any],
+    execution_class: str,
+    source_commit_sha: str,
+    behind_main: int | None,
+    source_tree_clean_at_start: bool,
+    staging_used: bool,
+    atomic_publish_used: bool,
+    final_mirror: dict[str, Any],
+    prior_consistency: dict[str, Any],
+) -> tuple[int, dict[str, Any]]:
+    write_freeze_completion_receipt_validation_report(
+        receipt_validation_path,
+        receipt_validation,
+    )
+    if receipt_validation.get("validation_passed"):
+        return 0, {**prior_consistency, "receipt_validation": receipt_validation}
+
+    if receipt_path.is_file():
+        receipt_path.unlink()
+
+    _write_run_status(
+        run_root,
+        execution_class=execution_class,
+        freeze_status="failed_receipt_validation",
+        formal_artifacts_modified=True,
+        staging_used=staging_used,
+        atomic_publish_used=atomic_publish_used,
+        behind_main=behind_main,
+        source_tree_clean_at_start=source_tree_clean_at_start,
+        exit_code=4,
+        publish_attempted=True,
+        publish_completed=True,
+        publish_status="passed",
+        rollback_attempted=False,
+        rollback_completed=False,
+        post_publish_validation_passed=True,
+        backup_cleanup_attempted=final_mirror["backup_cleanup_attempted"],
+        backup_cleanup_completed=final_mirror["backup_cleanup_completed"],
+        backup_paths_removed=final_mirror["backup_paths_removed"],
+        cleanup_warning=False,
+        lock_acquired=final_mirror["lock_acquired"],
+        lock_released=True,
+        lock_release_error=None,
+        lock_warning=False,
+        freeze_completion_status="failed_receipt_validation",
+        transaction_id=final_mirror["transaction_id"],
+    )
+    final_consistency = validate_freeze_status_consistency_paths(
+        paper_manifest_path=paper_manifest_path,
+        freeze_run_status_path=freeze_run_status_path,
+        publish_status_path=publish_status_path,
+        allow_provisional_pass=False,
+    )
+    write_json(consistency_path, final_consistency)
+    final_consistency["receipt_validation"] = receipt_validation
+    return 4, final_consistency
+
+
 def _finalize_serialized_freeze_publish(
     *,
     run_root: Path,
@@ -178,12 +248,14 @@ def _finalize_serialized_freeze_publish(
     freeze_completion_status: str,
     exit_code: int,
     require_final_pass: bool = False,
+    repo_root: Path = REPO_ROOT,
 ) -> tuple[int, dict[str, Any]]:
     """Write publish/freeze status files and validate serialized on-disk state."""
     publish_status_path = run_root / "publish_status.json"
     freeze_run_status_path = _status_path(run_root)
     consistency_path = run_root / "freeze_status_consistency_validator.json"
     receipt_path = run_root / "freeze_completion_receipt.json"
+    receipt_validation_path = run_root / "freeze_completion_receipt_validation.json"
 
     publish_status_path.write_text(
         json.dumps(publish_report, ensure_ascii=False, indent=2) + "\n",
@@ -336,50 +408,62 @@ def _finalize_serialized_freeze_publish(
                 transaction_id=str(publish_report.get("transaction_id") or ""),
             )
             return 4, final_consistency
-        write_freeze_completion_receipt(
-            receipt_path,
-            transaction_id=str(publish_report.get("transaction_id") or ""),
-            artifact_manifest_path=paper_manifest_path,
+        receipt_validation: dict[str, Any]
+        try:
+            write_freeze_completion_receipt(
+                receipt_path,
+                transaction_id=str(publish_report.get("transaction_id") or ""),
+                artifact_manifest_path=paper_manifest_path,
+                publish_status_path=publish_status_path,
+                freeze_run_status_path=freeze_run_status_path,
+                consistency_path=consistency_path,
+                freeze_status_consistency_passed=True,
+                freeze_completion_status="passed",
+                source_commit_sha=source_commit_sha,
+                repo_root=repo_root,
+                run_root=run_root,
+            )
+            receipt_validation = validate_freeze_completion_receipt(
+                receipt_path=receipt_path,
+                repo_root=repo_root,
+                run_root=run_root,
+                expected_artifact_manifest_path=paper_manifest_path,
+                expected_transaction_id=str(publish_report.get("transaction_id") or ""),
+                expected_source_commit_sha=source_commit_sha,
+            )
+        except FreezeReceiptWriteError as exc:
+            receipt_validation = {
+                "validation_passed": False,
+                "receipt_present": receipt_path.is_file(),
+                "receipt_valid_json": False,
+                "schema_valid": False,
+                "transaction_id_matches": False,
+                "source_commit_matches": False,
+                "artifact_manifest_sha_matches": False,
+                "publish_status_sha_matches": False,
+                "freeze_run_status_sha_matches": False,
+                "consistency_report_sha_matches": False,
+                "errors": [f"freeze completion receipt write failed: {exc}"],
+            }
+        return _apply_receipt_validation_outcome(
+            run_root=run_root,
+            paper_manifest_path=paper_manifest_path,
             publish_status_path=publish_status_path,
             freeze_run_status_path=freeze_run_status_path,
             consistency_path=consistency_path,
-            freeze_status_consistency_passed=True,
-            freeze_completion_status="passed",
-            source_commit_sha=source_commit_sha,
-        )
-        receipt_validation = validate_freeze_completion_receipt(
             receipt_path=receipt_path,
-            expected_transaction_id=str(publish_report.get("transaction_id") or ""),
-            expected_source_commit_sha=source_commit_sha,
+            receipt_validation_path=receipt_validation_path,
+            receipt_validation=receipt_validation,
+            publish_report=publish_report,
+            execution_class=execution_class,
+            source_commit_sha=source_commit_sha,
+            behind_main=behind_main,
+            source_tree_clean_at_start=source_tree_clean_at_start,
+            staging_used=staging_used,
+            atomic_publish_used=atomic_publish_used,
+            final_mirror=final_mirror,
+            prior_consistency=final_consistency,
         )
-        if not receipt_validation.get("validation_passed"):
-            if receipt_path.is_file():
-                receipt_path.unlink()
-            _write_run_status(
-                run_root,
-                execution_class=execution_class,
-                freeze_status="failed",
-                formal_artifacts_modified=True,
-                staging_used=staging_used,
-                atomic_publish_used=atomic_publish_used,
-                behind_main=behind_main,
-                source_tree_clean_at_start=source_tree_clean_at_start,
-                exit_code=4,
-                publish_attempted=True,
-                publish_completed=True,
-                publish_status="passed",
-                post_publish_validation_passed=True,
-                lock_acquired=bool(publish_report.get("lock_acquired")),
-                lock_released=True,
-                lock_warning=False,
-                cleanup_warning=False,
-                freeze_completion_status="failed",
-                transaction_id=str(publish_report.get("transaction_id") or ""),
-            )
-            final_consistency["receipt_validation"] = receipt_validation
-            return 4, final_consistency
-        final_consistency["receipt_validation"] = receipt_validation
-        return 0, final_consistency
 
     return exit_code, consistency
 

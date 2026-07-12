@@ -18,6 +18,17 @@ def sha256_file(path: Path) -> str | None:
     return digest.hexdigest()
 
 
+def try_sha256_file(path: Path) -> tuple[str | None, str | None]:
+    """Return ``(digest, error)`` without raising for missing or unreadable files."""
+    try:
+        digest = sha256_file(path)
+    except OSError as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+    if digest is None:
+        return None, "file missing"
+    return digest, None
+
+
 def _normalize_expected(value: Any) -> str | None:
     if value is None:
         return None

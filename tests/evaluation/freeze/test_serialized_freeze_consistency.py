@@ -457,6 +457,7 @@ def test_finalize_serialized_pass_generates_receipt(tmp_path: Path):
         freeze_completion_status="pending",
         exit_code=0,
         require_final_pass=True,
+        repo_root=tmp_path,
     )
     assert exit_code == 0
     assert consistency["freeze_status_consistency_passed"] is True

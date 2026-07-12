@@ -336,3 +336,31 @@ def test_final_disk_validator_rejects_final_pending(tmp_path: Path):
     )
     assert report["freeze_status_consistency_passed"] is False
     assert any("final freeze_status/completion=passed" in err for err in report["errors"])
+
+
+def test_transactional_publish_one_custom_transaction_id(tmp_path: Path):
+    src = _write_dir(tmp_path / "staging", "bundle", "v1")
+    dest = tmp_path / "formal" / "bundle"
+    report = transactional_publish_one(
+        src,
+        dest,
+        use_lock=False,
+        transaction_id="tx-custom-single",
+    )
+    assert report["transaction_id"] == "tx-custom-single"
+
+
+def test_transactional_publish_one_custom_lock_path(tmp_path: Path):
+    src = _write_dir(tmp_path / "staging", "bundle", "v1")
+    dest = tmp_path / "formal" / "bundle"
+    lock_path = tmp_path / "custom.lock"
+    report = transactional_publish_one(
+        src,
+        dest,
+        use_lock=True,
+        repo_root=tmp_path,
+        lock_path=lock_path,
+        transaction_id="tx-lock",
+    )
+    assert report["lock_path"] == str(lock_path).replace("\\", "/")
+    assert report["transaction_id"] == "tx-lock"

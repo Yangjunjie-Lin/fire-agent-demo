@@ -538,6 +538,8 @@ def transactional_publish_one(
     repo_root: Path | None = None,
     source_commit_sha: str | None = None,
     use_lock: bool = True,
+    lock_path: Path | None = None,
+    transaction_id: str | None = None,
 ) -> dict[str, Any]:
     report = transactional_publish_batch(
         [PublishMapping(source=src, destination=dest, required=required)],
@@ -547,6 +549,8 @@ def transactional_publish_one(
         repo_root=repo_root,
         source_commit_sha=source_commit_sha,
         use_lock=use_lock,
+        lock_path=lock_path,
+        transaction_id=transaction_id,
     )
     full_report = dict(report)
     full_report["item"] = full_report["items"][0] if full_report.get("items") else None

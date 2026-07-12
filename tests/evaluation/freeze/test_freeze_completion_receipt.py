@@ -9,6 +9,7 @@ import pytest
 
 from fire_agent_demo.evaluation.freeze.checksum_validator import sha256_file
 from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    FreezeReceiptWriteError,
     validate_freeze_completion_receipt,
     write_freeze_completion_receipt,
 )
@@ -71,10 +72,11 @@ def _freeze_run_status(*, tx: str = "tx1") -> dict:
     }
 
 
-def _consistency_report() -> dict:
+def _consistency_report(*, tx: str = "tx1") -> dict:
     return {
         "freeze_status_consistency_passed": True,
         "validated_from_disk": True,
+        "transaction_id": tx,
         "errors": [],
     }
 
@@ -85,16 +87,20 @@ def _write_bound_files(
     tx: str = "tx1",
     source_sha: str = "abc123",
 ) -> dict[str, Path]:
-    paper = root / "paper_artifact_manifest.json"
-    publish = root / "publish_status.json"
-    freeze = root / "freeze_run_status.json"
-    consistency = root / "freeze_status_consistency_validator.json"
-    receipt = root / "freeze_completion_receipt.json"
-    root.mkdir(parents=True, exist_ok=True)
+    repo_root = root / "repo"
+    run_root = root / "run"
+    repo_root.mkdir(parents=True)
+    run_root.mkdir(parents=True)
+    paper = repo_root / "paper_artifact_manifest.json"
+    publish = run_root / "publish_status.json"
+    freeze = run_root / "freeze_run_status.json"
+    consistency = run_root / "freeze_status_consistency_validator.json"
+    receipt = run_root / "freeze_completion_receipt.json"
+    freeze_payload = {**_freeze_run_status(tx=tx)}
     paper.write_text(json.dumps(_paper_manifest(tx=tx), indent=2) + "\n", encoding="utf-8")
     publish.write_text(json.dumps(_publish_status(tx=tx), indent=2) + "\n", encoding="utf-8")
-    freeze.write_text(json.dumps(_freeze_run_status(tx=tx), indent=2) + "\n", encoding="utf-8")
-    consistency.write_text(json.dumps(_consistency_report(), indent=2) + "\n", encoding="utf-8")
+    freeze.write_text(json.dumps(freeze_payload, indent=2) + "\n", encoding="utf-8")
+    consistency.write_text(json.dumps(_consistency_report(tx=tx), indent=2) + "\n", encoding="utf-8")
     write_freeze_completion_receipt(
         receipt,
         transaction_id=tx,
@@ -105,8 +111,12 @@ def _write_bound_files(
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
         source_commit_sha=source_sha,
+        repo_root=repo_root,
+        run_root=run_root,
     )
     return {
+        "repo_root": repo_root,
+        "run_root": run_root,
         "paper": paper,
         "publish": publish,
         "freeze": freeze,
@@ -115,13 +125,19 @@ def _write_bound_files(
     }
 
 
+def _validate(paths: dict[str, Path], **kwargs):
+    return validate_freeze_completion_receipt(
+        receipt_path=paths["receipt"],
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+        expected_artifact_manifest_path=paths["paper"],
+        **kwargs,
+    )
+
+
 def test_receipt_valid_when_all_shas_match(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
-    result = validate_freeze_completion_receipt(
-        receipt_path=paths["receipt"],
-        expected_transaction_id="tx1",
-        expected_source_commit_sha="abc123",
-    )
+    result = _validate(paths, expected_transaction_id="tx1", expected_source_commit_sha="abc123")
     assert result["validation_passed"] is True
     assert result["artifact_manifest_sha_matches"] is True
     assert result["publish_status_sha_matches"] is True
@@ -144,9 +160,10 @@ def test_receipt_fails_when_bound_file_modified(
 ):
     paths = _write_bound_files(tmp_path)
     bound_path = paths[bound_key]
-    data = bound_path.read_bytes()
-    bound_path.write_bytes(data[:-1] + bytes([data[-1] ^ 0x01]))
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    payload = json.loads(bound_path.read_text(encoding="utf-8"))
+    payload["_tampered"] = True
+    bound_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert result[match_field] is False
     assert any("sha256 mismatch" in err for err in result["errors"])
@@ -159,9 +176,9 @@ def test_receipt_missing_sha_field_fails(tmp_path: Path):
     bound = receipt["bound_artifacts"]["artifact_manifest"]
     del bound["sha256"]
     paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
-    assert any("missing bound sha256" in err for err in result["errors"])
+    assert any("missing flat sha256" in err or "missing bound sha256" in err for err in result["errors"])
 
 
 def _set_receipt_sha(receipt: dict, *, bound_key: str, sha_key: str, value: str) -> None:
@@ -176,7 +193,7 @@ def test_receipt_invalid_sha_length_fails(tmp_path: Path):
     receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
     _set_receipt_sha(receipt, bound_key="publish_status", sha_key="publish_status_sha256", value="abc")
     paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert any("invalid format" in err for err in result["errors"])
 
@@ -191,7 +208,7 @@ def test_receipt_non_hex_sha_fails(tmp_path: Path):
         value="g" * 64,
     )
     paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert any("invalid format" in err for err in result["errors"])
 
@@ -199,15 +216,15 @@ def test_receipt_non_hex_sha_fails(tmp_path: Path):
 def test_receipt_bound_file_missing_fails(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
     paths["publish"].unlink()
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
-    assert any("bound file missing" in err for err in result["errors"])
+    assert any("file missing" in err or "unreadable" in err for err in result["errors"])
 
 
 def test_receipt_invalid_json_fails(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
     paths["receipt"].write_text("{not json", encoding="utf-8")
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert result["receipt_valid_json"] is False
 
@@ -215,27 +232,21 @@ def test_receipt_invalid_json_fails(tmp_path: Path):
 def test_receipt_top_level_list_fails(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
     paths["receipt"].write_text("[]", encoding="utf-8")
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert any("must be a JSON object" in err for err in result["errors"])
 
 
 def test_receipt_transaction_id_mismatch_fails(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
-    result = validate_freeze_completion_receipt(
-        receipt_path=paths["receipt"],
-        expected_transaction_id="tx-other",
-    )
+    result = _validate(paths, expected_transaction_id="tx-other")
     assert result["validation_passed"] is False
     assert result["transaction_id_matches"] is False
 
 
 def test_receipt_source_commit_mismatch_fails(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
-    result = validate_freeze_completion_receipt(
-        receipt_path=paths["receipt"],
-        expected_source_commit_sha="deadbeef",
-    )
+    result = _validate(paths, expected_source_commit_sha="deadbeef")
     assert result["validation_passed"] is False
     assert result["source_commit_matches"] is False
 
@@ -245,7 +256,7 @@ def test_receipt_non_passed_completion_fails(tmp_path: Path):
     receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
     receipt["freeze_completion_status"] = "failed"
     paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert any("freeze_completion_status must be passed" in err for err in result["errors"])
 
@@ -256,7 +267,7 @@ def test_receipt_publish_status_not_committed_fails(tmp_path: Path):
     publish["publish_status"] = "rolled_back"
     publish["publish_completed"] = False
     paths["publish"].write_text(json.dumps(publish, indent=2) + "\n", encoding="utf-8")
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert any("publish_status" in err for err in result["errors"])
 
@@ -276,8 +287,10 @@ def test_receipt_freeze_run_exit_code_nonzero_fails(tmp_path: Path):
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
         source_commit_sha="abc123",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
     )
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert any("exit_code=0" in err for err in result["errors"])
 
@@ -296,8 +309,10 @@ def test_receipt_consistency_report_failed_fails(tmp_path: Path):
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
         source_commit_sha="abc123",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
     )
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert any("consistency report validation failed" in err for err in result["errors"])
 
@@ -311,7 +326,7 @@ def test_receipt_generation_requires_bound_files_on_disk(tmp_path: Path):
     paper.write_text(json.dumps(_paper_manifest()), encoding="utf-8")
     publish.write_text(json.dumps(_publish_status()), encoding="utf-8")
     freeze.write_text(json.dumps(_freeze_run_status()), encoding="utf-8")
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(FreezeReceiptWriteError):
         write_freeze_completion_receipt(
             receipt,
             transaction_id="tx1",
@@ -322,6 +337,8 @@ def test_receipt_generation_requires_bound_files_on_disk(tmp_path: Path):
             freeze_status_consistency_passed=True,
             freeze_completion_status="passed",
             source_commit_sha="abc",
+            repo_root=tmp_path / "repo",
+            run_root=tmp_path / "run",
         )
 
 
@@ -332,22 +349,22 @@ def test_receipt_sha_from_disk_bytes_not_reserialized_json(tmp_path: Path):
     paths["publish"].write_text(json.dumps(publish, indent=4) + "\n", encoding="utf-8")
     reserialized_sha = sha256_file(paths["publish"])
     assert reserialized_sha != receipt_before["publish_status_sha256"]
-    result = validate_freeze_completion_receipt(receipt_path=paths["receipt"])
+    result = _validate(paths)
     assert result["validation_passed"] is False
     assert result["publish_status_sha_matches"] is False
 
 
 def test_post_receipt_state_modification_invalidates_receipt(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
-    assert validate_freeze_completion_receipt(receipt_path=paths["receipt"])["validation_passed"]
+    assert _validate(paths)["validation_passed"]
     paths["freeze"].write_text(paths["freeze"].read_text(encoding="utf-8") + " ", encoding="utf-8")
-    assert not validate_freeze_completion_receipt(receipt_path=paths["receipt"])["validation_passed"]
+    assert not _validate(paths)["validation_passed"]
 
 
 def test_regenerated_receipt_passes_after_state_file_change(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
     paths["freeze"].write_text(paths["freeze"].read_text(encoding="utf-8") + " ", encoding="utf-8")
-    assert not validate_freeze_completion_receipt(receipt_path=paths["receipt"])["validation_passed"]
+    assert not _validate(paths)["validation_passed"]
     write_freeze_completion_receipt(
         paths["receipt"],
         transaction_id="tx1",
@@ -358,8 +375,10 @@ def test_regenerated_receipt_passes_after_state_file_change(tmp_path: Path):
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
         source_commit_sha="abc123",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
     )
-    assert validate_freeze_completion_receipt(receipt_path=paths["receipt"])["validation_passed"]
+    assert _validate(paths)["validation_passed"]
 
 
 def test_finalize_writes_receipt_with_sha_and_validates(tmp_path: Path):
@@ -381,6 +400,7 @@ def test_finalize_writes_receipt_with_sha_and_validates(tmp_path: Path):
         freeze_completion_status="pending",
         exit_code=0,
         require_final_pass=True,
+        repo_root=tmp_path,
     )
     assert exit_code == 0
     receipt_path = run_root / "freeze_completion_receipt.json"
@@ -435,10 +455,11 @@ def test_finalize_receipt_validation_failure_returns_nonzero(tmp_path: Path, mon
         freeze_completion_status="pending",
         exit_code=0,
         require_final_pass=True,
+        repo_root=tmp_path,
     )
     assert exit_code == 4
     assert not (run_root / "freeze_completion_receipt.json").exists()
     freeze_payload = json.loads((run_root / "freeze_run_status.json").read_text(encoding="utf-8"))
-    assert freeze_payload["freeze_status"] == "failed"
-    assert freeze_payload["freeze_completion_status"] == "failed"
+    assert freeze_payload["freeze_status"] == "failed_receipt_validation"
+    assert freeze_payload["freeze_completion_status"] == "failed_receipt_validation"
     assert consistency["receipt_validation"]["validation_passed"] is False
