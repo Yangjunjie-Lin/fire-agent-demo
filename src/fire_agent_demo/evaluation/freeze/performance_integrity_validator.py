@@ -312,11 +312,14 @@ def validate_performance_integrity(
         for row in case_metrics:
             if row.get("status") in {"failed", "failure", "error"}:
                 continue
-            lat = _as_float(
-                row.get("latency_ms")
-                or row.get("end_to_end_latency_ms")
-                or (row.get("metrics") or {}).get("latency_ms")
-            )
+            latency_value = row.get("latency_ms")
+            if latency_value is None:
+                latency_value = row.get("end_to_end_latency_ms")
+            if latency_value is None:
+                metrics = row.get("metrics")
+                if isinstance(metrics, dict):
+                    latency_value = metrics.get("latency_ms")
+            lat = _as_float(latency_value)
             if lat is not None:
                 success_lats.append(lat)
         if success_lats and all(v == 0.0 for v in success_lats):

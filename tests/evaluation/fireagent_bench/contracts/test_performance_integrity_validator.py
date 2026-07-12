@@ -324,3 +324,52 @@ def test_validator_runner_skips_resource_validators_without_evidence(
     assert flags["runtime_config_validation_passed"] is None
     assert flags["experiment_manifest_validation_passed"] is None
     assert (validator_dir / "performance_integrity_validator.json").is_file()
+
+
+def test_case_metrics_latency_zero_not_treated_as_missing():
+    perf = _valid_performance()
+    report = validate_performance_integrity(
+        perf,
+        case_metrics=[
+            {"status": "success", "latency_ms": 0.0, "end_to_end_latency_ms": 10.0},
+            {"status": "success", "latency_ms": 5.0},
+        ],
+    )
+    assert report["performance_integrity_passed"] is True
+
+
+def test_case_metrics_all_zero_latency_fails():
+    perf = _valid_performance()
+    report = validate_performance_integrity(
+        perf,
+        case_metrics=[
+            {"status": "success", "latency_ms": 0.0},
+            {"status": "success", "latency_ms": 0.0},
+        ],
+    )
+    assert report["performance_integrity_passed"] is False
+    assert any("all fixed 0" in err for err in report["errors"])
+
+
+def test_case_metrics_latency_zero_prefers_primary_field():
+    perf = _valid_performance()
+    report = validate_performance_integrity(
+        perf,
+        case_metrics=[
+            {"status": "success", "latency_ms": 0.0, "end_to_end_latency_ms": 10.0},
+            {"status": "success", "latency_ms": 8.0},
+        ],
+    )
+    assert report["performance_integrity_passed"] is True
+
+
+def test_case_metrics_latency_missing_uses_fallback():
+    perf = _valid_performance()
+    report = validate_performance_integrity(
+        perf,
+        case_metrics=[
+            {"status": "success", "end_to_end_latency_ms": 12.5},
+        ],
+    )
+    assert report["performance_integrity_passed"] is True
+

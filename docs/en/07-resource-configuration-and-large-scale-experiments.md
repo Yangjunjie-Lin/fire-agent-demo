@@ -163,9 +163,10 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 | Corpus SHA | Parent file SHA vs effective in-memory record corpus SHA are separate; ablations fingerprint filtered records via `fingerprint_records()`. |
 | Performance integrity | Real `validate_performance_integrity()` result in runner; not derived from resource mutation. Written to `performance_integrity_validation.json`. |
 | Formal eligibility | Single formula via `compute_final_formal_eligible()`; `formal_eligible` and `experiment_formal_eligible` must match. |
-| Bundle default dynamic | Requires verified snapshot + SHA via `resolve_bundle_default_dynamic_state()`; backend name alone is insufficient. |
+| Bundle default dynamic | Verified snapshot + SHA + review via `resolve_bundle_default_dynamic_state()`; `case_id` passed to validator; backend name alone is insufficient. |
 | Dynamic coverage audit | Invalid per-case snapshots become `invalid_dynamic_state_case_ids`; audit continues for remaining cases. |
-| Freeze completion | `freeze_status_consistency_validator` runs after publish; failure → `failed_status_consistency`. |
+| Freeze completion | `freeze_status_consistency_validator` validates on-disk state files after publish; `freeze_completion_receipt.json` only after final pass. Pre-publish manifest keeps `freeze_status=pending`. |
+| Numeric integrity | Performance validator treats `latency_ms=0.0` as valid; only `None` triggers fallback fields. |
 | Parent corpus SHA | Parent `evidence_corpus_sha256` and `triple_corpus_sha256` are independent; combined `knowledge_layer.corpus_sha256` hashes both. |
 
 Example ablation config: `configs/experiments/resource_ablation_formal_v1.example.yaml`.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -37,7 +38,8 @@ from fire_agent_demo.evaluation.freeze.preflight import (
 )
 from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
 from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
-    validate_freeze_status_consistency,
+    validate_freeze_status_consistency_paths,
+    write_freeze_completion_receipt,
 )
 from fire_agent_demo.evaluation.freeze.required_validators import (
     core_validators_ok,
@@ -132,6 +134,171 @@ def _write_run_status(
         encoding="utf-8",
     )
     return payload
+
+
+def _finalize_serialized_freeze_publish(
+    *,
+    run_root: Path,
+    paper_manifest_path: Path,
+    publish_report: dict[str, Any],
+    execution_class: str,
+    source_commit_sha: str,
+    behind_main: int | None,
+    source_tree_clean_at_start: bool,
+    staging_used: bool,
+    atomic_publish_used: bool,
+    freeze_status: str,
+    freeze_completion_status: str,
+    exit_code: int,
+    require_final_pass: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    """Write publish/freeze status files and validate serialized on-disk state."""
+    publish_status_path = run_root / "publish_status.json"
+    freeze_run_status_path = _status_path(run_root)
+    consistency_path = run_root / "freeze_status_consistency_validator.json"
+    receipt_path = run_root / "freeze_completion_receipt.json"
+
+    publish_status_path.write_text(
+        json.dumps(publish_report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    _write_run_status(
+        run_root,
+        execution_class=execution_class,
+        freeze_status=freeze_status,
+        formal_artifacts_modified=bool(publish_report.get("formal_artifacts_modified")),
+        staging_used=staging_used,
+        atomic_publish_used=atomic_publish_used,
+        behind_main=behind_main,
+        source_tree_clean_at_start=source_tree_clean_at_start,
+        exit_code=exit_code,
+        publish_attempted=True,
+        publish_completed=bool(publish_report.get("publish_completed")),
+        publish_status=str(publish_report.get("publish_status") or "failed"),
+        rollback_attempted=bool(publish_report.get("rollback_attempted")),
+        rollback_completed=bool(publish_report.get("rollback_completed")),
+        post_publish_validation_passed=bool(
+            publish_report.get("post_publish_validation_passed")
+        ),
+        backup_cleanup_attempted=bool(publish_report.get("backup_cleanup_attempted")),
+        backup_cleanup_completed=bool(publish_report.get("backup_cleanup_completed")),
+        cleanup_warning=bool(publish_report.get("cleanup_warning")),
+        lock_acquired=bool(publish_report.get("lock_acquired")),
+        lock_released=bool(publish_report.get("lock_released")),
+        lock_release_error=publish_report.get("lock_release_error"),
+        lock_warning=bool(publish_report.get("lock_warning")),
+        freeze_completion_status=freeze_completion_status,
+        transaction_id=str(publish_report.get("transaction_id") or ""),
+    )
+
+    consistency = validate_freeze_status_consistency_paths(
+        paper_manifest_path=paper_manifest_path,
+        freeze_run_status_path=freeze_run_status_path,
+        publish_status_path=publish_status_path,
+    )
+    write_json(consistency_path, consistency)
+
+    if not consistency.get("freeze_status_consistency_passed"):
+        _write_run_status(
+            run_root,
+            execution_class=execution_class,
+            freeze_status="failed_status_consistency",
+            formal_artifacts_modified=bool(publish_report.get("formal_artifacts_modified")),
+            staging_used=staging_used,
+            atomic_publish_used=atomic_publish_used,
+            behind_main=behind_main,
+            source_tree_clean_at_start=source_tree_clean_at_start,
+            exit_code=4,
+            publish_attempted=True,
+            publish_completed=bool(publish_report.get("publish_completed")),
+            publish_status=str(publish_report.get("publish_status") or "failed"),
+            rollback_attempted=bool(publish_report.get("rollback_attempted")),
+            rollback_completed=bool(publish_report.get("rollback_completed")),
+            post_publish_validation_passed=bool(
+                publish_report.get("post_publish_validation_passed")
+            ),
+            backup_cleanup_attempted=bool(publish_report.get("backup_cleanup_attempted")),
+            backup_cleanup_completed=bool(publish_report.get("backup_cleanup_completed")),
+            cleanup_warning=bool(publish_report.get("cleanup_warning")),
+            lock_acquired=bool(publish_report.get("lock_acquired")),
+            lock_released=bool(publish_report.get("lock_released")),
+            lock_release_error=publish_report.get("lock_release_error"),
+            lock_warning=bool(publish_report.get("lock_warning")),
+            freeze_completion_status="failed_status_consistency",
+            transaction_id=str(publish_report.get("transaction_id") or ""),
+        )
+        return 4, consistency
+
+    if require_final_pass:
+        _write_run_status(
+            run_root,
+            execution_class=execution_class,
+            freeze_status="passed",
+            formal_artifacts_modified=True,
+            staging_used=staging_used,
+            atomic_publish_used=atomic_publish_used,
+            behind_main=behind_main,
+            source_tree_clean_at_start=source_tree_clean_at_start,
+            exit_code=0,
+            publish_attempted=True,
+            publish_completed=True,
+            publish_status="passed",
+            rollback_attempted=False,
+            rollback_completed=False,
+            post_publish_validation_passed=True,
+            backup_cleanup_attempted=bool(publish_report.get("backup_cleanup_attempted")),
+            backup_cleanup_completed=bool(publish_report.get("backup_cleanup_completed")),
+            cleanup_warning=False,
+            lock_acquired=bool(publish_report.get("lock_acquired")),
+            lock_released=True,
+            lock_release_error=None,
+            lock_warning=False,
+            freeze_completion_status="passed",
+            transaction_id=str(publish_report.get("transaction_id") or ""),
+        )
+        final_consistency = validate_freeze_status_consistency_paths(
+            paper_manifest_path=paper_manifest_path,
+            freeze_run_status_path=freeze_run_status_path,
+            publish_status_path=publish_status_path,
+        )
+        write_json(consistency_path, final_consistency)
+        if not final_consistency.get("freeze_status_consistency_passed"):
+            _write_run_status(
+                run_root,
+                execution_class=execution_class,
+                freeze_status="failed_status_consistency",
+                formal_artifacts_modified=True,
+                staging_used=staging_used,
+                atomic_publish_used=atomic_publish_used,
+                behind_main=behind_main,
+                source_tree_clean_at_start=source_tree_clean_at_start,
+                exit_code=4,
+                publish_attempted=True,
+                publish_completed=True,
+                publish_status="passed",
+                post_publish_validation_passed=True,
+                lock_acquired=bool(publish_report.get("lock_acquired")),
+                lock_released=True,
+                lock_warning=False,
+                cleanup_warning=False,
+                freeze_completion_status="failed_status_consistency",
+                transaction_id=str(publish_report.get("transaction_id") or ""),
+            )
+            return 4, final_consistency
+        write_freeze_completion_receipt(
+            receipt_path,
+            transaction_id=str(publish_report.get("transaction_id") or ""),
+            artifact_manifest_path=paper_manifest_path,
+            publish_status_path=publish_status_path,
+            freeze_run_status_path=freeze_run_status_path,
+            consistency_path=consistency_path,
+            freeze_status_consistency_passed=True,
+            freeze_completion_status="passed",
+            source_commit_sha=source_commit_sha,
+        )
+        return 0, final_consistency
+
+    return exit_code, consistency
 
 
 def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
@@ -637,7 +804,10 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
     if det_ok is False:
         passed = False
 
-    manifest["freeze_status"] = "passed" if passed else "failed"
+    manifest["artifact_validation_status"] = "passed" if passed else "failed"
+    manifest["freeze_status"] = "pending" if passed else "failed"
+    manifest["freeze_completion_status"] = "pending" if passed else "failed"
+    manifest["publish_status"] = "not_started"
     manifest["execution_class"] = execution_class
     manifest["resource_experiment_required"] = resource_experiment_required
     manifest["deterministic_regeneration_passed"] = validator_results.get(
@@ -707,25 +877,53 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
             if execution_class == "formal":
                 publish_attempted = True
                 atomic_publish_used = True
+                publish_transaction_id = uuid.uuid4().hex
+                manifest["publish_transaction_id"] = publish_transaction_id
+                manifest["transaction_id"] = publish_transaction_id
+                staging_manifest.write_text(
+                    json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+                fail_manifest = path_ctx.paper_artifact_manifest_failed
+                paper_manifest_path = PAPER_ARTIFACT_MANIFEST
                 try:
                     publish_report = atomic_publish(
                         primary_root,
                         repo_root=repo_root,
                         source_commit_sha=head_at_start,
+                        transaction_id=publish_transaction_id,
                     )
                 except Exception as exc:
                     print(f"ERROR: transactional publish failed: {exc}", file=sys.stderr)
-                    fail_manifest = path_ctx.paper_artifact_manifest_failed
                     fail_manifest.write_text(
                         json.dumps(manifest, ensure_ascii=False, indent=2),
                         encoding="utf-8",
                     )
-                    publish_status = "preparation_failed"
-                    return finish(
-                        4,
+                    publish_report = {
+                        "transaction_id": publish_transaction_id,
+                        "publish_status": "preparation_failed",
+                        "publish_completed": False,
+                        "formal_artifacts_modified": False,
+                        "post_publish_validation_passed": False,
+                        "cleanup_warning": False,
+                        "lock_warning": False,
+                        "lock_released": False,
+                    }
+                    exit_code, _consistency = _finalize_serialized_freeze_publish(
+                        run_root=run_root,
+                        paper_manifest_path=path_ctx.paper_artifact_manifest,
+                        publish_report=publish_report,
+                        execution_class=execution_class,
+                        source_commit_sha=head_at_start,
+                        behind_main=behind,
+                        source_tree_clean_at_start=clean_at_start,
+                        staging_used=staging_used,
+                        atomic_publish_used=atomic_publish_used,
                         freeze_status="failed",
-                        publish_status_override=publish_status,
+                        freeze_completion_status="failed",
+                        exit_code=4,
                     )
+                    return exit_code
+
                 publish_status = str(publish_report.get("publish_status") or "failed")
                 publish_completed = bool(publish_report.get("publish_completed"))
                 formal_artifacts_modified = bool(
@@ -747,25 +945,31 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                 lock_released = bool(publish_report.get("lock_released"))
                 lock_release_error = publish_report.get("lock_release_error")
                 lock_warning = bool(publish_report.get("lock_warning"))
-                publish_transaction_id = str(publish_report.get("transaction_id") or "")
 
                 if publish_status == "passed_with_cleanup_warning":
                     print(
                         f"ERROR: publish succeeded but backup cleanup failed: {publish_report}",
                         file=sys.stderr,
                     )
-                    fail_manifest = path_ctx.paper_artifact_manifest_failed
                     fail_manifest.write_text(
                         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
                     )
-                    freeze_completion_status = "failed_cleanup"
-                    return finish(
-                        4,
+                    exit_code, _consistency = _finalize_serialized_freeze_publish(
+                        run_root=run_root,
+                        paper_manifest_path=paper_manifest_path,
+                        publish_report=publish_report,
+                        execution_class=execution_class,
+                        source_commit_sha=head_at_start,
+                        behind_main=behind,
+                        source_tree_clean_at_start=clean_at_start,
+                        staging_used=staging_used,
+                        atomic_publish_used=atomic_publish_used,
                         freeze_status="failed_cleanup",
-                        publish_status_override=publish_status,
-                        freeze_completion_status_override=freeze_completion_status,
-                        transaction_id_override=publish_transaction_id,
+                        freeze_completion_status="failed_cleanup",
+                        exit_code=4,
                     )
+                    return exit_code
+
                 if publish_status in {
                     "passed_with_lock_warning",
                     "passed_with_post_commit_warning",
@@ -774,128 +978,81 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
                         f"ERROR: publish succeeded but lock release failed: {publish_report}",
                         file=sys.stderr,
                     )
-                    fail_manifest = path_ctx.paper_artifact_manifest_failed
                     fail_manifest.write_text(
                         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
                     )
-                    freeze_completion_status = "failed_lock_cleanup"
-                    return finish(
-                        4,
+                    exit_code, _consistency = _finalize_serialized_freeze_publish(
+                        run_root=run_root,
+                        paper_manifest_path=paper_manifest_path,
+                        publish_report=publish_report,
+                        execution_class=execution_class,
+                        source_commit_sha=head_at_start,
+                        behind_main=behind,
+                        source_tree_clean_at_start=clean_at_start,
+                        staging_used=staging_used,
+                        atomic_publish_used=atomic_publish_used,
                         freeze_status="failed_lock_cleanup",
-                        publish_status_override=publish_status,
-                        freeze_completion_status_override=freeze_completion_status,
-                        transaction_id_override=publish_transaction_id,
+                        freeze_completion_status="failed_lock_cleanup",
+                        exit_code=4,
                     )
+                    return exit_code
+
                 if publish_status != "passed":
                     print(
                         f"ERROR: transactional publish failed: {publish_report}",
                         file=sys.stderr,
                     )
-                    fail_manifest = path_ctx.paper_artifact_manifest_failed
                     fail_manifest.write_text(
                         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
                     )
-                    return finish(
-                        4,
-                        freeze_status="failed",
-                        publish_status_override=publish_status,
+                    failed_status = (
+                        "rollback_failed"
+                        if publish_status == "rollback_failed"
+                        else "failed"
                     )
-                publish_completed = True
+                    exit_code, _consistency = _finalize_serialized_freeze_publish(
+                        run_root=run_root,
+                        paper_manifest_path=paper_manifest_path,
+                        publish_report=publish_report,
+                        execution_class=execution_class,
+                        source_commit_sha=head_at_start,
+                        behind_main=behind,
+                        source_tree_clean_at_start=clean_at_start,
+                        staging_used=staging_used,
+                        atomic_publish_used=atomic_publish_used,
+                        freeze_status=failed_status,
+                        freeze_completion_status=failed_status,
+                        exit_code=4,
+                    )
+                    return exit_code
+
                 print(f"publish_status={publish_status}")
                 print(f"formal manifest published to {PAPER_ARTIFACT_MANIFEST}")
-
-                publish_status_path = run_root / "publish_status.json"
-                publish_status_path.write_text(
-                    json.dumps(publish_report, ensure_ascii=False, indent=2) + "\n",
-                    encoding="utf-8",
+                exit_code, consistency = _finalize_serialized_freeze_publish(
+                    run_root=run_root,
+                    paper_manifest_path=paper_manifest_path,
+                    publish_report=publish_report,
+                    execution_class=execution_class,
+                    source_commit_sha=head_at_start,
+                    behind_main=behind,
+                    source_tree_clean_at_start=clean_at_start,
+                    staging_used=staging_used,
+                    atomic_publish_used=atomic_publish_used,
+                    freeze_status="pending",
+                    freeze_completion_status="pending",
+                    exit_code=0,
+                    require_final_pass=True,
                 )
-                manifest["transaction_id"] = publish_transaction_id
-                manifest["artifact_validation_status"] = "passed"
-                manifest["publish_status"] = publish_status
-                manifest["publish_completed"] = True
-                manifest["post_publish_validation_passed"] = post_publish_validation_passed
-                manifest["freeze_status"] = "pending"
-                manifest["freeze_completion_status"] = "pending"
-
-                provisional_freeze = {
-                    "execution_class": execution_class,
-                    "freeze_status": "pending",
-                    "formal_artifacts_modified": formal_artifacts_modified,
-                    "publish_attempted": True,
-                    "publish_completed": publish_completed,
-                    "publish_status": publish_status,
-                    "post_publish_validation_passed": post_publish_validation_passed,
-                    "backup_cleanup_attempted": backup_cleanup_attempted,
-                    "backup_cleanup_completed": backup_cleanup_completed,
-                    "cleanup_warning": cleanup_warning,
-                    "lock_acquired": lock_acquired,
-                    "lock_released": lock_released,
-                    "lock_release_error": lock_release_error,
-                    "lock_warning": lock_warning,
-                    "transaction_id": publish_transaction_id,
-                }
-                consistency = validate_freeze_status_consistency(
-                    paper_manifest=manifest,
-                    freeze_run_status=provisional_freeze,
-                    publish_status=publish_report,
-                )
-                write_json(
-                    run_root / "freeze_status_consistency_validator.json",
-                    consistency,
-                )
-
-                freeze_completion_passed = bool(
-                    publish_status == "passed"
-                    and publish_completed
-                    and post_publish_validation_passed
-                    and lock_released
-                    and not cleanup_warning
-                    and not lock_warning
-                    and consistency.get("freeze_status_consistency_passed")
-                )
-                if not freeze_completion_passed:
+                if exit_code != 0:
                     print(
                         f"ERROR: freeze completion gate failed: {consistency}",
                         file=sys.stderr,
                     )
-                    manifest["freeze_status"] = "failed_status_consistency"
-                    manifest["freeze_completion_status"] = "failed_status_consistency"
-                    fail_manifest = path_ctx.paper_artifact_manifest_failed
                     fail_manifest.write_text(
                         json.dumps(manifest, ensure_ascii=False, indent=2),
                         encoding="utf-8",
                     )
-                    return finish(
-                        4,
-                        freeze_status="failed_status_consistency",
-                        freeze_completion_status_override="failed_status_consistency",
-                        publish_status_override=publish_status,
-                        transaction_id_override=publish_transaction_id,
-                        publish_completed_override=True,
-                        formal_artifacts_modified_override=True,
-                        post_publish_validation_passed_override=post_publish_validation_passed,
-                        lock_acquired_override=lock_acquired,
-                        lock_released_override=lock_released,
-                        lock_release_error_override=lock_release_error,
-                        lock_warning_override=lock_warning,
-                        cleanup_warning_override=cleanup_warning,
-                    )
-
-                manifest["freeze_status"] = "passed"
-                manifest["freeze_completion_status"] = "passed"
-                return finish(
-                    0,
-                    freeze_status="passed",
-                    freeze_completion_status_override="passed",
-                    publish_status_override=publish_status,
-                    transaction_id_override=publish_transaction_id,
-                    publish_completed_override=True,
-                    formal_artifacts_modified_override=True,
-                    post_publish_validation_passed_override=post_publish_validation_passed,
-                    lock_acquired_override=lock_acquired,
-                    lock_released_override=lock_released,
-                    lock_release_error_override=lock_release_error,
-                )
+                return exit_code
         else:
             # This branch is retained for defensive completeness; current runs
             # always use an isolated engineering or formal staging root.

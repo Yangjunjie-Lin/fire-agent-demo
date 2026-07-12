@@ -199,19 +199,24 @@ def test_invalid_case_snapshot_recorded_without_stopping_audit():
 def test_freeze_consistency_passed_flow():
     report = validate_freeze_status_consistency(
         paper_manifest={
+            "publish_transaction_id": "tx1",
             "transaction_id": "tx1",
-            "freeze_completion_status": "passed",
-            "publish_status": "passed",
+            "artifact_validation_status": "passed",
+            "publish_status": "not_started",
+            "freeze_status": "pending",
+            "freeze_completion_status": "pending",
         },
         freeze_run_status={
             "transaction_id": "tx1",
             "freeze_status": "passed",
+            "freeze_completion_status": "passed",
             "publish_status": "passed",
             "publish_completed": True,
             "formal_artifacts_modified": True,
             "lock_released": True,
             "cleanup_warning": False,
             "lock_warning": False,
+            "exit_code": 0,
         },
         publish_status={
             "transaction_id": "tx1",

@@ -524,9 +524,10 @@ def transactional_publish_batch(
     source_commit_sha: str | None = None,
     use_lock: bool = True,
     lock_path: Path | None = None,
+    transaction_id: str | None = None,
 ) -> dict[str, Any]:
     normalized = normalize_publish_mappings(mappings)
-    transaction_id = uuid.uuid4().hex
+    transaction_id = transaction_id or uuid.uuid4().hex
     items = [
         PublishItemState(mapping=m, source_required=m.required, transaction_id=transaction_id)
         for m in normalized

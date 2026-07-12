@@ -306,6 +306,12 @@ def test_lock_release_failure_status(tmp_path: Path):
 
 def test_freeze_status_consistency_lock_warning():
     report = validate_freeze_status_consistency(
+        paper_manifest={
+            "publish_transaction_id": "tx1",
+            "transaction_id": "tx1",
+            "artifact_validation_status": "passed",
+            "publish_status": "not_started",
+        },
         publish_status={
             "publish_status": "passed_with_lock_warning",
             "publish_completed": True,
@@ -316,9 +322,12 @@ def test_freeze_status_consistency_lock_warning():
         },
         freeze_run_status={
             "freeze_status": "failed_lock_cleanup",
+            "freeze_completion_status": "failed_lock_cleanup",
             "transaction_id": "tx1",
+            "publish_status": "passed_with_lock_warning",
             "lock_released": False,
             "lock_warning": True,
+            "exit_code": 4,
         },
     )
     assert report["freeze_status_consistency_passed"] is True

@@ -21,6 +21,7 @@ def atomic_publish(
     *,
     repo_root: Path = REPO_ROOT,
     source_commit_sha: str | None = None,
+    transaction_id: str | None = None,
 ) -> dict[str, Any]:
     """Transactionally publish validated staging artifacts as one batch."""
     resolved = (
@@ -34,6 +35,7 @@ def atomic_publish(
         repo_root=repo_root,
         source_commit_sha=commit_sha,
         use_lock=True,
+        transaction_id=transaction_id,
     )
     write_publish_status(staging_root / "publish_status.json", report)
     return report

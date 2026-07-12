@@ -98,7 +98,6 @@ def resolve_bundle_default_dynamic_state(
     case_id: str | None,
 ) -> ResolvedDynamicDefault:
     """Resolve a verified bundle-level dynamic default, if one exists."""
-    del case_id  # reserved for bundle providers that vary by case
     config = getattr(resource_bundle, "config", None)
     dynamic = getattr(config, "dynamic_layer", None)
     safety = getattr(config, "safety", None)
@@ -154,7 +153,7 @@ def resolve_bundle_default_dynamic_state(
                 source_kind="bundle_default",
                 source_sha256=None,
                 reviewed=False,
-                reasons=("invalid_bundle_default_snapshot",),
+                reasons=("bundle_default_invalid_snapshot",),
             )
         if not source_sha:
             return ResolvedDynamicDefault(
