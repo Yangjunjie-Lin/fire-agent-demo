@@ -141,7 +141,7 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 - **Engineering freeze** (without `--require-clean-start`) writes only under `outputs/freeze_engineering/<run_id>/` and must **not** modify `artifacts/fireagent_bench_v1/paper/`.
 - **Formal freeze** requires `--require-clean-start` + staging + **batch transactional publish** (all required mappings succeed or the whole batch rolls back); dirty / behind-main / validator failures exit nonzero.
 - `configs/experiments/paper_v1.yaml` currently sets `resource_experiment_required: false` — **formal resource paper claims are not frozen yet**.
-- Committed `test_status` may refer to an earlier formal run; re-validate on a clean HEAD and do not treat it as current evidence.
+- Committed `test_status` may refer to an earlier formal run; re-validate on a clean HEAD and do not treat it as current evidence. Engineering evidence: `outputs/manual/final_formal_readiness_test_status.json`.
 
 ### 4.6 Formal gate, throughput, resume, readiness
 

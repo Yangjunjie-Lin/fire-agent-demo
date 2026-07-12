@@ -35,6 +35,7 @@ from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
     PreExecutionContractBlockedError,
     PreExecutionContractResult,
     build_formal_eligibility_evidence,
+    build_formal_ineligibility_reasons,
     compute_final_formal_eligible,
     validate_post_execution_integrity,
     validate_pre_execution_effective_contract,
@@ -1330,6 +1331,10 @@ def run_resource_experiment(
             "status": performance_validation.get("status"),
             "errors": list(performance_validation.get("errors") or []),
             "warnings": list(performance_validation.get("warnings") or []),
+            "checked_formal_execution_count": int(
+                performance.get("formal_execution_count") or len(formal_results)
+            ),
+            "checked_case_metric_count": len(case_metrics_rows),
         },
     )
 
@@ -1375,16 +1380,32 @@ def run_resource_experiment(
     )
 
     if resource_mutation_detected:
-        experiment_status = "failed"
+        experiment_status = "failed_resource_mutation"
+    elif not performance_integrity_passed:
+        experiment_status = "failed_performance_integrity"
     elif formal_failed:
         experiment_status = "completed_with_failures"
+    elif not experiment.formal_mode:
+        experiment_status = "completed_engineering_only"
     else:
         experiment_status = "completed"
 
     post_run_formal_eligible = final_formal_eligible
     experiment_formal_eligible = final_formal_eligible
-    contract_reasons = list(
-        dict.fromkeys([*pre_contract.reasons, *post_integrity.reasons])
+    contract_reasons = build_formal_ineligibility_reasons(
+        formal_mode=bool(experiment.formal_mode),
+        formal_gate_passed=bool(formal_gate.passed),
+        pre_contract_passed=bool(pre_contract.passed),
+        pre_contract_reasons=list(pre_contract.reasons),
+        post_integrity_passed=bool(post_integrity.passed),
+        post_integrity_reasons=list(post_integrity.reasons),
+        performance_integrity_passed=performance_integrity_passed,
+        effective_manifest_validation_passed=effective_manifest_validation_passed,
+        effective_experiment_contract_passed=effective_experiment_contract_passed,
+        resource_mutation_detected=resource_mutation_detected,
+        formal_case_failure_count=len(formal_failed),
+        git_clean=git_clean,
+        behind_main=behind_main,
     )
 
     artifact_write_latency_ms = round(

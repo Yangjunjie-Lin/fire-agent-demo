@@ -17,6 +17,7 @@ from fire_agent_demo.evaluation.freeze.performance_integrity_validator import (
 )
 from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
     audit_dynamic_state_coverage,
+    build_formal_ineligibility_reasons,
     compute_final_formal_eligible,
     validate_post_execution_integrity,
 )
@@ -267,6 +268,70 @@ def test_formal_evidence_requires_formal_mode_true():
     }
     report = validate_experiment_manifest(manifest)
     assert report["experiment_manifest_validation_passed"] is False
+
+
+def test_coverage_count_consistency():
+    valid = {
+        "schema_version": "fireagent-dynamic-state-v1",
+        "source": "case_snapshot",
+        "timestamp": "2020-01-15T12:00:00Z",
+        "is_realtime": False,
+        "routes": {},
+        "sensors": {},
+        "equipment": {},
+        "resources": {},
+        "occupancy": {},
+    }
+    cases = [
+        {"case_id": "A", "dynamic_state": valid},
+        {"case_id": "B"},
+        {"case_id": "C", "dynamic_state": {"bad": True}},
+    ]
+    bundle = SimpleNamespace(
+        config=SimpleNamespace(
+            dynamic_layer=SimpleNamespace(default_backend="none", allow_default_mock=False),
+            safety=SimpleNamespace(real_world_execution_allowed=False),
+        )
+    )
+    coverage = audit_dynamic_state_coverage(
+        cases=cases,
+        resource_bundle=bundle,
+        formal_mode=True,
+        suppress_dynamic=False,
+    )
+    assert (
+        coverage.valid_dynamic_state_case_count
+        + len(coverage.missing_dynamic_state_case_ids)
+        + len(coverage.invalid_dynamic_state_case_ids)
+        == coverage.formal_case_count
+    )
+    assert "C" in coverage.invalid_dynamic_state_errors
+
+
+def test_ineligibility_reasons_include_performance_failure():
+    reasons = build_formal_ineligibility_reasons(
+        formal_mode=True,
+        formal_gate_passed=True,
+        pre_contract_passed=True,
+        pre_contract_reasons=[],
+        post_integrity_passed=False,
+        post_integrity_reasons=["performance_integrity_failed"],
+        performance_integrity_passed=False,
+        effective_manifest_validation_passed=True,
+        effective_experiment_contract_passed=False,
+        resource_mutation_detected=False,
+        formal_case_failure_count=0,
+        git_clean=True,
+        behind_main=0,
+    )
+    assert "performance_integrity_failed" in reasons
+    assert "post_execution_integrity_failed" in reasons
+
+
+def test_failure_count_inconsistency_fails_performance_integrity():
+    perf = _valid_performance(case_count=5, success_count=2, failure_count=0)
+    validation = validate_performance_integrity(perf)
+    assert validation["performance_integrity_passed"] is False
 
 
 def test_parent_evidence_and_triple_sha_independent(tmp_path):

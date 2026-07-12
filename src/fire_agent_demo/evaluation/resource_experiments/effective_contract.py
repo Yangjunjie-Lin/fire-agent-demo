@@ -27,6 +27,7 @@ class DynamicStateCoverage:
     bundle_default_case_count: int
     missing_dynamic_state_case_ids: tuple[str, ...]
     invalid_dynamic_state_case_ids: tuple[str, ...]
+    invalid_dynamic_state_errors: dict[str, str]
     dynamic_backend: str
     bundle_default_available: bool
     bundle_default_source_sha256: str | None = None
@@ -48,6 +49,7 @@ class DynamicStateCoverage:
             "bundle_default_case_count": self.bundle_default_case_count,
             "missing_dynamic_state_case_ids": list(self.missing_dynamic_state_case_ids),
             "invalid_dynamic_state_case_ids": list(self.invalid_dynamic_state_case_ids),
+            "invalid_dynamic_state_errors": dict(self.invalid_dynamic_state_errors),
             "dynamic_backend": self.dynamic_backend,
             "bundle_default_available": self.bundle_default_available,
             "bundle_default_source_sha256": self.bundle_default_source_sha256,
@@ -81,15 +83,6 @@ class PreExecutionContractBlockedError(RuntimeError):
         )
 
 
-def _bundle_default_dynamic_available(resource_bundle: Any) -> bool:
-    default = resolve_bundle_default_dynamic_state(
-        resource_bundle,
-        formal_mode=True,
-        case_id=None,
-    )
-    return bool(default.available)
-
-
 def audit_dynamic_state_coverage(
     *,
     cases: list[dict[str, Any]],
@@ -99,6 +92,7 @@ def audit_dynamic_state_coverage(
 ) -> DynamicStateCoverage:
     missing: list[str] = []
     invalid: list[str] = []
+    invalid_errors: dict[str, str] = {}
     valid_count = 0
     case_snapshot_count = 0
     bundle_default_count = 0
@@ -120,6 +114,7 @@ def audit_dynamic_state_coverage(
                 str(case.get("case_id") or f"case_{idx}") for idx, case in enumerate(cases)
             ),
             invalid_dynamic_state_case_ids=(),
+            invalid_dynamic_state_errors={},
             dynamic_backend="suppressed",
             bundle_default_available=False,
             bundle_default_source_sha256=bundle_default_sha,
@@ -135,8 +130,10 @@ def audit_dynamic_state_coverage(
                 case_id=case_id or None,
                 formal_mode=formal_mode,
             )
-        except (DynamicStateValidationError, InputError, ValueError, TypeError):
-            invalid.append(case_id or "unknown")
+        except (DynamicStateValidationError, InputError, ValueError, TypeError) as exc:
+            key = case_id or "unknown"
+            invalid.append(key)
+            invalid_errors[key] = str(exc)
             continue
 
         backends.add(source_kind)
@@ -170,6 +167,7 @@ def audit_dynamic_state_coverage(
         bundle_default_case_count=bundle_default_count,
         missing_dynamic_state_case_ids=tuple(missing),
         invalid_dynamic_state_case_ids=tuple(invalid),
+        invalid_dynamic_state_errors=invalid_errors,
         dynamic_backend=backend,
         bundle_default_available=bundle_default.available,
         bundle_default_source_sha256=bundle_default_sha,
@@ -357,6 +355,62 @@ def compute_final_formal_eligible(
         and not resource_mutation_detected
         and formal_case_failure_count == 0
     )
+
+
+def build_formal_ineligibility_reasons(
+    *,
+    formal_mode: bool,
+    formal_gate_passed: bool,
+    pre_contract_passed: bool,
+    pre_contract_reasons: list[str],
+    post_integrity_passed: bool,
+    post_integrity_reasons: list[str],
+    performance_integrity_passed: bool,
+    effective_manifest_validation_passed: bool,
+    effective_experiment_contract_passed: bool,
+    resource_mutation_detected: bool,
+    formal_case_failure_count: int,
+    git_clean: bool,
+    behind_main: int | None,
+) -> list[str]:
+    reasons: list[str] = []
+    if not formal_mode:
+        reasons.append("formal_mode_disabled")
+    if not formal_gate_passed:
+        reasons.append("parent_formal_gate_failed")
+    if not pre_contract_passed:
+        reasons.append("pre_execution_contract_failed")
+        reasons.extend(pre_contract_reasons)
+    if not post_integrity_passed:
+        reasons.append("post_execution_integrity_failed")
+        for item in post_integrity_reasons:
+            if item == "performance_integrity_failed":
+                reasons.append("performance_integrity_failed")
+            elif item == "formal_case_failures":
+                reasons.append("formal_case_failures")
+            elif item == "resource_mutation_detected":
+                reasons.append("resource_mutation_detected")
+            elif item == "resume_integrity_failed":
+                reasons.append("resume_integrity_failed")
+            elif item == "effective_manifest_identity_changed":
+                reasons.append("effective_manifest_validation_failed")
+            else:
+                reasons.append(item)
+    elif not performance_integrity_passed:
+        reasons.append("performance_integrity_failed")
+    if not effective_manifest_validation_passed:
+        reasons.append("effective_manifest_validation_failed")
+    if not effective_experiment_contract_passed:
+        reasons.append("effective_experiment_contract_failed")
+    if resource_mutation_detected:
+        reasons.append("resource_mutation_detected")
+    if formal_case_failure_count > 0:
+        reasons.append("formal_case_failures")
+    if formal_mode and not git_clean:
+        reasons.append("git_dirty")
+    if formal_mode and behind_main is not None and int(behind_main) != 0:
+        reasons.append("git_behind_main")
+    return list(dict.fromkeys(reasons))
 
 
 @dataclass(frozen=True)
