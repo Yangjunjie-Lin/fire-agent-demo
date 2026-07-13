@@ -21,6 +21,10 @@ Quick smoke run:
 python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode mock --max-cases 3 --no-write --summary-only
 ```
 
+`--max-cases 0` is valid and evaluates zero cases; negative values are invalid.
+The zero-case path reports `evaluated_case_count=0` without running any case
+through the full pipeline.
+
 Input:
 
 ```text
@@ -32,6 +36,17 @@ Default outputs (machine-generated; do not hand-edit):
 ```text
 outputs/evaluation/full_pipeline/end_to_end_functional_results.json
 outputs/evaluation/full_pipeline/end_to_end_functional_summary.md
+```
+
+Custom JSON and Markdown output paths may live in different directories. The
+evaluator creates each parent directory independently, for example:
+
+```powershell
+python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py `
+  --llm-mode off `
+  --max-cases 1 `
+  --output outputs/manual/e2e-json/result.json `
+  --summary-output outputs/manual/e2e-summary/report.md
 ```
 
 `end_to_end_summary.normal_input_output_accuracy` measures the final output side:
@@ -53,8 +68,11 @@ It is intended to answer: "given a normal input, does the full pipeline produce
 the expected safe final state and user-visible output?"
 
 Custom `--cases` paths, file SHA256, and evaluated case counts are recorded in
-the JSON payload. Metrics in the Markdown summary are generated from the same
-payload as the JSON file.
+the JSON payload. Repository-internal case files use POSIX relative paths.
+Repository-external case files are recorded as `external:<filename>` plus
+`case_source_name`, `case_source_is_external=true`, and `case_file_sha256`;
+machine absolute paths are not written to the formal result payload. Metrics in
+the Markdown summary are generated from the same payload as the JSON file.
 
 Module-level payload checks are intentionally excluded from this evaluator.
 Keep module behavior tests under `tests/modules/`, and keep cross-module

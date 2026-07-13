@@ -74,13 +74,6 @@ def behind_main_count(*, repo_root: Path = REPO_ROOT) -> int | None:
         return None
 
 
-def behind_main_count_or_zero(*, repo_root: Path = REPO_ROOT) -> int:
-    behind = behind_main_count(repo_root=repo_root)
-    if behind is None:
-        return 0
-    return behind
-
-
 def load_yaml_or_json(path: Path) -> dict[str, Any]:
     text = path.read_text(encoding="utf-8")
     if path.suffix.lower() in {".yaml", ".yml"}:

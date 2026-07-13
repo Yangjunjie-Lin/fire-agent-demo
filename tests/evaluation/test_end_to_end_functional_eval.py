@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 import unittest
 
 
@@ -24,6 +26,7 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     DEFAULT_SUMMARY_OUTPUT,
     build_markdown_summary,
     configure_llm_mode,
+    describe_case_source,
     evaluate,
     load_cases,
     rel,
@@ -78,6 +81,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertEqual(2, payload["evaluated_case_count"])
         self.assertEqual(2, payload["case_count"])
         self.assertEqual(2, payload["max_cases"])
+        self.assertEqual("end_to_end_functional_cases.jsonl", payload["case_source_name"])
+        self.assertFalse(payload["case_source_is_external"])
 
     def test_custom_case_source_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -104,9 +109,29 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             finally:
                 restore_env(old_env)
 
-            self.assertEqual(rel(case_path), payload["case_source"])
+            self.assertEqual("external:custom_cases.jsonl", payload["case_source"])
+            self.assertEqual("custom_cases.jsonl", payload["case_source_name"])
+            self.assertTrue(payload["case_source_is_external"])
             self.assertNotIn("end_to_end_functional_cases.jsonl", payload["case_source"])
+            self.assertNotIn(tmp, json.dumps(payload, ensure_ascii=False))
             self.assertEqual(sha256_file(case_path), payload["case_file_sha256"])
+
+    def test_describe_case_source_internal_and_external(self):
+        internal = describe_case_source(DEFAULT_CASES)
+        self.assertEqual(
+            "tests/evaluation/data/full_pipeline/end_to_end_functional_cases.jsonl",
+            internal["case_source"],
+        )
+        self.assertEqual("end_to_end_functional_cases.jsonl", internal["case_source_name"])
+        self.assertFalse(internal["case_source_is_external"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            external_path = Path(tmp) / "custom_cases.jsonl"
+            external_path.write_text('{"case_id":"c1","scenario":"test","oracle":{}}\n', encoding="utf-8")
+            external = describe_case_source(external_path)
+            self.assertEqual("external:custom_cases.jsonl", external["case_source"])
+            self.assertEqual("custom_cases.jsonl", external["case_source_name"])
+            self.assertTrue(external["case_source_is_external"])
 
     def test_evaluator_role_and_safety_boundaries(self):
         old_env = configure_llm_mode("off")
@@ -191,16 +216,39 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertLessEqual(value, 1.0)
 
     def test_zero_case_count_no_division_error(self):
-        payload = evaluate(
-            [],
-            case_source=DEFAULT_CASES,
-            case_file_sha256=sha256_file(DEFAULT_CASES),
-            llm_mode="off",
-            show_cases=False,
-        )
+        class _Core:
+            def run_full_pipeline(self, *_args, **_kwargs):
+                raise AssertionError("zero-case evaluation must not run the full pipeline")
+
+        with patch(
+            "scripts.evaluation.full_pipeline.eval_end_to_end_functional.load_core_pipeline",
+            return_value=_Core(),
+        ):
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
         self.assertEqual(0, payload["case_count"])
+        self.assertEqual(12, payload["source_case_count"])
+        self.assertEqual(0, payload["evaluated_case_count"])
+        self.assertEqual(0, payload["max_cases"])
         self.assertEqual(0.0, payload["end_to_end_summary"]["normal_input_output_accuracy"])
         self.assertEqual(0.0, payload["end_to_end_summary"]["strict_pass_rate"])
+
+    def test_load_cases_max_cases_contract(self):
+        all_cases = load_cases(DEFAULT_CASES)
+        self.assertEqual(12, len(all_cases))
+        self.assertEqual(3, len(load_cases(DEFAULT_CASES, max_cases=3)))
+        self.assertEqual([], load_cases(DEFAULT_CASES, max_cases=0))
+        with self.assertRaisesRegex(ValueError, "max_cases must be non-negative"):
+            load_cases(DEFAULT_CASES, max_cases=-1)
+        with self.assertRaisesRegex(ValueError, "max_cases must be a non-negative integer or None"):
+            load_cases(DEFAULT_CASES, max_cases=True)
 
     def test_default_output_paths(self):
         self.assertEqual(
@@ -244,6 +292,64 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             )
             self.assertIn(str(payload["end_to_end_summary"]["strict_pass_rate"]), markdown)
 
+    def test_write_outputs_creates_split_parent_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+            json_path = tmp_path / "json" / "nested" / "result.json"
+            summary_path = tmp_path / "markdown" / "nested" / "report.md"
+            write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            self.assertTrue(json_path.is_file())
+            self.assertTrue(summary_path.is_file())
+            written = json.loads(json_path.read_text(encoding="utf-8"))
+            markdown = summary_path.read_text(encoding="utf-8")
+            self.assertEqual(written["evaluated_case_count"], payload["evaluated_case_count"])
+            self.assertIn(str(payload["end_to_end_summary"]["strict_pass_rate"]), markdown)
+
+    def test_cli_zero_cases_no_write_does_not_create_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/evaluation/full_pipeline/eval_end_to_end_functional.py",
+                    "--llm-mode",
+                    "off",
+                    "--max-cases",
+                    "0",
+                    "--output",
+                    str(json_path),
+                    "--summary-output",
+                    str(summary_path),
+                    "--no-write",
+                    "--summary-only",
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(0, completed.returncode, completed.stderr)
+            payload = json.loads(completed.stdout)
+            self.assertEqual(12, payload["source_case_count"])
+            self.assertEqual(0, payload["evaluated_case_count"])
+            self.assertEqual(0, payload["max_cases"])
+            self.assertFalse(json_path.exists())
+            self.assertFalse(summary_path.exists())
+            self.assertFalse(json_path.parent.exists())
+            self.assertFalse(summary_path.parent.exists())
+
     def test_case_file_sha_changes_when_bytes_change(self):
         with tempfile.TemporaryDirectory() as tmp:
             case_path = Path(tmp) / "cases.jsonl"
@@ -258,6 +364,16 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             )
             second_sha = sha256_file(case_path)
             self.assertNotEqual(first_sha, second_sha)
+
+    def test_external_same_name_cases_use_sha_identity(self):
+        with tempfile.TemporaryDirectory() as left, tempfile.TemporaryDirectory() as right:
+            left_case = Path(left) / "custom_cases.jsonl"
+            right_case = Path(right) / "custom_cases.jsonl"
+            left_case.write_text('{"case_id":"c1","scenario":"test","oracle":{}}\n', encoding="utf-8")
+            right_case.write_text('{"case_id":"c1","scenario":"changed","oracle":{}}\n', encoding="utf-8")
+            self.assertEqual("external:custom_cases.jsonl", describe_case_source(left_case)["case_source"])
+            self.assertEqual("external:custom_cases.jsonl", describe_case_source(right_case)["case_source"])
+            self.assertNotEqual(sha256_file(left_case), sha256_file(right_case))
 
     def test_build_markdown_summary_matches_payload(self):
         old_env = configure_llm_mode("off")

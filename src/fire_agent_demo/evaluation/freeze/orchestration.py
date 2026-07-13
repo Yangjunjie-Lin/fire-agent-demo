@@ -191,25 +191,6 @@ def _final_receipt_sha_flags_ok(revalidation: dict[str, Any]) -> bool:
     )
 
 
-def _compute_formal_eligible(
-    *,
-    execution_class: str,
-    source_tree_clean_at_start: bool,
-    behind_main: int | None,
-    receipt_evidence_complete: bool,
-    final_receipt_revalidation_passed: bool,
-    final_bundle_revalidation_passed: bool,
-) -> bool:
-    return (
-        execution_class == "formal"
-        and source_tree_clean_at_start is True
-        and (behind_main if behind_main is not None else 0) == 0
-        and receipt_evidence_complete
-        and final_receipt_revalidation_passed
-        and final_bundle_revalidation_passed
-    )
-
-
 def _enrich_initial_receipt_validation_report(
     report_payload: dict[str, Any],
     *,
@@ -318,33 +299,16 @@ def _success_receipt_outcome(
     enriched: dict[str, Any],
     final_receipt_revalidation: dict[str, Any],
     final_bundle_revalidation: dict[str, Any],
-    execution_class: str,
-    source_tree_clean_at_start: bool,
-    behind_main: int | None,
 ) -> dict[str, Any]:
     final_bundle_passed = final_bundle_revalidation.get("evidence_bundle_valid") is True
-    final_receipt_passed = final_receipt_revalidation.get("validation_passed") is True
-    receipt_evidence_complete = (
-        enriched.get("initial_evidence_bundle_valid") is True
-        and final_receipt_passed
-        and enriched.get("final_receipt_sha_bindings_passed") is True
-        and final_bundle_passed
-    )
-    formal_receipt_evidence_complete = receipt_evidence_complete and execution_class == "formal"
-    formal_eligible = _compute_formal_eligible(
-        execution_class=execution_class,
-        source_tree_clean_at_start=source_tree_clean_at_start,
-        behind_main=behind_main,
-        receipt_evidence_complete=receipt_evidence_complete,
-        final_receipt_revalidation_passed=final_receipt_passed,
-        final_bundle_revalidation_passed=final_bundle_passed,
-    )
     enriched = {
         **enriched,
         "final_bundle_revalidation_passed": final_bundle_passed,
-        "receipt_evidence_complete": receipt_evidence_complete,
-        "formal_receipt_evidence_complete": formal_receipt_evidence_complete,
-        "formal_eligible": formal_eligible,
+        "receipt_evidence_complete": final_bundle_revalidation.get("receipt_evidence_complete") is True,
+        "formal_receipt_evidence_complete": (
+            final_bundle_revalidation.get("formal_receipt_evidence_complete") is True
+        ),
+        "formal_eligible": final_bundle_revalidation.get("formal_eligible") is True,
     }
     return {
         **prior_consistency,
@@ -354,6 +318,36 @@ def _success_receipt_outcome(
         "final_receipt_revalidation": final_receipt_revalidation,
         "final_bundle_revalidation": final_bundle_revalidation,
     }
+
+
+def _final_bundle_formal_success(final_bundle_revalidation: dict[str, Any]) -> bool:
+    return (
+        final_bundle_revalidation.get("evidence_bundle_valid") is True
+        and final_bundle_revalidation.get("receipt_evidence_complete") is True
+        and final_bundle_revalidation.get("formal_receipt_evidence_complete") is True
+        and final_bundle_revalidation.get("formal_eligible") is True
+    )
+
+
+def _with_final_receipt_failure(
+    outcome: dict[str, Any],
+    *,
+    reason: str,
+) -> dict[str, Any]:
+    receipt_validation = dict(outcome.get("receipt_validation") or {})
+    errors = list(receipt_validation.get("errors") or [])
+    if reason not in errors:
+        errors.append(reason)
+    receipt_validation["errors"] = errors
+    receipt_validation["receipt_evidence_failure_reason"] = reason
+    outcome = {
+        **outcome,
+        "freeze_status": "failed_receipt_validation",
+        "freeze_completion_status": "failed_receipt_validation",
+        "exit_code": 4,
+        "receipt_validation": receipt_validation,
+    }
+    return outcome
 
 
 def _finalize_receipt_evidence_failure(
@@ -557,9 +551,6 @@ def _apply_receipt_validation_outcome(
                 enriched=enriched,
                 final_receipt_revalidation=receipt_validation,
                 final_bundle_revalidation=initial_bundle,
-                execution_class=execution_class,
-                source_tree_clean_at_start=source_tree_clean_at_start,
-                behind_main=behind_main,
             )
 
         transaction_id = str(publish_report.get("transaction_id") or "")
@@ -601,9 +592,6 @@ def _apply_receipt_validation_outcome(
                 enriched=enriched,
                 final_receipt_revalidation=final_receipt_revalidation,
                 final_bundle_revalidation=initial_bundle,
-                execution_class=execution_class,
-                source_tree_clean_at_start=source_tree_clean_at_start,
-                behind_main=behind_main,
             )
 
         final_report_payload = build_final_receipt_validation_report_payload(
@@ -653,9 +641,6 @@ def _apply_receipt_validation_outcome(
                 enriched=enriched,
                 final_receipt_revalidation=final_receipt_revalidation,
                 final_bundle_revalidation=initial_bundle,
-                execution_class=execution_class,
-                source_tree_clean_at_start=source_tree_clean_at_start,
-                behind_main=behind_main,
             )
 
         final_bundle_revalidation = validate_freeze_receipt_evidence_bundle(
@@ -671,51 +656,37 @@ def _apply_receipt_validation_outcome(
             expected_source_commit_sha=source_commit_sha,
         )
         if not final_bundle_revalidation.get("evidence_bundle_valid"):
-            failure_reason = (
-                final_bundle_revalidation.get("errors")
-                or ["receipt evidence bundle revalidation failed"]
-            )[0]
             if execution_class == "formal":
-                return _finalize_receipt_evidence_failure(
-                    run_root=run_root,
-                    paper_manifest_path=paper_manifest_path,
-                    publish_status_path=publish_status_path,
-                    freeze_run_status_path=freeze_run_status_path,
-                    consistency_path=consistency_path,
-                    receipt_path=receipt_path,
-                    receipt_validation_path=receipt_validation_path,
-                    receipt_validation={
-                        **enriched,
-                        "errors": list(final_bundle_revalidation.get("errors") or []),
-                    },
-                    execution_class=execution_class,
-                    behind_main=behind_main,
-                    source_tree_clean_at_start=source_tree_clean_at_start,
-                    staging_used=staging_used,
-                    atomic_publish_used=atomic_publish_used,
-                    final_mirror=final_mirror,
-                    failure_reason=failure_reason,
+                outcome = _success_receipt_outcome(
+                    prior_consistency=prior_consistency,
+                    enriched=enriched,
+                    final_receipt_revalidation=final_receipt_revalidation,
+                    final_bundle_revalidation=final_bundle_revalidation,
                 )
-            enriched["formal_eligible"] = False
+                failure_reason = (
+                    final_bundle_revalidation.get("errors")
+                    or ["receipt evidence bundle revalidation failed"]
+                )[0]
+                return 4, _with_final_receipt_failure(outcome, reason=failure_reason)
             return 0, _success_receipt_outcome(
                 prior_consistency=prior_consistency,
                 enriched=enriched,
                 final_receipt_revalidation=final_receipt_revalidation,
                 final_bundle_revalidation=final_bundle_revalidation,
-                execution_class=execution_class,
-                source_tree_clean_at_start=source_tree_clean_at_start,
-                behind_main=behind_main,
             )
 
-        return 0, _success_receipt_outcome(
+        outcome = _success_receipt_outcome(
             prior_consistency=prior_consistency,
             enriched=enriched,
             final_receipt_revalidation=final_receipt_revalidation,
             final_bundle_revalidation=final_bundle_revalidation,
-            execution_class=execution_class,
-            source_tree_clean_at_start=source_tree_clean_at_start,
-            behind_main=behind_main,
         )
+        if execution_class == "formal" and not _final_bundle_formal_success(final_bundle_revalidation):
+            return 4, _with_final_receipt_failure(
+                outcome,
+                reason="final receipt evidence is not formal eligible",
+            )
+        return 0, outcome
 
     return _finalize_receipt_evidence_failure(
         run_root=run_root,
@@ -1131,7 +1102,7 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
         )
         return exit_code
 
-    if options.require_clean_start and not clean_at_start:
+    if options.require_clean_start and not clean_at_start and not options.preflight_only:
         print("ERROR: source tree not clean at start", file=sys.stderr)
         for line in dirty_before:
             print(line, file=sys.stderr)
@@ -1143,7 +1114,7 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
             json.dumps(
                 {
                     "preflight": "blocked",
-                    "reason": "git_behind_detection_failed",
+                    "reason": "branch_sync_status_unknown",
                     "behind_main": behind,
                     "formal_freeze_allowed": False,
                 },
@@ -1182,14 +1153,28 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
     if options.preflight_only:
         behind_detection_failed = behind is None
         branch_behind = behind is not None and behind > 0
-        blocked = branch_behind or (behind_detection_failed and options.require_clean_start)
+        dirty_blocked = options.require_clean_start and not clean_at_start
+        blocked = (
+            branch_behind
+            or (behind_detection_failed and options.require_clean_start)
+            or dirty_blocked
+        )
         reason = (
-            "git_behind_detection_failed"
-            if behind_detection_failed and options.require_clean_start
-            else "branch_behind_main"
+            "branch_behind_main"
             if branch_behind
+            else "branch_sync_status_unknown"
+            if behind_detection_failed and options.require_clean_start
+            else "source_tree_dirty"
+            if dirty_blocked
             else None
         )
+        reasons = []
+        if branch_behind:
+            reasons.append("branch_behind_main")
+        if behind_detection_failed and options.require_clean_start:
+            reasons.append("branch_sync_status_unknown")
+        if dirty_blocked:
+            reasons.append("source_tree_dirty")
         payload = {
             "preflight": "blocked" if blocked else "passed",
             "source_tree_clean_at_start": clean_at_start,
@@ -1199,6 +1184,7 @@ def run_freeze(options: FreezeOptions, *, repo_root: Path = REPO_ROOT) -> int:
             "formal_freeze_allowed": False if (branch_behind or behind_detection_failed) else formal_freeze_allowed,
             "canonical_scenario_entrypoint": "scripts/run_scenario.py",
             "reason": reason,
+            "reasons": reasons,
         }
         if branch_behind:
             payload["preflight"] = "blocked"

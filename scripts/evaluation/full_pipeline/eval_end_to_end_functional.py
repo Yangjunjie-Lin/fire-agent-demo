@@ -62,6 +62,23 @@ def rel(path: Path) -> str:
         return path.as_posix()
 
 
+def describe_case_source(path: Path) -> dict[str, Any]:
+    resolved = path.resolve()
+    try:
+        relative = resolved.relative_to(REPO_ROOT.resolve())
+    except ValueError:
+        return {
+            "case_source": f"external:{resolved.name}",
+            "case_source_name": resolved.name,
+            "case_source_is_external": True,
+        }
+    return {
+        "case_source": relative.as_posix(),
+        "case_source_name": resolved.name,
+        "case_source_is_external": False,
+    }
+
+
 def resolve_source_commit_sha() -> tuple[str | None, str | None]:
     try:
         completed = subprocess.run(
@@ -87,6 +104,13 @@ def sha256_file(path: Path) -> str:
 
 
 def load_cases(path: Path, max_cases: int | None = None) -> list[dict[str, Any]]:
+    if isinstance(max_cases, bool):
+        raise ValueError("max_cases must be a non-negative integer or None")
+    if max_cases is not None and max_cases < 0:
+        raise ValueError("max_cases must be non-negative")
+    if max_cases == 0:
+        return []
+
     cases: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as file:
         for line_number, line in enumerate(file, start=1):
@@ -523,6 +547,7 @@ def evaluate(
     evaluated_case_count = len(cases)
     if source_case_count is None:
         source_case_count = evaluated_case_count
+    case_source_description = describe_case_source(case_source)
 
     result: dict[str, Any] = {
         "stage": "end_to_end_functional_evaluation_v1",
@@ -536,7 +561,7 @@ def evaluate(
         "evaluated_case_count": evaluated_case_count,
         "source_case_count": source_case_count,
         "max_cases": max_cases,
-        "case_source": rel(case_source),
+        **case_source_description,
         "case_file_sha256": case_file_sha256,
         "reference_case_usage": "none",
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -574,6 +599,7 @@ def write_evaluation_outputs(
     summary_path: Path,
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    summary_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     summary_path.write_text(build_markdown_summary(payload), encoding="utf-8")
 

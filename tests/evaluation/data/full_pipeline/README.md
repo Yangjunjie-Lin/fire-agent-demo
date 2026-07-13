@@ -24,6 +24,11 @@ outputs/evaluation/full_pipeline/end_to_end_functional_summary.md
 
 The JSON records `case_source`, `case_file_sha256`, evaluated case counts, and
 safety boundaries. The Markdown summary is generated from the same payload.
+`max_cases=0` is a valid zero-case evaluation, while negative values are
+invalid. JSON and Markdown output parent directories are created independently.
+Repository-external case files are identified as `external:<filename>` and by
+`case_file_sha256`; machine absolute paths are not written to the result
+payload.
 
 This evaluator does not use SAFE-Router reference cases. It reports
 `end_to_end_summary.normal_input_output_accuracy` and
