@@ -1248,9 +1248,10 @@ def build_receipt_validation_report_payload(
     *,
     receipt_path: Path,
     run_root: Path,
+    receipt_snapshot: BoundFileReadResult | None = None,
 ) -> dict[str, Any]:
     """Attach receipt binding metadata to a validation report payload."""
-    receipt_read = read_bound_file(receipt_path)
+    receipt_read = receipt_snapshot if receipt_snapshot is not None else read_bound_file(receipt_path)
     receipt_rel = RECEIPT_CANONICAL_FILENAME
     try:
         receipt_rel = _relative_to_required(receipt_path, run_root, label="receipt")
@@ -1267,6 +1268,8 @@ def build_receipt_validation_report_payload(
         "validation_report_type": RECEIPT_VALIDATION_REPORT_TYPE,
         "receipt_path": receipt_rel,
         "receipt_sha256": receipt_read.sha256,
+        "receipt_snapshot_present": receipt_read.exists,
+        "receipt_snapshot_readable": receipt_read.readable,
         "transaction_id": transaction_id,
         "publish_transaction_id": publish_transaction_id,
         "source_commit_sha": source_commit_sha,
@@ -1478,6 +1481,10 @@ def validate_freeze_receipt_evidence_bundle(
 
     report_passed = report.get("validation_passed") is True
     revalidation_passed = revalidation.get("validation_passed") is True
+    if not report_passed:
+        errors.append("receipt validation report does not certify a successful receipt")
+    if not revalidation_passed:
+        errors.append("receipt revalidation failed")
     if report_passed != revalidation_passed:
         errors.append("receipt evidence bundle revalidation mismatch")
     else:
@@ -1485,10 +1492,22 @@ def validate_freeze_receipt_evidence_bundle(
         for flag in _RECEIPT_VALIDATION_MATCH_FLAGS:
             if report.get(flag) != revalidation.get(flag):
                 flags_match = False
-                errors.append(f"receipt evidence bundle {flag} mismatch")
-        result["revalidation_matches_report"] = flags_match and report_passed
+                if report_passed and revalidation_passed:
+                    errors.append(f"receipt evidence bundle {flag} mismatch")
+        result["revalidation_matches_report"] = flags_match
 
-    result["evidence_bundle_valid"] = not errors
+    result["evidence_bundle_valid"] = (
+        not errors
+        and report_passed
+        and revalidation_passed
+        and result["validation_report_present"]
+        and result["validation_report_valid_json"]
+        and result["validation_report_schema_valid"]
+        and result["receipt_sha_matches"]
+        and result["transaction_id_matches"]
+        and result["source_commit_matches"]
+        and result["revalidation_matches_report"]
+    )
     result["errors"] = errors
     return result
 

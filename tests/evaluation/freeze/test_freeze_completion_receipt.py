@@ -797,3 +797,43 @@ def test_receipt_created_at_mismatch_fails_header_schema(tmp_path: Path):
     result = _validate(paths)
     assert result["header_schema_valid"] is False
     assert any("created_at must match generated_at" in err for err in result["errors"])
+
+
+def test_failure_diagnostic_bundle_not_valid_even_when_flags_match(tmp_path: Path):
+    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+        build_receipt_validation_report_payload,
+        validate_freeze_receipt_evidence_bundle,
+        write_freeze_completion_receipt_validation_report,
+    )
+
+    paths = _write_bound_files(tmp_path)
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    del receipt["generated_at"]
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    failed_validation = _validate(paths)
+    assert failed_validation["validation_passed"] is False
+    report_path = paths["run_root"] / "freeze_completion_receipt_validation.json"
+    payload = build_receipt_validation_report_payload(
+        failed_validation,
+        receipt_path=paths["receipt"],
+        run_root=paths["run_root"],
+    )
+    write_freeze_completion_receipt_validation_report(report_path, payload)
+    bundle = validate_freeze_receipt_evidence_bundle(
+        receipt_path=paths["receipt"],
+        receipt_validation_path=report_path,
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+        expected_artifact_manifest_path=paths["paper"],
+        expected_publish_status_path=paths["publish"],
+        expected_freeze_run_status_path=paths["freeze"],
+        expected_consistency_report_path=paths["consistency"],
+        expected_transaction_id="tx1",
+        expected_source_commit_sha="abc1234",
+    )
+    assert bundle["evidence_bundle_valid"] is False
+    assert bundle["revalidation_matches_report"] is True
+    assert any("revalidation failed" in err for err in bundle["errors"])
+    assert any(
+        "does not certify a successful receipt" in err for err in bundle["errors"]
+    )

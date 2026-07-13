@@ -696,6 +696,53 @@ def test_formal_success_with_evidence_bundle(tmp_path: Path):
     _write_success_bundle(paths)
     validation = _validate_bundle(paths)
     publish_report = _publish_status()
+    prior_consistency = json.loads(paths["consistency"].read_text(encoding="utf-8"))
+    consistency_bytes_before = paths["consistency"].read_bytes()
+    exit_code, outcome = _apply_receipt_validation_outcome(
+        run_root=paths["run_root"],
+        repo_root=paths["repo_root"],
+        paper_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        receipt_path=paths["receipt"],
+        receipt_validation_path=paths["run_root"] / "freeze_completion_receipt_validation.json",
+        receipt_validation=validation,
+        publish_report=publish_report,
+        execution_class="formal",
+        source_commit_sha="abc1234",
+        behind_main=0,
+        source_tree_clean_at_start=True,
+        staging_used=True,
+        atomic_publish_used=True,
+        final_mirror=_mirror_publish_fields(publish_report),
+        prior_consistency=prior_consistency,
+    )
+    assert exit_code == 0
+    assert outcome["evidence_bundle"]["evidence_bundle_valid"] is True
+    assert outcome["final_receipt_revalidation"]["validation_passed"] is True
+    assert outcome["final_bundle_revalidation"]["evidence_bundle_valid"] is True
+    report = json.loads(
+        (paths["run_root"] / "freeze_completion_receipt_validation.json").read_text(encoding="utf-8")
+    )
+    receipt_sha = read_bound_file(paths["receipt"]).sha256
+    assert report["receipt_path"] == "freeze_completion_receipt.json"
+    assert report["receipt_sha256"] == receipt_sha
+    assert report["validation_report_type"] == "fireagent_freeze_completion_receipt_validation_v1"
+    disk = json.loads(paths["consistency"].read_text(encoding="utf-8"))
+    assert paths["consistency"].read_bytes() == consistency_bytes_before
+    assert disk == prior_consistency
+    assert "receipt_validation" not in disk
+    assert "evidence_bundle" not in disk
+    assert outcome["receipt_validation"]["formal_receipt_evidence_complete"] is True
+
+
+def test_failure_path_retains_receipt_snapshot_after_deletion(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    receipt_sha_before = read_bound_file(paths["receipt"]).sha256
+    validation = {"validation_passed": False, "errors": ["forced failure"]}
+    publish_report = _publish_status()
     exit_code, consistency = _apply_receipt_validation_outcome(
         run_root=paths["run_root"],
         repo_root=paths["repo_root"],
@@ -714,16 +761,82 @@ def test_formal_success_with_evidence_bundle(tmp_path: Path):
         staging_used=True,
         atomic_publish_used=True,
         final_mirror=_mirror_publish_fields(publish_report),
-        prior_consistency={"freeze_status_consistency_passed": True},
+        prior_consistency=json.loads(paths["consistency"].read_text(encoding="utf-8")),
+    )
+    assert exit_code == 4
+    assert not paths["receipt"].is_file()
+    report_path = paths["run_root"] / "freeze_completion_receipt_validation.json"
+    if report_path.is_file():
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        assert report["receipt_sha256"] == receipt_sha_before
+        assert report["transaction_id"] == "tx1"
+        assert report["source_commit_sha"] == "abc1234"
+    rv = consistency["receipt_validation"]
+    assert rv["receipt_sha256"] == receipt_sha_before
+    assert rv["transaction_id"] == "tx1"
+    assert rv["source_commit_sha"] == "abc1234"
+
+
+def test_finalize_post_receipt_and_bundle_still_valid(tmp_path: Path):
+    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+        validate_freeze_receipt_evidence_bundle,
+    )
+
+    paper = tmp_path / "paper_artifact_manifest.json"
+    paper.write_text(json.dumps(_paper_manifest()), encoding="utf-8")
+    run_root = tmp_path / "run"
+    run_root.mkdir()
+    publish_report = _publish_status()
+    consistency_path = run_root / "freeze_status_consistency_validator.json"
+    consistency_bytes_before = None
+    exit_code, outcome = _finalize_serialized_freeze_publish(
+        run_root=run_root,
+        paper_manifest_path=paper,
+        publish_report=publish_report,
+        execution_class="formal",
+        source_commit_sha="abc1234",
+        behind_main=0,
+        source_tree_clean_at_start=True,
+        staging_used=True,
+        atomic_publish_used=True,
+        freeze_status="pending",
+        freeze_completion_status="pending",
+        exit_code=0,
+        require_final_pass=True,
+        repo_root=tmp_path,
     )
     assert exit_code == 0
-    assert consistency["evidence_bundle"]["evidence_bundle_valid"] is True
-    report = json.loads(
-        (paths["run_root"] / "freeze_completion_receipt_validation.json").read_text(encoding="utf-8")
+    consistency_bytes_before = consistency_path.read_bytes()
+    receipt_path = run_root / "freeze_completion_receipt.json"
+    revalidation = validate_freeze_completion_receipt(
+        receipt_path=receipt_path,
+        repo_root=tmp_path,
+        run_root=run_root,
+        expected_artifact_manifest_path=paper,
+        expected_publish_status_path=run_root / "publish_status.json",
+        expected_freeze_run_status_path=run_root / "freeze_run_status.json",
+        expected_consistency_report_path=consistency_path,
+        expected_transaction_id="tx1",
+        expected_source_commit_sha="abc1234",
     )
-    receipt_sha = read_bound_file(paths["receipt"]).sha256
-    assert report["receipt_path"] == "freeze_completion_receipt.json"
-    assert report["receipt_sha256"] == receipt_sha
-    assert report["validation_report_type"] == "fireagent_freeze_completion_receipt_validation_v1"
-    disk = json.loads(paths["consistency"].read_text(encoding="utf-8"))
-    assert disk == consistency
+    assert revalidation["validation_passed"] is True
+    assert revalidation["consistency_report_sha_matches"] is True
+    bundle = validate_freeze_receipt_evidence_bundle(
+        receipt_path=receipt_path,
+        receipt_validation_path=run_root / "freeze_completion_receipt_validation.json",
+        repo_root=tmp_path,
+        run_root=run_root,
+        expected_artifact_manifest_path=paper,
+        expected_publish_status_path=run_root / "publish_status.json",
+        expected_freeze_run_status_path=run_root / "freeze_run_status.json",
+        expected_consistency_report_path=consistency_path,
+        expected_transaction_id="tx1",
+        expected_source_commit_sha="abc1234",
+    )
+    assert bundle["evidence_bundle_valid"] is True
+    assert consistency_path.read_bytes() == consistency_bytes_before
+    disk = json.loads(consistency_path.read_text(encoding="utf-8"))
+    assert "receipt_validation" not in disk
+    assert "evidence_bundle" not in disk
+    assert outcome["final_receipt_revalidation"]["validation_passed"] is True
+    assert outcome["final_bundle_revalidation"]["evidence_bundle_valid"] is True
