@@ -423,7 +423,7 @@ def test_finalize_preparation_failed_with_old_paper_manifest(tmp_path: Path):
         paper_manifest_path=paper,
         publish_report=publish_report,
         execution_class="formal",
-        source_commit_sha="abc",
+        source_commit_sha="abc1234",
         behind_main=0,
         source_tree_clean_at_start=True,
         staging_used=True,
@@ -448,7 +448,7 @@ def test_finalize_serialized_pass_generates_receipt(tmp_path: Path):
         paper_manifest_path=paper,
         publish_report=publish_report,
         execution_class="formal",
-        source_commit_sha="abc",
+        source_commit_sha="abc1234",
         behind_main=0,
         source_tree_clean_at_start=True,
         staging_used=True,
@@ -462,6 +462,8 @@ def test_finalize_serialized_pass_generates_receipt(tmp_path: Path):
     assert exit_code == 0
     assert consistency["freeze_status_consistency_passed"] is True
     assert (run_root / "freeze_completion_receipt.json").is_file()
+    assert (run_root / "freeze_completion_receipt_validation.json").is_file()
+    assert consistency["evidence_bundle"]["evidence_bundle_valid"] is True
 
 
 def test_finalize_warning_branch_writes_status_before_exit(tmp_path: Path):
@@ -475,7 +477,7 @@ def test_finalize_warning_branch_writes_status_before_exit(tmp_path: Path):
         paper_manifest_path=paper,
         publish_report=publish_report,
         execution_class="formal",
-        source_commit_sha="abc",
+        source_commit_sha="abc1234",
         behind_main=0,
         source_tree_clean_at_start=True,
         staging_used=True,

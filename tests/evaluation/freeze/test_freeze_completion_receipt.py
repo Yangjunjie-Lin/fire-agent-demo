@@ -85,7 +85,7 @@ def _write_bound_files(
     root: Path,
     *,
     tx: str = "tx1",
-    source_sha: str = "abc123",
+    source_sha: str = "abc1234",
 ) -> dict[str, Path]:
     repo_root = root / "repo"
     run_root = root / "run"
@@ -140,7 +140,7 @@ def _validate(paths: dict[str, Path], **kwargs):
 
 def test_receipt_valid_when_all_shas_match(tmp_path: Path):
     paths = _write_bound_files(tmp_path)
-    result = _validate(paths, expected_transaction_id="tx1", expected_source_commit_sha="abc123")
+    result = _validate(paths, expected_transaction_id="tx1", expected_source_commit_sha="abc1234")
     assert result["validation_passed"] is True
     assert result["schema_valid"] is True
     assert result["header_schema_valid"] is True
@@ -292,7 +292,7 @@ def test_receipt_freeze_run_exit_code_nonzero_fails(tmp_path: Path):
         consistency_path=paths["consistency"],
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
-        source_commit_sha="abc123",
+        source_commit_sha="abc1234",
         repo_root=paths["repo_root"],
         run_root=paths["run_root"],
     )
@@ -314,7 +314,7 @@ def test_receipt_consistency_report_failed_fails(tmp_path: Path):
         consistency_path=paths["consistency"],
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
-        source_commit_sha="abc123",
+        source_commit_sha="abc1234",
         repo_root=paths["repo_root"],
         run_root=paths["run_root"],
     )
@@ -342,7 +342,7 @@ def test_receipt_generation_requires_bound_files_on_disk(tmp_path: Path):
             consistency_path=consistency,
             freeze_status_consistency_passed=True,
             freeze_completion_status="passed",
-            source_commit_sha="abc",
+            source_commit_sha="abc1234",
             repo_root=tmp_path / "repo",
             run_root=tmp_path / "run",
         )
@@ -380,7 +380,7 @@ def test_regenerated_receipt_passes_after_state_file_change(tmp_path: Path):
         consistency_path=paths["consistency"],
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
-        source_commit_sha="abc123",
+        source_commit_sha="abc1234",
         repo_root=paths["repo_root"],
         run_root=paths["run_root"],
     )
@@ -397,7 +397,7 @@ def test_finalize_writes_receipt_with_sha_and_validates(tmp_path: Path):
         paper_manifest_path=paper,
         publish_report=_publish_status(),
         execution_class="formal",
-        source_commit_sha="abc123",
+        source_commit_sha="abc1234",
         behind_main=0,
         source_tree_clean_at_start=True,
         staging_used=True,
@@ -452,7 +452,7 @@ def test_finalize_receipt_validation_failure_returns_nonzero(tmp_path: Path, mon
         paper_manifest_path=paper,
         publish_report=_publish_status(),
         execution_class="formal",
-        source_commit_sha="abc123",
+        source_commit_sha="abc1234",
         behind_main=0,
         source_tree_clean_at_start=True,
         staging_used=True,
@@ -490,7 +490,7 @@ def _rewrite_paper(paths: dict[str, Path], mutate) -> None:
         consistency_path=paths["consistency"],
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
-        source_commit_sha="abc123",
+        source_commit_sha="abc1234",
         repo_root=paths["repo_root"],
         run_root=paths["run_root"],
     )
@@ -536,7 +536,7 @@ def test_manifest_only_transaction_id_fails_without_publish_tx(tmp_path: Path):
         consistency_path=paths["consistency"],
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
-        source_commit_sha="abc123",
+        source_commit_sha="abc1234",
         repo_root=paths["repo_root"],
         run_root=paths["run_root"],
     )
@@ -659,7 +659,7 @@ def test_missing_publish_status_transaction_id_fails(tmp_path: Path):
         consistency_path=paths["consistency"],
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
-        source_commit_sha="abc123",
+        source_commit_sha="abc1234",
         repo_root=paths["repo_root"],
         run_root=paths["run_root"],
     )
@@ -682,10 +682,118 @@ def test_missing_freeze_run_status_transaction_id_fails(tmp_path: Path):
         consistency_path=paths["consistency"],
         freeze_status_consistency_passed=True,
         freeze_completion_status="passed",
-        source_commit_sha="abc123",
+        source_commit_sha="abc1234",
         repo_root=paths["repo_root"],
         run_root=paths["run_root"],
     )
     result = _validate(paths)
     assert result["validation_passed"] is False
     assert any("freeze_run_status transaction_id missing" in err for err in result["errors"])
+
+
+def _write_validation_report(paths: dict[str, Path], validation: dict) -> Path:
+    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+        build_receipt_validation_report_payload,
+        write_freeze_completion_receipt_validation_report,
+    )
+
+    report_path = paths["run_root"] / "freeze_completion_receipt_validation.json"
+    payload = build_receipt_validation_report_payload(
+        validation,
+        receipt_path=paths["receipt"],
+        run_root=paths["run_root"],
+    )
+    write_freeze_completion_receipt_validation_report(report_path, payload)
+    return report_path
+
+
+def test_evidence_bundle_valid_on_success(tmp_path: Path):
+    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+        validate_freeze_receipt_evidence_bundle,
+    )
+
+    paths = _write_bound_files(tmp_path)
+    validation = _validate(paths, expected_transaction_id="tx1", expected_source_commit_sha="abc1234")
+    _write_validation_report(paths, validation)
+    bundle = validate_freeze_receipt_evidence_bundle(
+        receipt_path=paths["receipt"],
+        receipt_validation_path=paths["run_root"] / "freeze_completion_receipt_validation.json",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+        expected_artifact_manifest_path=paths["paper"],
+        expected_publish_status_path=paths["publish"],
+        expected_freeze_run_status_path=paths["freeze"],
+        expected_consistency_report_path=paths["consistency"],
+        expected_transaction_id="tx1",
+        expected_source_commit_sha="abc1234",
+    )
+    assert bundle["evidence_bundle_valid"] is True
+    assert bundle["receipt_sha_matches"] is True
+    assert bundle["revalidation_matches_report"] is True
+
+
+def test_evidence_bundle_fails_when_receipt_tampered(tmp_path: Path):
+    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+        validate_freeze_receipt_evidence_bundle,
+    )
+
+    paths = _write_bound_files(tmp_path)
+    validation = _validate(paths)
+    _write_validation_report(paths, validation)
+    data = paths["receipt"].read_bytes()
+    paths["receipt"].write_bytes(data + b" ")
+    bundle = validate_freeze_receipt_evidence_bundle(
+        receipt_path=paths["receipt"],
+        receipt_validation_path=paths["run_root"] / "freeze_completion_receipt_validation.json",
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+        expected_artifact_manifest_path=paths["paper"],
+        expected_publish_status_path=paths["publish"],
+        expected_freeze_run_status_path=paths["freeze"],
+        expected_consistency_report_path=paths["consistency"],
+        expected_transaction_id="tx1",
+        expected_source_commit_sha="abc1234",
+    )
+    assert bundle["evidence_bundle_valid"] is False
+    assert any("sha binding mismatch" in err for err in bundle["errors"])
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("source_commit_sha", 123),
+        ("source_commit_sha", True),
+        ("source_commit_sha", ""),
+        ("generated_at", 123),
+        ("generated_at", "not-a-date"),
+    ],
+)
+def test_receipt_header_type_strict(tmp_path: Path, field: str, value):
+    paths = _write_bound_files(tmp_path)
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    receipt[field] = value
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    result = _validate(paths)
+    assert result["header_schema_valid"] is False
+    assert result["schema_valid"] is False
+    assert result["validation_passed"] is False
+
+
+def test_receipt_created_at_missing_fails_header_schema(tmp_path: Path):
+    paths = _write_bound_files(tmp_path)
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    del receipt["created_at"]
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    result = _validate(paths)
+    assert result["header_schema_valid"] is False
+    assert any("created_at" in err for err in result["errors"])
+
+
+def test_receipt_created_at_mismatch_fails_header_schema(tmp_path: Path):
+    paths = _write_bound_files(tmp_path)
+    receipt = json.loads(paths["receipt"].read_text(encoding="utf-8"))
+    receipt["created_at"] = "2000-01-01T00:00:00+00:00"
+    paths["receipt"].write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    result = _validate(paths)
+    assert result["header_schema_valid"] is False
+    assert any("created_at must match generated_at" in err for err in result["errors"])

@@ -339,7 +339,7 @@ def test_finalize_provisional_then_final_pass(tmp_path: Path):
         paper_manifest_path=paper,
         publish_report=publish_report,
         execution_class="formal",
-        source_commit_sha="abc",
+        source_commit_sha="abc1234",
         behind_main=0,
         source_tree_clean_at_start=True,
         staging_used=True,

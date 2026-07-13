@@ -59,12 +59,12 @@ def test_publish_lock_blocks_second_transaction(tmp_path: Path):
     first = acquire_publish_lock(
         lock_path=lock_path,
         transaction_id="tx1",
-        source_commit_sha="abc",
+        source_commit_sha="abc1234",
     )
     second = acquire_publish_lock(
         lock_path=lock_path,
         transaction_id="tx2",
-        source_commit_sha="abc",
+        source_commit_sha="abc1234",
     )
     assert first.acquired is True
     assert second.acquired is False

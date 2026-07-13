@@ -108,9 +108,26 @@ MIRRORED_STRING_FIELDS = (
 _MISSING = object()
 
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+_GIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 
 RECEIPT_SCHEMA_VERSION = "fireagent-freeze-completion-receipt-v1"
 RECEIPT_TYPE = "fireagent_freeze_completion_receipt_v1"
+RECEIPT_VALIDATION_REPORT_TYPE = "fireagent_freeze_completion_receipt_validation_v1"
+RECEIPT_CANONICAL_FILENAME = "freeze_completion_receipt.json"
+
+_RECEIPT_VALIDATION_MATCH_FLAGS = (
+    "header_schema_valid",
+    "binding_schema_valid",
+    "schema_valid",
+    "semantic_validation_passed",
+    "validation_passed",
+    "transaction_id_matches",
+    "source_commit_matches",
+    "artifact_manifest_sha_matches",
+    "publish_status_sha_matches",
+    "freeze_run_status_sha_matches",
+    "consistency_report_sha_matches",
+)
 
 
 class FreezeReceiptWriteError(RuntimeError):
@@ -355,6 +372,18 @@ def _required_sha256_string(
         errors.append(f"{label} has invalid sha256 format")
         return None
     return normalized
+
+
+def _validate_iso8601_timestamp(
+    value: str,
+    *,
+    label: str,
+    errors: list[str],
+) -> None:
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        errors.append(f"{label} must be ISO-8601")
 
 
 def publish_state_requires_current_paper_transaction_id(
@@ -1214,6 +1243,37 @@ def write_freeze_completion_receipt_validation_report(
     path.write_text(json.dumps(validation, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def build_receipt_validation_report_payload(
+    validation: dict[str, Any],
+    *,
+    receipt_path: Path,
+    run_root: Path,
+) -> dict[str, Any]:
+    """Attach receipt binding metadata to a validation report payload."""
+    receipt_read = read_bound_file(receipt_path)
+    receipt_rel = RECEIPT_CANONICAL_FILENAME
+    try:
+        receipt_rel = _relative_to_required(receipt_path, run_root, label="receipt")
+    except FreezeReceiptWriteError:
+        receipt_rel = receipt_path.name.replace("\\", "/")
+
+    receipt_payload = receipt_read.payload or {}
+    transaction_id = _non_empty_tx(receipt_payload.get("transaction_id"))
+    publish_transaction_id = _non_empty_tx(receipt_payload.get("publish_transaction_id"))
+    source_commit_sha = _non_empty_tx(receipt_payload.get("source_commit_sha"))
+
+    return {
+        **validation,
+        "validation_report_type": RECEIPT_VALIDATION_REPORT_TYPE,
+        "receipt_path": receipt_rel,
+        "receipt_sha256": receipt_read.sha256,
+        "transaction_id": transaction_id,
+        "publish_transaction_id": publish_transaction_id,
+        "source_commit_sha": source_commit_sha,
+        "validated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
 def try_write_freeze_completion_receipt_validation_report(
     path: Path,
     validation: dict[str, Any],
@@ -1226,6 +1286,211 @@ def try_write_freeze_completion_receipt_validation_report(
             f"{type(exc).__name__}: {exc}"
         )
     return True, None
+
+
+def _validate_validation_report_schema(
+    report: dict[str, Any],
+    *,
+    receipt_path: Path,
+    run_root: Path,
+    receipt_bytes_sha256: str | None,
+) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    report_type = report.get("validation_report_type")
+    if report_type != RECEIPT_VALIDATION_REPORT_TYPE:
+        errors.append(
+            f"validation_report_type must be {RECEIPT_VALIDATION_REPORT_TYPE!r}, "
+            f"got {report_type!r}"
+        )
+
+    validated_at = _required_non_empty_string(
+        report.get("validated_at"),
+        label="validation report validated_at",
+        errors=errors,
+    )
+    if validated_at:
+        _validate_iso8601_timestamp(
+            validated_at,
+            label="validation report validated_at",
+            errors=errors,
+        )
+
+    validation_passed = report.get("validation_passed") is True
+    receipt_path_str = _required_non_empty_string(
+        report.get("receipt_path"),
+        label="validation report receipt_path",
+        errors=errors,
+    )
+    if receipt_path_str:
+        if receipt_path_str != RECEIPT_CANONICAL_FILENAME:
+            errors.append(
+                f"validation report receipt_path must be {RECEIPT_CANONICAL_FILENAME!r}"
+            )
+        resolved, resolve_error = _resolve_receipt_relative_path(
+            receipt_path_str,
+            root=run_root,
+            label="receipt",
+            allow_legacy_absolute_paths=False,
+        )
+        if resolve_error:
+            errors.append(resolve_error)
+        elif resolved is not None and resolved.resolve() != receipt_path.resolve():
+            errors.append("validation report receipt_path does not match canonical receipt file")
+
+    report_sha = report.get("receipt_sha256")
+    if validation_passed:
+        report_sha_norm = _required_sha256_string(
+            report_sha,
+            label="validation report receipt_sha256",
+            errors=errors,
+        )
+        if report_sha_norm and receipt_bytes_sha256 and report_sha_norm != receipt_bytes_sha256:
+            errors.append("receipt validation report sha binding mismatch")
+        tx = _required_non_empty_string(
+            report.get("transaction_id"),
+            label="validation report transaction_id",
+            errors=errors,
+        )
+        publish_tx = _required_non_empty_string(
+            report.get("publish_transaction_id"),
+            label="validation report publish_transaction_id",
+            errors=errors,
+        )
+        if tx and publish_tx and tx != publish_tx:
+            errors.append("validation report transaction_id fields disagree")
+        source_commit = _required_non_empty_string(
+            report.get("source_commit_sha"),
+            label="validation report source_commit_sha",
+            errors=errors,
+        )
+        if source_commit and not _GIT_SHA_RE.match(source_commit):
+            errors.append("validation report source_commit_sha has invalid git sha format")
+        for flag in _RECEIPT_VALIDATION_MATCH_FLAGS:
+            if flag not in report:
+                errors.append(f"validation report missing {flag}")
+    elif report_sha is not None and report_sha != "":
+        if not isinstance(report_sha, str):
+            errors.append("validation report receipt_sha256 must be a string")
+        elif not _is_valid_sha256_hex(report_sha.strip().lower()):
+            errors.append("validation report receipt_sha256 has invalid sha256 format")
+
+    return not errors, errors
+
+
+def validate_freeze_receipt_evidence_bundle(
+    *,
+    receipt_path: Path,
+    receipt_validation_path: Path,
+    repo_root: Path,
+    run_root: Path,
+    expected_artifact_manifest_path: Path,
+    expected_publish_status_path: Path | None = None,
+    expected_freeze_run_status_path: Path | None = None,
+    expected_consistency_report_path: Path | None = None,
+    expected_transaction_id: str | None = None,
+    expected_source_commit_sha: str | None = None,
+) -> dict[str, Any]:
+    errors: list[str] = []
+    result: dict[str, Any] = {
+        "evidence_bundle_valid": False,
+        "receipt_validation_passed": False,
+        "validation_report_present": False,
+        "validation_report_valid_json": False,
+        "validation_report_schema_valid": False,
+        "receipt_sha_matches": False,
+        "transaction_id_matches": False,
+        "source_commit_matches": False,
+        "revalidation_matches_report": False,
+        "errors": errors,
+    }
+
+    revalidation = validate_freeze_completion_receipt(
+        receipt_path=receipt_path,
+        repo_root=repo_root,
+        run_root=run_root,
+        expected_artifact_manifest_path=expected_artifact_manifest_path,
+        expected_publish_status_path=expected_publish_status_path,
+        expected_freeze_run_status_path=expected_freeze_run_status_path,
+        expected_consistency_report_path=expected_consistency_report_path,
+        expected_transaction_id=expected_transaction_id,
+        expected_source_commit_sha=expected_source_commit_sha,
+    )
+    result["receipt_validation_passed"] = revalidation.get("validation_passed") is True
+
+    receipt_read = read_bound_file(receipt_path)
+    if not receipt_validation_path.is_file():
+        errors.append("receipt validation report missing")
+        result["errors"] = errors
+        return result
+    result["validation_report_present"] = True
+
+    report_read = read_bound_file(receipt_validation_path)
+    if report_read.error:
+        errors.append(f"receipt validation report unreadable: {report_read.error}")
+        result["errors"] = errors
+        return result
+    if not report_read.is_object or report_read.payload is None:
+        errors.append("receipt validation report must be a JSON object")
+        result["errors"] = errors
+        return result
+    result["validation_report_valid_json"] = True
+    report = report_read.payload
+
+    schema_ok, schema_errors = _validate_validation_report_schema(
+        report,
+        receipt_path=receipt_path,
+        run_root=run_root,
+        receipt_bytes_sha256=receipt_read.sha256,
+    )
+    result["validation_report_schema_valid"] = schema_ok
+    errors.extend(schema_errors)
+
+    report_sha = report.get("receipt_sha256")
+    if isinstance(report_sha, str) and report_sha.strip():
+        result["receipt_sha_matches"] = (
+            receipt_read.sha256 is not None
+            and report_sha.strip().lower() == receipt_read.sha256.lower()
+        )
+        if not result["receipt_sha_matches"]:
+            errors.append("receipt validation report sha binding mismatch")
+    elif report.get("validation_passed") is True:
+        errors.append("receipt validation report sha binding mismatch")
+
+    receipt_tx = _non_empty_tx((receipt_read.payload or {}).get("publish_transaction_id"))
+    if receipt_tx is None:
+        receipt_tx = _non_empty_tx((receipt_read.payload or {}).get("transaction_id"))
+    report_tx = _non_empty_tx(report.get("transaction_id"))
+    if report.get("validation_passed") is True:
+        if receipt_tx and report_tx and receipt_tx == report_tx:
+            result["transaction_id_matches"] = True
+        else:
+            errors.append("receipt validation report transaction mismatch")
+        receipt_source = _non_empty_tx((receipt_read.payload or {}).get("source_commit_sha"))
+        report_source = _non_empty_tx(report.get("source_commit_sha"))
+        if receipt_source and report_source and receipt_source == report_source:
+            result["source_commit_matches"] = True
+        else:
+            errors.append("receipt validation report source commit mismatch")
+        if expected_transaction_id and report_tx != expected_transaction_id:
+            errors.append("receipt validation report transaction mismatch")
+        if expected_source_commit_sha and report_source != expected_source_commit_sha:
+            errors.append("receipt validation report source commit mismatch")
+
+    report_passed = report.get("validation_passed") is True
+    revalidation_passed = revalidation.get("validation_passed") is True
+    if report_passed != revalidation_passed:
+        errors.append("receipt evidence bundle revalidation mismatch")
+    else:
+        flags_match = True
+        for flag in _RECEIPT_VALIDATION_MATCH_FLAGS:
+            if report.get(flag) != revalidation.get(flag):
+                flags_match = False
+                errors.append(f"receipt evidence bundle {flag} mismatch")
+        result["revalidation_matches_report"] = flags_match and report_passed
+
+    result["evidence_bundle_valid"] = not errors
+    result["errors"] = errors
+    return result
 
 
 def _validate_receipt_header_schema(receipt: dict[str, Any]) -> tuple[bool, list[str]]:
@@ -1245,15 +1510,31 @@ def _validate_receipt_header_schema(receipt: dict[str, Any]) -> tuple[bool, list
         errors.append(
             f"receipt freeze_completion_status must be passed, got {receipt_completion!r}"
         )
-    generated_at = receipt.get("generated_at")
-    if not isinstance(generated_at, str) or not generated_at.strip():
-        errors.append("receipt generated_at missing")
-    created_at = receipt.get("created_at")
-    if created_at is not None and generated_at is not None and created_at != generated_at:
+    generated_at = _required_non_empty_string(
+        receipt.get("generated_at"),
+        label="receipt generated_at",
+        errors=errors,
+    )
+    if generated_at:
+        _validate_iso8601_timestamp(
+            generated_at,
+            label="receipt generated_at",
+            errors=errors,
+        )
+    created_at = _required_non_empty_string(
+        receipt.get("created_at"),
+        label="receipt created_at",
+        errors=errors,
+    )
+    if created_at and generated_at and created_at != generated_at:
         errors.append("receipt created_at must match generated_at")
-    receipt_source = str(receipt.get("source_commit_sha") or "").strip()
-    if not receipt_source:
-        errors.append("receipt source_commit_sha missing")
+    source_commit_sha = _required_non_empty_string(
+        receipt.get("source_commit_sha"),
+        label="receipt source_commit_sha",
+        errors=errors,
+    )
+    if source_commit_sha and not _GIT_SHA_RE.match(source_commit_sha):
+        errors.append("receipt source_commit_sha has invalid git sha format")
     tx = receipt.get("transaction_id")
     publish_tx = receipt.get("publish_transaction_id")
     if not isinstance(tx, str) or not tx.strip():
@@ -1554,8 +1835,8 @@ def validate_freeze_completion_receipt(
 
     tx = receipt.get("transaction_id")
     publish_tx = receipt.get("publish_transaction_id")
-    receipt_tx = str(publish_tx or tx or "").strip()
-    receipt_source = str(receipt.get("source_commit_sha") or "").strip()
+    receipt_tx = _non_empty_tx(publish_tx) or _non_empty_tx(tx) or ""
+    receipt_source = _non_empty_tx(receipt.get("source_commit_sha")) or ""
 
     if expected_transaction_id is not None:
         result["transaction_id_matches"] = receipt_tx == expected_transaction_id
