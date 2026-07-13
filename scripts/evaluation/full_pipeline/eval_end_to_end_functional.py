@@ -112,6 +112,103 @@ def resolve_source_commit_sha() -> tuple[str | None, str | None]:
         return None, f"{type(exc).__name__}: {exc}"
 
 
+def resolve_worktree_provenance() -> dict[str, Any]:
+    try:
+        completed = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        return {
+            "source_tree_clean_at_start": None,
+            "dirty_path_count": None,
+            "commit_exact_reproduction_claimed": False,
+            "worktree_provenance_error": f"{type(exc).__name__}: {exc}",
+        }
+
+    dirty_lines = [
+        line
+        for line in completed.stdout.splitlines()
+        if line.strip()
+    ]
+    clean = len(dirty_lines) == 0
+
+    return {
+        "source_tree_clean_at_start": clean,
+        "dirty_path_count": len(dirty_lines),
+        "commit_exact_reproduction_claimed": clean,
+        "worktree_provenance_error": None,
+    }
+
+
+def validate_worktree_provenance(payload: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    clean = payload.get("source_tree_clean_at_start")
+    dirty_count = payload.get("dirty_path_count")
+    exact = payload.get("commit_exact_reproduction_claimed")
+    provenance_error = payload.get("worktree_provenance_error")
+
+    if clean is not None and not isinstance(clean, bool):
+        errors.append("source_tree_clean_at_start must be a bool or null")
+
+    if dirty_count is not None:
+        if (
+            not isinstance(dirty_count, int)
+            or isinstance(dirty_count, bool)
+            or dirty_count < 0
+        ):
+            errors.append("dirty_path_count must be a non-negative integer or null")
+
+    if not isinstance(exact, bool):
+        errors.append("commit_exact_reproduction_claimed must be a bool")
+
+    if provenance_error is not None and not isinstance(provenance_error, str):
+        errors.append("worktree_provenance_error must be a string or null")
+
+    if clean is True:
+        if dirty_count != 0:
+            errors.append("clean source tree requires dirty_path_count=0")
+        if exact is not True:
+            errors.append("clean source tree requires exact commit reproduction claim")
+        if provenance_error is not None:
+            errors.append("clean source tree requires worktree_provenance_error=null")
+    elif clean is False:
+        if (
+            not isinstance(dirty_count, int)
+            or isinstance(dirty_count, bool)
+            or dirty_count < 1
+        ):
+            errors.append("dirty source tree requires dirty_path_count>=1")
+        if exact is not False:
+            errors.append("dirty source tree cannot claim exact commit reproduction")
+        if provenance_error is not None:
+            errors.append("dirty source tree requires worktree_provenance_error=null")
+    elif clean is None:
+        if dirty_count is not None:
+            errors.append("unknown source tree requires dirty_path_count=null")
+        if exact is not False:
+            errors.append("unknown source tree cannot claim exact commit reproduction")
+        if not provenance_error:
+            errors.append("unknown source tree requires a non-empty worktree_provenance_error")
+
+    if exact is True and clean is not True:
+        errors.append("exact commit reproduction claim requires source_tree_clean_at_start=true")
+
+    if provenance_error and clean is not None:
+        errors.append("worktree_provenance_error requires source_tree_clean_at_start=null")
+
+    return errors
+
+
+def assert_worktree_provenance_contract(payload: dict[str, Any]) -> None:
+    errors = validate_worktree_provenance(payload)
+    if errors:
+        raise ValueError("invalid worktree provenance: " + "; ".join(errors))
+
+
 def sha256_file(path: Path) -> str:
     from fire_agent_demo.evaluation.freeze.checksum_validator import sha256_file as _sha256_file
 
@@ -517,11 +614,21 @@ def category_breakdown(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def build_markdown_summary(payload: dict[str, Any]) -> str:
+    assert_worktree_provenance_contract(payload)
     summary = safe_dict(payload.get("end_to_end_summary"))
+    clean_at_start = payload.get("source_tree_clean_at_start")
+    dirty_count = payload.get("dirty_path_count")
+    exact_claim = payload.get("commit_exact_reproduction_claimed")
+    provenance_error = payload.get("worktree_provenance_error")
+    clean_display = "unknown" if clean_at_start is None else json.dumps(clean_at_start)
+    dirty_display = "unknown" if dirty_count is None else json.dumps(dirty_count)
     lines = [
         "# Engineering End-to-End Functional Evaluation Summary",
         "",
         f"- HEAD SHA: `{payload.get('source_commit_sha')}`",
+        f"- Source tree clean at start: `{clean_display}`",
+        f"- Dirty path count: `{dirty_display}`",
+        f"- Exact commit reproduction claimed: `{json.dumps(exact_claim)}`",
         f"- Generated at: `{payload.get('generated_at')}`",
         f"- Case source: `{payload.get('case_source')}`",
         f"- Case file SHA256: `{payload.get('case_file_sha256')}`",
@@ -538,6 +645,8 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
         "It is an engineering E2E functional metric, not the FireAgent-Bench paper benchmark.",
         "",
     ]
+    if provenance_error:
+        lines.insert(6, f"- Worktree provenance error: `{provenance_error}`")
     return "\n".join(lines)
 
 
@@ -562,6 +671,7 @@ def evaluate(
 
     summary = summarize(results)
     source_commit_sha, source_commit_error = resolve_source_commit_sha()
+    worktree_provenance = resolve_worktree_provenance()
     evaluated_case_count = len(cases)
     if source_case_count is None:
         source_case_count = evaluated_case_count
@@ -584,6 +694,7 @@ def evaluate(
         "reference_case_usage": "none",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_commit_sha": source_commit_sha,
+        **worktree_provenance,
         "paid_api_used": False,
         "real_world_execution_allowed": False,
         "output_checks": OUTPUT_CHECKS,
@@ -599,8 +710,11 @@ def evaluate(
             "The score is an offline functional oracle over normal pipeline inputs and outputs, not real-world emergency accuracy.",
             "FireAgent-Bench remains the authoritative unified paper benchmark.",
             "The run does not write processed assets and does not authorize real-world execution.",
+            "source_commit_sha identifies the checked-out HEAD commit, not the full worktree content when source_tree_clean_at_start=false.",
+            "When source_tree_clean_at_start=false, the run may include uncommitted local changes and cannot claim exact reproduction from the recorded commit alone.",
         ],
     }
+    assert_worktree_provenance_contract(result)
     if source_commit_error:
         result["source_commit_error"] = source_commit_error
     if output_path is not None:
@@ -640,6 +754,44 @@ def _resolved_identity(path: Path) -> Path:
     return path.expanduser().resolve(strict=False)
 
 
+def _read_existing_output_snapshot(
+    path: Path,
+    *,
+    label: str,
+) -> bytes | None:
+    target_name = path.name
+    try:
+        is_dangling_symlink = path.is_symlink() and not path.exists()
+        exists = path.exists()
+        is_file = path.is_file()
+    except OSError as exc:
+        raise PairedOutputWriteError(
+            f"paired output preflight failed while checking {label} target "
+            f"{target_name}: {type(exc).__name__}: {exc}"
+        ) from exc
+
+    if is_dangling_symlink:
+        raise PairedOutputWriteError(
+            f"{label} target is a dangling symbolic link: {target_name}"
+        )
+
+    if not exists:
+        return None
+
+    if not is_file:
+        raise PairedOutputWriteError(
+            f"{label} target must be a regular file or absent: {target_name}"
+        )
+
+    try:
+        return path.read_bytes()
+    except OSError as exc:
+        raise PairedOutputWriteError(
+            f"paired output preflight failed while reading {label} target "
+            f"{target_name}: {type(exc).__name__}: {exc}"
+        ) from exc
+
+
 def write_evaluation_outputs(
     payload: dict[str, Any],
     *,
@@ -653,6 +805,8 @@ def write_evaluation_outputs(
             "JSON output and Markdown summary must use different target paths"
         )
 
+    previous_json = _read_existing_output_snapshot(output_path, label="JSON")
+    previous_summary = _read_existing_output_snapshot(summary_path, label="Markdown")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     json_text = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
@@ -660,8 +814,6 @@ def write_evaluation_outputs(
     nonce = uuid.uuid4().hex
     output_tmp = output_path.parent / f".{output_path.name}.{nonce}.tmp"
     summary_tmp = summary_path.parent / f".{summary_path.name}.{nonce}.tmp"
-    previous_json = output_path.read_bytes() if output_path.exists() else None
-    previous_summary = summary_path.read_bytes() if summary_path.exists() else None
     json_replaced = False
     summary_replaced = False
     primary_error: OSError | None = None

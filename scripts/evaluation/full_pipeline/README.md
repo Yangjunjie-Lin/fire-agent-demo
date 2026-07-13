@@ -49,6 +49,13 @@ python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py `
   --summary-output outputs/manual/e2e-summary/report.md
 ```
 
+Before writing paired JSON/Markdown outputs, the evaluator verifies that the
+two targets are different, that any existing target is a regular file, and that
+old target bytes can be read for best-effort rollback. Invalid targets fail
+closed before parent directories or temp files are created. This remains a
+best-effort paired write and does not claim a cross-file crash-atomic
+transaction.
+
 `end_to_end_summary.normal_input_output_accuracy` measures the final output side:
 
 ```text
@@ -73,6 +80,18 @@ Repository-external case files are recorded as `external:<filename>` plus
 `case_source_name`, `case_source_is_external=true`, and `case_file_sha256`;
 machine absolute paths are not written to the formal result payload. Metrics in
 the Markdown summary are generated from the same payload as the JSON file.
+
+The E2E payload records both `source_commit_sha` and worktree state at run
+start: `source_tree_clean_at_start`, `dirty_path_count`,
+`commit_exact_reproduction_claimed`, and `worktree_provenance_error`.
+`source_commit_sha` identifies the checked-out HEAD commit. Only
+`source_tree_clean_at_start=true` may set
+`commit_exact_reproduction_claimed=true`. Dirty engineering runs remain useful
+for debugging and regression, but when `source_tree_clean_at_start=false`, the
+run may include uncommitted local changes and cannot claim exact reproduction by
+checking out the recorded HEAD alone. The Markdown summary and stdout JSON are
+generated from the same payload as the disk JSON, and dirty path names are not
+listed by default.
 
 Module-level payload checks are intentionally excluded from this evaluator.
 Keep module behavior tests under `tests/modules/`, and keep cross-module

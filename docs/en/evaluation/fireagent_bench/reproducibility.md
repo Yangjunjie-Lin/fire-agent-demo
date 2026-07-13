@@ -103,6 +103,24 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --config 
 
 Without `--require-clean-start`, this is an engineering regeneration path — it must not be treated as a passed formal freeze.
 
+## Engineering E2E provenance and paired outputs
+
+The engineering E2E functional evaluator records both the checked-out HEAD SHA
+and the worktree state observed at run start. `source_commit_sha` identifies the
+base commit only. Only `source_tree_clean_at_start=true` may set
+`commit_exact_reproduction_claimed=true`. If
+`source_tree_clean_at_start=false`, the run may include uncommitted local
+changes; it can be useful for debugging and regression, but it cannot claim that
+checking out the recorded HEAD alone exactly reproduces the run. The JSON
+payload, Markdown summary, and stdout JSON are produced from the same payload,
+and dirty path names are not emitted by default.
+
+Before writing custom JSON/Markdown outputs, the evaluator preflights that the
+targets are different, any existing target is a regular file, and old target
+bytes are readable. Illegal or unreadable targets fail closed before creating
+parent directories or temp files. This is still a best-effort paired write and
+does not claim a cross-file crash-atomic transaction.
+
 ## Manifest binding
 
 Each formal reproduction writes:

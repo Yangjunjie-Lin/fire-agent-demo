@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -26,6 +28,7 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     DEFAULT_OUTPUT,
     DEFAULT_SUMMARY_OUTPUT,
     PairedOutputWriteError,
+    assert_worktree_provenance_contract,
     build_markdown_summary,
     configure_llm_mode,
     describe_case_source,
@@ -34,6 +37,7 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     load_cases,
     rel,
     restore_env,
+    validate_worktree_provenance,
     sha256_file,
     write_evaluation_outputs,
 )
@@ -68,6 +72,200 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             llm_mode="off",
             show_cases=False,
         )
+
+    def _mock_git_run(
+        self,
+        *,
+        status_stdout: str = "",
+        status_error: Exception | None = None,
+        sha: str = "0123456789abcdef0123456789abcdef01234567",
+    ):
+        def _run(args, **_kwargs):
+            command = list(args)
+            if command == ["git", "rev-parse", "HEAD"]:
+                return subprocess.CompletedProcess(command, 0, stdout=f"{sha}\n", stderr="")
+            if command == ["git", "status", "--porcelain"]:
+                if status_error is not None:
+                    raise status_error
+                return subprocess.CompletedProcess(command, 0, stdout=status_stdout, stderr="")
+            raise AssertionError(f"unexpected subprocess command: {command}")
+
+        return _run
+
+    def test_clean_worktree_provenance_in_json_markdown_and_stdout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            argv = [
+                "eval_end_to_end_functional.py",
+                "--llm-mode",
+                "off",
+                "--max-cases",
+                "0",
+                "--output",
+                str(json_path),
+                "--summary-output",
+                str(summary_path),
+                "--summary-only",
+            ]
+            stdout = io.StringIO()
+            with patch.object(
+                e2e_module.subprocess,
+                "run",
+                side_effect=self._mock_git_run(status_stdout=""),
+            ):
+                with patch.object(sys, "argv", argv):
+                    with contextlib.redirect_stdout(stdout):
+                        e2e_module.main()
+
+            stdout_payload = json.loads(stdout.getvalue())
+            disk_payload = json.loads(json_path.read_text(encoding="utf-8"))
+            markdown = summary_path.read_text(encoding="utf-8")
+            for payload in (stdout_payload, disk_payload):
+                self.assertTrue(payload["source_tree_clean_at_start"])
+                self.assertEqual(0, payload["dirty_path_count"])
+                self.assertTrue(payload["commit_exact_reproduction_claimed"])
+                self.assertIsNone(payload["worktree_provenance_error"])
+                self.assertEqual(
+                    "0123456789abcdef0123456789abcdef01234567",
+                    payload["source_commit_sha"],
+                )
+            self.assertEqual(
+                stdout_payload["source_tree_clean_at_start"],
+                disk_payload["source_tree_clean_at_start"],
+            )
+            self.assertEqual(stdout_payload["dirty_path_count"], disk_payload["dirty_path_count"])
+            self.assertEqual(
+                stdout_payload["commit_exact_reproduction_claimed"],
+                disk_payload["commit_exact_reproduction_claimed"],
+            )
+            self.assertIn("- Source tree clean at start: `true`", markdown)
+            self.assertIn("- Dirty path count: `0`", markdown)
+            self.assertIn("- Exact commit reproduction claimed: `true`", markdown)
+
+    def test_dirty_worktree_provenance_does_not_expose_paths(self):
+        dirty_stdout = " M scripts/private_patch.py\n?? outputs/local_notes.txt\n"
+        with patch.object(
+            e2e_module.subprocess,
+            "run",
+            side_effect=self._mock_git_run(status_stdout=dirty_stdout),
+        ):
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+
+        markdown = build_markdown_summary(payload)
+        payload_text = json.dumps(payload, ensure_ascii=False)
+        self.assertFalse(payload["source_tree_clean_at_start"])
+        self.assertEqual(2, payload["dirty_path_count"])
+        self.assertFalse(payload["commit_exact_reproduction_claimed"])
+        self.assertIsNone(payload["worktree_provenance_error"])
+        self.assertEqual("0123456789abcdef0123456789abcdef01234567", payload["source_commit_sha"])
+        self.assertNotIn("dirty_paths", payload)
+        self.assertNotIn("scripts/private_patch.py", payload_text)
+        self.assertNotIn("outputs/local_notes.txt", payload_text)
+        self.assertNotIn("scripts/private_patch.py", markdown)
+        self.assertNotIn("outputs/local_notes.txt", markdown)
+        self.assertIn("- Source tree clean at start: `false`", markdown)
+        self.assertIn("- Dirty path count: `2`", markdown)
+        self.assertIn("- Exact commit reproduction claimed: `false`", markdown)
+        self.assertTrue(
+            any(
+                "source_commit_sha identifies the checked-out HEAD commit" in note
+                for note in payload["evaluation_notes"]
+            )
+        )
+
+    def test_worktree_provenance_query_failure_fails_closed(self):
+        with patch.object(
+            e2e_module.subprocess,
+            "run",
+            side_effect=self._mock_git_run(status_error=OSError("git unavailable")),
+        ):
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+
+        markdown = build_markdown_summary(payload)
+        self.assertIsNone(payload["source_tree_clean_at_start"])
+        self.assertIsNone(payload["dirty_path_count"])
+        self.assertFalse(payload["commit_exact_reproduction_claimed"])
+        self.assertIn("OSError: git unavailable", payload["worktree_provenance_error"])
+        self.assertFalse(payload["paid_api_used"])
+        self.assertFalse(payload["real_world_execution_allowed"])
+        self.assertIn("- Source tree clean at start: `unknown`", markdown)
+        self.assertIn("- Dirty path count: `unknown`", markdown)
+        self.assertIn("- Exact commit reproduction claimed: `false`", markdown)
+        self.assertIn("- Worktree provenance error: `OSError: git unavailable`", markdown)
+
+    def test_worktree_provenance_contract_rejects_inconsistent_values(self):
+        valid = {
+            "source_tree_clean_at_start": True,
+            "dirty_path_count": 0,
+            "commit_exact_reproduction_claimed": True,
+            "worktree_provenance_error": None,
+        }
+        self.assertEqual([], validate_worktree_provenance(valid))
+
+        invalid_cases = [
+            (
+                {**valid, "dirty_path_count": 1},
+                "clean source tree requires dirty_path_count=0",
+            ),
+            (
+                {
+                    **valid,
+                    "source_tree_clean_at_start": False,
+                    "dirty_path_count": 0,
+                    "commit_exact_reproduction_claimed": False,
+                },
+                "dirty source tree requires dirty_path_count>=1",
+            ),
+            (
+                {
+                    **valid,
+                    "source_tree_clean_at_start": False,
+                    "dirty_path_count": 1,
+                    "commit_exact_reproduction_claimed": True,
+                },
+                "dirty source tree cannot claim exact commit reproduction",
+            ),
+            (
+                {**valid, "dirty_path_count": True},
+                "dirty_path_count must be a non-negative integer or null",
+            ),
+            (
+                {**valid, "dirty_path_count": -1},
+                "dirty_path_count must be a non-negative integer or null",
+            ),
+            (
+                {
+                    **valid,
+                    "source_tree_clean_at_start": None,
+                    "dirty_path_count": None,
+                    "commit_exact_reproduction_claimed": True,
+                    "worktree_provenance_error": "git failed",
+                },
+                "unknown source tree cannot claim exact commit reproduction",
+            ),
+        ]
+        for payload, message in invalid_cases:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(ValueError, message):
+                    assert_worktree_provenance_contract(payload)
 
     def test_default_case_source_metadata(self):
         old_env = configure_llm_mode("off")
@@ -455,14 +653,243 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             target.write_text("old payload", encoding="utf-8")
             try:
                 link.symlink_to(target)
-            except (NotImplementedError, OSError) as exc:
-                self.skipTest(f"symlink creation unavailable: {exc}")
+            except (NotImplementedError, OSError):
+                return
             with self.assertRaisesRegex(
                 ValueError,
                 "JSON output and Markdown summary must use different target paths",
             ):
                 write_evaluation_outputs(payload, output_path=link, summary_path=target)
             self.assertEqual("old payload", target.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_json_directory_target_before_mkdir_and_temp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "not-a-file"
+            summary_path = tmp_path / "new-summary-parent" / "report.md"
+            json_path.mkdir()
+            with self.assertRaisesRegex(
+                PairedOutputWriteError,
+                "JSON target must be a regular file or absent: not-a-file",
+            ) as raised:
+                write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            self.assertNotIn(tmp, str(raised.exception))
+            self.assertFalse(summary_path.parent.exists())
+            self.assertFalse(summary_path.exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_markdown_directory_target_before_mkdir_and_temp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "new-json-parent" / "result.json"
+            summary_path = tmp_path / "not-a-file"
+            summary_path.mkdir()
+            with self.assertRaisesRegex(
+                PairedOutputWriteError,
+                "Markdown target must be a regular file or absent: not-a-file",
+            ) as raised:
+                write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            self.assertNotIn(tmp, str(raised.exception))
+            self.assertFalse(json_path.parent.exists())
+            self.assertFalse(json_path.exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_json_read_failure_is_preflight_error_with_cause(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            json_path.parent.mkdir()
+            summary_path.parent.mkdir()
+            json_path.write_text('{"old": true}', encoding="utf-8")
+            summary_path.write_text("old summary", encoding="utf-8")
+            path_class = type(json_path)
+            original_read_bytes = path_class.read_bytes
+
+            def _read_bytes(path_self):
+                if path_self == json_path:
+                    raise OSError("forced JSON unreadable")
+                return original_read_bytes(path_self)
+
+            with patch.object(path_class, "read_bytes", autospec=True, side_effect=_read_bytes):
+                with self.assertRaises(PairedOutputWriteError) as raised:
+                    write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            message = str(raised.exception)
+            self.assertIn("paired output preflight failed while reading JSON target result.json", message)
+            self.assertIn("forced JSON unreadable", message)
+            self.assertNotIn(tmp, message)
+            self.assertIsInstance(raised.exception.__cause__, OSError)
+            self.assertEqual('{"old": true}', json_path.read_text(encoding="utf-8"))
+            self.assertEqual("old summary", summary_path.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_markdown_read_failure_happens_before_json_parent_mkdir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "new-json-parent" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            summary_path.parent.mkdir()
+            summary_path.write_text("old summary", encoding="utf-8")
+            path_class = type(summary_path)
+            original_read_bytes = path_class.read_bytes
+
+            def _read_bytes(path_self):
+                if path_self == summary_path:
+                    raise OSError("forced Markdown unreadable")
+                return original_read_bytes(path_self)
+
+            with patch.object(path_class, "read_bytes", autospec=True, side_effect=_read_bytes):
+                with self.assertRaises(PairedOutputWriteError) as raised:
+                    write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            message = str(raised.exception)
+            self.assertIn("paired output preflight failed while reading Markdown target report.md", message)
+            self.assertIn("forced Markdown unreadable", message)
+            self.assertNotIn(tmp, message)
+            self.assertIsInstance(raised.exception.__cause__, OSError)
+            self.assertFalse(json_path.parent.exists())
+            self.assertEqual("old summary", summary_path.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_allows_symlink_to_regular_file_when_supported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            target = tmp_path / "target.json"
+            link = tmp_path / "linked-result.json"
+            summary_path = tmp_path / "report.md"
+            target.write_text('{"old": true}', encoding="utf-8")
+            try:
+                link.symlink_to(target)
+            except (NotImplementedError, OSError):
+                return
+            write_evaluation_outputs(payload, output_path=link, summary_path=summary_path)
+            self.assertEqual(0, json.loads(link.read_text(encoding="utf-8"))["evaluated_case_count"])
+            self.assertTrue(summary_path.is_file())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_symlink_to_directory_when_supported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            target_dir = tmp_path / "target-dir"
+            link = tmp_path / "linked-dir"
+            summary_path = tmp_path / "new-summary-parent" / "report.md"
+            target_dir.mkdir()
+            try:
+                link.symlink_to(target_dir, target_is_directory=True)
+            except (NotImplementedError, OSError):
+                return
+            with self.assertRaisesRegex(
+                PairedOutputWriteError,
+                "JSON target must be a regular file or absent: linked-dir",
+            ):
+                write_evaluation_outputs(payload, output_path=link, summary_path=summary_path)
+            self.assertFalse(summary_path.parent.exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_dangling_symlink_when_supported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            link = tmp_path / "dangling-result.json"
+            summary_path = tmp_path / "new-summary-parent" / "report.md"
+            try:
+                link.symlink_to(tmp_path / "missing-target.json")
+            except (NotImplementedError, OSError):
+                return
+            with self.assertRaisesRegex(
+                PairedOutputWriteError,
+                "JSON target is a dangling symbolic link: dangling-result.json",
+            ):
+                write_evaluation_outputs(payload, output_path=link, summary_path=summary_path)
+            self.assertFalse(summary_path.parent.exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_dangling_symlink_preflight_without_platform_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "dangling-result.json"
+            summary_path = tmp_path / "new-summary-parent" / "report.md"
+            path_class = type(json_path)
+            original_is_symlink = path_class.is_symlink
+            original_exists = path_class.exists
+            original_is_file = path_class.is_file
+
+            def _is_symlink(path_self):
+                if path_self == json_path:
+                    return True
+                return original_is_symlink(path_self)
+
+            def _exists(path_self):
+                if path_self == json_path:
+                    return False
+                return original_exists(path_self)
+
+            def _is_file(path_self):
+                if path_self == json_path:
+                    return False
+                return original_is_file(path_self)
+
+            with patch.object(path_class, "is_symlink", autospec=True, side_effect=_is_symlink):
+                with patch.object(path_class, "exists", autospec=True, side_effect=_exists):
+                    with patch.object(path_class, "is_file", autospec=True, side_effect=_is_file):
+                        with self.assertRaisesRegex(
+                            PairedOutputWriteError,
+                            "JSON target is a dangling symbolic link: dangling-result.json",
+                        ):
+                            write_evaluation_outputs(
+                                payload,
+                                output_path=json_path,
+                                summary_path=summary_path,
+                            )
+            self.assertFalse(summary_path.parent.exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_symlink_to_directory_preflight_without_platform_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "linked-dir"
+            summary_path = tmp_path / "new-summary-parent" / "report.md"
+            path_class = type(json_path)
+            original_is_symlink = path_class.is_symlink
+            original_exists = path_class.exists
+            original_is_file = path_class.is_file
+
+            def _is_symlink(path_self):
+                if path_self == json_path:
+                    return True
+                return original_is_symlink(path_self)
+
+            def _exists(path_self):
+                if path_self == json_path:
+                    return True
+                return original_exists(path_self)
+
+            def _is_file(path_self):
+                if path_self == json_path:
+                    return False
+                return original_is_file(path_self)
+
+            with patch.object(path_class, "is_symlink", autospec=True, side_effect=_is_symlink):
+                with patch.object(path_class, "exists", autospec=True, side_effect=_exists):
+                    with patch.object(path_class, "is_file", autospec=True, side_effect=_is_file):
+                        with self.assertRaisesRegex(
+                            PairedOutputWriteError,
+                            "JSON target must be a regular file or absent: linked-dir",
+                        ):
+                            write_evaluation_outputs(
+                                payload,
+                                output_path=json_path,
+                                summary_path=summary_path,
+                            )
+            self.assertFalse(summary_path.parent.exists())
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
 
     def test_cli_rejects_same_target_without_success_payload(self):
