@@ -39,6 +39,7 @@ from fire_agent_demo.evaluation.freeze.preflight import (
 from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
 from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
     FreezeReceiptWriteError,
+    build_final_receipt_validation_report_payload,
     build_receipt_validation_report_payload,
     read_bound_file,
     try_write_freeze_completion_receipt_validation_report,
@@ -190,6 +191,77 @@ def _final_receipt_sha_flags_ok(revalidation: dict[str, Any]) -> bool:
     )
 
 
+def _compute_formal_eligible(
+    *,
+    execution_class: str,
+    source_tree_clean_at_start: bool,
+    behind_main: int | None,
+    receipt_evidence_complete: bool,
+    final_receipt_revalidation_passed: bool,
+    final_bundle_revalidation_passed: bool,
+) -> bool:
+    return (
+        execution_class == "formal"
+        and source_tree_clean_at_start is True
+        and (behind_main if behind_main is not None else 0) == 0
+        and receipt_evidence_complete
+        and final_receipt_revalidation_passed
+        and final_bundle_revalidation_passed
+    )
+
+
+def _enrich_initial_receipt_validation_report(
+    report_payload: dict[str, Any],
+    *,
+    execution_class: str,
+    source_tree_clean_at_start: bool,
+    behind_main: int | None,
+) -> dict[str, Any]:
+    return {
+        **report_payload,
+        "evidence_closure_phase": "initial",
+        "execution_class": execution_class,
+        "source_tree_clean_at_start": source_tree_clean_at_start,
+        "behind_main": behind_main,
+        "receipt_evidence_complete": False,
+        "formal_receipt_evidence_complete": False,
+        "formal_eligible": False,
+        "errors": [],
+        "validation_passed": report_payload.get("validation_passed") is True,
+    }
+
+
+def _run_final_receipt_revalidation(
+    *,
+    receipt_path: Path,
+    repo_root: Path,
+    run_root: Path,
+    paper_manifest_path: Path,
+    publish_status_path: Path,
+    freeze_run_status_path: Path,
+    consistency_path: Path,
+    transaction_id: str,
+    source_commit_sha: str,
+) -> tuple[dict[str, Any], list[str]]:
+    errors: list[str] = []
+    final_receipt_revalidation = validate_freeze_completion_receipt(
+        receipt_path=receipt_path,
+        repo_root=repo_root,
+        run_root=run_root,
+        expected_artifact_manifest_path=paper_manifest_path,
+        expected_publish_status_path=publish_status_path,
+        expected_freeze_run_status_path=freeze_run_status_path,
+        expected_consistency_report_path=consistency_path,
+        expected_transaction_id=transaction_id,
+        expected_source_commit_sha=source_commit_sha,
+    )
+    if not final_receipt_revalidation.get("validation_passed"):
+        errors.append("receipt revalidation failed")
+    elif not _final_receipt_sha_flags_ok(final_receipt_revalidation):
+        errors.append("final receipt revalidation sha binding failed")
+    return final_receipt_revalidation, errors
+
+
 def _run_final_receipt_evidence_revalidation(
     *,
     receipt_path: Path,
@@ -247,9 +319,33 @@ def _success_receipt_outcome(
     final_receipt_revalidation: dict[str, Any],
     final_bundle_revalidation: dict[str, Any],
     execution_class: str,
+    source_tree_clean_at_start: bool,
+    behind_main: int | None,
 ) -> dict[str, Any]:
-    if execution_class != "formal":
-        enriched["formal_eligible"] = False
+    final_bundle_passed = final_bundle_revalidation.get("evidence_bundle_valid") is True
+    final_receipt_passed = final_receipt_revalidation.get("validation_passed") is True
+    receipt_evidence_complete = (
+        enriched.get("initial_evidence_bundle_valid") is True
+        and final_receipt_passed
+        and enriched.get("final_receipt_sha_bindings_passed") is True
+        and final_bundle_passed
+    )
+    formal_receipt_evidence_complete = receipt_evidence_complete and execution_class == "formal"
+    formal_eligible = _compute_formal_eligible(
+        execution_class=execution_class,
+        source_tree_clean_at_start=source_tree_clean_at_start,
+        behind_main=behind_main,
+        receipt_evidence_complete=receipt_evidence_complete,
+        final_receipt_revalidation_passed=final_receipt_passed,
+        final_bundle_revalidation_passed=final_bundle_passed,
+    )
+    enriched = {
+        **enriched,
+        "final_bundle_revalidation_passed": final_bundle_passed,
+        "receipt_evidence_complete": receipt_evidence_complete,
+        "formal_receipt_evidence_complete": formal_receipt_evidence_complete,
+        "formal_eligible": formal_eligible,
+    }
     return {
         **prior_consistency,
         "disk_consistency": prior_consistency,
@@ -372,10 +468,15 @@ def _apply_receipt_validation_outcome(
     prior_consistency: dict[str, Any],
 ) -> tuple[int, dict[str, Any]]:
     if receipt_validation.get("validation_passed"):
-        report_payload = build_receipt_validation_report_payload(
-            receipt_validation,
-            receipt_path=receipt_path,
-            run_root=run_root,
+        report_payload = _enrich_initial_receipt_validation_report(
+            build_receipt_validation_report_payload(
+                receipt_validation,
+                receipt_path=receipt_path,
+                run_root=run_root,
+            ),
+            execution_class=execution_class,
+            source_tree_clean_at_start=source_tree_clean_at_start,
+            behind_main=behind_main,
         )
         report_written, report_error = try_write_freeze_completion_receipt_validation_report(
             receipt_validation_path,
@@ -387,6 +488,7 @@ def _apply_receipt_validation_outcome(
             "receipt_validation_report_written": report_written,
             "receipt_validation_report_error": report_error,
             "formal_receipt_evidence_complete": False,
+            "formal_eligible": False,
         }
         if not report_written:
             if execution_class == "formal":
@@ -412,7 +514,7 @@ def _apply_receipt_validation_outcome(
             enriched["formal_eligible"] = False
             return 0, {**prior_consistency, "receipt_validation": enriched}
 
-        bundle = validate_freeze_receipt_evidence_bundle(
+        initial_bundle = validate_freeze_receipt_evidence_bundle(
             receipt_path=receipt_path,
             receipt_validation_path=receipt_validation_path,
             repo_root=repo_root,
@@ -424,10 +526,11 @@ def _apply_receipt_validation_outcome(
             expected_transaction_id=str(publish_report.get("transaction_id") or ""),
             expected_source_commit_sha=source_commit_sha,
         )
-        enriched["evidence_bundle"] = bundle
-        if not bundle.get("evidence_bundle_valid"):
+        enriched["initial_evidence_bundle"] = initial_bundle
+        enriched["initial_evidence_bundle_valid"] = initial_bundle.get("evidence_bundle_valid") is True
+        if not initial_bundle.get("evidence_bundle_valid"):
             failure_reason = (
-                bundle.get("errors") or ["receipt evidence bundle validation failed"]
+                initial_bundle.get("errors") or ["receipt evidence bundle validation failed"]
             )[0]
             if execution_class == "formal":
                 return _finalize_receipt_evidence_failure(
@@ -438,7 +541,7 @@ def _apply_receipt_validation_outcome(
                     consistency_path=consistency_path,
                     receipt_path=receipt_path,
                     receipt_validation_path=receipt_validation_path,
-                    receipt_validation={**enriched, "errors": list(bundle.get("errors") or [])},
+                    receipt_validation={**enriched, "errors": list(initial_bundle.get("errors") or [])},
                     execution_class=execution_class,
                     behind_main=behind_main,
                     source_tree_clean_at_start=source_tree_clean_at_start,
@@ -453,18 +556,15 @@ def _apply_receipt_validation_outcome(
                 prior_consistency=prior_consistency,
                 enriched=enriched,
                 final_receipt_revalidation=receipt_validation,
-                final_bundle_revalidation=bundle,
+                final_bundle_revalidation=initial_bundle,
                 execution_class=execution_class,
+                source_tree_clean_at_start=source_tree_clean_at_start,
+                behind_main=behind_main,
             )
 
         transaction_id = str(publish_report.get("transaction_id") or "")
-        (
-            final_receipt_revalidation,
-            final_bundle_revalidation,
-            final_errors,
-        ) = _run_final_receipt_evidence_revalidation(
+        final_receipt_revalidation, receipt_errors = _run_final_receipt_revalidation(
             receipt_path=receipt_path,
-            receipt_validation_path=receipt_validation_path,
             repo_root=repo_root,
             run_root=run_root,
             paper_manifest_path=paper_manifest_path,
@@ -474,9 +574,9 @@ def _apply_receipt_validation_outcome(
             transaction_id=transaction_id,
             source_commit_sha=source_commit_sha,
         )
-        enriched["formal_receipt_evidence_complete"] = not final_errors
-        if final_errors:
-            failure_reason = final_errors[0]
+        final_receipt_sha_bindings_passed = not receipt_errors
+        if receipt_errors:
+            failure_reason = receipt_errors[0]
             if execution_class == "formal":
                 return _finalize_receipt_evidence_failure(
                     run_root=run_root,
@@ -486,7 +586,108 @@ def _apply_receipt_validation_outcome(
                     consistency_path=consistency_path,
                     receipt_path=receipt_path,
                     receipt_validation_path=receipt_validation_path,
-                    receipt_validation={**enriched, "errors": final_errors},
+                    receipt_validation={**enriched, "errors": receipt_errors},
+                    execution_class=execution_class,
+                    behind_main=behind_main,
+                    source_tree_clean_at_start=source_tree_clean_at_start,
+                    staging_used=staging_used,
+                    atomic_publish_used=atomic_publish_used,
+                    final_mirror=final_mirror,
+                    failure_reason=failure_reason,
+                )
+            enriched["formal_eligible"] = False
+            return 0, _success_receipt_outcome(
+                prior_consistency=prior_consistency,
+                enriched=enriched,
+                final_receipt_revalidation=final_receipt_revalidation,
+                final_bundle_revalidation=initial_bundle,
+                execution_class=execution_class,
+                source_tree_clean_at_start=source_tree_clean_at_start,
+                behind_main=behind_main,
+            )
+
+        final_report_payload = build_final_receipt_validation_report_payload(
+            base_report=report_payload,
+            receipt_validation=receipt_validation,
+            final_receipt_revalidation=final_receipt_revalidation,
+            execution_class=execution_class,
+            source_tree_clean_at_start=source_tree_clean_at_start,
+            behind_main=behind_main,
+            initial_evidence_bundle_valid=True,
+            final_receipt_sha_bindings_passed=final_receipt_sha_bindings_passed,
+        )
+        final_report_written, final_report_error = try_write_freeze_completion_receipt_validation_report(
+            receipt_validation_path,
+            final_report_payload,
+        )
+        enriched = {
+            **final_report_payload,
+            "receipt_validation_passed": True,
+            "receipt_validation_report_written": final_report_written,
+            "receipt_validation_report_error": final_report_error,
+            "initial_evidence_bundle_valid": True,
+            "final_receipt_sha_bindings_passed": final_receipt_sha_bindings_passed,
+        }
+        if not final_report_written:
+            if execution_class == "formal":
+                return _finalize_receipt_evidence_failure(
+                    run_root=run_root,
+                    paper_manifest_path=paper_manifest_path,
+                    publish_status_path=publish_status_path,
+                    freeze_run_status_path=freeze_run_status_path,
+                    consistency_path=consistency_path,
+                    receipt_path=receipt_path,
+                    receipt_validation_path=receipt_validation_path,
+                    receipt_validation={**enriched, "errors": [final_report_error or "final report write failed"]},
+                    execution_class=execution_class,
+                    behind_main=behind_main,
+                    source_tree_clean_at_start=source_tree_clean_at_start,
+                    staging_used=staging_used,
+                    atomic_publish_used=atomic_publish_used,
+                    final_mirror=final_mirror,
+                    failure_reason="final receipt validation report could not be persisted",
+                )
+            enriched["formal_eligible"] = False
+            return 0, _success_receipt_outcome(
+                prior_consistency=prior_consistency,
+                enriched=enriched,
+                final_receipt_revalidation=final_receipt_revalidation,
+                final_bundle_revalidation=initial_bundle,
+                execution_class=execution_class,
+                source_tree_clean_at_start=source_tree_clean_at_start,
+                behind_main=behind_main,
+            )
+
+        final_bundle_revalidation = validate_freeze_receipt_evidence_bundle(
+            receipt_path=receipt_path,
+            receipt_validation_path=receipt_validation_path,
+            repo_root=repo_root,
+            run_root=run_root,
+            expected_artifact_manifest_path=paper_manifest_path,
+            expected_publish_status_path=publish_status_path,
+            expected_freeze_run_status_path=freeze_run_status_path,
+            expected_consistency_report_path=consistency_path,
+            expected_transaction_id=transaction_id,
+            expected_source_commit_sha=source_commit_sha,
+        )
+        if not final_bundle_revalidation.get("evidence_bundle_valid"):
+            failure_reason = (
+                final_bundle_revalidation.get("errors")
+                or ["receipt evidence bundle revalidation failed"]
+            )[0]
+            if execution_class == "formal":
+                return _finalize_receipt_evidence_failure(
+                    run_root=run_root,
+                    paper_manifest_path=paper_manifest_path,
+                    publish_status_path=publish_status_path,
+                    freeze_run_status_path=freeze_run_status_path,
+                    consistency_path=consistency_path,
+                    receipt_path=receipt_path,
+                    receipt_validation_path=receipt_validation_path,
+                    receipt_validation={
+                        **enriched,
+                        "errors": list(final_bundle_revalidation.get("errors") or []),
+                    },
                     execution_class=execution_class,
                     behind_main=behind_main,
                     source_tree_clean_at_start=source_tree_clean_at_start,
@@ -502,6 +703,8 @@ def _apply_receipt_validation_outcome(
                 final_receipt_revalidation=final_receipt_revalidation,
                 final_bundle_revalidation=final_bundle_revalidation,
                 execution_class=execution_class,
+                source_tree_clean_at_start=source_tree_clean_at_start,
+                behind_main=behind_main,
             )
 
         return 0, _success_receipt_outcome(
@@ -510,6 +713,8 @@ def _apply_receipt_validation_outcome(
             final_receipt_revalidation=final_receipt_revalidation,
             final_bundle_revalidation=final_bundle_revalidation,
             execution_class=execution_class,
+            source_tree_clean_at_start=source_tree_clean_at_start,
+            behind_main=behind_main,
         )
 
     return _finalize_receipt_evidence_failure(

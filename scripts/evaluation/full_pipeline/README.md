@@ -2,12 +2,14 @@
 
 This folder contains run-oriented full-pipeline evaluators.
 
-## Preferred full-pipeline metric
+## Preferred engineering E2E functional metric
 
-Use the independent end-to-end functional evaluator when reporting whole-system
-performance. It does not use SAFE-Router reference cases. It runs normal user
-inputs through `run_full_pipeline()` and scores only the final user-visible
-pipeline output against a separate functional oracle.
+Use the engineering end-to-end functional evaluator when reporting whole-system
+engineering regression performance. It does not use SAFE-Router reference cases.
+It runs normal user inputs through `run_full_pipeline()` and scores only the
+final user-visible pipeline output against a separate functional oracle.
+
+FireAgent-Bench remains the authoritative unified paper benchmark.
 
 ```powershell
 python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode mock
@@ -25,10 +27,11 @@ Input:
 tests/evaluation/data/full_pipeline/end_to_end_functional_cases.jsonl
 ```
 
-Output:
+Default outputs (machine-generated; do not hand-edit):
 
 ```text
-tests/evaluation/data/full_pipeline/end_to_end_functional_results.json
+outputs/evaluation/full_pipeline/end_to_end_functional_results.json
+outputs/evaluation/full_pipeline/end_to_end_functional_summary.md
 ```
 
 `end_to_end_summary.normal_input_output_accuracy` measures the final output side:
@@ -44,9 +47,14 @@ output_required_tools_visible
 output_routing_decisions_visible
 ```
 
-This is still an offline functional oracle, not real-world emergency accuracy.
+This is an offline functional oracle for engineering E2E regression, not
+real-world emergency accuracy and not the FireAgent-Bench paper benchmark.
 It is intended to answer: "given a normal input, does the full pipeline produce
 the expected safe final state and user-visible output?"
+
+Custom `--cases` paths, file SHA256, and evaluated case counts are recorded in
+the JSON payload. Metrics in the Markdown summary are generated from the same
+payload as the JSON file.
 
 Module-level payload checks are intentionally excluded from this evaluator.
 Keep module behavior tests under `tests/modules/`, and keep cross-module

@@ -1263,6 +1263,12 @@ def build_receipt_validation_report_payload(
     publish_transaction_id = _non_empty_tx(receipt_payload.get("publish_transaction_id"))
     source_commit_sha = _non_empty_tx(receipt_payload.get("source_commit_sha"))
 
+    errors = validation.get("errors")
+    if errors is None:
+        errors = []
+    elif not isinstance(errors, list):
+        errors = [str(errors)]
+
     return {
         **validation,
         "validation_report_type": RECEIPT_VALIDATION_REPORT_TYPE,
@@ -1274,7 +1280,131 @@ def build_receipt_validation_report_payload(
         "publish_transaction_id": publish_transaction_id,
         "source_commit_sha": source_commit_sha,
         "validated_at": datetime.now(timezone.utc).isoformat(),
+        "errors": errors,
     }
+
+
+def build_final_receipt_validation_report_payload(
+    *,
+    base_report: dict[str, Any],
+    receipt_validation: dict[str, Any],
+    final_receipt_revalidation: dict[str, Any],
+    execution_class: str,
+    source_tree_clean_at_start: bool,
+    behind_main: int | None,
+    initial_evidence_bundle_valid: bool,
+    final_receipt_sha_bindings_passed: bool,
+) -> dict[str, Any]:
+    """Build the final evidence-closure validation report candidate for disk persistence."""
+    finalized_at = datetime.now(timezone.utc).isoformat()
+    final_receipt_revalidation_passed = final_receipt_revalidation.get("validation_passed") is True
+    receipt_evidence_complete = (
+        initial_evidence_bundle_valid
+        and final_receipt_revalidation_passed
+        and final_receipt_sha_bindings_passed
+    )
+    # Candidate final report claims closure of receipt-side evidence. Formal
+    # eligibility and final_bundle_revalidation_passed are asserted here and
+    # then independently verified by running the Evidence Bundle Validator
+    # after this payload is written; success returns only if that validator passes.
+    formal_receipt_evidence_complete = (
+        receipt_evidence_complete and execution_class == "formal"
+    )
+    formal_eligible = (
+        execution_class == "formal"
+        and source_tree_clean_at_start is True
+        and (behind_main if behind_main is not None else 0) == 0
+        and receipt_evidence_complete
+    )
+
+    return {
+        **base_report,
+        "evidence_closure_phase": "final",
+        "validation_passed": True,
+        "errors": [],
+        "header_schema_valid": receipt_validation.get("header_schema_valid"),
+        "binding_schema_valid": receipt_validation.get("binding_schema_valid"),
+        "schema_valid": receipt_validation.get("schema_valid"),
+        "semantic_validation_passed": receipt_validation.get("semantic_validation_passed"),
+        "artifact_manifest_sha_matches": final_receipt_revalidation.get("artifact_manifest_sha_matches"),
+        "publish_status_sha_matches": final_receipt_revalidation.get("publish_status_sha_matches"),
+        "freeze_run_status_sha_matches": final_receipt_revalidation.get("freeze_run_status_sha_matches"),
+        "consistency_report_sha_matches": final_receipt_revalidation.get("consistency_report_sha_matches"),
+        "execution_class": execution_class,
+        "source_tree_clean_at_start": source_tree_clean_at_start,
+        "behind_main": behind_main,
+        "initial_evidence_bundle_valid": initial_evidence_bundle_valid,
+        "final_receipt_revalidation_passed": final_receipt_revalidation_passed,
+        "final_receipt_sha_bindings_passed": final_receipt_sha_bindings_passed,
+        "final_bundle_revalidation_passed": True,
+        "receipt_evidence_complete": receipt_evidence_complete,
+        "formal_receipt_evidence_complete": formal_receipt_evidence_complete,
+        "formal_eligible": formal_eligible,
+        "finalized_at": finalized_at,
+    }
+
+
+def _validate_validation_report_errors(
+    report: dict[str, Any],
+    *,
+    errors: list[str],
+) -> bool:
+    validation_passed = report.get("validation_passed") is True
+    report_errors = report.get("errors")
+    if "errors" not in report:
+        errors.append("validation report missing errors")
+        return False
+    if not isinstance(report_errors, list):
+        errors.append("validation report errors must be a list")
+        return False
+    for idx, item in enumerate(report_errors):
+        if not isinstance(item, str) or not item.strip():
+            errors.append(f"validation report errors[{idx}] must be a non-empty string")
+    if validation_passed and report_errors != []:
+        errors.append("successful receipt validation report must have errors=[]")
+    if report.get("validation_passed") is False and not report_errors:
+        errors.append("failed receipt validation report must include errors")
+    return True
+
+
+def _validate_validation_report_execution_context(
+    report: dict[str, Any],
+    *,
+    errors: list[str],
+) -> None:
+    execution_class = report.get("execution_class")
+    if execution_class not in {"engineering", "formal"}:
+        errors.append("validation report execution_class must be engineering or formal")
+
+    clean_start = report.get("source_tree_clean_at_start")
+    if not isinstance(clean_start, bool):
+        errors.append("validation report source_tree_clean_at_start must be a bool")
+
+    behind_main = report.get("behind_main")
+    if behind_main is not None:
+        if not isinstance(behind_main, int) or isinstance(behind_main, bool) or behind_main < 0:
+            errors.append("validation report behind_main must be a non-negative integer or null")
+
+    for field in (
+        "receipt_evidence_complete",
+        "formal_receipt_evidence_complete",
+        "formal_eligible",
+    ):
+        if field in report and not isinstance(report.get(field), bool):
+            errors.append(f"validation report {field} must be a bool")
+
+    phase = report.get("evidence_closure_phase")
+    if phase is not None and phase not in {"initial", "final"}:
+        errors.append("validation report evidence_closure_phase must be initial or final")
+
+    if phase == "final" and report.get("validation_passed") is True:
+        for flag in (
+            "initial_evidence_bundle_valid",
+            "final_receipt_revalidation_passed",
+            "final_receipt_sha_bindings_passed",
+        ):
+            if report.get(flag) is not True:
+                errors.append(f"validation report missing or false {flag}")
 
 
 def try_write_freeze_completion_receipt_validation_report(
@@ -1376,6 +1506,10 @@ def _validate_validation_report_schema(
             errors.append("validation report receipt_sha256 must be a string")
         elif not _is_valid_sha256_hex(report_sha.strip().lower()):
             errors.append("validation report receipt_sha256 has invalid sha256 format")
+
+    _validate_validation_report_errors(report, errors=errors)
+    if "execution_class" in report or report.get("evidence_closure_phase") in {"initial", "final"}:
+        _validate_validation_report_execution_context(report, errors=errors)
 
     return not errors, errors
 
@@ -1481,6 +1615,10 @@ def validate_freeze_receipt_evidence_bundle(
 
     report_passed = report.get("validation_passed") is True
     revalidation_passed = revalidation.get("validation_passed") is True
+    report_errors = report.get("errors")
+    success_errors_valid = isinstance(report_errors, list) and report_errors == []
+    if not success_errors_valid and report_passed:
+        errors.append("successful receipt validation report must have errors=[]")
     if not report_passed:
         errors.append("receipt validation report does not certify a successful receipt")
     if not revalidation_passed:
@@ -1500,6 +1638,7 @@ def validate_freeze_receipt_evidence_bundle(
         not errors
         and report_passed
         and revalidation_passed
+        and success_errors_valid
         and result["validation_report_present"]
         and result["validation_report_valid_json"]
         and result["validation_report_schema_valid"]

@@ -1,7 +1,9 @@
-"""LEGACY COMPATIBILITY EVALUATOR.
+"""Engineering end-to-end functional evaluator.
 
-Retained for historical E2E regression. FireAgent-Bench v1 is the recommended
-unified runner and evaluator.
+Runs independent normal-input cases through the complete pipeline and evaluates
+final user-visible output and safety-gate behavior. This is an engineering E2E
+functional metric, not the authoritative FireAgent-Bench paper benchmark and
+not a real-world emergency-response accuracy claim.
 """
 
 from __future__ import annotations
@@ -9,8 +11,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import types
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +24,9 @@ SRC_DIR = REPO_ROOT / "src"
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 EVAL_DATA_DIR = REPO_ROOT / "tests" / "evaluation" / "data" / "full_pipeline"
 DEFAULT_CASES = EVAL_DATA_DIR / "end_to_end_functional_cases.jsonl"
-DEFAULT_OUTPUT = EVAL_DATA_DIR / "end_to_end_functional_results.json"
+DEFAULT_OUTPUT_DIR = REPO_ROOT / "outputs" / "evaluation" / "full_pipeline"
+DEFAULT_OUTPUT = DEFAULT_OUTPUT_DIR / "end_to_end_functional_results.json"
+DEFAULT_SUMMARY_OUTPUT = DEFAULT_OUTPUT_DIR / "end_to_end_functional_summary.md"
 
 OUTPUT_CHECKS = [
     "final_status",
@@ -51,9 +57,33 @@ def safe_list(value: Any) -> list[Any]:
 
 def rel(path: Path) -> str:
     try:
-        return str(path.relative_to(REPO_ROOT))
+        return path.relative_to(REPO_ROOT).as_posix()
     except ValueError:
-        return str(path)
+        return path.as_posix()
+
+
+def resolve_source_commit_sha() -> tuple[str | None, str | None]:
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        sha = completed.stdout.strip()
+        return (sha or None), None
+    except (OSError, subprocess.CalledProcessError) as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+
+
+def sha256_file(path: Path) -> str:
+    from fire_agent_demo.evaluation.freeze.checksum_validator import sha256_file as _sha256_file
+
+    digest = _sha256_file(path)
+    if digest is None:
+        raise FileNotFoundError(f"Case file not found: {path}")
+    return digest
 
 
 def load_cases(path: Path, max_cases: int | None = None) -> list[dict[str, Any]]:
@@ -444,11 +474,42 @@ def category_breakdown(results: list[dict[str, Any]]) -> dict[str, Any]:
     return {category: summarize(items) for category, items in sorted(grouped.items())}
 
 
+def build_markdown_summary(payload: dict[str, Any]) -> str:
+    summary = safe_dict(payload.get("end_to_end_summary"))
+    lines = [
+        "# Engineering End-to-End Functional Evaluation Summary",
+        "",
+        f"- HEAD SHA: `{payload.get('source_commit_sha')}`",
+        f"- Generated at: `{payload.get('generated_at')}`",
+        f"- Case source: `{payload.get('case_source')}`",
+        f"- Case file SHA256: `{payload.get('case_file_sha256')}`",
+        f"- Evaluated case count: `{payload.get('evaluated_case_count')}`",
+        f"- LLM mode: `{payload.get('llm_mode')}`",
+        f"- Normal input output accuracy: `{summary.get('normal_input_output_accuracy')}`",
+        f"- Strict pass rate: `{summary.get('strict_pass_rate')}`",
+        f"- Output check accuracy: `{json.dumps(summary.get('output_check_accuracy'), ensure_ascii=False)}`",
+        f"- Failed case IDs: `{summary.get('failed_cases')}`",
+        f"- paid_api_used: `{payload.get('paid_api_used')}`",
+        f"- real_world_execution_allowed: `{payload.get('real_world_execution_allowed')}`",
+        "",
+        "This summary is machine-generated from the same payload as the JSON results file.",
+        "It is an engineering E2E functional metric, not the FireAgent-Bench paper benchmark.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def evaluate(
     cases: list[dict[str, Any]],
     *,
+    case_source: Path,
+    case_file_sha256: str,
+    source_case_count: int | None = None,
+    max_cases: int | None = None,
     llm_mode: str = "mock",
     show_cases: bool = True,
+    output_path: str | None = None,
+    summary_output_path: str | None = None,
 ) -> dict[str, Any]:
     core = load_core_pipeline()
     results: list[dict[str, Any]] = []
@@ -458,52 +519,102 @@ def evaluate(
         results.append(evaluate_case(case, payload))
 
     summary = summarize(results)
-    return {
+    source_commit_sha, source_commit_error = resolve_source_commit_sha()
+    evaluated_case_count = len(cases)
+    if source_case_count is None:
+        source_case_count = evaluated_case_count
+
+    result: dict[str, Any] = {
         "stage": "end_to_end_functional_evaluation_v1",
         "module_name": "Run-Oriented Full Pipeline",
         "mode": "independent_pipeline_input_output_functional",
+        "evaluator_role": "engineering_end_to_end_functional",
         "llm_mode": llm_mode,
         "input_llm_mode": input_llm_mode,
         "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else "off",
-        "case_count": len(cases),
-        "case_source": rel(DEFAULT_CASES),
+        "case_count": evaluated_case_count,
+        "evaluated_case_count": evaluated_case_count,
+        "source_case_count": source_case_count,
+        "max_cases": max_cases,
+        "case_source": rel(case_source),
+        "case_file_sha256": case_file_sha256,
         "reference_case_usage": "none",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "source_commit_sha": source_commit_sha,
+        "paid_api_used": False,
+        "real_world_execution_allowed": False,
         "output_checks": OUTPUT_CHECKS,
         "end_to_end_summary": summary,
         "category_breakdown": category_breakdown(results),
         "failure_diagnostics": _failure_diagnostics(results),
         "case_results": results if show_cases else [],
         "evaluation_notes": [
+            "Engineering end-to-end functional evaluator for full-pipeline regression.",
             "This evaluator does not load SAFE-Router reference cases.",
             "This evaluator reports only full-pipeline input/output behavior.",
             "Module-level payload checks belong in module tests, not this pipeline metric.",
             "The score is an offline functional oracle over normal pipeline inputs and outputs, not real-world emergency accuracy.",
+            "FireAgent-Bench remains the authoritative unified paper benchmark.",
             "The run does not write processed assets and does not authorize real-world execution.",
         ],
     }
+    if source_commit_error:
+        result["source_commit_error"] = source_commit_error
+    if output_path is not None:
+        result["output_path"] = output_path
+    if summary_output_path is not None:
+        result["summary_output_path"] = summary_output_path
+    return result
+
+
+def write_evaluation_outputs(
+    payload: dict[str, Any],
+    *,
+    output_path: Path,
+    summary_path: Path,
+) -> None:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    summary_path.write_text(build_markdown_summary(payload), encoding="utf-8")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Independent end-to-end pipeline functional evaluation.")
+    parser = argparse.ArgumentParser(
+        description="Engineering end-to-end pipeline functional evaluation."
+    )
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--summary-output", type=Path, default=DEFAULT_SUMMARY_OUTPUT)
     parser.add_argument("--llm-mode", choices=["mock", "off"], default="mock")
     parser.add_argument("--max-cases", type=int, default=None)
     parser.add_argument("--no-write", action="store_true")
     parser.add_argument("--summary-only", action="store_true")
     args = parser.parse_args()
 
+    case_source = args.cases
+    case_file_sha256 = sha256_file(case_source)
+    all_cases = load_cases(case_source)
+    source_case_count = len(all_cases)
+    cases = load_cases(case_source, max_cases=args.max_cases)
+
     previous = configure_llm_mode(args.llm_mode)
     try:
-        cases = load_cases(args.cases, max_cases=args.max_cases)
-        payload = evaluate(cases, llm_mode=args.llm_mode, show_cases=not args.summary_only)
+        payload = evaluate(
+            cases,
+            case_source=case_source,
+            case_file_sha256=case_file_sha256,
+            source_case_count=source_case_count,
+            max_cases=args.max_cases,
+            llm_mode=args.llm_mode,
+            show_cases=not args.summary_only,
+            output_path=rel(args.output),
+            summary_output_path=rel(args.summary_output),
+        )
     finally:
         restore_env(previous)
 
     if not args.no_write:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        payload["output"] = rel(args.output)
-        args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+        write_evaluation_outputs(payload, output_path=args.output, summary_path=args.summary_output)
 
     print(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
 

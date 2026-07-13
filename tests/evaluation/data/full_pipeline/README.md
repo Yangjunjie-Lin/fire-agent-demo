@@ -1,16 +1,7 @@
 # Full Pipeline Evaluation Data
 
-Preferred independent end-to-end functional result:
-
-```text
-tests/evaluation/data/full_pipeline/end_to_end_functional_results.json
-```
-
-Generate it with:
-
-```powershell
-python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode mock
-```
+This directory holds input oracle cases and fixed test fixtures only. Normal
+evaluation runs must not write results here.
 
 Input oracle cases:
 
@@ -18,21 +9,32 @@ Input oracle cases:
 tests/evaluation/data/full_pipeline/end_to_end_functional_cases.jsonl
 ```
 
-This result does not use SAFE-Router reference cases. It runs normal input
-scenarios through the whole pipeline and reports only the final pipeline
-input/output metric:
+Run the engineering end-to-end functional evaluator:
 
-```text
-end_to_end_summary.normal_input_output_accuracy
-end_to_end_summary.strict_pass_rate
+```powershell
+python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode mock
 ```
 
-Current mock-LLM independent functional summary:
+Default machine-generated outputs:
 
-| Metric | Value |
-| --- | ---: |
-| end_to_end_summary.normal_input_output_accuracy | 0.8854 |
-| end_to_end_summary.strict_pass_rate | 0.6667 |
+```text
+outputs/evaluation/full_pipeline/end_to_end_functional_results.json
+outputs/evaluation/full_pipeline/end_to_end_functional_summary.md
+```
+
+The JSON records `case_source`, `case_file_sha256`, evaluated case counts, and
+safety boundaries. The Markdown summary is generated from the same payload.
+
+This evaluator does not use SAFE-Router reference cases. It reports
+`end_to_end_summary.normal_input_output_accuracy` and
+`end_to_end_summary.strict_pass_rate` as engineering E2E functional metrics,
+not FireAgent-Bench paper benchmark scores and not real-world emergency accuracy.
+
+Non-authoritative example snapshot (not updated by normal runs):
+
+```text
+tests/evaluation/data/full_pipeline/end_to_end_functional_results.example.json
+```
 
 Historical router-grounded ablation result:
 
@@ -46,32 +48,6 @@ Generate it with:
 python scripts/evaluation/full_pipeline/eval_full_pipeline_ablation.py --llm-mode mock
 ```
 
-The result uses the 300 SAFE-Router scenarios as the reference set. The reported `overall_accuracy` is a full-flow proxy based on expected routing fields and module handoff contracts; it is not a real-world emergency response accuracy claim.
-
-Current mock-LLM 300-scenario summary:
-
-| Method | Overall accuracy | Drop vs baseline | Strict pass rate |
-| --- | ---: | ---: | ---: |
-| Full-Pipeline_LLM-enabled | 0.9290 | 0.0000 | 0.6733 |
-| no Stage-1 LLM | 0.8576 | 0.0714 | 0.0000 |
-| no Semantic Adapter | 0.7862 | 0.1429 | 0.0000 |
-| no SAFE-Router | 0.5700 | 0.3590 | 0.0000 |
-| no 4A rule filter | 0.8710 | 0.0581 | 0.0000 |
-| no 4B evidence grounding | 0.8324 | 0.0967 | 0.0000 |
-| no 4C dynamic state | 0.8855 | 0.0436 | 0.1367 |
-| no risk assessment | 0.8576 | 0.0714 | 0.0000 |
-| no Agent Brain LLM | 0.8576 | 0.0714 | 0.0000 |
-| no Agent Brain | 0.5248 | 0.4043 | 0.0000 |
-| no action evidence bundle | 0.8757 | 0.0533 | 0.0000 |
-| no Safety Checker | 0.8379 | 0.0912 | 0.0000 |
-| no HITL gate | 0.8443 | 0.0848 | 0.0000 |
-| no final response | 0.8640 | 0.0650 | 0.0000 |
-
-The result JSON also includes:
-
-```text
-result_summary_table
-impact_vs_baseline
-failure_diagnostics
-category_breakdown
-```
+The ablation evaluator reuses the 300 SAFE-Router scenarios. The reported
+`overall_accuracy` is a full-flow proxy; it is not a real-world emergency
+response accuracy claim.

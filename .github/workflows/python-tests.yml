@@ -1,0 +1,31 @@
+name: Python Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      SILICONFLOW_API_KEY: ""
+      LLM_API_KEY: ""
+      REAL_WORLD_EXECUTION_ALLOWED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile Python sources
+        run: python -m compileall src scripts tests
+      - name: Focused freeze and E2E tests
+        run: |
+          python -m pytest \
+            tests/evaluation/freeze/test_freeze_completion_receipt.py \
+            tests/evaluation/freeze/test_receipt_failure_closure.py \
+            tests/evaluation/test_end_to_end_functional_eval.py \
+            -q
+      - name: Full test suite
+        run: python -m pytest tests -q

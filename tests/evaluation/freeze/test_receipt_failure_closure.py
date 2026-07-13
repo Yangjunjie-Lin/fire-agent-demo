@@ -722,13 +722,44 @@ def test_formal_success_with_evidence_bundle(tmp_path: Path):
     assert outcome["evidence_bundle"]["evidence_bundle_valid"] is True
     assert outcome["final_receipt_revalidation"]["validation_passed"] is True
     assert outcome["final_bundle_revalidation"]["evidence_bundle_valid"] is True
-    report = json.loads(
-        (paths["run_root"] / "freeze_completion_receipt_validation.json").read_text(encoding="utf-8")
-    )
+    report_path = paths["run_root"] / "freeze_completion_receipt_validation.json"
+    report_bytes_after = report_path.read_bytes()
+    report = json.loads(report_bytes_after.decode("utf-8"))
     receipt_sha = read_bound_file(paths["receipt"]).sha256
     assert report["receipt_path"] == "freeze_completion_receipt.json"
     assert report["receipt_sha256"] == receipt_sha
     assert report["validation_report_type"] == "fireagent_freeze_completion_receipt_validation_v1"
+    assert report["evidence_closure_phase"] == "final"
+    assert report["validation_passed"] is True
+    assert report["errors"] == []
+    assert report["initial_evidence_bundle_valid"] is True
+    assert report["final_receipt_revalidation_passed"] is True
+    assert report["final_receipt_sha_bindings_passed"] is True
+    assert report["final_bundle_revalidation_passed"] is True
+    assert report["receipt_evidence_complete"] is True
+    assert report["formal_receipt_evidence_complete"] is True
+    assert report["formal_eligible"] is True
+    assert outcome["receipt_validation"]["final_bundle_revalidation_passed"] is True
+    assert outcome["receipt_validation"]["formal_receipt_evidence_complete"] is True
+    assert outcome["receipt_validation"]["formal_eligible"] is True
+    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+        validate_freeze_receipt_evidence_bundle,
+    )
+
+    rebundle = validate_freeze_receipt_evidence_bundle(
+        receipt_path=paths["receipt"],
+        receipt_validation_path=report_path,
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+        expected_artifact_manifest_path=paths["paper"],
+        expected_publish_status_path=paths["publish"],
+        expected_freeze_run_status_path=paths["freeze"],
+        expected_consistency_report_path=paths["consistency"],
+        expected_transaction_id="tx1",
+        expected_source_commit_sha="abc1234",
+    )
+    assert rebundle["evidence_bundle_valid"] is True
+    assert report_path.read_bytes() == report_bytes_after
     disk = json.loads(paths["consistency"].read_text(encoding="utf-8"))
     assert paths["consistency"].read_bytes() == consistency_bytes_before
     assert disk == prior_consistency
@@ -835,8 +866,130 @@ def test_finalize_post_receipt_and_bundle_still_valid(tmp_path: Path):
     )
     assert bundle["evidence_bundle_valid"] is True
     assert consistency_path.read_bytes() == consistency_bytes_before
-    disk = json.loads(consistency_path.read_text(encoding="utf-8"))
-    assert "receipt_validation" not in disk
-    assert "evidence_bundle" not in disk
     assert outcome["final_receipt_revalidation"]["validation_passed"] is True
     assert outcome["final_bundle_revalidation"]["evidence_bundle_valid"] is True
+
+
+@pytest.mark.parametrize(
+    ("report_patch", "expected_fragment"),
+    [
+        ({"validation_passed": True, "_drop_errors": True}, "validation report missing errors"),
+        ({"validation_passed": True, "errors": "none"}, "validation report errors must be a list"),
+        ({"validation_passed": True, "errors": ["forced failure"]}, "successful receipt validation report must have errors=[]"),
+        ({"validation_passed": False, "errors": []}, "failed receipt validation report must include errors"),
+    ],
+)
+def test_validation_report_errors_contract(tmp_path: Path, report_patch: dict, expected_fragment: str):
+    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+        _validate_validation_report_schema,
+        build_receipt_validation_report_payload,
+        validate_freeze_receipt_evidence_bundle,
+        write_freeze_completion_receipt_validation_report,
+    )
+
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    validation = _validate_bundle(paths)
+    payload = build_receipt_validation_report_payload(
+        validation,
+        receipt_path=paths["receipt"],
+        run_root=paths["run_root"],
+    )
+    drop_errors = report_patch.pop("_drop_errors", False)
+    payload.update(report_patch)
+    if drop_errors:
+        payload.pop("errors", None)
+    report_path = paths["run_root"] / "freeze_completion_receipt_validation.json"
+    write_freeze_completion_receipt_validation_report(report_path, payload)
+    receipt_read = read_bound_file(paths["receipt"])
+    schema_ok, schema_errors = _validate_validation_report_schema(
+        payload,
+        receipt_path=paths["receipt"],
+        run_root=paths["run_root"],
+        receipt_bytes_sha256=receipt_read.sha256,
+    )
+    assert schema_ok is False
+    assert any(expected_fragment in err for err in schema_errors)
+    bundle = validate_freeze_receipt_evidence_bundle(
+        receipt_path=paths["receipt"],
+        receipt_validation_path=report_path,
+        repo_root=paths["repo_root"],
+        run_root=paths["run_root"],
+        expected_artifact_manifest_path=paths["paper"],
+        expected_publish_status_path=paths["publish"],
+        expected_freeze_run_status_path=paths["freeze"],
+        expected_consistency_report_path=paths["consistency"],
+        expected_transaction_id="tx1",
+        expected_source_commit_sha="abc1234",
+    )
+    assert bundle["evidence_bundle_valid"] is False
+
+
+def test_engineering_success_formal_ineligible(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    validation = _validate_bundle(paths)
+    publish_report = _publish_status()
+    exit_code, outcome = _apply_receipt_validation_outcome(
+        run_root=paths["run_root"],
+        repo_root=paths["repo_root"],
+        paper_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        receipt_path=paths["receipt"],
+        receipt_validation_path=paths["run_root"] / "freeze_completion_receipt_validation.json",
+        receipt_validation=validation,
+        publish_report=publish_report,
+        execution_class="engineering",
+        source_commit_sha="abc1234",
+        behind_main=0,
+        source_tree_clean_at_start=False,
+        staging_used=True,
+        atomic_publish_used=True,
+        final_mirror=_mirror_publish_fields(publish_report),
+        prior_consistency=json.loads(paths["consistency"].read_text(encoding="utf-8")),
+    )
+    assert exit_code == 0
+    assert outcome["receipt_validation"]["receipt_evidence_complete"] is True
+    assert outcome["receipt_validation"]["formal_receipt_evidence_complete"] is False
+    assert outcome["receipt_validation"]["formal_eligible"] is False
+    report = json.loads(
+        (paths["run_root"] / "freeze_completion_receipt_validation.json").read_text(encoding="utf-8")
+    )
+    assert report["execution_class"] == "engineering"
+    assert report["formal_eligible"] is False
+
+
+def test_formal_behind_main_not_formal_eligible(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    validation = _validate_bundle(paths)
+    publish_report = _publish_status()
+    exit_code, outcome = _apply_receipt_validation_outcome(
+        run_root=paths["run_root"],
+        repo_root=paths["repo_root"],
+        paper_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        receipt_path=paths["receipt"],
+        receipt_validation_path=paths["run_root"] / "freeze_completion_receipt_validation.json",
+        receipt_validation=validation,
+        publish_report=publish_report,
+        execution_class="formal",
+        source_commit_sha="abc1234",
+        behind_main=1,
+        source_tree_clean_at_start=True,
+        staging_used=True,
+        atomic_publish_used=True,
+        final_mirror=_mirror_publish_fields(publish_report),
+        prior_consistency=json.loads(paths["consistency"].read_text(encoding="utf-8")),
+    )
+    assert exit_code == 0
+    assert outcome["receipt_validation"]["formal_eligible"] is False
+    report = json.loads(
+        (paths["run_root"] / "freeze_completion_receipt_validation.json").read_text(encoding="utf-8")
+    )
+    assert report["behind_main"] == 1
+    assert report["formal_eligible"] is False
