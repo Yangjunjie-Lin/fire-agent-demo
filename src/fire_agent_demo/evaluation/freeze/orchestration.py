@@ -39,6 +39,7 @@ from fire_agent_demo.evaluation.freeze.preflight import (
 from fire_agent_demo.evaluation.freeze.publisher import atomic_publish
 from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
     FreezeReceiptWriteError,
+    _validate_validation_report_schema,
     build_final_receipt_validation_report_payload,
     build_receipt_validation_report_payload,
     read_bound_file,
@@ -329,25 +330,78 @@ def _final_bundle_formal_success(final_bundle_revalidation: dict[str, Any]) -> b
     )
 
 
-def _with_final_receipt_failure(
-    outcome: dict[str, Any],
+def _formal_ineligibility_reason(
     *,
-    reason: str,
+    final_bundle_revalidation: dict[str, Any],
+    behind_main: int | None,
+    source_tree_clean_at_start: bool,
+) -> str:
+    if final_bundle_revalidation.get("evidence_bundle_valid") is not True:
+        return "receipt evidence bundle validation failed"
+    if final_bundle_revalidation.get("receipt_evidence_complete") is not True:
+        return "receipt evidence closure incomplete"
+    if final_bundle_revalidation.get("formal_receipt_evidence_complete") is not True:
+        return "formal receipt evidence incomplete"
+    if source_tree_clean_at_start is not True:
+        return "source tree was not clean at start"
+    if behind_main is None:
+        return "branch sync status unknown"
+    if behind_main > 0:
+        return "branch is behind main"
+    if final_bundle_revalidation.get("formal_eligible") is not True:
+        return "final receipt evidence is not formal eligible"
+    return "final receipt evidence is not formal eligible"
+
+
+def _receipt_failure_errors(
+    receipt_validation: dict[str, Any],
+    *,
+    failure_reason: str | None,
+) -> list[str]:
+    raw_errors = receipt_validation.get("errors")
+    if isinstance(raw_errors, list):
+        errors = [item for item in raw_errors if isinstance(item, str) and item.strip()]
+    elif raw_errors:
+        errors = [str(raw_errors)]
+    else:
+        errors = []
+    if failure_reason and failure_reason not in errors:
+        errors.append(failure_reason)
+    if not errors:
+        errors.append("receipt evidence validation failed")
+    return errors
+
+
+def _normalize_receipt_failure_validation(
+    receipt_validation: dict[str, Any],
+    *,
+    failure_reason: str | None,
 ) -> dict[str, Any]:
-    receipt_validation = dict(outcome.get("receipt_validation") or {})
-    errors = list(receipt_validation.get("errors") or [])
-    if reason not in errors:
-        errors.append(reason)
-    receipt_validation["errors"] = errors
-    receipt_validation["receipt_evidence_failure_reason"] = reason
-    outcome = {
-        **outcome,
-        "freeze_status": "failed_receipt_validation",
-        "freeze_completion_status": "failed_receipt_validation",
-        "exit_code": 4,
-        "receipt_validation": receipt_validation,
-    }
-    return outcome
+    enriched = dict(receipt_validation)
+    if "final_bundle_revalidation" in enriched:
+        enriched["observed_final_bundle_revalidation"] = enriched.pop("final_bundle_revalidation")
+    for field in (
+        "evidence_closure_phase",
+        "initial_evidence_bundle_valid",
+        "final_receipt_revalidation_passed",
+        "final_receipt_sha_bindings_passed",
+        "final_bundle_revalidation_passed",
+        "final_bundle_revalidation_required",
+        "receipt_evidence_candidate_complete",
+    ):
+        enriched.pop(field, None)
+    errors = _receipt_failure_errors(enriched, failure_reason=failure_reason)
+    enriched.update(
+        {
+            "validation_passed": False,
+            "errors": errors,
+            "receipt_evidence_failure_reason": failure_reason or errors[0],
+            "receipt_evidence_complete": False,
+            "formal_receipt_evidence_complete": False,
+            "formal_eligible": False,
+        }
+    )
+    return enriched
 
 
 def _finalize_receipt_evidence_failure(
@@ -406,17 +460,18 @@ def _finalize_receipt_evidence_failure(
     removal_attempted = receipt_path.is_file()
     removed, removal_error = _safe_unlink_receipt(receipt_path)
     enriched: dict[str, Any] = {
-        **receipt_validation,
+        **_normalize_receipt_failure_validation(
+            receipt_validation,
+            failure_reason=failure_reason,
+        ),
         "invalid_receipt_removal_attempted": removal_attempted,
         "invalid_receipt_removed": removed and removal_attempted,
         "invalid_receipt_removal_error": removal_error,
-        "formal_receipt_evidence_complete": False,
     }
-    if failure_reason:
-        enriched["receipt_evidence_failure_reason"] = failure_reason
+    if removal_error:
         existing_errors = list(enriched.get("errors") or [])
-        if failure_reason not in existing_errors:
-            existing_errors.append(failure_reason)
+        if removal_error not in existing_errors:
+            existing_errors.append(removal_error)
         enriched["errors"] = existing_errors
 
     report_payload = build_receipt_validation_report_payload(
@@ -425,10 +480,26 @@ def _finalize_receipt_evidence_failure(
         run_root=run_root,
         receipt_snapshot=receipt_snapshot,
     )
+    schema_ok, schema_errors = _validate_validation_report_schema(
+        report_payload,
+        receipt_path=receipt_path,
+        run_root=run_root,
+        receipt_bytes_sha256=receipt_snapshot.sha256,
+    )
+    report_payload = {
+        **report_payload,
+        "failure_validation_report_schema_valid": schema_ok,
+        "failure_validation_report_schema_errors": schema_errors,
+    }
     report_written, report_error = try_write_freeze_completion_receipt_validation_report(
         receipt_validation_path,
         report_payload,
     )
+    if report_error:
+        report_errors = list(report_payload.get("errors") or [])
+        if report_error not in report_errors:
+            report_errors.append(report_error)
+        report_payload = {**report_payload, "errors": report_errors}
     enriched = {
         **report_payload,
         "receipt_validation_report_written": report_written,
@@ -657,17 +728,34 @@ def _apply_receipt_validation_outcome(
         )
         if not final_bundle_revalidation.get("evidence_bundle_valid"):
             if execution_class == "formal":
-                outcome = _success_receipt_outcome(
-                    prior_consistency=prior_consistency,
-                    enriched=enriched,
-                    final_receipt_revalidation=final_receipt_revalidation,
-                    final_bundle_revalidation=final_bundle_revalidation,
-                )
+                failure_errors = list(final_bundle_revalidation.get("errors") or [])
                 failure_reason = (
-                    final_bundle_revalidation.get("errors")
-                    or ["receipt evidence bundle revalidation failed"]
-                )[0]
-                return 4, _with_final_receipt_failure(outcome, reason=failure_reason)
+                    failure_errors[0]
+                    if failure_errors
+                    else "receipt evidence bundle revalidation failed"
+                )
+                return _finalize_receipt_evidence_failure(
+                    run_root=run_root,
+                    paper_manifest_path=paper_manifest_path,
+                    publish_status_path=publish_status_path,
+                    freeze_run_status_path=freeze_run_status_path,
+                    consistency_path=consistency_path,
+                    receipt_path=receipt_path,
+                    receipt_validation_path=receipt_validation_path,
+                    receipt_validation={
+                        **enriched,
+                        "validation_passed": False,
+                        "errors": failure_errors or [failure_reason],
+                        "final_bundle_revalidation": final_bundle_revalidation,
+                    },
+                    execution_class=execution_class,
+                    behind_main=behind_main,
+                    source_tree_clean_at_start=source_tree_clean_at_start,
+                    staging_used=staging_used,
+                    atomic_publish_used=atomic_publish_used,
+                    final_mirror=final_mirror,
+                    failure_reason=failure_reason,
+                )
             return 0, _success_receipt_outcome(
                 prior_consistency=prior_consistency,
                 enriched=enriched,
@@ -682,9 +770,32 @@ def _apply_receipt_validation_outcome(
             final_bundle_revalidation=final_bundle_revalidation,
         )
         if execution_class == "formal" and not _final_bundle_formal_success(final_bundle_revalidation):
-            return 4, _with_final_receipt_failure(
-                outcome,
-                reason="final receipt evidence is not formal eligible",
+            failure_reason = _formal_ineligibility_reason(
+                final_bundle_revalidation=final_bundle_revalidation,
+                behind_main=behind_main,
+                source_tree_clean_at_start=source_tree_clean_at_start,
+            )
+            return _finalize_receipt_evidence_failure(
+                run_root=run_root,
+                paper_manifest_path=paper_manifest_path,
+                publish_status_path=publish_status_path,
+                freeze_run_status_path=freeze_run_status_path,
+                consistency_path=consistency_path,
+                receipt_path=receipt_path,
+                receipt_validation_path=receipt_validation_path,
+                receipt_validation={
+                    **enriched,
+                    "validation_passed": False,
+                    "errors": [failure_reason],
+                    "final_bundle_revalidation": final_bundle_revalidation,
+                },
+                execution_class=execution_class,
+                behind_main=behind_main,
+                source_tree_clean_at_start=source_tree_clean_at_start,
+                staging_used=staging_used,
+                atomic_publish_used=atomic_publish_used,
+                final_mirror=final_mirror,
+                failure_reason=failure_reason,
             )
         return 0, outcome
 

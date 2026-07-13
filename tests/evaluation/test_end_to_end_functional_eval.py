@@ -24,9 +24,11 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     DEFAULT_CASES,
     DEFAULT_OUTPUT,
     DEFAULT_SUMMARY_OUTPUT,
+    PairedOutputWriteError,
     build_markdown_summary,
     configure_llm_mode,
     describe_case_source,
+    describe_output_path,
     evaluate,
     load_cases,
     rel,
@@ -34,6 +36,7 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     sha256_file,
     write_evaluation_outputs,
 )
+from scripts.evaluation.full_pipeline import eval_end_to_end_functional as e2e_module
 
 
 class TestEndToEndFunctionalEval(unittest.TestCase):
@@ -261,6 +264,22 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         )
         self.assertTrue(str(DEFAULT_OUTPUT).startswith(str(REPO_ROOT / "outputs")))
 
+    def test_describe_output_path_internal_and_external(self):
+        internal = describe_output_path(DEFAULT_OUTPUT)
+        self.assertEqual(
+            "outputs/evaluation/full_pipeline/end_to_end_functional_results.json",
+            internal["path"],
+        )
+        self.assertEqual("end_to_end_functional_results.json", internal["name"])
+        self.assertFalse(internal["is_external"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            external = describe_output_path(Path(tmp) / "result.json")
+            self.assertEqual("external:result.json", external["path"])
+            self.assertEqual("result.json", external["name"])
+            self.assertTrue(external["is_external"])
+            self.assertNotIn(tmp, json.dumps(external, ensure_ascii=False))
+
     def test_write_outputs_to_tmp_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -273,8 +292,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     case_file_sha256=sha256_file(DEFAULT_CASES),
                     llm_mode="off",
                     show_cases=False,
-                    output_path=rel(tmp_path / "out.json"),
-                    summary_output_path=rel(tmp_path / "out.md"),
+                    output_path=describe_output_path(tmp_path / "out.json")["path"],
+                    summary_output_path=describe_output_path(tmp_path / "out.md")["path"],
                 )
                 write_evaluation_outputs(
                     payload,
@@ -291,6 +310,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 payload["end_to_end_summary"]["normal_input_output_accuracy"],
             )
             self.assertIn(str(payload["end_to_end_summary"]["strict_pass_rate"]), markdown)
+            self.assertNotIn(tmp, json.dumps(written, ensure_ascii=False))
+            self.assertNotIn(tmp, markdown)
 
     def test_write_outputs_creates_split_parent_directories(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -313,6 +334,149 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             markdown = summary_path.read_text(encoding="utf-8")
             self.assertEqual(written["evaluated_case_count"], payload["evaluated_case_count"])
             self.assertIn(str(payload["end_to_end_summary"]["strict_pass_rate"]), markdown)
+
+    def test_paired_output_write_overwrites_existing_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            json_path.parent.mkdir(parents=True)
+            summary_path.parent.mkdir(parents=True)
+            json_path.write_text('{"old": true}', encoding="utf-8")
+            summary_path.write_text("old summary", encoding="utf-8")
+            write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            self.assertEqual(0, json.loads(json_path.read_text(encoding="utf-8"))["evaluated_case_count"])
+            self.assertIn("Engineering End-to-End", summary_path.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_paired_output_write_temp_failure_leaves_targets_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            json_path.parent.mkdir(parents=True)
+            summary_path.parent.mkdir(parents=True)
+            json_path.write_text('{"old": true}', encoding="utf-8")
+            summary_path.write_text("old summary", encoding="utf-8")
+
+            def _fail_summary_write(path: Path, text: str) -> None:
+                if path.parent == summary_path.parent:
+                    raise OSError("forced summary temp write failure")
+                path.write_text(text, encoding="utf-8")
+
+            with patch.object(e2e_module, "_write_text", side_effect=_fail_summary_write):
+                with self.assertRaises(OSError):
+                    write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            self.assertEqual('{"old": true}', json_path.read_text(encoding="utf-8"))
+            self.assertEqual("old summary", summary_path.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_paired_output_write_markdown_replace_failure_rolls_back_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            json_path.parent.mkdir(parents=True)
+            summary_path.parent.mkdir(parents=True)
+            json_path.write_text('{"old": true}', encoding="utf-8")
+            summary_path.write_text("old summary", encoding="utf-8")
+
+            def _fail_summary_replace(source: Path, target: Path) -> None:
+                if target == summary_path:
+                    raise OSError("forced summary replace failure")
+                Path(target).write_bytes(Path(source).read_bytes())
+                Path(source).unlink()
+
+            with patch.object(e2e_module, "_replace_file", side_effect=_fail_summary_replace):
+                with self.assertRaises(OSError):
+                    write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            self.assertEqual('{"old": true}', json_path.read_text(encoding="utf-8"))
+            self.assertEqual("old summary", summary_path.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_paired_output_write_markdown_replace_failure_removes_new_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+
+            def _fail_summary_replace(source: Path, target: Path) -> None:
+                if target == summary_path:
+                    raise OSError("forced summary replace failure")
+                Path(target).write_bytes(Path(source).read_bytes())
+                Path(source).unlink()
+
+            with patch.object(e2e_module, "_replace_file", side_effect=_fail_summary_replace):
+                with self.assertRaises(OSError):
+                    write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            self.assertFalse(json_path.exists())
+            self.assertFalse(summary_path.exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_paired_output_write_rollback_failure_reports_combined_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+
+            def _fail_summary_replace(source: Path, target: Path) -> None:
+                if target == summary_path:
+                    raise OSError("forced summary replace failure")
+                Path(target).write_bytes(Path(source).read_bytes())
+                Path(source).unlink()
+
+            with patch.object(e2e_module, "_replace_file", side_effect=_fail_summary_replace):
+                with patch.object(e2e_module, "_remove_if_exists", side_effect=OSError("forced rollback failure")):
+                    with self.assertRaises(PairedOutputWriteError) as raised:
+                        write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            message = str(raised.exception)
+            self.assertIn("forced summary replace failure", message)
+            self.assertIn("forced rollback failure", message)
 
     def test_cli_zero_cases_no_write_does_not_create_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -349,6 +513,42 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertFalse(summary_path.exists())
             self.assertFalse(json_path.parent.exists())
             self.assertFalse(summary_path.parent.exists())
+
+    def test_cli_external_output_paths_are_redacted(self):
+        with tempfile.TemporaryDirectory() as json_tmp, tempfile.TemporaryDirectory() as summary_tmp:
+            json_path = Path(json_tmp) / "result.json"
+            summary_path = Path(summary_tmp) / "report.md"
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/evaluation/full_pipeline/eval_end_to_end_functional.py",
+                    "--llm-mode",
+                    "off",
+                    "--max-cases",
+                    "1",
+                    "--output",
+                    str(json_path),
+                    "--summary-output",
+                    str(summary_path),
+                    "--summary-only",
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(0, completed.returncode, completed.stderr)
+            payload = json.loads(completed.stdout)
+            written = json.loads(json_path.read_text(encoding="utf-8"))
+            markdown = summary_path.read_text(encoding="utf-8")
+            self.assertEqual("external:result.json", payload["output_path"])
+            self.assertEqual("external:report.md", payload["summary_output_path"])
+            self.assertTrue(payload["output_path_is_external"])
+            self.assertTrue(payload["summary_output_path_is_external"])
+            for text in (completed.stdout, json.dumps(written, ensure_ascii=False), markdown):
+                self.assertNotIn(json_tmp, text)
+                self.assertNotIn(summary_tmp, text)
 
     def test_case_file_sha_changes_when_bytes_change(self):
         with tempfile.TemporaryDirectory() as tmp:

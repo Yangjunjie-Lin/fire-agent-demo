@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import types
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -76,6 +77,23 @@ def describe_case_source(path: Path) -> dict[str, Any]:
         "case_source": relative.as_posix(),
         "case_source_name": resolved.name,
         "case_source_is_external": False,
+    }
+
+
+def describe_output_path(path: Path) -> dict[str, Any]:
+    resolved = path.resolve()
+    try:
+        relative = resolved.relative_to(REPO_ROOT.resolve())
+    except ValueError:
+        return {
+            "path": f"external:{resolved.name}",
+            "name": resolved.name,
+            "is_external": True,
+        }
+    return {
+        "path": relative.as_posix(),
+        "name": resolved.name,
+        "is_external": False,
     }
 
 
@@ -592,6 +610,32 @@ def evaluate(
     return result
 
 
+class PairedOutputWriteError(RuntimeError):
+    """Best-effort paired output write failed, and rollback may have failed."""
+
+
+def _write_text(path: Path, text: str) -> None:
+    path.write_text(text, encoding="utf-8")
+
+
+def _replace_file(source: Path, target: Path) -> None:
+    os.replace(source, target)
+
+
+def _remove_if_exists(path: Path) -> None:
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        return
+
+
+def _restore_bytes(path: Path, previous: bytes | None) -> None:
+    if previous is None:
+        _remove_if_exists(path)
+    else:
+        path.write_bytes(previous)
+
+
 def write_evaluation_outputs(
     payload: dict[str, Any],
     *,
@@ -600,8 +644,59 @@ def write_evaluation_outputs(
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-    summary_path.write_text(build_markdown_summary(payload), encoding="utf-8")
+    json_text = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
+    markdown_text = build_markdown_summary(payload)
+    nonce = uuid.uuid4().hex
+    output_tmp = output_path.parent / f".{output_path.name}.{nonce}.tmp"
+    summary_tmp = summary_path.parent / f".{summary_path.name}.{nonce}.tmp"
+    previous_json = output_path.read_bytes() if output_path.exists() else None
+    previous_summary = summary_path.read_bytes() if summary_path.exists() else None
+    json_replaced = False
+    summary_replaced = False
+    write_failed = False
+
+    try:
+        _write_text(output_tmp, json_text)
+        _write_text(summary_tmp, markdown_text)
+        _replace_file(output_tmp, output_path)
+        json_replaced = True
+        _replace_file(summary_tmp, summary_path)
+        summary_replaced = True
+    except OSError as exc:
+        write_failed = True
+        rollback_errors: list[str] = []
+        if json_replaced:
+            try:
+                _restore_bytes(output_path, previous_json)
+            except OSError as rollback_exc:
+                rollback_errors.append(
+                    f"JSON rollback failed: {type(rollback_exc).__name__}: {rollback_exc}"
+                )
+        if summary_replaced:
+            try:
+                _restore_bytes(summary_path, previous_summary)
+            except OSError as rollback_exc:
+                rollback_errors.append(
+                    f"Markdown rollback failed: {type(rollback_exc).__name__}: {rollback_exc}"
+                )
+        if rollback_errors:
+            raise PairedOutputWriteError(
+                "paired output write failed: "
+                f"{type(exc).__name__}: {exc}; "
+                + "; ".join(rollback_errors)
+            ) from exc
+        raise
+    finally:
+        cleanup_errors: list[str] = []
+        for tmp_path in (output_tmp, summary_tmp):
+            try:
+                _remove_if_exists(tmp_path)
+            except OSError as cleanup_exc:
+                cleanup_errors.append(f"{tmp_path.name}: {cleanup_exc}")
+        if cleanup_errors and not write_failed:
+            raise PairedOutputWriteError(
+                "paired output temp cleanup failed: " + "; ".join(cleanup_errors)
+            )
 
 
 def main() -> None:
@@ -625,6 +720,8 @@ def main() -> None:
 
     previous = configure_llm_mode(args.llm_mode)
     try:
+        output_description = describe_output_path(args.output)
+        summary_description = describe_output_path(args.summary_output)
         payload = evaluate(
             cases,
             case_source=case_source,
@@ -633,9 +730,13 @@ def main() -> None:
             max_cases=args.max_cases,
             llm_mode=args.llm_mode,
             show_cases=not args.summary_only,
-            output_path=rel(args.output),
-            summary_output_path=rel(args.summary_output),
+            output_path=output_description["path"],
+            summary_output_path=summary_description["path"],
         )
+        payload["output_path_name"] = output_description["name"]
+        payload["output_path_is_external"] = output_description["is_external"]
+        payload["summary_output_path_name"] = summary_description["name"]
+        payload["summary_output_path_is_external"] = summary_description["is_external"]
     finally:
         restore_env(previous)
 
