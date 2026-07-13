@@ -697,6 +697,34 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertFalse(json_path.exists())
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
 
+    def test_write_outputs_checks_target_types_before_reading_snapshots(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "not-a-file"
+            json_path.parent.mkdir()
+            json_path.write_text('{"old": true}', encoding="utf-8")
+            summary_path.mkdir()
+            read_calls: list[Path] = []
+            path_class = type(json_path)
+            original_read_bytes = path_class.read_bytes
+
+            def _read_bytes(path_self):
+                read_calls.append(path_self)
+                return original_read_bytes(path_self)
+
+            with patch.object(path_class, "read_bytes", autospec=True, side_effect=_read_bytes):
+                with self.assertRaisesRegex(
+                    PairedOutputWriteError,
+                    "Markdown target must be a regular file or absent: not-a-file",
+                ):
+                    write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+
+            self.assertEqual([], read_calls)
+            self.assertEqual('{"old": true}', json_path.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
     def test_write_outputs_json_read_failure_is_preflight_error_with_cause(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

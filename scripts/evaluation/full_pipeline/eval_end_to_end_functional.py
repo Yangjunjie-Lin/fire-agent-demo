@@ -754,6 +754,33 @@ def _resolved_identity(path: Path) -> Path:
     return path.expanduser().resolve(strict=False)
 
 
+def _preflight_existing_output_target(
+    path: Path,
+    *,
+    label: str,
+) -> None:
+    target_name = path.name
+    try:
+        is_dangling_symlink = path.is_symlink() and not path.exists()
+        exists = path.exists()
+        is_file = path.is_file()
+    except OSError as exc:
+        raise PairedOutputWriteError(
+            f"paired output preflight failed while checking {label} target "
+            f"{target_name}: {type(exc).__name__}: {exc}"
+        ) from exc
+
+    if is_dangling_symlink:
+        raise PairedOutputWriteError(
+            f"{label} target is a dangling symbolic link: {target_name}"
+        )
+
+    if exists and not is_file:
+        raise PairedOutputWriteError(
+            f"{label} target must be a regular file or absent: {target_name}"
+        )
+
+
 def _read_existing_output_snapshot(
     path: Path,
     *,
@@ -805,6 +832,8 @@ def write_evaluation_outputs(
             "JSON output and Markdown summary must use different target paths"
         )
 
+    _preflight_existing_output_target(output_path, label="JSON")
+    _preflight_existing_output_target(summary_path, label="Markdown")
     previous_json = _read_existing_output_snapshot(output_path, label="JSON")
     previous_summary = _read_existing_output_snapshot(summary_path, label="Markdown")
     output_path.parent.mkdir(parents=True, exist_ok=True)
