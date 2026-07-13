@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -56,6 +57,17 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     path.stat().st_mtime,
                     msg=f"fixture modified: {path}",
                 )
+
+    def _zero_case_payload(self) -> dict:
+        return evaluate(
+            [],
+            case_source=DEFAULT_CASES,
+            case_file_sha256=sha256_file(DEFAULT_CASES),
+            source_case_count=len(load_cases(DEFAULT_CASES)),
+            max_cases=0,
+            llm_mode="off",
+            show_cases=False,
+        )
 
     def test_default_case_source_metadata(self):
         old_env = configure_llm_mode("off")
@@ -358,6 +370,145 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertIn("Engineering End-to-End", summary_path.read_text(encoding="utf-8"))
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
 
+    def test_write_outputs_rejects_identical_target_before_mkdir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            target = tmp_path / "missing" / "result.json"
+            with self.assertRaisesRegex(
+                ValueError,
+                "JSON output and Markdown summary must use different target paths",
+            ):
+                write_evaluation_outputs(payload, output_path=target, summary_path=target)
+            self.assertFalse(target.parent.exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_relative_path_aliases_before_mkdir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            output_path = tmp_path / "outputs" / "." / "result.json"
+            summary_path = tmp_path / "outputs" / "result.json"
+            with self.assertRaisesRegex(
+                ValueError,
+                "JSON output and Markdown summary must use different target paths",
+            ):
+                write_evaluation_outputs(payload, output_path=output_path, summary_path=summary_path)
+            self.assertFalse((tmp_path / "outputs").exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_parent_segment_alias_before_mkdir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            output_path = tmp_path / "outputs" / "a" / ".." / "result.json"
+            summary_path = tmp_path / "outputs" / "result.json"
+            with self.assertRaisesRegex(
+                ValueError,
+                "JSON output and Markdown summary must use different target paths",
+            ):
+                write_evaluation_outputs(payload, output_path=output_path, summary_path=summary_path)
+            self.assertFalse((tmp_path / "outputs").exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_relative_and_absolute_alias(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            old_cwd = Path.cwd()
+            os.chdir(tmp_path)
+            try:
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "JSON output and Markdown summary must use different target paths",
+                ):
+                    write_evaluation_outputs(
+                        payload,
+                        output_path=Path("result.json"),
+                        summary_path=tmp_path / "result.json",
+                    )
+            finally:
+                os.chdir(old_cwd)
+            self.assertFalse((tmp_path / "result.json").exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_same_target_does_not_modify_existing_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            target = tmp_path / "result.json"
+            target.write_text("old payload", encoding="utf-8")
+            with self.assertRaisesRegex(
+                ValueError,
+                "JSON output and Markdown summary must use different target paths",
+            ):
+                write_evaluation_outputs(payload, output_path=target, summary_path=target)
+            self.assertEqual("old payload", target.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_symlink_alias_when_supported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            target = tmp_path / "result.json"
+            link = tmp_path / "linked-result.json"
+            target.write_text("old payload", encoding="utf-8")
+            try:
+                link.symlink_to(target)
+            except (NotImplementedError, OSError) as exc:
+                self.skipTest(f"symlink creation unavailable: {exc}")
+            with self.assertRaisesRegex(
+                ValueError,
+                "JSON output and Markdown summary must use different target paths",
+            ):
+                write_evaluation_outputs(payload, output_path=link, summary_path=target)
+            self.assertEqual("old payload", target.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_cli_rejects_same_target_without_success_payload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            target = tmp_path / "same-target.json"
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/evaluation/full_pipeline/eval_end_to_end_functional.py",
+                    "--llm-mode",
+                    "off",
+                    "--max-cases",
+                    "0",
+                    "--output",
+                    str(target),
+                    "--summary-output",
+                    str(tmp_path / "." / "same-target.json"),
+                    "--summary-only",
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertNotEqual(0, completed.returncode)
+            self.assertIn(
+                "JSON output and Markdown summary must use different target paths",
+                completed.stderr,
+            )
+            self.assertNotIn("end_to_end_summary", completed.stdout)
+            self.assertFalse(target.exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_allows_different_files_in_same_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "result.json"
+            summary_path = tmp_path / "report.md"
+            write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            self.assertTrue(json_path.is_file())
+            self.assertTrue(summary_path.is_file())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
     def test_paired_output_write_temp_failure_leaves_targets_unchanged(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -388,6 +539,61 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertEqual('{"old": true}', json_path.read_text(encoding="utf-8"))
             self.assertEqual("old summary", summary_path.read_text(encoding="utf-8"))
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_paired_output_cleanup_failure_reports_temp_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+
+            def _fail_temp_cleanup(path: Path) -> None:
+                if path.name.endswith(".tmp"):
+                    raise OSError("forced temp cleanup failure")
+                path.unlink()
+
+            with patch.object(e2e_module, "_remove_if_exists", side_effect=_fail_temp_cleanup):
+                with self.assertRaises(PairedOutputWriteError) as raised:
+                    write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            message = str(raised.exception)
+            self.assertIn("paired output temp cleanup failed", message)
+            self.assertIn("forced temp cleanup failure", message)
+            self.assertIn(".result.json.", message)
+            self.assertIn(".report.md.", message)
+
+    def test_paired_output_temp_write_and_cleanup_failures_are_combined(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            json_path.parent.mkdir(parents=True)
+            summary_path.parent.mkdir(parents=True)
+            json_path.write_text('{"old": true}', encoding="utf-8")
+            summary_path.write_text("old summary", encoding="utf-8")
+
+            def _fail_summary_write(path: Path, text: str) -> None:
+                if path.parent == summary_path.parent:
+                    raise OSError("forced summary temp write failure")
+                path.write_text(text, encoding="utf-8")
+
+            def _fail_temp_cleanup(path: Path) -> None:
+                if path.name.endswith(".tmp"):
+                    raise OSError("forced temp cleanup failure")
+                path.unlink()
+
+            with patch.object(e2e_module, "_write_text", side_effect=_fail_summary_write):
+                with patch.object(e2e_module, "_remove_if_exists", side_effect=_fail_temp_cleanup):
+                    with self.assertRaises(PairedOutputWriteError) as raised:
+                        write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            message = str(raised.exception)
+            self.assertIn("paired output write failed", message)
+            self.assertIn("forced summary temp write failure", message)
+            self.assertIn("temp cleanup failed", message)
+            self.assertIn("forced temp cleanup failure", message)
+            self.assertIsInstance(raised.exception.__cause__, OSError)
+            self.assertEqual('{"old": true}', json_path.read_text(encoding="utf-8"))
+            self.assertEqual("old summary", summary_path.read_text(encoding="utf-8"))
 
     def test_paired_output_write_markdown_replace_failure_rolls_back_json(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -477,6 +683,38 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             message = str(raised.exception)
             self.assertIn("forced summary replace failure", message)
             self.assertIn("forced rollback failure", message)
+            self.assertIn("rollback failed", message)
+            self.assertIn("temp cleanup failed", message)
+            self.assertIsInstance(raised.exception.__cause__, OSError)
+
+    def test_paired_output_replace_failure_and_cleanup_failure_are_combined(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+
+            def _fail_summary_replace(source: Path, target: Path) -> None:
+                if target == summary_path:
+                    raise OSError("forced summary replace failure")
+                Path(target).write_bytes(Path(source).read_bytes())
+                Path(source).unlink()
+
+            def _fail_temp_cleanup(path: Path) -> None:
+                if path.name.endswith(".tmp"):
+                    raise OSError("forced temp cleanup failure")
+                path.unlink()
+
+            with patch.object(e2e_module, "_replace_file", side_effect=_fail_summary_replace):
+                with patch.object(e2e_module, "_remove_if_exists", side_effect=_fail_temp_cleanup):
+                    with self.assertRaises(PairedOutputWriteError) as raised:
+                        write_evaluation_outputs(payload, output_path=json_path, summary_path=summary_path)
+            message = str(raised.exception)
+            self.assertIn("paired output write failed", message)
+            self.assertIn("forced summary replace failure", message)
+            self.assertIn("temp cleanup failed", message)
+            self.assertIn("forced temp cleanup failure", message)
+            self.assertIsInstance(raised.exception.__cause__, OSError)
 
     def test_cli_zero_cases_no_write_does_not_create_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:

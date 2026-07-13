@@ -169,6 +169,18 @@ def test_finalize_receipt_failure_rewrites_consistency(tmp_path: Path, monkeypat
     )
     assert disk_consistency["freeze_status_consistency_passed"] is False
     assert consistency["freeze_status_consistency_passed"] is False
+    report = _assert_failure_context_aligned(
+        {
+            "run_root": run_root,
+            "consistency": run_root / "freeze_status_consistency_validator.json",
+        },
+        consistency,
+        execution_class="formal",
+        source_tree_clean_at_start=True,
+        behind_main=0,
+    )
+    assert report["failure_validation_report_schema_valid"] is True
+    assert report["failure_validation_report_schema_errors"] == []
 
 
 def test_receipt_uses_relative_paths(tmp_path: Path):
@@ -343,6 +355,97 @@ def test_validation_report_writer(tmp_path: Path):
     assert json.loads(report_path.read_text(encoding="utf-8")) == payload
 
 
+@pytest.mark.parametrize(
+    ("behind_main", "source_tree_clean_at_start"),
+    [
+        (None, True),
+        (1, True),
+        (0, False),
+    ],
+)
+def test_failure_report_persists_authoritative_context_variants(
+    tmp_path: Path,
+    behind_main: int | None,
+    source_tree_clean_at_start: bool,
+):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    publish_report = _publish_status()
+    exit_code, consistency = _apply_receipt_validation_outcome(
+        run_root=paths["run_root"],
+        repo_root=paths["repo_root"],
+        paper_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        receipt_path=paths["receipt"],
+        receipt_validation_path=paths["run_root"] / "freeze_completion_receipt_validation.json",
+        receipt_validation={
+            "validation_passed": False,
+            "errors": ["forced early receipt validation failure"],
+        },
+        publish_report=publish_report,
+        execution_class="formal",
+        source_commit_sha="abc1234",
+        behind_main=behind_main,
+        source_tree_clean_at_start=source_tree_clean_at_start,
+        staging_used=True,
+        atomic_publish_used=True,
+        final_mirror=_mirror_publish_fields(publish_report),
+        prior_consistency=json.loads(paths["consistency"].read_text(encoding="utf-8")),
+    )
+    assert exit_code == 4
+    report = _assert_failure_context_aligned(
+        paths,
+        consistency,
+        execution_class="formal",
+        source_tree_clean_at_start=source_tree_clean_at_start,
+        behind_main=behind_main,
+    )
+    assert report["failure_validation_report_schema_valid"] is True
+    assert report["failure_validation_report_schema_errors"] == []
+
+
+def test_failure_report_overrides_conflicting_payload_context(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    publish_report = _publish_status()
+    exit_code, consistency = _apply_receipt_validation_outcome(
+        run_root=paths["run_root"],
+        repo_root=paths["repo_root"],
+        paper_manifest_path=paths["paper"],
+        publish_status_path=paths["publish"],
+        freeze_run_status_path=paths["freeze"],
+        consistency_path=paths["consistency"],
+        receipt_path=paths["receipt"],
+        receipt_validation_path=paths["run_root"] / "freeze_completion_receipt_validation.json",
+        receipt_validation={
+            "validation_passed": False,
+            "errors": ["forced early receipt validation failure"],
+            "execution_class": "engineering",
+            "source_tree_clean_at_start": False,
+            "behind_main": 99,
+        },
+        publish_report=publish_report,
+        execution_class="formal",
+        source_commit_sha="abc1234",
+        behind_main=0,
+        source_tree_clean_at_start=True,
+        staging_used=True,
+        atomic_publish_used=True,
+        final_mirror=_mirror_publish_fields(publish_report),
+        prior_consistency=json.loads(paths["consistency"].read_text(encoding="utf-8")),
+    )
+    assert exit_code == 4
+    _assert_failure_context_aligned(
+        paths,
+        consistency,
+        execution_class="formal",
+        source_tree_clean_at_start=True,
+        behind_main=0,
+    )
+
+
 def _validate_bundle(paths: dict[str, Path], **kwargs):
     return validate_freeze_completion_receipt(
         receipt_path=paths["receipt"],
@@ -370,6 +473,181 @@ def _validate_evidence_bundle(paths: dict[str, Path], **kwargs):
         expected_source_commit_sha="abc1234",
         **kwargs,
     )
+
+
+def _assert_failure_context_aligned(
+    paths: dict[str, Path],
+    consistency: dict,
+    *,
+    execution_class: str,
+    source_tree_clean_at_start: bool,
+    behind_main: int | None,
+) -> dict:
+    report_path = paths["run_root"] / "freeze_completion_receipt_validation.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    disk_consistency = json.loads(paths["consistency"].read_text(encoding="utf-8"))
+    assert disk_consistency == consistency
+    for payload in (report, consistency["receipt_validation"], disk_consistency["receipt_validation"]):
+        assert payload["execution_class"] == execution_class
+        assert payload["source_tree_clean_at_start"] is source_tree_clean_at_start
+        assert payload["behind_main"] == behind_main
+        assert payload["validation_passed"] is False
+        assert payload["receipt_evidence_complete"] is False
+        assert payload["formal_receipt_evidence_complete"] is False
+        assert payload["formal_eligible"] is False
+    return report
+
+
+def _failure_report_schema_payload(paths: dict[str, Path], **overrides) -> dict:
+    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+        build_receipt_validation_report_payload,
+    )
+
+    payload = build_receipt_validation_report_payload(
+        {
+            "validation_passed": False,
+            "errors": ["forced failure"],
+            "execution_class": "formal",
+            "source_tree_clean_at_start": True,
+            "behind_main": 0,
+            "receipt_evidence_complete": False,
+            "formal_receipt_evidence_complete": False,
+            "formal_eligible": False,
+        },
+        receipt_path=paths["receipt"],
+        run_root=paths["run_root"],
+    )
+    payload.update(overrides)
+    return payload
+
+
+def _validation_report_schema_result(
+    paths: dict[str, Path],
+    payload: dict,
+    *,
+    allow_legacy_report: bool = False,
+) -> tuple[bool, list[str]]:
+    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+        _validate_validation_report_schema,
+    )
+
+    receipt_read = read_bound_file(paths["receipt"])
+    return _validate_validation_report_schema(
+        payload,
+        receipt_path=paths["receipt"],
+        run_root=paths["run_root"],
+        receipt_bytes_sha256=receipt_read.sha256,
+        allow_legacy_report=allow_legacy_report,
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "expected_fragment"),
+    [
+        ("execution_class", "missing execution_class"),
+        ("source_tree_clean_at_start", "missing source_tree_clean_at_start"),
+        ("behind_main", "missing behind_main"),
+    ],
+)
+def test_failure_report_schema_requires_context_fields_by_default(
+    tmp_path: Path,
+    field: str,
+    expected_fragment: str,
+):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    payload = _failure_report_schema_payload(paths)
+    payload.pop(field)
+
+    schema_ok, schema_errors = _validation_report_schema_result(paths, payload)
+    assert schema_ok is False
+    assert any(expected_fragment in err for err in schema_errors)
+
+    legacy_ok, legacy_errors = _validation_report_schema_result(
+        paths,
+        payload,
+        allow_legacy_report=True,
+    )
+    assert legacy_ok is True
+    assert legacy_errors == []
+
+
+@pytest.mark.parametrize("execution_class", ["formal", "engineering"])
+def test_failure_report_schema_accepts_valid_execution_classes(
+    tmp_path: Path,
+    execution_class: str,
+):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    payload = _failure_report_schema_payload(paths, execution_class=execution_class)
+    schema_ok, schema_errors = _validation_report_schema_result(paths, payload)
+    assert schema_ok is True
+    assert schema_errors == []
+
+
+@pytest.mark.parametrize(
+    ("patch_payload", "expected_fragment"),
+    [
+        ({"execution_class": "training"}, "execution_class must be engineering or formal"),
+        ({"source_tree_clean_at_start": "true"}, "source_tree_clean_at_start must be a bool"),
+        ({"behind_main": True}, "behind_main must be a non-negative integer or null"),
+        ({"behind_main": -1}, "behind_main must be a non-negative integer or null"),
+        ({"behind_main": "0"}, "behind_main must be a non-negative integer or null"),
+        ({"behind_main": 0.0}, "behind_main must be a non-negative integer or null"),
+    ],
+)
+def test_failure_report_schema_rejects_invalid_context_types(
+    tmp_path: Path,
+    patch_payload: dict,
+    expected_fragment: str,
+):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    payload = _failure_report_schema_payload(paths, **patch_payload)
+    schema_ok, schema_errors = _validation_report_schema_result(paths, payload)
+    assert schema_ok is False
+    assert any(expected_fragment in err for err in schema_errors)
+
+
+def test_failure_report_schema_accepts_unknown_behind_main(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    payload = _failure_report_schema_payload(paths, behind_main=None)
+    schema_ok, schema_errors = _validation_report_schema_result(paths, payload)
+    assert schema_ok is True
+    assert schema_errors == []
+
+
+def test_failure_report_schema_requires_failure_semantics(tmp_path: Path):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    payload = _failure_report_schema_payload(paths, validation_passed=True)
+    schema_ok, schema_errors = _validation_report_schema_result(paths, payload)
+    assert schema_ok is False
+    assert any("successful receipt validation report must have errors=[]" in err for err in schema_errors)
+
+    payload = _failure_report_schema_payload(paths, errors=[])
+    schema_ok, schema_errors = _validation_report_schema_result(paths, payload)
+    assert schema_ok is False
+    assert any("failed receipt validation report must include errors" in err for err in schema_errors)
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "receipt_evidence_complete",
+        "formal_receipt_evidence_complete",
+        "formal_eligible",
+    ],
+)
+def test_failure_report_schema_requires_failure_flags_false(tmp_path: Path, field: str):
+    paths = _layout(tmp_path)
+    _write_success_bundle(paths)
+    payload = _failure_report_schema_payload(paths)
+    payload[field] = True
+    schema_ok, schema_errors = _validation_report_schema_result(paths, payload)
+    assert schema_ok is False
+    assert any(f"failed validation report {field} must be false" in err for err in schema_errors)
 
 
 def test_copied_publish_status_rejected_even_with_matching_sha(tmp_path: Path):
@@ -914,7 +1192,12 @@ def test_validation_report_errors_contract(tmp_path: Path, report_patch: dict, e
     _write_success_bundle(paths)
     validation = _validate_bundle(paths)
     payload = build_receipt_validation_report_payload(
-        validation,
+        {
+            **validation,
+            "execution_class": "formal",
+            "source_tree_clean_at_start": True,
+            "behind_main": 0,
+        },
         receipt_path=paths["receipt"],
         run_root=paths["run_root"],
     )

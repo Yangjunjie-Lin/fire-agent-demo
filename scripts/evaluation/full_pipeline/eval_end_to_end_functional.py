@@ -636,12 +636,23 @@ def _restore_bytes(path: Path, previous: bytes | None) -> None:
         path.write_bytes(previous)
 
 
+def _resolved_identity(path: Path) -> Path:
+    return path.expanduser().resolve(strict=False)
+
+
 def write_evaluation_outputs(
     payload: dict[str, Any],
     *,
     output_path: Path,
     summary_path: Path,
 ) -> None:
+    resolved_output = _resolved_identity(output_path)
+    resolved_summary = _resolved_identity(summary_path)
+    if resolved_output == resolved_summary:
+        raise ValueError(
+            "JSON output and Markdown summary must use different target paths"
+        )
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     json_text = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
@@ -653,7 +664,10 @@ def write_evaluation_outputs(
     previous_summary = summary_path.read_bytes() if summary_path.exists() else None
     json_replaced = False
     summary_replaced = False
-    write_failed = False
+    primary_error: OSError | None = None
+    primary_traceback = None
+    rollback_errors: list[str] = []
+    cleanup_errors: list[str] = []
 
     try:
         _write_text(output_tmp, json_text)
@@ -663,8 +677,8 @@ def write_evaluation_outputs(
         _replace_file(summary_tmp, summary_path)
         summary_replaced = True
     except OSError as exc:
-        write_failed = True
-        rollback_errors: list[str] = []
+        primary_error = exc
+        primary_traceback = exc.__traceback__
         if json_replaced:
             try:
                 _restore_bytes(output_path, previous_json)
@@ -679,24 +693,32 @@ def write_evaluation_outputs(
                 rollback_errors.append(
                     f"Markdown rollback failed: {type(rollback_exc).__name__}: {rollback_exc}"
                 )
-        if rollback_errors:
-            raise PairedOutputWriteError(
-                "paired output write failed: "
-                f"{type(exc).__name__}: {exc}; "
-                + "; ".join(rollback_errors)
-            ) from exc
-        raise
     finally:
-        cleanup_errors: list[str] = []
         for tmp_path in (output_tmp, summary_tmp):
             try:
                 _remove_if_exists(tmp_path)
             except OSError as cleanup_exc:
-                cleanup_errors.append(f"{tmp_path.name}: {cleanup_exc}")
-        if cleanup_errors and not write_failed:
-            raise PairedOutputWriteError(
-                "paired output temp cleanup failed: " + "; ".join(cleanup_errors)
+                cleanup_errors.append(
+                    f"{tmp_path.name}: {type(cleanup_exc).__name__}: {cleanup_exc}"
+                )
+
+    if primary_error is not None:
+        if rollback_errors or cleanup_errors:
+            message = (
+                "paired output write failed: "
+                f"{type(primary_error).__name__}: {primary_error}"
             )
+            if rollback_errors:
+                message += "; rollback failed: " + "; ".join(rollback_errors)
+            if cleanup_errors:
+                message += "; temp cleanup failed: " + "; ".join(cleanup_errors)
+            raise PairedOutputWriteError(message) from primary_error
+        raise primary_error.with_traceback(primary_traceback)
+
+    if cleanup_errors:
+        raise PairedOutputWriteError(
+            "paired output temp cleanup failed: " + "; ".join(cleanup_errors)
+        )
 
 
 def main() -> None:

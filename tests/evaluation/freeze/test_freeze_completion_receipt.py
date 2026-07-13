@@ -699,7 +699,12 @@ def _write_validation_report(paths: dict[str, Path], validation: dict) -> Path:
 
     report_path = paths["run_root"] / "freeze_completion_receipt_validation.json"
     payload = build_receipt_validation_report_payload(
-        validation,
+        {
+            **validation,
+            "execution_class": "formal",
+            "source_tree_clean_at_start": True,
+            "behind_main": 0,
+        },
         receipt_path=paths["receipt"],
         run_root=paths["run_root"],
     )
@@ -814,7 +819,15 @@ def test_failure_diagnostic_bundle_not_valid_even_when_flags_match(tmp_path: Pat
     assert failed_validation["validation_passed"] is False
     report_path = paths["run_root"] / "freeze_completion_receipt_validation.json"
     payload = build_receipt_validation_report_payload(
-        failed_validation,
+        {
+            **failed_validation,
+            "execution_class": "formal",
+            "source_tree_clean_at_start": True,
+            "behind_main": 0,
+            "receipt_evidence_complete": False,
+            "formal_receipt_evidence_complete": False,
+            "formal_eligible": False,
+        },
         receipt_path=paths["receipt"],
         run_root=paths["run_root"],
     )

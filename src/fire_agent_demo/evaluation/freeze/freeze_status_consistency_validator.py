@@ -1343,7 +1343,10 @@ def _validate_validation_report_errors(
     *,
     errors: list[str],
 ) -> bool:
-    validation_passed = report.get("validation_passed") is True
+    validation_passed_raw = report.get("validation_passed")
+    if not isinstance(validation_passed_raw, bool):
+        errors.append("validation report validation_passed must be a bool")
+    validation_passed = validation_passed_raw is True
     report_errors = report.get("errors")
     if "errors" not in report:
         errors.append("validation report missing errors")
@@ -1367,18 +1370,30 @@ def _validate_validation_report_execution_context(
     errors: list[str],
     allow_legacy_report: bool = False,
 ) -> None:
-    execution_class = report.get("execution_class")
-    if execution_class not in {"engineering", "formal"}:
-        errors.append("validation report execution_class must be engineering or formal")
+    if "execution_class" not in report:
+        if not allow_legacy_report:
+            errors.append("validation report missing execution_class")
+    else:
+        execution_class = report.get("execution_class")
+        if execution_class not in {"engineering", "formal"}:
+            errors.append("validation report execution_class must be engineering or formal")
 
-    clean_start = report.get("source_tree_clean_at_start")
-    if not isinstance(clean_start, bool):
-        errors.append("validation report source_tree_clean_at_start must be a bool")
+    if "source_tree_clean_at_start" not in report:
+        if not allow_legacy_report:
+            errors.append("validation report missing source_tree_clean_at_start")
+    else:
+        clean_start = report.get("source_tree_clean_at_start")
+        if not isinstance(clean_start, bool):
+            errors.append("validation report source_tree_clean_at_start must be a bool")
 
-    behind_main = report.get("behind_main")
-    if behind_main is not None:
-        if not isinstance(behind_main, int) or isinstance(behind_main, bool) or behind_main < 0:
-            errors.append("validation report behind_main must be a non-negative integer or null")
+    if "behind_main" not in report:
+        if not allow_legacy_report:
+            errors.append("validation report missing behind_main")
+    else:
+        behind_main = report.get("behind_main")
+        if behind_main is not None:
+            if not isinstance(behind_main, int) or isinstance(behind_main, bool) or behind_main < 0:
+                errors.append("validation report behind_main must be a non-negative integer or null")
 
     for field in (
         "receipt_evidence_complete",
@@ -1397,6 +1412,15 @@ def _validate_validation_report_execution_context(
 
     if phase == "final" and not allow_legacy_report:
         errors.append("legacy validation report evidence_closure_phase=final is not allowed")
+
+    if report.get("validation_passed") is False:
+        for field in (
+            "receipt_evidence_complete",
+            "formal_receipt_evidence_complete",
+            "formal_eligible",
+        ):
+            if report.get(field) is not False:
+                errors.append(f"failed validation report {field} must be false")
 
     if phase == "final_candidate" and report.get("validation_passed") is True:
         for flag in (
@@ -1518,16 +1542,11 @@ def _validate_validation_report_schema(
             errors.append("validation report receipt_sha256 has invalid sha256 format")
 
     _validate_validation_report_errors(report, errors=errors)
-    if "execution_class" in report or report.get("evidence_closure_phase") in {
-        "initial",
-        "final",
-        "final_candidate",
-    }:
-        _validate_validation_report_execution_context(
-            report,
-            errors=errors,
-            allow_legacy_report=allow_legacy_report,
-        )
+    _validate_validation_report_execution_context(
+        report,
+        errors=errors,
+        allow_legacy_report=allow_legacy_report,
+    )
 
     return not errors, errors
 
