@@ -38,7 +38,17 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Full test suite
-        run: python -m pytest tests -q
+        run: |
+          set -o pipefail
+          python -m pytest tests -q 2>&1 | tee full-pytest-ubuntu.log
+      - name: Upload full Ubuntu test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-pytest-ubuntu-log
+          path: full-pytest-ubuntu.log
+          if-no-files-found: error
+          retention-days: 3
 
   windows-e2e-paths:
     runs-on: windows-latest
