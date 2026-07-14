@@ -23,11 +23,20 @@ jobs:
         run: python -m compileall src scripts tests
       - name: Focused freeze and E2E tests
         run: |
+          set -o pipefail
           python -m pytest \
             tests/evaluation/freeze/test_freeze_completion_receipt.py \
             tests/evaluation/freeze/test_receipt_failure_closure.py \
             tests/evaluation/test_end_to_end_functional_eval.py \
-            -q
+            -q 2>&1 | tee focused-e2e-ubuntu.log
+      - name: Upload focused Ubuntu test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focused-e2e-ubuntu-log
+          path: focused-e2e-ubuntu.log
+          if-no-files-found: error
+          retention-days: 3
       - name: Full test suite
         run: python -m pytest tests -q
 
@@ -48,4 +57,15 @@ jobs:
       - name: Compile E2E evaluator and tests
         run: python -m compileall scripts/evaluation/full_pipeline tests/evaluation
       - name: Run focused E2E and path tests
-        run: python -m pytest tests/evaluation/test_end_to_end_functional_eval.py -q
+        shell: pwsh
+        run: |
+          python -m pytest tests/evaluation/test_end_to_end_functional_eval.py -q *>&1 | Tee-Object -FilePath focused-e2e-windows.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload focused Windows test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focused-e2e-windows-log
+          path: focused-e2e-windows.log
+          if-no-files-found: error
+          retention-days: 3
