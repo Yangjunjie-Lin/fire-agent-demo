@@ -16,12 +16,26 @@ python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode
 ```
 
 This engineering evaluator supports only `off` and deterministic `mock` LLM
-runtime modes. It rejects `api`. For both supported modes it clears and later
-restores caller API-key environment variables, explicitly passes the same mode
-as `input_llm_mode` and `agent_llm_mode`, and records
-`paid_api_used=false` plus `network_llm_call_attempted=false`. Agent Brain mock
-does not read real API configuration, construct `SiliconFlowLLMClient`, or make
-a network request; environment keys cannot upgrade mock to API mode.
+runtime modes. It rejects `api`. For both supported modes it temporarily sets
+all API-key environment variables to the empty string (it does not delete
+them), sets `FIRE_AGENT_E2E_NETWORK_LLM_DISABLED=1`, and later restores each
+caller's exact prior state, including missing and already-empty values. Keeping
+the variables present blocks `load_dotenv(..., override=False)` from
+reinjecting a `.env` key during first import. The LLM config loader and
+`SiliconFlowLLMClient` constructor also enforce the runtime guard as
+defense-in-depth. The selected mode is still passed explicitly as
+`input_llm_mode` and `agent_llm_mode`.
+
+Every completed case is audited after `run_full_pipeline()` and before
+scoring. The audit checks semantic-adapter call flags, requested/effective
+input mode, nested interpreter provider, and Agent Brain runtime
+mode/status/provider/model. Any API/network trace raises
+`EvaluationRuntimeIsolationError` before scoring, later cases, or successful
+output writing. Successful top-level `paid_api_used=false` and
+`network_llm_call_attempted=false` values are aggregations of those per-case
+audits, not unconditional declarations. Agent Brain mock does not read real
+API configuration, construct `SiliconFlowLLMClient`, or make a network
+request; environment keys cannot upgrade mock to API mode.
 
 Quick smoke run:
 
@@ -79,7 +93,14 @@ concurrent update is preserved and reported as an incomplete rollback. This
 remains a best-effort paired write and does not claim a cross-file crash-atomic
 transaction.
 
-`end_to_end_summary.normal_input_output_accuracy` measures the final output side:
+The metric contract is fixed at
+`metric_contract_version=engineering_e2e_output_v2`.
+`end_to_end_summary.normal_input_output_accuracy` is retained as a
+compatibility alias for `case_macro_accuracy`: both are the macro average of
+each case's applicable-check accuracy. `applicable_check_micro_accuracy`
+divides all passed applicable checks by all applicable checks across cases and
+is `null` when that denominator is zero. N/A checks enter neither its
+numerator nor denominator. The scored output checks are:
 
 ```text
 final_status
@@ -135,6 +156,15 @@ and mean that the corresponding list check is not applicable: it records
 the score numerator nor denominator, do not cause strict-pass failure, and do
 not enter failure diagnostics; a check that is N/A for every case has summary
 accuracy `null`. Thus an empty list cannot gain score through `all([])`.
+`required_output_keywords` and `forbidden_output_keywords` must also have
+no identical trim-normalized token; overlap fails before pipeline loading.
+
+The v2 contract introduced applicable/N/A semantics, variable per-case
+denominators, and separate case-macro and applicable-check-micro aggregates.
+Older v1-style engineering results put all eight checks in the denominator and
+could award vacuous passes to empty lists. They are not directly comparable
+with v2 results and must be rerun with the current evaluator. This versioning
+does not change FireAgent-Bench labels, weights, or paper artifacts.
 
 The CLI and `evaluate_from_case_path()` capture and validate source provenance
 before hashing or reading the case file. They emit

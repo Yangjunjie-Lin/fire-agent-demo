@@ -10,6 +10,7 @@ jobs:
     env:
       SILICONFLOW_API_KEY: ""
       LLM_API_KEY: ""
+      OPENAI_API_KEY: ""
       REAL_WORLD_EXECUTION_ALLOWED: "false"
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +36,7 @@ jobs:
     env:
       SILICONFLOW_API_KEY: ""
       LLM_API_KEY: ""
+      OPENAI_API_KEY: ""
       REAL_WORLD_EXECUTION_ALLOWED: "false"
     steps:
       - uses: actions/checkout@v4

@@ -106,12 +106,23 @@ Without `--require-clean-start`, this is an engineering regeneration path — it
 ## Engineering E2E provenance and paired outputs
 
 The engineering E2E evaluator accepts only `off` and deterministic `mock`; it
-rejects `api`. Every public entry clears and restores caller LLM API-key
-variables and explicitly passes the selected mode to both input normalization
-and Agent Brain. Mock reads no real API configuration, constructs no
-`SiliconFlowLLMClient`, and makes no network request. Results therefore record
-the runtime contract `paid_api_used=false` and
-`network_llm_call_attempted=false`.
+rejects `api`. Every public entry temporarily blanks (rather than deletes)
+the caller's LLM API-key variables, sets
+`FIRE_AGENT_E2E_NETWORK_LLM_DISABLED=1`, and restores the exact prior
+missing/empty/non-empty state on exit. Present empty variables prevent
+`load_dotenv(..., override=False)` from reinjecting `.env` keys during a
+first import. The config loader and `SiliconFlowLLMClient` constructor also
+enforce the guard as defense-in-depth, while the selected mode remains
+explicitly passed to input normalization and Agent Brain.
+
+After every pipeline run and before scoring, a fail-closed runtime audit checks
+semantic input call flags/modes/provider and Agent Brain
+mode/status/provider/model. It rejects API/network traces before scoring,
+later cases, or successful output writes. Successful
+`paid_api_used=false` and `network_llm_call_attempted=false` fields are
+aggregated from the per-case audits; they are not unconditional declarations.
+Mock reads no real API configuration, constructs no real client, and makes no
+network request.
 
 The CLI and `evaluate_from_case_path()` capture and validate source provenance
 before hashing or reading the case file, configuring LLM mode, loading the
@@ -169,6 +180,21 @@ reason. N/A checks are omitted from the score numerator and denominator,
 strict-pass failures, and failure diagnostics. Summary accuracy is `null` when
 a check has zero applicable cases. Empty lists therefore cannot gain credit
 through `all([])`; scalar checks remain always applicable.
+`required_output_keywords` and `forbidden_output_keywords` may not contain
+the same trim-normalized, case-sensitive token; a conflict fails before
+pipeline loading for file and preloaded entries.
+
+The engineering metric contract is
+`engineering_e2e_output_v2`. `normal_input_output_accuracy` remains a
+compatibility alias equal to `case_macro_accuracy`, the macro average of
+case-level applicable-check accuracy. `applicable_check_micro_accuracy` is
+the aggregate passed/applicable check ratio and is `null` for a zero
+denominator; N/A checks enter neither numerator nor denominator. The v2
+contract introduced applicability/N/A semantics and separate macro/micro
+aggregates. Older v1-style results used all eight checks as the denominator
+and could give empty lists vacuous credit, so old and v2 engineering results
+are not directly comparable. Old results must be rerun with current code.
+This contract does not modify formal FireAgent-Bench labels or weights.
 
 Except with `--no-write`, CLI output preflight completes before case loading,
 LLM configuration, and pipeline loading. The safety order is target symlink,

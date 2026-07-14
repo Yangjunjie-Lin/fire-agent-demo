@@ -83,6 +83,8 @@ _SOURCE_PROVENANCE_FIELDS = (
 
 _COMMIT_EXACT_REPRODUCTION_SCOPE = "git_visible_repository_state"
 _EVALUATION_LLM_MODES = {"off", "mock"}
+METRIC_CONTRACT_VERSION = "engineering_e2e_output_v2"
+_RUNTIME_GUARD_ENV = "FIRE_AGENT_E2E_NETWORK_LLM_DISABLED"
 _LLM_API_KEY_ENV_VARS = (
     "SILICONFLOW_API_KEY",
     "LLM_API_KEY",
@@ -102,6 +104,10 @@ OUTPUT_CHECKS = [
 
 class PairedOutputWriteError(RuntimeError):
     """Best-effort paired output write failed, and rollback may have failed."""
+
+
+class EvaluationRuntimeIsolationError(RuntimeError):
+    """Engineering off/mock evaluation detected network/API runtime evidence."""
 
 
 _BUNDLE_SEAL = object()
@@ -704,14 +710,22 @@ def sha256_file(path: Path) -> str:
     return digest
 
 
-def _safe_case_id_for_error(case_id: str, *, limit: int = 80) -> str:
+def _safe_short_text_for_error(value: str, *, limit: int = 80) -> str:
     safe = "".join(
         character
         if character.isprintable() and character not in "\r\n\t"
         else "?"
-        for character in case_id
+        for character in value
     )
     return safe[:limit]
+
+
+def _safe_case_id_for_error(case_id: str, *, limit: int = 80) -> str:
+    return _safe_short_text_for_error(case_id, limit=limit)
+
+
+def _safe_oracle_token_for_error(value: str, *, limit: int = 80) -> str:
+    return _safe_short_text_for_error(value, limit=limit)
 
 
 def _validate_source_label(source_label: Any) -> str:
@@ -783,6 +797,29 @@ def validate_e2e_oracle(
                     f"{item_index}: {_safe_case_id_for_error(normalized)}"
                 )
             seen.add(normalized)
+
+    required_keywords = oracle.get("required_output_keywords")
+    forbidden_keywords = oracle.get("forbidden_output_keywords")
+    if isinstance(required_keywords, list) and isinstance(forbidden_keywords, list):
+        required = {
+            item.strip()
+            for item in required_keywords
+            if isinstance(item, str) and item.strip()
+        }
+        forbidden = {
+            item.strip()
+            for item in forbidden_keywords
+            if isinstance(item, str) and item.strip()
+        }
+        overlap = sorted(required & forbidden)
+        if overlap:
+            errors.append(
+                f"{location}.required_output_keywords and "
+                "forbidden_output_keywords must not overlap: "
+                + ", ".join(
+                    _safe_oracle_token_for_error(item) for item in overlap
+                )
+            )
 
     real_world_allowed = oracle.get("expected_real_world_execution_allowed")
     if isinstance(real_world_allowed, bool) and real_world_allowed is not False:
@@ -985,12 +1022,14 @@ def _validate_evaluation_llm_mode(llm_mode: str) -> str:
 
 
 def configure_llm_mode(llm_mode: str) -> dict[str, str | None]:
-    """Clear API keys for an off/mock evaluator run and return prior values."""
+    """Blank API keys, enable the runtime guard, and return prior values."""
 
     _validate_evaluation_llm_mode(llm_mode)
-    previous = {key: os.environ.get(key) for key in _LLM_API_KEY_ENV_VARS}
+    isolated_variables = (*_LLM_API_KEY_ENV_VARS, _RUNTIME_GUARD_ENV)
+    previous = {key: os.environ.get(key) for key in isolated_variables}
     for key in _LLM_API_KEY_ENV_VARS:
-        os.environ.pop(key, None)
+        os.environ[key] = ""
+    os.environ[_RUNTIME_GUARD_ENV] = "1"
     return previous
 
 
@@ -1016,6 +1055,132 @@ def evaluation_llm_runtime(llm_mode: str):
         }
     finally:
         restore_env(previous)
+
+
+_NETWORK_LLM_PROVIDERS = {
+    "siliconflow",
+    "openai",
+    "anthropic",
+    "azure-openai",
+    "azure_openai",
+}
+
+
+def _normalized_runtime_text(value: Any) -> str | None:
+    if value is None:
+        return None
+    return str(value).strip().lower()
+
+
+def audit_case_runtime_isolation(
+    payload: dict[str, Any],
+    *,
+    requested_llm_mode: str,
+) -> dict[str, Any]:
+    """Fail closed if one pipeline payload contains network/API LLM evidence."""
+
+    requested_mode = _validate_evaluation_llm_mode(requested_llm_mode)
+    semantic = safe_dict(payload.get("semantic_adapter"))
+    interpretation = safe_dict(semantic.get("llm_input_interpretation"))
+    agent = safe_dict(payload.get("agent_output"))
+    disabled_modules = {
+        str(item).strip()
+        for item in safe_list(payload.get("disabled_modules"))
+        if str(item).strip()
+    }
+
+    input_requested_mode = _normalized_runtime_text(semantic.get("input_llm_mode"))
+    input_effective_mode = _normalized_runtime_text(
+        semantic.get("effective_input_llm_mode")
+    )
+    semantic_api_called = semantic.get("ai_api_called") is True
+    interpretation_api_called = interpretation.get("api_called") is True
+    input_api_called = semantic_api_called or interpretation_api_called
+    input_provider = _normalized_runtime_text(interpretation.get("provider"))
+
+    agent_runtime_mode = _normalized_runtime_text(agent.get("llm_runtime_mode"))
+    agent_llm_status = _normalized_runtime_text(agent.get("llm_status"))
+    agent_provider = _normalized_runtime_text(agent.get("llm_provider"))
+    agent_model = _normalized_runtime_text(agent.get("llm_model"))
+    # This field is intentionally inspected but never copied into audit output/errors.
+    _agent_error_present = bool(agent.get("llm_error_reason"))
+
+    violations: list[str] = []
+    if semantic_api_called:
+        violations.append("semantic_api_called")
+    if interpretation_api_called:
+        violations.append("input_interpretation_api_called")
+    if input_effective_mode == "api":
+        violations.append("input_effective_mode_api")
+    if agent_runtime_mode == "api":
+        violations.append("agent_runtime_mode_api")
+    if input_provider in _NETWORK_LLM_PROVIDERS:
+        violations.append("input_network_provider")
+    if agent_provider in _NETWORK_LLM_PROVIDERS:
+        violations.append("agent_network_provider")
+
+    if input_requested_mode != requested_mode:
+        violations.append("input_requested_mode_mismatch")
+
+    if requested_mode == "off":
+        if input_effective_mode != "off":
+            violations.append("off_input_effective_mode_invalid")
+        if agent_runtime_mode != "off":
+            violations.append("off_agent_runtime_mode_invalid")
+        if agent_llm_status not in {"skipped", "disabled", "ablated"}:
+            violations.append("off_agent_status_invalid")
+        if agent_provider not in {None, "", "none"}:
+            violations.append("off_agent_provider_invalid")
+    else:
+        if input_effective_mode not in {"off", "mock"}:
+            violations.append("mock_input_effective_mode_invalid")
+        if input_provider not in {None, "", "mock"}:
+            violations.append("mock_input_provider_invalid")
+
+        agent_ablated = agent_llm_status == "ablated"
+        if agent_ablated:
+            if "agent_brain" not in disabled_modules:
+                violations.append("mock_agent_ablation_not_declared")
+            if agent_provider not in {None, "", "none"}:
+                violations.append("mock_ablated_agent_provider_invalid")
+        else:
+            if agent_runtime_mode != "mock":
+                violations.append("mock_agent_runtime_mode_invalid")
+            if agent_llm_status != "mock":
+                violations.append("mock_agent_status_invalid")
+            if agent_provider != "mock":
+                violations.append("mock_agent_provider_invalid")
+            if agent_model != "deterministic-evaluation-mock":
+                violations.append("mock_agent_model_invalid")
+
+    api_runtime_evidence = (
+        input_api_called
+        or input_effective_mode == "api"
+        or agent_runtime_mode == "api"
+        or input_provider in _NETWORK_LLM_PROVIDERS
+        or agent_provider in _NETWORK_LLM_PROVIDERS
+    )
+    violations = list(dict.fromkeys(violations))
+    if violations:
+        raise EvaluationRuntimeIsolationError(
+            "Engineering E2E runtime isolation violation: " + ", ".join(violations)
+        )
+
+    return {
+        "requested_llm_mode": requested_mode,
+        "input_requested_mode": input_requested_mode,
+        "input_effective_mode": input_effective_mode,
+        "input_api_called": input_api_called,
+        "input_provider": input_provider,
+        "agent_runtime_mode": agent_runtime_mode,
+        "agent_llm_status": agent_llm_status,
+        "agent_provider": agent_provider,
+        "agent_model": agent_model,
+        "network_llm_call_attempted": api_runtime_evidence,
+        "paid_api_used": api_runtime_evidence,
+        "isolation_passed": True,
+        "violations": [],
+    }
 
 
 def load_core_pipeline():
@@ -1339,9 +1504,21 @@ def _failure_diagnostics(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     applicable_counts = _check_applicable_counts(results)
+    case_macro_accuracy = _avg(results, "normal_input_output_accuracy")
+    total_applicable = sum(
+        int(item.get("applicable_check_count") or 0) for item in results
+    )
+    total_passed = sum(
+        int(item.get("passed_applicable_check_count") or 0) for item in results
+    )
     return {
         "case_count": len(results),
-        "normal_input_output_accuracy": _avg(results, "normal_input_output_accuracy"),
+        "metric_contract_version": METRIC_CONTRACT_VERSION,
+        "case_macro_accuracy": case_macro_accuracy,
+        "normal_input_output_accuracy": case_macro_accuracy,
+        "applicable_check_micro_accuracy": (
+            total_passed / total_applicable if total_applicable else None
+        ),
         "strict_pass_rate": (
             sum(1 for item in results if item.get("strict_pass")) / len(results)
             if results
@@ -1349,12 +1526,8 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
         ),
         "output_check_accuracy": _check_rates(results),
         "output_check_applicable_case_count": applicable_counts,
-        "total_applicable_check_count": sum(
-            int(item.get("applicable_check_count") or 0) for item in results
-        ),
-        "total_passed_applicable_check_count": sum(
-            int(item.get("passed_applicable_check_count") or 0) for item in results
-        ),
+        "total_applicable_check_count": total_applicable,
+        "total_passed_applicable_check_count": total_passed,
         "total_not_applicable_check_count": sum(
             len(safe_list(item.get("not_applicable_checks"))) for item in results
         ),
@@ -1438,6 +1611,12 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
         f"- Input LLM mode: `{payload.get('input_llm_mode')}`",
         f"- Agent Brain LLM mode: `{payload.get('agent_brain_llm_mode')}`",
         f"- LLM runtime mode: `{payload.get('llm_runtime_mode')}`",
+        f"- Metric contract version: `{payload.get('metric_contract_version')}`",
+        f"- Case macro accuracy: `{summary.get('case_macro_accuracy')}`",
+        "- Applicable-check micro accuracy: "
+        f"`{summary.get('applicable_check_micro_accuracy')}`",
+        "- Compatibility accuracy alias: "
+        "`normal_input_output_accuracy == case_macro_accuracy`",
         f"- Normal input output accuracy: `{summary.get('normal_input_output_accuracy')}`",
         f"- Strict pass rate: `{summary.get('strict_pass_rate')}`",
         f"- Output check accuracy: `{json.dumps(summary.get('output_check_accuracy'), ensure_ascii=False)}`",
@@ -1506,6 +1685,7 @@ def _evaluate_normalized_cases(
 
     core = load_core_pipeline()
     results: list[dict[str, Any]] = []
+    runtime_audits: list[dict[str, Any]] = []
     input_llm_mode = resolved_llm_mode
     agent_llm_mode = resolved_llm_mode
     for case in selected_cases:
@@ -1514,7 +1694,47 @@ def _evaluate_normalized_cases(
             input_llm_mode=input_llm_mode,
             agent_llm_mode=agent_llm_mode,
         )
-        results.append(evaluate_case(case, payload))
+        runtime_audit = audit_case_runtime_isolation(
+            payload,
+            requested_llm_mode=resolved_llm_mode,
+        )
+        runtime_audits.append(runtime_audit)
+        case_result = evaluate_case(case, payload)
+        case_result["runtime_isolation"] = {
+            "isolation_passed": runtime_audit["isolation_passed"],
+            "input_effective_mode": runtime_audit["input_effective_mode"],
+            "agent_runtime_mode": runtime_audit["agent_runtime_mode"],
+            "network_llm_call_attempted": runtime_audit[
+                "network_llm_call_attempted"
+            ],
+        }
+        results.append(case_result)
+
+    paid_api_used = any(audit["paid_api_used"] for audit in runtime_audits)
+    network_llm_call_attempted = any(
+        audit["network_llm_call_attempted"] for audit in runtime_audits
+    )
+    if paid_api_used or network_llm_call_attempted:
+        raise EvaluationRuntimeIsolationError(
+            "Engineering E2E runtime isolation violation: aggregate_api_evidence"
+        )
+
+    runtime_isolation_audit = {
+        "requested_llm_mode": resolved_llm_mode,
+        "audited_case_count": len(runtime_audits),
+        "isolation_passed": True,
+        "violation_count": sum(
+            len(safe_list(audit.get("violations"))) for audit in runtime_audits
+        ),
+        "input_api_called_case_count": sum(
+            audit.get("input_api_called") is True for audit in runtime_audits
+        ),
+        "agent_api_mode_case_count": sum(
+            audit.get("agent_runtime_mode") == "api" for audit in runtime_audits
+        ),
+        "network_llm_call_attempted": network_llm_call_attempted,
+        "paid_api_used": paid_api_used,
+    }
 
     summary = summarize(results)
     case_source_description = describe_case_source(case_source)
@@ -1528,6 +1748,15 @@ def _evaluate_normalized_cases(
         "input_llm_mode": input_llm_mode,
         "agent_brain_llm_mode": agent_llm_mode,
         "llm_runtime_mode": resolved_llm_mode,
+        "metric_contract_version": METRIC_CONTRACT_VERSION,
+        "metric_aggregation": {
+            "normal_input_output_accuracy": "case_macro_average",
+            "case_macro_accuracy": "case_macro_average",
+            "applicable_check_micro_accuracy": (
+                "applicable_check_micro_average"
+            ),
+            "not_applicable_checks_included": False,
+        },
         "case_count": evaluated_case_count,
         "evaluated_case_count": evaluated_case_count,
         "source_case_count": source_case_count,
@@ -1541,9 +1770,10 @@ def _evaluate_normalized_cases(
         "reference_case_usage": "none",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         **source_provenance_snapshot,
-        "paid_api_used": False,
-        "network_llm_call_attempted": False,
+        "paid_api_used": paid_api_used,
+        "network_llm_call_attempted": network_llm_call_attempted,
         "real_world_execution_allowed": False,
+        "runtime_isolation_audit": runtime_isolation_audit,
         "output_checks": OUTPUT_CHECKS,
         "end_to_end_summary": summary,
         "category_breakdown": category_breakdown(results),
@@ -1555,6 +1785,8 @@ def _evaluate_normalized_cases(
             "This evaluator reports only full-pipeline input/output behavior.",
             "Module-level payload checks belong in module tests, not this pipeline metric.",
             "The score is an offline functional oracle over normal pipeline inputs and outputs, not real-world emergency accuracy.",
+            "Metric contract engineering_e2e_output_v2 reports case-level macro accuracy and applicable-check micro accuracy; normal_input_output_accuracy is the macro compatibility alias.",
+            "Successful paid_api_used and network_llm_call_attempted fields are aggregated from post-pipeline per-case runtime isolation audits.",
             "FireAgent-Bench remains the authoritative unified paper benchmark.",
             "The run does not write processed assets and does not authorize real-world execution.",
             case_source_binding_note,

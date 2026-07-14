@@ -29,6 +29,8 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     DEFAULT_CASES,
     DEFAULT_OUTPUT,
     DEFAULT_SUMMARY_OUTPUT,
+    EvaluationRuntimeIsolationError,
+    METRIC_CONTRACT_VERSION,
     OutputFileSnapshot,
     OutputTargetPreflight,
     PairedOutputWriteError,
@@ -36,6 +38,7 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     assert_e2e_oracle_contract,
     assert_source_provenance_contract,
     assert_worktree_provenance_contract,
+    audit_case_runtime_isolation,
     build_markdown_summary,
     build_output_checks,
     capture_source_provenance,
@@ -45,11 +48,13 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     evaluate,
     evaluate_from_case_path,
     evaluate_preloaded_cases,
+    evaluation_llm_runtime,
     load_case_bundle,
     load_cases,
     preflight_evaluation_output_targets,
     rel,
     restore_env,
+    summarize,
     validate_case_source_binding,
     validate_and_normalize_cases,
     validate_e2e_oracle,
@@ -126,6 +131,37 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
     def _case_bytes(self, case_id: str, scenario: str) -> bytes:
         return (json.dumps(self._valid_case(case_id, scenario)) + "\n").encode("utf-8")
+
+    def _runtime_payload(self, mode: str, *, effective_mode: str | None = None) -> dict:
+        effective = effective_mode or mode
+        interpretation_provider = "mock" if effective == "mock" else None
+        return {
+            "semantic_adapter": {
+                "ai_api_called": False,
+                "input_llm_mode": mode,
+                "effective_input_llm_mode": effective,
+                "llm_input_interpretation": {
+                    "api_called": False,
+                    "provider": interpretation_provider,
+                },
+            },
+            "agent_output": (
+                {
+                    "llm_runtime_mode": "mock",
+                    "llm_status": "mock",
+                    "llm_provider": "mock",
+                    "llm_model": "deterministic-evaluation-mock",
+                }
+                if mode == "mock"
+                else {
+                    "llm_runtime_mode": "off",
+                    "llm_status": "skipped",
+                    "llm_provider": None,
+                    "llm_model": None,
+                }
+            ),
+            "disabled_modules": [],
+        }
 
     def _zero_case_payload(self) -> dict:
         return evaluate(
@@ -508,8 +544,9 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         class _Core:
             def run_full_pipeline(self, *_args, **_kwargs):
                 events.append("run_case")
-                return {}
+                return self_outer._runtime_payload("off")
 
+        self_outer = self
         def _capture(*, capture_scope):
             events.append("capture")
             self.assertEqual("case_path_entry", capture_scope)
@@ -1439,6 +1476,10 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertFalse(payload["paid_api_used"])
             self.assertFalse(payload["network_llm_call_attempted"])
             self.assertFalse(payload["real_world_execution_allowed"])
+            self.assertTrue(payload["runtime_isolation_audit"]["isolation_passed"])
+            self.assertEqual(
+                1, payload["runtime_isolation_audit"]["audited_case_count"]
+            )
 
     def test_runtime_context_explicit_modes_sequence_and_exception_restore(self):
         case = self._valid_case("runtime", "runtime isolation case")
@@ -1453,9 +1494,13 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 agent_llm_mode,
             ):
                 for key in e2e_module._LLM_API_KEY_ENV_VARS:
-                    self_outer.assertNotIn(key, os.environ)
+                    self_outer.assertIn(key, os.environ)
+                    self_outer.assertEqual("", os.environ[key])
+                self_outer.assertEqual(
+                    "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+                )
                 calls.append((input_llm_mode, agent_llm_mode))
-                return {}
+                return self_outer._runtime_payload(input_llm_mode)
 
         self_outer = self
         original = {
@@ -1543,6 +1588,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             item["case_id"] for item in payload["case_results"] if not item.get("strict_pass")
         ]
         self.assertEqual(failed_from_summary, failed_from_results)
+        for item in payload["case_results"]:
+            self.assertTrue(item["runtime_isolation"]["isolation_passed"])
+            self.assertFalse(
+                item["runtime_isolation"]["network_llm_call_attempted"]
+            )
         for value in summary["output_check_accuracy"].values():
             self.assertGreaterEqual(value, 0.0)
             self.assertLessEqual(value, 1.0)
@@ -1570,7 +1620,14 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertEqual(0, payload["evaluated_case_count"])
         self.assertEqual(0, payload["max_cases"])
         self.assertEqual(0.0, payload["end_to_end_summary"]["normal_input_output_accuracy"])
+        self.assertIsNone(
+            payload["end_to_end_summary"]["applicable_check_micro_accuracy"]
+        )
         self.assertEqual(0.0, payload["end_to_end_summary"]["strict_pass_rate"])
+        self.assertEqual(0, payload["runtime_isolation_audit"]["audited_case_count"])
+        self.assertTrue(payload["runtime_isolation_audit"]["isolation_passed"])
+        self.assertFalse(payload["paid_api_used"])
+        self.assertFalse(payload["network_llm_call_attempted"])
 
     def test_load_cases_max_cases_contract(self):
         all_cases = load_cases(DEFAULT_CASES)
@@ -1632,8 +1689,9 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         class _Core:
             def run_full_pipeline(self, scenario, **_kwargs):
                 self.scenario = scenario
-                return {}
+                return self_outer._runtime_payload("off")
 
+        self_outer = self
         core = _Core()
         evaluated_case = {
             "case_id": "a",
@@ -2299,8 +2357,9 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
         class _Core:
             def run_full_pipeline(self, *_args, **_kwargs):
-                return {}
+                return self_outer._runtime_payload("off")
 
+        self_outer = self
         with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
             for max_cases, evaluated_count in ((0, 0), (1, 1), (None, 2)):
                 with self.subTest(max_cases=max_cases):
@@ -2355,6 +2414,450 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 llm_mode="off",
                 show_cases=False,
             )
+
+    def test_runtime_blanks_keys_sets_guard_and_restores_all_prior_states(self):
+        keys = (*e2e_module._LLM_API_KEY_ENV_VARS, e2e_module._RUNTIME_GUARD_ENV)
+        with patch.dict(os.environ, {}, clear=False):
+            for key in keys:
+                os.environ.pop(key, None)
+            os.environ["SILICONFLOW_API_KEY"] = "caller-fake-key-never-send"
+            os.environ["LLM_API_KEY"] = ""
+            os.environ[e2e_module._RUNTIME_GUARD_ENV] = "caller-guard"
+
+            for mode in ("off", "mock"):
+                with evaluation_llm_runtime(mode):
+                    for key in e2e_module._LLM_API_KEY_ENV_VARS:
+                        self.assertIn(key, os.environ)
+                        self.assertEqual("", os.environ[key])
+                    self.assertEqual(
+                        "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+                    )
+                    with evaluation_llm_runtime(mode):
+                        self.assertEqual(
+                            "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+                        )
+
+                self.assertEqual(
+                    "caller-fake-key-never-send",
+                    os.environ["SILICONFLOW_API_KEY"],
+                )
+                self.assertEqual("", os.environ["LLM_API_KEY"])
+                self.assertNotIn("OPENAI_API_KEY", os.environ)
+                self.assertEqual(
+                    "caller-guard", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+                )
+
+            with self.assertRaisesRegex(RuntimeError, "forced"):
+                with evaluation_llm_runtime("mock"):
+                    raise RuntimeError("forced")
+            self.assertEqual(
+                "caller-fake-key-never-send",
+                os.environ["SILICONFLOW_API_KEY"],
+            )
+            self.assertEqual("", os.environ["LLM_API_KEY"])
+            self.assertNotIn("OPENAI_API_KEY", os.environ)
+            self.assertEqual(
+                "caller-guard", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+            )
+
+    def test_client_runtime_guard_truthy_values_and_config_short_circuit(self):
+        from fire_agent_demo.llm.client import (
+            load_llm_config_from_env,
+            network_llm_disabled_by_runtime,
+        )
+
+        for value in ("1", " true ", "YES", "On"):
+            with self.subTest(value=value):
+                with patch.dict(
+                    os.environ,
+                    {
+                        e2e_module._RUNTIME_GUARD_ENV: value,
+                        "SILICONFLOW_API_KEY": "fake-test-key-never-send",
+                    },
+                    clear=False,
+                ):
+                    self.assertTrue(network_llm_disabled_by_runtime())
+                    self.assertIsNone(load_llm_config_from_env())
+
+    def test_fresh_process_blocks_dotenv_reinjection_and_client_construction(self):
+        script = r"""
+import json
+import os
+import sys
+import types
+
+fake_dotenv = types.ModuleType("dotenv")
+fake_dotenv.calls = 0
+def fake_load_dotenv(*_args, **_kwargs):
+    fake_dotenv.calls += 1
+    os.environ.setdefault("SILICONFLOW_API_KEY", "dotenv-fake-key-never-send")
+    os.environ.setdefault("LLM_API_KEY", "dotenv-fake-key-never-send")
+    return True
+fake_dotenv.load_dotenv = fake_load_dotenv
+sys.modules["dotenv"] = fake_dotenv
+
+from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
+    evaluation_llm_runtime,
+)
+
+before = {
+    key: os.environ.get(key)
+    for key in ("SILICONFLOW_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY")
+}
+with evaluation_llm_runtime("mock"):
+    import fire_agent_demo.llm.client as client_module
+    from fire_agent_demo.llm.client import (
+        LLMConfig,
+        SiliconFlowLLMClient,
+        load_llm_config_from_env,
+    )
+    inside = {
+        key: os.environ.get(key)
+        for key in ("SILICONFLOW_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY")
+    }
+    assert inside == {
+        "SILICONFLOW_API_KEY": "",
+        "LLM_API_KEY": "",
+        "OPENAI_API_KEY": "",
+    }
+    assert fake_dotenv.calls == 1
+    assert os.environ["FIRE_AGENT_E2E_NETWORK_LLM_DISABLED"] == "1"
+    os.environ["SILICONFLOW_API_KEY"] = "reappeared-fake-key-never-send"
+    assert load_llm_config_from_env() is None
+    client_module.OpenAI = lambda *_args, **_kwargs: (
+        (_ for _ in ()).throw(AssertionError("network-capable client initialized"))
+    )
+    try:
+        SiliconFlowLLMClient(LLMConfig(api_key="fake-test-key-never-send"))
+    except RuntimeError as exc:
+        assert "runtime guard" in str(exc)
+    else:
+        raise AssertionError("guarded client construction unexpectedly succeeded")
+after = {
+    key: os.environ.get(key)
+    for key in ("SILICONFLOW_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY")
+}
+assert after == before
+assert "FIRE_AGENT_E2E_NETWORK_LLM_DISABLED" not in os.environ
+print(json.dumps({"inside": inside, "restored": after == before}))
+"""
+        env = os.environ.copy()
+        env["PYTHONPATH"] = os.pathsep.join(
+            [str(REPO_ROOT), str(SRC_DIR), env.get("PYTHONPATH", "")]
+        )
+        env["SILICONFLOW_API_KEY"] = "caller-fake-key-never-send"
+        env["LLM_API_KEY"] = "caller-fake-key-never-send"
+        env.pop("OPENAI_API_KEY", None)
+        env.pop(e2e_module._RUNTIME_GUARD_ENV, None)
+        completed = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=REPO_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        self.assertEqual(0, completed.returncode, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual("", result["inside"]["SILICONFLOW_API_KEY"])
+        self.assertTrue(result["restored"])
+
+    def test_metric_contract_distinguishes_case_macro_and_check_micro(self):
+        results = [
+            {
+                "case_id": "a",
+                "strict_pass": True,
+                "normal_input_output_accuracy": 1.0,
+                "applicable_check_count": 4,
+                "passed_applicable_check_count": 4,
+                "not_applicable_checks": ["one", "two", "three", "four"],
+                "output_checks": {},
+            },
+            {
+                "case_id": "b",
+                "strict_pass": False,
+                "normal_input_output_accuracy": 0.0,
+                "applicable_check_count": 8,
+                "passed_applicable_check_count": 0,
+                "not_applicable_checks": [],
+                "output_checks": {},
+            },
+        ]
+        summary = summarize(results)
+        self.assertEqual(METRIC_CONTRACT_VERSION, summary["metric_contract_version"])
+        self.assertEqual(0.5, summary["case_macro_accuracy"])
+        self.assertEqual(
+            summary["case_macro_accuracy"],
+            summary["normal_input_output_accuracy"],
+        )
+        self.assertAlmostEqual(4 / 12, summary["applicable_check_micro_accuracy"])
+        self.assertEqual(12, summary["total_applicable_check_count"])
+        self.assertEqual(4, summary["total_passed_applicable_check_count"])
+
+        zero = summarize([])
+        self.assertEqual(0.0, zero["case_macro_accuracy"])
+        self.assertIsNone(zero["applicable_check_micro_accuracy"])
+
+    def test_metric_contract_propagates_to_payload_categories_and_markdown(self):
+        payload = self._zero_case_payload()
+        self.assertEqual(METRIC_CONTRACT_VERSION, payload["metric_contract_version"])
+        self.assertEqual(
+            METRIC_CONTRACT_VERSION,
+            payload["end_to_end_summary"]["metric_contract_version"],
+        )
+        self.assertEqual(
+            {
+                "normal_input_output_accuracy": "case_macro_average",
+                "case_macro_accuracy": "case_macro_average",
+                "applicable_check_micro_accuracy": (
+                    "applicable_check_micro_average"
+                ),
+                "not_applicable_checks_included": False,
+            },
+            payload["metric_aggregation"],
+        )
+        category = e2e_module.category_breakdown(
+            [
+                {
+                    "case_id": "category-case",
+                    "category": "smoke",
+                    "strict_pass": True,
+                    "normal_input_output_accuracy": 1.0,
+                    "applicable_check_count": 1,
+                    "passed_applicable_check_count": 1,
+                    "not_applicable_checks": [],
+                    "output_checks": {},
+                }
+            ]
+        )
+        self.assertEqual(
+            METRIC_CONTRACT_VERSION,
+            category["smoke"]["metric_contract_version"],
+        )
+        markdown = build_markdown_summary(payload)
+        self.assertIn(
+            f"- Metric contract version: `{METRIC_CONTRACT_VERSION}`", markdown
+        )
+        self.assertIn("- Case macro accuracy:", markdown)
+        self.assertIn("- Applicable-check micro accuracy:", markdown)
+        self.assertIn(
+            "normal_input_output_accuracy == case_macro_accuracy", markdown
+        )
+
+    def test_oracle_keyword_overlap_is_trimmed_sanitized_and_case_sensitive(self):
+        exact = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["execute"],
+                forbidden_output_keywords=["execute"],
+            )
+        )
+        self.assertTrue(exact)
+        self.assertIn("required_output_keywords", exact[0])
+        self.assertIn("forbidden_output_keywords", exact[0])
+
+        trimmed = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["execute", "evacuate"],
+                forbidden_output_keywords=[" execute ", " evacuate "],
+            )
+        )
+        self.assertIn("execute", trimmed[-1])
+        self.assertIn("evacuate", trimmed[-1])
+        self.assertEqual(
+            [],
+            validate_e2e_oracle(
+                self._valid_oracle(
+                    required_output_keywords=["Execute"],
+                    forbidden_output_keywords=["execute"],
+                )
+            ),
+        )
+        self.assertEqual([], validate_e2e_oracle(self._valid_oracle()))
+
+        unsafe_token = "control\n" + ("x" * 120)
+        sanitized = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=[unsafe_token],
+                forbidden_output_keywords=[f" {unsafe_token} "],
+            )
+        )[-1]
+        self.assertNotIn("\n", sanitized)
+        self.assertIn("control?", sanitized)
+        self.assertNotIn(str(REPO_ROOT), sanitized)
+        reported = sanitized.split("must not overlap: ", 1)[1]
+        self.assertLessEqual(len(reported), 80)
+
+    def test_oracle_overlap_fails_before_pipeline_for_file_and_preloaded_entries(self):
+        case = self._valid_case(
+            "conflict",
+            oracle=self._valid_oracle(
+                required_output_keywords=["execute"],
+                forbidden_output_keywords=[" execute "],
+            ),
+        )
+        provenance = self._valid_source_provenance()
+        with patch.object(
+            e2e_module,
+            "load_core_pipeline",
+            side_effect=AssertionError("pipeline must not load"),
+        ):
+            with self.assertRaisesRegex(ValueError, "must not overlap"):
+                evaluate_preloaded_cases(
+                    [case],
+                    case_source=DEFAULT_CASES,
+                    source_provenance=provenance,
+                    llm_mode="off",
+                )
+
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "conflict.jsonl"
+                path.write_text(json.dumps(case) + "\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "must not overlap"):
+                    evaluate_from_case_path(
+                        case_source=path,
+                        source_provenance=self._valid_source_provenance(
+                            provenance_capture_scope="case_path_entry"
+                        ),
+                        max_cases=None,
+                        llm_mode="off",
+                        show_cases=False,
+                    )
+
+    def test_runtime_isolation_audit_accepts_only_declared_off_mock_states(self):
+        off = audit_case_runtime_isolation(
+            self._runtime_payload("off"),
+            requested_llm_mode="off",
+        )
+        mock = audit_case_runtime_isolation(
+            self._runtime_payload("mock"),
+            requested_llm_mode="mock",
+        )
+        gated = audit_case_runtime_isolation(
+            self._runtime_payload("mock", effective_mode="off"),
+            requested_llm_mode="mock",
+        )
+        self.assertTrue(off["isolation_passed"])
+        self.assertIsNone(off["input_provider"])
+        self.assertEqual("mock", mock["agent_provider"])
+        self.assertEqual("off", gated["input_effective_mode"])
+        for audit in (off, mock, gated):
+            self.assertFalse(audit["paid_api_used"])
+            self.assertFalse(audit["network_llm_call_attempted"])
+
+        ablated = self._runtime_payload("mock")
+        ablated["disabled_modules"] = ["agent_brain"]
+        ablated["agent_output"] = {
+            "llm_status": "ablated",
+            "llm_provider": None,
+        }
+        self.assertTrue(
+            audit_case_runtime_isolation(
+                ablated,
+                requested_llm_mode="mock",
+            )["isolation_passed"]
+        )
+
+    def test_runtime_isolation_audit_rejects_api_traces_and_normalized_providers(self):
+        mutations = (
+            ("semantic_called", ("semantic_adapter", "ai_api_called"), True),
+            (
+                "interpretation_called",
+                ("semantic_adapter", "llm_input_interpretation", "api_called"),
+                True,
+            ),
+            (
+                "input_api_mode",
+                ("semantic_adapter", "effective_input_llm_mode"),
+                "api",
+            ),
+            ("agent_api_mode", ("agent_output", "llm_runtime_mode"), "api"),
+            (
+                "input_siliconflow",
+                ("semantic_adapter", "llm_input_interpretation", "provider"),
+                "  SiLiCoNfLoW  ",
+            ),
+            ("agent_openai", ("agent_output", "llm_provider"), " OpenAI "),
+            ("agent_anthropic", ("agent_output", "llm_provider"), "ANTHROPIC"),
+            ("agent_azure", ("agent_output", "llm_provider"), " Azure_OpenAI "),
+        )
+        for label, path, value in mutations:
+            payload = self._runtime_payload("mock")
+            target = payload
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            payload["agent_output"]["llm_error_reason"] = (
+                "fake-test-key-never-send full model response must stay private"
+            )
+            with self.subTest(label=label):
+                with self.assertRaises(EvaluationRuntimeIsolationError) as caught:
+                    audit_case_runtime_isolation(
+                        payload,
+                        requested_llm_mode="mock",
+                    )
+                message = str(caught.exception)
+                self.assertNotIn("fake-test-key-never-send", message)
+                self.assertNotIn("full model response", message)
+
+    def test_runtime_audit_violation_stops_before_scoring_remaining_cases_or_write(self):
+        case_count = 0
+
+        class _Core:
+            def run_full_pipeline(self, *_args, **_kwargs):
+                nonlocal case_count
+                case_count += 1
+                payload = self_outer._runtime_payload("mock")
+                payload["semantic_adapter"]["ai_api_called"] = True
+                return payload
+
+        self_outer = self
+        with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
+            with patch.object(e2e_module, "evaluate_case") as score:
+                with patch.object(e2e_module, "write_evaluation_outputs") as write:
+                    with self.assertRaises(EvaluationRuntimeIsolationError):
+                        evaluate_preloaded_cases(
+                            [self._valid_case("one"), self._valid_case("two")],
+                            case_source=DEFAULT_CASES,
+                            source_provenance=self._valid_source_provenance(),
+                            llm_mode="mock",
+                            show_cases=False,
+                        )
+        self.assertEqual(1, case_count)
+        score.assert_not_called()
+        write.assert_not_called()
+
+    def test_successful_runtime_audit_is_aggregated_even_when_cases_hidden(self):
+        class _Core:
+            def run_full_pipeline(self, *_args, input_llm_mode, **_kwargs):
+                return self_outer._runtime_payload(input_llm_mode)
+
+        self_outer = self
+        with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
+            payload = evaluate_preloaded_cases(
+                [self._valid_case("one"), self._valid_case("two")],
+                case_source=DEFAULT_CASES,
+                source_provenance=self._valid_source_provenance(),
+                llm_mode="mock",
+                show_cases=False,
+            )
+        audit = payload["runtime_isolation_audit"]
+        self.assertEqual(2, audit["audited_case_count"])
+        self.assertEqual(0, audit["violation_count"])
+        self.assertTrue(audit["isolation_passed"])
+        self.assertFalse(payload["paid_api_used"])
+        self.assertFalse(payload["network_llm_call_attempted"])
+        self.assertEqual([], payload["case_results"])
+
+    def test_sealed_bundle_integrity_tampering_after_load(self):
+        raw = self._case_bytes("sealed", "sealed bundle case")
+        provenance = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+
+        class _Core:
+            def run_full_pipeline(self, *_args, **_kwargs):
+                raise AssertionError("zero-case evaluation must not run cases")
 
         with tempfile.TemporaryDirectory() as tmp:
             case_path = Path(tmp) / "sealed.jsonl"
