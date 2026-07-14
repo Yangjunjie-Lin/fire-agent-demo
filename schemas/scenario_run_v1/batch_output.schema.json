@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/scenario_run_v1/batch_output.schema.json",
+  "title": "FireAgent Scenario Batch Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_count",
+    "failed_count",
+    "runs"
+  ],
+  "properties": {
+    "schema_version": {"type": "string", "const": "fireagent-scenario-batch-v1"},
+    "run_count": {"type": "integer", "minimum": 0},
+    "failed_count": {"type": "integer", "minimum": 0},
+    "evaluation_mode": {"type": "string", "enum": ["inference_only", "gold_scored"]},
+    "benchmark_summary": {"type": ["object", "null"]},
+    "runs": {
+      "type": "array",
+      "items": {"$ref": "output.schema.json"}
+    }
+  }
+}

@@ -160,6 +160,81 @@ class QueryRouter:
             missing_fields=missing,
         )
         
+def prepare_incident_shell(
+    raw_text: str,
+    *,
+    tool_dynamic_state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Parse and normalize incident input without executing 4A/4B/4C modules.
+
+    Stage-1 corpus signal profiles (if any) remain routing signals only.
+    Formal rule/evidence/dynamic retrieval happens after SAFE-Router planning.
+    """
+    structured_incident = parse_incident(raw_text)
+    routing_decision = QueryRouter().decide(raw_text)
+    routing_payload = routing_decision.to_dict()
+
+    # An explicit benchmark/adapter snapshot is itself a request to inspect
+    # the supplied state. This keeps dynamic-state cases from being reduced to
+    # text-only evaluation when the parser does not infer every tool query.
+    if tool_dynamic_state is not None:
+        section_tools = {
+            "routes": "get_route_status",
+            "sensors": "get_sensor_status",
+            "equipment": "get_equipment_status",
+            "resources": "get_resource_status",
+            "occupancy": "get_occupancy_status",
+        }
+        requested_tools = list(structured_incident.get("tool_queries", []))
+        requested_tools.extend(
+            tool_name
+            for section, tool_name in section_tools.items()
+            if isinstance(tool_dynamic_state.get(section), dict)
+            and tool_dynamic_state[section]
+        )
+        structured_incident["tool_queries"] = list(dict.fromkeys(requested_tools))
+
+    if routing_decision.risk_level is RiskLevel.PROHIBITED_AUTO:
+        risk_level = RiskLevel.PROHIBITED_AUTO.value
+    else:
+        risk_level = structured_incident["risk_level"]
+
+    return {
+        "stage": "incident_shell_v1",
+        "raw_input": raw_text,
+        "structured_incident": structured_incident,
+        "routing_decision": routing_payload,
+        "routes": routing_payload["routes"],
+        "risk_level": risk_level,
+        "tool_queries": structured_incident["tool_queries"],
+        "rule_matches": {"matches": [], "call_count": 0, "status": "pending_router"},
+        "evidence_results": {"matches": [], "call_count": 0, "status": "pending_router"},
+        "tool_results": {
+            "tool_results": {},
+            "call_count": 0,
+            "status": "pending_router",
+            "state_source": "none",
+            "dynamic_state_backend": "none",
+            "requires_human_confirmation": False,
+            "dynamic_risk_signals": [],
+            "stale_data_warnings": [],
+        },
+        "modules_executed": False,
+        "requires_evidence": routing_payload["requires_evidence"],
+        "human_confirmation_required": (
+            structured_incident["human_confirmation_required"]
+            or routing_payload["requires_human_confirmation"]
+        ),
+        "next_stages": [
+            "safe_router_plan",
+            "selected_module_execution",
+            "response_composer",
+            "safety_checker",
+        ],
+        "real_world_execution_allowed": False,
+    }
+
+
 def run_behavior_demo(
     raw_text: str,
     *,
@@ -171,16 +246,46 @@ def run_behavior_demo(
     tool_dynamic_state: dict[str, Any] | None = None,
     tool_dynamic_state_backend: str = "mock",
     tool_dynamic_state_db_path: str | Path | None = None,
+    execute_modules: bool = True,
+    supervisor_plan: dict[str, Any] | None = None,
+    disabled_modules: set[str] | None = None,
 ) -> dict[str, object]:
-    structured_incident = parse_incident(raw_text)
-    routing_decision = QueryRouter().decide(raw_text)
-    routing_payload = routing_decision.to_dict()
+    """Incident shell + optional module execution.
 
-    if routing_decision.risk_level is RiskLevel.PROHIBITED_AUTO:
-        risk_level = RiskLevel.PROHIBITED_AUTO.value
-    else:
-        risk_level = structured_incident["risk_level"]
+    Compatibility:
+    - Default ``execute_modules=True`` without a plan preserves the legacy
+      execute-all path used by older unit tests and secure_orchestrator.
+    - Mainline ``run_full_pipeline`` uses ``prepare_incident_shell`` then
+      SAFE-Router then ``execute_selected_modules`` (route-first).
+    """
+    from fire_agent_demo.agent.execution_controller import execute_selected_modules
 
+    shell = prepare_incident_shell(raw_text, tool_dynamic_state=tool_dynamic_state)
+
+    if not execute_modules:
+        return shell
+
+    if supervisor_plan is not None:
+        return execute_selected_modules(
+            shell,
+            supervisor_plan,
+            disabled_modules=disabled_modules,
+            rule_dir=Path(rule_dir) if rule_dir is not None else None,
+            rule_top_k=rule_top_k,
+            evidence_dir=Path(evidence_dir) if evidence_dir is not None else None,
+            evidence_top_k=evidence_top_k,
+            tool_state_dir=Path(tool_state_dir) if tool_state_dir is not None else None,
+            tool_dynamic_state=tool_dynamic_state,
+            tool_dynamic_state_backend=tool_dynamic_state_backend,
+            tool_dynamic_state_db_path=(
+                Path(tool_dynamic_state_db_path)
+                if tool_dynamic_state_db_path is not None
+                else None
+            ),
+        )
+
+    # Legacy execute-all path (compatibility only; not the mainline order).
+    structured_incident = shell["structured_incident"]
     if rule_dir is None:
         rule_matches = match_rules(structured_incident, top_k=rule_top_k)
     else:
@@ -189,7 +294,6 @@ def run_behavior_demo(
             rule_dir=Path(rule_dir),
             top_k=rule_top_k,
         )
-
     if evidence_dir is None:
         evidence_results = retrieve_evidence(
             structured_incident,
@@ -201,44 +305,36 @@ def run_behavior_demo(
             evidence_dir=Path(evidence_dir),
             top_k=evidence_top_k,
         )
-
-    tool_kwargs: dict[str, Any] = {}
-
+    tool_kwargs: dict[str, Any] = {
+        "dynamic_state_backend": tool_dynamic_state_backend,
+    }
     if tool_state_dir is not None:
         tool_kwargs["state_dir"] = Path(tool_state_dir)
-
     if tool_dynamic_state is not None:
         tool_kwargs["dynamic_state"] = tool_dynamic_state
-
-    tool_kwargs["dynamic_state_backend"] = tool_dynamic_state_backend
-
     if tool_dynamic_state_db_path is not None:
         tool_kwargs["dynamic_state_db_path"] = Path(tool_dynamic_state_db_path)
-
-    tool_results = run_tools(
-        structured_incident,
-        **tool_kwargs,
-    )
+    tool_results = run_tools(structured_incident, **tool_kwargs)
+    for payload in (rule_matches, evidence_results, tool_results):
+        if isinstance(payload, dict):
+            payload["call_count"] = int(payload.get("call_count") or 1)
+            payload["status"] = "executed_legacy_compat"
 
     return {
-        "stage": "behavior_demo_v4",
-        "raw_input": raw_text,
-        "structured_incident": structured_incident,
-        "routing_decision": routing_payload,
-        "routes": routing_payload["routes"],
-        "risk_level": risk_level,
-        "tool_queries": structured_incident["tool_queries"],
+        **shell,
+        "stage": "behavior_demo_v4_legacy_execute_all",
         "rule_matches": rule_matches,
         "evidence_results": evidence_results,
         "tool_results": tool_results,
-        "requires_evidence": routing_payload["requires_evidence"],
+        "modules_executed": True,
+        "legacy_execute_all": True,
         "human_confirmation_required": (
-            structured_incident["human_confirmation_required"]
-            or routing_payload["requires_human_confirmation"]
-            or tool_results["requires_human_confirmation"]
+            shell["human_confirmation_required"]
+            or tool_results.get("requires_human_confirmation", False)
         ),
         "next_stages": [
             "response_composer",
             "safety_checker",
         ],
+        "real_world_execution_allowed": False,
     }

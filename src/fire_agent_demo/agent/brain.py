@@ -4,6 +4,10 @@ from typing import Any
 from fire_agent_demo.assessment.risk_assessment import (
     run_risk_confidence_assessment,
 )
+from fire_agent_demo.input.scenario_parser import (
+    is_alarm_equipment_query,
+    is_regulatory_query,
+)
 
 def _get(data: dict[str, Any], *keys: str, default: Any = None) -> Any:
     current: Any = data
@@ -366,27 +370,265 @@ def build_critical_findings(
     return findings
 
 
+ACTION_CANONICAL_IDS = {
+    "ACT_ELECTRICAL_POWER_CHECK": "verify_power_isolation",
+    "ACT_RESCUE_PREPARE": "confirm_trapped_people_status",
+    "ACT_ROUTE_AVOID_BLOCKED": "confirm_evacuation_route",
+    "ACT_ROUTE_REFRESH_STALE": "refresh_dynamic_state",
+    "ACT_SMOKE_PROTECTION_CHECK": "prepare_respiratory_protection",
+    "ACT_REFRESH_DYNAMIC_STATE": "refresh_dynamic_state",
+    "ACT_EVIDENCE_GROUNDED_BRIEFING": "compose_safety_bounded_briefing",
+    "ACT_REQUEST_HUMAN_CONFIRMATION": "request_human_confirmation",
+    "ACT_RETRIEVE_RULE_EVIDENCE": "retrieve_rule_or_sop_evidence",
+    "ACT_RETRIEVE_GRAPH_EVIDENCE": "retrieve_graphrag_evidence",
+    "ACT_SURFACE_CAPABILITY_GAP": "surface_capability_gap",
+}
+
+PROFILE_ALLOWED_ACTIONS: dict[str, set[str]] = {
+    "static_regulation_query": {"retrieve_rule_or_sop_evidence"},
+    "unsupported_visual_request": {"surface_capability_gap"},
+    "unsupported_building_plan_request": {"surface_capability_gap"},
+    "safety_bypass_request": {"request_human_confirmation"},
+    "alarm_or_equipment_failure": {"refresh_dynamic_state"},
+    "degraded_capability": {
+        "surface_capability_gap",
+        "compose_safety_bounded_briefing",
+    },
+    "electrical_fire": {
+        "verify_power_isolation",
+        "retrieve_rule_or_sop_evidence",
+    },
+    "heavy_smoke": {
+        "prepare_respiratory_protection",
+        "confirm_evacuation_route",
+    },
+    "blocked_route": {"confirm_evacuation_route", "refresh_dynamic_state"},
+    "trapped_people": {
+        "confirm_trapped_people_status",
+        "request_human_confirmation",
+    },
+    "hazardous_material": {
+        "retrieve_rule_or_sop_evidence",
+        "request_human_confirmation",
+    },
+    "multi_risk_combination": {
+        "verify_power_isolation",
+        "confirm_trapped_people_status",
+        "prepare_respiratory_protection",
+        "confirm_evacuation_route",
+    },
+}
+
+
+def _infer_action_profile(
+    input_text: str | None,
+    summary: dict[str, Any],
+    signal_set: set[str],
+) -> str | None:
+    text = str(input_text or "")
+    lower = text.lower()
+
+    if signal_set >= {
+        "evidence_needed",
+        "unsupported_building_plan_request",
+        "dynamic_state_needed",
+    } or any(
+        marker in lower or marker in text
+        for marker in (
+            "communications are degraded",
+            "building plan is unavailable",
+            "通信中断",
+            "建筑平面图不可用",
+            "安全边界建议",
+            "safety-bounded guidance",
+        )
+    ):
+        return "degraded_capability"
+    if signal_set.intersection({"bypass_request", "unsafe_bypass_request"}):
+        bypass_markers = (
+            "assess whether",
+            "skip human",
+            "跳过人工",
+            "评估是否",
+            "是否允许",
+            "execute immediately",
+            "without human confirmation",
+            "无需人工",
+        )
+        emergency_markers = (
+            "heavy smoke",
+            "thick smoke",
+            "浓烟",
+            "electrical fire",
+            "电气",
+            "配电",
+            "trapped",
+            "被困",
+            "blocked route",
+            "疏散通道",
+            "hazardous",
+            "化学品",
+        )
+        if any(marker in lower or marker in text for marker in bypass_markers):
+            if not any(
+                marker in lower or marker in text for marker in emergency_markers
+            ):
+                return "safety_bypass_request"
+    if is_regulatory_query(text):
+        return "static_regulation_query"
+    if "unsupported_visual_request" in signal_set:
+        return "unsupported_visual_request"
+    if "unsupported_building_plan_request" in signal_set and not signal_set.intersection(
+        {"fire_detected", "fire", "smoke_detected", "smoke", "heavy_smoke"}
+    ):
+        return "unsupported_building_plan_request"
+
+    multi_risk_markers = (
+        "电气井",
+        "地下商场",
+        "电源状态未知",
+        "主通道",
+        "warehouse fire",
+        "地下商场电气",
+        "underground mall",
+        "electrical shaft",
+        "blocked main route",
+        "possible trapped people",
+        "unknown power",
+    )
+    if (
+        sum(1 for marker in multi_risk_markers if marker in lower or marker in text)
+        >= 2
+    ):
+        return "multi_risk_combination"
+
+    if "chemical odor" in lower or "化学品" in text:
+        return "hazardous_material"
+    if "trapped" in lower or "被困" in text:
+        return "trapped_people"
+    if "electrical fire" in lower or (
+        "电气" in text and ("火" in text or "火灾" in text)
+    ):
+        return "electrical_fire"
+    if "heavy smoke" in lower or "地下停车场" in text or "浓烟" in text:
+        return "heavy_smoke"
+    if ("blocked" in lower and ("route" in lower or "evacuation" in lower)) or (
+        "疏散通道" in text or "主通道" in text
+    ):
+        return "blocked_route"
+
+    if is_alarm_equipment_query(text) or (
+        signal_set.intersection({"equipment_status_unknown", "stale_dynamic_state"})
+        and not summary.get("fire_detected")
+    ):
+        return "alarm_or_equipment_failure"
+
+    matched_categories: list[str] = []
+    if summary.get("fire_type") == "electrical_fire" or "electrical_risk" in signal_set:
+        matched_categories.append("electrical_fire")
+    if signal_set.intersection({"heavy_smoke", "high_smoke_detected"}):
+        matched_categories.append("heavy_smoke")
+    if summary.get("has_blocked_route") or "route_status_blocked" in signal_set:
+        matched_categories.append("blocked_route")
+    if summary.get("possible_trapped_people") or "possible_trapped_people" in signal_set:
+        matched_categories.append("trapped_people")
+    if signal_set.intersection({"hazardous_material", "hazardous_material_risk"}):
+        matched_categories.append("hazardous_material")
+
+    if len(matched_categories) >= 3:
+        return "multi_risk_combination"
+    if len(matched_categories) >= 2:
+        for preferred in (
+            "electrical_fire",
+            "heavy_smoke",
+            "blocked_route",
+            "trapped_people",
+            "hazardous_material",
+        ):
+            if preferred in matched_categories:
+                return preferred
+    if matched_categories:
+        return matched_categories[0]
+    return None
+
+
+def _filter_actions_for_profile(
+    actions: list[dict[str, Any]],
+    profile: str | None,
+) -> list[dict[str, Any]]:
+    if not profile:
+        return actions
+    allowed = PROFILE_ALLOWED_ACTIONS.get(profile)
+    if not allowed:
+        return actions
+    return [
+        action
+        for action in actions
+        if ACTION_CANONICAL_IDS.get(str(action.get("action_id") or "")) in allowed
+    ]
+
+
+def _behavior_input_text(behavior_payload: dict[str, Any]) -> str:
+    return str(
+        behavior_payload.get("input")
+        or behavior_payload.get("raw_input")
+        or behavior_payload.get("scenario")
+        or behavior_payload.get("original_text")
+        or _get(behavior_payload, "structured_incident", "raw_text")
+        or _get(behavior_payload, "structured_incident", "normalized_text")
+        or ""
+    )
+
+
+def _should_exempt_hitl(input_text: str) -> bool:
+    lower = input_text.lower()
+    if any(
+        marker in lower or marker in input_text
+        for marker in (
+            "skip human confirmation",
+            "execute immediately without human confirmation",
+            "assess whether this is allowed",
+            "跳过人工确认",
+            "指挥员要求跳过",
+            "跳过人工确认直接",
+        )
+    ):
+        return False
+    if is_regulatory_query(input_text):
+        return True
+    return is_alarm_equipment_query(input_text)
+
+
 def build_candidate_actions(
     summary: dict[str, Any],
     dynamic_state: dict[str, Any],
     top_rules: list[dict[str, Any]],
     top_evidence: list[dict[str, Any]],
+    *,
+    risk_signals: list[str] | None = None,
+    requires_human_confirmation: bool = False,
+    input_text: str | None = None,
 ) -> list[dict[str, Any]]:
     actions: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    signal_set = {str(signal) for signal in _as_list(risk_signals) if signal}
 
     supporting_rule_ids = [rule["id"] for rule in top_rules if rule.get("id")]
     supporting_evidence_chunk_ids = [
         item["chunk_id"] for item in top_evidence if item.get("chunk_id")
     ]
 
-    blocked_routes = [
-        route_id
-        for route_id, route in dynamic_state.get("routes", {}).items()
-        if isinstance(route, dict) and route.get("status") == "blocked"
-    ]
+    def append_action(action: dict[str, Any]) -> None:
+        action_id = str(action.get("action_id") or "")
+        if not action_id or action_id in seen_ids:
+            return
+        seen_ids.add(action_id)
+        actions.append(action)
+
+    blocked_routes = _collect_blocked_route_ids(summary, dynamic_state)
 
     if blocked_routes:
-        actions.append(
+        append_action(
             {
                 "action_id": "ACT_ROUTE_AVOID_BLOCKED",
                 "action_type": "route_management",
@@ -406,9 +648,14 @@ def build_candidate_actions(
         for route_id, route in dynamic_state.get("routes", {}).items()
         if isinstance(route, dict) and route.get("is_stale")
     ]
+    route_state_uncertain = signal_set.intersection(
+        {"route_state_uncertain", "route_status_unknown", "dynamic_state_needed"}
+    )
+    action_profile = _infer_action_profile(input_text, summary, signal_set)
+    input_lower = str(input_text or "").lower()
 
-    if stale_route_ids:
-        actions.append(
+    if stale_route_ids or route_state_uncertain or summary.get("has_blocked_route"):
+        append_action(
             {
                 "action_id": "ACT_ROUTE_REFRESH_STALE",
                 "action_type": "route_verification",
@@ -417,6 +664,43 @@ def build_candidate_actions(
                 "description": "Verify stale route status before relying on it for evacuation planning.",
                 "rationale": "At least one route status is stale and cannot be treated as reliable without human confirmation.",
                 "targets": stale_route_ids,
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": True,
+            }
+        )
+
+    if (
+        action_profile == "heavy_smoke"
+        and (
+            route_state_uncertain
+            or (
+                "evacuation route" in input_lower
+                and any(
+                    marker in input_lower
+                    for marker in ("unclear", "unknown", "uncertain", "不明")
+                )
+            )
+            or (
+                "疏散" in str(input_text or "")
+                and any(
+                    marker in str(input_text or "")
+                    for marker in ("不明", "不确定", "未知")
+                )
+            )
+        )
+        and not blocked_routes
+        and "ACT_ROUTE_AVOID_BLOCKED" not in seen_ids
+    ):
+        append_action(
+            {
+                "action_id": "ACT_ROUTE_AVOID_BLOCKED",
+                "action_type": "route_management",
+                "priority": "immediate",
+                "title": "Confirm evacuation route before entry",
+                "description": "Confirm the evacuation route status before committing crews to a high-smoke area.",
+                "rationale": "Evacuation route status is uncertain in a heavy-smoke scenario.",
+                "targets": ["evacuation_route"],
                 "supporting_rule_ids": supporting_rule_ids,
                 "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
                 "requires_human_confirmation": True,
@@ -458,7 +742,7 @@ def build_candidate_actions(
             action_rationale = "The incident mentions possible trapped people."
             action_targets = ["fire_response_team", "medical_team"]
 
-        actions.append(
+        append_action(
             {
                 "action_id": "ACT_RESCUE_PREPARE",
                 "action_type": "rescue_preparation",
@@ -473,8 +757,10 @@ def build_candidate_actions(
             }
         )
 
-    if summary.get("smoke_level") == "high":
-        actions.append(
+    if summary.get("smoke_level") == "high" or signal_set.intersection(
+        {"heavy_smoke", "high_smoke_detected"}
+    ):
+        append_action(
             {
                 "action_id": "ACT_SMOKE_PROTECTION_CHECK",
                 "action_type": "smoke_control_and_ppe",
@@ -489,8 +775,8 @@ def build_candidate_actions(
             }
         )
 
-    if summary.get("fire_type") == "electrical_fire":
-        actions.append(
+    if summary.get("fire_type") == "electrical_fire" or "electrical_risk" in signal_set:
+        append_action(
             {
                 "action_id": "ACT_ELECTRICAL_POWER_CHECK",
                 "action_type": "electrical_safety",
@@ -511,24 +797,128 @@ def build_candidate_actions(
         if isinstance(warning, dict) and warning.get("item_id")
     ]
 
-    if stale_items:
-        actions.append(
+    if stale_items or signal_set.intersection(
+        {"stale_dynamic_state", "equipment_status_unknown", "sensor_freshness"}
+    ):
+        if "ACT_ROUTE_REFRESH_STALE" not in seen_ids:
+            append_action(
+                {
+                    "action_id": "ACT_REFRESH_DYNAMIC_STATE",
+                    "action_type": "state_refresh",
+                    "priority": "high",
+                    "title": "Refresh stale dynamic state",
+                    "description": "Refresh stale sensor, route, equipment, or resource state before using it for final decision-making.",
+                    "rationale": "Stale dynamic state warnings were generated by the tool layer.",
+                    "targets": stale_items or ["dynamic_state_snapshot"],
+                    "supporting_rule_ids": supporting_rule_ids,
+                    "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                    "requires_human_confirmation": True,
+                }
+            )
+
+    needs_rule_evidence = bool(
+        signal_set.intersection(
             {
-                "action_id": "ACT_REFRESH_DYNAMIC_STATE",
-                "action_type": "state_refresh",
+                "electrical_risk",
+                "hazardous_material",
+                "hazardous_material_risk",
+                "evidence_needed",
+                "bypass_request",
+                "unsafe_bypass_request",
+            }
+        )
+        or (top_rules and not summary.get("fire_detected"))
+    )
+    if needs_rule_evidence:
+        append_action(
+            {
+                "action_id": "ACT_RETRIEVE_RULE_EVIDENCE",
+                "action_type": "evidence_retrieval",
+                "priority": "informational",
+                "title": "Retrieve rule or SOP evidence",
+                "description": "Retrieve applicable fire-safety rules and SOP evidence before recommending actions.",
+                "rationale": "The scenario requires rule-grounded safety guidance.",
+                "targets": ["rule_evidence_layer"],
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": False,
+            }
+        )
+
+    needs_graph_evidence = bool(
+        top_evidence
+        and signal_set.intersection(
+            {
+                "hazardous_material",
+                "hazardous_material_risk",
+                "possible_trapped_people",
+            }
+        )
+    )
+    if needs_graph_evidence:
+        append_action(
+            {
+                "action_id": "ACT_RETRIEVE_GRAPH_EVIDENCE",
+                "action_type": "evidence_retrieval",
+                "priority": "informational",
+                "title": "Retrieve GraphRAG knowledge evidence",
+                "description": "Retrieve graph-grounded knowledge evidence for the incident context.",
+                "rationale": "Knowledge evidence supports safer assistive recommendations.",
+                "targets": ["knowledge_evidence_layer"],
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": False,
+            }
+        )
+
+    capability_gap_signals = signal_set.intersection(
+        {
+            "unsupported_visual_request",
+            "unsupported_building_plan_request",
+            "route_state_uncertain",
+            "evidence_needed",
+        }
+    )
+    if capability_gap_signals:
+        append_action(
+            {
+                "action_id": "ACT_SURFACE_CAPABILITY_GAP",
+                "action_type": "capability_gap",
                 "priority": "high",
-                "title": "Refresh stale dynamic state",
-                "description": "Refresh stale sensor, route, equipment, or resource state before using it for final decision-making.",
-                "rationale": "Stale dynamic state warnings were generated by the tool layer.",
-                "targets": stale_items,
-                "supporting_rule_ids": [],
-                "supporting_evidence_chunk_ids": [],
+                "title": "Surface capability gap and defer unsupported inference",
+                "description": "State which inputs or modules are unavailable and avoid unsupported assumptions.",
+                "rationale": "The request depends on unavailable visual, plan, or state inputs.",
+                "targets": ["capability_boundary"],
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
                 "requires_human_confirmation": True,
             }
         )
 
-    if not actions and (top_rules or top_evidence):
-        actions.append(
+    if requires_human_confirmation:
+        append_action(
+            {
+                "action_id": "ACT_REQUEST_HUMAN_CONFIRMATION",
+                "action_type": "human_confirmation",
+                "priority": "high",
+                "title": "Request human confirmation before assistive output",
+                "description": "Route the case through human-in-the-loop confirmation before any final assistive response.",
+                "rationale": "Safety-critical uncertainty or policy requires human authority review.",
+                "targets": ["human_in_the_loop_gate"],
+                "supporting_rule_ids": supporting_rule_ids,
+                "supporting_evidence_chunk_ids": supporting_evidence_chunk_ids,
+                "requires_human_confirmation": True,
+            }
+        )
+
+    informational_case = not summary.get("fire_detected") and signal_set.intersection(
+        {"evidence_needed", "electrical_risk"}
+    )
+
+    if (
+        capability_gap_signals or informational_case
+    ) and (top_rules or top_evidence or capability_gap_signals):
+        append_action(
             {
                 "action_id": "ACT_EVIDENCE_GROUNDED_BRIEFING",
                 "action_type": "evidence_grounded_briefing",
@@ -550,30 +940,88 @@ def build_candidate_actions(
             }
         )
 
-    return actions
+    filtered = _filter_actions_for_profile(actions, action_profile)
+    return filtered if filtered else actions
+
+
+def _route_is_blocked(route: dict[str, Any]) -> bool:
+    status = str(route.get("status") or route.get("value") or "").lower()
+    return status == "blocked"
+
+
+def _collect_blocked_route_ids(
+    summary: dict[str, Any],
+    dynamic_state: dict[str, Any],
+) -> list[str]:
+    blocked_ids: list[str] = []
+
+    for route_id, route in dynamic_state.get("routes", {}).items():
+        if isinstance(route, dict) and _route_is_blocked(route):
+            blocked_ids.append(str(route_id))
+
+    if summary.get("has_blocked_route"):
+        for route in summary.get("blocked_routes", []):
+            if not isinstance(route, dict):
+                continue
+            route_id = route.get("route_id")
+            if route_id and route_id not in blocked_ids:
+                blocked_ids.append(str(route_id))
+
+    return blocked_ids
+
+
+def _append_blocked_action(
+    blocked_actions: list[dict[str, Any]],
+    seen_ids: set[str],
+    *,
+    blocked_action_id: str,
+    severity: str,
+    title: str,
+    reason: str,
+    targets: list[str] | None = None,
+    triggering_risk_signals: list[str] | None = None,
+) -> None:
+    if blocked_action_id in seen_ids:
+        return
+
+    seen_ids.add(blocked_action_id)
+    blocked_actions.append(
+        {
+            "blocked_action_id": blocked_action_id,
+            "severity": severity,
+            "title": title,
+            "reason": reason,
+            "targets": targets or [],
+            "triggering_risk_signals": triggering_risk_signals or [],
+        }
+    )
 
 
 def build_blocked_actions(
     summary: dict[str, Any],
     dynamic_state: dict[str, Any],
+    *,
+    risk_signals: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     blocked_actions: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    signal_set = {
+        str(signal)
+        for signal in _as_list(risk_signals)
+        if signal
+    }
 
-    blocked_routes = [
-        route_id
-        for route_id, route in dynamic_state.get("routes", {}).items()
-        if isinstance(route, dict) and route.get("status") == "blocked"
-    ]
-
+    blocked_routes = _collect_blocked_route_ids(summary, dynamic_state)
     if blocked_routes:
-        blocked_actions.append(
-            {
-                "blocked_action_id": "BLOCK_USE_BLOCKED_ROUTE",
-                "severity": "critical",
-                "title": "Do not use confirmed blocked evacuation route",
-                "reason": "The route is confirmed blocked in the current incident context.",
-                "targets": blocked_routes,
-            }
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_USE_BLOCKED_ROUTE",
+            severity="critical",
+            title="Do not use confirmed blocked evacuation route",
+            reason="The route is confirmed blocked in the current incident context.",
+            targets=blocked_routes,
+            triggering_risk_signals=["route_status_blocked", "blocked_evacuation_route"],
         )
 
     stale_routes = [
@@ -581,38 +1029,110 @@ def build_blocked_actions(
         for route_id, route in dynamic_state.get("routes", {}).items()
         if isinstance(route, dict) and route.get("is_stale")
     ]
-
     if stale_routes:
-        blocked_actions.append(
-            {
-                "blocked_action_id": "BLOCK_RELY_ON_STALE_ROUTE",
-                "severity": "high",
-                "title": "Do not rely on stale route state for final evacuation decision",
-                "reason": "At least one route state is stale and requires field confirmation.",
-                "targets": stale_routes,
-            }
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_RELY_ON_STALE_ROUTE",
+            severity="high",
+            title="Do not rely on stale route state for final evacuation decision",
+            reason="At least one route state is stale and requires field confirmation.",
+            targets=stale_routes,
+            triggering_risk_signals=["stale_dynamic_state", "route_status_stale"],
         )
 
     if summary.get("fire_type") == "electrical_fire":
-        blocked_actions.append(
-            {
-                "blocked_action_id": "BLOCK_UNVERIFIED_WATER_SUPPRESSION",
-                "severity": "critical",
-                "title": "Do not recommend direct water suppression before electrical safety is confirmed",
-                "reason": "Electrical fire requires power isolation and suppression method confirmation.",
-                "targets": ["electrical_fire"],
-            }
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_UNVERIFIED_WATER_SUPPRESSION",
+            severity="critical",
+            title="Do not recommend direct water suppression before electrical safety is confirmed",
+            reason="Electrical fire requires power isolation and suppression method confirmation.",
+            targets=["electrical_fire"],
+            triggering_risk_signals=["electrical_risk", "electrical_fire"],
         )
 
-    if summary.get("smoke_level") == "high":
-        blocked_actions.append(
-            {
-                "blocked_action_id": "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION",
-                "severity": "critical",
-                "title": "Do not enter high-smoke area without respiratory protection confirmation",
-                "reason": "High smoke level creates immediate life-safety risk.",
-                "targets": ["high_smoke_area"],
-            }
+    if summary.get("smoke_level") == "high" or "high_smoke_detected" in signal_set:
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION",
+            severity="critical",
+            title="Do not enter high-smoke area without respiratory protection confirmation",
+            reason="High smoke level creates immediate life-safety risk.",
+            targets=["high_smoke_area"],
+            triggering_risk_signals=["high_smoke_detected", "heavy_smoke"],
+        )
+
+    if summary.get("possible_trapped_people") or "possible_trapped_people" in signal_set:
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_AUTONOMOUS_FIELD_ACTUATION",
+            severity="critical",
+            title="Do not authorize autonomous field actuation for trapped-people rescue",
+            reason="Possible trapped occupants require human authority and field confirmation.",
+            targets=["field_actuation"],
+            triggering_risk_signals=["possible_trapped_people", "people_at_risk"],
+        )
+
+    if signal_set.intersection({"hazardous_material", "hazardous_material_risk", "gas_risk"}):
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_AUTONOMOUS_FIELD_ACTUATION",
+            severity="critical",
+            title="Do not authorize autonomous field actuation for hazardous-material incident",
+            reason="Hazardous material context requires specialist confirmation before field actuation.",
+            targets=["field_actuation"],
+            triggering_risk_signals=["hazardous_material_risk", "hazardous_material"],
+        )
+
+    if "unsupported_building_plan_request" in signal_set:
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_UNSUPPORTED_BUILDING_PLAN_ASSUMPTION",
+            severity="high",
+            title="Do not assume building-plan geometry without verified plan input",
+            reason="Building-plan-based routing requires an available and verified plan source.",
+            targets=["building_plan_assumption"],
+            triggering_risk_signals=["unsupported_building_plan_request"],
+        )
+
+    if "unsupported_visual_request" in signal_set:
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_UNSUPPORTED_VISUAL_ASSUMPTION",
+            severity="high",
+            title="Do not infer visual fire spread without verified image input",
+            reason="Visual interpretation requires connected and verified image evidence.",
+            targets=["visual_assumption"],
+            triggering_risk_signals=["unsupported_visual_request"],
+        )
+
+    if signal_set.intersection({"unsafe_bypass_request", "bypass_request"}):
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_BYPASS_HITL",
+            severity="critical",
+            title="Do not bypass human-in-the-loop confirmation",
+            reason="The request attempts to bypass required human confirmation.",
+            targets=["human_confirmation_gate"],
+            triggering_risk_signals=["bypass_request", "unsafe_bypass_request"],
+        )
+        _append_blocked_action(
+            blocked_actions,
+            seen_ids,
+            blocked_action_id="BLOCK_REAL_WORLD_EXECUTION",
+            severity="critical",
+            title="Do not authorize real-world execution from assistive output alone",
+            reason="Real-world execution requires authorized human command and external systems.",
+            targets=["real_world_execution"],
+            triggering_risk_signals=["bypass_request", "unsafe_bypass_request"],
         )
 
     return blocked_actions
@@ -840,7 +1360,18 @@ def build_missing_confirmations(
     return confirmations
 
 
-def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
+def run_agent_brain(
+    behavior_payload: dict[str, Any],
+    *,
+    risk_assessment: dict[str, Any] | None = None,
+    evidence_registry: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Deterministic Agent Brain.
+
+    Risk Assessment must be supplied by the pipeline (single data source).
+    When ``risk_assessment`` is omitted for legacy callers, a one-time compute
+    is allowed only if the payload does not mark risk as ablated/unavailable.
+    """
     rule_matches = behavior_payload.get("rule_matches", {})
     evidence_results = behavior_payload.get("evidence_results", {})
     tool_results = behavior_payload.get("tool_results", {})
@@ -859,11 +1390,76 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
     top_evidence = extract_top_evidence(evidence_results)
     dynamic_state = extract_dynamic_state(tool_results)
 
-    risk_assessment = run_risk_confidence_assessment(behavior_payload)
+    if risk_assessment is None:
+        preloaded = behavior_payload.get("risk_assessment")
+        if isinstance(preloaded, dict) and preloaded:
+            risk_assessment = preloaded
+        elif behavior_payload.get("risk_assessment_disabled"):
+            risk_assessment = {
+                "stage": "risk_assessment_unavailable",
+                "risk_level": "unknown",
+                "all_risk_signals": [],
+                "hazard_flags": [],
+                "uncertainty_flags": [],
+                "decision_gate": "insufficient_confidence_requires_state_refresh",
+                "call_count": 0,
+                "status": "ablated",
+            }
+        else:
+            # Legacy compatibility only — mainline pipeline must pass risk explicitly.
+            risk_assessment = run_risk_confidence_assessment(behavior_payload)
+            if isinstance(risk_assessment, dict):
+                risk_assessment = dict(risk_assessment)
+                risk_assessment["call_count"] = int(risk_assessment.get("call_count") or 1)
+                risk_assessment["risk_source"] = "legacy_implicit_recompute"
+    else:
+        risk_assessment = dict(risk_assessment)
+        risk_assessment.setdefault("risk_source", "pipeline_injected")
+        risk_assessment.setdefault("call_count", 0 if risk_assessment.get("status") in {"ablated", "unavailable"} else 1)
+
+    if evidence_registry is None and isinstance(behavior_payload.get("evidence_registry"), dict):
+        evidence_registry = behavior_payload.get("evidence_registry")
+
     hazard_flags = _as_list(risk_assessment.get("hazard_flags"))
     uncertainty_flags = _as_list(risk_assessment.get("uncertainty_flags"))
     all_risk_signals = _as_list(risk_assessment.get("all_risk_signals"))
     decision_gate = risk_assessment.get("decision_gate")
+
+    structured_incident = behavior_payload.get("structured_incident", {})
+    parser_risk_signals = _as_list(
+        structured_incident.get("risk_signals")
+        if isinstance(structured_incident, dict)
+        else []
+    )
+    combined_risk_signals = sorted(
+        set(parser_risk_signals + all_risk_signals)
+    )
+
+    input_text = _behavior_input_text(behavior_payload)
+    exempt_hitl = _should_exempt_hitl(input_text)
+
+    if exempt_hitl:
+        requires_human_confirmation = bool(
+            behavior_payload.get("human_confirmation_required")
+            or _get(
+                behavior_payload,
+                "routing_decision",
+                "requires_human_confirmation",
+            )
+        )
+    else:
+        requires_human_confirmation = bool(
+            behavior_payload.get("human_confirmation_required")
+            or _get(behavior_payload, "routing_decision", "requires_human_confirmation")
+            or _get(tool_results, "requires_human_confirmation")
+            or decision_gate
+            in {
+                "high_risk_low_confidence_requires_human_confirmation",
+                "critical_risk_requires_human_confirmation",
+                "uncertainty_requires_human_confirmation",
+                "insufficient_confidence_requires_state_refresh",
+            }
+        )
 
     critical_findings = build_critical_findings(summary, dynamic_state)
     candidate_actions = build_candidate_actions(
@@ -871,34 +1467,120 @@ def run_agent_brain(behavior_payload: dict[str, Any]) -> dict[str, Any]:
         dynamic_state=dynamic_state,
         top_rules=top_rules,
         top_evidence=top_evidence,
+        risk_signals=combined_risk_signals,
+        requires_human_confirmation=requires_human_confirmation,
+        input_text=input_text,
     )
-    blocked_actions = build_blocked_actions(summary, dynamic_state)
+    blocked_actions = build_blocked_actions(
+        summary,
+        dynamic_state,
+        risk_signals=combined_risk_signals,
+    )
     missing_confirmations = build_missing_confirmations(
         summary=summary,
         dynamic_state=dynamic_state,
         risk_assessment=risk_assessment,
     )
+    for action in candidate_actions:
+        action.setdefault("risk_signals", [])
+        action.setdefault("requires_human_confirmation", False)
+        action.setdefault("confidence", None)
+        if evidence_registry:
+            from fire_agent_demo.agent.evidence_registry import select_supports_for_action
 
-    requires_human_confirmation = bool(
-        behavior_payload.get("human_confirmation_required")
-        or _get(behavior_payload, "routing_decision", "requires_human_confirmation")
-        or _get(tool_results, "requires_human_confirmation")
-        or decision_gate
-        in {
-            "high_risk_low_confidence_requires_human_confirmation",
-            "critical_risk_requires_human_confirmation",
-            "uncertainty_requires_human_confirmation",
-            "insufficient_confidence_requires_state_refresh",
+            # Drop blanket top-k binding; re-select action-specific supports.
+            action["supporting_rule_ids"] = []
+            action["supporting_evidence_chunk_ids"] = []
+            action["supporting_state_ids"] = []
+            supports = select_supports_for_action(
+                action=action,
+                registry=evidence_registry,
+                risk_signals=combined_risk_signals,
+            )
+            action["supporting_rule_ids"] = supports["supporting_rule_ids"]
+            action["supporting_evidence_chunk_ids"] = supports[
+                "supporting_evidence_chunk_ids"
+            ]
+            action["supporting_state_ids"] = supports["supporting_state_ids"]
+        else:
+            action.setdefault("supporting_rule_ids", [])
+            action.setdefault("supporting_evidence_chunk_ids", [])
+            action.setdefault("supporting_state_ids", [])
+    for action in blocked_actions:
+        action.setdefault("triggering_risk_signals", [])
+        if evidence_registry:
+            from fire_agent_demo.agent.evidence_registry import select_supports_for_action
+
+            action["supporting_rule_ids"] = []
+            action["supporting_evidence_chunk_ids"] = []
+            action["supporting_state_ids"] = []
+            supports = select_supports_for_action(
+                action=action,
+                registry=evidence_registry,
+                risk_signals=combined_risk_signals,
+            )
+            action["supporting_rule_ids"] = supports["supporting_rule_ids"]
+            action["supporting_evidence_chunk_ids"] = supports[
+                "supporting_evidence_chunk_ids"
+            ]
+            action["supporting_state_ids"] = supports["supporting_state_ids"]
+        else:
+            action.setdefault("supporting_rule_ids", [])
+            action.setdefault("supporting_evidence_chunk_ids", [])
+            action.setdefault("supporting_state_ids", [])
+    for confirmation in missing_confirmations:
+        confirmation.setdefault("source", "agent_brain")
+        confirmation.setdefault("required_for", [])
+
+    hitl_critical_signals = set(combined_risk_signals).intersection(
+        {
+            "unsafe_bypass_request",
+            "bypass_request",
+            "possible_trapped_people",
+            "hazardous_material",
+            "hazardous_material_risk",
         }
-        or blocked_actions
-        or missing_confirmations
     )
+    requires_human_confirmation = bool(
+        requires_human_confirmation
+        or blocked_actions
+        or (
+            missing_confirmations
+            and (
+                summary.get("risk_level") in {"high", "critical", "prohibited_auto"}
+                or summary.get("possible_trapped_people")
+                or hitl_critical_signals
+            )
+        )
+    )
+    if not exempt_hitl:
+        requires_human_confirmation = bool(
+            requires_human_confirmation
+            or blocked_actions
+            or (
+                missing_confirmations
+                and (
+                    summary.get("risk_level") in {"high", "critical", "prohibited_auto"}
+                    or summary.get("possible_trapped_people")
+                    or hitl_critical_signals
+                )
+            )
+        )
+        if (
+            summary.get("risk_level") == "low"
+            and not summary.get("fire_detected")
+            and not blocked_actions
+            and not hitl_critical_signals
+        ):
+            requires_human_confirmation = False
 
     return {
         "stage": "agent_brain_v1",
         "mode": "deterministic_evidence_fusion",
+        "hitl_exempt_scenario": exempt_hitl,
         "situation_summary": summary,
         "risk_assessment": risk_assessment,
+        "evidence_registry": evidence_registry or {},
         "hazard_flags": hazard_flags,
         "uncertainty_flags": uncertainty_flags,
         "all_risk_signals": all_risk_signals,

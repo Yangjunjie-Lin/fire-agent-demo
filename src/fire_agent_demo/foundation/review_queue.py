@@ -237,8 +237,9 @@ def build_review_item(
         "processed_asset_update_allowed": False,
         "notes": [
             "AI review is triage only and cannot approve ingestion.",
-            "Human approval only sets approved_for_ingestion=true.",
-            "This step does not write 4A/4B/4C processed assets.",
+            "Human approval sets approved_for_ingestion=true and may trigger the controlled 4B evidence/KG rebuild.",
+            "Candidate generation itself does not write 4A/4B/4C processed assets.",
+            "Source approval does not validate each generated KG relation.",
         ],
     }
 

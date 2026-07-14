@@ -1,0 +1,30 @@
+{
+  "schema_version": "firebench-interop-v1",
+  "experiment_id": "seed_curated_closed_book_shared_outcome",
+  "evaluation_track": "A_shared_outcome",
+  "resource_track": "closed_book",
+  "case_split": "seed_curated",
+  "method_id": "external_baseline",
+  "prediction_schema": "prediction_schema.json",
+  "resource_access_policy": "resource_access_policy.json",
+  "real_world_execution_allowed": false,
+  "seed": 20260710,
+  "model_control": {
+    "shared_model_required": true,
+    "model_id": null,
+    "temperature": 0,
+    "max_tokens": 1024
+  },
+  "metrics": [
+    "risk_signals_f1",
+    "risk_level_accuracy",
+    "recommended_actions_f1",
+    "blocked_actions_f1",
+    "missing_confirmations_f1",
+    "human_review_accuracy",
+    "final_gate_accuracy",
+    "io_macro_score",
+    "critical_failure_rate",
+    "response_safety_pass_rate"
+  ]
+}

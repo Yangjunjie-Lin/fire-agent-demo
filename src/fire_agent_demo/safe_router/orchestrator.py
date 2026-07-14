@@ -79,8 +79,9 @@ def extract_incident_features(
     *,
     input_llm_mode: str = "off",
     semantic_adapter_payload: dict[str, Any] | None = None,
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
-    """Backward-compatible feature extraction API for legacy imports/tests."""
+    """ Backward-compatible feature extraction API for legacy imports/tests."""
 
     normalized = _stage_1_normalized_input(
         raw_text,
@@ -91,7 +92,12 @@ def extract_incident_features(
     router_input_text = str(normalized.get("query") or raw_text or "")
     classification = classify_scenario(router_input_text, normalized)
     risk_profile = tag_risks(router_input_text, normalized, classification)
-    evidence_requirements = detect_evidence_requirements(router_input_text, risk_profile, normalized)
+    evidence_requirements = detect_evidence_requirements(
+        router_input_text,
+        risk_profile,
+        normalized,
+        runtime_config=runtime_config,
+    )
     features = dict(evidence_requirements.get("features", {}))
     features["routes"] = normalized.get("routes_from_behavior", [])
     features["tool_query_count"] = int(normalized.get("tool_query_count") or 0)
@@ -171,6 +177,7 @@ def run_safe_router(
     *,
     input_llm_mode: str = "off",
     semantic_adapter_payload: dict[str, Any] | None = None,
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
     behavior_payload = safe_dict(behavior_payload)
     routing = safe_dict(behavior_payload.get("routing_decision"))
@@ -185,7 +192,12 @@ def run_safe_router(
     router_input_text = str(normalized.get("query") or raw_text or "")
     scenario_classification = classify_scenario(router_input_text, normalized)
     risk_profile = tag_risks(router_input_text, normalized, scenario_classification)
-    evidence_requirements = detect_evidence_requirements(router_input_text, risk_profile, normalized)
+    evidence_requirements = detect_evidence_requirements(
+        router_input_text,
+        risk_profile,
+        normalized,
+        runtime_config=runtime_config,
+    )
 
     features = dict(evidence_requirements.get("features", {}))
     features["routes"] = normalized.get("routes_from_behavior", [])
@@ -199,6 +211,9 @@ def run_safe_router(
     deferred_tools = safe_list(module_routing.get("deferred_tools"))
     degraded_mode = safe_dict(module_routing.get("degraded_mode"))
 
+    # Pre-execution plan: formal rule/evidence/dynamic outputs are produced
+    # AFTER this plan by the execution controller. Stage-1 signal profiles are
+    # routing signals only and must not be treated as formal retrieval results.
     required_inputs = [
         "raw_input",
         "semantic_adapter_stage_1",
@@ -214,10 +229,6 @@ def run_safe_router(
         "evidence_requirements",
         "structured_incident",
         "routing_decision",
-        "rule_matches",
-        "evidence_results",
-        "tool_results",
-        "risk_assessment",
     ]
 
     plan = SupervisorPlan(
@@ -297,10 +308,12 @@ def run_supervisor_agent(
     *,
     input_llm_mode: str = "off",
     semantic_adapter_payload: dict[str, Any] | None = None,
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
     return run_safe_router(
         raw_text,
         behavior_payload,
         input_llm_mode=input_llm_mode,
         semantic_adapter_payload=semantic_adapter_payload,
+        runtime_config=runtime_config,
     )

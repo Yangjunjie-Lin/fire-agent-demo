@@ -23,6 +23,7 @@ if load_dotenv is not None:
 
 DEFAULT_SILICONFLOW_BASE_URL = "https://api.siliconflow.cn/v1"
 DEFAULT_SILICONFLOW_MODEL = "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B"
+_E2E_RUNTIME_GUARD_ENV = "FIRE_AGENT_E2E_NETWORK_LLM_DISABLED"
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,17 @@ def _get_bool_env(name: str) -> bool | None:
     raise ValueError(f"{name} must be true/false, got: {value}")
 
 
+def network_llm_disabled_by_runtime() -> bool:
+    """Return whether the engineering E2E runtime forbids network LLM use."""
+
+    value = os.getenv(_E2E_RUNTIME_GUARD_ENV, "")
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
 def load_llm_config_from_env() -> LLMConfig | None:
+    if network_llm_disabled_by_runtime():
+        return None
+
     api_key = os.getenv("SILICONFLOW_API_KEY") or os.getenv("LLM_API_KEY")
     if not api_key:
         return None
@@ -95,6 +106,11 @@ def load_llm_config_from_env() -> LLMConfig | None:
 
 class SiliconFlowLLMClient:
     def __init__(self, config: LLMConfig) -> None:
+        if network_llm_disabled_by_runtime():
+            raise RuntimeError(
+                "Network LLM client is disabled by the engineering E2E runtime guard"
+            )
+
         self.config = config
 
         timeout = httpx.Timeout(

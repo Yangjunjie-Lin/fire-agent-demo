@@ -1,0 +1,15 @@
+{
+  "schema_version": "fireagent-dynamic-state-v1",
+  "source": "cli_smoke",
+  "timestamp": "2026-07-10T09:23:37Z",
+  "is_realtime": false,
+  "routes": {
+    "stair_a": {
+      "status": "open"
+    }
+  },
+  "sensors": {},
+  "equipment": {},
+  "resources": {},
+  "occupancy": {}
+}

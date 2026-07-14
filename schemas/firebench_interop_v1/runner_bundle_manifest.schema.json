@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firebench.local/schemas/firebench_interop_v1/runner_bundle_manifest.schema.json",
+  "title": "FireBench Interop v1 Runner Bundle Manifest",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "bundle_type",
+    "bundle_id",
+    "created_at",
+    "case_count",
+    "no_gold_labels",
+    "files",
+    "checksums"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "firebench-interop-v1"
+    },
+    "bundle_type": {
+      "const": "runner"
+    },
+    "bundle_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "case_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "no_gold_labels": {
+      "const": true
+    },
+    "files": {
+      "type": "object",
+      "required": [
+        "input_cases",
+        "corpus_manifest",
+        "prediction_schema",
+        "experiment_config",
+        "resource_access_policy"
+      ],
+      "properties": {
+        "input_cases": {
+          "type": "string"
+        },
+        "corpus_manifest": {
+          "type": "string"
+        },
+        "prediction_schema": {
+          "type": "string"
+        },
+        "experiment_config": {
+          "type": "string"
+        },
+        "resource_access_policy": {
+          "type": "string"
+        }
+      }
+    },
+    "checksums": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    }
+  }
+}

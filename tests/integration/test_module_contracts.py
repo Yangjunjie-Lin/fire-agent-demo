@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import importlib.util
 import sys
 from pathlib import Path
 import unittest
@@ -16,11 +15,8 @@ for path in (SCRIPTS_DIR, SRC_DIR):
 
 
 def load_core_pipeline():
-    spec = importlib.util.spec_from_file_location("test_core_pipeline", SCRIPTS_DIR / "_core_pipeline.py")
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    from fire_agent_demo.pipeline import orchestrator as module
+
     return module
 
 

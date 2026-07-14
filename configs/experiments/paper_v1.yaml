@@ -1,0 +1,23 @@
+# Paper artifact reproduction config (offline/mock-safe defaults).
+# Paid LLM experiments require explicit manual commands and user approval.
+
+experiment_id: paper_v1_offline_mock
+method: full_system
+model: mock_offline
+random_seed: 0
+llm_mode: mock
+seed_cases: benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl
+results_dir: outputs/fireagent_bench_v1/seed_curated
+schema_version: firebench-interop-v1
+real_world_execution_allowed: false
+
+# Formal resource-experiment claims are not yet part of paper freeze.
+# When true, resource_* and performance_integrity validators must be strictly True.
+resource_experiment_required: false
+
+notes:
+  - mock results are engineering-only
+  - seed_curated is synthetic/template-based/single-curator
+  - legacy_internal_aggregate is an internal aggregate (formerly misnamed external_holdout); not external generalization
+  - do not tune on private test
+  - resource_experiment_required=false until formal resource paper evidence is frozen

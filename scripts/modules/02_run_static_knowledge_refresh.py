@@ -5,13 +5,11 @@ import sys
 from pathlib import Path
 
 
-SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = Path(__file__).resolve().parents[2] / "src"
-for path in (SCRIPTS_DIR, SRC_DIR):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-from _core_pipeline import dump_json
+from fire_agent_demo.pipeline import dump_json
 from fire_agent_demo.foundation.static_asset_builder import process_approved_static_assets
 from fire_agent_demo.foundation.static_refresh_workflow import (
     decide_review_item,
@@ -26,8 +24,8 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Controlled Static Knowledge Refresh: crawl selected sources, "
             "generate update candidates, build a pending human-review queue, "
-            "record approve/reject audit decisions, and optionally build draft "
-            "GraphRAG-ready evidence chunks for the offline-to-online pipeline."
+            "record approve/reject audit decisions, then automatically rebuild "
+            "approved 4B evidence and candidate KG triples."
         )
     )
     parser.add_argument(
@@ -105,6 +103,14 @@ def build_parser() -> argparse.ArgumentParser:
             "filtering to human-approved sources. Useful for demo bootstrapping."
         ),
     )
+    parser.add_argument(
+        "--no-auto-rebuild-kg",
+        action="store_true",
+        help=(
+            "For approve only: record the approval but skip the default approved "
+            "evidence ingestion and KG triple rebuild."
+        ),
+    )
     return parser
 
 
@@ -117,9 +123,20 @@ def main() -> None:
         dump_json(
             process_approved_static_assets(
                 approved_only=not args.all_raw,
-                fallback_to_all_when_no_approved=True,
+                fallback_to_all_when_no_approved=False,
                 promote_to_processed=args.confirm_promote,
                 confirm_promote=args.confirm_promote,
+                rebuild_kg=True,
+                approval_context=(
+                    {
+                        "approved": True,
+                        "reviewer": args.reviewer,
+                        "candidate_id": "approved_static_asset_batch",
+                        "review_notes": args.notes,
+                    }
+                    if args.confirm_promote
+                    else None
+                ),
             )
         )
         return
@@ -156,6 +173,7 @@ def main() -> None:
                 decision=action,
                 reviewer=args.reviewer,
                 review_notes=args.notes,
+                auto_rebuild_kg_after_approval=not args.no_auto_rebuild_kg,
             )
         )
         return

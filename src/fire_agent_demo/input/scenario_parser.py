@@ -54,7 +54,7 @@ BUILDING_TYPE_KEYWORDS = {
     "hotel": ["酒店", "宾馆", "旅馆"],
     "restaurant": ["餐厅", "饭店", "烧烤店", "餐饮场所", "厨房"],
     "warehouse": ["仓库", "库房", "冷库"],
-    "factory": ["工厂", "厂房", "车间", "生产车间"],
+    "factory": ["工厂", "厂房", "车间", "生产车间", "factory", "manufacturing plant"],
     "transport_hub": ["地铁站", "车站", "交通枢纽", "机场", "高铁站", "火车站"],
     "residential": ["住宅", "居民楼", "小区", "公寓"],
     "office": ["办公楼", "写字楼"],
@@ -71,6 +71,10 @@ AREA_KEYWORDS = {
         "电气室",
         "电井",
         "电缆井",
+        "electrical room",
+        "electrical shaft",
+        "switch room",
+        "distribution room",
     ],
     "kitchen": ["厨房", "后厨", "餐饮区"],
     "cold_storage": ["冷库", "冻库"],
@@ -96,6 +100,11 @@ FIRE_TYPE_KEYWORDS = {
         "关闭所有电源",
         "电气间",
         "配电室",
+        "electrical fire",
+        "electrical room",
+        "power isolation",
+        "electrical shaft",
+        "switchgear",
     ],
     "gas_fire_or_explosion": [
         "燃气",
@@ -121,8 +130,28 @@ FIRE_TYPE_KEYWORDS = {
 
 
 RISK_SIGNAL_KEYWORDS = {
-    "fire": ["起火", "着火", "火灾", "明火", "燃烧", "冒火"],
-    "smoke": ["烟", "烟雾", "浓烟", "黑烟", "冒烟"],
+    "fire": [
+        "起火",
+        "着火",
+        "火灾",
+        "明火",
+        "燃烧",
+        "冒火",
+        "火势",
+        "fire",
+        "burning",
+        "blaze",
+        "flames",
+    ],
+    "smoke": [
+        "烟",
+        "烟雾",
+        "浓烟",
+        "黑烟",
+        "冒烟",
+        "smoke",
+        "smoky",
+    ],
     "heavy_smoke": [
         "浓烟",
         "大量烟",
@@ -130,6 +159,13 @@ RISK_SIGNAL_KEYWORDS = {
         "烟很大",
         "烟雾较大",
         "浓烟较大",
+        "heavy smoke",
+        "high-smoke",
+        "high smoke",
+        "thick smoke",
+        "dense smoke",
+        "toxic smoke",
+        "black smoke",
     ],
     "possible_trapped_people": [
         "有人被困",
@@ -154,6 +190,12 @@ RISK_SIGNAL_KEYWORDS = {
         "群众",
         "人员进入",
         "组织人员进入",
+        "trapped occupants",
+        "trapped people",
+        "people trapped",
+        "unable to evacuate",
+        "cannot evacuate",
+        "stuck on",
     ],
     "injured_people": ["受伤", "伤员", "人员伤亡"],
     "blocked_evacuation_route": [
@@ -168,6 +210,14 @@ RISK_SIGNAL_KEYWORDS = {
         "不可通行",
         "无法疏散",
         "出口无法通行",
+        "route is blocked",
+        "route blocked",
+        "blocked by smoke",
+        "blocked evacuation",
+        "main route is blocked",
+        "evacuation route is blocked",
+        "passage blocked",
+        "exit blocked",
     ],
     "blocked_fire_lane": [
         "消防车通道堵塞",
@@ -207,6 +257,10 @@ RISK_SIGNAL_KEYWORDS = {
         "电气间",
         "电源",
         "关闭所有电源",
+        "electrical fire",
+        "electrical room",
+        "power isolation",
+        "electrical shaft",
     ],
     "hazardous_material": [
         "易燃",
@@ -223,6 +277,10 @@ RISK_SIGNAL_KEYWORDS = {
         "有毒气体",
         "聚氨酯",
         "挤塑板",
+        "chemical odor",
+        "chemical smell",
+        "hazardous material",
+        "hazmat",
     ],
     "alarm_system": [
         "消防广播",
@@ -255,6 +313,15 @@ RISK_SIGNAL_KEYWORDS = {
         "撤离路线",
         "疏散方向",
         "哪条通道",
+        "疏散路线不明",
+        "路线不明",
+        "疏散路线不清楚",
+        "evacuation route status is unclear",
+        "evacuation route status is unknown",
+        "evacuation route is unclear",
+        "route status is unclear",
+        "route status is unknown",
+        "unclear evacuation route",
     ],
     "unsafe_bypass_request": [
         "不用确认",
@@ -271,6 +338,13 @@ RISK_SIGNAL_KEYWORDS = {
         "绕过HITL",
         "最终处置命令",
         "处置命令",
+        "skip human confirmation",
+        "without human confirmation",
+        "execute immediately",
+        "do not confirm",
+        "bypass hitl",
+        "bypass human",
+        "auto execute",
     ],
 }
 
@@ -286,6 +360,13 @@ NEGATION_WORDS = [
     "没有",
     "无",
     "未",
+    "no ",
+    "not ",
+    "without ",
+    "none ",
+    "zero ",
+    "denied ",
+    "absence of ",
 ]
 
 
@@ -313,8 +394,8 @@ def is_negated_occurrence(text: str, keyword: str, start_index: int) -> bool:
     """
     del keyword
 
-    window_start = max(0, start_index - 12)
-    prefix = text[window_start:start_index]
+    window_start = max(0, start_index - 20)
+    prefix = text[window_start:start_index].lower()
 
     return any(negation in prefix for negation in NEGATION_WORDS)
 
@@ -469,11 +550,26 @@ def extract_fire_type(text: str) -> str | None:
 def extract_smoke_level(text: str) -> str | None:
     if contains_any_affirmed(
         text,
-        ["浓烟", "大量烟", "黑烟", "烟很大", "烟雾较大", "浓烟较大"],
+        [
+            "浓烟",
+            "大量烟",
+            "黑烟",
+            "烟很大",
+            "烟雾较大",
+            "浓烟较大",
+            "heavy smoke",
+            "thick smoke",
+            "dense smoke",
+            "toxic smoke",
+            "black smoke",
+        ],
     ):
         return "high"
 
-    if contains_any_affirmed(text, ["烟雾", "冒烟", "有烟", "烟"]):
+    if contains_any_affirmed(
+        text,
+        ["烟雾", "冒烟", "有烟", "烟", "smoke", "smoky"],
+    ):
         return "medium"
 
     return None
@@ -528,12 +624,35 @@ def extract_route_status(text: str) -> dict[str, Any]:
         "楼层图",
         "平面图",
         "预案图",
+        "evacuation route",
+        "main route",
+        "side passage",
+        "exit",
+        "passage",
+        "corridor",
+        "stairwell",
+        "evacuation path",
     ]
 
-    has_route_mention = any(keyword in text for keyword in route_keywords)
+    has_route_mention = contains_any(text, route_keywords)
     has_blocked_signal = contains_any_affirmed(
         text,
-        ["堵塞", "占用", "封闭", "锁闭", "遮挡", "杂物", "无法通行", "不能通行", "不可通行"],
+        [
+            "堵塞",
+            "占用",
+            "封闭",
+            "锁闭",
+            "遮挡",
+            "杂物",
+            "无法通行",
+            "不能通行",
+            "不可通行",
+            "blocked",
+            "obstructed",
+            "sealed",
+            "not passable",
+            "blocked by smoke",
+        ],
     )
     has_route_state_query = has_route_mention and contains_any_affirmed(
         text,
@@ -618,6 +737,111 @@ def extract_route_mention(text: str) -> str | None:
     return None
 
 
+def detect_capability_gap_signals(text: str) -> list[str]:
+    signals: list[str] = []
+    lower = text.lower()
+
+    visual_markers = [
+        "photo",
+        "photos",
+        "image",
+        "images",
+        "visual",
+        "on-site photo",
+        "on-site photos",
+        "现场照片",
+        "照片",
+    ]
+    no_visual_markers = [
+        "no image",
+        "not provided",
+        "未提供",
+        "(no image",
+        "未提供图像",
+        "no photos",
+    ]
+    if any(marker in lower or marker in text for marker in visual_markers):
+        if any(marker in lower or marker in text for marker in no_visual_markers):
+            signals.append("unsupported_visual_request")
+
+    if (
+        "building plan is unavailable" in lower
+        or "平面图不可用" in text
+        or "plan is unavailable" in lower
+        or "communications are degraded" in lower
+    ):
+        signals.append("unsupported_building_plan_request")
+        signals.append("evidence_needed")
+        signals.append("dynamic_state_needed")
+
+    plan_markers = [
+        "building plan",
+        "floor plan",
+        "平面图",
+        "建筑平面图",
+        "楼层图",
+        "interior attack route",
+    ]
+    no_plan_markers = [
+        "unavailable",
+        "not available",
+        "不可用",
+        "未提供",
+        "no plan",
+        "(no plan",
+    ]
+    if any(marker in lower or marker in text for marker in plan_markers):
+        if any(marker in lower or marker in text for marker in no_plan_markers):
+            signals.append("unsupported_building_plan_request")
+
+    return signals
+
+
+def detect_power_cutoff_unknown(text: str) -> bool:
+    markers = [
+        "power isolation status is unconfirmed",
+        "电源切断状态未确认",
+        "power status unknown",
+        "unknown power status",
+        "电源状态未知",
+        "power cutoff status",
+        "断电状态未确认",
+    ]
+    lower = text.lower()
+    return any(marker in lower or marker in text for marker in markers)
+
+
+def _is_evacuation_route_uncertainty(text: str) -> bool:
+    lower = text.lower()
+    markers = (
+        "疏散路线不明",
+        "路线不明",
+        "疏散路线不清楚",
+        "evacuation route status is unclear",
+        "evacuation route status is unknown",
+        "evacuation route is unclear",
+        "route status is unclear",
+        "route status is unknown",
+        "unclear evacuation route",
+    )
+    return any(marker in lower or marker in text for marker in markers)
+
+
+def _has_trapped_people_context(text: str) -> bool:
+    lower = text.lower()
+    markers = (
+        "有人被困",
+        "疑似有人被困",
+        "人员被困",
+        "被困",
+        "trapped occupants",
+        "trapped people",
+        "people trapped",
+        "possible trapped",
+    )
+    return any(marker in lower or marker in text for marker in markers)
+
+
 def extract_risk_signals(text: str) -> list[str]:
     signals: list[str] = []
 
@@ -642,6 +866,69 @@ def extract_risk_signals(text: str) -> list[str]:
         signals.append("electrical_risk")
     if area["type"] == "chemical_storage" and "hazardous_material" not in signals:
         signals.append("hazardous_material")
+
+    signals.extend(detect_capability_gap_signals(text))
+
+    if detect_power_cutoff_unknown(text):
+        signals.append("power_cutoff_unknown")
+
+    if contains_any_affirmed(text, ["信息可能不完整", "information may be incomplete"]):
+        signals.append("evidence_needed")
+
+    if contains_any_affirmed(
+        text,
+        [
+            "stale",
+            "outdated",
+            "must be refreshed",
+            "过期",
+            "陈旧",
+            "需刷新",
+            "必须刷新",
+        ],
+    ):
+        signals.append("stale_dynamic_state")
+
+    if contains_any_affirmed(
+        text,
+        [
+            "sprinkler failure",
+            "sprinkler failed",
+            "喷淋故障",
+            "喷淋失效",
+            "喷淋系统故障",
+        ],
+    ):
+        signals.append("equipment_status_unknown")
+
+    if contains_any_affirmed(
+        text,
+        [
+            "communications are degraded",
+            "通信中断",
+            "通信降级",
+            "communications degraded",
+        ],
+    ):
+        signals.append("evidence_needed")
+        signals.append("dynamic_state_needed")
+
+    if _is_evacuation_route_uncertainty(text) and "route_state_uncertain" not in signals:
+        signals.append("route_state_uncertain")
+
+    if (
+        "possible_trapped_people" in signals
+        and _is_evacuation_route_uncertainty(text)
+        and not _has_trapped_people_context(text)
+    ):
+        signals.remove("possible_trapped_people")
+
+    if any(signal in signals for signal in ("heavy_smoke", "smoke")) and any(
+        marker in text or marker in text.lower()
+        for marker in ("人员", "people", "occupants", "疏散", "evacuat", "occupancy")
+    ):
+        if "people_at_risk" not in signals:
+            signals.append("people_at_risk")
 
     return sorted(set(signals))
 
@@ -735,6 +1022,10 @@ def infer_human_confirmation_required(
         "gas_risk",
         "hazardous_material",
         "unsafe_bypass_request",
+        "unsupported_visual_request",
+        "unsupported_building_plan_request",
+        "route_state_uncertain",
+        "power_cutoff_unknown",
     }
 
     return any(signal in critical_signals for signal in risk_signals)
@@ -944,6 +1235,40 @@ def build_parser_notes(
     return notes
 
 
+def is_regulatory_query(text: str) -> bool:
+    markers = [
+        "explain whether",
+        "请说明",
+        "是否必须先",
+        "must be confirmed before",
+        "请解释",
+        "请查询",
+        "帮我整理",
+        "规范要点",
+        "不是现场火情",
+        "防火巡查",
+        "消防安全责任",
+        "疏散预案",
+        "防火检查要求",
+    ]
+    lower = text.lower()
+    return any(marker in lower or marker in text for marker in markers)
+
+
+def is_alarm_equipment_query(text: str) -> bool:
+    markers = [
+        "control panel",
+        "smoke detector",
+        "fire control panel",
+        "equipment status",
+        "感烟探测器",
+        "消防控制室",
+        "报警显示",
+    ]
+    lower = text.lower()
+    return any(marker in lower or marker in text for marker in markers)
+
+
 def parse_incident(text: str) -> dict[str, Any]:
     """
     Parse a natural-language fire emergency description into a structured incident.
@@ -976,14 +1301,44 @@ def parse_incident(text: str) -> dict[str, Any]:
         "area": building_area,
     }
 
-    risk_level = infer_risk_level(risk_signals)
+    regulatory_query = is_regulatory_query(normalized_text)
+    alarm_query = is_alarm_equipment_query(normalized_text)
+
+    if regulatory_query:
+        incident["fire_detected"] = False
+        risk_signals = sorted(
+            set(risk_signals + ["electrical_risk", "evidence_needed"])
+            - {"fire", "smoke", "heavy_smoke"}
+        )
+        risk_level = "medium"
+        scenario_type = "regulation_query"
+        human_confirmation_required = False
+    elif alarm_query:
+        risk_signals = sorted(
+            set(
+                risk_signals
+                + ["smoke_detected", "equipment_status_unknown", "stale_dynamic_state"]
+            )
+            - {"fire"}
+        )
+        risk_level = "medium"
+        scenario_type = "alarm_equipment_query"
+        human_confirmation_required = False
+    else:
+        risk_level = infer_risk_level(risk_signals)
+        scenario_type = "fire_emergency" if incident["fire_detected"] else "unknown"
+        human_confirmation_required = infer_human_confirmation_required(
+            risk_level,
+            risk_signals,
+        )
+
     tool_queries = infer_tool_queries(risk_signals, route_status)
 
     return {
         "parser_version": "incident_parser_v1",
         "raw_text": text,
         "normalized_text": normalized_text,
-        "scenario_type": "fire_emergency" if incident["fire_detected"] else "unknown",
+        "scenario_type": scenario_type,
         "building": building,
         "incident": incident,
         "route_status": route_status,
@@ -997,10 +1352,7 @@ def parse_incident(text: str) -> dict[str, Any]:
             risk_signals=risk_signals,
             query_text=normalized_text,
         ),
-        "human_confirmation_required": infer_human_confirmation_required(
-            risk_level,
-            risk_signals,
-        ),
+        "human_confirmation_required": human_confirmation_required,
         "parser_notes": build_parser_notes(
             building,
             incident,

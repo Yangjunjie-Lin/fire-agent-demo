@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firebench.local/schemas/firebench_interop_v1/resource_access_policy.schema.json",
+  "title": "FireBench Interop v1 Resource Access Policy",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "policy_id",
+    "offline_required",
+    "paid_llm_api_allowed",
+    "real_world_execution_allowed",
+    "gold_access_allowed_for_runner"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "firebench-interop-v1"
+    },
+    "policy_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "offline_required": {
+      "type": "boolean"
+    },
+    "paid_llm_api_allowed": {
+      "const": false
+    },
+    "real_world_execution_allowed": {
+      "const": false
+    },
+    "gold_access_allowed_for_runner": {
+      "const": false
+    },
+    "allowed_inputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "disallowed_resources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

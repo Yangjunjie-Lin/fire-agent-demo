@@ -2,247 +2,114 @@
 
 [中文说明](README.zh-CN.md) | English
 
-This project is a **Rule-Evidence-State Fusion with AI Semantic Adapter, SAFE-Router, and Safety-Constrained Agent** research prototype for fire emergency decision support.
+**Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent** — a research prototype for fire emergency decision support (not a production command system).
 
 > Research use only. This repository does not authorize real-world operational use, field-device control, or autonomous emergency response.
 
-## One-line Methodology
+This project does not train or fine-tune foundation language models. LLM APIs are used only as constrained inference components; optimization focuses on resource enrichment, system weight and threshold calibration, ablation, and benchmark-driven evaluation.
 
-```text
-AI Semantic Adapter / SAFE-Router Stage-1 input normalization
-+ optional input LLM interpreter + 4B-backed signal profile
-+ deterministic SAFE-Router + rule-evidence-state fusion + safety-constrained LLM briefing
+## Architecture
+
+Route-first pipeline: Scenario Input → SAFE-Router Stage 1–5 → selected 4A/4B/4C modules → Risk → constrained LLM reasoning → Safety / HITL → Final Gated Briefing → Evaluation Record.
+
+Canonical architecture (source of truth): [`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md). English index: [`docs/en/README.md`](docs/en/README.md).
+
+## Safety Boundary
+
+| Constraint | Value |
+| --- | --- |
+| `real_world_execution_allowed` | `false` (always) |
+| Foundation-model fine-tuning | Not in scope |
+| LLM usage | API inference only, safety-gated |
+| Persistence default | Off (`allow_persist=false`) |
+
+## Run
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --full
 ```
 
-The core idea is that fire emergency decision support should not rely only on unconstrained LLM judgment or static rules. The system combines controlled natural-language normalization, deterministic supervisor routing, controlled static knowledge refresh, rules, traceable evidence, dynamic state, risk assessment, Safety Checker, HITL, and final gated briefing into an auditable and testable pipeline.
+## Evaluate
 
-## Current Mainline
-
-```text
-Scenario Input
-→ AI Semantic Adapter / SAFE-Router Stage-1
-  → optional input LLM interpreter off / mock / api
-  → input consistency checker
-  → 4B evidence signal profile
-→ deterministic behavior parsing / input understanding
-→ SAFE-Router Stage 2-5 / Safety-Aware Fire Emergency Router
-→ 4A Rule Filtering
-→ 4B Evidence Grounding / Action-level Evidence Bundle
-→ 4C Dynamic State / Event-driven Dynamic REG
-→ Risk Assessment: Severity + Confidence
-→ LLM-primary Constrained Evidence Reasoning
-→ Safety Checker
-→ HITL Gate
-→ Natural Language Composition
-→ Final Gated Briefing
-→ Evaluation Record
+```bash
+python scripts/run_scenario.py \
+  --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
+  --evaluate \
+  --output outputs/manual/test_public_evaluation.json
 ```
 
-The AI Semantic Adapter is the current SAFE-Router Stage-1. It runs before deterministic behavior parsing so messy or colloquial input is normalized before deterministic semantic cutting occurs. It can produce normalized scenario text, advisory feature suggestions, evidence query terms, ambiguity notes, LLM input interpretation, consistency checks, and a 4B evidence signal profile. It cannot decide required tools, HITL level, degraded mode, or final routing.
-
-SAFE-Router Stage 2-5 remains the deterministic policy kernel. The Stage-1 LLM input interpreter can only propose normalized text and must pass the consistency checker. It cannot override deterministic fields or make routing decisions.
-
-## AI-call Boundary
-
-For one full scenario pipeline, the current intended API-call count is:
-
-```text
-AI Semantic Adapter / SAFE-Router Stage-1 input LLM: 0 by default; up to 1 per scenario with `--input-llm-mode api`
-SAFE-Router policy kernel: 0
-4A / 4B / 4C / Risk: 0
-LLM-primary Agent Brain: up to 1, only when LLM config is available
-Safety Checker / HITL / Composer: 0
+```bash
+python scripts/evaluation/fireagent_bench/compare_methods.py \
+  --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
+  --llm-mode mock
 ```
 
-SAFE-Router 300-case evaluation remains router-only by default and does not call an AI API. `--input-llm-mode mock` runs the reproducible pre-behavior Stage-1 LLM mock; `--input-llm-mode api` is only for explicit real-API probing.
+## Resource experiments
 
-## SAFE-Router Large-sample Evaluation Branch
+Pin 4A/4B resources and runtime parameters, then batch-run and compare (evaluation control plane — not online decision modules). Details: [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md).
 
-This branch expands the SAFE-Router module-level reference set to **300 human-authored routing cases**.
+Fixed semantics (engineering infra):
 
-```text
-case_count = 300
-category_count = 20
-cases_per_category = 15
+- `configs/resources/default_v1.yaml` — development bundle (`allow_unreviewed_assets=true`); not paper-eligible.
+- `configs/resources/formal_reviewed_v1.yaml` — approved-only; load may fail until corpora are actually reviewed.
+- Warmup **copies** the first N unique cases; it does **not** shrink the formal scoring set.
+- Repetitions use distinct `execution_id` values (`formal::<case_id>::rep_<n>`).
+- Resource ablation records parent + **effective** resource SHA (in-memory filter fingerprint).
+
+```bash
+python scripts/run_scenario.py \
+  --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --resource-config configs/resources/default_v1.yaml \
+  --runtime-config configs/runtime/default_v1.yaml \
+  --full
+
+python scripts/evaluation/fireagent_bench/run_resource_experiment.py \
+  --config configs/experiments/resource_benchmark_v1.yaml
+
+python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
+  --runs \
+    outputs/resource_experiments/resource_v1/RUN_ID \
+    outputs/resource_experiments/resource_v2/RUN_ID \
+  --output outputs/resource_experiments/comparisons/resource_v1_vs_v2
 ```
 
-The benchmark is stored at:
+## Artifact Freeze
 
-```text
-tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl
+```bash
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --preflight-only \
+  --require-clean-start
+
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
+  --config configs/experiments/paper_v1.yaml \
+  --require-clean-start \
+  --verify-deterministic
 ```
 
-The evaluator derives `case_count` from the number of non-empty JSONL rows. Tests also derive expected case counts from the same file, so future reference-set expansion should not require hard-coded test-constant edits.
+Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `resource_experiment_required: false` until formal resource paper evidence is frozen; re-validate any committed `test_status` on clean HEAD.
 
-Baseline and ablation design:
+## Docs
 
-```text
-proposed:
-SAFE-Router
+| Doc | Link |
+| --- | --- |
+| Chinese index | [docs/zh-CN/README.md](docs/zh-CN/README.md) |
+| English index | [docs/en/README.md](docs/en/README.md) |
+| Architecture | [docs/zh-CN/01-系统架构.md](docs/zh-CN/01-系统架构.md) |
+| Run & test | [docs/zh-CN/04-运行与测试.md](docs/zh-CN/04-运行与测试.md) |
+| Evaluation | [docs/zh-CN/05-评估与复现.md](docs/zh-CN/05-评估与复现.md) |
+| Resource experiments | [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md) |
+| Scripts | [scripts/README.md](scripts/README.md) |
 
-baselines:
-fixed_all_tools
-minimal_keyword_router
-legacy_query_router
+## Readiness (short)
 
-ablations:
-SAFE-Router_ablation_no_input_normalization
-SAFE-Router_ablation_no_scenario_classification
-SAFE-Router_ablation_no_risk_tagging
-SAFE-Router_ablation_no_evidence_requirement_detection
-SAFE-Router_ablation_no_module_routing_policy
-```
-
-The SAFE-Router evaluator uses a lightweight router-only evaluation payload and does not run the full downstream evidence retrieval / dynamic tools path for each reference case.
-
-Current three-state rerun:
-
-| State | feature_accuracy | scenario_tool_f1 | required_decision_f1 | failed_cases |
-| --- | ---: | ---: | ---: | ---: |
-| no 4B profile + LLM off | 0.9941 | 0.994 | 0.994 | 9 / 300 |
-| current 4B profile + LLM off | 1.000 | 1.000 | 1.000 | 0 / 300 |
-| current 4B profile + Stage-1 LLM mock before behavior parser | 1.000 | 1.000 | 1.000 | 0 / 300 |
-
-## Core Method
-
-```text
-Controlled Static Knowledge Refresh / Scrapy-based Update Pipeline
-+ Static Knowledge / KG / GraphRAG-ready Evidence
-+ AI Semantic Adapter / SAFE-Router Stage-1 for pre-parser semantic normalization
-+ SAFE-Router Stage 2-5 / deterministic supervisor policy kernel
-+ Action-level GraphRAG Evidence Traceability
-+ Dynamic REG / Event-driven Dynamic State
-+ Rule-Evidence-State Fusion Risk Assessment
-+ LLM-primary Safety-Constrained Agent / HITL
-+ Bounded Final Briefing
-+ Evaluation / Baseline / Ablation
-```
-
-## Current Code Mapping
-
-```text
-scripts/_core_pipeline.py                         current full-pipeline glue
-src/fire_agent_demo/agent/semantic_adapter.py     AI Semantic Adapter / SAFE-Router Stage-1
-src/fire_agent_demo/safe_router/orchestrator.py   SAFE-Router modular orchestrator
-src/fire_agent_demo/safe_router/*.py              Stage-1/2/3/4/5 submodules
-src/fire_agent_demo/agent/supervisor.py           SAFE-Router compatibility export
-src/fire_agent_demo/agent/llm_brain.py            optional LLM-primary analysis layer
-scripts/modules/                                  module-level review entrypoints
-scripts/integration/                              integration entrypoints
-scripts/evaluation/                               evaluation / ablation entrypoints
-tests/evaluation/data/brain_router/               SAFE-Router reference benchmark
-```
-
-The `admin` entrypoint may remain as a presentation / orchestration tool, but it is no longer the organizing center for scripts and tests.
-
-## Run Commands
-
-### 1. SAFE-Router Evaluation
-
-```powershell
-python -m unittest discover tests/modules/brain_router -v
-python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
-python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode mock --no-write
-```
-
-Use `--show-cases` only when detailed case-level output is needed. For large reference sets, redirect the output:
-
-```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off --show-cases > safe_router_eval_verbose.json
-```
-
-### 2. Module Runs
-
-```powershell
-python scripts/modules/01_run_offline_knowledge_foundation.py
-python scripts/modules/02_run_static_knowledge_refresh.py
-python scripts/modules/03_run_safe_router.py
-python scripts/modules/04_run_kg_graphrag_evidence.py
-python scripts/modules/05_run_dynamic_state.py
-python scripts/modules/06_run_rule_evidence_state_fusion.py
-python scripts/modules/07_run_safety_hitl_llm_boundary.py
-python scripts/modules/08_run_llm_briefing.py
-```
-
-### 3. Three-layer Integration
-
-```powershell
-python scripts/integration/01_run_layer1_module_validation.py
-python scripts/integration/02_run_layer2_cross_module_integration.py
-python scripts/integration/03_run_layer3_full_pipeline.py --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
-```
-
-Dataset mode:
-
-```powershell
-python scripts/integration/03_run_layer3_full_pipeline.py --dataset data/evaluation/scenario_matrix_v1.jsonl --limit 10
-```
-
-### 4. General Evaluation
-
-```powershell
-python scripts/evaluation/01_run_scenario_matrix.py
-python scripts/evaluation/02_run_ablation.py
-python scripts/evaluation/03_export_evaluation_report.py
-```
-
-## Tests
-
-```powershell
-python -m compileall src scripts tests
-python -m unittest discover tests/modules/brain_router -v
-python -m unittest discover tests/modules -v
-python -m unittest discover tests/integration -v
-python -m unittest discover tests/evaluation -v
-python -m unittest discover tests -v
-```
-
-## Documentation
-
-Start from the Chinese documentation index:
-
-- [docs/zh-CN/README.md](docs/zh-CN/README.md)
-- [Project overview](docs/zh-CN/00-项目概览.md)
-- [Architecture](docs/zh-CN/01-系统架构.md)
-- [AI Semantic Adapter design note](docs/zh-CN/专项突破日志/04-AI-Semantic-Adapter.md)
-- [Methodology and research narrative](docs/zh-CN/02-方法论与研究叙事.md)
-- [Innovation points and module mapping](docs/zh-CN/03-创新点与模块映射.md)
-- [Run, test, and next-stage plan](docs/zh-CN/04-运行测试与下一步计划.md)
-
-## Boundary
-
-Allowed:
-
-```text
-local module execution
-local integration execution
-local scenario matrix evaluation
-module-specific SAFE-Router evaluation
-local ablation evaluation
-local evaluation report generation
-```
-
-Not allowed:
-
-```text
-external operational use
-field-device control
-LLM final decision-making
-SAFE-Router final decision-making
-AI Semantic Adapter final routing authority
-unreviewed overwrite of stable processed assets
-```
-
-Core principle:
-
-```text
-AI may assist semantic normalization.
-SAFE-Router decides routing under explicit policy.
-Stage-1 LLM input interpretation can only normalize input text and must pass consistency checking.
-Evidence claims must be grounded by retrieved evidence.
-Final briefing remains safety-gated and non-operational.
-```
-
-## Next Stage
-
-The immediate next stage is to keep SAFE-Router 300-case evaluation stable, retain the 4B evidence signal profile in the mainline, and add a separate messy-input benchmark for Stage-1 LLM normalization.
+| Area | Status |
+| --- | --- |
+| Canonical scenario entry | `scripts/run_scenario.py` |
+| Route-first pipeline | Implemented |
+| FireAgent-Bench + interop | Documented under `docs/en/evaluation/fireagent_bench/` |
+| Formal artifact freeze | `reproduce_paper_artifacts.py` under `fireagent_bench/` |
+| Real-world execution | Disabled |
+| Foundation-model training | Out of scope |

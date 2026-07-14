@@ -14,6 +14,17 @@ from fire_agent_demo.tools.dynamic_kg import build_dynamic_kg_update
 DEFAULT_DYNAMIC_STATE_DIR = PROCESSED_DATA_DIR / "4C_dynamic_tools"
 DEFAULT_DYNAMIC_STATE_BACKEND = "mock"
 SQLITE_DYNAMIC_STATE_BACKEND = "sqlite"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _repo_relative(path: Path | str | None) -> str | None:
+    if path is None:
+        return None
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        return resolved.as_posix()
 
 DYNAMIC_STATE_FILE_CANDIDATES = (
     "mock_dynamic_state.json",
@@ -124,10 +135,10 @@ def load_dynamic_state(
             "equipment": {},
             "resources": {},
             "occupancy": {},
-            "_source_file": str(state_file),
+            "_source_file": _repo_relative(state_file),
         }
 
-    state["_source_file"] = str(state_file)
+    state["_source_file"] = _repo_relative(state_file)
 
     for section in ("routes", "sensors", "equipment", "resources", "occupancy"):
         if not isinstance(state.get(section), dict):
@@ -198,7 +209,7 @@ def load_dynamic_state_from_db(
         "equipment": {},
         "resources": {},
         "occupancy": {},
-        "_source_file": str(path),
+        "_source_file": _repo_relative(path),
         "_source_backend": SQLITE_DYNAMIC_STATE_BACKEND,
     }
 
@@ -223,6 +234,67 @@ def load_dynamic_state_from_db(
     return state
 
 
+def normalize_dynamic_state_item(
+    item: dict[str, Any],
+    section: str,
+    *,
+    entity_id: str | None = None,
+) -> dict[str, Any]:
+    """Normalize benchmark snapshot items that use ``value`` instead of ``status``."""
+
+    normalized = dict(item)
+    value = normalized.get("value")
+
+    if section == "routes":
+        if not normalized.get("status") and isinstance(value, str):
+            normalized["status"] = value
+    elif section == "equipment":
+        if not normalized.get("status") and isinstance(value, str):
+            normalized["status"] = value
+    elif section == "sensors":
+        if isinstance(value, str) and value in {"high", "medium", "low", "unknown"}:
+            normalized.setdefault("smoke_level", value)
+            if value == "high":
+                normalized.setdefault("smoke_density", "high")
+        elif isinstance(value, dict):
+            smoke_level = value.get("smoke_level")
+            if smoke_level:
+                normalized.setdefault("smoke_level", smoke_level)
+        entity_key = str(entity_id or normalized.get("sensor_id") or "").lower()
+        if entity_key and "smoke" in entity_key and isinstance(value, str):
+            normalized.setdefault("smoke_level", value)
+    elif section in {"resources", "occupancy"}:
+        if not normalized.get("status") and isinstance(value, str):
+            normalized["status"] = value
+
+    if normalized.get("is_stale") is False and not normalized.get("updated_at"):
+        normalized["updated_at"] = current_timestamp()
+        normalized.setdefault(
+            "ttl_seconds",
+            DEFAULT_TTL_SECONDS.get(section.rstrip("s"), DEFAULT_TTL_SECONDS["route"]),
+        )
+
+    return normalized
+
+
+def normalize_in_memory_dynamic_state(state: dict[str, Any]) -> dict[str, Any]:
+    normalized_state = dict(state)
+    for section in ("routes", "sensors", "equipment", "resources", "occupancy"):
+        section_payload = normalized_state.get(section)
+        if not isinstance(section_payload, dict):
+            continue
+        normalized_state[section] = {
+            entity_id: normalize_dynamic_state_item(
+                entity_state,
+                section,
+                entity_id=entity_id,
+            )
+            for entity_id, entity_state in section_payload.items()
+            if isinstance(entity_state, dict)
+        }
+    return normalized_state
+
+
 def load_dynamic_state_with_backend(
     *,
     backend: str = DEFAULT_DYNAMIC_STATE_BACKEND,
@@ -232,13 +304,33 @@ def load_dynamic_state_with_backend(
     now: datetime | None = None,
 ) -> dict[str, Any]:
     if dynamic_state is not None:
-        state = dict(dynamic_state)
+        state = normalize_in_memory_dynamic_state(dynamic_state)
         state.setdefault("_source_backend", "in_memory")
         return state
 
     normalized_backend = backend.lower().strip()
 
-    if normalized_backend in {"mock", "json", "file"}:
+    if normalized_backend in {"none", "disabled"}:
+        return {
+            "_source_backend": "none",
+            "routes": {},
+            "sensors": {},
+            "equipment": {},
+            "resources": {},
+            "occupancy": {},
+        }
+
+    if normalized_backend in {"in_memory"}:
+        return {
+            "_source_backend": "in_memory",
+            "routes": {},
+            "sensors": {},
+            "equipment": {},
+            "resources": {},
+            "occupancy": {},
+        }
+
+    if normalized_backend in {"mock", "json", "file", "default_mock"}:
         state = load_dynamic_state(state_dir)
         state.setdefault("_source_backend", "mock")
         return state
@@ -357,7 +449,14 @@ def get_route_status(
     if isinstance(state_routes, dict):
         for route_id, route_state in state_routes.items():
             if isinstance(route_state, dict):
-                results[route_id] = annotate_freshness(route_state, now=now)
+                results[route_id] = annotate_freshness(
+                    normalize_dynamic_state_item(
+                        route_state,
+                        "routes",
+                        entity_id=route_id,
+                    ),
+                    now=now,
+                )
 
     # Parser observations override mock state for explicitly mentioned blocked routes.
     for route in blocked_routes:
@@ -419,7 +518,14 @@ def get_sensor_status(
     if isinstance(state_sensors, dict):
         for sensor_id, sensor_state in state_sensors.items():
             if isinstance(sensor_state, dict):
-                results[sensor_id] = annotate_freshness(sensor_state, now=now)
+                results[sensor_id] = annotate_freshness(
+                    normalize_dynamic_state_item(
+                        sensor_state,
+                        "sensors",
+                        entity_id=sensor_id,
+                    ),
+                    now=now,
+                )
 
     if location_key not in results:
         if smoke_level == "high":
@@ -478,7 +584,14 @@ def get_equipment_status(
     if isinstance(state_equipment, dict):
         for equipment_id, equipment_state in state_equipment.items():
             if isinstance(equipment_state, dict):
-                results[equipment_id] = annotate_freshness(equipment_state, now=now)
+                results[equipment_id] = annotate_freshness(
+                    normalize_dynamic_state_item(
+                        equipment_state,
+                        "equipment",
+                        entity_id=equipment_id,
+                    ),
+                    now=now,
+                )
 
     results["power_cutoff"] = {
         "status": "recommended_check" if electrical_fire_detected else "not_required_by_mock",
@@ -737,10 +850,27 @@ def collect_dynamic_risk_signals(
             status = route_state.get("status")
             if route_state.get("is_stale"):
                 signals.add("route_status_stale")
+                signals.add("stale_dynamic_state")
             if status == "unknown":
                 signals.add("route_status_unknown")
             if status == "blocked":
                 signals.add("route_blocked_confirmed")
+
+    sensor_results = (
+        tool_outputs.get("get_sensor_status", {})
+        .get("results", {})
+    )
+    if isinstance(sensor_results, dict):
+        for sensor_state in sensor_results.values():
+            if not isinstance(sensor_state, dict):
+                continue
+            if sensor_state.get("is_stale"):
+                signals.add("sensor_status_stale")
+                signals.add("stale_dynamic_state")
+            smoke_level = str(sensor_state.get("smoke_level") or "").lower()
+            smoke_density = str(sensor_state.get("smoke_density") or "").lower()
+            if smoke_level == "high" or smoke_density == "high":
+                signals.add("high_smoke_confirmed")
 
     if incident.get("smoke_level") == "high":
         signals.add("high_smoke_confirmed")
@@ -758,7 +888,14 @@ def collect_dynamic_risk_signals(
 
     if equipment_results:
         for equipment_state in equipment_results.values():
+            if not isinstance(equipment_state, dict):
+                continue
+            if equipment_state.get("is_stale"):
+                signals.add("equipment_status_stale")
+                signals.add("stale_dynamic_state")
             if equipment_state.get("status") == "unknown":
+                signals.add("equipment_status_unknown")
+            if equipment_state.get("status") in {"failed", "fault", "offline"}:
                 signals.add("equipment_status_unknown")
 
     resource_results = (
@@ -792,6 +929,7 @@ def collect_dynamic_risk_signals(
 
             if is_stale:
                 signals.add("occupancy_status_stale")
+                signals.add("stale_dynamic_state")
 
             if status == "confirmed" and is_stale:
                 signals.add("stale_confirmed_occupancy_requires_verification")
@@ -894,6 +1032,7 @@ def run_tools(
         "dynamic_state_backend": state.get("_source_backend"),
         "state_source": state.get("_source_file"),
         "snapshot_id": state.get("snapshot_id"),
+        "snapshot_timestamp": state.get("timestamp", "unknown"),
         "requested_tools": requested_tools,
         "executed_tools": executed_tools,
         "missing_tools": missing_tools,

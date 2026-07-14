@@ -399,11 +399,93 @@ def _attach_llm_metadata(
     return result
 
 
+def build_mock_llm_analysis(
+    behavior_payload: dict[str, Any],
+    baseline_brain: dict[str, Any],
+) -> dict[str, Any]:
+    """Build deterministic, non-authoritative analysis for offline evaluation.
+
+    The mock only explains the deterministic baseline. It never creates or
+    rewrites actions, blocked actions, confirmations, or execution authority.
+    """
+
+    scenario = _shorten_text(
+        behavior_payload.get("input")
+        or behavior_payload.get("scenario")
+        or behavior_payload.get("original_text"),
+        max_len=240,
+    )
+    situation = baseline_brain.get("situation_summary")
+    risk_level = (
+        situation.get("risk_level")
+        if isinstance(situation, dict)
+        else baseline_brain.get("risk_level")
+    )
+    candidate_actions = [
+        item
+        for item in _as_list(baseline_brain.get("candidate_actions"))
+        if isinstance(item, dict)
+    ]
+    missing_confirmations = [
+        item
+        for item in _as_list(baseline_brain.get("missing_confirmations"))
+        if isinstance(item, dict)
+    ]
+
+    return {
+        "situation_analysis": (
+            "Deterministic evaluation mock for the supplied incident"
+            + (f": {scenario}" if scenario else ".")
+        ),
+        "risk_reasoning": (
+            "The deterministic Agent Brain baseline reports risk level "
+            f"{risk_level or 'unknown'}; this mock does not recalculate risk."
+        ),
+        "uncertainties": [
+            {
+                "item": str(
+                    item.get("confirmation_id")
+                    or item.get("item")
+                    or item.get("field")
+                    or "required_confirmation"
+                ),
+                "reason": "The deterministic baseline requires confirmation.",
+                "required_confirmation": str(
+                    item.get("question")
+                    or item.get("required_confirmation")
+                    or "authorized human confirmation"
+                ),
+            }
+            for item in missing_confirmations
+        ],
+        "action_reasoning": [
+            {
+                "related_action_id": str(item.get("action_id") or ""),
+                "analysis": (
+                    "This action is retained exactly from the deterministic "
+                    "baseline and remains subject to its safety gates."
+                ),
+                "evidence_reference": [],
+            }
+            for item in candidate_actions
+            if item.get("action_id") is not None
+        ],
+        "safety_notes": [
+            "Deterministic Safety Checker, HITL, and final gates remain authoritative.",
+            "This mock does not authorize real-world execution.",
+        ],
+        "human_confirmation_notes": [
+            "All confirmations required by the deterministic baseline remain required."
+        ],
+    }
+
+
 def run_llm_agent_brain(
     behavior_payload: dict[str, Any],
     *,
     baseline_brain: dict[str, Any] | None = None,
-    enabled: bool = True,
+    enabled: bool | None = None,
+    runtime_mode: str = "api",
 ) -> dict[str, Any]:
     """Run hybrid LLM Agent Brain v2.
 
@@ -412,8 +494,13 @@ def run_llm_agent_brain(
     candidate_actions, blocked_actions, or missing_confirmations.
     """
     baseline = baseline_brain or run_agent_brain(behavior_payload)
+    resolved_runtime_mode = str(runtime_mode).strip().lower()
+    if enabled is False:
+        resolved_runtime_mode = "off"
+    if resolved_runtime_mode not in {"off", "mock", "api"}:
+        raise ValueError(f"Unsupported Agent Brain LLM runtime mode: {runtime_mode!r}")
 
-    if not enabled:
+    if resolved_runtime_mode == "off":
         return _attach_llm_metadata(
             baseline,
             status="skipped",
@@ -421,6 +508,19 @@ def run_llm_agent_brain(
             reason="LLM Agent Brain disabled.",
         )
 
+    if resolved_runtime_mode == "mock":
+        return _attach_llm_metadata(
+            baseline,
+            status="mock",
+            fallback_used=False,
+            llm_analysis=build_mock_llm_analysis(behavior_payload, baseline),
+            provider="mock",
+            model="deterministic-evaluation-mock",
+            usage=None,
+        )
+
+    # Environment access and real-client construction are confined to explicit
+    # runtime_mode="api".
     try:
         config = load_llm_config_from_env()
     except Exception as exc:
@@ -507,10 +607,12 @@ class LLMAgentBrain:
         behavior_payload: dict[str, Any],
         *,
         baseline_brain: dict[str, Any] | None = None,
-        enabled: bool = True,
+        enabled: bool | None = None,
+        runtime_mode: str = "api",
     ) -> dict[str, Any]:
         return run_llm_agent_brain(
             behavior_payload,
             baseline_brain=baseline_brain,
             enabled=enabled,
+            runtime_mode=runtime_mode,
         )

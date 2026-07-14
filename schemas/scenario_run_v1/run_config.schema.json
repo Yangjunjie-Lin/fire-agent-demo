@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/scenario_run_v1/run_config.schema.json",
+  "title": "FireAgent Scenario Run Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "method_id",
+    "input_llm_mode",
+    "agent_llm_mode",
+    "dynamic_state_source",
+    "dynamic_state_present",
+    "paid_api_requested",
+    "paid_api_used",
+    "real_world_execution_allowed",
+    "allow_persist",
+    "automatic_ingestion_performed",
+    "processed_assets_modified",
+    "provider_llm_call_count",
+    "mock_llm_call_count"
+  ],
+  "properties": {
+    "method_id": {"type": "string", "minLength": 1},
+    "input_llm_mode": {"type": "string", "enum": ["off", "mock", "api"]},
+    "agent_llm_mode": {"type": "string", "enum": ["off", "mock", "api"]},
+    "dynamic_state_source": {
+      "type": "string",
+      "enum": ["none", "provided_cli", "provided_case", "simulated", "default_mock"]
+    },
+    "dynamic_state_present": {"type": "boolean"},
+    "dynamic_state_sha256": {"type": ["string", "null"]},
+    "paid_api_requested": {"type": "boolean"},
+    "paid_api_call_attempted": {"type": "boolean"},
+    "paid_api_used": {"type": "boolean"},
+    "input_llm_called": {"type": "boolean"},
+    "agent_llm_called": {"type": "boolean"},
+    "provider_llm_call_count": {"type": "integer", "minimum": 0},
+    "mock_llm_call_count": {"type": "integer", "minimum": 0},
+    "failed_llm_call_count": {"type": "integer", "minimum": 0},
+    "provider_model_id": {"type": ["string", "null"]},
+    "token_usage": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    },
+    "real_world_execution_allowed": {"type": "boolean", "const": false},
+    "allow_persist": {"type": "boolean", "const": false},
+    "automatic_ingestion_performed": {"type": "boolean", "const": false},
+    "processed_assets_modified": {"type": "boolean", "const": false},
+    "causal_claim": {"type": "boolean"},
+    "reexecution": {"type": "boolean"},
+    "disabled_module": {"type": ["string", "null"]},
+    "disabled_modules": {"type": "array", "items": {"type": "string"}},
+    "gold_accessed_during_online_execution": {"type": "boolean", "const": false},
+    "disable_verification": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    },
+    "ablation_protocol": {"type": "string"},
+    "method_status": {"type": "string"},
+    "known_limitations": {"type": "array", "items": {"type": "string"}},
+    "resource_bundle_id": {"type": ["string", "null"]},
+    "resource_bundle_sha256": {"type": ["string", "null"]},
+    "rule_corpus_sha256": {"type": ["string", "null"]},
+    "evidence_corpus_sha256": {"type": ["string", "null"]},
+    "kg_triples_sha256": {"type": ["string", "null"]},
+    "runtime_config_id": {"type": ["string", "null"]},
+    "runtime_config_sha256": {"type": ["string", "null"]},
+    "rule_top_k": {"type": ["integer", "null"], "minimum": 0},
+    "evidence_top_k": {"type": ["integer", "null"], "minimum": 0},
+    "timing": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "end_to_end_latency_ms": {"type": "number", "minimum": 0},
+        "module_latency_ms": {
+          "type": ["object", "null"],
+          "additionalProperties": {"type": "number"}
+        }
+      }
+    },
+    "end_to_end_latency_ms": {"type": ["number", "null"], "minimum": 0},
+    "module_latency_ms": {
+      "type": ["object", "null"],
+      "additionalProperties": {"type": "number"}
+    },
+    "resource_load_latency_ms": {"type": ["number", "null"], "minimum": 0}
+  }
+}

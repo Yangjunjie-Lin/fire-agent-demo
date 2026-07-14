@@ -1,3 +1,9 @@
+"""LEGACY COMPATIBILITY EVALUATOR.
+
+Retained for SAFE-Router regression diagnostics. New benchmark work should use
+``scripts/evaluation/fireagent_bench/`` and the FireAgent-Bench v1 protocol.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -45,8 +51,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from fire_agent_demo.agent.behavior import QueryRouter, RiskLevel
-from fire_agent_demo.agent.semantic_adapter import run_semantic_adapter
-from fire_agent_demo.agent.supervisor import run_safe_router
+from fire_agent_demo.safe_router import run_safe_router, run_semantic_adapter
 
 
 def safe_list(value: Any) -> list[Any]:

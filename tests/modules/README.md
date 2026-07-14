@@ -31,7 +31,8 @@ test_static_update_discovered_sources.py
 ```
 
 Root-level files here are direct module tests. They should not import
-`scripts/_core_pipeline.py` or call `run_full_pipeline()`.
+legacy pipeline shims; use `fire_agent_demo.pipeline` only when a full-pipeline
+contract is intentionally under test.
 
 ## Review guideline
 

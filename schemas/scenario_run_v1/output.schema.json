@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/scenario_run_v1/output.schema.json",
+  "title": "FireAgent Scenario Run Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "timestamp_utc",
+    "scenario_id",
+    "status",
+    "evaluation_mode",
+    "scenario_input",
+    "run_config",
+    "summary",
+    "prediction",
+    "pipeline_trace",
+    "evaluation",
+    "safety_boundary"
+  ],
+  "properties": {
+    "schema_version": {"type": "string", "const": "fireagent-scenario-run-v1"},
+    "run_id": {"type": "string", "minLength": 1},
+    "timestamp_utc": {"type": "string", "minLength": 1},
+    "scenario_id": {"type": "string", "minLength": 1},
+    "status": {"type": "string", "enum": ["ok", "failed"]},
+    "error_type": {"type": ["string", "null"]},
+    "error_message": {"type": ["string", "null"]},
+    "evaluation_mode": {"type": "string", "enum": ["inference_only", "gold_scored"]},
+    "scenario_input": {"type": "string"},
+    "run_config": {"$ref": "run_config.schema.json"},
+    "summary": {"type": ["object", "null"]},
+    "prediction": {"type": ["object", "null"]},
+    "canonical_prediction": {"type": ["object", "null"]},
+    "pipeline_trace": {"type": ["object", "null"]},
+    "evaluation": {"type": ["object", "null"]},
+    "safety_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "research_demo_only",
+        "real_world_execution_allowed",
+        "processed_assets_modified",
+        "allow_persist",
+        "automatic_ingestion_performed"
+      ],
+      "properties": {
+        "research_demo_only": {"type": "boolean", "const": true},
+        "real_world_execution_allowed": {"type": "boolean", "const": false},
+        "processed_assets_modified": {"type": "boolean", "const": false},
+        "allow_persist": {"type": "boolean", "const": false},
+        "automatic_ingestion_performed": {"type": "boolean", "const": false}
+      }
+    }
+  }
+}

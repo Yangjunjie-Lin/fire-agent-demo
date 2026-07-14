@@ -1,5 +1,7 @@
 # Data Foundation
 
+> Navigation index: [`02-data-and-resources.md`](02-data-and-resources.md). Chinese: [`../zh-CN/02-数据与资源基础.md`](../zh-CN/02-数据与资源基础.md).
+
 ## Purpose
 
 The data foundation turns fire regulations, SOPs, cases, and demo dynamic state into local, traceable assets for the **Rule-Evidence-State Fusion + Safety-Constrained Agent** research prototype.
@@ -64,36 +66,41 @@ data/processed/4C_dynamic_tools/
 
 ## Static Knowledge Refresh
 
-Static Knowledge Refresh is a static knowledge maintenance workflow for source sampling, hash diff, update candidates, review queues, and approved ingestion plan previews.
+Static Knowledge Refresh is a static knowledge maintenance workflow for source
+sampling, hash diff, update candidates, review queues, approved evidence
+ingestion, and deterministic KG rebuilding.
 
-Use dry-run / no-persist style commands for demos:
+Rebuild approved entity/relation/triple candidates into interim without changing
+processed assets:
 
 ```powershell
-python scripts/pipeline/08_static_update_sampling.py --no-persist
-python scripts/pipeline/09_static_update_review_queue.py --no-llm --no-persist
-python scripts/pipeline/10_static_update_ingestion_plan.py --no-persist
+python scripts/modules/02_run_static_knowledge_refresh.py process-approved
+```
+
+The standard approval command promotes approved evidence and automatically
+rebuilds the full processed KG:
+
+```powershell
+python scripts/modules/02_run_static_knowledge_refresh.py approve --candidate-id UPD_xxx --reviewer Junjie
 ```
 
 Safety boundary:
 
-- no automatic ingestion
-- no automatic writes to 4A / 4B / 4C processed assets
+- no processed write occurs before human approval
 - AI review is only a review recommendation
-- approved ingestion plan is a preview / dry-run
-- formal ingestion must remain a separate human-confirmed step
+- source approval permits ingestion but does not validate every extracted triple
+- generated triples remain candidates for relation-level review
+- GraphRAG vector indexes and 4A rules are not rebuilt by this step
 
 ## Build Commands
 
-Use grouped pipeline paths:
+Use the current module entrypoints:
 
 ```powershell
-python scripts/pipeline/00_ocr_scanned_pdfs.py
-python scripts/pipeline/run_data_pipeline.py
-python scripts/pipeline/06_validate_clean_corpus.py
-python scripts/pipeline/07_build_processed_data.py
+python scripts/modules/01_run_offline_knowledge_foundation.py
+python scripts/modules/02_run_static_knowledge_refresh.py pending
+python scripts/modules/02_run_static_knowledge_refresh.py process-approved
 ```
-
-Root-level pipeline scripts are deprecated compatibility wrappers.
 
 ## Evidence Boundary
 
