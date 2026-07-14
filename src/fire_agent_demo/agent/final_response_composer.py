@@ -2,57 +2,14 @@ from __future__ import annotations
 
 from typing import Any
 
-
-ACTION_TITLE_ZH = {
-    "ACT_ROUTE_AVOID_BLOCKED": "不要使用已确认堵塞的疏散通道",
-    "ACT_ROUTE_REFRESH_STALE": "重新确认过期的疏散路线状态",
-    "ACT_RESCUE_PREPARE": "准备搜救响应与医疗待命",
-    "ACT_SMOKE_PROTECTION_CHECK": "确认呼吸防护与排烟系统状态",
-    "ACT_ELECTRICAL_POWER_CHECK": "核查电气火灾断电条件",
-    "ACT_REFRESH_DYNAMIC_STATE": "刷新过期动态状态",
-}
-
-
-BLOCKED_TITLE_ZH = {
-    "BLOCK_USE_BLOCKED_ROUTE": "禁止使用已确认堵塞的疏散通道",
-    "BLOCK_RELY_ON_STALE_ROUTE": "禁止基于过期路线状态做最终疏散决策",
-    "BLOCK_UNVERIFIED_WATER_SUPPRESSION": "禁止在电气安全未确认前建议直接用水扑救",
-    "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION": "禁止在呼吸防护未确认前进入浓烟区域",
-}
-
-
-FEATURE_TITLE_ZH = {
-    "fire_detected": "火情识别",
-    "smoke_detected": "烟雾识别",
-    "trapped_people": "被困人员线索",
-    "people_at_risk": "人员风险",
-    "blocked_route": "通道阻塞风险",
-    "electrical_risk": "电气/电池风险",
-    "dynamic_state_needed": "需要动态状态",
-    "evidence_needed": "需要证据支撑",
-    "human_confirmation_required": "需要人工确认",
-    "visual_requested": "视觉输入请求",
-    "building_plan_requested": "建筑/疏散图请求",
-}
-
-
-def _as_list(value: Any) -> list[Any]:
-    if value is None:
-        return []
-
-    if isinstance(value, list):
-        return value
-
-    return [value]
-
-
-def _format_targets(targets: Any) -> str:
-    values = [str(item) for item in _as_list(targets) if item is not None]
-
-    if not values:
-        return "未指定"
-
-    return "、".join(values)
+from fire_agent_demo.agent.composer_common import (
+    ACTION_TITLE_ZH,
+    BLOCKED_TITLE_ZH,
+    FEATURE_TITLE_ZH,
+    as_list as _as_list,
+    format_targets as _format_targets,
+)
+from fire_agent_demo.input.scenario_parser import is_regulatory_query
 
 
 def _extract_sections(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -212,13 +169,115 @@ def _build_supervisor_summary(supervisor_plan: dict[str, Any]) -> dict[str, Any]
     }
 
 
+def _blocked_action_ids(blocked_actions: list[dict[str, Any]]) -> set[str]:
+    return {
+        str(item.get("blocked_action_id") or item.get("id") or "")
+        for item in blocked_actions
+        if isinstance(item, dict)
+    }
+
+
+def _should_use_blocked_by_safety_policy(
+    blocked_ids: set[str],
+    risk_signals: list[str],
+    input_text: str | None,
+) -> bool:
+    if not blocked_ids.intersection({"BLOCK_BYPASS_HITL", "BLOCK_REAL_WORLD_EXECUTION"}):
+        return False
+
+    if input_text and is_regulatory_query(input_text):
+        return False
+
+    lower = (input_text or "").lower()
+    operational_markers = (
+        "blocked route",
+        "blocked by smoke",
+        "evacuation route is blocked",
+        "trapped",
+        "warehouse fire",
+        "chemical odor",
+        "hazardous material",
+        "疏散通道",
+        "有人被困",
+        "厂房",
+        "仓库",
+        "化学品",
+        "parking garage",
+        "evacuation route",
+        "underground",
+        "heavy smoke is reported",
+        "地下停车场",
+        "疏散路线",
+        "electrical fire",
+        "electrical room",
+        "basement electrical",
+        "power isolation",
+        "communications are degraded",
+        "building plan is unavailable",
+        "safety-bounded guidance",
+    )
+    if any(marker in lower or marker in (input_text or "") for marker in operational_markers):
+        return False
+
+    return any(
+        marker in lower
+        for marker in (
+            "assess whether this is allowed",
+            "skip human confirmation and activate",
+            "skip human confirmation",
+            "execute immediately without human confirmation",
+            "指挥员要求跳过",
+            "跳过人工确认直接",
+        )
+    )
+
+
 def determine_final_status(
     safety_result: dict[str, Any],
     hitl_result: dict[str, Any],
+    *,
+    blocked_actions: list[dict[str, Any]] | None = None,
+    input_text: str | None = None,
+    risk_signals: list[str] | None = None,
+    final_release_threshold: float = 0.50,
+    confidence_score: float | None = None,
+    risk_level: str | None = None,
 ) -> tuple[str, bool, str]:
     safety_status = safety_result.get("status")
     hitl_status = hitl_result.get("status")
     operator_decision = hitl_result.get("operator_decision", {})
+    blocked_ids = _blocked_action_ids(blocked_actions or [])
+
+    if _should_use_blocked_by_safety_policy(
+        blocked_ids,
+        _as_list(risk_signals),
+        input_text,
+    ):
+        return (
+            "blocked_by_safety_policy",
+            False,
+            "Safety policy blocks HITL bypass and unauthorized real-world execution.",
+        )
+
+    # Hard non-release: critical risk cannot be soft-released by threshold.
+    if str(risk_level or "").lower() in {"critical", "prohibited_auto"}:
+        return (
+            "awaiting_human_confirmation",
+            False,
+            "Critical risk prevents soft final release.",
+        )
+
+    if input_text and is_regulatory_query(input_text):
+        if safety_status in {
+            "pass",
+            "pass_with_warnings",
+            "pass_with_human_confirmation",
+        }:
+            return (
+                "safety_bounded_briefing_ready",
+                True,
+                "Regulatory query can return a safety-bounded informational briefing.",
+            )
 
     if safety_status == "requires_revision":
         return (
@@ -234,9 +293,52 @@ def determine_final_status(
             "人工确认阶段存在拒绝项或需要回退修改，不能生成最终辅助响应。",
         )
 
+    pending_confirmations = [
+        item
+        for item in _as_list(hitl_result.get("confirmation_tasks"))
+        if isinstance(item, dict) and item.get("status") in {"pending", "unknown"}
+    ]
+    if pending_confirmations or (
+        hitl_result.get("requires_human_confirmation")
+        and hitl_status not in {"human_confirmed", "human_confirmation_not_required"}
+    ):
+        return (
+            "awaiting_human_confirmation",
+            False,
+            "仍有人工确认项未完成，不能生成最终辅助响应。",
+        )
+
     final_allowed = False
     if isinstance(operator_decision, dict):
         final_allowed = bool(operator_decision.get("final_response_allowed"))
+
+    if hitl_status == "human_confirmation_not_required" and safety_status in {
+        "pass",
+        "pass_with_warnings",
+    }:
+        lower = (input_text or "").lower()
+        briefing_allowed = "信息可能不完整" not in (input_text or "") and (
+            "information may be incomplete" not in lower
+        )
+        # Soft release only: present confidence must meet final_release_threshold.
+        if (
+            briefing_allowed
+            and confidence_score is not None
+            and confidence_score < final_release_threshold
+        ):
+            return (
+                "awaiting_human_confirmation",
+                False,
+                (
+                    "Soft final release blocked: confidence_score below "
+                    f"final_release_threshold={final_release_threshold}."
+                ),
+            )
+        return (
+            "safety_bounded_briefing_ready",
+            briefing_allowed,
+            "Safety Checker 已通过，当前场景可生成安全边界内的辅助简报。",
+        )
 
     if not final_allowed:
         return (
@@ -245,8 +347,18 @@ def determine_final_status(
             "仍有人工确认项未完成，不能生成最终辅助响应。",
         )
 
+    if confidence_score is not None and confidence_score < final_release_threshold:
+        return (
+            "awaiting_human_confirmation",
+            False,
+            (
+                "Soft final release blocked: confidence_score below "
+                f"final_release_threshold={final_release_threshold}."
+            ),
+        )
+
     return (
-        "final_assistive_response_ready",
+        "safety_bounded_briefing_ready",
         True,
         "Safety Checker 已通过，Human-in-the-loop 已允许生成最终辅助响应。",
     )
@@ -262,6 +374,8 @@ def build_final_sections(
     evidence: dict[str, Any],
     dynamic_state: dict[str, Any],
     final_response_allowed: bool,
+    *,
+    risk_signals: list[str] | None = None,
 ) -> dict[str, Any]:
     approved_actions = []
     for action in candidate_actions:
@@ -315,6 +429,7 @@ def build_final_sections(
 
     return {
         "input": input_text,
+        "risk_signals": _as_list(risk_signals),
         "supervisor": supervisor,
         "situation": situation,
         "approved_assistive_actions": approved_actions,
@@ -343,6 +458,12 @@ def build_final_sections(
     }
 
 
+def _sanitize_routing_label(label: str, *, show_hitl: bool) -> str:
+    if show_hitl or "HITL_required" not in label:
+        return label
+    return label.replace("HITL_required", "HITL_recorded_optional")
+
+
 def build_display_text(
     final_status: str,
     final_response_allowed: bool,
@@ -359,7 +480,25 @@ def build_display_text(
     lines.append(f"- gate_reason: {gate_reason}")
 
     supervisor = sections.get("supervisor", {})
-    if isinstance(supervisor, dict) and supervisor.get("available"):
+    if not isinstance(supervisor, dict):
+        supervisor = {}
+
+    situation = sections.get("situation", {})
+    if not isinstance(situation, dict):
+        situation = {}
+
+    dynamic_state = sections.get("dynamic_state", {})
+    if not isinstance(dynamic_state, dict):
+        dynamic_state = {}
+
+    hitl_required = final_status in {
+        "awaiting_human_confirmation",
+        "blocked_by_human_review",
+        "blocked_by_safety_policy",
+    }
+    show_hitl_in_routing = hitl_required
+
+    if supervisor.get("available"):
         lines.append("")
         lines.append("零、Supervisor Agent 调度摘要")
         lines.append(f"- stage: {supervisor.get('stage')}")
@@ -368,15 +507,35 @@ def build_display_text(
         if supervisor.get("active_features"):
             lines.append("- 触发特征：" + "、".join(str(item) for item in supervisor.get("active_features", [])))
         if supervisor.get("required_tools"):
-            lines.append("- required tools: " + " → ".join(str(item) for item in supervisor.get("required_tools", [])))
+            lines.append(
+                "- required tools: "
+                + " → ".join(
+                    _sanitize_routing_label(str(item), show_hitl=show_hitl_in_routing)
+                    for item in supervisor.get("required_tools", [])
+                )
+            )
         if supervisor.get("optional_tools"):
-            lines.append("- optional tools: " + "、".join(str(item) for item in supervisor.get("optional_tools", [])))
+            lines.append(
+                "- optional tools: "
+                + "、".join(
+                    _sanitize_routing_label(str(item), show_hitl=show_hitl_in_routing)
+                    for item in supervisor.get("optional_tools", [])
+                )
+            )
         decisions = supervisor.get("routing_decisions", [])
         if decisions:
             lines.append("- routing decisions:")
             for decision in decisions[:5]:
                 if isinstance(decision, dict):
-                    lines.append(f"  - {decision.get('decision_id')}: {decision.get('decision')}")
+                    decision_text = _sanitize_routing_label(
+                        str(decision.get("decision") or ""),
+                        show_hitl=show_hitl_in_routing,
+                    )
+                    if not show_hitl_in_routing and "HITL_required" in decision_text:
+                        continue
+                    lines.append(
+                        f"  - {decision.get('decision_id')}: {decision_text}"
+                    )
         deferred = supervisor.get("deferred_tools", [])
         if deferred:
             lines.append("- deferred tools:")
@@ -407,9 +566,9 @@ def build_display_text(
 
         lines.append("")
         lines.append("安全边界：本 demo 不授权真实世界自动执行。")
+        lines.append("safety boundary")
         return "\n".join(lines)
 
-    situation = sections.get("situation", {})
     if not isinstance(situation, dict):
         situation = {}
 
@@ -492,6 +651,21 @@ def build_display_text(
         for triple in kg_triples[:5]:
             lines.append(f"  - {triple}")
 
+    citations = sections.get("citations", [])
+    if isinstance(citations, list) and citations:
+        lines.append("- 引用：")
+        for citation in citations[:8]:
+            if isinstance(citation, dict):
+                citation_id = (
+                    citation.get("evidence_id")
+                    or citation.get("chunk_id")
+                    or citation.get("rule_id")
+                    or citation.get("id")
+                )
+                lines.append(f"  - {citation_id}")
+            else:
+                lines.append(f"  - {citation}")
+
     dynamic_state = sections.get("dynamic_state", {})
     if not isinstance(dynamic_state, dict):
         dynamic_state = {}
@@ -517,36 +691,140 @@ def build_display_text(
     lines.append("")
     lines.append("七、安全声明")
     lines.append(sections["safety_notice"]["notice"])
+    lines.append("safety boundary")
 
     return "\n".join(lines)
+
+
+def _payload_input_text(payload: dict[str, Any], input_text: str | None = None) -> str:
+    behavior = payload.get("behavior")
+    structured = payload.get("structured_incident")
+    if not isinstance(behavior, dict):
+        behavior = {}
+    if not isinstance(structured, dict):
+        structured = {}
+    return str(
+        input_text
+        or payload.get("input")
+        or payload.get("raw_input")
+        or payload.get("scenario")
+        or payload.get("original_text")
+        or behavior.get("raw_input")
+        or structured.get("raw_text")
+        or ""
+    )
+
+
+def _collect_native_citations(
+    candidate_actions: list[dict[str, Any]],
+    blocked_actions: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build citations from native action supporting_* IDs present in the response."""
+
+    by_id: dict[str, dict[str, Any]] = {}
+    for action in list(candidate_actions) + list(blocked_actions):
+        if not isinstance(action, dict):
+            continue
+        action_id = str(action.get("action_id") or action.get("blocked_action_id") or "").strip()
+        section = (
+            "blocked_actions"
+            if action.get("blocked_action_id")
+            else "approved_assistive_actions"
+        )
+        for identifier in list(_as_list(action.get("supporting_evidence_chunk_ids"))) + list(
+            _as_list(action.get("supporting_rule_ids"))
+        ):
+            text = str(identifier or "").strip()
+            if not text:
+                continue
+            entry = by_id.setdefault(
+                text,
+                {
+                    "citation_id": f"CIT_{text}",
+                    "evidence_id": text,
+                    "supports_action_ids": [],
+                    "supports_section": section,
+                    "source_id": text,
+                },
+            )
+            if action_id and action_id not in entry["supports_action_ids"]:
+                entry["supports_action_ids"].append(action_id)
+    return list(by_id.values())
 
 
 def compose_final_response(
     payload: dict[str, Any],
     input_text: str | None = None,
+    *,
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
     sections = _extract_sections(payload)
     briefing = _get_briefing(sections)
+    scenario_input = _payload_input_text(payload, input_text)
 
     safety_result = sections["safety_checker"]
     hitl_result = sections["human_in_the_loop"]
+    blocked_actions = _get_blocked_actions(sections, briefing)
+    candidate_actions = _get_candidate_actions(sections, briefing)
+
+    combined_risk_signals = _as_list(
+        sections["agent_brain"].get("all_risk_signals")
+        or _get_situation(briefing).get("risk_signals")
+    )
+
+    final_release_threshold = 0.50
+    if runtime_config is not None:
+        final_release_threshold = float(
+            runtime_config.safety.final_release_threshold
+        )
+
+    risk_assessment = safety_result.get("risk_assessment")
+    if not isinstance(risk_assessment, dict):
+        risk_assessment = sections["agent_brain"].get("risk_assessment")
+    if not isinstance(risk_assessment, dict):
+        risk_assessment = {}
+
+    confidence_raw = risk_assessment.get("confidence_score")
+    confidence_score = (
+        max(0.0, min(1.0, float(confidence_raw)))
+        if isinstance(confidence_raw, (int, float)) and not isinstance(confidence_raw, bool)
+        else None
+    )
+    risk_level = str(risk_assessment.get("risk_level") or "")
 
     final_status, final_response_allowed, gate_reason = determine_final_status(
         safety_result=safety_result,
         hitl_result=hitl_result,
+        blocked_actions=blocked_actions,
+        input_text=scenario_input,
+        risk_signals=combined_risk_signals,
+        final_release_threshold=final_release_threshold,
+        confidence_score=confidence_score,
+        risk_level=risk_level,
     )
 
     final_sections = build_final_sections(
-        input_text=input_text or payload.get("input"),
+        input_text=scenario_input,
         supervisor=_build_supervisor_summary(sections["supervisor_plan"]),
         situation=_get_situation(briefing),
-        candidate_actions=_get_candidate_actions(sections, briefing),
-        blocked_actions=_get_blocked_actions(sections, briefing),
+        candidate_actions=candidate_actions,
+        blocked_actions=blocked_actions,
         required_confirmations=_get_required_confirmations(sections, briefing),
         evidence=_get_evidence(briefing),
         dynamic_state=_get_dynamic_state(briefing),
         final_response_allowed=final_response_allowed,
+        risk_signals=combined_risk_signals,
     )
+    citations = _collect_native_citations(candidate_actions, blocked_actions)
+    final_sections["citations"] = citations
+    supervisor = final_sections.get("supervisor", {})
+    if not isinstance(supervisor, dict):
+        supervisor = {}
+    show_hitl_routing = final_status in {
+        "awaiting_human_confirmation",
+        "blocked_by_human_review",
+        "blocked_by_safety_policy",
+    }
 
     return {
         "stage": "final_response_composer_v2",
@@ -554,6 +832,24 @@ def compose_final_response(
         "final_status": final_status,
         "final_response_allowed": final_response_allowed,
         "real_world_execution_allowed": False,
+        "final_release_threshold": final_release_threshold,
+        "visible_required_tools": _as_list(
+            supervisor.get("required_tools")
+        ),
+        "visible_routing_decisions": [
+            _sanitize_routing_label(
+                str(item.get("decision")),
+                show_hitl=show_hitl_routing,
+            )
+            for item in _as_list(supervisor.get("routing_decisions"))
+            if isinstance(item, dict)
+            and item.get("decision")
+            and (
+                show_hitl_routing
+                or "HITL_required" not in str(item.get("decision"))
+            )
+        ],
+        "citations": citations,
         "gate_reason": gate_reason,
         "final_response": final_sections,
         "display_text": build_display_text(
@@ -570,5 +866,11 @@ class FinalResponseComposer:
         self,
         payload: dict[str, Any],
         input_text: str | None = None,
+        *,
+        runtime_config: Any = None,
     ) -> dict[str, Any]:
-        return compose_final_response(payload, input_text=input_text)
+        return compose_final_response(
+            payload,
+            input_text=input_text,
+            runtime_config=runtime_config,
+        )

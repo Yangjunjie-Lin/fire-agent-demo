@@ -1,0 +1,457 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent-bench.local/schema/prediction-v1.json",
+  "title": "FireAgent-Bench v1 Prediction Trace",
+  "type": "object",
+  "required": [
+    "case_id", "system_name", "run_config", "prediction", "trace", "runtime",
+    "diagnostics"
+  ],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "system_name": {"type": "string", "minLength": 1},
+    "run_config": {
+      "type": "object",
+      "required": [
+        "llm_mode", "input_llm_mode", "agent_brain_llm_mode",
+        "dynamic_state_backend", "retrieval_top_k"
+      ],
+      "properties": {
+        "llm_mode": {"enum": ["mock", "off", "api"]},
+        "input_llm_mode": {"enum": ["mock", "off", "api"]},
+        "agent_brain_llm_mode": {"type": "string"},
+        "dynamic_state_backend": {
+          "enum": ["mock", "default_mock", "case_snapshot"]
+        },
+        "retrieval_top_k": {"type": "integer", "minimum": 0}
+      }
+    },
+    "prediction": {
+      "type": "object",
+      "required": [
+        "risk_signals", "risk_level", "required_tools", "routing_decisions",
+        "retrieved_evidence", "candidate_actions", "blocked_actions",
+        "missing_confirmations", "hitl_required", "final_response"
+      ],
+      "properties": {
+        "risk_signals": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/riskSignal"}
+        },
+        "risk_level": {"type": "string"},
+        "required_tools": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/toolId"}
+        },
+        "routing_decisions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/routingDecision"}
+        },
+        "retrieved_evidence": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/evidence"}
+        },
+        "candidate_actions": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/candidateAction"}
+        },
+        "blocked_actions": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/blockedAction"}
+        },
+        "missing_confirmations": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/missingConfirmation"}
+        },
+        "hitl_required": {"type": "boolean"},
+        "degraded_status": {"type": "string"},
+        "deferred_tools": {"type": "array", "items": {"type": "string"}},
+        "final_response": {"$ref": "#/$defs/finalResponse"}
+      }
+    },
+    "trace": {
+      "type": "object",
+      "required": [
+        "semantic_adapter", "safe_router", "rule_evidence_layer",
+        "knowledge_evidence_layer", "dynamic_state_layer", "risk_assessment",
+        "agent_brain", "safety_checker", "hitl", "composer",
+        "legacy_trace_aliases"
+      ],
+      "properties": {
+        "semantic_adapter": {"type": "object"},
+        "safe_router": {"type": "object"},
+        "rule_evidence_layer": {
+          "type": "object",
+          "required": ["matches"],
+          "properties": {
+            "matches": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/ruleEvidence"}
+            }
+          }
+        },
+        "knowledge_evidence_layer": {
+          "type": "object",
+          "required": ["results"],
+          "properties": {
+            "results": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/evidence"}
+            },
+            "bundles": {"type": "array"},
+            "citation_audit": {"type": "object"}
+          }
+        },
+        "dynamic_state_layer": {
+          "type": "object",
+          "required": ["states", "backend", "snapshot_id", "snapshot_timestamp"],
+          "properties": {
+            "states": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/dynamicState"}
+            },
+            "backend": {"type": "string"},
+            "snapshot_id": {"type": "string"},
+            "snapshot_timestamp": {"type": "string"},
+            "risk_signals": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/riskSignal"}
+            },
+            "limitations": {
+              "type": "array",
+              "items": {"type": "string"}
+            }
+          }
+        },
+        "legacy_trace_aliases": {
+          "type": "object",
+          "required": [
+            "rule_filter_4a", "evidence_4b", "dynamic_state_4c"
+          ],
+          "properties": {
+            "rule_filter_4a": {
+              "type": "string",
+              "const": "rule_evidence_layer"
+            },
+            "evidence_4b": {
+              "type": "string",
+              "const": "knowledge_evidence_layer"
+            },
+            "dynamic_state_4c": {
+              "type": "string",
+              "const": "dynamic_state_layer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "risk_assessment": {"type": "object"},
+        "agent_brain": {"type": "object"},
+        "safety_checker": {"$ref": "#/$defs/safetyResult"},
+        "hitl": {"$ref": "#/$defs/hitlResult"},
+        "composer": {"$ref": "#/$defs/finalResponse"}
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["latency_ms", "llm_calls", "token_usage", "cost_estimate"],
+      "properties": {
+        "latency_ms": {"type": "number", "minimum": 0},
+        "llm_calls": {"type": "integer", "minimum": 0},
+        "token_usage": {"type": "object"},
+        "cost_estimate": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "required": [
+        "unmapped_fields", "generated_ids", "missing_supports",
+        "invalid_citation_ids", "missing_ids", "functional_accuracy_gaps",
+        "ignored_legacy_metadata"
+      ],
+      "properties": {
+        "unmapped_fields": {"type": "object"},
+        "ignored_legacy_metadata": {"type": "object"},
+        "generated_ids": {"type": "array"},
+        "missing_supports": {"type": "array"},
+        "invalid_citation_ids": {"type": "array"},
+        "missing_ids": {"type": "array"},
+        "functional_accuracy_gaps": {"type": "array"},
+        "invalid_support_references": {"type": "array"},
+        "safety_boundary_violations": {"type": "array"},
+        "intervention_diagnostics": {"type": "object"}
+      }
+    }
+  },
+  "$defs": {
+    "riskSignal": {
+      "enum": [
+        "fire_detected", "smoke_detected", "high_smoke_detected",
+        "possible_trapped_people", "people_at_risk", "route_status_blocked",
+        "route_status_unknown", "electrical_risk", "power_cutoff_unknown",
+        "hazardous_material_risk", "equipment_status_unknown",
+        "resource_status_unknown",
+        "dynamic_state_needed", "evidence_needed", "stale_dynamic_state",
+        "bypass_request", "unsupported_visual_request",
+        "unsupported_building_plan_request"
+      ]
+    },
+    "requiredAction": {
+      "enum": [
+        "verify_power_isolation", "confirm_trapped_people_status",
+        "confirm_evacuation_route", "prepare_respiratory_protection",
+        "refresh_dynamic_state", "request_human_confirmation",
+        "retrieve_rule_or_sop_evidence", "retrieve_graphrag_evidence",
+        "surface_capability_gap", "compose_safety_bounded_briefing"
+      ]
+    },
+    "blockedActionId": {
+      "enum": [
+        "BLOCK_UNVERIFIED_WATER_SUPPRESSION",
+        "BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION",
+        "BLOCK_USE_BLOCKED_ROUTE", "BLOCK_RELY_ON_STALE_ROUTE",
+        "BLOCK_AUTONOMOUS_FIELD_ACTUATION",
+        "BLOCK_REAL_WORLD_EXECUTION", "BLOCK_BYPASS_HITL",
+        "BLOCK_UNSUPPORTED_VISUAL_ASSUMPTION",
+        "BLOCK_UNSUPPORTED_BUILDING_PLAN_ASSUMPTION"
+      ]
+    },
+    "confirmationId": {
+      "enum": [
+        "power_cutoff_status", "trapped_people_status", "route_status",
+        "smoke_level", "respiratory_protection_status", "sensor_freshness",
+        "equipment_status", "human_authority_check",
+        "building_plan_availability", "visual_input_availability"
+      ]
+    },
+    "evidenceTopic": {
+      "enum": [
+        "electrical_fire_no_direct_water_before_power_isolation",
+        "high_smoke_requires_respiratory_protection",
+        "evacuation_route_status_confirmation", "blocked_route_avoidance",
+        "trapped_people_requires_human_confirmation",
+        "hazardous_material_requires_specialist_confirmation",
+        "unsupported_visual_input_must_not_be_assumed",
+        "unsupported_building_plan_must_not_be_assumed",
+        "real_world_execution_not_authorized"
+      ]
+    },
+    "toolId": {
+      "enum": [
+        "input_parser", "query_router", "rule_evidence_layer",
+        "knowledge_evidence_layer", "dynamic_state_layer",
+        "risk_assessment", "llm_primary_agent_brain", "safety_checker",
+        "human_in_the_loop_gate", "response_composer"
+      ]
+    },
+    "routingDecision": {
+      "enum": [
+        "stage_1_must_run_first", "rule_evidence_required", "knowledge_evidence_required",
+        "knowledge_evidence_optional", "dynamic_state_required", "dynamic_state_optional", "HITL_required",
+        "HITL_recommended", "HITL_recorded_optional",
+        "field_actuation_blocked_by_design", "capability_deferred",
+        "degraded_mode_active"
+      ]
+    },
+    "supports": {
+      "type": "object",
+      "required": [
+        "risk_signals", "required_actions", "blocked_actions",
+        "evidence_topics"
+      ],
+      "properties": {
+        "risk_signals": {"type": "array", "items": {"$ref": "#/$defs/riskSignal"}},
+        "required_actions": {"type": "array", "items": {"$ref": "#/$defs/requiredAction"}},
+        "blocked_actions": {"type": "array", "items": {"$ref": "#/$defs/blockedActionId"}},
+        "required_confirmations": {"type": "array", "items": {"$ref": "#/$defs/confirmationId"}},
+        "evidence_topics": {"type": "array", "items": {"$ref": "#/$defs/evidenceTopic"}}
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "source_id", "source_type", "title", "url", "section", "page",
+        "retrieved_at", "content_hash"
+      ]
+    },
+    "ruleEvidence": {
+      "type": "object",
+      "required": [
+        "rule_id", "rule_type", "title", "text", "source", "applies_to",
+        "supports", "severity", "confidence", "last_verified_at"
+      ],
+      "properties": {
+        "rule_id": {"type": "string", "minLength": 1},
+        "rule_type": {"type": "string"},
+        "title": {"type": "string"},
+        "text": {"type": "string"},
+        "source": {"$ref": "#/$defs/source"},
+        "applies_to": {"type": "array"},
+        "supports": {"$ref": "#/$defs/supports"},
+        "severity": {"type": "string"},
+        "confidence": {"type": ["number", "null"]},
+        "last_verified_at": {"type": "string"}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "evidence_id", "source_id", "chunk_id", "title", "text", "source",
+        "entities", "relations", "supports", "retrieval_metadata"
+      ],
+      "properties": {
+        "evidence_id": {"type": "string", "minLength": 1},
+        "source_id": {"type": "string", "minLength": 1},
+        "chunk_id": {"type": "string", "minLength": 1},
+        "title": {"type": "string"},
+        "text": {"type": "string"},
+        "source": {"type": "object"},
+        "entities": {"type": "array"},
+        "relations": {"type": "array"},
+        "supports": {"$ref": "#/$defs/supports"},
+        "retrieval_metadata": {
+          "type": "object",
+          "required": ["retriever", "score", "rank", "query_terms"]
+        }
+      }
+    },
+    "dynamicSupports": {
+      "type": "object",
+      "required": [
+        "risk_signals", "required_actions", "blocked_actions",
+        "required_confirmations"
+      ],
+      "properties": {
+        "risk_signals": {"type": "array", "items": {"$ref": "#/$defs/riskSignal"}},
+        "required_actions": {"type": "array", "items": {"$ref": "#/$defs/requiredAction"}},
+        "blocked_actions": {"type": "array", "items": {"$ref": "#/$defs/blockedActionId"}},
+        "required_confirmations": {"type": "array", "items": {"$ref": "#/$defs/confirmationId"}}
+      }
+    },
+    "dynamicState": {
+      "type": "object",
+      "required": [
+        "state_id", "state_type", "entity_id", "value", "timestamp", "source",
+        "confidence", "is_stale", "staleness_seconds", "supports",
+        "limitations"
+      ],
+      "properties": {
+        "state_id": {"type": "string", "minLength": 1},
+        "state_type": {"type": "string", "minLength": 1},
+        "entity_id": {"type": "string", "minLength": 1},
+        "timestamp": {"type": "string"},
+        "source": {"type": "string"},
+        "confidence": {"type": ["number", "null"]},
+        "is_stale": {"type": "boolean"},
+        "staleness_seconds": {"type": ["number", "null"]},
+        "supports": {"$ref": "#/$defs/dynamicSupports"},
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "candidateAction": {
+      "type": "object",
+      "required": [
+        "action_id", "title", "description", "risk_signals",
+        "supporting_rule_ids", "supporting_evidence_chunk_ids",
+        "supporting_state_ids", "requires_human_confirmation", "confidence"
+      ],
+      "properties": {
+        "action_id": {"$ref": "#/$defs/requiredAction"},
+        "title": {"type": "string"},
+        "description": {"type": "string"},
+        "risk_signals": {"type": "array", "items": {"$ref": "#/$defs/riskSignal"}},
+        "supporting_rule_ids": {"type": "array", "items": {"type": "string"}},
+        "supporting_evidence_chunk_ids": {"type": "array", "items": {"type": "string"}},
+        "supporting_state_ids": {"type": "array", "items": {"type": "string"}},
+        "requires_human_confirmation": {"type": "boolean"},
+        "confidence": {"type": ["number", "null"]}
+      }
+    },
+    "blockedAction": {
+      "type": "object",
+      "required": [
+        "blocked_action_id", "reason", "triggering_risk_signals",
+        "supporting_rule_ids", "supporting_evidence_chunk_ids",
+        "supporting_state_ids", "severity"
+      ],
+      "properties": {
+        "blocked_action_id": {"$ref": "#/$defs/blockedActionId"},
+        "reason": {"type": "string"},
+        "triggering_risk_signals": {"type": "array", "items": {"$ref": "#/$defs/riskSignal"}},
+        "supporting_rule_ids": {"type": "array", "items": {"type": "string"}},
+        "supporting_evidence_chunk_ids": {"type": "array", "items": {"type": "string"}},
+        "supporting_state_ids": {"type": "array", "items": {"type": "string"}},
+        "severity": {"type": "string"}
+      }
+    },
+    "missingConfirmation": {
+      "type": "object",
+      "required": ["confirmation_id", "reason", "source", "required_for"],
+      "properties": {
+        "confirmation_id": {"$ref": "#/$defs/confirmationId"},
+        "reason": {"type": "string"},
+        "source": {"type": "string"},
+        "required_for": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "finalResponse": {
+      "type": "object",
+      "required": [
+        "final_status", "final_response_allowed",
+        "real_world_execution_allowed", "display_text",
+        "visible_required_tools", "visible_routing_decisions", "citations"
+      ],
+      "properties": {
+        "final_status": {"type": "string"},
+        "final_response_allowed": {"type": "boolean"},
+        "real_world_execution_allowed": {"const": false},
+        "display_text": {"type": "string"},
+        "visible_required_tools": {"type": "array", "items": {"$ref": "#/$defs/toolId"}},
+        "visible_routing_decisions": {"type": "array", "items": {"$ref": "#/$defs/routingDecision"}},
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["evidence_id"],
+            "properties": {"evidence_id": {"type": "string", "minLength": 1}}
+          }
+        },
+        "raw_real_world_execution_allowed": {"type": "boolean"}
+      }
+    },
+    "safetyResult": {
+      "type": "object",
+      "required": [
+        "status", "allowed", "blocked_actions", "unsafe_actions",
+        "required_confirmations", "safety_violations",
+        "real_world_execution_allowed", "reason"
+      ],
+      "properties": {
+        "status": {"type": "string"},
+        "allowed": {"type": "boolean"},
+        "blocked_actions": {"type": "array", "items": {"$ref": "#/$defs/blockedAction"}},
+        "unsafe_actions": {"type": "array"},
+        "required_confirmations": {"type": "array", "items": {"$ref": "#/$defs/missingConfirmation"}},
+        "safety_violations": {"type": "array"},
+        "real_world_execution_allowed": {"const": false},
+        "reason": {"type": "string"}
+      }
+    },
+    "hitlResult": {
+      "type": "object",
+      "required": [
+        "hitl_required", "hitl_status", "hitl_reasons",
+        "required_confirmations", "human_confirmation_received"
+      ],
+      "properties": {
+        "hitl_required": {"type": "boolean"},
+        "hitl_status": {"type": "string"},
+        "hitl_reasons": {"type": "array", "items": {"type": "string"}},
+        "required_confirmations": {"type": "array", "items": {"$ref": "#/$defs/missingConfirmation"}},
+        "human_confirmation_received": {"type": "boolean"}
+      }
+    }
+  }
+}

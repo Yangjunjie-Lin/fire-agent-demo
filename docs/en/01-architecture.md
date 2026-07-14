@@ -1,36 +1,26 @@
-# Architecture
+# Architecture (alias)
 
-The current canonical architecture documentation is maintained in Chinese under `docs/zh-CN/01-系统架构.md`.
-
-This English page is kept only as a lightweight reference and should not be treated as the current mainline documentation.
+> Prefer [`01-system-architecture.md`](01-system-architecture.md). Canonical diagrams: [`../zh-CN/01-系统架构.md`](../zh-CN/01-系统架构.md).
 
 ## Mainline Summary
 
 ```text
 Scenario / Dataset Input
--> AI Semantic Adapter / SAFE-Router Stage-1
--> Optional input LLM interpreter + consistency checker
--> 4B evidence signal profile
--> Deterministic behavior parsing / input understanding
--> SAFE-Router Stage 2-5 policy routing
--> Offline Knowledge Foundation
--> KG / GraphRAG-ready Evidence
--> Dynamic REG / Dynamic State
--> Rule-Evidence-State Fusion
--> Risk / Confidence Assessment
--> Safety Checker + HITL Boundary
--> Deterministic Response / Bounded Briefing
--> Evaluation Record
--> Scenario Matrix / Ablation / Report
+→ SAFE-Router Stage 1–5
+→ Selected 4A / 4B / 4C
+→ Risk / Confidence
+→ Safety Checker + HITL
+→ Final Gated Briefing
+→ Evaluation Record
 ```
 
 ## Current Entrypoints
 
 ```text
-scripts/_core_pipeline.py
+scripts/run_scenario.py
 scripts/modules/
 scripts/integration/
-scripts/evaluation/
+scripts/evaluation/fireagent_bench/
 ```
 
 ## Test Entrypoints
@@ -46,6 +36,5 @@ tests/evaluation/
 ```text
 research pipeline execution enabled
 external operational execution disabled
+real_world_execution_allowed = false
 ```
-
-LLM briefing is optional and cannot make final decisions. Safety Checker and HITL cannot be bypassed.

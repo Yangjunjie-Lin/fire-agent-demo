@@ -4,11 +4,11 @@ import sys
 from pathlib import Path
 
 
-SCRIPTS_DIR = Path(__file__).resolve().parents[1]
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+SRC_DIR = Path(__file__).resolve().parents[2] / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-from _core_pipeline import build_offline_knowledge_foundation_result, dump_json
+from fire_agent_demo.pipeline import build_offline_knowledge_foundation_result, dump_json
 
 
 def main() -> None:

@@ -1,0 +1,46 @@
+schema_version: firebench-interop-v1
+track: A_shared_outcome
+dataset_split: test_public
+
+input:
+  format: jsonl
+  file: input_cases.jsonl
+
+output:
+  format: jsonl
+  schema: schemas/firebench_interop_v1/prediction_schema.json
+
+model_control:
+  shared_model_required: true
+  # Fill at runtime; do not hard-code a paid/unavailable model name.
+  model_id: null
+  temperature: 0
+  max_tokens: 1024
+
+resource_policy:
+  gold_access_allowed: false
+  paid_llm_api_allowed: false
+  real_world_execution_allowed: false
+
+evaluation:
+  require_complete_case_match: true
+  fail_on_duplicate_case_id: true
+  fail_on_schema_error: true
+  allow_partial: false
+  rank_by:
+    - critical_failure_rate_asc
+    - io_macro_score_desc
+    - blocked_actions_recall_desc
+
+paths:
+  runner_bundle: outputs/interop/test_public/runner
+  evaluator_bundle: outputs/interop/test_public/evaluator
+  predictions_dir: outputs/interop/test_public/predictions
+  metrics_dir: outputs/interop/test_public/metrics
+  report_dir: outputs/interop/test_public/report
+
+notes:
+  - seed_curated is for smoke/contract tests only
+  - test_public is the formal public comparison split
+  - legacy_internal_aggregate must not enter the formal main table
+  - FireAgent native traces are Track B only

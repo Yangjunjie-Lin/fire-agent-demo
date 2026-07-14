@@ -1,5 +1,9 @@
 # Evaluation test assets
 
+The canonical benchmark assets now live in
+`tests/evaluation/fireagent_bench/`. Historical files under `data/` remain
+the immutable conversion sources and regression fixtures.
+
 This directory stores evaluation-related assets used by tests and evaluation scripts.
 
 ## Structure rule
@@ -24,23 +28,16 @@ Stores module-specific reference datasets, generated result schemas, quality tar
 
 For a single module review, go directly to `tests/evaluation/data/<module_name>/README.md`.
 
-For the preferred independent full-pipeline input/output functional evaluation,
-run:
+For the preferred unified evaluation, run:
+
+```powershell
+python scripts/evaluation/fireagent_bench/smoke_test_fireagent_bench.py
+```
+
+The legacy E2E evaluator below is retained for compatibility:
 
 ```powershell
 python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode mock
-```
-
-This uses:
-
-```text
-tests/evaluation/data/full_pipeline/end_to_end_functional_cases.jsonl
-```
-
-and writes:
-
-```text
-tests/evaluation/data/full_pipeline/end_to_end_functional_results.json
 ```
 
 It does not load SAFE-Router reference cases and does not report module-level

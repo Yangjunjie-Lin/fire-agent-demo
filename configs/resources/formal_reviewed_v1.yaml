@@ -1,0 +1,44 @@
+# Formal reviewed resource bundle for paper-eligible experiments.
+# Requires every loaded rule/evidence/triple record to carry an approved
+# review status. Loading against current candidate corpora MUST fail until
+# assets are actually reviewed — do not mass-mark candidates as approved.
+
+schema_version: fireagent-resource-bundle-v1
+bundle_id: fireagent_resources_formal_reviewed_v1
+description: "Formal reviewed resource bundle. Eligible for paper results only when all assets are approved."
+
+rule_layer:
+  enabled: true
+  directory: data/processed/4A_cag_rules
+  stable_rules_file: stable_rules.jsonl
+  safety_constraints_file: safety_constraints.jsonl
+  sop_templates_file: sop_templates.jsonl
+  top_k: 5
+
+knowledge_layer:
+  enabled: true
+  directory: data/processed/4B_fire_kg_graphrag
+  evidence_file_candidates:
+    - evidence_chunks.jsonl
+  triple_file_candidates:
+    - triples.jsonl
+    - kg_triples.jsonl
+  top_k: 5
+  require_triples: true
+
+dynamic_layer:
+  enabled: true
+  default_backend: none
+  allow_case_snapshot: true
+  allow_cli_snapshot: true
+  allow_default_mock: false
+
+cache:
+  preload_at_experiment_start: true
+  immutable_during_run: true
+  verify_fingerprint_before_run: true
+
+safety:
+  real_world_execution_allowed: false
+  allow_runtime_asset_mutation: false
+  allow_unreviewed_assets: false

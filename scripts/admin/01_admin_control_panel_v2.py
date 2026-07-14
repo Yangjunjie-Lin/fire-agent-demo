@@ -173,6 +173,14 @@ def json_default(value: Any) -> str:
     return str(value)
 
 
+def as_dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def as_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
 def ensure_runtime_dir(runtime_dir: Path) -> None:
     runtime_dir.mkdir(parents=True, exist_ok=True)
 
@@ -211,6 +219,51 @@ def load_integrated_walkthrough_module():
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def build_admin_context_from_run_scenario_pipeline(scenario_text: str) -> dict[str, Any]:
+    from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
+
+    context = run_full_pipeline(
+        scenario_text,
+        input_llm_mode="off",
+        agent_llm_mode="off",
+        enable_llm=False,
+    )
+    risk = as_dict(context.get("risk_assessment"))
+    hitl = as_dict(context.get("hitl_result"))
+    final = as_dict(context.get("deterministic_final_response"))
+    timing = as_dict(context.get("timing"))
+    run_summary = {
+        "status": "completed",
+        "risk_level": risk.get("risk_level"),
+        "decision_gate": risk.get("decision_gate"),
+        "hitl_status": hitl.get("status") or hitl.get("hitl_status"),
+        "final_status": final.get("final_status"),
+        "final_response_allowed": final.get("final_response_allowed"),
+        "evidence_bundle_count": len(as_list(context.get("evidence_bundles"))),
+        "matched_rule_count": len(as_list(context.get("matched_rules"))),
+        "evidence_count": len(as_list(context.get("evidence_results"))),
+        "citation_coverage": as_dict(context.get("citation_audit")).get("citation_coverage"),
+        "end_to_end_latency_ms": timing.get("end_to_end_latency_ms"),
+    }
+    return {
+        **context,
+        "stage": "admin_integrated_walkthrough_via_run_scenario_v1",
+        "status": "completed",
+        "run_summary": run_summary,
+        "final_display": final.get("display_text"),
+        "admin_entrypoint": "scripts/admin/01_admin_control_panel_v2.py",
+        "canonical_scenario_entrypoint": "scripts/run_scenario.py",
+        "integrated_walkthrough_fallback_used": True,
+        "integrated_walkthrough_fallback_reason": "legacy integrated walkthrough script not present",
+        "research_demo_only": True,
+        "real_world_execution_allowed": False,
+        "allow_llm": False,
+        "allow_persist": False,
+        "automatic_ingestion_performed": False,
+        "processed_assets_modified": False,
+    }
 
 
 def check_demo_password(admin_password: str) -> bool:
@@ -733,6 +786,8 @@ def save_incident_record(
 
 
 def run_integrated_for_admin(scenario_text: str) -> dict[str, Any]:
+    if not INTEGRATED_WALKTHROUGH_PATH.exists():
+        return build_admin_context_from_run_scenario_pipeline(scenario_text)
     module = load_integrated_walkthrough_module()
     return module.run_integrated_walkthrough(
         scenario=scenario_text,

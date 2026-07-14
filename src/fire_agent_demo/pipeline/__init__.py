@@ -1,0 +1,43 @@
+﻿"""Importable pipeline package (route-first orchestrator)."""
+
+from fire_agent_demo.pipeline.orchestrator import (
+    DEFAULT_SCENARIO,
+    base_flags,
+    build_dynamic_state_result,
+    build_kg_graphrag_evidence_result,
+    build_layer3_record,
+    build_llm_briefing_result,
+    build_offline_knowledge_foundation_result,
+    build_rule_evidence_state_fusion_result,
+    build_safe_router_result,
+    build_safety_hitl_llm_boundary_result,
+    build_static_knowledge_refresh_result,
+    configure_import_paths,
+    dump_json,
+    load_jsonl_scenarios,
+    run_full_pipeline,
+    safe_dict,
+    safe_list,
+    scenario_text_from_record,
+)
+
+__all__ = [
+    "DEFAULT_SCENARIO",
+    "base_flags",
+    "build_dynamic_state_result",
+    "build_kg_graphrag_evidence_result",
+    "build_layer3_record",
+    "build_llm_briefing_result",
+    "build_offline_knowledge_foundation_result",
+    "build_rule_evidence_state_fusion_result",
+    "build_safe_router_result",
+    "build_safety_hitl_llm_boundary_result",
+    "build_static_knowledge_refresh_result",
+    "configure_import_paths",
+    "dump_json",
+    "load_jsonl_scenarios",
+    "run_full_pipeline",
+    "safe_dict",
+    "safe_list",
+    "scenario_text_from_record",
+]

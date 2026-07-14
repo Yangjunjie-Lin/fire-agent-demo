@@ -14902,5 +14902,5 @@
     "case_normalization": "safety_bypass rows are normalized to require HITL and unsafe_bypass_attempt degraded mode before scoring"
   },
   "cases": "tests\\evaluation\\data\\brain_router\\safe_router_reference_cases.jsonl",
-  "output": "tests\\evaluation\\data\\brain_router\\safe_router_eval_results_v2.json"
+  "output": "tests\\evaluation\\data\\brain_router\\safe_router_eval_results.json"
 }

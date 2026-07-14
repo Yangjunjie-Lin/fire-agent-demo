@@ -4,11 +4,11 @@ import sys
 from pathlib import Path
 
 
-SCRIPTS_DIR = Path(__file__).resolve().parents[1]
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+SRC_DIR = Path(__file__).resolve().parents[2] / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-from _core_pipeline import DEFAULT_SCENARIO, base_flags, dump_json, safe_dict, safe_list, run_full_pipeline
+from fire_agent_demo.pipeline import DEFAULT_SCENARIO, base_flags, dump_json, safe_dict, safe_list, run_full_pipeline
 
 
 def main() -> None:

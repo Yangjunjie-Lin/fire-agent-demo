@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/dynamic_state_v1/dynamic_state.schema.json",
+  "title": "FireAgent Dynamic State Snapshot v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "timestamp",
+    "routes",
+    "sensors",
+    "equipment",
+    "resources",
+    "occupancy"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "fireagent-dynamic-state-v1"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ISO-8601 capture timestamp for the snapshot."
+    },
+    "is_realtime": {
+      "type": "boolean",
+      "const": false
+    },
+    "routes": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "sensors": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "equipment": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "occupancy": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

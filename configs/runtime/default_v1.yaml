@@ -1,0 +1,50 @@
+schema_version: fireagent-runtime-config-v1
+config_id: fireagent_runtime_default_v1
+description: >
+  Default FireAgent runtime parameters copied from current module-level
+  constants. Changing these values must not alter behavior unless an
+  experiment explicitly loads a different config.
+
+retrieval:
+  rule_top_k: 5
+  evidence_top_k: 5
+  minimum_evidence_score: 2
+  vector_score_scale: 20.0
+  graph_expansion_score: 0.5
+  max_graph_score_per_chunk: 4.0
+  max_graph_expansion_per_entity: 8
+  max_graph_paths_per_chunk: 3
+  max_triples_per_chunk: 3
+
+risk:
+  life_safety_weight: 0.35
+  rule_severity_weight: 0.25
+  dynamic_hazard_weight: 0.25
+  resource_constraint_weight: 0.15
+  evidence_support_weight: 0.30
+  dynamic_state_confidence_weight: 0.25
+  freshness_weight: 0.25
+  human_confirmation_weight: 0.20
+  # Risk level thresholds: medium@0.30, high@0.55, critical@0.75
+  low_threshold: 0.30
+  medium_threshold: 0.55
+  high_threshold: 0.75
+  # Confidence level thresholds: high@0.75, medium@0.50, low@0.25
+  confidence_high_threshold: 0.75
+  confidence_medium_threshold: 0.50
+  confidence_low_threshold: 0.25
+
+safe_router:
+  optional_llm_confidence_threshold: 0.78
+  evidence_required_threshold: 0.5
+  dynamic_state_threshold: 0.5
+
+safety:
+  evidence_insufficiency_threshold: 0.35
+  hitl_escalation_threshold: 0.55
+  final_release_threshold: 0.50
+
+execution:
+  deterministic_seed: 20260710
+  real_world_execution_allowed: false
+  allow_persist: false

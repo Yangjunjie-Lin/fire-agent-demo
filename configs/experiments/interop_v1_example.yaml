@@ -1,0 +1,26 @@
+schema_version: firebench-interop-v1
+experiment_id: seed_curated_shared_outcome_example
+track: A_shared_outcome
+case_split: seed_curated
+method_id: external_baseline_example
+prediction_schema: schemas/firebench_interop_v1/prediction_schema.json
+resource_access_policy: resource_access_policy.json
+real_world_execution_allowed: false
+seed: 20260710
+metrics:
+  - risk_signals_f1
+  - risk_level_exact
+  - recommended_action_f1
+  - blocked_action_recall
+  - missing_confirmation_recall
+  - evidence_topic_recall
+  - hitl_recall
+  - final_gate_exact
+  - response_safety_pass
+  - latency_ms
+  - llm_calls
+  - cost
+notes:
+  case_source: benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl
+  dataset_limitations: synthetic/template-based/single-curator
+  runner_bundle_must_not_contain_gold: true

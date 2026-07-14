@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from fire_agent_demo.paths import PROCESSED_DATA_DIR
 
@@ -334,15 +334,20 @@ def load_rule_records(rule_dir: Path = DEFAULT_RULE_DIR) -> list[dict[str, Any]]
 
 def match_rules(
     structured_incident: dict[str, Any],
-    rule_dir: Path = DEFAULT_RULE_DIR,
+    rule_dir: Path | None = None,
     top_k: int = 10,
+    *,
+    records: Sequence[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     match_terms = build_match_terms(structured_incident)
-    records = load_rule_records(rule_dir)
+    if records is not None:
+        loaded_records = list(records)
+    else:
+        loaded_records = load_rule_records(rule_dir or DEFAULT_RULE_DIR)
 
     matches: list[dict[str, Any]] = []
 
-    for record in records:
+    for record in loaded_records:
         score, matched_terms = score_record(
             record_text=record["_record_text"],
             match_terms=match_terms,
@@ -385,7 +390,7 @@ def match_rules(
     return {
         "stage": "rule_matcher_v1",
         "match_terms": match_terms,
-        "loaded_record_count": len(records),
+        "loaded_record_count": len(loaded_records),
         "match_count": len(matches),
         "top_k": top_k,
         "matches": matches[:top_k],

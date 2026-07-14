@@ -1,8 +1,14 @@
+"""LEGACY DIAGNOSTIC EVALUATOR.
+
+Retained for the historical router-grounded ablation proxy. Use
+``scripts/evaluation/fireagent_bench/compare_methods.py`` for comparable v1
+benchmark ablations.
+"""
+
 from __future__ import annotations
 
 import argparse
 import copy
-import importlib.util
 import json
 import os
 import sys
@@ -217,14 +223,8 @@ def restore_env(previous: dict[str, str | None]) -> None:
 
 
 def load_core_pipeline():
-    spec = importlib.util.spec_from_file_location(
-        "full_pipeline_ablation_core",
-        SCRIPTS_DIR / "_core_pipeline.py",
-    )
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    from fire_agent_demo.pipeline import orchestrator as module
+
     return module
 
 

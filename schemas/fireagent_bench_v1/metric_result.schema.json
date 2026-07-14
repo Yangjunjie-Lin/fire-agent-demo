@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent-bench.local/schema/metric-v1.json",
+  "title": "FireAgent-Bench v1 Evaluation Result",
+  "type": "object",
+  "required": [
+    "benchmark", "protocol", "method", "case_count", "per_case_results",
+    "metric_summary", "category_breakdown", "severity_breakdown",
+    "track_breakdown", "critical_failure_diagnostics", "leaderboard_table",
+    "ablation_table", "category_breakdown_table"
+  ],
+  "properties": {
+    "benchmark": {"const": "FireAgent-Bench v1"},
+    "protocol": {"const": "unified_safety_gated_multi_track_v1"},
+    "method": {"type": "string"},
+    "case_count": {"type": "integer", "minimum": 0},
+    "per_case_results": {"type": "array"},
+    "metric_summary": {"type": "object"},
+    "metric_group_summary": {"type": "array"},
+    "category_breakdown": {"type": "object"},
+    "severity_breakdown": {"type": "object"},
+    "track_breakdown": {"type": "object"},
+    "critical_failure_diagnostics": {"type": "array"},
+    "leaderboard_table": {"type": "array"},
+    "ablation_table": {"type": "array"},
+    "category_breakdown_table": {"type": "array"}
+  }
+}

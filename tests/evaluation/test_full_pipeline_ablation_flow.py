@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import copy
-import importlib.util
 import sys
 import unittest
 from pathlib import Path
@@ -25,14 +24,8 @@ for path in (SCRIPTS_DIR, SRC_DIR):
 
 def _load_core_pipeline():
     install_optional_llm_dependency_stubs()
-    spec = importlib.util.spec_from_file_location(
-        "test_full_pipeline_ablation_core",
-        SCRIPTS_DIR / "_core_pipeline.py",
-    )
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    from fire_agent_demo.pipeline import orchestrator as module
+
     return module
 
 

@@ -1,0 +1,81 @@
+name: Python Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      SILICONFLOW_API_KEY: ""
+      LLM_API_KEY: ""
+      OPENAI_API_KEY: ""
+      REAL_WORLD_EXECUTION_ALLOWED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+      - name: Compile Python sources
+        run: python -m compileall src scripts tests
+      - name: Focused freeze and E2E tests
+        run: |
+          set -o pipefail
+          python -m pytest \
+            tests/evaluation/freeze/test_freeze_completion_receipt.py \
+            tests/evaluation/freeze/test_receipt_failure_closure.py \
+            tests/evaluation/test_end_to_end_functional_eval.py \
+            -q 2>&1 | tee focused-e2e-ubuntu.log
+      - name: Upload focused Ubuntu test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focused-e2e-ubuntu-log
+          path: focused-e2e-ubuntu.log
+          if-no-files-found: error
+          retention-days: 3
+      - name: Full test suite
+        run: |
+          set -o pipefail
+          python -m pytest tests -q 2>&1 | tee full-pytest-ubuntu.log
+      - name: Upload full Ubuntu test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-pytest-ubuntu-log
+          path: full-pytest-ubuntu.log
+          if-no-files-found: error
+          retention-days: 3
+
+  windows-e2e-paths:
+    runs-on: windows-latest
+    env:
+      SILICONFLOW_API_KEY: ""
+      LLM_API_KEY: ""
+      OPENAI_API_KEY: ""
+      REAL_WORLD_EXECUTION_ALLOWED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+      - name: Compile E2E evaluator and tests
+        run: python -m compileall scripts/evaluation/full_pipeline tests/evaluation
+      - name: Run focused E2E and path tests
+        shell: pwsh
+        run: |
+          python -m pytest tests/evaluation/test_end_to_end_functional_eval.py -q *>&1 | Tee-Object -FilePath focused-e2e-windows.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload focused Windows test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focused-e2e-windows-log
+          path: focused-e2e-windows.log
+          if-no-files-found: error
+          retention-days: 3

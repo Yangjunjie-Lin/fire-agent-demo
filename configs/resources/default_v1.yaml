@@ -1,0 +1,46 @@
+# Development FireAgent resource bundle for current processed 4A/4B assets.
+# Current processed rule/triple records carry review_status=candidate, so
+# allow_unreviewed_assets remains true until formal reviewed corpora land.
+# Not eligible for formal paper results. Use formal_reviewed_v1.yaml for that.
+
+schema_version: fireagent-resource-bundle-v1
+bundle_id: fireagent_resources_default_v1
+description: "Development bundle allowing candidate/unreviewed assets. Not eligible for formal paper results."
+
+rule_layer:
+  enabled: true
+  directory: data/processed/4A_cag_rules
+  stable_rules_file: stable_rules.jsonl
+  safety_constraints_file: safety_constraints.jsonl
+  sop_templates_file: sop_templates.jsonl
+  top_k: 5
+
+knowledge_layer:
+  enabled: true
+  directory: data/processed/4B_fire_kg_graphrag
+  evidence_file_candidates:
+    - evidence_chunks.jsonl
+    - chunks.jsonl
+    - kg_evidence_chunks.jsonl
+  triple_file_candidates:
+    - triples.jsonl
+    - kg_triples.jsonl
+  top_k: 5
+  require_triples: false
+
+dynamic_layer:
+  enabled: true
+  default_backend: none
+  allow_case_snapshot: true
+  allow_cli_snapshot: true
+  allow_default_mock: false
+
+cache:
+  preload_at_experiment_start: true
+  immutable_during_run: true
+  verify_fingerprint_before_run: true
+
+safety:
+  real_world_execution_allowed: false
+  allow_runtime_asset_mutation: false
+  allow_unreviewed_assets: true

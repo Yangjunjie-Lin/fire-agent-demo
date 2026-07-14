@@ -11,6 +11,14 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_4A_RULE_DIR = REPO_ROOT / "data" / "processed" / "4A_cag_rules"
 DEFAULT_4B_EVIDENCE_PATH = REPO_ROOT / "data" / "processed" / "4B_fire_kg_graphrag" / "evidence_chunks.jsonl"
 
+
+def _repo_relative(path: Path) -> str:
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
 RULE_FILES = (
     "stable_rules.jsonl",
     "safety_constraints.jsonl",
@@ -272,7 +280,7 @@ def _rule_corpus_profile(rule_dir_text: str = str(DEFAULT_4A_RULE_DIR)) -> dict[
     for group, terms in RULE_GROUP_TERMS.items():
         supported_terms[group] = [term for term in terms if _normalize_text(term) in corpus_text]
     return {
-        "rule_corpus_dir": str(rule_dir),
+        "rule_corpus_dir": _repo_relative(rule_dir),
         "rule_corpus_available": total_count > 0,
         "rule_record_count": total_count,
         "supported_groups": sorted(group for group, terms in supported_terms.items() if terms),
@@ -289,7 +297,7 @@ def _evidence_corpus_profile(path_text: str = str(DEFAULT_4B_EVIDENCE_PATH)) -> 
         supported_terms[group] = [term for term in terms if _normalize_text(term) in corpus_text]
 
     return {
-        "evidence_corpus_path": str(path),
+        "evidence_corpus_path": _repo_relative(path),
         "evidence_corpus_available": chunk_count > 0,
         "evidence_chunk_count": chunk_count,
         "supported_groups": sorted(group for group, terms in supported_terms.items() if terms),

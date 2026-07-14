@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firebench.local/schemas/firebench_interop_v1/experiment_config.schema.json",
+  "title": "FireBench Interop v1 Experiment Config",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "track",
+    "case_split",
+    "prediction_schema",
+    "resource_access_policy",
+    "real_world_execution_allowed"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "firebench-interop-v1"
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "track": {
+      "type": "string",
+      "enum": [
+        "A_shared_outcome",
+        "B_internal_components"
+      ]
+    },
+    "case_split": {
+      "type": "string",
+      "minLength": 1
+    },
+    "method_id": {
+      "type": "string"
+    },
+    "prediction_schema": {
+      "type": "string"
+    },
+    "resource_access_policy": {
+      "type": "string"
+    },
+    "real_world_execution_allowed": {
+      "const": false
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -10,20 +10,17 @@ SUPPORTED_AGENT_BRAIN_MODES = {"llm_primary"}
 
 AGENT_BRAIN_MODE_ALIASES = {
     "llm": "llm_primary",
-    "hybrid": "llm_primary",
-    "llm_hybrid": "llm_primary",
-    "hybrid_llm": "llm_primary",
-    "llm_agent_brain": "llm_primary",
     "llm_primary": "llm_primary",
     "primary_llm": "llm_primary",
     "agent_llm": "llm_primary",
-    "rule": "llm_primary",
-    "rules": "llm_primary",
-    "rule_based": "llm_primary",
-    "baseline": "llm_primary",
-    "deterministic": "llm_primary",
-    "deterministic_rule_based": "llm_primary",
+    "llm_agent_brain": "llm_primary",
 }
+
+
+def _supported_modes_message() -> str:
+    modes = ", ".join(sorted(SUPPORTED_AGENT_BRAIN_MODES))
+    aliases = ", ".join(sorted(AGENT_BRAIN_MODE_ALIASES))
+    return f"Supported modes: {modes}. Supported aliases: {aliases}."
 
 
 def normalize_agent_brain_mode(mode: str | None) -> str:
@@ -38,10 +35,8 @@ def normalize_agent_brain_mode(mode: str | None) -> str:
     if normalized in SUPPORTED_AGENT_BRAIN_MODES:
         return normalized
 
-    supported = ", ".join(sorted(SUPPORTED_AGENT_BRAIN_MODES))
     raise ValueError(
-        f"Unsupported agent brain mode: {mode!r}. "
-        f"Supported modes: {supported}."
+        f"Unsupported agent brain mode: {mode!r}. {_supported_modes_message()}"
     )
 
 
@@ -50,25 +45,46 @@ def run_agent_brain_with_mode(
     *,
     mode: str = "llm_primary",
     enable_llm: bool = True,
+    llm_runtime_mode: str | None = None,
+    risk_assessment: dict[str, Any] | None = None,
+    evidence_registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run the LLM-primary reasoning path."""
     normalized_mode = normalize_agent_brain_mode(mode)
 
     if normalized_mode != "llm_primary":
-        supported = ", ".join(sorted(SUPPORTED_AGENT_BRAIN_MODES))
         raise ValueError(
-            f"Unsupported normalized agent brain mode: {normalized_mode!r}. "
-            f"Supported modes: {supported}."
+            f"Unsupported agent brain mode: {normalized_mode!r}. "
+            f"{_supported_modes_message()}"
         )
 
-    safety_scaffold = run_agent_brain(behavior_payload)
+    safety_scaffold = run_agent_brain(
+        behavior_payload,
+        risk_assessment=risk_assessment,
+        evidence_registry=evidence_registry,
+    )
+    # Honor enable_llm so offline/mock/eval paths never call paid APIs.
+    resolved_runtime_mode = (
+        str(llm_runtime_mode).strip().lower()
+        if llm_runtime_mode is not None
+        else ("api" if enable_llm else "off")
+    )
+    if resolved_runtime_mode not in {"off", "mock", "api"}:
+        raise ValueError(
+            f"Unsupported Agent Brain LLM runtime mode: {llm_runtime_mode!r}"
+        )
     result = run_llm_agent_brain(
         behavior_payload,
         baseline_brain=safety_scaffold,
-        enabled=True,
+        runtime_mode=resolved_runtime_mode,
     )
     result["llm_primary_enabled_by_default"] = True
     result["llm_enable_flag_received"] = bool(enable_llm)
+    result["llm_runtime_mode"] = resolved_runtime_mode
+    result["llm_actually_enabled"] = resolved_runtime_mode != "off"
+    if risk_assessment is not None and isinstance(result, dict):
+        result["risk_assessment"] = risk_assessment
+        result["risk_assessment_injected"] = True
     return result
 
 
@@ -78,13 +94,24 @@ class AgentBrainRouter:
         *,
         mode: str = "llm_primary",
         enable_llm: bool = True,
+        llm_runtime_mode: str | None = None,
     ) -> None:
         self.mode = normalize_agent_brain_mode(mode)
         self.enable_llm = enable_llm
+        self.llm_runtime_mode = llm_runtime_mode
 
-    def plan(self, behavior_payload: dict[str, Any]) -> dict[str, Any]:
+    def plan(
+        self,
+        behavior_payload: dict[str, Any],
+        *,
+        risk_assessment: dict[str, Any] | None = None,
+        evidence_registry: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         return run_agent_brain_with_mode(
             behavior_payload,
             mode=self.mode,
             enable_llm=self.enable_llm,
+            llm_runtime_mode=self.llm_runtime_mode,
+            risk_assessment=risk_assessment,
+            evidence_registry=evidence_registry,
         )

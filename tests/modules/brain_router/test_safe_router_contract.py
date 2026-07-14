@@ -12,7 +12,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from fire_agent_demo.agent.behavior import run_behavior_demo
-from fire_agent_demo.agent.supervisor import run_safe_router, run_supervisor_agent
+from fire_agent_demo.safe_router import run_safe_router, run_supervisor_agent
 
 
 class TestSafeRouter(unittest.TestCase):

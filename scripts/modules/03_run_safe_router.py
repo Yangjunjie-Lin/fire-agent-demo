@@ -5,16 +5,13 @@ import sys
 from pathlib import Path
 
 
-SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = Path(__file__).resolve().parents[2] / "src"
-for path in (SCRIPTS_DIR, SRC_DIR):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-from _core_pipeline import DEFAULT_SCENARIO, dump_json
+from fire_agent_demo.pipeline import DEFAULT_SCENARIO, dump_json
 from fire_agent_demo.agent.behavior import run_behavior_demo
-from fire_agent_demo.agent.semantic_adapter import run_semantic_adapter
-from fire_agent_demo.agent.supervisor import run_safe_router
+from fire_agent_demo.safe_router import run_safe_router, run_semantic_adapter
 
 
 def main() -> None:

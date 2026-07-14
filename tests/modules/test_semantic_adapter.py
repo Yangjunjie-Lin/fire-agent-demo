@@ -11,7 +11,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.agent.semantic_adapter import run_semantic_adapter
+from fire_agent_demo.safe_router.semantic_adapter import run_semantic_adapter
 
 
 class TestSemanticAdapter(unittest.TestCase):

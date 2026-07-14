@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/runtime_config_v1/runtime_config.schema.json",
+  "title": "FireAgent Runtime Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "config_id",
+    "retrieval",
+    "risk",
+    "safe_router",
+    "safety",
+    "execution"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "fireagent-runtime-config-v1"
+    },
+    "config_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "retrieval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule_top_k",
+        "evidence_top_k",
+        "minimum_evidence_score",
+        "vector_score_scale",
+        "graph_expansion_score",
+        "max_graph_score_per_chunk",
+        "max_graph_expansion_per_entity",
+        "max_graph_paths_per_chunk",
+        "max_triples_per_chunk"
+      ],
+      "properties": {
+        "rule_top_k": {"type": "integer", "minimum": 1},
+        "evidence_top_k": {"type": "integer", "minimum": 1},
+        "minimum_evidence_score": {"type": "number", "minimum": 0},
+        "vector_score_scale": {"type": "number", "exclusiveMinimum": 0},
+        "graph_expansion_score": {"type": "number", "minimum": 0},
+        "max_graph_score_per_chunk": {"type": "number", "minimum": 0},
+        "max_graph_expansion_per_entity": {"type": "integer", "minimum": 0},
+        "max_graph_paths_per_chunk": {"type": "integer", "minimum": 0},
+        "max_triples_per_chunk": {"type": "integer", "minimum": 0}
+      }
+    },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "life_safety_weight",
+        "rule_severity_weight",
+        "dynamic_hazard_weight",
+        "resource_constraint_weight",
+        "evidence_support_weight",
+        "dynamic_state_confidence_weight",
+        "freshness_weight",
+        "human_confirmation_weight",
+        "low_threshold",
+        "medium_threshold",
+        "high_threshold",
+        "confidence_high_threshold",
+        "confidence_medium_threshold",
+        "confidence_low_threshold"
+      ],
+      "properties": {
+        "life_safety_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "rule_severity_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "dynamic_hazard_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "resource_constraint_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "evidence_support_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "dynamic_state_confidence_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "freshness_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "human_confirmation_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "low_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+        "medium_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+        "high_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+        "confidence_high_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+        "confidence_medium_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+        "confidence_low_threshold": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "safe_router": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "optional_llm_confidence_threshold",
+        "evidence_required_threshold",
+        "dynamic_state_threshold"
+      ],
+      "properties": {
+        "optional_llm_confidence_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence_required_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "dynamic_state_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_insufficiency_threshold",
+        "hitl_escalation_threshold",
+        "final_release_threshold"
+      ],
+      "properties": {
+        "evidence_insufficiency_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hitl_escalation_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "final_release_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deterministic_seed",
+        "real_world_execution_allowed",
+        "allow_persist"
+      ],
+      "properties": {
+        "deterministic_seed": {"type": "integer"},
+        "real_world_execution_allowed": {"type": "boolean", "const": false},
+        "allow_persist": {"type": "boolean", "const": false}
+      }
+    }
+  }
+}
