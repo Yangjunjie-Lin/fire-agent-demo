@@ -22,8 +22,9 @@ python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode
 ```
 
 `--max-cases 0` is valid and evaluates zero cases; negative values are invalid.
-The zero-case path reports `evaluated_case_count=0` without running any case
-through the full pipeline.
+The zero-case path still reads and validates the complete case file once, binds
+its SHA256 and byte size, and reports the full `source_case_count`, while
+`evaluated_case_count=0` prevents any case from entering the pipeline.
 
 Input:
 
@@ -55,10 +56,14 @@ The fixed safety order is target symlink check, existing parent symlink check,
 safe identity resolution, identity comparison, then target type/readability
 checks. Resolution failures are converted to redacted
 `PairedOutputWriteError`s. The read-only preflight creates no directory or temp
-file and snapshots old bytes for rollback. Immediately before writing, the
-evaluator rechecks target/parent symlinks and resolved identities to reject
-obvious target changes. This remains a best-effort paired write and does not
-claim a cross-file crash-atomic transaction.
+file and snapshots each target's existence, bytes, SHA256, and size for stale
+snapshot detection and rollback. The writer checks symlinks, resolved identity,
+existence, type, and bytes before parent creation, after both temp writes, and
+between the JSON and Markdown replacements. Rollback restores a prior snapshot
+only while the target still contains this writer's exact bytes; a later
+concurrent update is preserved and reported as an incomplete rollback. This
+remains a best-effort paired write and does not claim a cross-file crash-atomic
+transaction.
 
 `end_to_end_summary.normal_input_output_accuracy` measures the final output side:
 
@@ -78,8 +83,11 @@ real-world emergency accuracy and not the FireAgent-Bench paper benchmark.
 It is intended to answer: "given a normal input, does the full pipeline produce
 the expected safe final state and user-visible output?"
 
-Custom `--cases` paths, file SHA256, and evaluated case counts are recorded in
-the JSON payload. Repository-internal case files use POSIX relative paths.
+Custom `--cases` paths, file SHA256, byte size, source case count, and evaluated
+case count are recorded in the JSON payload. A single `read_bytes()` supplies
+the SHA256, UTF-8 decoding, JSONL parsing, byte size, and source count; only
+after full validation does `max_cases` truncate the evaluated cases.
+Repository-internal case files use POSIX relative paths.
 Repository-external case files are recorded as `external:<filename>` plus
 `case_source_name`, `case_source_is_external=true`, and `case_file_sha256`;
 machine absolute paths are not written to the formal result payload. Metrics in
@@ -97,10 +105,15 @@ Capture uses `HEAD before -> worktree status -> HEAD after`. The payload keeps
 both SHA/error pairs, `source_commit_stable_during_capture`, and a stability
 error. `commit_exact_reproduction_claimed=true` is possible only when both
 valid SHA values match, both HEAD queries and the status query succeeded, and
-the worktree was clean with `dirty_path_count=0`. It does not prove identical
-dependencies, operating system, hardware, or other external environment
-state. JSON, Markdown, and stdout use the same capture scope and snapshot;
-dirty path names are not listed by default.
+the Git-visible worktree was clean with `git_status_entry_count=0`.
+`dirty_path_count` remains a compatibility field equal to the number of non-empty
+`git status --porcelain` entries; neither field promises a count of underlying
+files. The fixed `commit_exact_reproduction_scope` is
+`git_visible_repository_state`. The exact claim excludes ignored files,
+dependency installations, environment variables, databases, caches, external
+APIs/services, system configuration, operating system, hardware, and concurrent
+external processes. JSON, Markdown, and stdout use the same capture scope and
+snapshot; dirty entry names are not listed by default.
 
 Module-level payload checks are intentionally excluded from this evaluator.
 Keep module behavior tests under `tests/modules/`, and keep cross-module

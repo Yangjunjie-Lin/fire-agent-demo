@@ -9,6 +9,7 @@ not a real-world emergency-response accuracy claim.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -42,12 +43,16 @@ _SOURCE_PROVENANCE_FIELDS = (
     "source_commit_stability_error",
     "source_tree_clean_at_start",
     "dirty_path_count",
+    "git_status_entry_count",
     "worktree_provenance_error",
     "provenance_captured_at",
     "provenance_capture_phase",
     "provenance_capture_scope",
     "commit_exact_reproduction_claimed",
+    "commit_exact_reproduction_scope",
 )
+
+_COMMIT_EXACT_REPRODUCTION_SCOPE = "git_visible_repository_state"
 
 OUTPUT_CHECKS = [
     "final_status",
@@ -68,13 +73,40 @@ class PairedOutputWriteError(RuntimeError):
 
 
 @dataclass(frozen=True)
+class LoadedCaseBundle:
+    cases: list[dict[str, Any]]
+    raw_sha256: str
+    raw_size_bytes: int
+
+
+@dataclass(frozen=True)
+class OutputFileSnapshot:
+    existed: bool
+    content: bytes | None
+    sha256: str | None
+    size_bytes: int | None
+
+
+@dataclass(frozen=True)
 class OutputTargetPreflight:
     output_path: Path
     summary_path: Path
     resolved_output: Path
     resolved_summary: Path
-    previous_json: bytes | None
-    previous_summary: bytes | None
+    output_snapshot: OutputFileSnapshot
+    summary_snapshot: OutputFileSnapshot
+
+    @property
+    def previous_json(self) -> bytes | None:
+        """Compatibility view over the JSON snapshot's previous content."""
+
+        return self.output_snapshot.content
+
+    @property
+    def previous_summary(self) -> bytes | None:
+        """Compatibility view over the Markdown snapshot's previous content."""
+
+        return self.summary_snapshot.content
 
 
 for path in (REPO_ROOT, SRC_DIR, SCRIPTS_DIR):
@@ -190,6 +222,7 @@ def resolve_worktree_provenance() -> dict[str, Any]:
         return {
             "source_tree_clean_at_start": None,
             "dirty_path_count": None,
+            "git_status_entry_count": None,
             "worktree_provenance_error": (
                 f"{type(exc).__name__}: git status --porcelain failed"
             ),
@@ -205,6 +238,7 @@ def resolve_worktree_provenance() -> dict[str, Any]:
     return {
         "source_tree_clean_at_start": clean,
         "dirty_path_count": len(dirty_lines),
+        "git_status_entry_count": len(dirty_lines),
         "worktree_provenance_error": None,
     }
 
@@ -226,6 +260,7 @@ def capture_source_provenance(
     source_commit_sha_after, source_commit_after_error = resolve_source_commit_sha()
     clean = worktree["source_tree_clean_at_start"]
     dirty_count = worktree["dirty_path_count"]
+    git_status_entry_count = worktree["git_status_entry_count"]
     worktree_error = worktree["worktree_provenance_error"]
     valid_commit_sha = _valid_git_sha(source_commit_sha)
     valid_commit_sha_after = _valid_git_sha(source_commit_sha_after)
@@ -265,11 +300,13 @@ def capture_source_provenance(
         "source_commit_stability_error": stability_error,
         "source_tree_clean_at_start": clean,
         "dirty_path_count": dirty_count,
+        "git_status_entry_count": git_status_entry_count,
         "worktree_provenance_error": worktree_error,
         "provenance_captured_at": captured_at,
         "provenance_capture_phase": "before_evaluation",
         "provenance_capture_scope": capture_scope,
         "commit_exact_reproduction_claimed": exact,
+        "commit_exact_reproduction_scope": _COMMIT_EXACT_REPRODUCTION_SCOPE,
     }
 
 
@@ -305,7 +342,9 @@ def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
     stability_error = payload.get("source_commit_stability_error")
     clean = payload.get("source_tree_clean_at_start")
     dirty_count = payload.get("dirty_path_count")
+    git_status_entry_count = payload.get("git_status_entry_count")
     exact = payload.get("commit_exact_reproduction_claimed")
+    exact_scope = payload.get("commit_exact_reproduction_scope")
     worktree_error = payload.get("worktree_provenance_error")
     captured_at = payload.get("provenance_captured_at")
     capture_phase = payload.get("provenance_capture_phase")
@@ -369,8 +408,27 @@ def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
         ):
             errors.append("dirty_path_count must be a non-negative integer or null")
 
+    if git_status_entry_count is not None:
+        if (
+            not isinstance(git_status_entry_count, int)
+            or isinstance(git_status_entry_count, bool)
+            or git_status_entry_count < 0
+        ):
+            errors.append(
+                "git_status_entry_count must be a non-negative integer or null"
+            )
+
+    if git_status_entry_count != dirty_count:
+        errors.append("git_status_entry_count must equal dirty_path_count")
+
     if not isinstance(exact, bool):
         errors.append("commit_exact_reproduction_claimed must be a bool")
+
+    if exact_scope != _COMMIT_EXACT_REPRODUCTION_SCOPE:
+        errors.append(
+            "commit_exact_reproduction_scope must equal "
+            f'"{_COMMIT_EXACT_REPRODUCTION_SCOPE}"'
+        )
 
     if worktree_error is not None and not _is_non_empty_string(worktree_error):
         errors.append("worktree_provenance_error must be a non-empty string or null")
@@ -388,6 +446,8 @@ def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
     if clean is True:
         if dirty_count != 0:
             errors.append("clean source tree requires dirty_path_count=0")
+        if git_status_entry_count != 0:
+            errors.append("clean source tree requires git_status_entry_count=0")
         if worktree_error is not None:
             errors.append("clean source tree requires worktree_provenance_error=null")
     elif clean is False:
@@ -397,6 +457,12 @@ def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
             or dirty_count < 1
         ):
             errors.append("dirty source tree requires dirty_path_count>=1")
+        if (
+            not isinstance(git_status_entry_count, int)
+            or isinstance(git_status_entry_count, bool)
+            or git_status_entry_count < 1
+        ):
+            errors.append("dirty source tree requires git_status_entry_count>=1")
         if exact is not False:
             errors.append("dirty source tree cannot claim exact commit reproduction")
         if worktree_error is not None:
@@ -404,6 +470,8 @@ def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
     elif clean is None:
         if dirty_count is not None:
             errors.append("unknown source tree requires dirty_path_count=null")
+        if git_status_entry_count is not None:
+            errors.append("unknown source tree requires git_status_entry_count=null")
         if exact is not False:
             errors.append("unknown source tree cannot claim exact commit reproduction")
         if not _is_non_empty_string(worktree_error):
@@ -487,28 +555,63 @@ def sha256_file(path: Path) -> str:
     return digest
 
 
+def load_case_bundle(path: Path) -> LoadedCaseBundle:
+    """Read, bind, decode, and validate a JSONL case source exactly once."""
+
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise ValueError(
+            f"Case file could not be read: {path.name}: {type(exc).__name__}"
+        ) from exc
+
+    digest = hashlib.sha256(raw).hexdigest()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"Case file is not valid UTF-8: {path.name}") from exc
+
+    cases: list[dict[str, Any]] = []
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            continue
+
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(
+                f"Case line {line_number} is not valid JSON: {path.name}"
+            ) from exc
+
+        if not isinstance(item, dict):
+            raise ValueError(
+                f"Case line {line_number} is not an object: {path.name}"
+            )
+        if (
+            not item.get("case_id")
+            or not item.get("scenario")
+            or not isinstance(item.get("oracle"), dict)
+        ):
+            raise ValueError(
+                f"Case line {line_number} misses case_id/scenario/oracle: "
+                f"{path.name}"
+            )
+        cases.append(item)
+
+    return LoadedCaseBundle(
+        cases=cases,
+        raw_sha256=digest,
+        raw_size_bytes=len(raw),
+    )
+
+
 def load_cases(path: Path, max_cases: int | None = None) -> list[dict[str, Any]]:
     if isinstance(max_cases, bool):
         raise ValueError("max_cases must be a non-negative integer or None")
     if max_cases is not None and max_cases < 0:
         raise ValueError("max_cases must be non-negative")
-    if max_cases == 0:
-        return []
-
-    cases: list[dict[str, Any]] = []
-    with path.open("r", encoding="utf-8") as file:
-        for line_number, line in enumerate(file, start=1):
-            if not line.strip():
-                continue
-            item = json.loads(line)
-            if not isinstance(item, dict):
-                raise ValueError(f"Case line {line_number} is not an object: {path}")
-            if not item.get("case_id") or not item.get("scenario") or not isinstance(item.get("oracle"), dict):
-                raise ValueError(f"Case line {line_number} misses case_id/scenario/oracle: {path}")
-            cases.append(item)
-            if max_cases is not None and len(cases) >= max_cases:
-                break
-    return cases
+    bundle = load_case_bundle(path)
+    return bundle.cases if max_cases is None else bundle.cases[:max_cases]
 
 
 def _mock_llm_analysis_json() -> str:
@@ -891,20 +994,26 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
     source_commit_after_error = payload.get("source_commit_after_error")
     stability_error = payload.get("source_commit_stability_error")
     clean_at_start = payload.get("source_tree_clean_at_start")
-    dirty_count = payload.get("dirty_path_count")
+    git_status_entry_count = payload.get("git_status_entry_count")
     exact_claim = payload.get("commit_exact_reproduction_claimed")
+    exact_scope = payload.get("commit_exact_reproduction_scope")
     worktree_error = payload.get("worktree_provenance_error")
     sha_display = "unknown" if source_commit_sha is None else source_commit_sha
     clean_display = "unknown" if clean_at_start is None else json.dumps(clean_at_start)
-    dirty_display = "unknown" if dirty_count is None else json.dumps(dirty_count)
+    entry_count_display = (
+        "unknown"
+        if git_status_entry_count is None
+        else json.dumps(git_status_entry_count)
+    )
     provenance_lines = [
         f"- HEAD SHA before status: `{sha_display}`",
         f"- HEAD SHA after status: `{'unknown' if source_commit_sha_after is None else source_commit_sha_after}`",
         "- HEAD stable during capture: "
         f"`{json.dumps(payload.get('source_commit_stable_during_capture'))}`",
         f"- Source tree clean at start: `{clean_display}`",
-        f"- Dirty path count: `{dirty_display}`",
+        f"- Git porcelain status entry count: `{entry_count_display}`",
         f"- Exact commit reproduction claimed: `{json.dumps(exact_claim)}`",
+        f"- Exact reproduction scope: `{exact_scope}`",
         f"- Provenance captured at: `{payload.get('provenance_captured_at')}`",
         f"- Provenance capture phase: `{payload.get('provenance_capture_phase')}`",
         f"- Provenance capture scope: `{payload.get('provenance_capture_scope')}`",
@@ -927,6 +1036,8 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
         f"- Generated at: `{payload.get('generated_at')}`",
         f"- Case source: `{payload.get('case_source')}`",
         f"- Case file SHA256: `{payload.get('case_file_sha256')}`",
+        f"- Case file size bytes: `{payload.get('case_file_size_bytes')}`",
+        f"- Source case count: `{payload.get('source_case_count')}`",
         f"- Evaluated case count: `{payload.get('evaluated_case_count')}`",
         f"- LLM mode: `{payload.get('llm_mode')}`",
         f"- Normal input output accuracy: `{summary.get('normal_input_output_accuracy')}`",
@@ -949,6 +1060,7 @@ def evaluate(
     case_source: Path,
     case_file_sha256: str,
     source_provenance: dict[str, Any],
+    case_file_size_bytes: int | None = None,
     source_case_count: int | None = None,
     max_cases: int | None = None,
     llm_mode: str = "mock",
@@ -987,6 +1099,7 @@ def evaluate(
         "max_cases": max_cases,
         **case_source_description,
         "case_file_sha256": case_file_sha256,
+        "case_file_size_bytes": case_file_size_bytes,
         "reference_case_usage": "none",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         **source_provenance_snapshot,
@@ -1015,8 +1128,8 @@ def evaluate(
                     "The evaluator does not claim that capture preceded external case loading.",
                 ]
             ),
-            "commit_exact_reproduction_claimed=true means only that run-start provenance recorded two valid, identical HEAD SHAs around a clean worktree status query with no Git query errors.",
-            "The exact commit claim does not prove identical dependencies, operating system, hardware, or other external environment state.",
+            "commit_exact_reproduction_claimed=true is scoped only to git_visible_repository_state: run-start provenance recorded two valid, identical HEAD SHAs around a clean Git-visible worktree status query with no Git query errors.",
+            "The exact commit claim excludes ignored files, dependencies, environment variables, databases, caches, external APIs and services, system configuration, operating system, hardware, and concurrent external processes.",
             "source_commit_sha identifies the checked-out HEAD commit, not the full worktree content when source_tree_clean_at_start=false.",
             "When source_tree_clean_at_start=false, the run may include uncommitted local changes and cannot claim exact reproduction from the recorded commit alone.",
         ],
@@ -1051,22 +1164,26 @@ def evaluate_from_case_path(
             "evaluate_from_case_path requires provenance_capture_scope=case_path_entry"
         )
 
-    case_file_sha256 = sha256_file(case_source)
-    all_cases = load_cases(case_source)
     if isinstance(max_cases, bool):
         raise ValueError("max_cases must be a non-negative integer or None")
     if max_cases is not None and max_cases < 0:
         raise ValueError("max_cases must be non-negative")
-    cases = all_cases if max_cases is None else all_cases[:max_cases]
+    case_bundle = load_case_bundle(case_source)
+    cases = (
+        case_bundle.cases
+        if max_cases is None
+        else case_bundle.cases[:max_cases]
+    )
 
     previous = configure_llm_mode(llm_mode)
     try:
         return evaluate(
             cases,
             case_source=case_source,
-            case_file_sha256=case_file_sha256,
+            case_file_sha256=case_bundle.raw_sha256,
+            case_file_size_bytes=case_bundle.raw_size_bytes,
             source_provenance=source_provenance,
-            source_case_count=len(all_cases),
+            source_case_count=len(case_bundle.cases),
             max_cases=max_cases,
             llm_mode=llm_mode,
             show_cases=show_cases,
@@ -1078,7 +1195,7 @@ def evaluate_from_case_path(
 
 
 def _write_text(path: Path, text: str) -> None:
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))
 
 
 def _replace_file(source: Path, target: Path) -> None:
@@ -1093,6 +1210,8 @@ def _remove_if_exists(path: Path) -> None:
 
 
 def _restore_bytes(path: Path, previous: bytes | None) -> None:
+    """Compatibility helper for direct restoration tests."""
+
     if previous is None:
         _remove_if_exists(path)
     else:
@@ -1174,11 +1293,11 @@ def _preflight_existing_output_target(
         )
 
 
-def _read_existing_output_snapshot(
+def _snapshot_existing_output_target(
     path: Path,
     *,
     label: str,
-) -> bytes | None:
+) -> OutputFileSnapshot:
     target_name = path.name
     try:
         exists = path.exists()
@@ -1190,7 +1309,12 @@ def _read_existing_output_snapshot(
         ) from exc
 
     if not exists:
-        return None
+        return OutputFileSnapshot(
+            existed=False,
+            content=None,
+            sha256=None,
+            size_bytes=None,
+        )
 
     if not is_file:
         raise PairedOutputWriteError(
@@ -1198,12 +1322,29 @@ def _read_existing_output_snapshot(
         )
 
     try:
-        return path.read_bytes()
+        raw = path.read_bytes()
     except OSError as exc:
         raise PairedOutputWriteError(
             f"paired output preflight failed while reading {label} target "
             f"{target_name}: {type(exc).__name__}"
         ) from exc
+
+    return OutputFileSnapshot(
+        existed=True,
+        content=raw,
+        sha256=hashlib.sha256(raw).hexdigest(),
+        size_bytes=len(raw),
+    )
+
+
+def _read_existing_output_snapshot(
+    path: Path,
+    *,
+    label: str,
+) -> bytes | None:
+    """Compatibility view over the unified output snapshot helper."""
+
+    return _snapshot_existing_output_target(path, label=label).content
 
 
 def preflight_evaluation_output_targets(
@@ -1227,42 +1368,139 @@ def preflight_evaluation_output_targets(
 
     _preflight_existing_output_target(output_path, label="JSON")
     _preflight_existing_output_target(summary_path, label="Markdown")
-    previous_json = _read_existing_output_snapshot(output_path, label="JSON")
-    previous_summary = _read_existing_output_snapshot(summary_path, label="Markdown")
+    output_snapshot = _snapshot_existing_output_target(output_path, label="JSON")
+    summary_snapshot = _snapshot_existing_output_target(
+        summary_path,
+        label="Markdown",
+    )
     return OutputTargetPreflight(
         output_path=output_path,
         summary_path=summary_path,
         resolved_output=resolved_output,
         resolved_summary=resolved_summary,
-        previous_json=previous_json,
-        previous_summary=previous_summary,
+        output_snapshot=output_snapshot,
+        summary_snapshot=summary_snapshot,
     )
 
 
-def _revalidate_output_preflight(preflight: OutputTargetPreflight) -> None:
-    for path, label, expected_identity in (
-        (preflight.output_path, "JSON", preflight.resolved_output),
-        (preflight.summary_path, "Markdown", preflight.resolved_summary),
-    ):
-        _assert_output_target_not_symlink(path, label=label)
-        _assert_no_symlink_components(path, label=label)
+def _assert_output_snapshot_unchanged(
+    path: Path,
+    *,
+    label: str,
+    expected: OutputFileSnapshot,
+    expected_identity: Path | None = None,
+) -> None:
+    _assert_output_target_not_symlink(path, label=label)
+    _assert_no_symlink_components(path, label=label)
+
+    if expected_identity is not None:
         current_identity = _safe_resolved_identity(path, label=label)
         if current_identity != expected_identity:
             raise PairedOutputWriteError(
                 f"paired output target changed after preflight: {label}"
             )
-        try:
-            exists = path.exists()
-            is_file = path.is_file()
-        except OSError as exc:
+
+    try:
+        exists = path.exists()
+        is_file = path.is_file()
+    except OSError as exc:
+        raise PairedOutputWriteError(
+            f"paired output target changed after preflight: {label}: "
+            f"{type(exc).__name__}"
+        ) from exc
+
+    if expected.existed and not exists:
+        raise PairedOutputWriteError(
+            f"paired output target disappeared after preflight: {label}"
+        )
+    if not expected.existed and exists:
+        if is_file:
             raise PairedOutputWriteError(
-                f"paired output target changed after preflight: {label}: "
-                f"{type(exc).__name__}"
-            ) from exc
-        if exists and not is_file:
-            raise PairedOutputWriteError(
-                f"paired output target changed after preflight: {label}"
+                f"paired output target appeared after preflight: {label}"
             )
+        raise PairedOutputWriteError(
+            f"paired output target changed after preflight: {label}"
+        )
+    if not exists:
+        return
+    if not is_file:
+        raise PairedOutputWriteError(
+            f"paired output target changed after preflight: {label}"
+        )
+
+    try:
+        current = path.read_bytes()
+    except OSError as exc:
+        raise PairedOutputWriteError(
+            f"paired output target changed after preflight: {label}: "
+            f"{type(exc).__name__}"
+        ) from exc
+    if (
+        current != expected.content
+        or len(current) != expected.size_bytes
+        or hashlib.sha256(current).hexdigest() != expected.sha256
+    ):
+        raise PairedOutputWriteError(
+            f"paired output target content changed after preflight: {label}"
+        )
+
+
+def _revalidate_output_preflight(preflight: OutputTargetPreflight) -> None:
+    for path, label, expected_identity, expected_snapshot in (
+        (
+            preflight.output_path,
+            "JSON",
+            preflight.resolved_output,
+            preflight.output_snapshot,
+        ),
+        (
+            preflight.summary_path,
+            "Markdown",
+            preflight.resolved_summary,
+            preflight.summary_snapshot,
+        ),
+    ):
+        _assert_output_snapshot_unchanged(
+            path,
+            label=label,
+            expected=expected_snapshot,
+            expected_identity=expected_identity,
+        )
+
+
+def _restore_snapshot_if_owned(
+    path: Path,
+    *,
+    label: str,
+    written_bytes: bytes,
+    previous: OutputFileSnapshot,
+) -> None:
+    """Restore only while the target still contains this writer's bytes."""
+
+    conflict_message = (
+        f"{label} rollback conflict: target changed after replacement; "
+        "rollback incomplete; concurrent modification preserved"
+    )
+    try:
+        if path.is_symlink() or not path.exists() or not path.is_file():
+            raise PairedOutputWriteError(conflict_message)
+        current = path.read_bytes()
+    except PairedOutputWriteError:
+        raise
+    except OSError as exc:
+        raise PairedOutputWriteError(conflict_message) from exc
+
+    if current != written_bytes:
+        raise PairedOutputWriteError(conflict_message)
+
+    if previous.existed:
+        if previous.content is None:
+            raise PairedOutputWriteError(
+                f"{label} rollback failed: invalid previous output snapshot"
+            )
+        path.write_bytes(previous.content)
+    else:
+        _remove_if_exists(path)
 
 
 def write_evaluation_outputs(
@@ -1288,20 +1526,24 @@ def write_evaluation_outputs(
 
     output_path = preflight.output_path
     summary_path = preflight.summary_path
-    previous_json = preflight.previous_json
-    previous_summary = preflight.previous_summary
+    previous_json = preflight.output_snapshot
+    previous_summary = preflight.summary_snapshot
+
+    # A: fail before creating either parent if a preflight snapshot is stale.
     _revalidate_output_preflight(preflight)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     _revalidate_output_preflight(preflight)
     json_text = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
     markdown_text = build_markdown_summary(payload)
+    json_bytes = json_text.encode("utf-8")
+    markdown_bytes = markdown_text.encode("utf-8")
     nonce = uuid.uuid4().hex
     output_tmp = output_path.parent / f".{output_path.name}.{nonce}.tmp"
     summary_tmp = summary_path.parent / f".{summary_path.name}.{nonce}.tmp"
     json_replaced = False
     summary_replaced = False
-    primary_error: OSError | None = None
+    primary_error: Exception | None = None
     primary_traceback = None
     rollback_errors: list[str] = []
     cleanup_errors: list[str] = []
@@ -1309,24 +1551,46 @@ def write_evaluation_outputs(
     try:
         _write_text(output_tmp, json_text)
         _write_text(summary_tmp, markdown_text)
+
+        # B: both old targets must still match after temp writes.
+        _revalidate_output_preflight(preflight)
         _replace_file(output_tmp, output_path)
         json_replaced = True
+
+        # C: never replace a Markdown target changed after JSON replacement.
+        _assert_output_snapshot_unchanged(
+            summary_path,
+            label="Markdown",
+            expected=preflight.summary_snapshot,
+            expected_identity=preflight.resolved_summary,
+        )
         _replace_file(summary_tmp, summary_path)
         summary_replaced = True
-    except OSError as exc:
+    except Exception as exc:
         primary_error = exc
         primary_traceback = exc.__traceback__
         if json_replaced:
             try:
-                _restore_bytes(output_path, previous_json)
-            except OSError as rollback_exc:
+                _restore_snapshot_if_owned(
+                    output_path,
+                    label="JSON",
+                    written_bytes=json_bytes,
+                    previous=previous_json,
+                )
+            except (OSError, PairedOutputWriteError) as rollback_exc:
                 rollback_errors.append(
-                    f"JSON rollback failed: {type(rollback_exc).__name__}: {rollback_exc}"
+                    f"JSON rollback failed: {type(rollback_exc).__name__}: "
+                    f"{rollback_exc}"
                 )
         if summary_replaced:
             try:
-                _restore_bytes(summary_path, previous_summary)
-            except OSError as rollback_exc:
+                _restore_snapshot_if_owned(
+                    summary_path,
+                    label="Markdown",
+                    written_bytes=markdown_bytes,
+                    previous=previous_summary,
+                )
+            except (OSError, PairedOutputWriteError) as rollback_exc:
                 rollback_errors.append(
                     f"Markdown rollback failed: {type(rollback_exc).__name__}: {rollback_exc}"
                 )

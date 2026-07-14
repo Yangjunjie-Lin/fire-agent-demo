@@ -120,18 +120,32 @@ records both SHA/error pairs plus `source_commit_stable_during_capture` and a
 stability error. `commit_exact_reproduction_claimed=true` is possible only
 when both SHA values are valid and identical, both HEAD queries and the status
 query succeeded, and the run-start worktree is clean with
-`dirty_path_count=0`. A changed or unknown HEAD fails the exact claim without
-preventing an engineering evaluation. The claim does not prove identical
-dependencies, operating system, hardware, or other external state.
+`git_status_entry_count=0`. The compatibility field `dirty_path_count` is equal
+to the number of non-empty `git status --porcelain` entries; it is not a strict
+count of underlying files. A changed or unknown HEAD fails the exact claim
+without preventing an engineering evaluation. The fixed exact reproduction
+scope is `git_visible_repository_state`: it covers only the stable HEAD and
+Git-visible clean worktree captured at run start. It excludes ignored files,
+installed dependencies, environment variables, databases, caches, external
+APIs/services, system configuration, operating system, hardware, and concurrent
+external processes.
+
+The case-path evaluator calls `read_bytes()` once. SHA256, byte size, UTF-8
+decoding, JSONL parsing, validation, and `source_case_count` all derive from
+those same bytes. `max_cases` truncation happens only after full validation;
+therefore `max_cases=0` still binds and validates the complete source.
 
 Except with `--no-write`, CLI output preflight completes before case loading,
 LLM configuration, and pipeline loading. The safety order is target symlink,
 existing parent symlink, redacted safe resolve, identity comparison, then
 type/readability checks. Preflight is read-only: it creates no directory or
-temp file and snapshots old bytes for rollback. The writer rechecks target and
-parent symlinks plus resolved identities before replacement to reject obvious
-TOCTOU changes. This is still a best-effort paired write and does not claim a
-cross-file crash-atomic transaction.
+temp file and snapshots existence, bytes, SHA256, and size. The writer also
+checks existence and content freshness before parent creation, after temp
+writes, and between the two replacements. Rollback restores an old JSON
+snapshot only when the current target still equals this writer's bytes; a
+concurrent update is preserved and reported as an incomplete rollback. This is
+still a best-effort paired write and does not claim a cross-file crash-atomic
+transaction.
 
 ## Manifest binding
 

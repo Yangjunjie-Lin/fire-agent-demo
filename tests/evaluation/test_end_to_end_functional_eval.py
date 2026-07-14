@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -27,6 +28,8 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     DEFAULT_CASES,
     DEFAULT_OUTPUT,
     DEFAULT_SUMMARY_OUTPUT,
+    LoadedCaseBundle,
+    OutputFileSnapshot,
     OutputTargetPreflight,
     PairedOutputWriteError,
     assert_source_provenance_contract,
@@ -38,6 +41,7 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     describe_output_path,
     evaluate,
     evaluate_from_case_path,
+    load_case_bundle,
     load_cases,
     preflight_evaluation_output_targets,
     rel,
@@ -79,11 +83,13 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             "source_commit_stability_error": None,
             "source_tree_clean_at_start": True,
             "dirty_path_count": 0,
+            "git_status_entry_count": 0,
             "worktree_provenance_error": None,
             "provenance_captured_at": "2026-07-14T00:00:00+00:00",
             "provenance_capture_phase": "before_evaluation",
             "provenance_capture_scope": "preloaded_cases_entry",
             "commit_exact_reproduction_claimed": True,
+            "commit_exact_reproduction_scope": "git_visible_repository_state",
         }
         provenance.update(overrides)
         return provenance
@@ -141,13 +147,9 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             events.append("capture")
             return provenance
 
-        def _sha256(_path):
-            events.append("sha256_case_file")
-            return "0" * 64
-
-        def _load_cases(_path, max_cases=None):
-            events.append("load_cases")
-            return []
+        def _load_case_bundle(_path):
+            events.append("load_case_bundle")
+            return LoadedCaseBundle([], "0" * 64, 0)
 
         def _configure(_mode):
             events.append("configure_llm_mode")
@@ -160,18 +162,18 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
         argv = ["eval_end_to_end_functional.py", "--max-cases", "0", "--no-write"]
         with patch.object(e2e_module, "capture_source_provenance", side_effect=_capture):
-            with patch.object(e2e_module, "sha256_file", side_effect=_sha256):
-                with patch.object(e2e_module, "load_cases", side_effect=_load_cases):
-                    with patch.object(e2e_module, "configure_llm_mode", side_effect=_configure):
-                        with patch.object(e2e_module, "evaluate", side_effect=_evaluate):
-                            with patch.object(e2e_module, "restore_env"):
-                                with patch.object(sys, "argv", argv):
-                                    with contextlib.redirect_stdout(io.StringIO()):
-                                        e2e_module.main()
+            with patch.object(
+                e2e_module, "load_case_bundle", side_effect=_load_case_bundle
+            ):
+                with patch.object(e2e_module, "configure_llm_mode", side_effect=_configure):
+                    with patch.object(e2e_module, "evaluate", side_effect=_evaluate):
+                        with patch.object(e2e_module, "restore_env"):
+                            with patch.object(sys, "argv", argv):
+                                with contextlib.redirect_stdout(io.StringIO()):
+                                    e2e_module.main()
 
         self.assertEqual("capture", events[0])
-        self.assertLess(events.index("capture"), events.index("sha256_case_file"))
-        self.assertLess(events.index("capture"), events.index("load_cases"))
+        self.assertLess(events.index("capture"), events.index("load_case_bundle"))
         self.assertLess(events.index("capture"), events.index("configure_llm_mode"))
         self.assertLess(events.index("capture"), events.index("evaluate"))
 
@@ -186,13 +188,14 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             summary_path = tmp_path / "report.md"
             resolved_output = output_path.resolve()
             resolved_summary = summary_path.resolve()
+            absent_snapshot = OutputFileSnapshot(False, None, None, None)
             output_preflight = OutputTargetPreflight(
                 output_path=output_path,
                 summary_path=summary_path,
                 resolved_output=resolved_output,
                 resolved_summary=resolved_summary,
-                previous_json=None,
-                previous_summary=None,
+                output_snapshot=absent_snapshot,
+                summary_snapshot=absent_snapshot,
             )
 
             def _capture(*, capture_scope):
@@ -221,14 +224,10 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 ):
                     with patch.object(
                         e2e_module,
-                        "sha256_file",
-                        side_effect=lambda _path: events.append("sha") or "0" * 64,
+                        "load_case_bundle",
+                        side_effect=lambda _path: events.append("load_case_bundle")
+                        or LoadedCaseBundle([], "0" * 64, 0),
                     ):
-                        with patch.object(
-                            e2e_module,
-                            "load_cases",
-                            side_effect=lambda _path: events.append("load_cases") or [],
-                        ):
                             with patch.object(
                                 e2e_module,
                                 "configure_llm_mode",
@@ -250,8 +249,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                                                     e2e_module.main()
 
         self.assertEqual("capture", events[0])
-        self.assertLess(events.index("preflight"), events.index("sha"))
-        self.assertLess(events.index("preflight"), events.index("load_cases"))
+        self.assertLess(events.index("preflight"), events.index("load_case_bundle"))
         self.assertLess(events.index("preflight"), events.index("configure_llm"))
         self.assertLess(events.index("preflight"), events.index("evaluate"))
         self.assertLess(events.index("evaluate"), events.index("write"))
@@ -489,11 +487,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         }
         with patch.object(e2e_module, "capture_source_provenance", side_effect=_capture):
             with patch.object(
-                e2e_module, "sha256_file", side_effect=lambda _path: events.append("sha") or "0" * 64
+                e2e_module,
+                "load_case_bundle",
+                side_effect=lambda _path: events.append("load_case_bundle")
+                or LoadedCaseBundle([case], "0" * 64, 1),
             ):
-                with patch.object(
-                    e2e_module, "load_cases", side_effect=lambda _path: events.append("load_cases") or [case]
-                ):
                     with patch.object(
                         e2e_module,
                         "configure_llm_mode",
@@ -524,8 +522,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertEqual(
             [
                 "capture",
-                "sha",
-                "load_cases",
+                "load_case_bundle",
                 "configure_llm",
                 "load_pipeline",
                 "run_case",
@@ -595,7 +592,12 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             for payload in (stdout_payload, disk_payload):
                 self.assertTrue(payload["source_tree_clean_at_start"])
                 self.assertEqual(0, payload["dirty_path_count"])
+                self.assertEqual(0, payload["git_status_entry_count"])
                 self.assertTrue(payload["commit_exact_reproduction_claimed"])
+                self.assertEqual(
+                    "git_visible_repository_state",
+                    payload["commit_exact_reproduction_scope"],
+                )
                 self.assertIsNone(payload["source_commit_error"])
                 self.assertIsNone(payload["source_commit_after_error"])
                 self.assertTrue(payload["source_commit_stable_during_capture"])
@@ -618,16 +620,28 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             )
             self.assertEqual(stdout_payload["dirty_path_count"], disk_payload["dirty_path_count"])
             self.assertEqual(
+                stdout_payload["git_status_entry_count"],
+                disk_payload["git_status_entry_count"],
+            )
+            self.assertEqual(
                 stdout_payload["commit_exact_reproduction_claimed"],
                 disk_payload["commit_exact_reproduction_claimed"],
+            )
+            self.assertEqual(
+                stdout_payload["commit_exact_reproduction_scope"],
+                disk_payload["commit_exact_reproduction_scope"],
             )
             self.assertEqual(
                 stdout_payload["provenance_captured_at"],
                 disk_payload["provenance_captured_at"],
             )
             self.assertIn("- Source tree clean at start: `true`", markdown)
-            self.assertIn("- Dirty path count: `0`", markdown)
+            self.assertIn("- Git porcelain status entry count: `0`", markdown)
             self.assertIn("- Exact commit reproduction claimed: `true`", markdown)
+            self.assertIn(
+                "- Exact reproduction scope: `git_visible_repository_state`",
+                markdown,
+            )
             self.assertIn(
                 f"- Provenance captured at: `{stdout_payload['provenance_captured_at']}`",
                 markdown,
@@ -661,6 +675,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         payload_text = json.dumps(payload, ensure_ascii=False)
         self.assertFalse(payload["source_tree_clean_at_start"])
         self.assertEqual(2, payload["dirty_path_count"])
+        self.assertEqual(2, payload["git_status_entry_count"])
         self.assertFalse(payload["commit_exact_reproduction_claimed"])
         self.assertIsNone(payload["source_commit_error"])
         self.assertIsNone(payload["worktree_provenance_error"])
@@ -671,7 +686,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertNotIn("scripts/private_patch.py", markdown)
         self.assertNotIn("outputs/local_notes.txt", markdown)
         self.assertIn("- Source tree clean at start: `false`", markdown)
-        self.assertIn("- Dirty path count: `2`", markdown)
+        self.assertIn("- Git porcelain status entry count: `2`", markdown)
         self.assertIn("- Exact commit reproduction claimed: `false`", markdown)
         self.assertTrue(
             any(
@@ -703,6 +718,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         markdown = build_markdown_summary(payload)
         self.assertIsNone(payload["source_tree_clean_at_start"])
         self.assertIsNone(payload["dirty_path_count"])
+        self.assertIsNone(payload["git_status_entry_count"])
         self.assertFalse(payload["commit_exact_reproduction_claimed"])
         self.assertEqual(
             "OSError: git status --porcelain failed",
@@ -711,7 +727,10 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertFalse(payload["paid_api_used"])
         self.assertFalse(payload["real_world_execution_allowed"])
         self.assertIn("- Source tree clean at start: `unknown`", markdown)
-        self.assertIn("- Dirty path count: `unknown`", markdown)
+        self.assertIn(
+            "- Git porcelain status entry count: `unknown`",
+            markdown,
+        )
         self.assertIn("- Exact commit reproduction claimed: `false`", markdown)
         self.assertIn(
             "- Worktree provenance error: `OSError: git status --porcelain failed`",
@@ -1058,6 +1077,69 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing source provenance field"):
             assert_worktree_provenance_contract({})
 
+    def test_git_status_entry_count_and_exact_scope_contract(self):
+        valid = self._valid_source_provenance()
+        invalid_cases = (
+            (
+                {**valid, "git_status_entry_count": True},
+                "git_status_entry_count must be a non-negative integer or null",
+            ),
+            (
+                {**valid, "git_status_entry_count": -1},
+                "git_status_entry_count must be a non-negative integer or null",
+            ),
+            (
+                {**valid, "git_status_entry_count": 1},
+                "git_status_entry_count must equal dirty_path_count",
+            ),
+            (
+                {
+                    **valid,
+                    "source_tree_clean_at_start": True,
+                    "dirty_path_count": 1,
+                    "git_status_entry_count": 1,
+                    "commit_exact_reproduction_claimed": False,
+                },
+                "clean source tree requires git_status_entry_count=0",
+            ),
+            (
+                {
+                    **valid,
+                    "source_tree_clean_at_start": False,
+                    "dirty_path_count": 0,
+                    "git_status_entry_count": 0,
+                    "commit_exact_reproduction_claimed": False,
+                },
+                "dirty source tree requires git_status_entry_count>=1",
+            ),
+            (
+                {
+                    key: value
+                    for key, value in valid.items()
+                    if key != "commit_exact_reproduction_scope"
+                },
+                "missing source provenance field: commit_exact_reproduction_scope",
+            ),
+            (
+                {**valid, "commit_exact_reproduction_scope": "entire_environment"},
+                "commit_exact_reproduction_scope must equal",
+            ),
+        )
+        for payload, message in invalid_cases:
+            with self.subTest(message=message):
+                errors = validate_source_provenance(payload)
+                self.assertTrue(any(message in error for error in errors), errors)
+
+        unknown = {
+            **valid,
+            "source_tree_clean_at_start": None,
+            "dirty_path_count": None,
+            "git_status_entry_count": None,
+            "worktree_provenance_error": "git failed",
+            "commit_exact_reproduction_claimed": False,
+        }
+        self.assertEqual([], validate_source_provenance(unknown))
+
     def test_default_case_source_metadata(self):
         old_env = configure_llm_mode("off")
         try:
@@ -1259,6 +1341,144 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             load_cases(DEFAULT_CASES, max_cases=-1)
         with self.assertRaisesRegex(ValueError, "max_cases must be a non-negative integer or None"):
             load_cases(DEFAULT_CASES, max_cases=True)
+
+    def test_case_bundle_single_read_binds_sha_size_parse_and_post_read_mutation(self):
+        raw_a = (
+            b'{"case_id":"a","scenario":"from-a","oracle":{}}\n'
+            b"\n"
+        )
+        raw_b = b'{"case_id":"b","scenario":"from-b","oracle":{}}\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "cases.jsonl"
+            case_path.write_bytes(raw_a)
+            path_class = type(case_path)
+            original_read_bytes = path_class.read_bytes
+            read_count = 0
+
+            def _read_once(path_self):
+                nonlocal read_count
+                read_count += 1
+                captured = original_read_bytes(path_self)
+                case_path.write_bytes(raw_b)
+                return captured
+
+            with patch.object(
+                path_class,
+                "read_bytes",
+                autospec=True,
+                side_effect=_read_once,
+            ):
+                bundle = load_case_bundle(case_path)
+
+            self.assertEqual(1, read_count)
+            self.assertEqual(hashlib.sha256(raw_a).hexdigest(), bundle.raw_sha256)
+            self.assertEqual(len(raw_a), bundle.raw_size_bytes)
+            self.assertEqual(["a"], [case["case_id"] for case in bundle.cases])
+            self.assertEqual(raw_b, case_path.read_bytes())
+
+    def test_evaluate_from_case_path_uses_only_loaded_bundle_after_disk_mutation(self):
+        raw_a = b'{"case_id":"a","scenario":"from-a","oracle":{}}\n'
+        raw_b = b'{"case_id":"b","scenario":"from-b","oracle":{}}\n'
+        provenance = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+
+        class _Core:
+            def run_full_pipeline(self, scenario, **_kwargs):
+                self.scenario = scenario
+                return {}
+
+        core = _Core()
+        evaluated_case = {
+            "case_id": "a",
+            "strict_pass": True,
+            "normal_input_output_accuracy": 1.0,
+            "output_checks": {},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "cases.jsonl"
+            case_path.write_bytes(raw_a)
+            path_class = type(case_path)
+            original_read_bytes = path_class.read_bytes
+            read_count = 0
+
+            def _read_and_mutate(path_self):
+                nonlocal read_count
+                read_count += 1
+                captured = original_read_bytes(path_self)
+                case_path.write_bytes(raw_b)
+                return captured
+
+            with patch.object(
+                path_class,
+                "read_bytes",
+                autospec=True,
+                side_effect=_read_and_mutate,
+            ):
+                with patch.object(e2e_module, "sha256_file", side_effect=AssertionError):
+                    with patch.object(e2e_module, "load_cases", side_effect=AssertionError):
+                        with patch.object(e2e_module, "load_core_pipeline", return_value=core):
+                            with patch.object(
+                                e2e_module,
+                                "evaluate_case",
+                                return_value=evaluated_case,
+                            ):
+                                payload = evaluate_from_case_path(
+                                    case_source=case_path,
+                                    max_cases=1,
+                                    llm_mode="off",
+                                    show_cases=False,
+                                    source_provenance=provenance,
+                                )
+
+            self.assertEqual(1, read_count)
+            self.assertEqual("from-a", core.scenario)
+            self.assertEqual(hashlib.sha256(raw_a).hexdigest(), payload["case_file_sha256"])
+            self.assertEqual(len(raw_a), payload["case_file_size_bytes"])
+            self.assertEqual(1, payload["source_case_count"])
+            self.assertEqual(1, payload["evaluated_case_count"])
+            self.assertEqual(raw_b, case_path.read_bytes())
+
+    def test_case_bundle_max_zero_still_validates_full_source(self):
+        raw = (
+            b'{"case_id":"a","scenario":"one","oracle":{}}\n'
+            b'{"case_id":"b","scenario":"two","oracle":{}}\n'
+        )
+        provenance = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "cases.jsonl"
+            case_path.write_bytes(raw)
+            payload = evaluate_from_case_path(
+                case_source=case_path,
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+                source_provenance=provenance,
+            )
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), payload["case_file_sha256"])
+        self.assertEqual(len(raw), payload["case_file_size_bytes"])
+        self.assertEqual(2, payload["source_case_count"])
+        self.assertEqual(0, payload["evaluated_case_count"])
+
+    def test_case_bundle_invalid_inputs_fail_closed_without_absolute_path(self):
+        invalid_sources = (
+            (b"\xff\n", "not valid UTF-8"),
+            (b"{not-json}\n", "not valid JSON"),
+            (b"[]\n", "is not an object"),
+            (b'{"case_id":"a","scenario":"one"}\n', "misses case_id/scenario/oracle"),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "external-cases.jsonl"
+            for raw, expected in invalid_sources:
+                with self.subTest(expected=expected):
+                    case_path.write_bytes(raw)
+                    with self.assertRaises(ValueError) as raised:
+                        load_case_bundle(case_path)
+                    self.assertIn(expected, str(raised.exception))
+                    self.assertIn(case_path.name, str(raised.exception))
+                    self.assertNotIn(tmp, str(raised.exception))
 
     def test_default_output_paths(self):
         self.assertEqual(
@@ -1999,6 +2219,248 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertTrue(summary_path.is_file())
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
 
+    def test_output_preflight_captures_existence_content_sha_and_size(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            json_path = tmp_path / "result.json"
+            summary_path = tmp_path / "report.md"
+            previous = b'{"old":true}'
+            json_path.write_bytes(previous)
+            preflight = preflight_evaluation_output_targets(
+                output_path=json_path,
+                summary_path=summary_path,
+            )
+
+            self.assertTrue(preflight.output_snapshot.existed)
+            self.assertEqual(previous, preflight.output_snapshot.content)
+            self.assertEqual(
+                hashlib.sha256(previous).hexdigest(),
+                preflight.output_snapshot.sha256,
+            )
+            self.assertEqual(len(previous), preflight.output_snapshot.size_bytes)
+            self.assertFalse(preflight.summary_snapshot.existed)
+            self.assertIsNone(preflight.summary_snapshot.content)
+            self.assertIsNone(preflight.summary_snapshot.sha256)
+            self.assertIsNone(preflight.summary_snapshot.size_bytes)
+            self.assertEqual(previous, preflight.previous_json)
+            self.assertIsNone(preflight.previous_summary)
+
+    def test_stale_output_snapshot_appearance_is_rejected_without_side_effects(self):
+        for changed_label in ("JSON", "Markdown"):
+            with self.subTest(changed_label=changed_label):
+                with tempfile.TemporaryDirectory() as tmp:
+                    tmp_path = Path(tmp)
+                    json_path = tmp_path / "result.json"
+                    summary_path = tmp_path / "report.md"
+                    changed_path = json_path if changed_label == "JSON" else summary_path
+                    other_path = summary_path if changed_label == "JSON" else json_path
+                    preflight = preflight_evaluation_output_targets(
+                        output_path=json_path,
+                        summary_path=summary_path,
+                    )
+                    concurrent = b"concurrent"
+                    changed_path.write_bytes(concurrent)
+
+                    with self.assertRaisesRegex(
+                        PairedOutputWriteError,
+                        f"target appeared after preflight: {changed_label}",
+                    ):
+                        write_evaluation_outputs(
+                            self._zero_case_payload(),
+                            preflight=preflight,
+                        )
+                    self.assertEqual(concurrent, changed_path.read_bytes())
+                    self.assertFalse(other_path.exists())
+                    self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_stale_output_snapshot_disappearance_is_rejected_without_side_effects(self):
+        for changed_label in ("JSON", "Markdown"):
+            with self.subTest(changed_label=changed_label):
+                with tempfile.TemporaryDirectory() as tmp:
+                    tmp_path = Path(tmp)
+                    json_path = tmp_path / "result.json"
+                    summary_path = tmp_path / "report.md"
+                    json_path.write_bytes(b"old-json")
+                    summary_path.write_bytes(b"old-markdown")
+                    changed_path = json_path if changed_label == "JSON" else summary_path
+                    other_path = summary_path if changed_label == "JSON" else json_path
+                    other_before = other_path.read_bytes()
+                    preflight = preflight_evaluation_output_targets(
+                        output_path=json_path,
+                        summary_path=summary_path,
+                    )
+                    changed_path.unlink()
+
+                    with self.assertRaisesRegex(
+                        PairedOutputWriteError,
+                        f"target disappeared after preflight: {changed_label}",
+                    ):
+                        write_evaluation_outputs(
+                            self._zero_case_payload(),
+                            preflight=preflight,
+                        )
+                    self.assertFalse(changed_path.exists())
+                    self.assertEqual(other_before, other_path.read_bytes())
+                    self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_stale_output_snapshot_same_size_content_change_is_rejected(self):
+        for changed_label in ("JSON", "Markdown"):
+            with self.subTest(changed_label=changed_label):
+                with tempfile.TemporaryDirectory() as tmp:
+                    tmp_path = Path(tmp)
+                    json_path = tmp_path / "result.json"
+                    summary_path = tmp_path / "report.md"
+                    json_path.write_bytes(b"old-json")
+                    summary_path.write_bytes(b"old-markdown")
+                    changed_path = json_path if changed_label == "JSON" else summary_path
+                    other_path = summary_path if changed_label == "JSON" else json_path
+                    other_before = other_path.read_bytes()
+                    old = changed_path.read_bytes()
+                    preflight = preflight_evaluation_output_targets(
+                        output_path=json_path,
+                        summary_path=summary_path,
+                    )
+                    concurrent = bytes([old[0] ^ 1]) + old[1:]
+                    self.assertEqual(len(old), len(concurrent))
+                    changed_path.write_bytes(concurrent)
+
+                    with self.assertRaisesRegex(
+                        PairedOutputWriteError,
+                        f"content changed after preflight: {changed_label}",
+                    ):
+                        write_evaluation_outputs(
+                            self._zero_case_payload(),
+                            preflight=preflight,
+                        )
+                    self.assertEqual(concurrent, changed_path.read_bytes())
+                    self.assertEqual(other_before, other_path.read_bytes())
+                    self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_stale_output_snapshot_directory_change_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            json_path = tmp_path / "result.json"
+            summary_path = tmp_path / "report.md"
+            json_path.write_bytes(b"old-json")
+            summary_path.write_bytes(b"old-markdown")
+            preflight = preflight_evaluation_output_targets(
+                output_path=json_path,
+                summary_path=summary_path,
+            )
+            json_path.unlink()
+            json_path.mkdir()
+
+            with self.assertRaises(PairedOutputWriteError):
+                write_evaluation_outputs(
+                    self._zero_case_payload(),
+                    preflight=preflight,
+                )
+            self.assertTrue(json_path.is_dir())
+            self.assertEqual(b"old-markdown", summary_path.read_bytes())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_output_snapshot_checks_run_before_temp_and_each_replace(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            json_path = tmp_path / "json" / "result.json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            preflight = preflight_evaluation_output_targets(
+                output_path=json_path,
+                summary_path=summary_path,
+            )
+            with patch.object(
+                e2e_module,
+                "_revalidate_output_preflight",
+                wraps=e2e_module._revalidate_output_preflight,
+            ) as revalidate:
+                with patch.object(
+                    e2e_module,
+                    "_assert_output_snapshot_unchanged",
+                    wraps=e2e_module._assert_output_snapshot_unchanged,
+                ) as snapshot_check:
+                    write_evaluation_outputs(
+                        self._zero_case_payload(),
+                        preflight=preflight,
+                    )
+            self.assertEqual(3, revalidate.call_count)
+            self.assertEqual(7, snapshot_check.call_count)
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_markdown_change_after_json_replace_is_rejected_and_json_rolls_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            json_path = tmp_path / "result.json"
+            summary_path = tmp_path / "report.md"
+            json_path.write_bytes(b"old-json")
+            summary_path.write_bytes(b"old-markdown")
+            preflight = preflight_evaluation_output_targets(
+                output_path=json_path,
+                summary_path=summary_path,
+            )
+            original_replace = e2e_module._replace_file
+
+            def _replace_then_mutate_markdown(source: Path, target: Path) -> None:
+                original_replace(source, target)
+                if target == json_path:
+                    summary_path.write_bytes(b"concurrent-markdown")
+
+            with patch.object(
+                e2e_module,
+                "_replace_file",
+                side_effect=_replace_then_mutate_markdown,
+            ):
+                with self.assertRaisesRegex(
+                    PairedOutputWriteError,
+                    "content changed after preflight: Markdown",
+                ):
+                    write_evaluation_outputs(
+                        self._zero_case_payload(),
+                        preflight=preflight,
+                    )
+            self.assertEqual(b"old-json", json_path.read_bytes())
+            self.assertEqual(b"concurrent-markdown", summary_path.read_bytes())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_rollback_conflict_preserves_concurrent_json_and_original_cause(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            json_path = tmp_path / "result.json"
+            summary_path = tmp_path / "report.md"
+            json_path.write_bytes(b"old-json")
+            summary_path.write_bytes(b"old-markdown")
+            preflight = preflight_evaluation_output_targets(
+                output_path=json_path,
+                summary_path=summary_path,
+            )
+            original_replace = e2e_module._replace_file
+
+            def _fail_markdown_after_json_change(source: Path, target: Path) -> None:
+                if target == summary_path:
+                    json_path.write_bytes(b"third-party-json")
+                    raise OSError("forced markdown replace failure")
+                original_replace(source, target)
+
+            with patch.object(
+                e2e_module,
+                "_replace_file",
+                side_effect=_fail_markdown_after_json_change,
+            ):
+                with self.assertRaises(PairedOutputWriteError) as raised:
+                    write_evaluation_outputs(
+                        self._zero_case_payload(),
+                        preflight=preflight,
+                    )
+
+            message = str(raised.exception)
+            self.assertIn("forced markdown replace failure", message)
+            self.assertIn("JSON rollback conflict", message)
+            self.assertIn("rollback incomplete", message)
+            self.assertIn("concurrent modification preserved", message)
+            self.assertIsInstance(raised.exception.__cause__, OSError)
+            self.assertEqual(b"third-party-json", json_path.read_bytes())
+            self.assertEqual(b"old-markdown", summary_path.read_bytes())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
     def test_write_rejects_target_symlink_change_after_preflight(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -2398,6 +2860,28 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertIn(str(payload["end_to_end_summary"]["normal_input_output_accuracy"]), markdown)
         self.assertIn(payload["case_source"], markdown)
         self.assertIn("engineering e2e", markdown.lower())
+
+    def test_reproduction_docs_define_entry_count_and_excluded_scope(self):
+        documents = (
+            REPO_ROOT / "scripts/evaluation/full_pipeline/README.md",
+            REPO_ROOT / "docs/en/evaluation/fireagent_bench/reproducibility.md",
+            REPO_ROOT / "docs/zh-CN/05-评估与复现.md",
+        )
+        for path in documents:
+            with self.subTest(path=path.name):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("git_status_entry_count", text)
+                self.assertIn("git_visible_repository_state", text)
+                self.assertIn("dirty_path_count", text)
+                for excluded_pattern in (
+                    r"ignored files",
+                    r"environment variables|环境变量",
+                    r"databases|数据库",
+                    r"caches|缓存",
+                    r"operating system|操作系统",
+                    r"hardware|硬件",
+                ):
+                    self.assertRegex(text, excluded_pattern)
 
 
 if __name__ == "__main__":
