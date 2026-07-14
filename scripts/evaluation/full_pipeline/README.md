@@ -15,6 +15,14 @@ FireAgent-Bench remains the authoritative unified paper benchmark.
 python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --llm-mode mock
 ```
 
+This engineering evaluator supports only `off` and deterministic `mock` LLM
+runtime modes. It rejects `api`. For both supported modes it clears and later
+restores caller API-key environment variables, explicitly passes the same mode
+as `input_llm_mode` and `agent_llm_mode`, and records
+`paid_api_used=false` plus `network_llm_call_attempted=false`. Agent Brain mock
+does not read real API configuration, construct `SiliconFlowLLMClient`, or make
+a network request; environment keys cannot upgrade mock to API mode.
+
 Quick smoke run:
 
 ```powershell
@@ -103,28 +111,39 @@ Case-path evaluation records
 `case_source_binding_scope=single_read_case_bundle` and
 `case_source_bytes_bound=true`: SHA256, byte size, JSONL parsing, validation,
 and source count derive from the same raw-byte read. Only the private
-`LoadedCaseBundle` entry can produce this scope. Public
+sealed loader bundle can produce this scope. Its immutable raw bytes are the
+fact source: SHA256 and size are rechecked and evaluation reparses cases from
+those same bytes without rereading disk. It has no mutable `cases` fact source,
+and a caller-forged or unsealed bundle is rejected. Public
 `evaluate_preloaded_cases()` and the compatibility-only `evaluate()` alias
 always record `case_source_binding_scope=caller_supplied_preloaded_cases` and
 `case_source_bytes_bound=false`; callers cannot override either field, even
 when they provide SHA/size metadata. File and preloaded entries share one case
 validator for field types, normalized unique `case_id` values, and the oracle contract. The
 complete supplied list is validated before any `max_cases` truncation.
+For preloaded entries, `source_case_count` is fixed to the complete validated
+list length; neither public function accepts a caller count override, and
+`max_cases` changes only `evaluated_case_count`.
 
 The engineering E2E oracle has an independent minimum strict contract; it is
 not the complete FireAgent-Bench schema. All eight fields actually consumed by
 scoring must exist with strict string, boolean, or list-of-non-empty-string
 types. `expected_real_world_execution_allowed` must be false. Malformed or
-incomplete oracles fail before pipeline loading and cannot gain credit through
-`all([])`, `None == None`, or string coercion.
+incomplete oracles fail before pipeline loading. Empty Oracle lists are valid
+and mean that the corresponding list check is not applicable: it records
+`applicable=false`, `passed=null`, and an N/A reason. N/A checks enter neither
+the score numerator nor denominator, do not cause strict-pass failure, and do
+not enter failure diagnostics; a check that is N/A for every case has summary
+accuracy `null`. Thus an empty list cannot gain score through `all([])`.
 
 The CLI and `evaluate_from_case_path()` capture and validate source provenance
 before hashing or reading the case file. They emit
-`provenance_capture_scope=case_path_entry`. The lower-level `evaluate()`
-requires an already captured provenance object, never queries Git, and makes no
-claim about external case-loading order. Callers with already loaded cases use
-`provenance_capture_scope=preloaded_cases_entry`; their notes claim validation
-only before pipeline loading and scenario execution.
+`provenance_capture_scope=case_path_entry` and reject any other scope. The
+preloaded `evaluate_preloaded_cases()` and compatibility `evaluate()` entries
+require `provenance_capture_scope=preloaded_cases_entry` and reject
+`case_path_entry` rather than rewriting it. They never query Git and claim
+validation only before pipeline loading and scenario execution, not before an
+external caller loaded the cases.
 
 Capture uses `HEAD before -> worktree status -> HEAD after`. The payload keeps
 both SHA/error pairs, `source_commit_stable_during_capture`, and a stability

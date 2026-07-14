@@ -309,6 +309,7 @@ def run_full_pipeline(
                 behavior,
                 mode="llm_primary",
                 enable_llm=agent_llm_enabled,
+                llm_runtime_mode=resolved_agent_llm_mode,
                 risk_assessment=risk,
                 evidence_registry=evidence_registry,
             )

@@ -105,15 +105,23 @@ Without `--require-clean-start`, this is an engineering regeneration path — it
 
 ## Engineering E2E provenance and paired outputs
 
+The engineering E2E evaluator accepts only `off` and deterministic `mock`; it
+rejects `api`. Every public entry clears and restores caller LLM API-key
+variables and explicitly passes the selected mode to both input normalization
+and Agent Brain. Mock reads no real API configuration, constructs no
+`SiliconFlowLLMClient`, and makes no network request. Results therefore record
+the runtime contract `paid_api_used=false` and
+`network_llm_call_attempted=false`.
+
 The CLI and `evaluate_from_case_path()` capture and validate source provenance
 before hashing or reading the case file, configuring LLM mode, loading the
 pipeline, or executing a scenario. These case-path entries emit
-`provenance_capture_scope=case_path_entry`. The lower-level `evaluate()`
-requires supplied provenance, does not query Git, and does not claim that
-capture preceded case loading performed by an external caller. Such callers
-must explicitly use `provenance_capture_scope=preloaded_cases_entry`, which
-claims validation only before pipeline loading and scenario execution. JSON,
-Markdown, and stdout carry the same scope and snapshot.
+`provenance_capture_scope=case_path_entry` and reject the preloaded scope.
+`evaluate_preloaded_cases()` and compatibility `evaluate()` require supplied
+`provenance_capture_scope=preloaded_cases_entry` and reject `case_path_entry`
+rather than silently rewriting it. They do not query Git or claim capture
+preceded case loading performed by an external caller. JSON, Markdown, and
+stdout carry the same scope and snapshot.
 
 Provenance capture uses `HEAD before -> worktree status -> HEAD after` and
 records both SHA/error pairs plus `source_commit_stable_during_capture` and a
@@ -135,22 +143,32 @@ decoding, JSONL parsing, validation, and `source_case_count` all derive from
 those same bytes. `max_cases` truncation happens only after full validation;
 therefore `max_cases=0` still binds and validates the complete source.
 This mode records `case_source_binding_scope=single_read_case_bundle` and
-`case_source_bytes_bound=true`. Only the private `LoadedCaseBundle` entry can
-produce that structural claim. Public `evaluate_preloaded_cases()` and the
+`case_source_bytes_bound=true`. Only the private sealed loader bundle can
+produce that structural claim. Immutable raw bytes are its fact source; SHA256
+and size are rechecked and cases are reparsed from those bytes for evaluation,
+without rereading disk. The bundle exposes no mutable `cases` fact source, and
+forged or unsealed bundles are rejected. Public `evaluate_preloaded_cases()` and the
 compatibility-only `evaluate()` alias always record
 `caller_supplied_preloaded_cases` with `case_source_bytes_bound=false`; callers
 cannot override these values, even when they provide SHA/size metadata. File
 and preloaded entries share the same field, oracle, normalization, and
 duplicate-`case_id` validator, applied to the complete supplied source before
 `max_cases` truncation.
+For a preloaded entry, `source_case_count` is exactly the complete validated
+list length. The public APIs accept no count override, and `max_cases` changes
+only `evaluated_case_count`.
 
 The engineering E2E oracle has an independent minimum strict contract, not the
 complete FireAgent-Bench schema. All eight fields consumed by scoring are
 required and must have their exact non-empty-string, boolean, or
 list-of-non-empty-string types. List values are unique after trimming, and
 `expected_real_world_execution_allowed` must be false. Malformed or incomplete
-oracles fail before pipeline loading; empty lists, missing `None` values, and
-string coercion cannot create vacuous scoring credit.
+oracles fail before pipeline loading. An empty Oracle list means its list check
+is not applicable and records `applicable=false`, `passed=null`, plus an N/A
+reason. N/A checks are omitted from the score numerator and denominator,
+strict-pass failures, and failure diagnostics. Summary accuracy is `null` when
+a check has zero applicable cases. Empty lists therefore cannot gain credit
+through `all([])`; scalar checks remain always applicable.
 
 Except with `--no-write`, CLI output preflight completes before case loading,
 LLM configuration, and pipeline loading. The safety order is target symlink,

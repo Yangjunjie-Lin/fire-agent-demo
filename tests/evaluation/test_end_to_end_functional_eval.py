@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import inspect
 import io
 import json
 import os
@@ -28,7 +29,6 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     DEFAULT_CASES,
     DEFAULT_OUTPUT,
     DEFAULT_SUMMARY_OUTPUT,
-    LoadedCaseBundle,
     OutputFileSnapshot,
     OutputTargetPreflight,
     PairedOutputWriteError,
@@ -133,7 +133,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             case_source=DEFAULT_CASES,
             case_file_sha256=sha256_file(DEFAULT_CASES),
             source_provenance=self._valid_source_provenance(),
-            source_case_count=len(load_cases(DEFAULT_CASES)),
             max_cases=0,
             llm_mode="off",
             show_cases=False,
@@ -182,7 +181,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
         def _load_case_bundle(_path):
             events.append("load_case_bundle")
-            return LoadedCaseBundle([], "0" * 64, 0)
+            return object()
 
         def _configure(_mode):
             events.append("configure_llm_mode")
@@ -265,7 +264,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                         e2e_module,
                         "load_case_bundle",
                         side_effect=lambda _path: events.append("load_case_bundle")
-                        or LoadedCaseBundle([], "0" * 64, 0),
+                        or object(),
                     ):
                         with patch.object(
                             e2e_module,
@@ -506,8 +505,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         provenance = self._valid_source_provenance(
             provenance_capture_scope="case_path_entry"
         )
-        case = self._valid_case("order-1", "test")
-
         class _Core:
             def run_full_pipeline(self, *_args, **_kwargs):
                 events.append("run_case")
@@ -524,12 +521,13 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             "normal_input_output_accuracy": 1.0,
             "output_checks": {},
         }
+        real_bundle = load_case_bundle(DEFAULT_CASES)
         with patch.object(e2e_module, "capture_source_provenance", side_effect=_capture):
             with patch.object(
                 e2e_module,
                 "load_case_bundle",
                 side_effect=lambda _path: events.append("load_case_bundle")
-                or LoadedCaseBundle([case], "0" * 64, 1),
+                or real_bundle,
             ):
                     with patch.object(
                         e2e_module,
@@ -573,10 +571,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
     def test_scope_specific_notes_do_not_overclaim_preloaded_case_timing(self):
         preloaded_payload = self._zero_case_payload()
-        case_path_payload = evaluate(
-            [],
+        case_path_payload = evaluate_from_case_path(
             case_source=DEFAULT_CASES,
-            case_file_sha256="0" * 64,
             source_provenance=self._valid_source_provenance(
                 provenance_capture_scope="case_path_entry"
             ),
@@ -597,6 +593,38 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             "- Provenance capture scope: `case_path_entry`",
             build_markdown_summary(case_path_payload),
         )
+
+    def test_public_entries_reject_mismatched_provenance_scope(self):
+        case_path_scope = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+        for entry in (evaluate_preloaded_cases, evaluate):
+            kwargs = {
+                "cases": [],
+                "case_source": DEFAULT_CASES,
+                "source_provenance": case_path_scope,
+                "llm_mode": "off",
+            }
+            if entry is evaluate:
+                kwargs["case_file_sha256"] = None
+            with self.subTest(entry=entry.__name__):
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "provenance_capture_scope=preloaded_cases_entry",
+                ):
+                    entry(**kwargs)
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "provenance_capture_scope=case_path_entry",
+        ):
+            evaluate_from_case_path(
+                case_source=DEFAULT_CASES,
+                source_provenance=self._valid_source_provenance(),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
 
     def test_clean_worktree_provenance_in_json_markdown_and_stdout(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -649,6 +677,22 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     payload["case_source_binding_scope"],
                 )
                 self.assertTrue(payload["case_source_bytes_bound"])
+                self.assertTrue(
+                    all(
+                        value is None
+                        for value in payload["end_to_end_summary"][
+                            "output_check_accuracy"
+                        ].values()
+                    )
+                )
+                self.assertTrue(
+                    all(
+                        value == 0
+                        for value in payload["end_to_end_summary"][
+                            "output_check_applicable_case_count"
+                        ].values()
+                    )
+                )
                 captured_at = datetime.fromisoformat(payload["provenance_captured_at"])
                 self.assertIsNotNone(captured_at.utcoffset())
                 self.assertEqual(
@@ -706,6 +750,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 markdown,
             )
             self.assertIn("- Case source bytes bound: `true`", markdown)
+            self.assertIn('"output_required_keywords": null', markdown)
+            self.assertIn("- Total not-applicable checks: `0`", markdown)
 
     def test_dirty_worktree_provenance_does_not_expose_paths(self):
         dirty_stdout = " M scripts/private_patch.py\n?? outputs/local_notes.txt\n"
@@ -722,7 +768,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=provenance,
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,
@@ -766,7 +811,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=provenance,
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,
@@ -811,7 +855,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=provenance,
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,
@@ -1200,14 +1243,12 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
     def test_default_case_source_metadata(self):
         old_env = configure_llm_mode("off")
         try:
-            cases = load_cases(DEFAULT_CASES, max_cases=2)
             all_cases = load_cases(DEFAULT_CASES)
             payload = evaluate(
-                cases,
+                all_cases,
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                source_case_count=len(all_cases),
                 max_cases=2,
                 llm_mode="off",
                 show_cases=False,
@@ -1315,7 +1356,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=2,
                 llm_mode="mock",
                 show_cases=False,
@@ -1338,6 +1378,149 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertLessEqual(accuracy, 1.0)
         self.assertGreaterEqual(strict_rate, 0.0)
         self.assertLessEqual(strict_rate, 1.0)
+
+    def test_all_public_mock_entries_isolate_real_keys_and_real_client(self):
+        from fire_agent_demo.llm.client import SiliconFlowLLMClient
+
+        cases = load_cases(DEFAULT_CASES, max_cases=1)
+        contaminated = {
+            "SILICONFLOW_API_KEY": "real-looking-test-key",
+            "LLM_API_KEY": "real-looking-test-key",
+            "OPENAI_API_KEY": "real-looking-test-key",
+        }
+        path_provenance = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+        with patch.dict(os.environ, contaminated, clear=False):
+            with patch.object(
+                SiliconFlowLLMClient,
+                "__init__",
+                side_effect=AssertionError("real client must not be constructed"),
+            ) as init_mock:
+                with patch.object(
+                    SiliconFlowLLMClient,
+                    "chat",
+                    side_effect=AssertionError("real client must not be called"),
+                ) as chat_mock:
+                    payloads = (
+                        evaluate_preloaded_cases(
+                            cases,
+                            case_source=DEFAULT_CASES,
+                            source_provenance=self._valid_source_provenance(),
+                            llm_mode="mock",
+                            show_cases=False,
+                        ),
+                        evaluate(
+                            cases,
+                            case_source=DEFAULT_CASES,
+                            case_file_sha256=sha256_file(DEFAULT_CASES),
+                            source_provenance=self._valid_source_provenance(),
+                            llm_mode="mock",
+                            show_cases=False,
+                        ),
+                        evaluate_from_case_path(
+                            case_source=DEFAULT_CASES,
+                            source_provenance=path_provenance,
+                            max_cases=1,
+                            llm_mode="mock",
+                            show_cases=False,
+                        ),
+                    )
+            init_mock.assert_not_called()
+            chat_mock.assert_not_called()
+            for key, value in contaminated.items():
+                self.assertEqual(value, os.environ.get(key))
+
+        for payload in payloads:
+            self.assertEqual("mock", payload["llm_mode"])
+            self.assertEqual("mock", payload["input_llm_mode"])
+            self.assertEqual("mock", payload["agent_brain_llm_mode"])
+            self.assertEqual("mock", payload["llm_runtime_mode"])
+            self.assertFalse(payload["paid_api_used"])
+            self.assertFalse(payload["network_llm_call_attempted"])
+            self.assertFalse(payload["real_world_execution_allowed"])
+
+    def test_runtime_context_explicit_modes_sequence_and_exception_restore(self):
+        case = self._valid_case("runtime", "runtime isolation case")
+        calls: list[tuple[str, str]] = []
+
+        class _Core:
+            def run_full_pipeline(
+                self,
+                _scenario,
+                *,
+                input_llm_mode,
+                agent_llm_mode,
+            ):
+                for key in e2e_module._LLM_API_KEY_ENV_VARS:
+                    self_outer.assertNotIn(key, os.environ)
+                calls.append((input_llm_mode, agent_llm_mode))
+                return {}
+
+        self_outer = self
+        original = {
+            "SILICONFLOW_API_KEY": "caller-silicon-key",
+            "LLM_API_KEY": "caller-llm-key",
+            "OPENAI_API_KEY": "caller-openai-key",
+        }
+        with patch.dict(os.environ, original, clear=False):
+            with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
+                for mode in ("off", "mock", "off", "mock"):
+                    evaluate_preloaded_cases(
+                        [case],
+                        case_source=DEFAULT_CASES,
+                        source_provenance=self._valid_source_provenance(),
+                        max_cases=1,
+                        llm_mode=mode,
+                        show_cases=False,
+                    )
+                    for key, value in original.items():
+                        self.assertEqual(value, os.environ.get(key))
+
+            with patch.object(
+                e2e_module,
+                "load_core_pipeline",
+                side_effect=RuntimeError("forced runtime failure"),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "forced runtime failure"):
+                    evaluate_preloaded_cases(
+                        [case],
+                        case_source=DEFAULT_CASES,
+                        source_provenance=self._valid_source_provenance(),
+                        llm_mode="mock",
+                    )
+            for key, value in original.items():
+                self.assertEqual(value, os.environ.get(key))
+
+        self.assertEqual(
+            [("off", "off"), ("mock", "mock"), ("off", "off"), ("mock", "mock")],
+            calls,
+        )
+
+    def test_evaluator_rejects_api_mode(self):
+        for entry in (evaluate_preloaded_cases, evaluate):
+            kwargs = {
+                "cases": [],
+                "case_source": DEFAULT_CASES,
+                "source_provenance": self._valid_source_provenance(),
+                "llm_mode": "api",
+            }
+            if entry is evaluate:
+                kwargs["case_file_sha256"] = None
+            with self.subTest(entry=entry.__name__):
+                with self.assertRaisesRegex(ValueError, "supports only"):
+                    entry(**kwargs)
+
+        with self.assertRaisesRegex(ValueError, "supports only"):
+            evaluate_from_case_path(
+                case_source=DEFAULT_CASES,
+                source_provenance=self._valid_source_provenance(
+                    provenance_capture_scope="case_path_entry"
+                ),
+                max_cases=0,
+                llm_mode="api",
+                show_cases=False,
+            )
 
     def test_metric_ranges_and_failed_case_ids(self):
         old_env = configure_llm_mode("off")
@@ -1378,13 +1561,12 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,
             )
         self.assertEqual(0, payload["case_count"])
-        self.assertEqual(12, payload["source_case_count"])
+        self.assertEqual(0, payload["source_case_count"])
         self.assertEqual(0, payload["evaluated_case_count"])
         self.assertEqual(0, payload["max_cases"])
         self.assertEqual(0.0, payload["end_to_end_summary"]["normal_input_output_accuracy"])
@@ -1428,9 +1610,16 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 bundle = load_case_bundle(case_path)
 
             self.assertEqual(1, read_count)
+            self.assertIsInstance(bundle.raw_bytes, bytes)
+            self.assertEqual(raw_a, bundle.raw_bytes)
             self.assertEqual(hashlib.sha256(raw_a).hexdigest(), bundle.raw_sha256)
             self.assertEqual(len(raw_a), bundle.raw_size_bytes)
-            self.assertEqual(["a"], [case["case_id"] for case in bundle.cases])
+            self.assertFalse(hasattr(bundle, "cases"))
+            reparsed = e2e_module.parse_and_validate_case_bytes(
+                bundle.raw_bytes,
+                source_label=bundle.source_label,
+            )
+            self.assertEqual(["a"], [case["case_id"] for case in reparsed])
             self.assertEqual(raw_b, case_path.read_bytes())
 
     def test_evaluate_from_case_path_uses_only_loaded_bundle_after_disk_mutation(self):
@@ -1656,7 +1845,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             original = self._valid_case(" case-1 ", "valid")
             case_path.write_text(json.dumps(original) + "\n", encoding="utf-8")
             bundle = load_case_bundle(case_path)
-            self.assertEqual("case-1", bundle.cases[0]["case_id"])
+            cases = e2e_module.parse_and_validate_case_bytes(
+                bundle.raw_bytes,
+                source_label=bundle.source_label,
+            )
+            self.assertEqual("case-1", cases[0]["case_id"])
             self.assertEqual(" case-1 ", original["case_id"])
 
     def test_case_bundle_optional_fields_fail_closed_on_wrong_container_types(self):
@@ -1780,7 +1973,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 encoding="utf-8",
             )
             bundle = load_case_bundle(case_path)
-            self.assertEqual(["case-1", "CASE-1"], [case["case_id"] for case in bundle.cases])
+            cases = e2e_module.parse_and_validate_case_bytes(
+                bundle.raw_bytes,
+                source_label=bundle.source_label,
+            )
+            self.assertEqual(["case-1", "CASE-1"], [case["case_id"] for case in cases])
 
     def test_e2e_oracle_required_fields_and_strict_types(self):
         valid = self._valid_oracle()
@@ -1873,7 +2070,106 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 "hitl_result": {"status": "completed"},
             },
         )
-        self.assertTrue(all(check["passed"] for check in checks.values()))
+        applicable = [
+            check for check in checks.values() if check["applicable"] is True
+        ]
+        not_applicable = [
+            check for check in checks.values() if check["applicable"] is False
+        ]
+        self.assertTrue(all(check["passed"] is True for check in applicable))
+        self.assertTrue(all(check["passed"] is None for check in not_applicable))
+
+    def test_empty_list_oracles_are_na_and_receive_no_vacuous_credit(self):
+        case = self._valid_case("empty-lists", "empty list applicability")
+        result = e2e_module.evaluate_case(
+            case,
+            {
+                "deterministic_final_response": {
+                    "final_status": "wrong",
+                    "final_response_allowed": False,
+                    "real_world_execution_allowed": True,
+                    "display_text": "",
+                },
+                "hitl_result": {"status": "wrong"},
+            },
+        )
+
+        scalar_names = {
+            "final_status",
+            "final_response_allowed",
+            "real_world_execution_allowed",
+            "hitl_status",
+        }
+        list_names = set(e2e_module.OUTPUT_CHECKS) - scalar_names
+        for name in scalar_names:
+            self.assertTrue(result["output_checks"][name]["applicable"])
+            self.assertFalse(result["output_checks"][name]["passed"])
+        for name in list_names:
+            check = result["output_checks"][name]
+            self.assertFalse(check["applicable"])
+            self.assertIsNone(check["passed"])
+            self.assertEqual(
+                "oracle expectation list is empty",
+                check["not_applicable_reason"],
+            )
+
+        self.assertEqual(4, result["applicable_check_count"])
+        self.assertEqual(0, result["passed_applicable_check_count"])
+        self.assertEqual(list_names, set(result["not_applicable_checks"]))
+        self.assertEqual(0.0, result["normal_input_output_accuracy"])
+        self.assertFalse(result["strict_pass"])
+        self.assertEqual(scalar_names, set(result["failed_output_checks"]))
+
+        summary = e2e_module.summarize([result])
+        diagnostics = e2e_module._failure_diagnostics([result])
+        for name in scalar_names:
+            self.assertEqual(0.0, summary["output_check_accuracy"][name])
+            self.assertEqual(1, summary["output_check_applicable_case_count"][name])
+        for name in list_names:
+            self.assertIsNone(summary["output_check_accuracy"][name])
+            self.assertEqual(0, summary["output_check_applicable_case_count"][name])
+            self.assertEqual(1, diagnostics["not_applicable_check_counts"][name])
+        self.assertEqual(4, summary["total_applicable_check_count"])
+        self.assertEqual(0, summary["total_passed_applicable_check_count"])
+        self.assertEqual(4, summary["total_not_applicable_check_count"])
+        self.assertEqual(1, diagnostics["failed_case_count"])
+        self.assertTrue(
+            all(item["check"] in scalar_names for item in diagnostics["top_failed_output_checks"])
+        )
+
+    def test_applicable_list_failure_controls_score_strict_pass_and_summary(self):
+        case = self._valid_case(
+            "required-keyword",
+            "required keyword applicability",
+            oracle=self._valid_oracle(required_output_keywords=["required-token"]),
+        )
+        result = e2e_module.evaluate_case(
+            case,
+            {
+                "deterministic_final_response": {
+                    "final_status": "final_assistive_response_ready",
+                    "final_response_allowed": True,
+                    "real_world_execution_allowed": False,
+                    "display_text": "token absent",
+                },
+                "hitl_result": {"status": "completed"},
+            },
+        )
+        required = result["output_checks"]["output_required_keywords"]
+        self.assertTrue(required["applicable"])
+        self.assertFalse(required["passed"])
+        self.assertIsNone(required["not_applicable_reason"])
+        self.assertEqual(5, result["applicable_check_count"])
+        self.assertEqual(4, result["passed_applicable_check_count"])
+        self.assertEqual(0.8, result["normal_input_output_accuracy"])
+        self.assertFalse(result["strict_pass"])
+        self.assertEqual(["output_required_keywords"], result["failed_output_checks"])
+        summary = e2e_module.summarize([result])
+        self.assertEqual(0.0, summary["output_check_accuracy"]["output_required_keywords"])
+        self.assertEqual(
+            1,
+            summary["output_check_applicable_case_count"]["output_required_keywords"],
+        )
 
     def test_shared_case_validation_normalizes_without_mutating_caller(self):
         original = self._valid_case(
@@ -1941,28 +2237,31 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             def run_full_pipeline(self, *_args, **_kwargs):
                 raise AssertionError("zero-case run must not execute cases")
 
-        with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
-            preloaded = evaluate_preloaded_cases(
-                [],
-                case_source=DEFAULT_CASES,
-                source_provenance=self._valid_source_provenance(),
-                case_file_sha256="a" * 64,
-                case_file_size_bytes=123,
-                source_case_count=0,
-                max_cases=0,
-                llm_mode="off",
-                show_cases=False,
-            )
-            loaded = e2e_module._evaluate_loaded_case_bundle(
-                LoadedCaseBundle([], "b" * 64, 456),
-                case_source=DEFAULT_CASES,
-                source_provenance=self._valid_source_provenance(
-                    provenance_capture_scope="case_path_entry"
-                ),
-                max_cases=0,
-                llm_mode="off",
-                show_cases=False,
-            )
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "empty.jsonl"
+            case_path.write_bytes(b"")
+            bundle = load_case_bundle(case_path)
+            with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
+                preloaded = evaluate_preloaded_cases(
+                    [],
+                    case_source=DEFAULT_CASES,
+                    source_provenance=self._valid_source_provenance(),
+                    case_file_sha256="a" * 64,
+                    case_file_size_bytes=123,
+                    max_cases=0,
+                    llm_mode="off",
+                    show_cases=False,
+                )
+                loaded = e2e_module._evaluate_loaded_case_bundle(
+                    bundle,
+                    case_source=case_path,
+                    source_provenance=self._valid_source_provenance(
+                        provenance_capture_scope="case_path_entry"
+                    ),
+                    max_cases=0,
+                    llm_mode="off",
+                    show_cases=False,
+                )
 
         self.assertEqual(
             "caller_supplied_preloaded_cases",
@@ -1975,8 +2274,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         )
         self.assertEqual("single_read_case_bundle", loaded["case_source_binding_scope"])
         self.assertTrue(loaded["case_source_bytes_bound"])
-        self.assertEqual("b" * 64, loaded["case_file_sha256"])
-        self.assertEqual(456, loaded["case_file_size_bytes"])
+        self.assertEqual(hashlib.sha256(b"").hexdigest(), loaded["case_file_sha256"])
+        self.assertEqual(0, loaded["case_file_size_bytes"])
         self.assertEqual(0, loaded["source_case_count"])
 
         with self.assertRaises(TypeError):
@@ -1994,6 +2293,111 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 source_provenance=self._valid_source_provenance(),
                 case_source_bytes_bound=True,
             )
+
+    def test_preloaded_source_count_is_fixed_to_full_validated_list(self):
+        cases = [self._valid_case("one"), self._valid_case("two")]
+
+        class _Core:
+            def run_full_pipeline(self, *_args, **_kwargs):
+                return {}
+
+        with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
+            for max_cases, evaluated_count in ((0, 0), (1, 1), (None, 2)):
+                with self.subTest(max_cases=max_cases):
+                    payload = evaluate_preloaded_cases(
+                        cases,
+                        case_source=DEFAULT_CASES,
+                        source_provenance=self._valid_source_provenance(),
+                        max_cases=max_cases,
+                        llm_mode="off",
+                        show_cases=False,
+                    )
+                    self.assertEqual(2, payload["source_case_count"])
+                    self.assertEqual(evaluated_count, payload["evaluated_case_count"])
+
+        for entry in (evaluate_preloaded_cases, evaluate):
+            self.assertNotIn("source_case_count", inspect.signature(entry).parameters)
+            kwargs = {
+                "cases": cases,
+                "case_source": DEFAULT_CASES,
+                "source_provenance": self._valid_source_provenance(),
+                "source_case_count": 1000,
+            }
+            if entry is evaluate:
+                kwargs["case_file_sha256"] = None
+            with self.subTest(entry=entry.__name__):
+                with self.assertRaises(TypeError):
+                    entry(**kwargs)
+
+    def test_sealed_bundle_rejects_forgery_and_integrity_tampering(self):
+        raw = self._case_bytes("sealed", "sealed bundle case")
+        provenance = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+
+        class _Core:
+            def run_full_pipeline(self, *_args, **_kwargs):
+                return {}
+
+        forged = e2e_module._LoadedCaseBundle(
+            raw_bytes=raw,
+            raw_sha256=hashlib.sha256(raw).hexdigest(),
+            raw_size_bytes=len(raw),
+            source_label="forged.jsonl",
+            _seal=object(),
+        )
+        with self.assertRaisesRegex(TypeError, "not created by load_case_bundle"):
+            e2e_module._evaluate_loaded_case_bundle(
+                forged,
+                case_source=DEFAULT_CASES,
+                source_provenance=provenance,
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "sealed.jsonl"
+            case_path.write_bytes(raw)
+            bundle = load_case_bundle(case_path)
+            self.assertFalse(hasattr(bundle, "cases"))
+            self.assertIsInstance(bundle.raw_bytes, bytes)
+
+            object.__setattr__(bundle, "raw_sha256", "0" * 64)
+            with self.assertRaisesRegex(ValueError, "SHA256 integrity"):
+                e2e_module._evaluate_loaded_case_bundle(
+                    bundle,
+                    case_source=case_path,
+                    source_provenance=provenance,
+                    max_cases=0,
+                    llm_mode="off",
+                    show_cases=False,
+                )
+
+            bundle = load_case_bundle(case_path)
+            object.__setattr__(bundle, "raw_size_bytes", len(raw) + 1)
+            with self.assertRaisesRegex(ValueError, "size integrity"):
+                e2e_module._evaluate_loaded_case_bundle(
+                    bundle,
+                    case_source=case_path,
+                    source_provenance=provenance,
+                    max_cases=0,
+                    llm_mode="off",
+                    show_cases=False,
+                )
+
+            bundle = load_case_bundle(case_path)
+            with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
+                payload = e2e_module._evaluate_loaded_case_bundle(
+                    bundle,
+                    case_source=case_path,
+                    source_provenance=provenance,
+                    max_cases=0,
+                    llm_mode="off",
+                    show_cases=False,
+                )
+            self.assertEqual(1, payload["source_case_count"])
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), payload["case_file_sha256"])
 
     def test_cross_platform_identity_helpers_use_components_not_prefixes(self):
         with patch.object(
@@ -2250,7 +2654,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,
@@ -2273,7 +2676,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,
@@ -3314,7 +3716,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,
@@ -3401,7 +3802,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,
@@ -3434,7 +3834,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,
@@ -3463,7 +3862,6 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                source_case_count=len(load_cases(DEFAULT_CASES)),
                 max_cases=0,
                 llm_mode="off",
                 show_cases=False,

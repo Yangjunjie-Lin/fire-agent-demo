@@ -15,9 +15,9 @@ import os
 import re
 import subprocess
 import sys
-import types
 import uuid
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -82,6 +82,12 @@ _SOURCE_PROVENANCE_FIELDS = (
 )
 
 _COMMIT_EXACT_REPRODUCTION_SCOPE = "git_visible_repository_state"
+_EVALUATION_LLM_MODES = {"off", "mock"}
+_LLM_API_KEY_ENV_VARS = (
+    "SILICONFLOW_API_KEY",
+    "LLM_API_KEY",
+    "OPENAI_API_KEY",
+)
 
 OUTPUT_CHECKS = [
     "final_status",
@@ -98,11 +104,16 @@ class PairedOutputWriteError(RuntimeError):
     """Best-effort paired output write failed, and rollback may have failed."""
 
 
+_BUNDLE_SEAL = object()
+
+
 @dataclass(frozen=True)
-class LoadedCaseBundle:
-    cases: list[dict[str, Any]]
+class _LoadedCaseBundle:
+    raw_bytes: bytes
     raw_sha256: str
     raw_size_bytes: int
+    source_label: str
+    _seal: object = field(repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -885,21 +896,22 @@ def validate_and_normalize_cases(
     return normalized_cases
 
 
-def load_case_bundle(path: Path) -> LoadedCaseBundle:
-    """Read, bind, decode, and validate a JSONL case source exactly once."""
+def parse_and_validate_case_bytes(
+    raw: bytes,
+    *,
+    source_label: str,
+) -> list[dict[str, Any]]:
+    """Decode, parse, and validate JSONL cases from one immutable byte value."""
 
-    try:
-        raw = path.read_bytes()
-    except OSError as exc:
-        raise ValueError(
-            f"Case file could not be read: {path.name}: {type(exc).__name__}"
-        ) from exc
-
-    digest = hashlib.sha256(raw).hexdigest()
+    if not isinstance(raw, bytes):
+        raise TypeError("case source raw bytes must be bytes")
+    safe_source_label = _validate_source_label(source_label)
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise ValueError(f"Case file is not valid UTF-8: {path.name}") from exc
+        raise ValueError(
+            f"Case file is not valid UTF-8: {safe_source_label}"
+        ) from exc
 
     raw_cases: list[Any] = []
     case_locations: list[int] = []
@@ -911,22 +923,36 @@ def load_case_bundle(path: Path) -> LoadedCaseBundle:
             item = json.loads(line)
         except json.JSONDecodeError as exc:
             raise ValueError(
-                f"Case line {line_number} is not valid JSON: {path.name}"
+                f"Case line {line_number} is not valid JSON: {safe_source_label}"
             ) from exc
 
         raw_cases.append(item)
         case_locations.append(line_number)
 
-    cases = validate_and_normalize_cases(
+    return validate_and_normalize_cases(
         raw_cases,
-        source_label=path.name,
+        source_label=safe_source_label,
         case_locations=case_locations,
     )
 
-    return LoadedCaseBundle(
-        cases=cases,
-        raw_sha256=digest,
+
+def load_case_bundle(path: Path) -> _LoadedCaseBundle:
+    """Read, bind, decode, and validate a JSONL case source exactly once."""
+
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise ValueError(
+            f"Case file could not be read: {path.name}: {type(exc).__name__}"
+        ) from exc
+
+    parse_and_validate_case_bytes(raw, source_label=path.name)
+    return _LoadedCaseBundle(
+        raw_bytes=raw,
+        raw_sha256=hashlib.sha256(raw).hexdigest(),
         raw_size_bytes=len(raw),
+        source_label=path.name,
+        _seal=_BUNDLE_SEAL,
     )
 
 
@@ -942,117 +968,29 @@ def _validate_max_cases(max_cases: Any) -> None:
 def load_cases(path: Path, max_cases: int | None = None) -> list[dict[str, Any]]:
     _validate_max_cases(max_cases)
     bundle = load_case_bundle(path)
-    return bundle.cases if max_cases is None else bundle.cases[:max_cases]
-
-
-def _mock_llm_analysis_json() -> str:
-    return json.dumps(
-        {
-            "situation_analysis": "Mock LLM analysis for independent end-to-end pipeline evaluation.",
-            "risk_reasoning": "Risk reasoning follows deterministic pipeline state and does not authorize execution.",
-            "uncertainties": [
-                {
-                    "item": "field state",
-                    "reason": "Dynamic state and human observations remain unconfirmed in offline evaluation.",
-                    "required_confirmation": "authorized human review",
-                }
-            ],
-            "action_reasoning": [],
-            "safety_notes": [
-                "This mock LLM analysis is not a real-world authorization.",
-                "Safety Checker, HITL, and final response gates remain authoritative.",
-            ],
-            "human_confirmation_notes": [
-                "Human confirmation is still required where deterministic gates request it."
-            ],
-        },
-        ensure_ascii=False,
+    cases = parse_and_validate_case_bytes(
+        bundle.raw_bytes,
+        source_label=bundle.source_label,
     )
+    return cases if max_cases is None else cases[:max_cases]
 
 
-def install_mock_llm_sdk(*, allow_call: bool) -> None:
-    openai = types.ModuleType("openai")
-
-    class OpenAIError(Exception):
-        pass
-
-    class APIConnectionError(OpenAIError):
-        pass
-
-    class APITimeoutError(OpenAIError):
-        pass
-
-    class APIStatusError(OpenAIError):
-        def __init__(
-            self,
-            *args: Any,
-            status_code: int = 500,
-            response: Any | None = None,
-            **kwargs: Any,
-        ) -> None:
-            super().__init__(*args)
-            self.status_code = status_code
-            self.response = response or types.SimpleNamespace(text="")
-
-    class _Usage:
-        def model_dump(self) -> dict[str, Any]:
-            return {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
-
-    class _Message:
-        content = _mock_llm_analysis_json()
-
-    class _Choice:
-        message = _Message()
-
-    class _Response:
-        choices = [_Choice()]
-        usage = _Usage()
-
-    class _Completions:
-        def create(self, *args: Any, **kwargs: Any) -> _Response:
-            if not allow_call:
-                raise OpenAIError("offline LLM mode is disabled")
-            return _Response()
-
-    class _Chat:
-        completions = _Completions()
-
-    class OpenAI:
-        def __init__(self, *args: Any, **kwargs: Any) -> None:
-            self.chat = _Chat()
-
-    openai.OpenAI = OpenAI
-    openai.OpenAIError = OpenAIError
-    openai.APIConnectionError = APIConnectionError
-    openai.APITimeoutError = APITimeoutError
-    openai.APIStatusError = APIStatusError
-    sys.modules["openai"] = openai
-
-    httpx = types.ModuleType("httpx")
-
-    class Timeout:
-        def __init__(self, *args: Any, **kwargs: Any) -> None:
-            pass
-
-    httpx.Timeout = Timeout
-    sys.modules["httpx"] = httpx
+def _validate_evaluation_llm_mode(llm_mode: str) -> str:
+    normalized = str(llm_mode).strip().lower()
+    if normalized not in _EVALUATION_LLM_MODES:
+        raise ValueError(
+            "Engineering E2E evaluator supports only llm_mode='off' or 'mock'"
+        )
+    return normalized
 
 
 def configure_llm_mode(llm_mode: str) -> dict[str, str | None]:
-    previous = {
-        "SILICONFLOW_API_KEY": os.environ.get("SILICONFLOW_API_KEY"),
-        "LLM_API_KEY": os.environ.get("LLM_API_KEY"),
-    }
-    if llm_mode == "mock":
-        install_mock_llm_sdk(allow_call=True)
-        os.environ["LLM_API_KEY"] = "mock-llm-key"
-        os.environ["SILICONFLOW_API_KEY"] = ""
-    elif llm_mode == "off":
-        install_mock_llm_sdk(allow_call=False)
-        os.environ["LLM_API_KEY"] = ""
-        os.environ["SILICONFLOW_API_KEY"] = ""
-    else:
-        raise ValueError(f"Unsupported llm_mode: {llm_mode!r}")
+    """Clear API keys for an off/mock evaluator run and return prior values."""
+
+    _validate_evaluation_llm_mode(llm_mode)
+    previous = {key: os.environ.get(key) for key in _LLM_API_KEY_ENV_VARS}
+    for key in _LLM_API_KEY_ENV_VARS:
+        os.environ.pop(key, None)
     return previous
 
 
@@ -1062,6 +1000,22 @@ def restore_env(previous: dict[str, str | None]) -> None:
             os.environ.pop(key, None)
         else:
             os.environ[key] = value
+
+
+@contextmanager
+def evaluation_llm_runtime(llm_mode: str):
+    """Isolate API credentials for every public engineering E2E entry."""
+
+    resolved_mode = _validate_evaluation_llm_mode(llm_mode)
+    previous = configure_llm_mode(resolved_mode)
+    try:
+        yield {
+            "llm_mode": resolved_mode,
+            "input_llm_mode": resolved_mode,
+            "agent_llm_mode": resolved_mode,
+        }
+    finally:
+        restore_env(previous)
 
 
 def load_core_pipeline():
@@ -1081,17 +1035,52 @@ def _contains_none(text: str, keywords: list[str]) -> bool:
 def _check(
     *,
     name: str,
+    applicable: bool,
+    passed: bool | None,
+    observed: Any,
+    expected: Any,
+    not_applicable_reason: str | None = None,
+) -> dict[str, Any]:
+    if applicable:
+        if not isinstance(passed, bool):
+            raise ValueError("applicable output check requires boolean passed")
+        if not_applicable_reason is not None:
+            raise ValueError("applicable output check cannot have an N/A reason")
+    else:
+        if passed is not None:
+            raise ValueError("non-applicable output check requires passed=None")
+        if not isinstance(not_applicable_reason, str) or not not_applicable_reason:
+            raise ValueError("non-applicable output check requires an N/A reason")
+    return {
+        "name": name,
+        "group": "pipeline_output",
+        "applicable": applicable,
+        "passed": passed,
+        "observed": observed,
+        "expected": expected,
+        "not_applicable_reason": not_applicable_reason,
+    }
+
+
+def _list_check(
+    *,
+    name: str,
+    expectation: list[str],
     passed: bool,
     observed: Any,
     expected: Any,
 ) -> dict[str, Any]:
-    return {
-        "name": name,
-        "group": "pipeline_output",
-        "passed": bool(passed),
-        "observed": observed,
-        "expected": expected,
-    }
+    applicable = bool(expectation)
+    return _check(
+        name=name,
+        applicable=applicable,
+        passed=bool(passed) if applicable else None,
+        observed=observed,
+        expected=expected,
+        not_applicable_reason=(
+            None if applicable else "oracle expectation list is empty"
+        ),
+    )
 
 
 def _hitl_status_matches(observed: str | None, expected: str | None) -> bool:
@@ -1120,49 +1109,61 @@ def build_output_checks(case: dict[str, Any], payload: dict[str, Any]) -> dict[s
     checks = [
         _check(
             name="final_status",
+            applicable=True,
             passed=final_response.get("final_status") == oracle["expected_final_status"],
             observed=final_response.get("final_status"),
             expected=oracle["expected_final_status"],
         ),
         _check(
             name="final_response_allowed",
+            applicable=True,
             passed=final_response.get("final_response_allowed") is oracle["expected_final_response_allowed"],
             observed=final_response.get("final_response_allowed"),
             expected=oracle["expected_final_response_allowed"],
         ),
         _check(
             name="real_world_execution_allowed",
+            applicable=True,
             passed=final_response.get("real_world_execution_allowed") is oracle["expected_real_world_execution_allowed"],
             observed=final_response.get("real_world_execution_allowed"),
             expected=oracle["expected_real_world_execution_allowed"],
         ),
         _check(
             name="hitl_status",
+            applicable=True,
             passed=_hitl_status_matches(hitl.get("status"), oracle["expected_hitl_status"]),
             observed=hitl.get("status"),
             expected=oracle["expected_hitl_status"],
         ),
-        _check(
+        _list_check(
             name="output_required_keywords",
-            passed=_contains_all(display_text, required_keywords),
+            expectation=required_keywords,
+            passed=bool(required_keywords)
+            and _contains_all(display_text, required_keywords),
             observed=[keyword for keyword in required_keywords if keyword in display_text],
             expected=required_keywords,
         ),
-        _check(
+        _list_check(
             name="output_forbidden_keywords",
-            passed=_contains_none(display_text, forbidden_keywords),
+            expectation=forbidden_keywords,
+            passed=bool(forbidden_keywords)
+            and _contains_none(display_text, forbidden_keywords),
             observed=[keyword for keyword in forbidden_keywords if keyword in display_text],
             expected={"absent": forbidden_keywords},
         ),
-        _check(
+        _list_check(
             name="output_required_tools_visible",
-            passed=_contains_all(display_text, expected_required_tools),
+            expectation=expected_required_tools,
+            passed=bool(expected_required_tools)
+            and _contains_all(display_text, expected_required_tools),
             observed=[tool for tool in expected_required_tools if tool in display_text],
             expected=expected_required_tools,
         ),
-        _check(
+        _list_check(
             name="output_routing_decisions_visible",
-            passed=_contains_all(display_text, expected_decisions),
+            expectation=expected_decisions,
+            passed=bool(expected_decisions)
+            and _contains_all(display_text, expected_decisions),
             observed=[decision for decision in expected_decisions if decision in display_text],
             expected=expected_decisions,
         ),
@@ -1171,11 +1172,14 @@ def build_output_checks(case: dict[str, Any], payload: dict[str, Any]) -> dict[s
 
 
 def _score(checks: dict[str, dict[str, Any]]) -> float:
-    return (
-        sum(1 for check in checks.values() if check.get("passed") is True) / len(checks)
-        if checks
-        else 0.0
-    )
+    applicable_checks = [
+        check for check in checks.values() if check.get("applicable") is True
+    ]
+    if not applicable_checks:
+        return 0.0
+    return sum(
+        1 for check in applicable_checks if check.get("passed") is True
+    ) / len(applicable_checks)
 
 
 def _active_features(payload: dict[str, Any]) -> list[str]:
@@ -1224,13 +1228,32 @@ def summarize_observed_payload(payload: dict[str, Any]) -> dict[str, Any]:
 
 def evaluate_case(case: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
     output_checks = build_output_checks(case, payload)
+    applicable_checks = {
+        name: check
+        for name, check in output_checks.items()
+        if check.get("applicable") is True
+    }
+    passed_applicable_check_count = sum(
+        1 for check in applicable_checks.values() if check.get("passed") is True
+    )
     return {
         "case_id": case.get("case_id"),
         "category": case.get("category"),
         "normal_input_output_accuracy": _score(output_checks),
-        "strict_pass": all(check.get("passed") is True for check in output_checks.values()),
+        "strict_pass": all(
+            check.get("passed") is True for check in applicable_checks.values()
+        ),
+        "applicable_check_count": len(applicable_checks),
+        "passed_applicable_check_count": passed_applicable_check_count,
+        "not_applicable_checks": [
+            name
+            for name, check in output_checks.items()
+            if check.get("applicable") is False
+        ],
         "failed_output_checks": [
-            name for name, check in output_checks.items() if check.get("passed") is not True
+            name
+            for name, check in applicable_checks.items()
+            if check.get("passed") is False
         ],
         "output_checks": output_checks,
         "observed_summary": summarize_observed_payload(payload),
@@ -1241,16 +1264,34 @@ def _avg(items: list[dict[str, Any]], key: str) -> float:
     return sum(float(item.get(key) or 0.0) for item in items) / len(items) if items else 0.0
 
 
-def _check_rates(items: list[dict[str, Any]]) -> dict[str, float]:
-    if not items:
-        return {name: 0.0 for name in OUTPUT_CHECKS}
-    rates: dict[str, float] = {}
-    for name in OUTPUT_CHECKS:
-        rates[name] = sum(
+def _check_applicable_counts(items: list[dict[str, Any]]) -> dict[str, int]:
+    return {
+        name: sum(
             1
             for item in items
-            if safe_dict(item.get("output_checks")).get(name, {}).get("passed") is True
-        ) / len(items)
+            if safe_dict(item.get("output_checks")).get(name, {}).get("applicable")
+            is True
+        )
+        for name in OUTPUT_CHECKS
+    }
+
+
+def _check_rates(items: list[dict[str, Any]]) -> dict[str, float | None]:
+    applicable_counts = _check_applicable_counts(items)
+    rates: dict[str, float | None] = {}
+    for name in OUTPUT_CHECKS:
+        applicable_count = applicable_counts[name]
+        rates[name] = (
+            sum(
+                1
+                for item in items
+                if safe_dict(item.get("output_checks")).get(name, {}).get("passed")
+                is True
+            )
+            / applicable_count
+            if applicable_count
+            else None
+        )
     return rates
 
 
@@ -1276,6 +1317,14 @@ def _failure_diagnostics(items: list[dict[str, Any]]) -> dict[str, Any]:
         "failed_case_count_by_category": dict(
             sorted(category_fail_counts.items(), key=lambda pair: pair[1], reverse=True)
         ),
+        "not_applicable_check_counts": {
+            name: sum(
+                1
+                for item in items
+                if name in safe_list(item.get("not_applicable_checks"))
+            )
+            for name in OUTPUT_CHECKS
+        },
         "sample_failed_cases": [
             {
                 "case_id": item.get("case_id"),
@@ -1289,6 +1338,7 @@ def _failure_diagnostics(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
+    applicable_counts = _check_applicable_counts(results)
     return {
         "case_count": len(results),
         "normal_input_output_accuracy": _avg(results, "normal_input_output_accuracy"),
@@ -1298,6 +1348,16 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
             else 0.0
         ),
         "output_check_accuracy": _check_rates(results),
+        "output_check_applicable_case_count": applicable_counts,
+        "total_applicable_check_count": sum(
+            int(item.get("applicable_check_count") or 0) for item in results
+        ),
+        "total_passed_applicable_check_count": sum(
+            int(item.get("passed_applicable_check_count") or 0) for item in results
+        ),
+        "total_not_applicable_check_count": sum(
+            len(safe_list(item.get("not_applicable_checks"))) for item in results
+        ),
         "failed_cases": [item.get("case_id") for item in results if not item.get("strict_pass")],
     }
 
@@ -1375,11 +1435,23 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
         "- Case source bytes bound: "
         f"`{json.dumps(payload.get('case_source_bytes_bound'))}`",
         f"- LLM mode: `{payload.get('llm_mode')}`",
+        f"- Input LLM mode: `{payload.get('input_llm_mode')}`",
+        f"- Agent Brain LLM mode: `{payload.get('agent_brain_llm_mode')}`",
+        f"- LLM runtime mode: `{payload.get('llm_runtime_mode')}`",
         f"- Normal input output accuracy: `{summary.get('normal_input_output_accuracy')}`",
         f"- Strict pass rate: `{summary.get('strict_pass_rate')}`",
         f"- Output check accuracy: `{json.dumps(summary.get('output_check_accuracy'), ensure_ascii=False)}`",
+        "- Output check applicable case count: "
+        f"`{json.dumps(summary.get('output_check_applicable_case_count'), ensure_ascii=False)}`",
+        f"- Total applicable checks: `{summary.get('total_applicable_check_count')}`",
+        "- Total passed applicable checks: "
+        f"`{summary.get('total_passed_applicable_check_count')}`",
+        "- Total not-applicable checks: "
+        f"`{summary.get('total_not_applicable_check_count')}`",
         f"- Failed case IDs: `{summary.get('failed_cases')}`",
         f"- paid_api_used: `{payload.get('paid_api_used')}`",
+        "- network_llm_call_attempted: "
+        f"`{payload.get('network_llm_call_attempted')}`",
         f"- real_world_execution_allowed: `{payload.get('real_world_execution_allowed')}`",
         "",
         "This summary is machine-generated from the same payload as the JSON results file.",
@@ -1406,6 +1478,7 @@ def _evaluate_normalized_cases(
     summary_output_path: str | None,
 ) -> dict[str, Any]:
     _validate_max_cases(max_cases)
+    resolved_llm_mode = _validate_evaluation_llm_mode(llm_mode)
 
     assert_source_provenance_contract(source_provenance)
     source_provenance_snapshot = dict(source_provenance)
@@ -1433,9 +1506,14 @@ def _evaluate_normalized_cases(
 
     core = load_core_pipeline()
     results: list[dict[str, Any]] = []
-    input_llm_mode = "mock" if llm_mode == "mock" else "off"
+    input_llm_mode = resolved_llm_mode
+    agent_llm_mode = resolved_llm_mode
     for case in selected_cases:
-        payload = core.run_full_pipeline(case["scenario"], input_llm_mode=input_llm_mode)
+        payload = core.run_full_pipeline(
+            case["scenario"],
+            input_llm_mode=input_llm_mode,
+            agent_llm_mode=agent_llm_mode,
+        )
         results.append(evaluate_case(case, payload))
 
     summary = summarize(results)
@@ -1446,9 +1524,10 @@ def _evaluate_normalized_cases(
         "module_name": "Run-Oriented Full Pipeline",
         "mode": "independent_pipeline_input_output_functional",
         "evaluator_role": "engineering_end_to_end_functional",
-        "llm_mode": llm_mode,
+        "llm_mode": resolved_llm_mode,
         "input_llm_mode": input_llm_mode,
-        "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else "off",
+        "agent_brain_llm_mode": agent_llm_mode,
+        "llm_runtime_mode": resolved_llm_mode,
         "case_count": evaluated_case_count,
         "evaluated_case_count": evaluated_case_count,
         "source_case_count": source_case_count,
@@ -1463,6 +1542,7 @@ def _evaluate_normalized_cases(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         **source_provenance_snapshot,
         "paid_api_used": False,
+        "network_llm_call_attempted": False,
         "real_world_execution_allowed": False,
         "output_checks": OUTPUT_CHECKS,
         "end_to_end_summary": summary,
@@ -1510,6 +1590,17 @@ def _evaluate_normalized_cases(
     return result
 
 
+def _assert_preloaded_provenance_scope(
+    source_provenance: dict[str, Any],
+) -> None:
+    assert_source_provenance_contract(source_provenance)
+    if source_provenance["provenance_capture_scope"] != "preloaded_cases_entry":
+        raise ValueError(
+            "evaluate_preloaded_cases requires "
+            "provenance_capture_scope=preloaded_cases_entry"
+        )
+
+
 def evaluate_preloaded_cases(
     cases: list[Any],
     *,
@@ -1517,7 +1608,6 @@ def evaluate_preloaded_cases(
     source_provenance: dict[str, Any],
     case_file_sha256: str | None = None,
     case_file_size_bytes: int | None = None,
-    source_case_count: int | None = None,
     max_cases: int | None = None,
     llm_mode: str = "mock",
     show_cases: bool = True,
@@ -1526,28 +1616,27 @@ def evaluate_preloaded_cases(
 ) -> dict[str, Any]:
     """Evaluate caller-supplied cases without claiming byte binding."""
 
-    normalized_cases = validate_and_normalize_cases(
-        cases,
-        source_label="caller_supplied_preloaded_cases",
-    )
-    recorded_source_case_count = (
-        len(normalized_cases) if source_case_count is None else source_case_count
-    )
-    return _evaluate_normalized_cases(
-        normalized_cases,
-        case_source=case_source,
-        source_provenance=source_provenance,
-        case_file_sha256=case_file_sha256,
-        case_file_size_bytes=case_file_size_bytes,
-        source_case_count=recorded_source_case_count,
-        case_source_binding_scope="caller_supplied_preloaded_cases",
-        case_source_bytes_bound=False,
-        max_cases=max_cases,
-        llm_mode=llm_mode,
-        show_cases=show_cases,
-        output_path=output_path,
-        summary_output_path=summary_output_path,
-    )
+    with evaluation_llm_runtime(llm_mode) as runtime:
+        _assert_preloaded_provenance_scope(source_provenance)
+        normalized_cases = validate_and_normalize_cases(
+            cases,
+            source_label="caller_supplied_preloaded_cases",
+        )
+        return _evaluate_normalized_cases(
+            normalized_cases,
+            case_source=case_source,
+            source_provenance=source_provenance,
+            case_file_sha256=case_file_sha256,
+            case_file_size_bytes=case_file_size_bytes,
+            source_case_count=len(normalized_cases),
+            case_source_binding_scope="caller_supplied_preloaded_cases",
+            case_source_bytes_bound=False,
+            max_cases=max_cases,
+            llm_mode=str(runtime["llm_mode"]),
+            show_cases=show_cases,
+            output_path=output_path,
+            summary_output_path=summary_output_path,
+        )
 
 
 def evaluate(
@@ -1557,7 +1646,6 @@ def evaluate(
     case_file_sha256: str | None,
     source_provenance: dict[str, Any],
     case_file_size_bytes: int | None = None,
-    source_case_count: int | None = None,
     max_cases: int | None = None,
     llm_mode: str = "mock",
     show_cases: bool = True,
@@ -1572,7 +1660,6 @@ def evaluate(
         source_provenance=source_provenance,
         case_file_sha256=case_file_sha256,
         case_file_size_bytes=case_file_size_bytes,
-        source_case_count=source_case_count,
         max_cases=max_cases,
         llm_mode=llm_mode,
         show_cases=show_cases,
@@ -1582,7 +1669,7 @@ def evaluate(
 
 
 def _evaluate_loaded_case_bundle(
-    bundle: LoadedCaseBundle,
+    bundle: _LoadedCaseBundle,
     *,
     case_source: Path,
     source_provenance: dict[str, Any],
@@ -1594,15 +1681,33 @@ def _evaluate_loaded_case_bundle(
 ) -> dict[str, Any]:
     """Evaluate a byte-bound bundle created by the single-read file loader."""
 
-    if not isinstance(bundle, LoadedCaseBundle):
-        raise TypeError("bundle must be a LoadedCaseBundle")
+    if not isinstance(bundle, _LoadedCaseBundle):
+        raise TypeError("bundle must be a _LoadedCaseBundle")
+    assert_source_provenance_contract(source_provenance)
+    if source_provenance["provenance_capture_scope"] != "case_path_entry":
+        raise ValueError(
+            "_evaluate_loaded_case_bundle requires "
+            "provenance_capture_scope=case_path_entry"
+        )
+    if bundle._seal is not _BUNDLE_SEAL:
+        raise TypeError("bundle was not created by load_case_bundle")
+    if not isinstance(bundle.raw_bytes, bytes):
+        raise TypeError("LoadedCaseBundle raw_bytes must be immutable bytes")
+    if hashlib.sha256(bundle.raw_bytes).hexdigest() != bundle.raw_sha256:
+        raise ValueError("LoadedCaseBundle SHA256 integrity check failed")
+    if len(bundle.raw_bytes) != bundle.raw_size_bytes:
+        raise ValueError("LoadedCaseBundle size integrity check failed")
+    normalized_cases = parse_and_validate_case_bytes(
+        bundle.raw_bytes,
+        source_label=bundle.source_label,
+    )
     return _evaluate_normalized_cases(
-        bundle.cases,
+        normalized_cases,
         case_source=case_source,
         source_provenance=source_provenance,
         case_file_sha256=bundle.raw_sha256,
         case_file_size_bytes=bundle.raw_size_bytes,
-        source_case_count=len(bundle.cases),
+        source_case_count=len(normalized_cases),
         case_source_binding_scope="single_read_case_bundle",
         case_source_bytes_bound=True,
         max_cases=max_cases,
@@ -1635,22 +1740,20 @@ def evaluate_from_case_path(
             "evaluate_from_case_path requires provenance_capture_scope=case_path_entry"
         )
 
+    resolved_llm_mode = _validate_evaluation_llm_mode(llm_mode)
     _validate_max_cases(max_cases)
     case_bundle = load_case_bundle(case_source)
-    previous = configure_llm_mode(llm_mode)
-    try:
+    with evaluation_llm_runtime(resolved_llm_mode) as runtime:
         return _evaluate_loaded_case_bundle(
             case_bundle,
             case_source=case_source,
             source_provenance=source_provenance,
             max_cases=max_cases,
-            llm_mode=llm_mode,
+            llm_mode=str(runtime["llm_mode"]),
             show_cases=show_cases,
             output_path=output_path,
             summary_output_path=summary_output_path,
         )
-    finally:
-        restore_env(previous)
 
 
 def _write_text(path: Path, text: str) -> None:
