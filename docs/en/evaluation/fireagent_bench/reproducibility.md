@@ -135,13 +135,22 @@ decoding, JSONL parsing, validation, and `source_case_count` all derive from
 those same bytes. `max_cases` truncation happens only after full validation;
 therefore `max_cases=0` still binds and validates the complete source.
 This mode records `case_source_binding_scope=single_read_case_bundle` and
-`case_source_bytes_bound=true`. The lower-level `evaluate()` instead defaults
-to `caller_supplied_preloaded_cases` with `case_source_bytes_bound=false`:
-preloaded objects may carry caller-supplied SHA or size metadata, but the
-evaluator does not claim that metadata is independently byte-bound to them.
-Engineering E2E `case_id` and `scenario` values must be non-empty strings,
-`oracle` must be an object, and normalized case IDs must be unique throughout
-the complete source before `max_cases` truncation.
+`case_source_bytes_bound=true`. Only the private `LoadedCaseBundle` entry can
+produce that structural claim. Public `evaluate_preloaded_cases()` and the
+compatibility-only `evaluate()` alias always record
+`caller_supplied_preloaded_cases` with `case_source_bytes_bound=false`; callers
+cannot override these values, even when they provide SHA/size metadata. File
+and preloaded entries share the same field, oracle, normalization, and
+duplicate-`case_id` validator, applied to the complete supplied source before
+`max_cases` truncation.
+
+The engineering E2E oracle has an independent minimum strict contract, not the
+complete FireAgent-Bench schema. All eight fields consumed by scoring are
+required and must have their exact non-empty-string, boolean, or
+list-of-non-empty-string types. List values are unique after trimming, and
+`expected_real_world_execution_allowed` must be false. Malformed or incomplete
+oracles fail before pipeline loading; empty lists, missing `None` values, and
+string coercion cannot create vacuous scoring credit.
 
 Except with `--no-write`, CLI output preflight completes before case loading,
 LLM configuration, and pipeline loading. The safety order is target symlink,
@@ -155,10 +164,15 @@ concurrent update is preserved and reported as an incomplete rollback. This is
 still a best-effort paired write and does not claim a cross-file crash-atomic
 transaction.
 
-Resolved JSON and Markdown output targets must be different and must not form
-an ancestor/descendant pair. Every existing parent component must be a real
-directory and must not be a symbolic link. These topology and component-type
-checks complete before case loading or output-side directory/temp creation.
+Resolved JSON and Markdown output targets use `normpath`/`normcase` identity
+keys, component-wise ancestor checks, and `samefile` checks for existing
+targets. They must be different and must not form an ancestor/descendant pair;
+on a case-insensitive Windows filesystem, `Result.json` and `result.json` are
+the same target. Identity keys are checked again before writing. Every existing
+parent component must be a real directory and must not be a symbolic link.
+These checks complete before case loading or output-side directory/temp
+creation. Ubuntu CI retains compileall, focused Freeze/E2E tests, and full
+pytest; Windows CI runs focused E2E/path compilation and tests only.
 
 ## Manifest binding
 

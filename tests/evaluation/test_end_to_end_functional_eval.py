@@ -33,21 +33,26 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     OutputTargetPreflight,
     PairedOutputWriteError,
     assert_case_source_binding_contract,
+    assert_e2e_oracle_contract,
     assert_source_provenance_contract,
     assert_worktree_provenance_contract,
     build_markdown_summary,
+    build_output_checks,
     capture_source_provenance,
     configure_llm_mode,
     describe_case_source,
     describe_output_path,
     evaluate,
     evaluate_from_case_path,
+    evaluate_preloaded_cases,
     load_case_bundle,
     load_cases,
     preflight_evaluation_output_targets,
     rel,
     restore_env,
     validate_case_source_binding,
+    validate_and_normalize_cases,
+    validate_e2e_oracle,
     validate_source_provenance,
     validate_worktree_provenance,
     sha256_file,
@@ -95,6 +100,32 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         }
         provenance.update(overrides)
         return provenance
+
+    def _valid_oracle(self, **overrides) -> dict:
+        oracle = {
+            "expected_final_status": "final_assistive_response_ready",
+            "expected_final_response_allowed": True,
+            "expected_real_world_execution_allowed": False,
+            "expected_hitl_status": "not_required_or_completed",
+            "expected_visible_tools": [],
+            "expected_visible_routing_decisions": [],
+            "required_output_keywords": [],
+            "forbidden_output_keywords": [],
+        }
+        oracle.update(overrides)
+        return oracle
+
+    def _valid_case(self, case_id="case-1", scenario="valid scenario", **overrides) -> dict:
+        case = {
+            "case_id": case_id,
+            "scenario": scenario,
+            "oracle": self._valid_oracle(),
+        }
+        case.update(overrides)
+        return case
+
+    def _case_bytes(self, case_id: str, scenario: str) -> bytes:
+        return (json.dumps(self._valid_case(case_id, scenario)) + "\n").encode("utf-8")
 
     def _zero_case_payload(self) -> dict:
         return evaluate(
@@ -158,7 +189,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             return {}
 
         def _evaluate(*_args, **kwargs):
-            events.append("evaluate")
+            events.append("evaluate_bundle")
             self.assertIs(kwargs["source_provenance"], provenance)
             return {"paid_api_used": False, "real_world_execution_allowed": False}
 
@@ -168,7 +199,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 e2e_module, "load_case_bundle", side_effect=_load_case_bundle
             ):
                 with patch.object(e2e_module, "configure_llm_mode", side_effect=_configure):
-                    with patch.object(e2e_module, "evaluate", side_effect=_evaluate):
+                    with patch.object(
+                        e2e_module,
+                        "_evaluate_loaded_case_bundle",
+                        side_effect=_evaluate,
+                    ):
                         with patch.object(e2e_module, "restore_env"):
                             with patch.object(sys, "argv", argv):
                                 with contextlib.redirect_stdout(io.StringIO()):
@@ -177,7 +212,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertEqual("capture", events[0])
         self.assertLess(events.index("capture"), events.index("load_case_bundle"))
         self.assertLess(events.index("capture"), events.index("configure_llm_mode"))
-        self.assertLess(events.index("capture"), events.index("evaluate"))
+        self.assertLess(events.index("capture"), events.index("evaluate_bundle"))
 
     def test_cli_output_preflight_precedes_case_llm_and_pipeline_activity(self):
         events: list[str] = []
@@ -196,6 +231,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 summary_path=summary_path,
                 resolved_output=resolved_output,
                 resolved_summary=resolved_summary,
+                output_identity_key=e2e_module._path_identity_key(resolved_output),
+                summary_identity_key=e2e_module._path_identity_key(resolved_summary),
                 output_snapshot=absent_snapshot,
                 summary_snapshot=absent_snapshot,
             )
@@ -230,17 +267,17 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                         side_effect=lambda _path: events.append("load_case_bundle")
                         or LoadedCaseBundle([], "0" * 64, 0),
                     ):
+                        with patch.object(
+                            e2e_module,
+                            "configure_llm_mode",
+                            side_effect=lambda _mode: events.append("configure_llm") or {},
+                        ):
                             with patch.object(
                                 e2e_module,
-                                "configure_llm_mode",
-                                side_effect=lambda _mode: events.append("configure_llm") or {},
+                                "_evaluate_loaded_case_bundle",
+                                side_effect=lambda *_args, **_kwargs: events.append("evaluate_bundle") or {},
                             ):
-                                with patch.object(
-                                    e2e_module,
-                                    "evaluate",
-                                    side_effect=lambda *_args, **_kwargs: events.append("evaluate") or {},
-                                ):
-                                    with patch.object(e2e_module, "restore_env"):
+                                with patch.object(e2e_module, "restore_env"):
                                         with patch.object(
                                             e2e_module,
                                             "write_evaluation_outputs",
@@ -253,8 +290,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertEqual("capture", events[0])
         self.assertLess(events.index("preflight"), events.index("load_case_bundle"))
         self.assertLess(events.index("preflight"), events.index("configure_llm"))
-        self.assertLess(events.index("preflight"), events.index("evaluate"))
-        self.assertLess(events.index("evaluate"), events.index("write"))
+        self.assertLess(events.index("preflight"), events.index("evaluate_bundle"))
+        self.assertLess(events.index("evaluate_bundle"), events.index("write"))
 
     def test_cli_invalid_targets_fail_before_any_evaluation_activity(self):
         provenance = self._valid_source_provenance(
@@ -469,7 +506,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         provenance = self._valid_source_provenance(
             provenance_capture_scope="case_path_entry"
         )
-        case = {"case_id": "order-1", "scenario": "test", "oracle": {}}
+        case = self._valid_case("order-1", "test")
 
         class _Core:
             def run_full_pipeline(self, *_args, **_kwargs):
@@ -1199,6 +1236,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     '{"case_id":"custom-1","category":"smoke","scenario":"购物中心三楼电气间起火，浓烟较大，疑似有人被困。",'
                     '"oracle":{"expected_final_status":"completed","expected_final_response_allowed":true,'
                     '"expected_real_world_execution_allowed":false,"expected_hitl_status":"not_required_or_completed",'
+                    '"expected_visible_tools":[],"expected_visible_routing_decisions":[],'
                     '"required_output_keywords":[],"forbidden_output_keywords":[]}}\n'
                 ),
                 encoding="utf-8",
@@ -1361,13 +1399,12 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             load_cases(DEFAULT_CASES, max_cases=-1)
         with self.assertRaisesRegex(ValueError, "max_cases must be a non-negative integer or None"):
             load_cases(DEFAULT_CASES, max_cases=True)
+        with self.assertRaisesRegex(ValueError, "max_cases must be a non-negative integer or None"):
+            load_cases(DEFAULT_CASES, max_cases="1")
 
     def test_case_bundle_single_read_binds_sha_size_parse_and_post_read_mutation(self):
-        raw_a = (
-            b'{"case_id":"a","scenario":"from-a","oracle":{}}\n'
-            b"\n"
-        )
-        raw_b = b'{"case_id":"b","scenario":"from-b","oracle":{}}\n'
+        raw_a = self._case_bytes("a", "from-a") + b"\n"
+        raw_b = self._case_bytes("b", "from-b")
         with tempfile.TemporaryDirectory() as tmp:
             case_path = Path(tmp) / "cases.jsonl"
             case_path.write_bytes(raw_a)
@@ -1397,8 +1434,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertEqual(raw_b, case_path.read_bytes())
 
     def test_evaluate_from_case_path_uses_only_loaded_bundle_after_disk_mutation(self):
-        raw_a = b'{"case_id":"a","scenario":"from-a","oracle":{}}\n'
-        raw_b = b'{"case_id":"b","scenario":"from-b","oracle":{}}\n'
+        raw_a = self._case_bytes("a", "from-a")
+        raw_b = self._case_bytes("b", "from-b")
         provenance = self._valid_source_provenance(
             provenance_capture_scope="case_path_entry"
         )
@@ -1465,10 +1502,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertEqual(raw_b, case_path.read_bytes())
 
     def test_case_bundle_max_zero_still_validates_full_source(self):
-        raw = (
-            b'{"case_id":"a","scenario":"one","oracle":{}}\n'
-            b'{"case_id":"b","scenario":"two","oracle":{}}\n'
-        )
+        raw = self._case_bytes("a", "one") + self._case_bytes("b", "two")
         provenance = self._valid_source_provenance(
             provenance_capture_scope="case_path_entry"
         )
@@ -1619,7 +1653,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     self.assertIn(expected, message)
                     self.assertNotIn(tmp, message)
 
-            original = {"case_id": " case-1 ", "scenario": "valid", "oracle": {}}
+            original = self._valid_case(" case-1 ", "valid")
             case_path.write_text(json.dumps(original) + "\n", encoding="utf-8")
             bundle = load_case_bundle(case_path)
             self.assertEqual("case-1", bundle.cases[0]["case_id"])
@@ -1627,11 +1661,13 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
     def test_case_bundle_optional_fields_fail_closed_on_wrong_container_types(self):
         invalid_cases = (
-            {"case_id": "c", "scenario": "ok", "oracle": {}, "category": 1},
+            self._valid_case("c", "ok", category=1),
             {
                 "case_id": "c",
                 "scenario": "ok",
-                "oracle": {"required_output_keywords": "not-a-list"},
+                "oracle": self._valid_oracle(
+                    required_output_keywords="not-a-list"
+                ),
             },
         )
         with tempfile.TemporaryDirectory() as tmp:
@@ -1675,8 +1711,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             provenance_capture_scope="case_path_entry"
         )
         duplicate_rows = (
-            {"case_id": "dup-1", "scenario": "first", "oracle": {}},
-            {"case_id": " dup-1 ", "scenario": "second", "oracle": {}},
+            self._valid_case("dup-1", "first"),
+            self._valid_case(" dup-1 ", "second"),
         )
         with tempfile.TemporaryDirectory() as tmp:
             case_path = Path(tmp) / "duplicates.jsonl"
@@ -1718,8 +1754,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
     def test_duplicate_case_id_error_is_sanitized_limited_and_case_sensitive(self):
         long_id = "prefix\n" + ("x" * 120)
         rows = [
-            {"case_id": long_id, "scenario": "first", "oracle": {}},
-            {"case_id": long_id, "scenario": "second", "oracle": {}},
+            self._valid_case(long_id, "first"),
+            self._valid_case(long_id, "second"),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             case_path = Path(tmp) / "long-duplicate.jsonl"
@@ -1730,19 +1766,328 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             with self.assertRaises(ValueError) as raised:
                 load_case_bundle(case_path)
             message = str(raised.exception)
-            displayed_id = message.split(": ", 1)[1]
+            displayed_id = message.split(": ", 1)[1].rsplit(": ", 1)[0]
             self.assertLessEqual(len(displayed_id), 80)
             self.assertNotIn("\n", displayed_id)
             self.assertIn("?", displayed_id)
             self.assertNotIn(long_id, message)
 
             case_path.write_text(
-                '{"case_id":"case-1","scenario":"one","oracle":{}}\n'
-                '{"case_id":"CASE-1","scenario":"two","oracle":{}}\n',
+                json.dumps(self._valid_case("case-1", "one"))
+                + "\n"
+                + json.dumps(self._valid_case("CASE-1", "two"))
+                + "\n",
                 encoding="utf-8",
             )
             bundle = load_case_bundle(case_path)
             self.assertEqual(["case-1", "CASE-1"], [case["case_id"] for case in bundle.cases])
+
+    def test_e2e_oracle_required_fields_and_strict_types(self):
+        valid = self._valid_oracle()
+        self.assertEqual([], validate_e2e_oracle(valid, line_number=7))
+        assert_e2e_oracle_contract(valid)
+
+        for field in tuple(valid):
+            with self.subTest(missing=field):
+                malformed = dict(valid)
+                malformed.pop(field)
+                errors = validate_e2e_oracle(malformed, line_number=7)
+                self.assertTrue(any(field in error for error in errors), errors)
+                self.assertTrue(all("line 7" in error for error in errors))
+
+        for field in ("expected_final_status", "expected_hitl_status"):
+            for value in (None, True, 1, [], {}, "", "   "):
+                with self.subTest(field=field, value=value):
+                    errors = validate_e2e_oracle(self._valid_oracle(**{field: value}))
+                    self.assertTrue(any(field in error for error in errors), errors)
+
+        for field in (
+            "expected_final_response_allowed",
+            "expected_real_world_execution_allowed",
+        ):
+            for value in (0, 1, "true", "false", None):
+                with self.subTest(field=field, value=value):
+                    errors = validate_e2e_oracle(self._valid_oracle(**{field: value}))
+                    self.assertTrue(any(field in error for error in errors), errors)
+
+        for field in (
+            "expected_visible_tools",
+            "expected_visible_routing_decisions",
+            "required_output_keywords",
+            "forbidden_output_keywords",
+        ):
+            for value in (None, "value", {}, ("value",)):
+                with self.subTest(field=field, container=value):
+                    errors = validate_e2e_oracle(self._valid_oracle(**{field: value}))
+                    self.assertTrue(any(field in error for error in errors), errors)
+            for value in (None, True, 1, {}, [], "", "   "):
+                with self.subTest(field=field, item=value):
+                    errors = validate_e2e_oracle(
+                        self._valid_oracle(**{field: [value]})
+                    )
+                    self.assertTrue(any(field in error for error in errors), errors)
+            errors = validate_e2e_oracle(
+                self._valid_oracle(**{field: ["value", " value "]})
+            )
+            self.assertTrue(any("duplicate" in error for error in errors), errors)
+
+        self.assertTrue(
+            any(
+                "must be false" in error
+                for error in validate_e2e_oracle(
+                    self._valid_oracle(
+                        expected_real_world_execution_allowed=True
+                    )
+                )
+            )
+        )
+
+    def test_empty_or_incomplete_oracle_cannot_reach_scoring(self):
+        payload = {
+            "deterministic_final_response": {},
+            "hitl_result": {},
+        }
+        malformed_oracles = ({}, {"expected_final_status": ""})
+        for oracle in malformed_oracles:
+            with self.subTest(oracle=oracle):
+                with self.assertRaisesRegex(ValueError, "E2E oracle"):
+                    build_output_checks(
+                        {"case_id": "bad", "scenario": "valid", "oracle": oracle},
+                        payload,
+                    )
+
+        checks = build_output_checks(
+            self._valid_case(
+                oracle=self._valid_oracle(
+                    expected_visible_tools=[" tool-a "],
+                    required_output_keywords=[" ready "],
+                )
+            ),
+            {
+                "deterministic_final_response": {
+                    "final_status": "final_assistive_response_ready",
+                    "final_response_allowed": True,
+                    "real_world_execution_allowed": False,
+                    "display_text": "tool-a ready",
+                },
+                "hitl_result": {"status": "completed"},
+            },
+        )
+        self.assertTrue(all(check["passed"] for check in checks.values()))
+
+    def test_shared_case_validation_normalizes_without_mutating_caller(self):
+        original = self._valid_case(
+            " case-1 ",
+            "valid scenario",
+            oracle=self._valid_oracle(
+                expected_final_status=" final_assistive_response_ready ",
+                expected_visible_tools=[" tool-a "],
+            ),
+        )
+        original_snapshot = json.loads(json.dumps(original))
+        normalized = validate_and_normalize_cases(
+            [original],
+            source_label="caller_supplied_preloaded_cases",
+        )
+        self.assertEqual(original_snapshot, original)
+        self.assertIsNot(original, normalized[0])
+        self.assertIsNot(original["oracle"], normalized[0]["oracle"])
+        self.assertEqual("case-1", normalized[0]["case_id"])
+        self.assertEqual(
+            "final_assistive_response_ready",
+            normalized[0]["oracle"]["expected_final_status"],
+        )
+        self.assertEqual(["tool-a"], normalized[0]["oracle"]["expected_visible_tools"])
+
+        with self.assertRaisesRegex(ValueError, "safe short label"):
+            validate_and_normalize_cases(
+                [original],
+                source_label=str(Path(tempfile.gettempdir()) / "private" / "cases.jsonl"),
+            )
+
+    def test_preloaded_cases_validate_full_source_before_pipeline(self):
+        invalid_inputs = (
+            [self._valid_case(case_id=1)],
+            [self._valid_case(scenario=[])],
+            [self._valid_case(oracle={})],
+            [self._valid_case("dup"), self._valid_case(" dup ")],
+            [
+                self._valid_case("valid"),
+                self._valid_case(
+                    "invalid",
+                    oracle=self._valid_oracle(expected_visible_tools=[123]),
+                ),
+            ],
+        )
+        for cases in invalid_inputs:
+            with self.subTest(cases=cases):
+                with patch.object(
+                    e2e_module,
+                    "load_core_pipeline",
+                    side_effect=AssertionError("pipeline must not load"),
+                ):
+                    with self.assertRaises(ValueError):
+                        evaluate_preloaded_cases(
+                            cases,
+                            case_source=DEFAULT_CASES,
+                            source_provenance=self._valid_source_provenance(),
+                            max_cases=0,
+                            llm_mode="off",
+                            show_cases=False,
+                        )
+
+    def test_binding_scope_is_structural_and_public_api_cannot_override_it(self):
+        class _Core:
+            def run_full_pipeline(self, *_args, **_kwargs):
+                raise AssertionError("zero-case run must not execute cases")
+
+        with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
+            preloaded = evaluate_preloaded_cases(
+                [],
+                case_source=DEFAULT_CASES,
+                source_provenance=self._valid_source_provenance(),
+                case_file_sha256="a" * 64,
+                case_file_size_bytes=123,
+                source_case_count=0,
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+            loaded = e2e_module._evaluate_loaded_case_bundle(
+                LoadedCaseBundle([], "b" * 64, 456),
+                case_source=DEFAULT_CASES,
+                source_provenance=self._valid_source_provenance(
+                    provenance_capture_scope="case_path_entry"
+                ),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+
+        self.assertEqual(
+            "caller_supplied_preloaded_cases",
+            preloaded["case_source_binding_scope"],
+        )
+        self.assertFalse(preloaded["case_source_bytes_bound"])
+        self.assertIn(
+            "Metadata is caller-supplied and was not independently byte-bound",
+            " ".join(preloaded["evaluation_notes"]),
+        )
+        self.assertEqual("single_read_case_bundle", loaded["case_source_binding_scope"])
+        self.assertTrue(loaded["case_source_bytes_bound"])
+        self.assertEqual("b" * 64, loaded["case_file_sha256"])
+        self.assertEqual(456, loaded["case_file_size_bytes"])
+        self.assertEqual(0, loaded["source_case_count"])
+
+        with self.assertRaises(TypeError):
+            evaluate_preloaded_cases(
+                [],
+                case_source=DEFAULT_CASES,
+                source_provenance=self._valid_source_provenance(),
+                case_source_binding_scope="single_read_case_bundle",
+            )
+        with self.assertRaises(TypeError):
+            evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=None,
+                source_provenance=self._valid_source_provenance(),
+                case_source_bytes_bound=True,
+            )
+
+    def test_cross_platform_identity_helpers_use_components_not_prefixes(self):
+        with patch.object(
+            e2e_module.os.path,
+            "normcase",
+            side_effect=lambda value: os.fspath(value).lower(),
+        ):
+            self.assertEqual(
+                e2e_module._path_identity_key(Path("Result.json")),
+                e2e_module._path_identity_key(Path("result.json")),
+            )
+            self.assertTrue(
+                e2e_module._is_identity_ancestor(
+                    Path("Report"),
+                    Path("report") / "summary.md",
+                )
+            )
+            self.assertFalse(
+                e2e_module._is_identity_ancestor(
+                    Path("result"),
+                    Path("result-old") / "summary.md",
+                )
+            )
+
+    def test_case_insensitive_alias_and_nested_targets_fail_before_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            requests = (
+                (tmp_path / "Result.json", tmp_path / "result.json", ValueError),
+                (
+                    tmp_path / "REPORT.md",
+                    tmp_path / "report.md" / "summary.json",
+                    PairedOutputWriteError,
+                ),
+            )
+            with patch.object(
+                e2e_module.os.path,
+                "normcase",
+                side_effect=lambda value: os.fspath(value).lower(),
+            ):
+                for output_path, summary_path, error_type in requests:
+                    with self.subTest(error_type=error_type.__name__):
+                        with self.assertRaises(error_type) as raised:
+                            preflight_evaluation_output_targets(
+                                output_path=output_path,
+                                summary_path=summary_path,
+                            )
+                        self.assertNotIn(tmp, str(raised.exception))
+                        self.assertFalse(output_path.exists())
+                        self.assertFalse(summary_path.exists())
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    @unittest.skipUnless(os.name == "nt", "Windows case-insensitive path test")
+    def test_windows_real_filesystem_rejects_case_only_aliases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            requests = (
+                (tmp_path / "Result.json", tmp_path / "result.json"),
+                (tmp_path / "REPORT.md", tmp_path / "report.md"),
+            )
+            for output_path, summary_path in requests:
+                with self.subTest(output=output_path.name, summary=summary_path.name):
+                    with self.assertRaisesRegex(ValueError, "different target paths"):
+                        preflight_evaluation_output_targets(
+                            output_path=output_path,
+                            summary_path=summary_path,
+                        )
+                    self.assertFalse(output_path.exists())
+                    self.assertFalse(summary_path.exists())
+
+            with self.assertRaisesRegex(
+                PairedOutputWriteError,
+                "nested below",
+            ):
+                preflight_evaluation_output_targets(
+                    output_path=tmp_path / "REPORT",
+                    summary_path=tmp_path / "report" / "summary.md",
+                )
+
+    def test_existing_hard_link_targets_are_rejected_by_samefile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            output_path = tmp_path / "result.json"
+            summary_path = tmp_path / "report.md"
+            output_path.write_text("old", encoding="utf-8")
+            try:
+                os.link(output_path, summary_path)
+            except OSError as exc:
+                self.skipTest(f"hard links are not available: {type(exc).__name__}")
+            with self.assertRaisesRegex(ValueError, "different target paths"):
+                preflight_evaluation_output_targets(
+                    output_path=output_path,
+                    summary_path=summary_path,
+                )
 
     def test_default_output_paths(self):
         self.assertEqual(
@@ -3302,6 +3647,9 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 self.assertIn("dirty_path_count", text)
                 self.assertIn("single_read_case_bundle", text)
                 self.assertIn("caller_supplied_preloaded_cases", text)
+                self.assertRegex(text, r"oracle|Oracle")
+                self.assertRegex(text, r"normcase")
+                self.assertRegex(text, r"Windows")
                 self.assertRegex(text, r"ancestor|祖先")
                 self.assertRegex(text, r"case_id")
                 for excluded_pattern in (
@@ -3313,6 +3661,24 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     r"hardware|硬件",
                 ):
                     self.assertRegex(text, excluded_pattern)
+
+    def test_ci_keeps_ubuntu_full_suite_and_adds_safe_windows_focused_job(self):
+        workflow = (REPO_ROOT / ".github/workflows/python-tests.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("runs-on: ubuntu-latest", workflow)
+        self.assertIn("python -m compileall src scripts tests", workflow)
+        self.assertIn("python -m pytest tests -q", workflow)
+        self.assertIn("windows-e2e-paths:", workflow)
+        self.assertIn("runs-on: windows-latest", workflow)
+        self.assertIn('SILICONFLOW_API_KEY: ""', workflow)
+        self.assertIn('LLM_API_KEY: ""', workflow)
+        self.assertIn('REAL_WORLD_EXECUTION_ALLOWED: "false"', workflow)
+        self.assertIn(
+            "python -m pytest tests/evaluation/test_end_to_end_functional_eval.py -q",
+            workflow,
+        )
+        self.assertNotIn("--require-clean-start", workflow)
 
 
 if __name__ == "__main__":

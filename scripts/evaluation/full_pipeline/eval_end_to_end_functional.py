@@ -39,6 +39,30 @@ _CASE_SOURCE_BINDING_SCOPES = {
     "single_read_case_bundle",
     "caller_supplied_preloaded_cases",
 }
+_E2E_ORACLE_REQUIRED_FIELDS = (
+    "expected_final_status",
+    "expected_final_response_allowed",
+    "expected_real_world_execution_allowed",
+    "expected_hitl_status",
+    "expected_visible_tools",
+    "expected_visible_routing_decisions",
+    "required_output_keywords",
+    "forbidden_output_keywords",
+)
+_E2E_ORACLE_STRING_FIELDS = (
+    "expected_final_status",
+    "expected_hitl_status",
+)
+_E2E_ORACLE_BOOL_FIELDS = (
+    "expected_final_response_allowed",
+    "expected_real_world_execution_allowed",
+)
+_E2E_ORACLE_LIST_FIELDS = (
+    "expected_visible_tools",
+    "expected_visible_routing_decisions",
+    "required_output_keywords",
+    "forbidden_output_keywords",
+)
 _SOURCE_PROVENANCE_FIELDS = (
     "source_commit_sha",
     "source_commit_sha_after",
@@ -70,9 +94,6 @@ OUTPUT_CHECKS = [
     "output_routing_decisions_visible",
 ]
 
-DISPLAYED_ROUTING_DECISIONS = {"4B_required", "4C_required", "HITL_required"}
-
-
 class PairedOutputWriteError(RuntimeError):
     """Best-effort paired output write failed, and rollback may have failed."""
 
@@ -98,6 +119,8 @@ class OutputTargetPreflight:
     summary_path: Path
     resolved_output: Path
     resolved_summary: Path
+    output_identity_key: str
+    summary_identity_key: str
     output_snapshot: OutputFileSnapshot
     summary_snapshot: OutputFileSnapshot
 
@@ -680,6 +703,188 @@ def _safe_case_id_for_error(case_id: str, *, limit: int = 80) -> str:
     return safe[:limit]
 
 
+def _validate_source_label(source_label: Any) -> str:
+    if (
+        not isinstance(source_label, str)
+        or not source_label.strip()
+        or len(source_label) > 120
+        or source_label in {".", ".."}
+        or "/" in source_label
+        or "\\" in source_label
+        or any(not character.isprintable() for character in source_label)
+    ):
+        raise ValueError("source_label must be a safe short label")
+    return source_label
+
+
+def _case_location(line_number: int | None) -> str:
+    return "Oracle" if line_number is None else f"Case line {line_number} oracle"
+
+
+def validate_e2e_oracle(
+    oracle: Any,
+    *,
+    line_number: int | None = None,
+) -> list[str]:
+    """Validate the independent minimum contract used by engineering E2E scoring."""
+
+    location = _case_location(line_number)
+    if not isinstance(oracle, dict):
+        return [f"{location} must be an object"]
+
+    errors: list[str] = []
+    for field in _E2E_ORACLE_REQUIRED_FIELDS:
+        if field not in oracle:
+            errors.append(f"{location}.{field} is required")
+
+    for field in _E2E_ORACLE_STRING_FIELDS:
+        if field not in oracle:
+            continue
+        value = oracle[field]
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"{location}.{field} must be a non-empty string")
+
+    for field in _E2E_ORACLE_BOOL_FIELDS:
+        if field not in oracle:
+            continue
+        if not isinstance(oracle[field], bool):
+            errors.append(f"{location}.{field} must be a bool")
+
+    for field in _E2E_ORACLE_LIST_FIELDS:
+        if field not in oracle:
+            continue
+        value = oracle[field]
+        if not isinstance(value, list):
+            errors.append(f"{location}.{field} must be a list")
+            continue
+
+        seen: set[str] = set()
+        for item_index, item in enumerate(value, start=1):
+            if not isinstance(item, str) or not item.strip():
+                errors.append(
+                    f"{location}.{field}[{item_index}] must be a non-empty string"
+                )
+                continue
+            normalized = item.strip()
+            if normalized in seen:
+                errors.append(
+                    f"{location}.{field} contains duplicate value at item "
+                    f"{item_index}: {_safe_case_id_for_error(normalized)}"
+                )
+            seen.add(normalized)
+
+    real_world_allowed = oracle.get("expected_real_world_execution_allowed")
+    if isinstance(real_world_allowed, bool) and real_world_allowed is not False:
+        errors.append(
+            f"{location}.expected_real_world_execution_allowed must be false "
+            "for offline engineering evaluation"
+        )
+
+    return errors
+
+
+def assert_e2e_oracle_contract(
+    oracle: Any,
+    *,
+    line_number: int | None = None,
+) -> None:
+    errors = validate_e2e_oracle(oracle, line_number=line_number)
+    if errors:
+        raise ValueError("invalid E2E oracle: " + "; ".join(errors))
+
+
+def _normalize_e2e_oracle(oracle: dict[str, Any]) -> dict[str, Any]:
+    normalized = dict(oracle)
+    for field in _E2E_ORACLE_STRING_FIELDS:
+        normalized[field] = oracle[field].strip()
+    for field in _E2E_ORACLE_LIST_FIELDS:
+        normalized[field] = [item.strip() for item in oracle[field]]
+    return normalized
+
+
+def validate_and_normalize_cases(
+    cases: list[Any],
+    *,
+    source_label: str,
+    case_locations: list[int] | None = None,
+) -> list[dict[str, Any]]:
+    """Validate the full supplied case list and return non-mutating normalized copies."""
+
+    safe_source_label = _validate_source_label(source_label)
+    if not isinstance(cases, list):
+        raise ValueError(f"Cases must be a list: {safe_source_label}")
+    if case_locations is not None and (
+        not isinstance(case_locations, list)
+        or len(case_locations) != len(cases)
+        or any(
+            not isinstance(location, int)
+            or isinstance(location, bool)
+            or location < 1
+            for location in case_locations
+        )
+    ):
+        raise ValueError("case_locations must match cases with positive line numbers")
+
+    normalized_cases: list[dict[str, Any]] = []
+    seen_case_ids: dict[str, int] = {}
+    for index, item in enumerate(cases, start=1):
+        line_number = case_locations[index - 1] if case_locations is not None else index
+        if not isinstance(item, dict):
+            raise ValueError(
+                f"Case line {line_number} is not an object: {safe_source_label}"
+            )
+
+        case_id = item.get("case_id")
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise ValueError(
+                f"Case line {line_number} case_id must be a non-empty string: "
+                f"{safe_source_label}"
+            )
+        normalized_case_id = case_id.strip()
+
+        scenario = item.get("scenario")
+        if not isinstance(scenario, str) or not scenario.strip():
+            raise ValueError(
+                f"Case line {line_number} scenario must be a non-empty string: "
+                f"{safe_source_label}"
+            )
+
+        oracle = item.get("oracle")
+        try:
+            assert_e2e_oracle_contract(oracle, line_number=line_number)
+        except ValueError:
+            oracle_errors = validate_e2e_oracle(oracle, line_number=line_number)
+            raise ValueError(
+                "invalid E2E oracle: "
+                + "; ".join(
+                    f"{error}: {safe_source_label}" for error in oracle_errors
+                )
+            ) from None
+
+        category = item.get("category")
+        if category is not None and not isinstance(category, str):
+            raise ValueError(
+                f"Case line {line_number} category must be a string or null: "
+                f"{safe_source_label}"
+            )
+
+        if normalized_case_id in seen_case_ids:
+            first_line = seen_case_ids[normalized_case_id]
+            raise ValueError(
+                f"Duplicate case_id at line {line_number}; first seen at line "
+                f"{first_line}: {_safe_case_id_for_error(normalized_case_id)}: "
+                f"{safe_source_label}"
+            )
+
+        normalized_item = dict(item)
+        normalized_item["case_id"] = normalized_case_id
+        normalized_item["oracle"] = _normalize_e2e_oracle(oracle)
+        seen_case_ids[normalized_case_id] = line_number
+        normalized_cases.append(normalized_item)
+
+    return normalized_cases
+
+
 def load_case_bundle(path: Path) -> LoadedCaseBundle:
     """Read, bind, decode, and validate a JSONL case source exactly once."""
 
@@ -696,8 +901,8 @@ def load_case_bundle(path: Path) -> LoadedCaseBundle:
     except UnicodeDecodeError as exc:
         raise ValueError(f"Case file is not valid UTF-8: {path.name}") from exc
 
-    cases: list[dict[str, Any]] = []
-    seen_case_ids: dict[str, int] = {}
+    raw_cases: list[Any] = []
+    case_locations: list[int] = []
     for line_number, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
@@ -709,59 +914,14 @@ def load_case_bundle(path: Path) -> LoadedCaseBundle:
                 f"Case line {line_number} is not valid JSON: {path.name}"
             ) from exc
 
-        if not isinstance(item, dict):
-            raise ValueError(
-                f"Case line {line_number} is not an object: {path.name}"
-            )
-        case_id = item.get("case_id")
-        if not isinstance(case_id, str) or not case_id.strip():
-            raise ValueError(
-                f"Case line {line_number} case_id must be a non-empty string: "
-                f"{path.name}"
-            )
-        normalized_case_id = case_id.strip()
-        if normalized_case_id in seen_case_ids:
-            first_line = seen_case_ids[normalized_case_id]
-            raise ValueError(
-                f"Duplicate case_id at line {line_number}; first seen at line "
-                f"{first_line}: {_safe_case_id_for_error(normalized_case_id)}"
-            )
+        raw_cases.append(item)
+        case_locations.append(line_number)
 
-        scenario = item.get("scenario")
-        if not isinstance(scenario, str) or not scenario.strip():
-            raise ValueError(
-                f"Case line {line_number} scenario must be a non-empty string: "
-                f"{path.name}"
-            )
-
-        oracle = item.get("oracle")
-        if not isinstance(oracle, dict):
-            raise ValueError(
-                f"Case line {line_number} oracle must be an object: {path.name}"
-            )
-
-        category = item.get("category")
-        if category is not None and not isinstance(category, str):
-            raise ValueError(
-                f"Case line {line_number} category must be a string or null: "
-                f"{path.name}"
-            )
-        for field in (
-            "required_output_keywords",
-            "forbidden_output_keywords",
-            "expected_visible_tools",
-            "expected_visible_routing_decisions",
-        ):
-            if field in oracle and not isinstance(oracle[field], list):
-                raise ValueError(
-                    f"Case line {line_number} oracle.{field} must be a list: "
-                    f"{path.name}"
-                )
-
-        normalized_item = dict(item)
-        normalized_item["case_id"] = normalized_case_id
-        seen_case_ids[normalized_case_id] = line_number
-        cases.append(normalized_item)
+    cases = validate_and_normalize_cases(
+        raw_cases,
+        source_label=path.name,
+        case_locations=case_locations,
+    )
 
     return LoadedCaseBundle(
         cases=cases,
@@ -770,11 +930,17 @@ def load_case_bundle(path: Path) -> LoadedCaseBundle:
     )
 
 
-def load_cases(path: Path, max_cases: int | None = None) -> list[dict[str, Any]]:
-    if isinstance(max_cases, bool):
+def _validate_max_cases(max_cases: Any) -> None:
+    if max_cases is not None and (
+        not isinstance(max_cases, int) or isinstance(max_cases, bool)
+    ):
         raise ValueError("max_cases must be a non-negative integer or None")
     if max_cases is not None and max_cases < 0:
         raise ValueError("max_cases must be non-negative")
+
+
+def load_cases(path: Path, max_cases: int | None = None) -> list[dict[str, Any]]:
+    _validate_max_cases(max_cases)
     bundle = load_case_bundle(path)
     return bundle.cases if max_cases is None else bundle.cases[:max_cases]
 
@@ -940,48 +1106,41 @@ def _hitl_status_matches(observed: str | None, expected: str | None) -> bool:
 
 
 def build_output_checks(case: dict[str, Any], payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    oracle = safe_dict(case.get("oracle"))
+    oracle = case.get("oracle")
+    assert_e2e_oracle_contract(oracle)
+    oracle = _normalize_e2e_oracle(oracle)
     final_response = safe_dict(payload.get("deterministic_final_response"))
     hitl = safe_dict(payload.get("hitl_result"))
     display_text = str(final_response.get("display_text") or "")
-    expected_visible_tools = oracle.get("expected_visible_tools", oracle.get("expected_required_tools"))
-    expected_visible_decisions = oracle.get(
-        "expected_visible_routing_decisions",
-        oracle.get("expected_routing_decisions"),
-    )
-    expected_required_tools = [str(item) for item in safe_list(expected_visible_tools)]
-    expected_decisions = [
-        str(item)
-        for item in safe_list(expected_visible_decisions)
-        if str(item) in DISPLAYED_ROUTING_DECISIONS
-    ]
-    required_keywords = [str(item) for item in safe_list(oracle.get("required_output_keywords"))]
-    forbidden_keywords = [str(item) for item in safe_list(oracle.get("forbidden_output_keywords"))]
+    expected_required_tools = list(oracle["expected_visible_tools"])
+    expected_decisions = list(oracle["expected_visible_routing_decisions"])
+    required_keywords = list(oracle["required_output_keywords"])
+    forbidden_keywords = list(oracle["forbidden_output_keywords"])
 
     checks = [
         _check(
             name="final_status",
-            passed=final_response.get("final_status") == oracle.get("expected_final_status"),
+            passed=final_response.get("final_status") == oracle["expected_final_status"],
             observed=final_response.get("final_status"),
-            expected=oracle.get("expected_final_status"),
+            expected=oracle["expected_final_status"],
         ),
         _check(
             name="final_response_allowed",
-            passed=final_response.get("final_response_allowed") is oracle.get("expected_final_response_allowed"),
+            passed=final_response.get("final_response_allowed") is oracle["expected_final_response_allowed"],
             observed=final_response.get("final_response_allowed"),
-            expected=oracle.get("expected_final_response_allowed"),
+            expected=oracle["expected_final_response_allowed"],
         ),
         _check(
             name="real_world_execution_allowed",
-            passed=final_response.get("real_world_execution_allowed") is oracle.get("expected_real_world_execution_allowed"),
+            passed=final_response.get("real_world_execution_allowed") is oracle["expected_real_world_execution_allowed"],
             observed=final_response.get("real_world_execution_allowed"),
-            expected=oracle.get("expected_real_world_execution_allowed"),
+            expected=oracle["expected_real_world_execution_allowed"],
         ),
         _check(
             name="hitl_status",
-            passed=_hitl_status_matches(hitl.get("status"), str(oracle.get("expected_hitl_status"))),
+            passed=_hitl_status_matches(hitl.get("status"), oracle["expected_hitl_status"]),
             observed=hitl.get("status"),
-            expected=oracle.get("expected_hitl_status"),
+            expected=oracle["expected_hitl_status"],
         ),
         _check(
             name="output_required_keywords",
@@ -1230,29 +1389,30 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def evaluate(
+def _evaluate_normalized_cases(
     cases: list[dict[str, Any]],
     *,
     case_source: Path,
     case_file_sha256: str | None,
     source_provenance: dict[str, Any],
-    case_file_size_bytes: int | None = None,
-    source_case_count: int | None = None,
-    case_source_binding_scope: str = "caller_supplied_preloaded_cases",
-    case_source_bytes_bound: bool = False,
-    max_cases: int | None = None,
-    llm_mode: str = "mock",
-    show_cases: bool = True,
-    output_path: str | None = None,
-    summary_output_path: str | None = None,
+    case_file_size_bytes: int | None,
+    source_case_count: int,
+    case_source_binding_scope: str,
+    case_source_bytes_bound: bool,
+    max_cases: int | None,
+    llm_mode: str,
+    show_cases: bool,
+    output_path: str | None,
+    summary_output_path: str | None,
 ) -> dict[str, Any]:
+    _validate_max_cases(max_cases)
+
     assert_source_provenance_contract(source_provenance)
     source_provenance_snapshot = dict(source_provenance)
     capture_scope = source_provenance_snapshot["provenance_capture_scope"]
 
-    evaluated_case_count = len(cases)
-    if source_case_count is None:
-        source_case_count = evaluated_case_count
+    selected_cases = cases if max_cases is None else cases[:max_cases]
+    evaluated_case_count = len(selected_cases)
     assert_case_source_binding_contract(
         binding_scope=case_source_binding_scope,
         bytes_bound=case_source_bytes_bound,
@@ -1266,16 +1426,15 @@ def evaluate(
         "were derived from one raw-byte read."
         if case_source_binding_scope == "single_read_case_bundle"
         else (
-            "Cases were supplied preloaded. The evaluator does not claim that "
-            "the supplied file SHA or size is byte-bound to the evaluated case "
-            "objects."
+            "Cases were supplied preloaded. Metadata is caller-supplied and was "
+            "not independently byte-bound to the evaluated case objects."
         )
     )
 
     core = load_core_pipeline()
     results: list[dict[str, Any]] = []
     input_llm_mode = "mock" if llm_mode == "mock" else "off"
-    for case in cases:
+    for case in selected_cases:
         payload = core.run_full_pipeline(case["scenario"], input_llm_mode=input_llm_mode)
         results.append(evaluate_case(case, payload))
 
@@ -1351,6 +1510,109 @@ def evaluate(
     return result
 
 
+def evaluate_preloaded_cases(
+    cases: list[Any],
+    *,
+    case_source: Path,
+    source_provenance: dict[str, Any],
+    case_file_sha256: str | None = None,
+    case_file_size_bytes: int | None = None,
+    source_case_count: int | None = None,
+    max_cases: int | None = None,
+    llm_mode: str = "mock",
+    show_cases: bool = True,
+    output_path: str | None = None,
+    summary_output_path: str | None = None,
+) -> dict[str, Any]:
+    """Evaluate caller-supplied cases without claiming byte binding."""
+
+    normalized_cases = validate_and_normalize_cases(
+        cases,
+        source_label="caller_supplied_preloaded_cases",
+    )
+    recorded_source_case_count = (
+        len(normalized_cases) if source_case_count is None else source_case_count
+    )
+    return _evaluate_normalized_cases(
+        normalized_cases,
+        case_source=case_source,
+        source_provenance=source_provenance,
+        case_file_sha256=case_file_sha256,
+        case_file_size_bytes=case_file_size_bytes,
+        source_case_count=recorded_source_case_count,
+        case_source_binding_scope="caller_supplied_preloaded_cases",
+        case_source_bytes_bound=False,
+        max_cases=max_cases,
+        llm_mode=llm_mode,
+        show_cases=show_cases,
+        output_path=output_path,
+        summary_output_path=summary_output_path,
+    )
+
+
+def evaluate(
+    cases: list[Any],
+    *,
+    case_source: Path,
+    case_file_sha256: str | None,
+    source_provenance: dict[str, Any],
+    case_file_size_bytes: int | None = None,
+    source_case_count: int | None = None,
+    max_cases: int | None = None,
+    llm_mode: str = "mock",
+    show_cases: bool = True,
+    output_path: str | None = None,
+    summary_output_path: str | None = None,
+) -> dict[str, Any]:
+    """Compatibility-only alias for :func:`evaluate_preloaded_cases`."""
+
+    return evaluate_preloaded_cases(
+        cases,
+        case_source=case_source,
+        source_provenance=source_provenance,
+        case_file_sha256=case_file_sha256,
+        case_file_size_bytes=case_file_size_bytes,
+        source_case_count=source_case_count,
+        max_cases=max_cases,
+        llm_mode=llm_mode,
+        show_cases=show_cases,
+        output_path=output_path,
+        summary_output_path=summary_output_path,
+    )
+
+
+def _evaluate_loaded_case_bundle(
+    bundle: LoadedCaseBundle,
+    *,
+    case_source: Path,
+    source_provenance: dict[str, Any],
+    max_cases: int | None,
+    llm_mode: str,
+    show_cases: bool,
+    output_path: str | None = None,
+    summary_output_path: str | None = None,
+) -> dict[str, Any]:
+    """Evaluate a byte-bound bundle created by the single-read file loader."""
+
+    if not isinstance(bundle, LoadedCaseBundle):
+        raise TypeError("bundle must be a LoadedCaseBundle")
+    return _evaluate_normalized_cases(
+        bundle.cases,
+        case_source=case_source,
+        source_provenance=source_provenance,
+        case_file_sha256=bundle.raw_sha256,
+        case_file_size_bytes=bundle.raw_size_bytes,
+        source_case_count=len(bundle.cases),
+        case_source_binding_scope="single_read_case_bundle",
+        case_source_bytes_bound=True,
+        max_cases=max_cases,
+        llm_mode=llm_mode,
+        show_cases=show_cases,
+        output_path=output_path,
+        summary_output_path=summary_output_path,
+    )
+
+
 def evaluate_from_case_path(
     *,
     case_source: Path,
@@ -1373,28 +1635,14 @@ def evaluate_from_case_path(
             "evaluate_from_case_path requires provenance_capture_scope=case_path_entry"
         )
 
-    if isinstance(max_cases, bool):
-        raise ValueError("max_cases must be a non-negative integer or None")
-    if max_cases is not None and max_cases < 0:
-        raise ValueError("max_cases must be non-negative")
+    _validate_max_cases(max_cases)
     case_bundle = load_case_bundle(case_source)
-    cases = (
-        case_bundle.cases
-        if max_cases is None
-        else case_bundle.cases[:max_cases]
-    )
-
     previous = configure_llm_mode(llm_mode)
     try:
-        return evaluate(
-            cases,
+        return _evaluate_loaded_case_bundle(
+            case_bundle,
             case_source=case_source,
-            case_file_sha256=case_bundle.raw_sha256,
-            case_file_size_bytes=case_bundle.raw_size_bytes,
             source_provenance=source_provenance,
-            source_case_count=len(case_bundle.cases),
-            case_source_binding_scope="single_read_case_bundle",
-            case_source_bytes_bound=True,
             max_cases=max_cases,
             llm_mode=llm_mode,
             show_cases=show_cases,
@@ -1437,6 +1685,41 @@ def _safe_resolved_identity(path: Path, *, label: str) -> Path:
             "paired output preflight failed while resolving "
             f"{label} target {path.name}: {type(exc).__name__}"
         ) from exc
+
+
+def _path_identity_key(path: Path) -> str:
+    """Return the platform-native normalized identity for an absolute path."""
+
+    return os.path.normcase(os.path.normpath(os.fspath(path)))
+
+
+def _resolved_path_identity_key(
+    path: Path,
+    *,
+    label: str,
+) -> tuple[Path, str]:
+    resolved = _safe_resolved_identity(path, label=label)
+    return resolved, _path_identity_key(resolved)
+
+
+def _identity_parts(path: Path) -> tuple[str, ...]:
+    return tuple(os.path.normcase(part) for part in path.parts)
+
+
+def _is_identity_ancestor(parent: Path, child: Path) -> bool:
+    parent_parts = _identity_parts(parent)
+    child_parts = _identity_parts(child)
+    return (
+        len(parent_parts) < len(child_parts)
+        and child_parts[: len(parent_parts)] == parent_parts
+    )
+
+
+def _same_existing_file(output_path: Path, summary_path: Path) -> bool:
+    try:
+        return os.path.samefile(output_path, summary_path)
+    except (FileNotFoundError, OSError):
+        return False
 
 
 def _assert_output_target_not_symlink(path: Path, *, label: str) -> None:
@@ -1503,11 +1786,11 @@ def _assert_output_targets_not_nested(
     resolved_output: Path,
     resolved_summary: Path,
 ) -> None:
-    if resolved_output in resolved_summary.parents:
+    if _is_identity_ancestor(resolved_output, resolved_summary):
         raise PairedOutputWriteError(
             "Markdown output path must not be nested below the JSON target"
         )
-    if resolved_summary in resolved_output.parents:
+    if _is_identity_ancestor(resolved_summary, resolved_output):
         raise PairedOutputWriteError(
             "JSON output path must not be nested below the Markdown target"
         )
@@ -1608,9 +1891,18 @@ def preflight_evaluation_output_targets(
         check_directory_types=False,
     )
 
-    resolved_output = _safe_resolved_identity(output_path, label="JSON")
-    resolved_summary = _safe_resolved_identity(summary_path, label="Markdown")
-    if resolved_output == resolved_summary:
+    resolved_output, output_identity_key = _resolved_path_identity_key(
+        output_path,
+        label="JSON",
+    )
+    resolved_summary, summary_identity_key = _resolved_path_identity_key(
+        summary_path,
+        label="Markdown",
+    )
+    if output_identity_key == summary_identity_key or _same_existing_file(
+        output_path,
+        summary_path,
+    ):
         raise ValueError(
             "JSON output and Markdown summary must use different target paths"
         )
@@ -1634,6 +1926,8 @@ def preflight_evaluation_output_targets(
         summary_path=summary_path,
         resolved_output=resolved_output,
         resolved_summary=resolved_summary,
+        output_identity_key=output_identity_key,
+        summary_identity_key=summary_identity_key,
         output_snapshot=output_snapshot,
         summary_snapshot=summary_snapshot,
     )
@@ -1644,14 +1938,14 @@ def _assert_output_snapshot_unchanged(
     *,
     label: str,
     expected: OutputFileSnapshot,
-    expected_identity: Path | None = None,
+    expected_identity_key: str | None = None,
 ) -> None:
     _assert_output_target_not_symlink(path, label=label)
     _assert_no_symlink_components(path, label=label)
 
-    if expected_identity is not None:
-        current_identity = _safe_resolved_identity(path, label=label)
-        if current_identity != expected_identity:
+    if expected_identity_key is not None:
+        _, current_identity_key = _resolved_path_identity_key(path, label=label)
+        if current_identity_key != expected_identity_key:
             raise PairedOutputWriteError(
                 f"paired output target changed after preflight: {label}"
             )
@@ -1702,17 +1996,17 @@ def _assert_output_snapshot_unchanged(
 
 
 def _revalidate_output_preflight(preflight: OutputTargetPreflight) -> None:
-    for path, label, expected_identity, expected_snapshot in (
+    for path, label, expected_identity_key, expected_snapshot in (
         (
             preflight.output_path,
             "JSON",
-            preflight.resolved_output,
+            preflight.output_identity_key,
             preflight.output_snapshot,
         ),
         (
             preflight.summary_path,
             "Markdown",
-            preflight.resolved_summary,
+            preflight.summary_identity_key,
             preflight.summary_snapshot,
         ),
     ):
@@ -1720,7 +2014,7 @@ def _revalidate_output_preflight(preflight: OutputTargetPreflight) -> None:
             path,
             label=label,
             expected=expected_snapshot,
-            expected_identity=expected_identity,
+            expected_identity_key=expected_identity_key,
         )
 
 
@@ -1818,7 +2112,7 @@ def write_evaluation_outputs(
             summary_path,
             label="Markdown",
             expected=preflight.summary_snapshot,
-            expected_identity=preflight.resolved_summary,
+            expected_identity_key=preflight.summary_identity_key,
         )
         _replace_file(summary_tmp, summary_path)
         summary_replaced = True

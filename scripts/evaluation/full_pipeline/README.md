@@ -102,14 +102,21 @@ the Markdown summary are generated from the same payload as the JSON file.
 Case-path evaluation records
 `case_source_binding_scope=single_read_case_bundle` and
 `case_source_bytes_bound=true`: SHA256, byte size, JSONL parsing, validation,
-and source count derive from the same raw-byte read. Direct callers of the
-lower-level `evaluate()` default to
-`case_source_binding_scope=caller_supplied_preloaded_cases` and
-`case_source_bytes_bound=false`; caller-supplied file metadata is not claimed
-to be byte-bound to the evaluated objects. For engineering E2E JSONL, `case_id`
-and `scenario` must be non-empty strings, `oracle` must be an object, and IDs
-must be unique after trimming surrounding whitespace. The full source is
-parsed and checked for duplicates before any `max_cases` truncation.
+and source count derive from the same raw-byte read. Only the private
+`LoadedCaseBundle` entry can produce this scope. Public
+`evaluate_preloaded_cases()` and the compatibility-only `evaluate()` alias
+always record `case_source_binding_scope=caller_supplied_preloaded_cases` and
+`case_source_bytes_bound=false`; callers cannot override either field, even
+when they provide SHA/size metadata. File and preloaded entries share one case
+validator for field types, normalized unique `case_id` values, and the oracle contract. The
+complete supplied list is validated before any `max_cases` truncation.
+
+The engineering E2E oracle has an independent minimum strict contract; it is
+not the complete FireAgent-Bench schema. All eight fields actually consumed by
+scoring must exist with strict string, boolean, or list-of-non-empty-string
+types. `expected_real_world_execution_allowed` must be false. Malformed or
+incomplete oracles fail before pipeline loading and cannot gain credit through
+`all([])`, `None == None`, or string coercion.
 
 The CLI and `evaluate_from_case_path()` capture and validate source provenance
 before hashing or reading the case file. They emit
@@ -132,6 +139,12 @@ dependency installations, environment variables, databases, caches, external
 APIs/services, system configuration, operating system, hardware, and concurrent
 external processes. JSON, Markdown, and stdout use the same capture scope and
 snapshot; dirty entry names are not listed by default.
+
+Paired-output identity uses resolved, `normpath`/`normcase`-normalized keys,
+component-wise ancestor checks, and `samefile` for existing targets. On a
+case-insensitive Windows filesystem, `Result.json` and `result.json` are the
+same target. Ubuntu CI retains compileall, focused Freeze/E2E tests, and the
+full suite; Windows CI runs focused E2E/path compilation and tests only.
 
 Module-level payload checks are intentionally excluded from this evaluator.
 Keep module behavior tests under `tests/modules/`, and keep cross-module
