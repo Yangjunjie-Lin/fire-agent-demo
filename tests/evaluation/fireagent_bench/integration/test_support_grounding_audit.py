@@ -2,10 +2,8 @@ from __future__ import annotations
 
 from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
-    SEED_CURATED_PREDICTIONS,
     TEST_PUBLIC_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json
 from fire_agent_demo.evaluation.fireagent_bench.scoring.label_coverage import (
     compare_label_coverage,
 )
@@ -15,12 +13,52 @@ from fire_agent_demo.evaluation.fireagent_bench.validation.support_grounding_aud
 
 
 def test_support_grounding_audit_reports_aggregate_metrics():
-    payload = read_json(SEED_CURATED_PREDICTIONS)
-    audit = support_grounding_audit(payload["predictions"])
+    """Exercise the audit with a hermetic prediction fixture.
+
+    Generated seed predictions live under gitignored ``outputs/`` and are not
+    guaranteed to exist in a clean CI checkout. The integration contract should
+    validate the audit logic itself rather than depend on a prior local run.
+    """
+
+    predictions = [
+        {
+            "case_id": "fixture-1",
+            "prediction": {
+                "candidate_actions": [
+                    {
+                        "supporting_rule_ids": [],
+                        "supporting_evidence_chunk_ids": ["chunk-1"],
+                        "supporting_state_ids": [],
+                    }
+                ],
+                "final_response": {
+                    "citations": [{"evidence_id": "evidence-1"}],
+                },
+            },
+            "trace": {
+                "rule_evidence_layer": {"matches": []},
+                "knowledge_evidence_layer": {
+                    "results": [
+                        {
+                            "evidence_id": "evidence-1",
+                            "chunk_id": "chunk-1",
+                            "source_id": "source-1",
+                            "source": {"content_hash": "hash-1"},
+                        }
+                    ]
+                },
+                "dynamic_state_layer": {"states": []},
+            },
+            "diagnostics": {},
+        }
+    ]
+
+    audit = support_grounding_audit(predictions)
     metrics = audit["aggregate_metrics"]
-    assert "action_support_coverage" in metrics
-    assert "citation_existence_rate" in metrics
-    assert "evidence_action_coverage" in metrics
+    assert audit["prediction_count"] == 1
+    assert metrics["action_support_coverage"] == 1.0
+    assert metrics["citation_existence_rate"] == 1.0
+    assert metrics["evidence_action_coverage"] == 1.0
 
 
 def test_label_coverage_compare_separates_splits():
