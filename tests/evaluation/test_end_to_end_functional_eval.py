@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 import unittest
@@ -28,8 +28,10 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     DEFAULT_OUTPUT,
     DEFAULT_SUMMARY_OUTPUT,
     PairedOutputWriteError,
+    assert_source_provenance_contract,
     assert_worktree_provenance_contract,
     build_markdown_summary,
+    capture_source_provenance,
     configure_llm_mode,
     describe_case_source,
     describe_output_path,
@@ -37,6 +39,7 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     load_cases,
     rel,
     restore_env,
+    validate_source_provenance,
     validate_worktree_provenance,
     sha256_file,
     write_evaluation_outputs,
@@ -62,11 +65,26 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     msg=f"fixture modified: {path}",
                 )
 
+    def _valid_source_provenance(self, **overrides) -> dict:
+        provenance = {
+            "source_commit_sha": "0123456789abcdef0123456789abcdef01234567",
+            "source_commit_error": None,
+            "source_tree_clean_at_start": True,
+            "dirty_path_count": 0,
+            "worktree_provenance_error": None,
+            "provenance_captured_at": "2026-07-14T00:00:00+00:00",
+            "provenance_capture_phase": "before_evaluation",
+            "commit_exact_reproduction_claimed": True,
+        }
+        provenance.update(overrides)
+        return provenance
+
     def _zero_case_payload(self) -> dict:
         return evaluate(
             [],
             case_source=DEFAULT_CASES,
             case_file_sha256=sha256_file(DEFAULT_CASES),
+            source_provenance=self._valid_source_provenance(),
             source_case_count=len(load_cases(DEFAULT_CASES)),
             max_cases=0,
             llm_mode="off",
@@ -78,11 +96,14 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         *,
         status_stdout: str = "",
         status_error: Exception | None = None,
+        sha_error: Exception | None = None,
         sha: str = "0123456789abcdef0123456789abcdef01234567",
     ):
         def _run(args, **_kwargs):
             command = list(args)
             if command == ["git", "rev-parse", "HEAD"]:
+                if sha_error is not None:
+                    raise sha_error
                 return subprocess.CompletedProcess(command, 0, stdout=f"{sha}\n", stderr="")
             if command == ["git", "status", "--porcelain"]:
                 if status_error is not None:
@@ -91,6 +112,102 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             raise AssertionError(f"unexpected subprocess command: {command}")
 
         return _run
+
+    def test_cli_captures_provenance_before_case_loading_and_llm_configuration(self):
+        events: list[str] = []
+        provenance = self._valid_source_provenance()
+
+        def _capture():
+            events.append("capture")
+            return provenance
+
+        def _sha256(_path):
+            events.append("sha256_case_file")
+            return "0" * 64
+
+        def _load_cases(_path, max_cases=None):
+            events.append("load_cases")
+            return []
+
+        def _configure(_mode):
+            events.append("configure_llm_mode")
+            return {}
+
+        def _evaluate(*_args, **kwargs):
+            events.append("evaluate")
+            self.assertIs(kwargs["source_provenance"], provenance)
+            return {"paid_api_used": False, "real_world_execution_allowed": False}
+
+        argv = ["eval_end_to_end_functional.py", "--max-cases", "0", "--no-write"]
+        with patch.object(e2e_module, "capture_source_provenance", side_effect=_capture):
+            with patch.object(e2e_module, "sha256_file", side_effect=_sha256):
+                with patch.object(e2e_module, "load_cases", side_effect=_load_cases):
+                    with patch.object(e2e_module, "configure_llm_mode", side_effect=_configure):
+                        with patch.object(e2e_module, "evaluate", side_effect=_evaluate):
+                            with patch.object(e2e_module, "restore_env"):
+                                with patch.object(sys, "argv", argv):
+                                    with contextlib.redirect_stdout(io.StringIO()):
+                                        e2e_module.main()
+
+        self.assertEqual("capture", events[0])
+        self.assertLess(events.index("capture"), events.index("sha256_case_file"))
+        self.assertLess(events.index("capture"), events.index("load_cases"))
+        self.assertLess(events.index("capture"), events.index("configure_llm_mode"))
+        self.assertLess(events.index("capture"), events.index("evaluate"))
+
+    def test_evaluate_captures_once_before_pipeline_and_first_case(self):
+        events: list[str] = []
+
+        class _Core:
+            def run_full_pipeline(self, *_args, **_kwargs):
+                events.append("run_case")
+                return {}
+
+        def _capture():
+            events.append("capture")
+            return self._valid_source_provenance()
+
+        def _load_pipeline():
+            events.append("load_pipeline")
+            return _Core()
+
+        evaluated_case = {
+            "case_id": "order-1",
+            "strict_pass": True,
+            "normal_input_output_accuracy": 1.0,
+            "output_checks": {},
+        }
+        with patch.object(e2e_module, "capture_source_provenance", side_effect=_capture):
+            with patch.object(e2e_module, "load_core_pipeline", side_effect=_load_pipeline):
+                with patch.object(e2e_module, "evaluate_case", return_value=evaluated_case):
+                    evaluate(
+                        [{"case_id": "order-1", "scenario": "test", "oracle": {}}],
+                        case_source=DEFAULT_CASES,
+                        case_file_sha256="0" * 64,
+                        llm_mode="off",
+                        show_cases=False,
+                    )
+
+        self.assertEqual(["capture", "load_pipeline", "run_case"], events)
+
+    def test_evaluate_uses_supplied_snapshot_without_git_requery(self):
+        class _Core:
+            def run_full_pipeline(self, *_args, **_kwargs):
+                raise AssertionError("zero-case evaluation must not run cases")
+
+        with patch.object(e2e_module, "capture_source_provenance", side_effect=AssertionError):
+            with patch.object(e2e_module, "resolve_source_commit_sha", side_effect=AssertionError):
+                with patch.object(e2e_module, "resolve_worktree_provenance", side_effect=AssertionError):
+                    with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
+                        payload = evaluate(
+                            [],
+                            case_source=DEFAULT_CASES,
+                            case_file_sha256="0" * 64,
+                            source_provenance=self._valid_source_provenance(),
+                            llm_mode="off",
+                            show_cases=False,
+                        )
+        self.assertEqual("before_evaluation", payload["provenance_capture_phase"])
 
     def test_clean_worktree_provenance_in_json_markdown_and_stdout(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -126,7 +243,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 self.assertTrue(payload["source_tree_clean_at_start"])
                 self.assertEqual(0, payload["dirty_path_count"])
                 self.assertTrue(payload["commit_exact_reproduction_claimed"])
+                self.assertIsNone(payload["source_commit_error"])
                 self.assertIsNone(payload["worktree_provenance_error"])
+                self.assertEqual("before_evaluation", payload["provenance_capture_phase"])
+                captured_at = datetime.fromisoformat(payload["provenance_captured_at"])
+                self.assertIsNotNone(captured_at.utcoffset())
                 self.assertEqual(
                     "0123456789abcdef0123456789abcdef01234567",
                     payload["source_commit_sha"],
@@ -140,9 +261,18 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 stdout_payload["commit_exact_reproduction_claimed"],
                 disk_payload["commit_exact_reproduction_claimed"],
             )
+            self.assertEqual(
+                stdout_payload["provenance_captured_at"],
+                disk_payload["provenance_captured_at"],
+            )
             self.assertIn("- Source tree clean at start: `true`", markdown)
             self.assertIn("- Dirty path count: `0`", markdown)
             self.assertIn("- Exact commit reproduction claimed: `true`", markdown)
+            self.assertIn(
+                f"- Provenance captured at: `{stdout_payload['provenance_captured_at']}`",
+                markdown,
+            )
+            self.assertIn("- Provenance capture phase: `before_evaluation`", markdown)
 
     def test_dirty_worktree_provenance_does_not_expose_paths(self):
         dirty_stdout = " M scripts/private_patch.py\n?? outputs/local_notes.txt\n"
@@ -166,6 +296,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertFalse(payload["source_tree_clean_at_start"])
         self.assertEqual(2, payload["dirty_path_count"])
         self.assertFalse(payload["commit_exact_reproduction_claimed"])
+        self.assertIsNone(payload["source_commit_error"])
         self.assertIsNone(payload["worktree_provenance_error"])
         self.assertEqual("0123456789abcdef0123456789abcdef01234567", payload["source_commit_sha"])
         self.assertNotIn("dirty_paths", payload)
@@ -211,13 +342,80 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertIn("- Exact commit reproduction claimed: `false`", markdown)
         self.assertIn("- Worktree provenance error: `OSError: git unavailable`", markdown)
 
-    def test_worktree_provenance_contract_rejects_inconsistent_values(self):
-        valid = {
-            "source_tree_clean_at_start": True,
-            "dirty_path_count": 0,
-            "commit_exact_reproduction_claimed": True,
-            "worktree_provenance_error": None,
-        }
+    def test_clean_worktree_with_head_query_failure_continues_without_exact_claim(self):
+        with patch.object(
+            e2e_module.subprocess,
+            "run",
+            side_effect=self._mock_git_run(
+                sha_error=OSError("HEAD unavailable"),
+                status_stdout="",
+            ),
+        ):
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                source_case_count=len(load_cases(DEFAULT_CASES)),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+
+        markdown = build_markdown_summary(payload)
+        self.assertIsNone(payload["source_commit_sha"])
+        self.assertIn("OSError: HEAD unavailable", payload["source_commit_error"])
+        self.assertTrue(payload["source_tree_clean_at_start"])
+        self.assertEqual(0, payload["dirty_path_count"])
+        self.assertIsNone(payload["worktree_provenance_error"])
+        self.assertFalse(payload["commit_exact_reproduction_claimed"])
+        self.assertFalse(payload["paid_api_used"])
+        self.assertFalse(payload["real_world_execution_allowed"])
+        self.assertIn("- HEAD SHA: `unknown`", markdown)
+        self.assertIn("- Source commit error: `OSError: HEAD unavailable`", markdown)
+
+    def test_both_git_queries_may_fail_without_stopping_engineering_evaluation(self):
+        with patch.object(
+            e2e_module.subprocess,
+            "run",
+            side_effect=self._mock_git_run(
+                sha_error=OSError("HEAD unavailable"),
+                status_error=OSError("status unavailable"),
+            ),
+        ):
+            payload = evaluate(
+                [],
+                case_source=DEFAULT_CASES,
+                case_file_sha256=sha256_file(DEFAULT_CASES),
+                max_cases=0,
+                llm_mode="off",
+                show_cases=False,
+            )
+
+        self.assertIsNone(payload["source_commit_sha"])
+        self.assertIn("HEAD unavailable", payload["source_commit_error"])
+        self.assertIsNone(payload["source_tree_clean_at_start"])
+        self.assertIsNone(payload["dirty_path_count"])
+        self.assertIn("status unavailable", payload["worktree_provenance_error"])
+        self.assertFalse(payload["commit_exact_reproduction_claimed"])
+        self.assertFalse(payload["paid_api_used"])
+        self.assertFalse(payload["real_world_execution_allowed"])
+
+    def test_capture_source_provenance_rejects_invalid_git_head_fail_closed(self):
+        with patch.object(
+            e2e_module.subprocess,
+            "run",
+            side_effect=self._mock_git_run(sha="not-a-git-sha", status_stdout=""),
+        ):
+            provenance = capture_source_provenance()
+        self.assertIsNone(provenance["source_commit_sha"])
+        self.assertIn("invalid commit SHA", provenance["source_commit_error"])
+        self.assertTrue(provenance["source_tree_clean_at_start"])
+        self.assertFalse(provenance["commit_exact_reproduction_claimed"])
+        self.assertEqual([], validate_source_provenance(provenance))
+
+    def test_source_provenance_contract_rejects_inconsistent_values(self):
+        valid = self._valid_source_provenance()
+        self.assertEqual([], validate_source_provenance(valid))
         self.assertEqual([], validate_worktree_provenance(valid))
 
         invalid_cases = [
@@ -261,11 +459,52 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 },
                 "unknown source tree cannot claim exact commit reproduction",
             ),
+            (
+                {
+                    **valid,
+                    "source_tree_clean_at_start": None,
+                    "dirty_path_count": None,
+                    "commit_exact_reproduction_claimed": False,
+                    "worktree_provenance_error": None,
+                },
+                "unknown source tree requires a non-empty worktree_provenance_error",
+            ),
+            (
+                {
+                    **valid,
+                    "source_commit_sha": None,
+                    "source_commit_error": "OSError: missing HEAD",
+                },
+                "exact commit reproduction claim requires a valid source_commit_sha",
+            ),
+            (
+                {**valid, "source_commit_sha": "invalid"},
+                "source_commit_sha must be a 40-character lowercase hexadecimal Git SHA or null",
+            ),
+            (
+                {**valid, "source_commit_error": "OSError: inconsistent"},
+                "valid source_commit_sha requires source_commit_error=null",
+            ),
+            (
+                {**valid, "source_commit_sha": None, "source_commit_error": None},
+                "source_commit_sha=null requires a non-empty source_commit_error",
+            ),
+            (
+                {**valid, "provenance_capture_phase": "after_evaluation"},
+                'provenance_capture_phase must equal "before_evaluation"',
+            ),
+            (
+                {**valid, "provenance_captured_at": "2026-07-14T00:00:00"},
+                "provenance_captured_at must be a timezone-aware ISO-8601 string",
+            ),
         ]
         for payload, message in invalid_cases:
             with self.subTest(message=message):
                 with self.assertRaisesRegex(ValueError, message):
-                    assert_worktree_provenance_contract(payload)
+                    assert_source_provenance_contract(payload)
+
+        with self.assertRaisesRegex(ValueError, "missing source provenance field"):
+            assert_worktree_provenance_contract({})
 
     def test_default_case_source_metadata(self):
         old_env = configure_llm_mode("off")
@@ -654,13 +893,15 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             try:
                 link.symlink_to(target)
             except (NotImplementedError, OSError):
-                return
+                self.skipTest("symbolic links are not available")
             with self.assertRaisesRegex(
-                ValueError,
-                "JSON output and Markdown summary must use different target paths",
-            ):
+                PairedOutputWriteError,
+                "JSON target must not be a symbolic link: linked-result.json",
+            ) as raised:
                 write_evaluation_outputs(payload, output_path=link, summary_path=target)
+            self.assertTrue(link.is_symlink())
             self.assertEqual("old payload", target.read_text(encoding="utf-8"))
+            self.assertNotIn(tmp, str(raised.exception))
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
 
     def test_write_outputs_rejects_json_directory_target_before_mkdir_and_temp(self):
@@ -783,7 +1024,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertEqual("old summary", summary_path.read_text(encoding="utf-8"))
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
 
-    def test_write_outputs_allows_symlink_to_regular_file_when_supported(self):
+    def test_write_outputs_rejects_symlink_to_regular_file_when_supported(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             payload = self._zero_case_payload()
@@ -794,10 +1035,16 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             try:
                 link.symlink_to(target)
             except (NotImplementedError, OSError):
-                return
-            write_evaluation_outputs(payload, output_path=link, summary_path=summary_path)
-            self.assertEqual(0, json.loads(link.read_text(encoding="utf-8"))["evaluated_case_count"])
-            self.assertTrue(summary_path.is_file())
+                self.skipTest("symbolic links are not available")
+            with self.assertRaisesRegex(
+                PairedOutputWriteError,
+                "JSON target must not be a symbolic link: linked-result.json",
+            ) as raised:
+                write_evaluation_outputs(payload, output_path=link, summary_path=summary_path)
+            self.assertTrue(link.is_symlink())
+            self.assertEqual('{"old": true}', target.read_text(encoding="utf-8"))
+            self.assertFalse(summary_path.exists())
+            self.assertNotIn(tmp, str(raised.exception))
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
 
     def test_write_outputs_rejects_symlink_to_directory_when_supported(self):
@@ -811,13 +1058,16 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             try:
                 link.symlink_to(target_dir, target_is_directory=True)
             except (NotImplementedError, OSError):
-                return
+                self.skipTest("symbolic links are not available")
             with self.assertRaisesRegex(
                 PairedOutputWriteError,
-                "JSON target must be a regular file or absent: linked-dir",
-            ):
+                "JSON target must not be a symbolic link: linked-dir",
+            ) as raised:
                 write_evaluation_outputs(payload, output_path=link, summary_path=summary_path)
+            self.assertTrue(link.is_symlink())
+            self.assertTrue(target_dir.is_dir())
             self.assertFalse(summary_path.parent.exists())
+            self.assertNotIn(tmp, str(raised.exception))
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
 
     def test_write_outputs_rejects_dangling_symlink_when_supported(self):
@@ -829,13 +1079,15 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             try:
                 link.symlink_to(tmp_path / "missing-target.json")
             except (NotImplementedError, OSError):
-                return
+                self.skipTest("symbolic links are not available")
             with self.assertRaisesRegex(
                 PairedOutputWriteError,
-                "JSON target is a dangling symbolic link: dangling-result.json",
-            ):
+                "JSON target must not be a symbolic link: dangling-result.json",
+            ) as raised:
                 write_evaluation_outputs(payload, output_path=link, summary_path=summary_path)
+            self.assertTrue(link.is_symlink())
             self.assertFalse(summary_path.parent.exists())
+            self.assertNotIn(tmp, str(raised.exception))
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
 
     def test_write_outputs_rejects_dangling_symlink_preflight_without_platform_symlink(self):
@@ -869,7 +1121,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     with patch.object(path_class, "is_file", autospec=True, side_effect=_is_file):
                         with self.assertRaisesRegex(
                             PairedOutputWriteError,
-                            "JSON target is a dangling symbolic link: dangling-result.json",
+                            "JSON target must not be a symbolic link: dangling-result.json",
                         ):
                             write_evaluation_outputs(
                                 payload,
@@ -910,7 +1162,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     with patch.object(path_class, "is_file", autospec=True, side_effect=_is_file):
                         with self.assertRaisesRegex(
                             PairedOutputWriteError,
-                            "JSON target must be a regular file or absent: linked-dir",
+                            "JSON target must not be a symbolic link: linked-dir",
                         ):
                             write_evaluation_outputs(
                                 payload,
@@ -919,6 +1171,114 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                             )
             self.assertFalse(summary_path.parent.exists())
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_json_symlink_parent_before_any_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            target_dir = tmp_path / "outside-json"
+            linked_dir = tmp_path / "linked-json"
+            summary_path = tmp_path / "markdown" / "report.md"
+            target_dir.mkdir()
+            summary_path.parent.mkdir()
+            summary_path.write_text("old summary", encoding="utf-8")
+            try:
+                linked_dir.symlink_to(target_dir, target_is_directory=True)
+            except (NotImplementedError, OSError):
+                self.skipTest("directory symbolic links are not available")
+
+            with self.assertRaisesRegex(
+                PairedOutputWriteError,
+                "JSON output path must not traverse symbolic-link directories: linked-json",
+            ) as raised:
+                write_evaluation_outputs(
+                    payload,
+                    output_path=linked_dir / "result.json",
+                    summary_path=summary_path,
+                )
+
+            self.assertTrue(linked_dir.is_symlink())
+            self.assertEqual([], list(target_dir.iterdir()))
+            self.assertEqual("old summary", summary_path.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+            self.assertNotIn(tmp, str(raised.exception))
+
+    def test_write_outputs_rejects_markdown_symlink_parent_before_any_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            payload = self._zero_case_payload()
+            target_dir = tmp_path / "outside-markdown"
+            linked_dir = tmp_path / "linked-markdown"
+            json_path = tmp_path / "json" / "result.json"
+            target_dir.mkdir()
+            json_path.parent.mkdir()
+            json_path.write_text('{"old": true}', encoding="utf-8")
+            try:
+                linked_dir.symlink_to(target_dir, target_is_directory=True)
+            except (NotImplementedError, OSError):
+                self.skipTest("directory symbolic links are not available")
+
+            with self.assertRaisesRegex(
+                PairedOutputWriteError,
+                "Markdown output path must not traverse symbolic-link directories: linked-markdown",
+            ) as raised:
+                write_evaluation_outputs(
+                    payload,
+                    output_path=json_path,
+                    summary_path=linked_dir / "report.md",
+                )
+
+            self.assertTrue(linked_dir.is_symlink())
+            self.assertEqual([], list(target_dir.iterdir()))
+            self.assertEqual('{"old": true}', json_path.read_text(encoding="utf-8"))
+            self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+            self.assertNotIn(tmp, str(raised.exception))
+
+    def test_write_outputs_rejects_mocked_symlink_parent_without_platform_support(self):
+        for label in ("JSON", "Markdown"):
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as tmp:
+                tmp_path = Path(tmp)
+                payload = self._zero_case_payload()
+                linked_parent = tmp_path / f"linked-{label.lower()}"
+                protected_path = tmp_path / "protected" / (
+                    "result.json" if label == "JSON" else "report.md"
+                )
+                protected_path.parent.mkdir()
+                protected_path.write_text("old", encoding="utf-8")
+                candidate = linked_parent / (
+                    "result.json" if label == "JSON" else "report.md"
+                )
+                output_path = candidate if label == "JSON" else protected_path
+                summary_path = protected_path if label == "JSON" else candidate
+                path_class = type(candidate)
+                original_is_symlink = path_class.is_symlink
+
+                def _is_symlink(path_self):
+                    if path_self.name == linked_parent.name:
+                        return True
+                    return original_is_symlink(path_self)
+
+                with patch.object(
+                    path_class,
+                    "is_symlink",
+                    autospec=True,
+                    side_effect=_is_symlink,
+                ):
+                    with self.assertRaisesRegex(
+                        PairedOutputWriteError,
+                        f"{label} output path must not traverse symbolic-link "
+                        f"directories: {linked_parent.name}",
+                    ) as raised:
+                        write_evaluation_outputs(
+                            payload,
+                            output_path=output_path,
+                            summary_path=summary_path,
+                        )
+
+                self.assertFalse(linked_parent.exists())
+                self.assertEqual("old", protected_path.read_text(encoding="utf-8"))
+                self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+                self.assertNotIn(tmp, str(raised.exception))
 
     def test_cli_rejects_same_target_without_success_payload(self):
         with tempfile.TemporaryDirectory() as tmp:

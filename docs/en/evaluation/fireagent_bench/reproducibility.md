@@ -105,19 +105,28 @@ Without `--require-clean-start`, this is an engineering regeneration path — it
 
 ## Engineering E2E provenance and paired outputs
 
-The engineering E2E functional evaluator records both the checked-out HEAD SHA
-and the worktree state observed at run start. `source_commit_sha` identifies the
-base commit only. Only `source_tree_clean_at_start=true` may set
-`commit_exact_reproduction_claimed=true`. If
-`source_tree_clean_at_start=false`, the run may include uncommitted local
-changes; it can be useful for debugging and regression, but it cannot claim that
-checking out the recorded HEAD alone exactly reproduces the run. The JSON
-payload, Markdown summary, and stdout JSON are produced from the same payload,
-and dirty path names are not emitted by default.
+The engineering E2E functional evaluator captures one source-provenance
+snapshot before reading cases, configuring LLM mode, loading the pipeline, or
+executing any scenario. Therefore `source_tree_clean_at_start` is the true
+run-start state, not a post-evaluation query. The snapshot includes the HEAD
+SHA/error, worktree clean state/count/error, a timezone-aware capture timestamp,
+and `provenance_capture_phase=before_evaluation`.
+
+`commit_exact_reproduction_claimed=true` requires a valid 40-character
+lowercase HEAD SHA, no HEAD query error, a clean run-start worktree,
+`dirty_path_count=0`, and no worktree query error. This claim means only that
+the recorded commit exactly describes repository content at run start; it does
+not prove identical dependencies, operating system, hardware, or other external
+environment state. Dirty or unknown engineering runs remain useful for
+debugging and regression but cannot make the exact claim. The JSON payload,
+Markdown summary, and stdout JSON use the same snapshot, and dirty path names
+are not emitted by default.
 
 Before writing custom JSON/Markdown outputs, the evaluator preflights that the
-targets are different, any existing target is a regular file, and old target
-bytes are readable. Illegal or unreadable targets fail closed before creating
+targets are different, neither target is a symbolic link, no existing parent
+component is a symbolic-link directory, any existing target is a regular file,
+and old target bytes are readable. Output paths may not jump through symlink
+files or directories. Illegal or unreadable targets fail closed before creating
 parent directories or temp files. This is still a best-effort paired write and
 does not claim a cross-file crash-atomic transaction.
 
