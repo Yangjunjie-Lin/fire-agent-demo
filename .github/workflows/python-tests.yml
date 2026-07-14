@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt "pytest>=8,<9"
       - name: Compile Python sources
         run: python -m compileall src scripts tests
       - name: Focused freeze and E2E tests
@@ -53,7 +53,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt "pytest>=8,<9"
       - name: Compile E2E evaluator and tests
         run: python -m compileall scripts/evaluation/full_pipeline tests/evaluation
       - name: Run focused E2E and path tests
