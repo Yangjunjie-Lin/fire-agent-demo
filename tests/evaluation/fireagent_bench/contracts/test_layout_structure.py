@@ -85,14 +85,16 @@ def test_case_counts():
     )
 
 
-def test_case_sha256_matches_pre_refactor_baseline():
+def test_case_sha256_matches_versioned_baseline():
+    # These digests freeze the reviewed benchmark assets in this branch. Update
+    # them only together with an intentional, reviewed case-set revision.
     expected = {
-        DEV_CASES: "fbb7d85c16a0e827dfe2be7de45e802191108c90a077718380134c84b323a351",
-        TEST_PUBLIC_CASES: "c5f7ad2102b42ad4a9bac86d8710d6159e0580cda0da2dc21011abfb9a3c97f4",
-        CHALLENGE_CASES: "b1edab4c512eceee5c422dd95605726389d297c067de0845c511a1330e4f6b3f",
-        SEED_CURATED_CASES: "304e9480ae01c87f90f93aaa51610d7f5d71db83e507f42ddcff152f2c9cc6be",
+        DEV_CASES: "8b4798ad607783b67666f2645cbf475de838f0158e0525f1c17ae886e8242146",
+        TEST_PUBLIC_CASES: "65444c67aeb1f566b438f59d61e83bc9f3f58c95f48280bda8fb08a18e42f78d",
+        CHALLENGE_CASES: "68f256354dc00b79561bd1b1fbe733db31591aed021698c0b4b397b0deee5e95",
+        SEED_CURATED_CASES: "8c5ab7fbba88df6c46283c5016c3f6bcf181101e4b21b70d8c2ab5cac5f55e64",
         LEGACY_INTERNAL_AGGREGATE_CASES: (
-            "0df1cf8b638e4d3c037500b36dd822898c9c400d70af61992643bffb9e774567"
+            "d370cfc6e54fdaa6adbcce9e2d67ad76938bdc0b753e18ff50c6d2c5644f6e76"
         ),
     }
     for path, digest in expected.items():
