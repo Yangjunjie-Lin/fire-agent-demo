@@ -115,6 +115,18 @@ first import. The config loader and `SiliconFlowLLMClient` constructor also
 enforce the guard as defense-in-depth, while the selected mode remains
 explicitly passed to input normalization and Agent Brain.
 
+Because those environment mutations are process-wide, all public evaluator
+LLM runtimes are serialized by a module-level `threading.RLock` covering the
+full lifecycle (configure, pipeline evaluation, runtime isolation audit,
+scoring, and restore). Concurrent threads in the same process therefore
+cannot interleave restore of API keys or the runtime guard while another
+evaluator still holds isolation. Same-thread nesting is reentrant. This is
+only in-process serialization of engineering E2E LLM runtime environment
+isolation; it is not a Pipeline-wide thread-safety guarantee, not a claim
+that all project globals are thread-safe, and not a cross-process or
+distributed lock. Isolation safety ranks above in-process parallel
+throughput.
+
 After every pipeline run and before scoring, a fail-closed runtime audit checks
 semantic input call flags/modes/provider and Agent Brain
 mode/status/provider/model. It rejects API/network traces before scoring,
@@ -182,7 +194,11 @@ a check has zero applicable cases. Empty lists therefore cannot gain credit
 through `all([])`; scalar checks remain always applicable.
 `required_output_keywords` and `forbidden_output_keywords` may not contain
 the same trim-normalized, case-sensitive token; a conflict fails before
-pipeline loading for file and preloaded entries.
+pipeline loading for file and preloaded entries. Oracle satisfiability also
+matches the substring scorer: when a forbidden keyword is a substring of a
+required keyword, the Oracle is necessarily unsatisfiable and fails closed
+before the pipeline. The reverse relationship is not auto-rejected—a required
+token that is a substring of a forbidden token can still admit legal output.
 
 The engineering metric contract is
 `engineering_e2e_output_v2`. `normal_input_output_accuracy` remains a

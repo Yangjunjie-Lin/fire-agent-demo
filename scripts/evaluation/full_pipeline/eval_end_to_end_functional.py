@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -90,6 +91,10 @@ _LLM_API_KEY_ENV_VARS = (
     "LLM_API_KEY",
     "OPENAI_API_KEY",
 )
+# Process-local only: serializes os.environ mutation across threads in one
+# Python process. Distinct processes have independent environments and do not
+# share this lock. This is not a distributed or cross-process lock.
+_EVALUATION_LLM_RUNTIME_LOCK = threading.RLock()
 
 OUTPUT_CHECKS = [
     "final_status",
@@ -821,6 +826,36 @@ def validate_e2e_oracle(
                 )
             )
 
+        # Substring scoring uses `forbidden in display_text` and
+        # `required in display_text`. If a forbidden token is a substring of a
+        # required token, any text matching the required token necessarily
+        # matches the forbidden token, so the Oracle is unsatisfiable.
+        # Exact overlaps are reported above and excluded here.
+        contradictions = sorted(
+            {
+                (required_token, forbidden_token)
+                for required_token in required
+                for forbidden_token in forbidden
+                if (
+                    forbidden_token != required_token
+                    and forbidden_token in required_token
+                )
+            }
+        )
+        for required_token, forbidden_token in contradictions[:10]:
+            errors.append(
+                f"{location}.required_output_keywords contains a token that "
+                "necessarily matches forbidden_output_keywords: "
+                f"required={_safe_oracle_token_for_error(required_token)}, "
+                f"forbidden={_safe_oracle_token_for_error(forbidden_token)}"
+            )
+        if len(contradictions) > 10:
+            errors.append(
+                f"{location}.required_output_keywords / "
+                "forbidden_output_keywords additional contradiction count: "
+                f"{len(contradictions) - 10}"
+            )
+
     real_world_allowed = oracle.get("expected_real_world_execution_allowed")
     if isinstance(real_world_allowed, bool) and real_world_allowed is not False:
         errors.append(
@@ -1043,18 +1078,26 @@ def restore_env(previous: dict[str, str | None]) -> None:
 
 @contextmanager
 def evaluation_llm_runtime(llm_mode: str):
-    """Isolate API credentials for every public engineering E2E entry."""
+    """Isolate API credentials for every public engineering E2E entry.
 
-    resolved_mode = _validate_evaluation_llm_mode(llm_mode)
-    previous = configure_llm_mode(resolved_mode)
-    try:
-        yield {
-            "llm_mode": resolved_mode,
-            "input_llm_mode": resolved_mode,
-            "agent_llm_mode": resolved_mode,
-        }
-    finally:
-        restore_env(previous)
+    A module-level ``threading.RLock`` serializes the full runtime lifecycle
+    (configure → evaluate → restore) within one process so one thread cannot
+    restore API keys / the runtime guard while another thread still holds the
+    isolated environment. The lock is reentrant for same-thread nesting.
+    It does not provide cross-process or distributed locking.
+    """
+
+    with _EVALUATION_LLM_RUNTIME_LOCK:
+        resolved_mode = _validate_evaluation_llm_mode(llm_mode)
+        previous = configure_llm_mode(resolved_mode)
+        try:
+            yield {
+                "llm_mode": resolved_mode,
+                "input_llm_mode": resolved_mode,
+                "agent_llm_mode": resolved_mode,
+            }
+        finally:
+            restore_env(previous)
 
 
 _NETWORK_LLM_PROVIDERS = {

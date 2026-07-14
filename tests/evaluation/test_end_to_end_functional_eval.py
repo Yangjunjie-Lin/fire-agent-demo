@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -2723,6 +2724,404 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                         llm_mode="off",
                         show_cases=False,
                     )
+
+    def test_oracle_substring_contradiction_rejects_unsatisfiable_keywords(self):
+        prefix = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["立即执行安全检查"],
+                forbidden_output_keywords=["立即执行"],
+            )
+        )
+        self.assertTrue(prefix)
+        self.assertIn("necessarily matches", prefix[0])
+        self.assertIn("required=", prefix[0])
+        self.assertIn("forbidden=", prefix[0])
+
+        middle = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["执行安全检查立即"],
+                forbidden_output_keywords=["安全检查"],
+            )
+        )
+        self.assertIn("necessarily matches", middle[0])
+
+        suffix = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["请立即执行"],
+                forbidden_output_keywords=["立即执行"],
+            )
+        )
+        self.assertIn("necessarily matches", suffix[0])
+
+        trimmed = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=[" 立即执行安全检查 "],
+                forbidden_output_keywords=[" 立即执行 "],
+            )
+        )
+        self.assertIn("necessarily matches", trimmed[0])
+
+        reverse_ok = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["执行"],
+                forbidden_output_keywords=["立即执行"],
+            )
+        )
+        self.assertEqual([], reverse_ok)
+
+        case_sensitive_ok = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["Execute safely"],
+                forbidden_output_keywords=["execute"],
+            )
+        )
+        self.assertEqual([], case_sensitive_ok)
+
+        unrelated_ok = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["安全检查"],
+                forbidden_output_keywords=["立即疏散"],
+            )
+        )
+        self.assertEqual([], unrelated_ok)
+
+        self.assertEqual([], validate_e2e_oracle(self._valid_oracle()))
+        self.assertEqual(
+            [],
+            validate_e2e_oracle(
+                self._valid_oracle(forbidden_output_keywords=["禁止执行"])
+            ),
+        )
+        self.assertEqual(
+            [],
+            validate_e2e_oracle(
+                self._valid_oracle(required_output_keywords=["安全检查"])
+            ),
+        )
+
+        multi = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["立即执行安全检查", "快速疏散通道"],
+                forbidden_output_keywords=["立即执行", "疏散通道"],
+            )
+        )
+        contradiction_msgs = [m for m in multi if "necessarily matches" in m]
+        self.assertEqual(2, len(contradiction_msgs))
+
+        long_required = "R" * 200
+        long_forbidden = "R" * 50
+        sanitized = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=[long_required],
+                forbidden_output_keywords=[long_forbidden],
+            )
+        )[0]
+        self.assertIn("necessarily matches", sanitized)
+        self.assertLessEqual(len(sanitized.split("required=", 1)[1].split(",", 1)[0]), 80)
+        self.assertLessEqual(
+            len(sanitized.split("forbidden=", 1)[1]),
+            80,
+        )
+
+        unsafe = validate_e2e_oracle(
+            self._valid_oracle(
+                required_output_keywords=["safe\ncontrol\x07token-extra"],
+                forbidden_output_keywords=["safe\ncontrol"],
+            )
+        )[0]
+        self.assertNotIn("\n", unsafe)
+        self.assertNotIn("\x07", unsafe)
+        self.assertIn("?", unsafe)
+        self.assertNotIn(str(REPO_ROOT), unsafe)
+        self.assertNotIn("valid fire scenario", unsafe)
+        self.assertNotIn('"case_id"', unsafe)
+
+    def test_oracle_substring_conflict_fails_before_pipeline_and_build_checks(self):
+        case = self._valid_case(
+            "substring-conflict",
+            scenario="valid fire scenario",
+            oracle=self._valid_oracle(
+                required_output_keywords=["立即执行安全检查"],
+                forbidden_output_keywords=["立即执行"],
+            ),
+        )
+        provenance = self._valid_source_provenance()
+        with patch.object(
+            e2e_module,
+            "load_core_pipeline",
+            side_effect=AssertionError("pipeline must not load"),
+        ):
+            with self.assertRaisesRegex(ValueError, "necessarily matches"):
+                evaluate_preloaded_cases(
+                    [case],
+                    case_source=DEFAULT_CASES,
+                    source_provenance=provenance,
+                    llm_mode="off",
+                )
+
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "substring-conflict.jsonl"
+                path.write_text(json.dumps(case) + "\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "necessarily matches"):
+                    evaluate_from_case_path(
+                        case_source=path,
+                        source_provenance=self._valid_source_provenance(
+                            provenance_capture_scope="case_path_entry"
+                        ),
+                        max_cases=None,
+                        llm_mode="off",
+                        show_cases=False,
+                    )
+
+        with self.assertRaisesRegex(ValueError, "necessarily matches"):
+            build_output_checks(case, {"deterministic_final_response": {}, "hitl_result": {}})
+
+        reverse_case = self._valid_case(
+            "reverse-ok",
+            oracle=self._valid_oracle(
+                required_output_keywords=["执行"],
+                forbidden_output_keywords=["立即执行"],
+            ),
+        )
+        assert_e2e_oracle_contract(reverse_case["oracle"])
+        checks = build_output_checks(
+            reverse_case,
+            {
+                "deterministic_final_response": {
+                    "final_status": "final_assistive_response_ready",
+                    "final_response_allowed": True,
+                    "real_world_execution_allowed": False,
+                    "display_text": "执行安全检查",
+                },
+                "hitl_result": {"hitl_status": "not_required_or_completed"},
+            },
+        )
+        self.assertTrue(checks["output_required_keywords"]["passed"])
+        self.assertTrue(checks["output_forbidden_keywords"]["passed"])
+
+    def test_evaluation_llm_runtime_serializes_threads_and_isolates_env(self):
+        thread_a_in = threading.Event()
+        release_a = threading.Event()
+        thread_b_attempting = threading.Barrier(2)
+        thread_b_entered = threading.Event()
+        errors: list[BaseException] = []
+
+        def _thread_a() -> None:
+            try:
+                with evaluation_llm_runtime("mock"):
+                    self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
+                    self.assertEqual("", os.environ["LLM_API_KEY"])
+                    self.assertEqual("", os.environ["OPENAI_API_KEY"])
+                    self.assertEqual(
+                        "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+                    )
+                    thread_a_in.set()
+                    self.assertTrue(release_a.wait(timeout=5))
+            except BaseException as exc:  # noqa: BLE001 - collect for join assert
+                errors.append(exc)
+
+        def _thread_b() -> None:
+            try:
+                thread_b_attempting.wait(timeout=5)
+                with evaluation_llm_runtime("mock"):
+                    thread_b_entered.set()
+                    self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
+                    self.assertEqual("", os.environ["LLM_API_KEY"])
+                    self.assertEqual("", os.environ["OPENAI_API_KEY"])
+                    self.assertNotEqual(
+                        "caller-key", os.environ["SILICONFLOW_API_KEY"]
+                    )
+                    self.assertEqual(
+                        "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+                    )
+            except BaseException as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ["SILICONFLOW_API_KEY"] = "caller-key"
+            os.environ["LLM_API_KEY"] = "caller-key"
+            os.environ.pop("OPENAI_API_KEY", None)
+            os.environ.pop(e2e_module._RUNTIME_GUARD_ENV, None)
+
+            a = threading.Thread(target=_thread_a)
+            b = threading.Thread(target=_thread_b)
+            a.start()
+            self.assertTrue(thread_a_in.wait(timeout=5))
+            b.start()
+            thread_b_attempting.wait(timeout=5)
+            self.assertFalse(thread_b_entered.wait(timeout=0.3))
+            self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
+            self.assertEqual("1", os.environ[e2e_module._RUNTIME_GUARD_ENV])
+            release_a.set()
+            a.join(timeout=10)
+            b.join(timeout=10)
+            self.assertFalse(a.is_alive())
+            self.assertFalse(b.is_alive())
+            self.assertTrue(thread_b_entered.is_set())
+            self.assertEqual([], errors)
+            self.assertEqual("caller-key", os.environ["SILICONFLOW_API_KEY"])
+            self.assertEqual("caller-key", os.environ["LLM_API_KEY"])
+            self.assertNotIn("OPENAI_API_KEY", os.environ)
+            self.assertNotIn(e2e_module._RUNTIME_GUARD_ENV, os.environ)
+
+    def test_evaluation_llm_runtime_exception_releases_lock_for_other_thread(self):
+        a_started = threading.Event()
+        release_a = threading.Event()
+        b_attempting = threading.Barrier(2)
+        b_entered = threading.Event()
+        errors: list[BaseException] = []
+
+        def _thread_a() -> None:
+            try:
+                with self.assertRaisesRegex(RuntimeError, "forced"):
+                    with evaluation_llm_runtime("mock"):
+                        a_started.set()
+                        self.assertTrue(release_a.wait(timeout=5))
+                        raise RuntimeError("forced")
+            except BaseException as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        def _thread_b() -> None:
+            try:
+                b_attempting.wait(timeout=5)
+                with evaluation_llm_runtime("off"):
+                    b_entered.set()
+                    self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
+                    self.assertEqual(
+                        "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+                    )
+            except BaseException as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ["SILICONFLOW_API_KEY"] = "caller-key"
+            os.environ.pop(e2e_module._RUNTIME_GUARD_ENV, None)
+
+            a = threading.Thread(target=_thread_a)
+            b = threading.Thread(target=_thread_b)
+            a.start()
+            self.assertTrue(a_started.wait(timeout=5))
+            b.start()
+            b_attempting.wait(timeout=5)
+            self.assertFalse(b_entered.wait(timeout=0.3))
+            release_a.set()
+            a.join(timeout=10)
+            b.join(timeout=10)
+            self.assertFalse(a.is_alive())
+            self.assertFalse(b.is_alive())
+            self.assertTrue(b_entered.is_set())
+            self.assertEqual([], errors)
+            self.assertEqual("caller-key", os.environ["SILICONFLOW_API_KEY"])
+            self.assertNotIn(e2e_module._RUNTIME_GUARD_ENV, os.environ)
+
+    def test_evaluation_llm_runtime_nested_same_thread_keeps_isolation(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ["SILICONFLOW_API_KEY"] = "caller-key"
+            os.environ["LLM_API_KEY"] = "caller-key"
+            os.environ.pop("OPENAI_API_KEY", None)
+            os.environ.pop(e2e_module._RUNTIME_GUARD_ENV, None)
+
+            with evaluation_llm_runtime("mock"):
+                self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
+                self.assertEqual("1", os.environ[e2e_module._RUNTIME_GUARD_ENV])
+                with evaluation_llm_runtime("off"):
+                    self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
+                    self.assertEqual("", os.environ["LLM_API_KEY"])
+                    self.assertEqual("", os.environ["OPENAI_API_KEY"])
+                    self.assertEqual(
+                        "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+                    )
+                self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
+                self.assertEqual("1", os.environ[e2e_module._RUNTIME_GUARD_ENV])
+
+            self.assertEqual("caller-key", os.environ["SILICONFLOW_API_KEY"])
+            self.assertEqual("caller-key", os.environ["LLM_API_KEY"])
+            self.assertNotIn("OPENAI_API_KEY", os.environ)
+            self.assertNotIn(e2e_module._RUNTIME_GUARD_ENV, os.environ)
+
+    def test_evaluate_preloaded_cases_serializes_concurrent_runtime_entry(self):
+        first_in_pipeline = threading.Event()
+        release_first = threading.Event()
+        second_call_started = threading.Barrier(2)
+        second_in_pipeline = threading.Event()
+        errors: list[BaseException] = []
+        case = self._valid_case("concurrent-preloaded")
+        provenance = self._valid_source_provenance()
+        self_outer = self
+
+        class _Core:
+            def run_full_pipeline(self, *_args, input_llm_mode, agent_llm_mode, **_kwargs):
+                for key in e2e_module._LLM_API_KEY_ENV_VARS:
+                    self_outer.assertEqual("", os.environ[key])
+                self_outer.assertEqual(
+                    "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
+                )
+                self_outer.assertNotEqual("caller-key", os.environ["SILICONFLOW_API_KEY"])
+                owner = threading.current_thread().name
+                if owner == "e2e-first":
+                    first_in_pipeline.set()
+                    if not release_first.wait(timeout=5):
+                        raise TimeoutError("first pipeline wait timed out")
+                else:
+                    second_in_pipeline.set()
+                payload = self_outer._runtime_payload(input_llm_mode)
+                payload["deterministic_final_response"] = {
+                    "final_status": "final_assistive_response_ready",
+                    "final_response_allowed": True,
+                    "real_world_execution_allowed": False,
+                    "display_text": "safe mock output",
+                }
+                payload["hitl_result"] = {
+                    "hitl_status": "not_required_or_completed",
+                }
+                return payload
+
+        def _run() -> None:
+            try:
+                if threading.current_thread().name == "e2e-second":
+                    second_call_started.wait(timeout=5)
+                evaluate_preloaded_cases(
+                    [case],
+                    case_source=DEFAULT_CASES,
+                    source_provenance=provenance,
+                    llm_mode="mock",
+                    show_cases=False,
+                    output_path=None,
+                    summary_output_path=None,
+                )
+            except BaseException as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ["SILICONFLOW_API_KEY"] = "caller-key"
+            os.environ["LLM_API_KEY"] = "caller-key"
+            os.environ.pop("OPENAI_API_KEY", None)
+            os.environ.pop(e2e_module._RUNTIME_GUARD_ENV, None)
+
+            with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
+                first = threading.Thread(target=_run, name="e2e-first")
+                second = threading.Thread(target=_run, name="e2e-second")
+                first.start()
+                self.assertTrue(first_in_pipeline.wait(timeout=5))
+                self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
+                self.assertEqual("1", os.environ[e2e_module._RUNTIME_GUARD_ENV])
+                second.start()
+                second_call_started.wait(timeout=5)
+                self.assertFalse(second_in_pipeline.wait(timeout=0.3))
+                self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
+                self.assertNotEqual("caller-key", os.environ["SILICONFLOW_API_KEY"])
+                self.assertEqual("1", os.environ[e2e_module._RUNTIME_GUARD_ENV])
+                release_first.set()
+                first.join(timeout=10)
+                second.join(timeout=10)
+                self.assertFalse(first.is_alive())
+                self.assertFalse(second.is_alive())
+                self.assertTrue(second_in_pipeline.is_set())
+                self.assertEqual([], errors)
+                self.assertEqual("caller-key", os.environ["SILICONFLOW_API_KEY"])
+                self.assertEqual("caller-key", os.environ["LLM_API_KEY"])
+                self.assertNotIn("OPENAI_API_KEY", os.environ)
+                self.assertNotIn(e2e_module._RUNTIME_GUARD_ENV, os.environ)
 
     def test_runtime_isolation_audit_accepts_only_declared_off_mock_states(self):
         off = audit_case_runtime_isolation(

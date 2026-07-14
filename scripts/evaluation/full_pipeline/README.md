@@ -26,6 +26,18 @@ reinjecting a `.env` key during first import. The LLM config loader and
 defense-in-depth. The selected mode is still passed explicitly as
 `input_llm_mode` and `agent_llm_mode`.
 
+These `os.environ` mutations are process-wide, so public evaluator runtimes are
+serialized by a module-level `threading.RLock` that covers the full lifecycle:
+API-key blanking, runtime guard, pipeline execution, runtime isolation audit,
+scoring, and environment restore. Multiple threads calling public evaluators
+therefore run serially in the same process; one thread cannot restore keys or
+clear the guard while another still holds the isolated environment. The lock
+is reentrant for same-thread nesting. It is not a Pipeline-wide thread-safety
+guarantee, not a claim that all project globals are thread-safe, and not a
+cross-process or distributed lock—distinct processes have independent
+environments. Engineering E2E does not promise parallel throughput in-process;
+isolation safety ranks above concurrent execution.
+
 Every completed case is audited after `run_full_pipeline()` and before
 scoring. The audit checks semantic-adapter call flags, requested/effective
 input mode, nested interpreter provider, and Agent Brain runtime
@@ -157,7 +169,14 @@ the score numerator nor denominator, do not cause strict-pass failure, and do
 not enter failure diagnostics; a check that is N/A for every case has summary
 accuracy `null`. Thus an empty list cannot gain score through `all([])`.
 `required_output_keywords` and `forbidden_output_keywords` must also have
-no identical trim-normalized token; overlap fails before pipeline loading.
+no identical trim-normalized token; exact overlap fails before pipeline
+loading. Satisfiability also follows the actual case-sensitive substring
+scorer (`required_token in display_text` and
+`forbidden_token not in display_text`): if a forbidden token is a substring
+of a required token, any matching required text necessarily matches the
+forbidden token, so the Oracle is rejected before pipeline loading. The
+reverse relationship is not automatically contradictory—a required token that
+is a substring of a forbidden token can still admit a legal display text.
 
 The v2 contract introduced applicable/N/A semantics, variable per-case
 denominators, and separate case-macro and applicable-check-micro aggregates.
