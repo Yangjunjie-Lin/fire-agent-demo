@@ -49,13 +49,16 @@ python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py `
   --summary-output outputs/manual/e2e-summary/report.md
 ```
 
-Before writing paired JSON/Markdown outputs, the evaluator verifies that the
-two targets are different, that neither target is a symbolic link, that no
-existing parent-path component is a symbolic-link directory, that any existing
-target is a regular file, and that old target bytes can be read for best-effort
-rollback. Symlink and other invalid targets fail closed before parent
-directories or temp files are created. This remains a best-effort paired write
-and does not claim a cross-file crash-atomic transaction.
+For every CLI run except `--no-write`, output preflight finishes before the
+case file is hashed/read, LLM mode is configured, or the pipeline is loaded.
+The fixed safety order is target symlink check, existing parent symlink check,
+safe identity resolution, identity comparison, then target type/readability
+checks. Resolution failures are converted to redacted
+`PairedOutputWriteError`s. The read-only preflight creates no directory or temp
+file and snapshots old bytes for rollback. Immediately before writing, the
+evaluator rechecks target/parent symlinks and resolved identities to reject
+obvious target changes. This remains a best-effort paired write and does not
+claim a cross-file crash-atomic transaction.
 
 `end_to_end_summary.normal_input_output_accuracy` measures the final output side:
 
@@ -82,20 +85,22 @@ Repository-external case files are recorded as `external:<filename>` plus
 machine absolute paths are not written to the formal result payload. Metrics in
 the Markdown summary are generated from the same payload as the JSON file.
 
-The evaluator captures one source-provenance snapshot before reading cases,
-configuring LLM mode, loading the pipeline, or executing any scenario. The E2E
-payload records `source_commit_sha`, `source_commit_error`, the true run-start
-`source_tree_clean_at_start`, `dirty_path_count`,
-`worktree_provenance_error`, `provenance_captured_at`,
-`provenance_capture_phase=before_evaluation`, and
-`commit_exact_reproduction_claimed`. The exact claim is true only when the HEAD
-query returned a valid 40-character lowercase Git SHA without error and the
-run-start worktree query returned clean with `dirty_path_count=0` and no error.
-It does not prove identical dependencies, operating system, hardware, or other
-external environment state. Dirty or unknown engineering runs remain useful
-for debugging and regression but cannot make the exact claim. The Markdown
-summary and stdout JSON are generated from the same payload as the disk JSON,
-and dirty path names are not listed by default.
+The CLI and `evaluate_from_case_path()` capture and validate source provenance
+before hashing or reading the case file. They emit
+`provenance_capture_scope=case_path_entry`. The lower-level `evaluate()`
+requires an already captured provenance object, never queries Git, and makes no
+claim about external case-loading order. Callers with already loaded cases use
+`provenance_capture_scope=preloaded_cases_entry`; their notes claim validation
+only before pipeline loading and scenario execution.
+
+Capture uses `HEAD before -> worktree status -> HEAD after`. The payload keeps
+both SHA/error pairs, `source_commit_stable_during_capture`, and a stability
+error. `commit_exact_reproduction_claimed=true` is possible only when both
+valid SHA values match, both HEAD queries and the status query succeeded, and
+the worktree was clean with `dirty_path_count=0`. It does not prove identical
+dependencies, operating system, hardware, or other external environment
+state. JSON, Markdown, and stdout use the same capture scope and snapshot;
+dirty path names are not listed by default.
 
 Module-level payload checks are intentionally excluded from this evaluator.
 Keep module behavior tests under `tests/modules/`, and keep cross-module

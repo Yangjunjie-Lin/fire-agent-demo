@@ -16,6 +16,7 @@ import subprocess
 import sys
 import types
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -31,14 +32,20 @@ DEFAULT_OUTPUT = DEFAULT_OUTPUT_DIR / "end_to_end_functional_results.json"
 DEFAULT_SUMMARY_OUTPUT = DEFAULT_OUTPUT_DIR / "end_to_end_functional_summary.md"
 
 _GIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+_PROVENANCE_CAPTURE_SCOPES = {"case_path_entry", "preloaded_cases_entry"}
 _SOURCE_PROVENANCE_FIELDS = (
     "source_commit_sha",
+    "source_commit_sha_after",
     "source_commit_error",
+    "source_commit_after_error",
+    "source_commit_stable_during_capture",
+    "source_commit_stability_error",
     "source_tree_clean_at_start",
     "dirty_path_count",
     "worktree_provenance_error",
     "provenance_captured_at",
     "provenance_capture_phase",
+    "provenance_capture_scope",
     "commit_exact_reproduction_claimed",
 )
 
@@ -54,6 +61,20 @@ OUTPUT_CHECKS = [
 ]
 
 DISPLAYED_ROUTING_DECISIONS = {"4B_required", "4C_required", "HITL_required"}
+
+
+class PairedOutputWriteError(RuntimeError):
+    """Best-effort paired output write failed, and rollback may have failed."""
+
+
+@dataclass(frozen=True)
+class OutputTargetPreflight:
+    output_path: Path
+    summary_path: Path
+    resolved_output: Path
+    resolved_summary: Path
+    previous_json: bytes | None
+    previous_summary: bytes | None
 
 
 for path in (REPO_ROOT, SRC_DIR, SCRIPTS_DIR):
@@ -93,10 +114,39 @@ def describe_case_source(path: Path) -> dict[str, Any]:
     }
 
 
-def describe_output_path(path: Path) -> dict[str, Any]:
-    resolved = path.resolve()
+def _safe_resolve_for_description(path: Path) -> tuple[Path | None, str | None]:
     try:
-        relative = resolved.relative_to(REPO_ROOT.resolve())
+        return path.expanduser().resolve(strict=False), None
+    except (OSError, RuntimeError) as exc:
+        return None, type(exc).__name__
+
+
+def describe_output_path(
+    path: Path,
+    *,
+    resolved_path: Path | None = None,
+) -> dict[str, Any]:
+    resolved = resolved_path
+    resolution_error: str | None = None
+    if resolved is None:
+        resolved, resolution_error = _safe_resolve_for_description(path)
+    if resolved is None:
+        return {
+            "path": f"external:{path.name}",
+            "name": path.name,
+            "is_external": True,
+            "path_resolution_error": resolution_error,
+        }
+    repo_resolved, repo_resolution_error = _safe_resolve_for_description(REPO_ROOT)
+    if repo_resolved is None:
+        return {
+            "path": f"external:{resolved.name}",
+            "name": resolved.name,
+            "is_external": True,
+            "path_resolution_error": repo_resolution_error,
+        }
+    try:
+        relative = resolved.relative_to(repo_resolved)
     except ValueError:
         return {
             "path": f"external:{resolved.name}",
@@ -124,7 +174,7 @@ def resolve_source_commit_sha() -> tuple[str | None, str | None]:
             return None, "ValueError: git rev-parse HEAD returned an invalid commit SHA"
         return sha, None
     except (OSError, subprocess.CalledProcessError) as exc:
-        return None, f"{type(exc).__name__}: {exc}"
+        return None, f"{type(exc).__name__}: git rev-parse HEAD failed"
 
 
 def resolve_worktree_provenance() -> dict[str, Any]:
@@ -140,7 +190,9 @@ def resolve_worktree_provenance() -> dict[str, Any]:
         return {
             "source_tree_clean_at_start": None,
             "dirty_path_count": None,
-            "worktree_provenance_error": f"{type(exc).__name__}: {exc}",
+            "worktree_provenance_error": (
+                f"{type(exc).__name__}: git status --porcelain failed"
+            ),
         }
 
     dirty_lines = [
@@ -157,34 +209,66 @@ def resolve_worktree_provenance() -> dict[str, Any]:
     }
 
 
-def capture_source_provenance() -> dict[str, Any]:
-    """Capture HEAD and worktree state once, before evaluation-side activity."""
+def capture_source_provenance(
+    *,
+    capture_scope: str = "case_path_entry",
+) -> dict[str, Any]:
+    """Capture a stable HEAD/worktree snapshot before evaluation-side activity."""
+
+    if capture_scope not in _PROVENANCE_CAPTURE_SCOPES:
+        raise ValueError(
+            "capture_scope must be one of: case_path_entry, preloaded_cases_entry"
+        )
 
     captured_at = datetime.now(timezone.utc).isoformat()
     source_commit_sha, source_commit_error = resolve_source_commit_sha()
     worktree = resolve_worktree_provenance()
+    source_commit_sha_after, source_commit_after_error = resolve_source_commit_sha()
     clean = worktree["source_tree_clean_at_start"]
     dirty_count = worktree["dirty_path_count"]
     worktree_error = worktree["worktree_provenance_error"]
-    valid_commit_sha = (
-        isinstance(source_commit_sha, str)
-        and _GIT_SHA_RE.fullmatch(source_commit_sha) is not None
-    )
+    valid_commit_sha = _valid_git_sha(source_commit_sha)
+    valid_commit_sha_after = _valid_git_sha(source_commit_sha_after)
+    if source_commit_error is not None and source_commit_after_error is not None:
+        stable = False
+        stability_error = "HEAD before and after queries failed"
+    elif source_commit_error is not None:
+        stable = False
+        stability_error = "HEAD before query failed"
+    elif source_commit_after_error is not None:
+        stable = False
+        stability_error = "HEAD after query failed"
+    elif source_commit_sha != source_commit_sha_after:
+        stable = False
+        stability_error = "HEAD changed during provenance capture"
+    else:
+        stable = True
+        stability_error = None
     exact = (
         clean is True
         and dirty_count == 0
         and valid_commit_sha
+        and valid_commit_sha_after
+        and source_commit_sha == source_commit_sha_after
         and source_commit_error is None
+        and source_commit_after_error is None
+        and stable is True
+        and stability_error is None
         and worktree_error is None
     )
     return {
         "source_commit_sha": source_commit_sha,
+        "source_commit_sha_after": source_commit_sha_after,
         "source_commit_error": source_commit_error,
+        "source_commit_after_error": source_commit_after_error,
+        "source_commit_stable_during_capture": stable,
+        "source_commit_stability_error": stability_error,
         "source_tree_clean_at_start": clean,
         "dirty_path_count": dirty_count,
         "worktree_provenance_error": worktree_error,
         "provenance_captured_at": captured_at,
         "provenance_capture_phase": "before_evaluation",
+        "provenance_capture_scope": capture_scope,
         "commit_exact_reproduction_claimed": exact,
     }
 
@@ -203,6 +287,10 @@ def _is_timezone_aware_iso8601(value: Any) -> bool:
     return parsed.tzinfo is not None and parsed.utcoffset() is not None
 
 
+def _valid_git_sha(value: Any) -> bool:
+    return isinstance(value, str) and _GIT_SHA_RE.fullmatch(value) is not None
+
+
 def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     for field in _SOURCE_PROVENANCE_FIELDS:
@@ -210,28 +298,65 @@ def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
             errors.append(f"missing source provenance field: {field}")
 
     source_commit_sha = payload.get("source_commit_sha")
+    source_commit_sha_after = payload.get("source_commit_sha_after")
     source_commit_error = payload.get("source_commit_error")
+    source_commit_after_error = payload.get("source_commit_after_error")
+    stable = payload.get("source_commit_stable_during_capture")
+    stability_error = payload.get("source_commit_stability_error")
     clean = payload.get("source_tree_clean_at_start")
     dirty_count = payload.get("dirty_path_count")
     exact = payload.get("commit_exact_reproduction_claimed")
     worktree_error = payload.get("worktree_provenance_error")
     captured_at = payload.get("provenance_captured_at")
     capture_phase = payload.get("provenance_capture_phase")
+    capture_scope = payload.get("provenance_capture_scope")
 
-    valid_commit_sha = (
-        isinstance(source_commit_sha, str)
-        and _GIT_SHA_RE.fullmatch(source_commit_sha) is not None
-    )
+    valid_commit_sha = _valid_git_sha(source_commit_sha)
+    valid_commit_sha_after = _valid_git_sha(source_commit_sha_after)
     if source_commit_sha is not None and not valid_commit_sha:
         errors.append("source_commit_sha must be a 40-character lowercase hexadecimal Git SHA or null")
+    if source_commit_sha_after is not None and not valid_commit_sha_after:
+        errors.append(
+            "source_commit_sha_after must be a 40-character lowercase hexadecimal Git SHA or null"
+        )
 
     if source_commit_error is not None and not _is_non_empty_string(source_commit_error):
         errors.append("source_commit_error must be a non-empty string or null")
+    if source_commit_after_error is not None and not _is_non_empty_string(
+        source_commit_after_error
+    ):
+        errors.append("source_commit_after_error must be a non-empty string or null")
 
     if valid_commit_sha and source_commit_error is not None:
         errors.append("valid source_commit_sha requires source_commit_error=null")
     if source_commit_sha is None and not _is_non_empty_string(source_commit_error):
         errors.append("source_commit_sha=null requires a non-empty source_commit_error")
+    if valid_commit_sha_after and source_commit_after_error is not None:
+        errors.append(
+            "valid source_commit_sha_after requires source_commit_after_error=null"
+        )
+    if source_commit_sha_after is None and not _is_non_empty_string(
+        source_commit_after_error
+    ):
+        errors.append(
+            "source_commit_sha_after=null requires a non-empty source_commit_after_error"
+        )
+
+    if not isinstance(stable, bool):
+        errors.append("source_commit_stable_during_capture must be a bool")
+    if stability_error is not None and not _is_non_empty_string(stability_error):
+        errors.append("source_commit_stability_error must be a non-empty string or null")
+    if stable is True:
+        if not valid_commit_sha or not valid_commit_sha_after:
+            errors.append("stable HEAD capture requires two valid commit SHAs")
+        if source_commit_sha != source_commit_sha_after:
+            errors.append("stable HEAD capture requires matching before and after SHAs")
+        if source_commit_error is not None or source_commit_after_error is not None:
+            errors.append("stable HEAD capture requires both HEAD errors to be null")
+        if stability_error is not None:
+            errors.append("stable HEAD capture requires source_commit_stability_error=null")
+    elif stable is False and not _is_non_empty_string(stability_error):
+        errors.append("unstable HEAD capture requires a non-empty stability error")
 
     if clean is not None and not isinstance(clean, bool):
         errors.append("source_tree_clean_at_start must be a bool or null")
@@ -255,6 +380,10 @@ def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
 
     if capture_phase != "before_evaluation":
         errors.append('provenance_capture_phase must equal "before_evaluation"')
+    if capture_scope not in _PROVENANCE_CAPTURE_SCOPES:
+        errors.append(
+            "provenance_capture_scope must equal case_path_entry or preloaded_cases_entry"
+        )
 
     if clean is True:
         if dirty_count != 0:
@@ -287,7 +416,12 @@ def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
         clean is True
         and dirty_count == 0
         and valid_commit_sha
+        and valid_commit_sha_after
+        and source_commit_sha == source_commit_sha_after
         and source_commit_error is None
+        and source_commit_after_error is None
+        and stable is True
+        and stability_error is None
         and worktree_error is None
         and capture_phase == "before_evaluation"
     )
@@ -296,6 +430,22 @@ def validate_source_provenance(payload: dict[str, Any]) -> list[str]:
             errors.append("exact commit reproduction claim requires a valid source_commit_sha")
         if source_commit_error is not None:
             errors.append("exact commit reproduction claim requires source_commit_error=null")
+        if not valid_commit_sha_after:
+            errors.append(
+                "exact commit reproduction claim requires a valid source_commit_sha_after"
+            )
+        if source_commit_after_error is not None:
+            errors.append(
+                "exact commit reproduction claim requires source_commit_after_error=null"
+            )
+        if stable is not True:
+            errors.append("exact commit reproduction claim requires stable HEAD capture")
+        if source_commit_sha != source_commit_sha_after:
+            errors.append("exact commit reproduction claim requires matching HEAD SHAs")
+        if stability_error is not None:
+            errors.append(
+                "exact commit reproduction claim requires source_commit_stability_error=null"
+            )
         if clean is not True:
             errors.append("exact commit reproduction claim requires source_tree_clean_at_start=true")
         if dirty_count != 0:
@@ -736,7 +886,10 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
     assert_source_provenance_contract(payload)
     summary = safe_dict(payload.get("end_to_end_summary"))
     source_commit_sha = payload.get("source_commit_sha")
+    source_commit_sha_after = payload.get("source_commit_sha_after")
     source_commit_error = payload.get("source_commit_error")
+    source_commit_after_error = payload.get("source_commit_after_error")
+    stability_error = payload.get("source_commit_stability_error")
     clean_at_start = payload.get("source_tree_clean_at_start")
     dirty_count = payload.get("dirty_path_count")
     exact_claim = payload.get("commit_exact_reproduction_claimed")
@@ -745,15 +898,25 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
     clean_display = "unknown" if clean_at_start is None else json.dumps(clean_at_start)
     dirty_display = "unknown" if dirty_count is None else json.dumps(dirty_count)
     provenance_lines = [
-        f"- HEAD SHA: `{sha_display}`",
+        f"- HEAD SHA before status: `{sha_display}`",
+        f"- HEAD SHA after status: `{'unknown' if source_commit_sha_after is None else source_commit_sha_after}`",
+        "- HEAD stable during capture: "
+        f"`{json.dumps(payload.get('source_commit_stable_during_capture'))}`",
         f"- Source tree clean at start: `{clean_display}`",
         f"- Dirty path count: `{dirty_display}`",
         f"- Exact commit reproduction claimed: `{json.dumps(exact_claim)}`",
         f"- Provenance captured at: `{payload.get('provenance_captured_at')}`",
         f"- Provenance capture phase: `{payload.get('provenance_capture_phase')}`",
+        f"- Provenance capture scope: `{payload.get('provenance_capture_scope')}`",
     ]
     if source_commit_error:
-        provenance_lines.append(f"- Source commit error: `{source_commit_error}`")
+        provenance_lines.append(f"- Source commit before error: `{source_commit_error}`")
+    if source_commit_after_error:
+        provenance_lines.append(
+            f"- Source commit after error: `{source_commit_after_error}`"
+        )
+    if stability_error:
+        provenance_lines.append(f"- HEAD stability error: `{stability_error}`")
     if worktree_error:
         provenance_lines.append(f"- Worktree provenance error: `{worktree_error}`")
 
@@ -785,7 +948,7 @@ def evaluate(
     *,
     case_source: Path,
     case_file_sha256: str,
-    source_provenance: dict[str, Any] | None = None,
+    source_provenance: dict[str, Any],
     source_case_count: int | None = None,
     max_cases: int | None = None,
     llm_mode: str = "mock",
@@ -793,10 +956,9 @@ def evaluate(
     output_path: str | None = None,
     summary_output_path: str | None = None,
 ) -> dict[str, Any]:
-    if source_provenance is None:
-        source_provenance = capture_source_provenance()
     assert_source_provenance_contract(source_provenance)
     source_provenance_snapshot = dict(source_provenance)
+    capture_scope = source_provenance_snapshot["provenance_capture_scope"]
 
     core = load_core_pipeline()
     results: list[dict[str, Any]] = []
@@ -843,8 +1005,17 @@ def evaluate(
             "The score is an offline functional oracle over normal pipeline inputs and outputs, not real-world emergency accuracy.",
             "FireAgent-Bench remains the authoritative unified paper benchmark.",
             "The run does not write processed assets and does not authorize real-world execution.",
-            "Source provenance was captured before case loading, pipeline loading, and scenario execution.",
-            "commit_exact_reproduction_claimed=true means only that run-start provenance recorded a valid HEAD SHA and a clean worktree with no Git query errors.",
+            *(
+                [
+                    "Source provenance was captured before case loading, pipeline loading, and scenario execution."
+                ]
+                if capture_scope == "case_path_entry"
+                else [
+                    "Source provenance was supplied for preloaded cases and was validated before pipeline loading and scenario execution.",
+                    "The evaluator does not claim that capture preceded external case loading.",
+                ]
+            ),
+            "commit_exact_reproduction_claimed=true means only that run-start provenance recorded two valid, identical HEAD SHAs around a clean worktree status query with no Git query errors.",
             "The exact commit claim does not prove identical dependencies, operating system, hardware, or other external environment state.",
             "source_commit_sha identifies the checked-out HEAD commit, not the full worktree content when source_tree_clean_at_start=false.",
             "When source_tree_clean_at_start=false, the run may include uncommitted local changes and cannot claim exact reproduction from the recorded commit alone.",
@@ -858,8 +1029,52 @@ def evaluate(
     return result
 
 
-class PairedOutputWriteError(RuntimeError):
-    """Best-effort paired output write failed, and rollback may have failed."""
+def evaluate_from_case_path(
+    *,
+    case_source: Path,
+    max_cases: int | None,
+    llm_mode: str,
+    show_cases: bool,
+    output_path: str | None = None,
+    summary_output_path: str | None = None,
+    source_provenance: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Capture/validate provenance before reading a case file, then evaluate."""
+
+    if source_provenance is None:
+        source_provenance = capture_source_provenance(
+            capture_scope="case_path_entry"
+        )
+    assert_source_provenance_contract(source_provenance)
+    if source_provenance["provenance_capture_scope"] != "case_path_entry":
+        raise ValueError(
+            "evaluate_from_case_path requires provenance_capture_scope=case_path_entry"
+        )
+
+    case_file_sha256 = sha256_file(case_source)
+    all_cases = load_cases(case_source)
+    if isinstance(max_cases, bool):
+        raise ValueError("max_cases must be a non-negative integer or None")
+    if max_cases is not None and max_cases < 0:
+        raise ValueError("max_cases must be non-negative")
+    cases = all_cases if max_cases is None else all_cases[:max_cases]
+
+    previous = configure_llm_mode(llm_mode)
+    try:
+        return evaluate(
+            cases,
+            case_source=case_source,
+            case_file_sha256=case_file_sha256,
+            source_provenance=source_provenance,
+            source_case_count=len(all_cases),
+            max_cases=max_cases,
+            llm_mode=llm_mode,
+            show_cases=show_cases,
+            output_path=output_path,
+            summary_output_path=summary_output_path,
+        )
+    finally:
+        restore_env(previous)
 
 
 def _write_text(path: Path, text: str) -> None:
@@ -884,8 +1099,14 @@ def _restore_bytes(path: Path, previous: bytes | None) -> None:
         path.write_bytes(previous)
 
 
-def _resolved_identity(path: Path) -> Path:
-    return path.expanduser().resolve(strict=False)
+def _safe_resolved_identity(path: Path, *, label: str) -> Path:
+    try:
+        return path.expanduser().resolve(strict=False)
+    except (OSError, RuntimeError) as exc:
+        raise PairedOutputWriteError(
+            "paired output preflight failed while resolving "
+            f"{label} target {path.name}: {type(exc).__name__}"
+        ) from exc
 
 
 def _assert_output_target_not_symlink(path: Path, *, label: str) -> None:
@@ -904,7 +1125,13 @@ def _assert_output_target_not_symlink(path: Path, *, label: str) -> None:
 
 
 def _assert_no_symlink_components(path: Path, *, label: str) -> None:
-    parent = Path(os.path.abspath(os.fspath(path.expanduser().parent)))
+    try:
+        parent = Path(os.path.abspath(os.fspath(path.expanduser().parent)))
+    except (OSError, RuntimeError) as exc:
+        raise PairedOutputWriteError(
+            f"paired output preflight failed while checking {label} parent "
+            f"for {path.name}: {type(exc).__name__}"
+        ) from exc
     current = Path(parent.anchor)
     components = parent.parts[1:] if parent.anchor else parent.parts
     for component in components:
@@ -932,14 +1159,13 @@ def _preflight_existing_output_target(
     label: str,
 ) -> None:
     target_name = path.name
-    _assert_output_target_not_symlink(path, label=label)
     try:
         exists = path.exists()
         is_file = path.is_file()
     except OSError as exc:
         raise PairedOutputWriteError(
             f"paired output preflight failed while checking {label} target "
-            f"{target_name}: {type(exc).__name__}: {exc}"
+            f"{target_name}: {type(exc).__name__}"
         ) from exc
 
     if exists and not is_file:
@@ -954,14 +1180,13 @@ def _read_existing_output_snapshot(
     label: str,
 ) -> bytes | None:
     target_name = path.name
-    _assert_output_target_not_symlink(path, label=label)
     try:
         exists = path.exists()
         is_file = path.is_file()
     except OSError as exc:
         raise PairedOutputWriteError(
             f"paired output preflight failed while checking {label} target "
-            f"{target_name}: {type(exc).__name__}: {exc}"
+            f"{target_name}: {type(exc).__name__}"
         ) from exc
 
     if not exists:
@@ -977,24 +1202,24 @@ def _read_existing_output_snapshot(
     except OSError as exc:
         raise PairedOutputWriteError(
             f"paired output preflight failed while reading {label} target "
-            f"{target_name}: {type(exc).__name__}: {exc}"
+            f"{target_name}: {type(exc).__name__}"
         ) from exc
 
 
-def write_evaluation_outputs(
-    payload: dict[str, Any],
+def preflight_evaluation_output_targets(
     *,
     output_path: Path,
     summary_path: Path,
-) -> None:
-    resolved_output = _resolved_identity(output_path)
-    resolved_summary = _resolved_identity(summary_path)
+) -> OutputTargetPreflight:
+    """Read-only validation and snapshotting for paired evaluation outputs."""
 
     _assert_output_target_not_symlink(output_path, label="JSON")
     _assert_output_target_not_symlink(summary_path, label="Markdown")
     _assert_no_symlink_components(output_path, label="JSON")
     _assert_no_symlink_components(summary_path, label="Markdown")
 
+    resolved_output = _safe_resolved_identity(output_path, label="JSON")
+    resolved_summary = _safe_resolved_identity(summary_path, label="Markdown")
     if resolved_output == resolved_summary:
         raise ValueError(
             "JSON output and Markdown summary must use different target paths"
@@ -1004,8 +1229,71 @@ def write_evaluation_outputs(
     _preflight_existing_output_target(summary_path, label="Markdown")
     previous_json = _read_existing_output_snapshot(output_path, label="JSON")
     previous_summary = _read_existing_output_snapshot(summary_path, label="Markdown")
+    return OutputTargetPreflight(
+        output_path=output_path,
+        summary_path=summary_path,
+        resolved_output=resolved_output,
+        resolved_summary=resolved_summary,
+        previous_json=previous_json,
+        previous_summary=previous_summary,
+    )
+
+
+def _revalidate_output_preflight(preflight: OutputTargetPreflight) -> None:
+    for path, label, expected_identity in (
+        (preflight.output_path, "JSON", preflight.resolved_output),
+        (preflight.summary_path, "Markdown", preflight.resolved_summary),
+    ):
+        _assert_output_target_not_symlink(path, label=label)
+        _assert_no_symlink_components(path, label=label)
+        current_identity = _safe_resolved_identity(path, label=label)
+        if current_identity != expected_identity:
+            raise PairedOutputWriteError(
+                f"paired output target changed after preflight: {label}"
+            )
+        try:
+            exists = path.exists()
+            is_file = path.is_file()
+        except OSError as exc:
+            raise PairedOutputWriteError(
+                f"paired output target changed after preflight: {label}: "
+                f"{type(exc).__name__}"
+            ) from exc
+        if exists and not is_file:
+            raise PairedOutputWriteError(
+                f"paired output target changed after preflight: {label}"
+            )
+
+
+def write_evaluation_outputs(
+    payload: dict[str, Any],
+    *,
+    output_path: Path | None = None,
+    summary_path: Path | None = None,
+    preflight: OutputTargetPreflight | None = None,
+) -> None:
+    if preflight is None:
+        if output_path is None or summary_path is None:
+            raise TypeError(
+                "write_evaluation_outputs requires preflight or output_path and summary_path"
+            )
+        preflight = preflight_evaluation_output_targets(
+            output_path=output_path,
+            summary_path=summary_path,
+        )
+    elif output_path is not None or summary_path is not None:
+        raise TypeError(
+            "write_evaluation_outputs accepts preflight or explicit paths, not both"
+        )
+
+    output_path = preflight.output_path
+    summary_path = preflight.summary_path
+    previous_json = preflight.previous_json
+    previous_summary = preflight.previous_summary
+    _revalidate_output_preflight(preflight)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.parent.mkdir(parents=True, exist_ok=True)
+    _revalidate_output_preflight(preflight)
     json_text = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
     markdown_text = build_markdown_summary(payload)
     nonce = uuid.uuid4().hex
@@ -1083,42 +1371,52 @@ def main() -> None:
     parser.add_argument("--summary-only", action="store_true")
     args = parser.parse_args()
 
-    source_provenance = capture_source_provenance()
+    source_provenance = capture_source_provenance(
+        capture_scope="case_path_entry"
+    )
     assert_source_provenance_contract(source_provenance)
-    case_source = args.cases
-    case_file_sha256 = sha256_file(case_source)
-    all_cases = load_cases(case_source)
-    source_case_count = len(all_cases)
-    cases = load_cases(case_source, max_cases=args.max_cases)
-
-    previous = configure_llm_mode(args.llm_mode)
-    try:
-        output_description = describe_output_path(args.output)
-        summary_description = describe_output_path(args.summary_output)
-        payload = evaluate(
-            cases,
-            case_source=case_source,
-            case_file_sha256=case_file_sha256,
-            source_provenance=source_provenance,
-            source_case_count=source_case_count,
-            max_cases=args.max_cases,
-            llm_mode=args.llm_mode,
-            show_cases=not args.summary_only,
-            output_path=output_description["path"],
-            summary_output_path=summary_description["path"],
-        )
-        payload["output_path_name"] = output_description["name"]
-        payload["output_path_is_external"] = output_description["is_external"]
-        payload["summary_output_path_name"] = summary_description["name"]
-        payload["summary_output_path_is_external"] = summary_description["is_external"]
-    finally:
-        restore_env(previous)
-
+    output_preflight: OutputTargetPreflight | None = None
     if not args.no_write:
-        write_evaluation_outputs(payload, output_path=args.output, summary_path=args.summary_output)
+        output_preflight = preflight_evaluation_output_targets(
+            output_path=args.output,
+            summary_path=args.summary_output,
+        )
+
+    output_description = describe_output_path(
+        args.output,
+        resolved_path=(
+            output_preflight.resolved_output if output_preflight is not None else None
+        ),
+    )
+    summary_description = describe_output_path(
+        args.summary_output,
+        resolved_path=(
+            output_preflight.resolved_summary if output_preflight is not None else None
+        ),
+    )
+    payload = evaluate_from_case_path(
+        case_source=args.cases,
+        max_cases=args.max_cases,
+        llm_mode=args.llm_mode,
+        show_cases=not args.summary_only,
+        output_path=output_description["path"],
+        summary_output_path=summary_description["path"],
+        source_provenance=source_provenance,
+    )
+    payload["output_path_name"] = output_description["name"]
+    payload["output_path_is_external"] = output_description["is_external"]
+    payload["summary_output_path_name"] = summary_description["name"]
+    payload["summary_output_path_is_external"] = summary_description["is_external"]
+
+    if output_preflight is not None:
+        write_evaluation_outputs(payload, preflight=output_preflight)
 
     print(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (PairedOutputWriteError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None

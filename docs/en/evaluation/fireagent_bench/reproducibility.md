@@ -105,30 +105,33 @@ Without `--require-clean-start`, this is an engineering regeneration path — it
 
 ## Engineering E2E provenance and paired outputs
 
-The engineering E2E functional evaluator captures one source-provenance
-snapshot before reading cases, configuring LLM mode, loading the pipeline, or
-executing any scenario. Therefore `source_tree_clean_at_start` is the true
-run-start state, not a post-evaluation query. The snapshot includes the HEAD
-SHA/error, worktree clean state/count/error, a timezone-aware capture timestamp,
-and `provenance_capture_phase=before_evaluation`.
+The CLI and `evaluate_from_case_path()` capture and validate source provenance
+before hashing or reading the case file, configuring LLM mode, loading the
+pipeline, or executing a scenario. These case-path entries emit
+`provenance_capture_scope=case_path_entry`. The lower-level `evaluate()`
+requires supplied provenance, does not query Git, and does not claim that
+capture preceded case loading performed by an external caller. Such callers
+must explicitly use `provenance_capture_scope=preloaded_cases_entry`, which
+claims validation only before pipeline loading and scenario execution. JSON,
+Markdown, and stdout carry the same scope and snapshot.
 
-`commit_exact_reproduction_claimed=true` requires a valid 40-character
-lowercase HEAD SHA, no HEAD query error, a clean run-start worktree,
-`dirty_path_count=0`, and no worktree query error. This claim means only that
-the recorded commit exactly describes repository content at run start; it does
-not prove identical dependencies, operating system, hardware, or other external
-environment state. Dirty or unknown engineering runs remain useful for
-debugging and regression but cannot make the exact claim. The JSON payload,
-Markdown summary, and stdout JSON use the same snapshot, and dirty path names
-are not emitted by default.
+Provenance capture uses `HEAD before -> worktree status -> HEAD after` and
+records both SHA/error pairs plus `source_commit_stable_during_capture` and a
+stability error. `commit_exact_reproduction_claimed=true` is possible only
+when both SHA values are valid and identical, both HEAD queries and the status
+query succeeded, and the run-start worktree is clean with
+`dirty_path_count=0`. A changed or unknown HEAD fails the exact claim without
+preventing an engineering evaluation. The claim does not prove identical
+dependencies, operating system, hardware, or other external state.
 
-Before writing custom JSON/Markdown outputs, the evaluator preflights that the
-targets are different, neither target is a symbolic link, no existing parent
-component is a symbolic-link directory, any existing target is a regular file,
-and old target bytes are readable. Output paths may not jump through symlink
-files or directories. Illegal or unreadable targets fail closed before creating
-parent directories or temp files. This is still a best-effort paired write and
-does not claim a cross-file crash-atomic transaction.
+Except with `--no-write`, CLI output preflight completes before case loading,
+LLM configuration, and pipeline loading. The safety order is target symlink,
+existing parent symlink, redacted safe resolve, identity comparison, then
+type/readability checks. Preflight is read-only: it creates no directory or
+temp file and snapshots old bytes for rollback. The writer rechecks target and
+parent symlinks plus resolved identities before replacement to reject obvious
+TOCTOU changes. This is still a best-effort paired write and does not claim a
+cross-file crash-atomic transaction.
 
 ## Manifest binding
 
