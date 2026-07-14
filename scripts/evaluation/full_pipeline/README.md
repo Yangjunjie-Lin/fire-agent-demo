@@ -50,6 +50,12 @@ python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py `
   --summary-output outputs/manual/e2e-summary/report.md
 ```
 
+The two resolved output targets must be different files and neither target may
+be an ancestor of the other. Every existing parent component must be a real
+directory, not a regular file or symbolic link. Topology and parent-component
+failures are rejected during the read-only CLI preflight, before case loading,
+LLM configuration, pipeline loading, directory creation, or temp writes.
+
 For every CLI run except `--no-write`, output preflight finishes before the
 case file is hashed/read, LLM mode is configured, or the pipeline is loaded.
 The fixed safety order is target symlink check, existing parent symlink check,
@@ -92,6 +98,18 @@ Repository-external case files are recorded as `external:<filename>` plus
 `case_source_name`, `case_source_is_external=true`, and `case_file_sha256`;
 machine absolute paths are not written to the formal result payload. Metrics in
 the Markdown summary are generated from the same payload as the JSON file.
+
+Case-path evaluation records
+`case_source_binding_scope=single_read_case_bundle` and
+`case_source_bytes_bound=true`: SHA256, byte size, JSONL parsing, validation,
+and source count derive from the same raw-byte read. Direct callers of the
+lower-level `evaluate()` default to
+`case_source_binding_scope=caller_supplied_preloaded_cases` and
+`case_source_bytes_bound=false`; caller-supplied file metadata is not claimed
+to be byte-bound to the evaluated objects. For engineering E2E JSONL, `case_id`
+and `scenario` must be non-empty strings, `oracle` must be an object, and IDs
+must be unique after trimming surrounding whitespace. The full source is
+parsed and checked for duplicates before any `max_cases` truncation.
 
 The CLI and `evaluate_from_case_path()` capture and validate source provenance
 before hashing or reading the case file. They emit

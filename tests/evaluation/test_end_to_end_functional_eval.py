@@ -32,6 +32,7 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     OutputFileSnapshot,
     OutputTargetPreflight,
     PairedOutputWriteError,
+    assert_case_source_binding_contract,
     assert_source_provenance_contract,
     assert_worktree_provenance_contract,
     build_markdown_summary,
@@ -46,6 +47,7 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     preflight_evaluation_output_targets,
     rel,
     restore_env,
+    validate_case_source_binding,
     validate_source_provenance,
     validate_worktree_provenance,
     sha256_file,
@@ -605,6 +607,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 self.assertIsNone(payload["worktree_provenance_error"])
                 self.assertEqual("before_evaluation", payload["provenance_capture_phase"])
                 self.assertEqual("case_path_entry", payload["provenance_capture_scope"])
+                self.assertEqual(
+                    "single_read_case_bundle",
+                    payload["case_source_binding_scope"],
+                )
+                self.assertTrue(payload["case_source_bytes_bound"])
                 captured_at = datetime.fromisoformat(payload["provenance_captured_at"])
                 self.assertIsNotNone(captured_at.utcoffset())
                 self.assertEqual(
@@ -635,6 +642,14 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 stdout_payload["provenance_captured_at"],
                 disk_payload["provenance_captured_at"],
             )
+            self.assertEqual(
+                stdout_payload["case_source_binding_scope"],
+                disk_payload["case_source_binding_scope"],
+            )
+            self.assertEqual(
+                stdout_payload["case_source_bytes_bound"],
+                disk_payload["case_source_bytes_bound"],
+            )
             self.assertIn("- Source tree clean at start: `true`", markdown)
             self.assertIn("- Git porcelain status entry count: `0`", markdown)
             self.assertIn("- Exact commit reproduction claimed: `true`", markdown)
@@ -649,6 +664,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertIn("- Provenance capture phase: `before_evaluation`", markdown)
             self.assertIn("- Provenance capture scope: `case_path_entry`", markdown)
             self.assertIn("- HEAD stable during capture: `true`", markdown)
+            self.assertIn(
+                "- Case source binding scope: `single_read_case_bundle`",
+                markdown,
+            )
+            self.assertIn("- Case source bytes bound: `true`", markdown)
 
     def test_dirty_worktree_provenance_does_not_expose_paths(self):
         dirty_stdout = " M scripts/private_patch.py\n?? outputs/local_notes.txt\n"
@@ -1437,6 +1457,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertEqual(len(raw_a), payload["case_file_size_bytes"])
             self.assertEqual(1, payload["source_case_count"])
             self.assertEqual(1, payload["evaluated_case_count"])
+            self.assertEqual(
+                "single_read_case_bundle",
+                payload["case_source_binding_scope"],
+            )
+            self.assertTrue(payload["case_source_bytes_bound"])
             self.assertEqual(raw_b, case_path.read_bytes())
 
     def test_case_bundle_max_zero_still_validates_full_source(self):
@@ -1461,13 +1486,15 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertEqual(len(raw), payload["case_file_size_bytes"])
         self.assertEqual(2, payload["source_case_count"])
         self.assertEqual(0, payload["evaluated_case_count"])
+        self.assertEqual("single_read_case_bundle", payload["case_source_binding_scope"])
+        self.assertTrue(payload["case_source_bytes_bound"])
 
     def test_case_bundle_invalid_inputs_fail_closed_without_absolute_path(self):
         invalid_sources = (
             (b"\xff\n", "not valid UTF-8"),
             (b"{not-json}\n", "not valid JSON"),
             (b"[]\n", "is not an object"),
-            (b'{"case_id":"a","scenario":"one"}\n', "misses case_id/scenario/oracle"),
+            (b'{"case_id":"a","scenario":"one"}\n', "oracle must be an object"),
         )
         with tempfile.TemporaryDirectory() as tmp:
             case_path = Path(tmp) / "external-cases.jsonl"
@@ -1479,6 +1506,243 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     self.assertIn(expected, str(raised.exception))
                     self.assertIn(case_path.name, str(raised.exception))
                     self.assertNotIn(tmp, str(raised.exception))
+
+    def test_preloaded_and_single_read_case_binding_scopes_are_explicit(self):
+        preloaded = self._zero_case_payload()
+        self.assertEqual(
+            "caller_supplied_preloaded_cases",
+            preloaded["case_source_binding_scope"],
+        )
+        self.assertFalse(preloaded["case_source_bytes_bound"])
+        self.assertIn("Cases were supplied preloaded", " ".join(preloaded["evaluation_notes"]))
+
+        provenance = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+        case_path_payload = evaluate_from_case_path(
+            case_source=DEFAULT_CASES,
+            max_cases=0,
+            llm_mode="off",
+            show_cases=False,
+            source_provenance=provenance,
+        )
+        self.assertEqual(
+            "single_read_case_bundle",
+            case_path_payload["case_source_binding_scope"],
+        )
+        self.assertTrue(case_path_payload["case_source_bytes_bound"])
+        self.assertIn(
+            "derived from one raw-byte read",
+            " ".join(case_path_payload["evaluation_notes"]),
+        )
+
+        preloaded_markdown = build_markdown_summary(preloaded)
+        bound_markdown = build_markdown_summary(case_path_payload)
+        self.assertIn(
+            "- Case source binding scope: `caller_supplied_preloaded_cases`",
+            preloaded_markdown,
+        )
+        self.assertIn("- Case source bytes bound: `false`", preloaded_markdown)
+        self.assertIn(
+            "- Case source binding scope: `single_read_case_bundle`",
+            bound_markdown,
+        )
+        self.assertIn("- Case source bytes bound: `true`", bound_markdown)
+
+    def test_case_source_binding_contract_rejects_invalid_combinations(self):
+        valid = {
+            "binding_scope": "single_read_case_bundle",
+            "bytes_bound": True,
+            "case_file_sha256": "0" * 64,
+            "case_file_size_bytes": 0,
+            "source_case_count": 2,
+            "evaluated_case_count": 1,
+        }
+        self.assertEqual([], validate_case_source_binding(**valid))
+        invalid_cases = (
+            ({**valid, "binding_scope": "unknown"}, "case_source_binding_scope"),
+            ({**valid, "binding_scope": []}, "case_source_binding_scope"),
+            ({**valid, "bytes_bound": "true"}, "case_source_bytes_bound must be a bool"),
+            (
+                {**valid, "bytes_bound": False},
+                "single_read_case_bundle requires case_source_bytes_bound=true",
+            ),
+            (
+                {
+                    **valid,
+                    "binding_scope": "caller_supplied_preloaded_cases",
+                    "bytes_bound": True,
+                },
+                "caller_supplied_preloaded_cases requires case_source_bytes_bound=false",
+            ),
+            ({**valid, "case_file_sha256": None}, "requires case_file_sha256"),
+            ({**valid, "case_file_sha256": "A" * 64}, "lowercase hexadecimal"),
+            ({**valid, "case_file_sha256": True}, "lowercase hexadecimal"),
+            ({**valid, "case_file_size_bytes": None}, "requires case_file_size_bytes"),
+            ({**valid, "case_file_size_bytes": True}, "case_file_size_bytes must"),
+            ({**valid, "source_case_count": True}, "source_case_count must"),
+            (
+                {**valid, "source_case_count": 0},
+                "source_case_count must be >= evaluated_case_count",
+            ),
+        )
+        for payload, expected in invalid_cases:
+            with self.subTest(expected=expected):
+                errors = validate_case_source_binding(**payload)
+                self.assertTrue(any(expected in error for error in errors), errors)
+                with self.assertRaisesRegex(ValueError, re.escape(expected)):
+                    assert_case_source_binding_contract(**payload)
+
+    def test_case_bundle_strict_required_field_types_and_normalization(self):
+        invalid_cases = (
+            ({"case_id": 1, "scenario": "ok", "oracle": {}}, "case_id"),
+            ({"case_id": True, "scenario": "ok", "oracle": {}}, "case_id"),
+            ({"case_id": "", "scenario": "ok", "oracle": {}}, "case_id"),
+            ({"case_id": "   ", "scenario": "ok", "oracle": {}}, "case_id"),
+            ({"case_id": "c", "scenario": [], "oracle": {}}, "scenario"),
+            ({"case_id": "c", "scenario": {}, "oracle": {}}, "scenario"),
+            ({"case_id": "c", "scenario": 1, "oracle": {}}, "scenario"),
+            ({"case_id": "c", "scenario": "", "oracle": {}}, "scenario"),
+            ({"case_id": "c", "scenario": "   ", "oracle": {}}, "scenario"),
+            ({"case_id": "c", "scenario": "ok", "oracle": []}, "oracle"),
+            ({"case_id": "c", "scenario": "ok", "oracle": None}, "oracle"),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "strict-cases.jsonl"
+            for item, expected in invalid_cases:
+                with self.subTest(expected=expected, value=item.get(expected)):
+                    case_path.write_text(json.dumps(item) + "\n", encoding="utf-8")
+                    with self.assertRaises(ValueError) as raised:
+                        load_case_bundle(case_path)
+                    message = str(raised.exception)
+                    self.assertIn("line 1", message)
+                    self.assertIn(expected, message)
+                    self.assertNotIn(tmp, message)
+
+            original = {"case_id": " case-1 ", "scenario": "valid", "oracle": {}}
+            case_path.write_text(json.dumps(original) + "\n", encoding="utf-8")
+            bundle = load_case_bundle(case_path)
+            self.assertEqual("case-1", bundle.cases[0]["case_id"])
+            self.assertEqual(" case-1 ", original["case_id"])
+
+    def test_case_bundle_optional_fields_fail_closed_on_wrong_container_types(self):
+        invalid_cases = (
+            {"case_id": "c", "scenario": "ok", "oracle": {}, "category": 1},
+            {
+                "case_id": "c",
+                "scenario": "ok",
+                "oracle": {"required_output_keywords": "not-a-list"},
+            },
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "optional-fields.jsonl"
+            for item in invalid_cases:
+                case_path.write_text(json.dumps(item) + "\n", encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    load_case_bundle(case_path)
+
+    def test_invalid_scenario_type_fails_before_llm_or_pipeline(self):
+        provenance = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "invalid-scenario.jsonl"
+            case_path.write_text(
+                '{"case_id":"invalid-1","scenario":["not","text"],"oracle":{}}\n',
+                encoding="utf-8",
+            )
+            with patch.object(
+                e2e_module,
+                "configure_llm_mode",
+                side_effect=AssertionError("LLM mode must not be configured"),
+            ):
+                with patch.object(
+                    e2e_module,
+                    "load_core_pipeline",
+                    side_effect=AssertionError("pipeline must not load"),
+                ):
+                    with self.assertRaisesRegex(ValueError, "scenario must"):
+                        evaluate_from_case_path(
+                            case_source=case_path,
+                            max_cases=1,
+                            llm_mode="off",
+                            show_cases=False,
+                            source_provenance=provenance,
+                        )
+
+    def test_duplicate_case_ids_are_trim_normalized_and_full_source_validated(self):
+        provenance = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+        duplicate_rows = (
+            {"case_id": "dup-1", "scenario": "first", "oracle": {}},
+            {"case_id": " dup-1 ", "scenario": "second", "oracle": {}},
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "duplicates.jsonl"
+            case_path.write_text(
+                "\n".join(json.dumps(row) for row in duplicate_rows) + "\n",
+                encoding="utf-8",
+            )
+            for max_cases in (None, 1, 0):
+                with self.subTest(max_cases=max_cases):
+                    with self.assertRaises(ValueError) as raised:
+                        load_cases(case_path, max_cases=max_cases)
+                    message = str(raised.exception)
+                    self.assertIn("Duplicate case_id at line 2", message)
+                    self.assertIn("first seen at line 1", message)
+                    self.assertIn("dup-1", message)
+                    self.assertNotIn(tmp, message)
+
+            for max_cases in (1, 0):
+                with self.subTest(evaluate_max_cases=max_cases):
+                    with patch.object(
+                        e2e_module,
+                        "configure_llm_mode",
+                        side_effect=AssertionError("LLM mode must not be configured"),
+                    ):
+                        with patch.object(
+                            e2e_module,
+                            "load_core_pipeline",
+                            side_effect=AssertionError("pipeline must not load"),
+                        ):
+                            with self.assertRaisesRegex(ValueError, "Duplicate case_id"):
+                                evaluate_from_case_path(
+                                    case_source=case_path,
+                                    max_cases=max_cases,
+                                    llm_mode="off",
+                                    show_cases=False,
+                                    source_provenance=provenance,
+                                )
+
+    def test_duplicate_case_id_error_is_sanitized_limited_and_case_sensitive(self):
+        long_id = "prefix\n" + ("x" * 120)
+        rows = [
+            {"case_id": long_id, "scenario": "first", "oracle": {}},
+            {"case_id": long_id, "scenario": "second", "oracle": {}},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "long-duplicate.jsonl"
+            case_path.write_text(
+                "\n".join(json.dumps(row) for row in rows) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError) as raised:
+                load_case_bundle(case_path)
+            message = str(raised.exception)
+            displayed_id = message.split(": ", 1)[1]
+            self.assertLessEqual(len(displayed_id), 80)
+            self.assertNotIn("\n", displayed_id)
+            self.assertIn("?", displayed_id)
+            self.assertNotIn(long_id, message)
+
+            case_path.write_text(
+                '{"case_id":"case-1","scenario":"one","oracle":{}}\n'
+                '{"case_id":"CASE-1","scenario":"two","oracle":{}}\n',
+                encoding="utf-8",
+            )
+            bundle = load_case_bundle(case_path)
+            self.assertEqual(["case-1", "CASE-1"], [case["case_id"] for case in bundle.cases])
 
     def test_default_output_paths(self):
         self.assertEqual(
@@ -1517,8 +1781,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             def _target(_path, *, label):
                 events.append(f"target:{label}")
 
-            def _parent(_path, *, label):
-                events.append(f"parent:{label}")
+            def _parent(_path, *, label, check_directory_types=True):
+                events.append(f"parent:{label}:{check_directory_types}")
 
             def _resolve(path, *, label):
                 events.append(f"resolve:{label}")
@@ -1543,10 +1807,12 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 [
                     "target:JSON",
                     "target:Markdown",
-                    "parent:JSON",
-                    "parent:Markdown",
+                    "parent:JSON:False",
+                    "parent:Markdown:False",
                     "resolve:JSON",
                     "resolve:Markdown",
+                    "parent:JSON:True",
+                    "parent:Markdown:True",
                 ],
                 events,
             )
@@ -1739,6 +2005,167 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 os.chdir(old_cwd)
             self.assertFalse((tmp_path / "result.json").exists())
             self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_write_outputs_rejects_nested_target_topologies_before_mkdir(self):
+        cases = (
+            (
+                "JSON parent",
+                lambda root: root / "result.json",
+                lambda root: root / "result.json" / "report.md",
+                "Markdown output path must not be nested below the JSON target",
+            ),
+            (
+                "Markdown parent",
+                lambda root: root / "report.md" / "result.json",
+                lambda root: root / "report.md",
+                "JSON output path must not be nested below the Markdown target",
+            ),
+            (
+                "relative alias",
+                lambda root: root / "alias" / "child" / ".." / "result.json",
+                lambda root: root / "alias" / "result.json" / "report.md",
+                "Markdown output path must not be nested below the JSON target",
+            ),
+        )
+        for name, output_factory, summary_factory, expected in cases:
+            with self.subTest(name=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    tmp_path = Path(tmp)
+                    output_path = output_factory(tmp_path)
+                    summary_path = summary_factory(tmp_path)
+                    with self.assertRaises(PairedOutputWriteError) as raised:
+                        write_evaluation_outputs(
+                            self._zero_case_payload(),
+                            output_path=output_path,
+                            summary_path=summary_path,
+                        )
+                    message = str(raised.exception)
+                    self.assertEqual(expected, message)
+                    self.assertNotIn(tmp, message)
+                    self.assertFalse(output_path.exists())
+                    self.assertFalse(summary_path.exists())
+                    self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_nested_target_rejection_preserves_existing_parent_file(self):
+        for parent_label in ("JSON", "Markdown"):
+            with self.subTest(parent_label=parent_label):
+                with tempfile.TemporaryDirectory() as tmp:
+                    tmp_path = Path(tmp)
+                    parent_file = tmp_path / "existing-target"
+                    parent_file.write_bytes(b"unchanged")
+                    if parent_label == "JSON":
+                        output_path = parent_file
+                        summary_path = parent_file / "report.md"
+                    else:
+                        output_path = parent_file / "result.json"
+                        summary_path = parent_file
+                    with self.assertRaises(PairedOutputWriteError):
+                        preflight_evaluation_output_targets(
+                            output_path=output_path,
+                            summary_path=summary_path,
+                        )
+                    self.assertEqual(b"unchanged", parent_file.read_bytes())
+                    self.assertTrue(parent_file.is_file())
+                    self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_non_directory_output_parent_component_is_rejected_safely(self):
+        for label in ("JSON", "Markdown"):
+            with self.subTest(label=label):
+                with tempfile.TemporaryDirectory() as tmp:
+                    tmp_path = Path(tmp)
+                    blocked_parent = tmp_path / f"blocked-{label.lower()}"
+                    blocked_parent.write_bytes(b"old-content")
+                    json_path = (
+                        blocked_parent / "result.json"
+                        if label == "JSON"
+                        else tmp_path / "new-json-parent" / "result.json"
+                    )
+                    summary_path = (
+                        blocked_parent / "report.md"
+                        if label == "Markdown"
+                        else tmp_path / "new-markdown-parent" / "report.md"
+                    )
+                    with self.assertRaises(PairedOutputWriteError) as raised:
+                        preflight_evaluation_output_targets(
+                            output_path=json_path,
+                            summary_path=summary_path,
+                        )
+                    message = str(raised.exception)
+                    self.assertIn(
+                        f"{label} output parent component must be a directory",
+                        message,
+                    )
+                    self.assertIn(blocked_parent.name, message)
+                    self.assertNotIn(tmp, message)
+                    self.assertEqual(b"old-content", blocked_parent.read_bytes())
+                    self.assertFalse((tmp_path / "new-json-parent").exists())
+                    self.assertFalse((tmp_path / "new-markdown-parent").exists())
+                    self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+
+    def test_cli_rejects_nested_and_non_directory_targets_before_evaluation(self):
+        provenance = self._valid_source_provenance(
+            provenance_capture_scope="case_path_entry"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            blocked_parent = tmp_path / "blocked-parent"
+            blocked_parent.write_bytes(b"old")
+            requests = (
+                (
+                    tmp_path / "nested-conflict.json",
+                    tmp_path / "nested-conflict.json" / "report.md",
+                    "nested below the JSON target",
+                ),
+                (
+                    blocked_parent / "result.json",
+                    tmp_path / "report-parent" / "report.md",
+                    "blocked-parent",
+                ),
+            )
+            for output_path, summary_path, expected in requests:
+                with self.subTest(expected=expected):
+                    argv = [
+                        "eval_end_to_end_functional.py",
+                        "--llm-mode",
+                        "mock",
+                        "--output",
+                        str(output_path),
+                        "--summary-output",
+                        str(summary_path),
+                    ]
+                    stdout = io.StringIO()
+                    with patch.object(
+                        e2e_module,
+                        "capture_source_provenance",
+                        return_value=provenance,
+                    ):
+                        with patch.object(
+                            e2e_module,
+                            "load_case_bundle",
+                            side_effect=AssertionError("case loading must not run"),
+                        ):
+                            with patch.object(
+                                e2e_module,
+                                "configure_llm_mode",
+                                side_effect=AssertionError("mock LLM must not configure"),
+                            ):
+                                with patch.object(
+                                    e2e_module,
+                                    "load_core_pipeline",
+                                    side_effect=AssertionError("pipeline must not load"),
+                                ):
+                                    with patch.object(sys, "argv", argv):
+                                        with contextlib.redirect_stdout(stdout):
+                                            with self.assertRaisesRegex(
+                                                PairedOutputWriteError,
+                                                expected,
+                                            ):
+                                                e2e_module.main()
+                    self.assertEqual("", stdout.getvalue())
+                    self.assertFalse(output_path.exists())
+                    self.assertFalse(summary_path.exists())
+                    self.assertEqual([], list(tmp_path.rglob("*.tmp")))
+            self.assertEqual(b"old", blocked_parent.read_bytes())
 
     def test_write_outputs_same_target_does_not_modify_existing_file(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2873,6 +3300,10 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 self.assertIn("git_status_entry_count", text)
                 self.assertIn("git_visible_repository_state", text)
                 self.assertIn("dirty_path_count", text)
+                self.assertIn("single_read_case_bundle", text)
+                self.assertIn("caller_supplied_preloaded_cases", text)
+                self.assertRegex(text, r"ancestor|祖先")
+                self.assertRegex(text, r"case_id")
                 for excluded_pattern in (
                     r"ignored files",
                     r"environment variables|环境变量",

@@ -134,6 +134,14 @@ The case-path evaluator calls `read_bytes()` once. SHA256, byte size, UTF-8
 decoding, JSONL parsing, validation, and `source_case_count` all derive from
 those same bytes. `max_cases` truncation happens only after full validation;
 therefore `max_cases=0` still binds and validates the complete source.
+This mode records `case_source_binding_scope=single_read_case_bundle` and
+`case_source_bytes_bound=true`. The lower-level `evaluate()` instead defaults
+to `caller_supplied_preloaded_cases` with `case_source_bytes_bound=false`:
+preloaded objects may carry caller-supplied SHA or size metadata, but the
+evaluator does not claim that metadata is independently byte-bound to them.
+Engineering E2E `case_id` and `scenario` values must be non-empty strings,
+`oracle` must be an object, and normalized case IDs must be unique throughout
+the complete source before `max_cases` truncation.
 
 Except with `--no-write`, CLI output preflight completes before case loading,
 LLM configuration, and pipeline loading. The safety order is target symlink,
@@ -146,6 +154,11 @@ snapshot only when the current target still equals this writer's bytes; a
 concurrent update is preserved and reported as an incomplete rollback. This is
 still a best-effort paired write and does not claim a cross-file crash-atomic
 transaction.
+
+Resolved JSON and Markdown output targets must be different and must not form
+an ancestor/descendant pair. Every existing parent component must be a real
+directory and must not be a symbolic link. These topology and component-type
+checks complete before case loading or output-side directory/temp creation.
 
 ## Manifest binding
 

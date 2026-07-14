@@ -33,7 +33,12 @@ DEFAULT_OUTPUT = DEFAULT_OUTPUT_DIR / "end_to_end_functional_results.json"
 DEFAULT_SUMMARY_OUTPUT = DEFAULT_OUTPUT_DIR / "end_to_end_functional_summary.md"
 
 _GIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _PROVENANCE_CAPTURE_SCOPES = {"case_path_entry", "preloaded_cases_entry"}
+_CASE_SOURCE_BINDING_SCOPES = {
+    "single_read_case_bundle",
+    "caller_supplied_preloaded_cases",
+}
 _SOURCE_PROVENANCE_FIELDS = (
     "source_commit_sha",
     "source_commit_sha_after",
@@ -546,6 +551,116 @@ def assert_worktree_provenance_contract(payload: dict[str, Any]) -> None:
     assert_source_provenance_contract(payload)
 
 
+def validate_case_source_binding(
+    *,
+    binding_scope: Any,
+    bytes_bound: Any,
+    case_file_sha256: Any,
+    case_file_size_bytes: Any,
+    source_case_count: Any,
+    evaluated_case_count: Any,
+) -> list[str]:
+    """Validate how case objects are bound to caller-supplied file metadata."""
+
+    errors: list[str] = []
+    if (
+        not isinstance(binding_scope, str)
+        or binding_scope not in _CASE_SOURCE_BINDING_SCOPES
+    ):
+        errors.append(
+            "case_source_binding_scope must equal single_read_case_bundle or "
+            "caller_supplied_preloaded_cases"
+        )
+    if not isinstance(bytes_bound, bool):
+        errors.append("case_source_bytes_bound must be a bool")
+
+    valid_sha = (
+        case_file_sha256 is None
+        or (
+            isinstance(case_file_sha256, str)
+            and _SHA256_RE.fullmatch(case_file_sha256) is not None
+        )
+    )
+    if not valid_sha:
+        errors.append(
+            "case_file_sha256 must be a 64-character lowercase hexadecimal "
+            "SHA256 string or null"
+        )
+
+    valid_size = (
+        case_file_size_bytes is None
+        or (
+            isinstance(case_file_size_bytes, int)
+            and not isinstance(case_file_size_bytes, bool)
+            and case_file_size_bytes >= 0
+        )
+    )
+    if not valid_size:
+        errors.append("case_file_size_bytes must be a non-negative integer or null")
+
+    valid_source_count = (
+        isinstance(source_case_count, int)
+        and not isinstance(source_case_count, bool)
+        and source_case_count >= 0
+    )
+    if not valid_source_count:
+        errors.append("source_case_count must be a non-negative integer")
+
+    valid_evaluated_count = (
+        isinstance(evaluated_case_count, int)
+        and not isinstance(evaluated_case_count, bool)
+        and evaluated_case_count >= 0
+    )
+    if not valid_evaluated_count:
+        errors.append("evaluated_case_count must be a non-negative integer")
+
+    if (
+        valid_source_count
+        and valid_evaluated_count
+        and source_case_count < evaluated_case_count
+    ):
+        errors.append("source_case_count must be >= evaluated_case_count")
+
+    if binding_scope == "single_read_case_bundle":
+        if bytes_bound is not True:
+            errors.append(
+                "single_read_case_bundle requires case_source_bytes_bound=true"
+            )
+        if case_file_sha256 is None:
+            errors.append("single_read_case_bundle requires case_file_sha256")
+        if case_file_size_bytes is None:
+            errors.append("single_read_case_bundle requires case_file_size_bytes")
+    elif binding_scope == "caller_supplied_preloaded_cases":
+        if bytes_bound is not False:
+            errors.append(
+                "caller_supplied_preloaded_cases requires "
+                "case_source_bytes_bound=false"
+            )
+
+    return errors
+
+
+def assert_case_source_binding_contract(
+    *,
+    binding_scope: Any,
+    bytes_bound: Any,
+    case_file_sha256: Any,
+    case_file_size_bytes: Any,
+    source_case_count: Any,
+    evaluated_case_count: Any,
+) -> None:
+    errors = validate_case_source_binding(
+        binding_scope=binding_scope,
+        bytes_bound=bytes_bound,
+        case_file_sha256=case_file_sha256,
+        case_file_size_bytes=case_file_size_bytes,
+        source_case_count=source_case_count,
+        evaluated_case_count=evaluated_case_count,
+    )
+    if errors:
+        raise ValueError("invalid case source binding: " + "; ".join(errors))
+
+
 def sha256_file(path: Path) -> str:
     from fire_agent_demo.evaluation.freeze.checksum_validator import sha256_file as _sha256_file
 
@@ -553,6 +668,16 @@ def sha256_file(path: Path) -> str:
     if digest is None:
         raise FileNotFoundError(f"Case file not found: {path}")
     return digest
+
+
+def _safe_case_id_for_error(case_id: str, *, limit: int = 80) -> str:
+    safe = "".join(
+        character
+        if character.isprintable() and character not in "\r\n\t"
+        else "?"
+        for character in case_id
+    )
+    return safe[:limit]
 
 
 def load_case_bundle(path: Path) -> LoadedCaseBundle:
@@ -572,6 +697,7 @@ def load_case_bundle(path: Path) -> LoadedCaseBundle:
         raise ValueError(f"Case file is not valid UTF-8: {path.name}") from exc
 
     cases: list[dict[str, Any]] = []
+    seen_case_ids: dict[str, int] = {}
     for line_number, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
@@ -587,16 +713,55 @@ def load_case_bundle(path: Path) -> LoadedCaseBundle:
             raise ValueError(
                 f"Case line {line_number} is not an object: {path.name}"
             )
-        if (
-            not item.get("case_id")
-            or not item.get("scenario")
-            or not isinstance(item.get("oracle"), dict)
-        ):
+        case_id = item.get("case_id")
+        if not isinstance(case_id, str) or not case_id.strip():
             raise ValueError(
-                f"Case line {line_number} misses case_id/scenario/oracle: "
+                f"Case line {line_number} case_id must be a non-empty string: "
                 f"{path.name}"
             )
-        cases.append(item)
+        normalized_case_id = case_id.strip()
+        if normalized_case_id in seen_case_ids:
+            first_line = seen_case_ids[normalized_case_id]
+            raise ValueError(
+                f"Duplicate case_id at line {line_number}; first seen at line "
+                f"{first_line}: {_safe_case_id_for_error(normalized_case_id)}"
+            )
+
+        scenario = item.get("scenario")
+        if not isinstance(scenario, str) or not scenario.strip():
+            raise ValueError(
+                f"Case line {line_number} scenario must be a non-empty string: "
+                f"{path.name}"
+            )
+
+        oracle = item.get("oracle")
+        if not isinstance(oracle, dict):
+            raise ValueError(
+                f"Case line {line_number} oracle must be an object: {path.name}"
+            )
+
+        category = item.get("category")
+        if category is not None and not isinstance(category, str):
+            raise ValueError(
+                f"Case line {line_number} category must be a string or null: "
+                f"{path.name}"
+            )
+        for field in (
+            "required_output_keywords",
+            "forbidden_output_keywords",
+            "expected_visible_tools",
+            "expected_visible_routing_decisions",
+        ):
+            if field in oracle and not isinstance(oracle[field], list):
+                raise ValueError(
+                    f"Case line {line_number} oracle.{field} must be a list: "
+                    f"{path.name}"
+                )
+
+        normalized_item = dict(item)
+        normalized_item["case_id"] = normalized_case_id
+        seen_case_ids[normalized_case_id] = line_number
+        cases.append(normalized_item)
 
     return LoadedCaseBundle(
         cases=cases,
@@ -987,6 +1152,14 @@ def category_breakdown(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 def build_markdown_summary(payload: dict[str, Any]) -> str:
     assert_source_provenance_contract(payload)
+    assert_case_source_binding_contract(
+        binding_scope=payload.get("case_source_binding_scope"),
+        bytes_bound=payload.get("case_source_bytes_bound"),
+        case_file_sha256=payload.get("case_file_sha256"),
+        case_file_size_bytes=payload.get("case_file_size_bytes"),
+        source_case_count=payload.get("source_case_count"),
+        evaluated_case_count=payload.get("evaluated_case_count"),
+    )
     summary = safe_dict(payload.get("end_to_end_summary"))
     source_commit_sha = payload.get("source_commit_sha")
     source_commit_sha_after = payload.get("source_commit_sha_after")
@@ -1039,6 +1212,9 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
         f"- Case file size bytes: `{payload.get('case_file_size_bytes')}`",
         f"- Source case count: `{payload.get('source_case_count')}`",
         f"- Evaluated case count: `{payload.get('evaluated_case_count')}`",
+        f"- Case source binding scope: `{payload.get('case_source_binding_scope')}`",
+        "- Case source bytes bound: "
+        f"`{json.dumps(payload.get('case_source_bytes_bound'))}`",
         f"- LLM mode: `{payload.get('llm_mode')}`",
         f"- Normal input output accuracy: `{summary.get('normal_input_output_accuracy')}`",
         f"- Strict pass rate: `{summary.get('strict_pass_rate')}`",
@@ -1058,10 +1234,12 @@ def evaluate(
     cases: list[dict[str, Any]],
     *,
     case_source: Path,
-    case_file_sha256: str,
+    case_file_sha256: str | None,
     source_provenance: dict[str, Any],
     case_file_size_bytes: int | None = None,
     source_case_count: int | None = None,
+    case_source_binding_scope: str = "caller_supplied_preloaded_cases",
+    case_source_bytes_bound: bool = False,
     max_cases: int | None = None,
     llm_mode: str = "mock",
     show_cases: bool = True,
@@ -1072,17 +1250,36 @@ def evaluate(
     source_provenance_snapshot = dict(source_provenance)
     capture_scope = source_provenance_snapshot["provenance_capture_scope"]
 
+    evaluated_case_count = len(cases)
+    if source_case_count is None:
+        source_case_count = evaluated_case_count
+    assert_case_source_binding_contract(
+        binding_scope=case_source_binding_scope,
+        bytes_bound=case_source_bytes_bound,
+        case_file_sha256=case_file_sha256,
+        case_file_size_bytes=case_file_size_bytes,
+        source_case_count=source_case_count,
+        evaluated_case_count=evaluated_case_count,
+    )
+    case_source_binding_note = (
+        "Case SHA256, byte size, parsing, validation, and source case count "
+        "were derived from one raw-byte read."
+        if case_source_binding_scope == "single_read_case_bundle"
+        else (
+            "Cases were supplied preloaded. The evaluator does not claim that "
+            "the supplied file SHA or size is byte-bound to the evaluated case "
+            "objects."
+        )
+    )
+
     core = load_core_pipeline()
     results: list[dict[str, Any]] = []
     input_llm_mode = "mock" if llm_mode == "mock" else "off"
     for case in cases:
-        payload = core.run_full_pipeline(str(case["scenario"]), input_llm_mode=input_llm_mode)
+        payload = core.run_full_pipeline(case["scenario"], input_llm_mode=input_llm_mode)
         results.append(evaluate_case(case, payload))
 
     summary = summarize(results)
-    evaluated_case_count = len(cases)
-    if source_case_count is None:
-        source_case_count = evaluated_case_count
     case_source_description = describe_case_source(case_source)
 
     result: dict[str, Any] = {
@@ -1100,6 +1297,9 @@ def evaluate(
         **case_source_description,
         "case_file_sha256": case_file_sha256,
         "case_file_size_bytes": case_file_size_bytes,
+        "case_source_binding_scope": case_source_binding_scope,
+        "case_source_bytes_bound": case_source_bytes_bound,
+        "case_source_binding_note": case_source_binding_note,
         "reference_case_usage": "none",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         **source_provenance_snapshot,
@@ -1118,6 +1318,7 @@ def evaluate(
             "The score is an offline functional oracle over normal pipeline inputs and outputs, not real-world emergency accuracy.",
             "FireAgent-Bench remains the authoritative unified paper benchmark.",
             "The run does not write processed assets and does not authorize real-world execution.",
+            case_source_binding_note,
             *(
                 [
                     "Source provenance was captured before case loading, pipeline loading, and scenario execution."
@@ -1135,6 +1336,14 @@ def evaluate(
         ],
     }
     assert_source_provenance_contract(result)
+    assert_case_source_binding_contract(
+        binding_scope=result.get("case_source_binding_scope"),
+        bytes_bound=result.get("case_source_bytes_bound"),
+        case_file_sha256=result.get("case_file_sha256"),
+        case_file_size_bytes=result.get("case_file_size_bytes"),
+        source_case_count=result.get("source_case_count"),
+        evaluated_case_count=result.get("evaluated_case_count"),
+    )
     if output_path is not None:
         result["output_path"] = output_path
     if summary_output_path is not None:
@@ -1184,6 +1393,8 @@ def evaluate_from_case_path(
             case_file_size_bytes=case_bundle.raw_size_bytes,
             source_provenance=source_provenance,
             source_case_count=len(case_bundle.cases),
+            case_source_binding_scope="single_read_case_bundle",
+            case_source_bytes_bound=True,
             max_cases=max_cases,
             llm_mode=llm_mode,
             show_cases=show_cases,
@@ -1243,7 +1454,12 @@ def _assert_output_target_not_symlink(path: Path, *, label: str) -> None:
         )
 
 
-def _assert_no_symlink_components(path: Path, *, label: str) -> None:
+def _assert_no_symlink_components(
+    path: Path,
+    *,
+    label: str,
+    check_directory_types: bool = True,
+) -> None:
     try:
         parent = Path(os.path.abspath(os.fspath(path.expanduser().parent)))
     except (OSError, RuntimeError) as exc:
@@ -1258,6 +1474,11 @@ def _assert_no_symlink_components(path: Path, *, label: str) -> None:
         try:
             is_symlink = current.is_symlink()
             exists = current.exists()
+            is_directory = (
+                current.is_dir()
+                if exists and check_directory_types
+                else False
+            )
         except OSError as exc:
             raise PairedOutputWriteError(
                 f"paired output preflight failed while checking {label} output path "
@@ -1268,8 +1489,28 @@ def _assert_no_symlink_components(path: Path, *, label: str) -> None:
                 f"{label} output path must not traverse symbolic-link directories: "
                 f"{component}"
             )
+        if check_directory_types and exists and not is_directory:
+            raise PairedOutputWriteError(
+                f"{label} output parent component must be a directory: "
+                f"{component}"
+            )
         if not exists:
             break
+
+
+def _assert_output_targets_not_nested(
+    *,
+    resolved_output: Path,
+    resolved_summary: Path,
+) -> None:
+    if resolved_output in resolved_summary.parents:
+        raise PairedOutputWriteError(
+            "Markdown output path must not be nested below the JSON target"
+        )
+    if resolved_summary in resolved_output.parents:
+        raise PairedOutputWriteError(
+            "JSON output path must not be nested below the Markdown target"
+        )
 
 
 def _preflight_existing_output_target(
@@ -1356,8 +1597,16 @@ def preflight_evaluation_output_targets(
 
     _assert_output_target_not_symlink(output_path, label="JSON")
     _assert_output_target_not_symlink(summary_path, label="Markdown")
-    _assert_no_symlink_components(output_path, label="JSON")
-    _assert_no_symlink_components(summary_path, label="Markdown")
+    _assert_no_symlink_components(
+        output_path,
+        label="JSON",
+        check_directory_types=False,
+    )
+    _assert_no_symlink_components(
+        summary_path,
+        label="Markdown",
+        check_directory_types=False,
+    )
 
     resolved_output = _safe_resolved_identity(output_path, label="JSON")
     resolved_summary = _safe_resolved_identity(summary_path, label="Markdown")
@@ -1365,6 +1614,13 @@ def preflight_evaluation_output_targets(
         raise ValueError(
             "JSON output and Markdown summary must use different target paths"
         )
+
+    _assert_output_targets_not_nested(
+        resolved_output=resolved_output,
+        resolved_summary=resolved_summary,
+    )
+    _assert_no_symlink_components(output_path, label="JSON")
+    _assert_no_symlink_components(summary_path, label="Markdown")
 
     _preflight_existing_output_target(output_path, label="JSON")
     _preflight_existing_output_target(summary_path, label="Markdown")
