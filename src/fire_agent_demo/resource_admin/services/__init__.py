@@ -6,5 +6,6 @@ from fire_agent_demo.resource_admin.services.graph_service import GraphService
 from fire_agent_demo.resource_admin.services.impact_service import ImpactService
 from fire_agent_demo.resource_admin.services.quality_service import QualityService
 from fire_agent_demo.resource_admin.services.review_service import ReviewService
+from fire_agent_demo.resource_admin.services.validation_service import ValidationService
 
-__all__ = ["AssetService", "BundleService", "DashboardService", "ExperimentService", "GraphService", "ImpactService", "QualityService", "ReviewService"]
+__all__ = ["AssetService", "BundleService", "DashboardService", "ExperimentService", "GraphService", "ImpactService", "QualityService", "ReviewService", "ValidationService"]

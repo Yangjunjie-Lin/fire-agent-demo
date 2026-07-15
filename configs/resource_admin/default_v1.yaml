@@ -20,6 +20,15 @@ sources:
     - outputs/resource_experiments
     - artifacts/fireagent_bench_v1/paper
 
+  dynamic_roots:
+    - schemas/dynamic_state_v1
+    - data/examples
+    - configs/runtime
+
+  freeze_roots:
+    - artifacts
+    - outputs
+
 visualization:
   output_directory: outputs/resource_admin/site
   graph_depth_default: 2

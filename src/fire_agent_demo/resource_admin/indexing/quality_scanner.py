@@ -17,7 +17,14 @@ class QualityScanner:
             related[relation.target_asset_id].append(relation)
         for asset in assets:
             raw = asset.metadata
-            if asset.asset_type not in {"source", "dataset", "runtime_config", "resource_bundle", "experiment_run", "evaluation_report"} and not asset.source_id and asset.asset_type != "review_item":
+            if asset.asset_type not in {
+                "source", "dataset", "runtime_config", "resource_bundle",
+                "experiment_run", "evaluation_report", "freeze_snapshot",
+                "dynamic_state_schema", "dynamic_state_field",
+                "dynamic_state_snapshot", "dynamic_policy", "review_item",
+                "reviewer", "review_decision", "action_definition",
+                "scenario_type", "risk_tag",
+            } and not asset.source_id:
                 self._add(issues, "missing_source_id", "medium", asset.asset_id, "asset has no source_id")
             if asset.asset_type in {"rule", "safety_constraint", "sop_template", "kg_triple"} and asset.review_status in {None, "", "missing"}:
                 self._add(issues, "missing_review_status", "high", asset.asset_id, "asset has no review status")

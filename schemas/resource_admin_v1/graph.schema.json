@@ -2,22 +2,25 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "fireagent-resource-graph-v1",
   "type": "object",
-  "required": ["schema_version", "generated_at", "index_build_id", "view", "filters", "truncated", "omitted_node_count", "nodes", "edges", "summary", "resource_admin_graph_sha256"],
+  "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "index_build_id", "view", "filters", "truncated", "omitted_node_count", "truncation_policy", "seed_nodes_retained", "nodes", "edges", "summary", "resource_admin_graph_sha256"],
   "properties": {
     "schema_version": {"const": "fireagent-resource-graph-v1"},
     "generated_at": {"type": "string"},
     "index_build_id": {"type": ["string", "null"]},
-    "view": {"type": "string"},
+    "view": {"enum": ["all", "lineage", "rule-evidence", "bundle", "review", "experiment", "quality"]},
     "filters": {"type": "object"},
     "truncated": {"type": "boolean"},
     "omitted_node_count": {"type": "integer", "minimum": 0},
+    "truncation_policy": {"enum": ["seed_distance_then_stable_id", "stable_type_then_id"]},
+    "seed_nodes_retained": {"type": "boolean"},
     "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
     "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
-    "summary": {"type": "object"},
+    "summary": {"type": "object", "additionalProperties": false, "required": ["node_count", "edge_count", "total_matching_nodes"], "properties": {"node_count": {"type": "integer", "minimum": 0}, "edge_count": {"type": "integer", "minimum": 0}, "total_matching_nodes": {"type": "integer", "minimum": 0}}},
     "resource_admin_graph_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
   },
   "$defs": {
-    "node": {"type": "object", "required": ["id", "asset_id", "type", "label", "formal_eligible", "metadata"], "properties": {"id": {"type": "string"}, "asset_id": {"type": "string"}, "type": {"type": "string"}, "layer": {"type": ["string", "null"]}, "label": {"type": "string"}, "review_status": {"type": ["string", "null"]}, "formal_eligible": {"type": "boolean"}, "metadata": {"type": "object"}}},
-    "edge": {"type": "object", "required": ["id", "source", "target", "type", "metadata"], "properties": {"id": {"type": "string"}, "source": {"type": "string"}, "target": {"type": "string"}, "type": {"type": "string"}, "metadata": {"type": "object"}}}
+    "node": {"type": "object", "additionalProperties": false, "required": ["id", "asset_id", "type", "layer", "label", "review_status", "formal_eligible", "metadata"], "properties": {"id": {"type": "string"}, "asset_id": {"type": "string"}, "type": {"enum": ["source", "source_document", "document_version", "raw_asset", "clean_text", "rule", "safety_constraint", "sop_template", "evidence_chunk", "entity", "kg_triple", "dynamic_state_schema", "dynamic_state_snapshot", "resource_bundle", "runtime_config", "review_item", "dataset", "experiment_run", "evaluation_report", "freeze_snapshot", "dynamic_state_field", "dynamic_policy", "reviewer", "review_decision", "action_definition", "scenario_type", "risk_tag", "quality_issue"]}, "layer": {"type": ["string", "null"]}, "label": {"type": "string"}, "review_status": {"type": ["string", "null"]}, "formal_eligible": {"type": "boolean"}, "metadata": {"type": "object"}}},
+    "edge": {"type": "object", "additionalProperties": false, "required": ["id", "source", "target", "type", "metadata"], "properties": {"id": {"type": "string"}, "source": {"type": "string"}, "target": {"type": "string"}, "type": {"enum": ["HAS_VERSION", "PRODUCES", "CHUNKED_INTO", "DERIVED_FROM", "SUPPORTS", "MENTIONS", "CONNECTS", "APPLIES_TO", "REQUIRES", "BLOCKS", "INCLUDES", "REVIEWS", "DECIDED_BY", "SUPERSEDES", "USES_BUNDLE", "USES_RUNTIME", "USES_DATASET", "PRODUCES_REPORT", "FREEZES", "HAS_QUALITY_ISSUE", "DEFINES", "CONFORMS_TO"]}, "metadata": {"type": "object"}}}
   }
 }

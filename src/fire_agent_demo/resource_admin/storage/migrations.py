@@ -113,6 +113,10 @@ CREATE TABLE IF NOT EXISTS index_builds (
   quality_issue_count INTEGER NOT NULL,
   source_fingerprints_json TEXT NOT NULL DEFAULT '{}',
   warnings_json TEXT NOT NULL DEFAULT '[]'
+  ,resource_admin_index_sha256 TEXT
+  ,build_mode TEXT NOT NULL DEFAULT 'full_deterministic_rebuild'
+  ,ephemeral_index INTEGER NOT NULL DEFAULT 0
+  ,reusable_by_later_processes INTEGER NOT NULL DEFAULT 1
 );
 """
 

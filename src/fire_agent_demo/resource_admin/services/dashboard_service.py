@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from fire_agent_demo.resource_admin.constants import DASHBOARD_SCHEMA_VERSION, SEVERITIES
+from fire_agent_demo.resource_admin.contracts import ContractValidator
+from fire_agent_demo.paths import PROJECT_ROOT
 from fire_agent_demo.resource_admin.services.common import open_repository
 
 
@@ -27,8 +29,28 @@ class DashboardService:
         experiment_bundles = Counter(item.get("bundle_id") for item in experiments if item.get("bundle_id"))
         eligible = sum(bool(item.get("formal_resource_eligible")) for item in bundles)
         blocked = len(bundles) - eligible
+        development_bundle_ids = {
+            item["bundle_id"] for item in bundles if item.get("allow_unreviewed_assets")
+        }
+        development_member_ids = {
+            item["asset_id"] for item in self.repository.bundle_members()
+            if item["bundle_id"] in development_bundle_ids
+        }
+        development_candidates = sum(
+            item["asset_id"] in development_member_ids
+            and str(item.get("review_status") or "").lower() not in {"approved", "reviewed"}
+            for item in assets
+        )
+        formal_policy_blockers = sum(
+            item.get("severity") == "critical"
+            and item.get("issue_type") in {
+                "formal_bundle_unreviewed_asset", "formal_approved_only_policy_violation",
+                "formal_bundle_contains_unreviewed_asset", "missing_review_status",
+            }
+            for item in quality
+        )
         current_bundle_sha = next((item.get("resource_bundle_sha256") for item in bundles if item.get("bundle_id") == "fireagent_resources_default_v1"), None)
-        return {
+        payload = {
             "schema_version": DASHBOARD_SCHEMA_VERSION,
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "index_build_id": latest.get("build_id"),
@@ -51,6 +73,10 @@ class DashboardService:
             "stale_review_items": issue_counts.get("stale_review_item", 0),
             "most_used_bundle": experiment_bundles.most_common(1)[0][0] if experiment_bundles else None,
             "experiment_count": len(experiments),
+            "development_candidate_assets": development_candidates,
+            "formal_policy_blockers": formal_policy_blockers,
             "warnings": latest.get("warnings_json") or [],
             "real_world_execution_allowed": False,
         }
+        ContractValidator(PROJECT_ROOT).validate("dashboard.schema.json", payload)
+        return payload

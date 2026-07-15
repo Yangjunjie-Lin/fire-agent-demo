@@ -15,7 +15,12 @@ class IndexBuildResult:
     source_fingerprints: dict[str, str] = field(default_factory=dict)
     warnings: tuple[str, ...] = ()
     database_path: str | None = None
-    refresh_mode: str = "full_deterministic_rebuild"
+    build_mode: str = "full_deterministic_rebuild"
+    existing_index_reused: bool = False
+    ephemeral_index: bool = False
+    reusable_by_later_processes: bool = True
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        payload = asdict(self)
+        payload["warnings"] = list(self.warnings)
+        return payload

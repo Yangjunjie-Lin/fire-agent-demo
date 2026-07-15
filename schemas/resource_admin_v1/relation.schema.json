@@ -1,1 +1,17 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"fireagent-resource-relation-v1","type":"object","required":["relation_id","source_asset_id","relation_type","target_asset_id"],"properties":{"relation_id":{"type":"string"},"source_asset_id":{"type":"string"},"relation_type":{"type":"string"},"target_asset_id":{"type":"string"},"provenance":{"type":"object"}}}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-resource-relation-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["relation_id", "source_asset_id", "relation_type", "target_asset_id", "confidence", "provenance"],
+  "properties": {
+    "relation_id": {"type": "string", "minLength": 1},
+    "source_asset_id": {"type": "string", "minLength": 1},
+    "target_asset_id": {"type": "string", "minLength": 1},
+    "relation_type": {"enum": ["HAS_VERSION", "PRODUCES", "CHUNKED_INTO", "DERIVED_FROM", "SUPPORTS", "MENTIONS", "CONNECTS", "APPLIES_TO", "REQUIRES", "BLOCKS", "INCLUDES", "REVIEWS", "DECIDED_BY", "SUPERSEDES", "USES_BUNDLE", "USES_RUNTIME", "USES_DATASET", "PRODUCES_REPORT", "FREEZES", "HAS_QUALITY_ISSUE", "DEFINES", "CONFORMS_TO"]},
+    "confidence": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 0, "maximum": 1}]},
+    "review_status": {"type": ["string", "null"]},
+    "provenance": {"type": "object"},
+    "created_at": {"type": ["string", "null"]}
+  }
+}

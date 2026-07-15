@@ -104,10 +104,14 @@ class ResourceAdminRepository:
         )
 
     def add_index_build(self, record: dict[str, Any]) -> None:
-        columns = ("build_id", "schema_version", "source_tree_sha", "started_at", "finished_at", "status", "asset_count", "relation_count", "quality_issue_count", "source_fingerprints_json", "warnings_json")
+        columns = ("build_id", "schema_version", "source_tree_sha", "started_at", "finished_at", "status", "asset_count", "relation_count", "quality_issue_count", "source_fingerprints_json", "warnings_json", "resource_admin_index_sha256", "build_mode", "ephemeral_index", "reusable_by_later_processes")
         payload = dict(record)
         payload["source_fingerprints_json"] = canonical_json(payload.pop("source_fingerprints", {}))
         payload["warnings_json"] = canonical_json(payload.pop("warnings", []))
+        payload["ephemeral_index"] = int(bool(payload.get("ephemeral_index")))
+        payload["reusable_by_later_processes"] = int(
+            bool(payload.get("reusable_by_later_processes", True))
+        )
         self.connection.execute(
             f"INSERT OR REPLACE INTO index_builds ({','.join(columns)}) VALUES ({','.join('?' for _ in columns)})",
             [payload.get(column) for column in columns],

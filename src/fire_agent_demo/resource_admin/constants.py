@@ -11,6 +11,8 @@ ASSET_TYPES = frozenset(
         "kg_triple", "dynamic_state_schema", "dynamic_state_snapshot",
         "resource_bundle", "runtime_config", "review_item", "dataset",
         "experiment_run", "evaluation_report", "freeze_snapshot",
+        "dynamic_state_field", "dynamic_policy", "reviewer", "review_decision",
+        "action_definition", "scenario_type", "risk_tag",
     }
 )
 
@@ -20,6 +22,7 @@ RELATION_TYPES = frozenset(
         "MENTIONS", "CONNECTS", "APPLIES_TO", "REQUIRES", "BLOCKS", "INCLUDES",
         "REVIEWS", "DECIDED_BY", "SUPERSEDES", "USES_BUNDLE", "USES_RUNTIME",
         "USES_DATASET", "PRODUCES_REPORT", "FREEZES", "HAS_QUALITY_ISSUE",
+        "DEFINES", "CONFORMS_TO",
     }
 )
 
@@ -31,7 +34,10 @@ GRAPH_PREFIXES = {
     "dynamic_state_schema": "dynamic_schema", "dynamic_state_snapshot": "dynamic",
     "resource_bundle": "bundle", "runtime_config": "runtime", "review_item": "review",
     "dataset": "dataset", "experiment_run": "experiment", "evaluation_report": "report",
-    "freeze_snapshot": "freeze",
+    "freeze_snapshot": "freeze", "dynamic_state_field": "dynamic_field",
+    "dynamic_policy": "dynamic_policy", "reviewer": "reviewer",
+    "review_decision": "review_decision", "action_definition": "action",
+    "scenario_type": "scenario", "risk_tag": "risk_tag",
 }
 
 INDEXED_JSONL_FILES = {

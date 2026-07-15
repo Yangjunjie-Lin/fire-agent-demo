@@ -7,15 +7,17 @@ from pathlib import Path
 from typing import Any
 
 from fire_agent_demo.resource_admin.constants import GRAPH_PREFIXES, GRAPH_SCHEMA_VERSION
+from fire_agent_demo.resource_admin.contracts import ContractValidator
+from fire_agent_demo.paths import PROJECT_ROOT
 from fire_agent_demo.resource_admin.services.common import open_repository
 from fire_agent_demo.resource_admin.storage.repository import canonical_json
 
 
 VIEW_TYPES = {
     "lineage": {"source", "source_document", "document_version", "clean_text", "evidence_chunk", "rule", "kg_triple"},
-    "rule-evidence": {"source", "evidence_chunk", "rule", "safety_constraint", "sop_template", "kg_triple"},
-    "bundle": {"resource_bundle", "rule", "safety_constraint", "sop_template", "evidence_chunk", "kg_triple", "dynamic_state_schema", "dynamic_state_snapshot"},
-    "review": {"raw_asset", "review_item", "source"},
+    "rule-evidence": {"source", "evidence_chunk", "rule", "safety_constraint", "sop_template", "kg_triple", "action_definition", "scenario_type", "risk_tag"},
+    "bundle": {"resource_bundle", "rule", "safety_constraint", "sop_template", "evidence_chunk", "kg_triple", "dynamic_state_schema", "dynamic_state_field", "dynamic_state_snapshot", "dynamic_policy", "action_definition"},
+    "review": {"raw_asset", "review_item", "reviewer", "review_decision", "source"},
     "experiment": {"dataset", "experiment_run", "resource_bundle", "runtime_config", "evaluation_report", "freeze_snapshot"},
     "quality": set(),
     "all": set(),
@@ -40,31 +42,61 @@ class GraphService:
         allowed_types = VIEW_TYPES[view]
         if allowed_types: assets = {key: value for key, value in assets.items() if value["asset_type"] in allowed_types}
         relations = self.repository.list_relations()
-        seeds: set[str] = set()
-        if bundle_id:
-            seeds.add(bundle_id)
-            seeds.update(item["asset_id"] for item in self.repository.bundle_members(bundle_id))
+        seed_order: list[str] = []
         if root_asset_id:
-            seeds.add(self._resolve_asset_id(root_asset_id, assets))
+            seed_order.append(self._resolve_asset_id(root_asset_id, assets))
+        if bundle_id:
+            if bundle_id not in assets:
+                raise KeyError(f"unknown bundle_id: {bundle_id}")
+            if bundle_id not in seed_order:
+                seed_order.append(bundle_id)
+        seeds = set(seed_order)
+        distances: dict[str, int] = {}
         if seeds:
-            selected = self._walk(seeds, relations, depth)
-            assets = {key: value for key, value in assets.items() if key in selected}
+            distances = self._walk_distances(seeds, relations, depth)
+            assets = {key: value for key, value in assets.items() if key in distances}
         if view == "quality" or quality_severity:
             quality = self.repository.list_quality_issues(severity=quality_severity)
             quality_asset_ids = {str(issue["asset_id"]) for issue in quality if issue.get("asset_id")}
             assets = {key: value for key, value in assets.items() if key in quality_asset_ids}
             nodes = [self._node(item) for item in assets.values()]
             issue_nodes, issue_edges = [], []
+            quality_order: dict[str, tuple[int, str]] = {}
+            severity_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
             for issue in quality:
                 if issue.get("asset_id") not in assets: continue
                 issue_id = str(issue["issue_id"])
                 issue_nodes.append({"id": issue_id, "asset_id": issue_id, "type": "quality_issue", "layer": None, "label": issue["message"], "review_status": issue["status"], "formal_eligible": False, "metadata": issue})
                 issue_edges.append({"id": "quality-edge:" + hashlib.sha256(f"{issue['asset_id']}:{issue_id}".encode()).hexdigest()[:20], "source": graph_node_id(assets[issue["asset_id"]]), "target": issue_id, "type": "HAS_QUALITY_ISSUE", "metadata": {"severity": issue["severity"]}})
+                quality_order[issue_id] = (severity_rank.get(str(issue["severity"]), 5), issue_id)
+                quality_order.setdefault(graph_node_id(assets[issue["asset_id"]]), (severity_rank.get(str(issue["severity"]), 5), issue_id))
             nodes.extend(issue_nodes)
         else:
             nodes = [self._node(item) for item in assets.values()]
             issue_edges = []
-        nodes = sorted(nodes, key=lambda item: item["id"])
+            quality_order = {}
+        type_priority = {
+            "resource_bundle": 0, "experiment_run": 1, "freeze_snapshot": 2,
+            "rule": 3, "safety_constraint": 4, "evidence_chunk": 5,
+            "kg_triple": 6, "action_definition": 7,
+        }
+        seed_rank = {asset_id: index for index, asset_id in enumerate(seed_order)}
+        def node_sort_key(node: dict[str, Any]) -> tuple[Any, ...]:
+            asset_id = str(node["asset_id"])
+            if asset_id in seed_rank:
+                return (0, seed_rank[asset_id], 0, node["id"])
+            if seeds:
+                return (
+                    1,
+                    distances.get(asset_id, depth + 2),
+                    type_priority.get(str(node["type"]), 50),
+                    node["id"],
+                )
+            if view == "quality":
+                quality_key = quality_order.get(node["id"], (9, node["id"]))
+                return (1, quality_key[0], quality_key[1], 0 if node["type"] != "quality_issue" else 1, node["id"])
+            return (1, 0, type_priority.get(str(node["type"]), 50), node["id"])
+        nodes = sorted(nodes, key=node_sort_key)
         total = len(nodes)
         nodes = nodes[:max_nodes]
         retained = {item["id"] for item in nodes}
@@ -74,8 +106,12 @@ class GraphService:
         edges = [item for item in edges if item["source"] in retained and item["target"] in retained]
         latest = self.repository.latest_build() or {}
         filters = {key: value for key, value in {"root_asset_id": root_asset_id, "bundle_id": bundle_id, "review_status": review_status, "resource_layer": resource_layer, "asset_type": asset_type, "quality_severity": quality_severity, "depth": depth, "max_nodes": max_nodes}.items() if value is not None}
-        payload = {"schema_version": GRAPH_SCHEMA_VERSION, "generated_at": datetime.now(timezone.utc).isoformat(), "index_build_id": latest.get("build_id"), "view": view, "filters": filters, "truncated": total > max_nodes, "omitted_node_count": max(0, total - max_nodes), "nodes": nodes, "edges": edges, "summary": {"node_count": len(nodes), "edge_count": len(edges), "total_matching_nodes": total}}
+        seed_graph_ids = {
+            graph_node_id(assets[item]) for item in seeds if item in assets
+        }
+        payload = {"schema_version": GRAPH_SCHEMA_VERSION, "generated_at": datetime.now(timezone.utc).isoformat(), "index_build_id": latest.get("build_id"), "view": view, "filters": filters, "truncated": total > max_nodes, "omitted_node_count": max(0, total - max_nodes), "truncation_policy": "seed_distance_then_stable_id" if seeds else "stable_type_then_id", "seed_nodes_retained": seed_graph_ids.issubset(retained), "nodes": nodes, "edges": edges, "summary": {"node_count": len(nodes), "edge_count": len(edges), "total_matching_nodes": total}}
         payload["resource_admin_graph_sha256"] = self.canonical_sha(payload)
+        ContractValidator(PROJECT_ROOT).validate("graph.schema.json", payload)
         return payload
 
     @staticmethod
@@ -88,19 +124,20 @@ class GraphService:
         return {"id": graph_node_id(asset), "asset_id": asset["asset_id"], "type": asset["asset_type"], "layer": asset.get("resource_layer"), "label": asset.get("title") or asset["asset_id"], "review_status": asset.get("review_status"), "formal_eligible": bool(asset.get("formal_eligible")), "metadata": asset.get("metadata_json") or {}}
 
     @staticmethod
-    def _walk(seeds: set[str], relations: list[dict[str, Any]], depth: int) -> set[str]:
+    def _walk_distances(seeds: set[str], relations: list[dict[str, Any]], depth: int) -> dict[str, int]:
         adjacency: dict[str, set[str]] = defaultdict(set)
         for relation in relations:
             adjacency[relation["source_asset_id"]].add(relation["target_asset_id"])
             adjacency[relation["target_asset_id"]].add(relation["source_asset_id"])
-        visited = set(seeds); queue = deque((seed, 0) for seed in sorted(seeds))
+        distances = {seed: 0 for seed in seeds}; queue = deque((seed, 0) for seed in sorted(seeds))
         while queue:
             node, level = queue.popleft()
             if level >= depth: continue
             for neighbor in sorted(adjacency[node]):
-                if neighbor not in visited:
-                    visited.add(neighbor); queue.append((neighbor, level + 1))
-        return visited
+                if neighbor not in distances:
+                    distances[neighbor] = level + 1
+                    queue.append((neighbor, level + 1))
+        return distances
 
     @staticmethod
     def _resolve_asset_id(value: str, assets: dict[str, dict[str, Any]]) -> str:

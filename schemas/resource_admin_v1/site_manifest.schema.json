@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-resource-admin-site-manifest-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "offline", "self_contained_html", "external_network_requests", "telemetry", "api_keys", "graph_shas", "files"],
+  "properties": {
+    "schema_version": {"const": "fireagent-resource-admin-site-v1"},
+    "offline": {"const": true}, "self_contained_html": {"const": true},
+    "external_network_requests": {"const": 0}, "telemetry": {"const": false}, "api_keys": {"const": false},
+    "graph_shas": {"type": "object", "minProperties": 7, "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+    "files": {"type": "array", "items": {"type": "string"}}
+  }
+}

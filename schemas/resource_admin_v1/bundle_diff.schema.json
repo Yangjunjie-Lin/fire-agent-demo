@@ -1,1 +1,24 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"fireagent-resource-bundle-diff-v1","type":"object","required":["schema_version","left","right","added_rules","removed_rules","added_evidence","removed_evidence","added_triples","removed_triples","bundle_diff_sha256"],"properties":{"schema_version":{"const":"fireagent-resource-bundle-diff-v1"},"left":{"type":"object"},"right":{"type":"object"},"bundle_diff_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-resource-bundle-diff-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "left", "right", "added_rules", "removed_rules", "added_evidence", "removed_evidence", "added_triples", "removed_triples", "review_policy_differences", "require_triples_differences", "formal_eligibility_differences", "sha_differences", "bundle_diff_sha256"],
+  "properties": {
+    "schema_version": {"const": "fireagent-resource-bundle-diff-v1"},
+    "left": {"$ref": "#/$defs/side"},
+    "right": {"$ref": "#/$defs/side"},
+    "added_rules": {"$ref": "#/$defs/ids"}, "removed_rules": {"$ref": "#/$defs/ids"},
+    "added_evidence": {"$ref": "#/$defs/ids"}, "removed_evidence": {"$ref": "#/$defs/ids"},
+    "added_triples": {"$ref": "#/$defs/ids"}, "removed_triples": {"$ref": "#/$defs/ids"},
+    "review_policy_differences": {"type": "object", "required": ["left_allow_unreviewed_assets", "right_allow_unreviewed_assets"], "properties": {"left_allow_unreviewed_assets": {"type": "boolean"}, "right_allow_unreviewed_assets": {"type": "boolean"}}},
+    "require_triples_differences": {"type": "object", "required": ["left", "right"], "properties": {"left": {"type": "boolean"}, "right": {"type": "boolean"}}},
+    "formal_eligibility_differences": {"type": "boolean"},
+    "sha_differences": {"type": "boolean"},
+    "bundle_diff_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "$defs": {
+    "ids": {"type": "array", "items": {"type": "string"}},
+    "side": {"type": "object", "additionalProperties": false, "required": ["bundle_id", "config_path", "resource_bundle_sha256", "formal_eligibility"], "properties": {"bundle_id": {"type": "string"}, "config_path": {"type": "string"}, "resource_bundle_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "formal_eligibility": {"type": "boolean"}}}
+  }
+}

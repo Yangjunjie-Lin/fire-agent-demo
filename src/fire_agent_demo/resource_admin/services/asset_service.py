@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.resource_admin.contracts import ContractValidator
 from fire_agent_demo.resource_admin.services.common import open_repository
 
 
@@ -16,8 +18,9 @@ class AssetService:
         relations = self.repository.list_relations(asset_id=asset_id)
         memberships = [item for item in self.repository.bundle_members() if item["asset_id"] == asset_id]
         experiments = [item for item in self.repository.list_experiments() if item.get("bundle_id") in {member["bundle_id"] for member in memberships}]
+        contract_asset = self._contract_asset(asset)
         return {
-            **asset,
+            **contract_asset,
             "bundle_membership": memberships,
             "upstream_relations": [item for item in relations if item["target_asset_id"] == asset_id],
             "downstream_relations": [item for item in relations if item["source_asset_id"] == asset_id],
@@ -26,4 +29,13 @@ class AssetService:
         }
 
     def list(self, **filters: str | None) -> list[dict[str, Any]]:
-        return self.repository.list_assets(asset_type=filters.get("asset_type"), resource_layer=filters.get("resource_layer"), review_status=filters.get("review_status"))
+        assets = self.repository.list_assets(asset_type=filters.get("asset_type"), resource_layer=filters.get("resource_layer"), review_status=filters.get("review_status"))
+        return [self._contract_asset(item) for item in assets]
+
+    @staticmethod
+    def _contract_asset(asset: dict[str, Any]) -> dict[str, Any]:
+        payload = dict(asset)
+        payload["metadata"] = payload.pop("metadata_json", {})
+        payload["formal_eligible"] = bool(payload.get("formal_eligible"))
+        ContractValidator(PROJECT_ROOT).validate("asset.schema.json", payload)
+        return payload

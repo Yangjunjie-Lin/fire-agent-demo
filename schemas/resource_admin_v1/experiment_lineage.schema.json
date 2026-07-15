@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "fireagent-experiment-lineage-v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "experiment_count", "formal_experiment_count", "development_experiment_count", "unknown_experiment_count", "formal_experiments_only", "filters", "experiments", "relations", "missing_manifests_not_indexed"],
+  "properties": {"schema_version": {"const": "fireagent-experiment-lineage-v1"}, "experiment_count": {"type": "integer", "minimum": 0}, "formal_experiment_count": {"type": "integer", "minimum": 0}, "development_experiment_count": {"type": "integer", "minimum": 0}, "unknown_experiment_count": {"type": "integer", "minimum": 0}, "formal_experiments_only": {"type": "boolean"}, "filters": {"type": "object"}, "experiments": {"type": "array", "items": {"type": "object", "required": ["run_id", "execution_class"]}}, "relations": {"type": "array", "items": {"type": "object", "required": ["relation_id", "relation_type"]}}, "missing_manifests_not_indexed": {"const": true}}
+}

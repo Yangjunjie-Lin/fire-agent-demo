@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -16,10 +17,14 @@ def _first(payload: dict[str, Any], *keys: str) -> Any:
     return None
 
 
+def _valid_sha(value: Any) -> bool:
+    return bool(re.fullmatch(r"[0-9a-f]{64}", str(value or "")))
+
+
 class ExperimentIndexer:
     def __init__(self, repo_root: Path): self.repo_root = repo_root
 
-    def index(self, roots: Iterable[Path], known_bundle_ids: set[str]) -> tuple[list[Asset], list[dict[str, Any]], list[dict[str, Any]], list[QualityIssue]]:
+    def index(self, roots: Iterable[Path], known_bundles: dict[str, str | None]) -> tuple[list[Asset], list[dict[str, Any]], list[dict[str, Any]], list[QualityIssue]]:
         assets: dict[str, Asset] = {}
         experiments: list[dict[str, Any]] = []
         hints: list[dict[str, Any]] = []
@@ -48,19 +53,27 @@ class ExperimentIndexer:
             bundle_sha = _first(payload, "resource_bundle_sha256", "effective_resource_bundle_sha256")
             runtime_sha = _first(payload, "runtime_config_sha256", "runtime_sha256")
             dataset_sha = _first(payload, "dataset_sha256", "case_set_sha256")
-            record = {"run_id": run_id, "execution_class": _first(payload, "execution_class"), "status": _first(payload, "status", "run_status"), "bundle_id": str(bundle_id) if bundle_id else None, "resource_bundle_sha256": str(bundle_sha) if bundle_sha else None, "runtime_config_sha256": str(runtime_sha) if runtime_sha else None, "dataset_sha256": str(dataset_sha) if dataset_sha else None, "method_id": _first(payload, "method_id"), "output_path": self._relative(path.parent), "manifest": payload}
+            execution_class = self._execution_class(payload)
+            record = {"run_id": run_id, "execution_class": execution_class, "status": _first(payload, "status", "run_status", "experiment_status"), "bundle_id": str(bundle_id) if bundle_id else None, "resource_bundle_sha256": str(bundle_sha) if bundle_sha else None, "runtime_config_sha256": str(runtime_sha) if runtime_sha else None, "dataset_sha256": str(dataset_sha) if dataset_sha else None, "method_id": _first(payload, "method_id", "method"), "output_path": self._relative(path.parent), "manifest": payload}
             experiments.append(record)
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            assets[run_id] = Asset(run_id, "experiment_run", title=run_id, review_status=str(record["status"] or "unknown"), source_path=self._relative(path), sha256=digest, content_fingerprint=digest, metadata=payload)
+            assets[run_id] = Asset(run_id, "experiment_run", title=run_id, review_status=str(record["status"] or "unknown"), source_path=self._relative(path), sha256=digest, content_fingerprint=digest, formal_eligible=execution_class == "formal" and bool(payload.get("experiment_formal_eligible", payload.get("formal_eligible", False))), metadata={**payload, "execution_class": execution_class})
             if bundle_id:
-                if str(bundle_id) in known_bundle_ids:
+                if str(bundle_id) in known_bundles:
                     hints.append({"source": run_id, "type": "USES_BUNDLE", "target": str(bundle_id), "provenance": {"field": "bundle_id", "path": self._relative(path)}})
                 else:
-                    issues.append(QualityIssue(stable_issue_id("experiment_unknown_bundle_sha", run_id, str(bundle_id)), "experiment_unknown_bundle_sha", "medium", run_id, f"experiment references unknown bundle {bundle_id}"))
+                    issues.append(QualityIssue(stable_issue_id("experiment_unknown_bundle_id", run_id, str(bundle_id)), "experiment_unknown_bundle_id", "medium", run_id, f"experiment references unknown bundle ID {bundle_id}"))
+            if bundle_sha:
+                known_shas = {str(value) for value in known_bundles.values() if value}
+                if str(bundle_sha) not in known_shas:
+                    issues.append(QualityIssue(stable_issue_id("experiment_unknown_bundle_sha", run_id, str(bundle_sha)), "experiment_unknown_bundle_sha", "medium", run_id, f"experiment references unknown or historical bundle SHA {bundle_sha}"))
             for value, asset_type, relation_type, prefix in ((runtime_sha, "runtime_config", "USES_RUNTIME", "runtime"), (dataset_sha, "dataset", "USES_DATASET", "dataset")):
                 if value:
                     asset_id = f"{prefix}:{value}"
-                    assets.setdefault(asset_id, Asset(asset_id, asset_type, title=str(value), sha256=str(value), content_fingerprint=str(value), metadata={"sha256": value}))
+                    assets.setdefault(asset_id, Asset(asset_id, asset_type, title=str(value), sha256=str(value) if _valid_sha(value) else None, content_fingerprint=str(value), metadata={"declared_sha256": value, "sha256_valid": _valid_sha(value)}))
+                    if not _valid_sha(value):
+                        issue_type = f"experiment_invalid_{prefix}_sha"
+                        issues.append(QualityIssue(stable_issue_id(issue_type, run_id, str(value)), issue_type, "high", run_id, f"experiment {prefix} SHA is not a lowercase 64-character SHA-256"))
                     hints.append({"source": run_id, "type": relation_type, "target": asset_id, "provenance": {"manifest": self._relative(path)}})
             report_value = _first(payload, "report_path", "evaluation_report_path")
             if report_value:
@@ -72,3 +85,16 @@ class ExperimentIndexer:
     def _relative(self, path: Path) -> str:
         try: return path.relative_to(self.repo_root).as_posix()
         except ValueError: return path.as_posix()
+
+    @staticmethod
+    def _execution_class(payload: dict[str, Any]) -> str:
+        explicit = str(payload.get("execution_class") or "").strip().lower()
+        if explicit in {"formal", "development"}:
+            return explicit
+        for key in ("formal_mode", "experiment_formal_eligible", "formal_eligible"):
+            value = payload.get(key)
+            if value is True:
+                return "formal"
+            if value is False:
+                return "development"
+        return "unknown"

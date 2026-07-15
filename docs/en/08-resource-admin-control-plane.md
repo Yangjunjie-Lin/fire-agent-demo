@@ -29,7 +29,9 @@ Dependencies point from `resource_admin` to existing resource loaders/validators
 
 - The Review Queue is the sole human trust-decision entry and is read-only by default. Approval only sets `approved_for_ingestion=true`; it does not add an asset to a formal Bundle.
 - The existing Resource Bundle validator owns development validity and formal eligibility. Resource Admin displays, but does not recompute, that policy.
-- An applied review decision requires explicit `--apply`, reviewer, and decision, then backup, `fsync`, atomic replace, read-back verification, and audit logging.
+- An applied review decision requires both `safety.allow_review_queue_write=true` and explicit `--apply`, plus reviewer and decision. The service enforces the same gate as the CLI, so direct service callers cannot bypass it.
+- Review writes are restricted to the exact resolved `.jsonl` paths in `sources.review_queue_paths`. Repository escape, unconfigured in-repository files, directories, wrong extensions, and symbolic-link traversal are rejected.
+- An authorized write creates an atomic backup, writes with `fsync` and `os.replace`, validates the read-back and SHA, and records an audit event. Any failed post-write validation atomically restores the original bytes and verifies the restored SHA before returning an error.
 - No processed 4A/4B mutation, automatic KG rebuild, formal Bundle overwrite, automatic approval, or automatic index rebuild is permitted.
 - `real_world_execution_allowed=false` and `allow_runtime_asset_mutation=false` remain invariant.
 
@@ -49,8 +51,12 @@ python scripts/resource_admin/01_resource_admin_control_panel.py
 
 The unified `python -m fire_agent_demo.resource_admin.cli` entry offers `build-index`, `dashboard`, `assets`, `asset`, `graph`, `impact`, `reviews`, `review-decide`, `bundle-validate`, `bundle-diff`, `candidate-bundle`, `quality`, `experiments`, `export-site`, `fingerprints`, and `validate-control-plane`.
 
-The offline site contains Dashboard, Graph Explorer, Review Queue, Bundle Comparison, Quality Report, and Experiment Lineage views. It has no CDN, network request, API key, or telemetry dependency.
+The offline site contains Dashboard, Graph Explorer, Review Queue, Bundle Comparison, Quality Report, and Experiment Lineage views. The Graph Explorer embeds independently generated `all`, lineage, rule-evidence, review, experiment, quality, and per-Bundle graph payloads; it does not filter a single globally truncated payload. It has no CDN, runtime fetch, API key, or telemetry dependency.
 
-`--rebuild` performs a full rebuild. In v1, `--refresh` is explicitly a full deterministic refresh, not an incremental update. `--no-cache` uses an in-memory index. Timestamps do not participate in index or graph fingerprints.
+The default `build-index` reuses an unchanged index after fingerprint verification. It rejects changed sources and requires `--refresh` or `--rebuild`; it never silently clears an existing database. `--rebuild` performs a full deterministic rebuild. `--refresh` first compares fingerprints and either reuses the index (`refresh_no_changes`) or performs a full deterministic refresh; it is not incremental. `--no-cache` is an ephemeral, same-process index and cannot be read by later CLI processes. Timestamps do not participate in index or graph fingerprints.
+
+Asset, relation, graph, dashboard, quality report, Bundle diff, index manifest, and offline-site payloads are validated against the checked-in JSON Schemas on their generation path. Site export uses a staging directory and publishes only after every payload validates, preserving the previous site on failure.
+
+The projection also indexes committed 4C dynamic-state schemas, fields, example snapshots and runtime policy descriptors; human reviewer and decision records; explicit freeze evidence; experiment execution class; and the deterministic Action Catalog. Strong relations are created only from explicit identifiers or structured freeze fields. Missing rule-to-action identifiers become quality issues, never guessed edges.
 
 Resource files remain authoritative. SQLite is rebuildable. Graph data is a projection. Review Queue controls trust decisions. Resource Bundle controls runtime membership. Git and SHA control reproducibility. The online Agent pipeline remains unchanged.

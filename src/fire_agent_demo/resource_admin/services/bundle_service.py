@@ -10,6 +10,7 @@ import yaml
 from fire_agent_demo.resources.loader import load_resource_bundle, load_resource_bundle_config
 from fire_agent_demo.resources.manifest import build_resource_manifest
 from fire_agent_demo.resources.validation import validate_resource_bundle
+from fire_agent_demo.resource_admin.contracts import ContractValidator
 from fire_agent_demo.resource_admin.storage.repository import canonical_json
 
 
@@ -75,6 +76,7 @@ class BundleService:
             "sha_differences": left_result["resource_bundle_sha256"] != right_result["resource_bundle_sha256"],
         }
         payload["bundle_diff_sha256"] = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+        ContractValidator(self.repo_root).validate("bundle_diff.schema.json", payload)
         return payload
 
     def build_candidate(self, *, bundle_id: str, output: Path | str, approved_only: bool = True, require_triples: bool = True) -> dict[str, Any]:

@@ -28,6 +28,8 @@ class SourceConfig:
     knowledge_roots: tuple[str, ...] = ("data/processed/4B_fire_kg_graphrag",)
     review_queue_paths: tuple[str, ...] = ("data/processed/static_update/review_queue.jsonl",)
     experiment_roots: tuple[str, ...] = ("outputs/resource_experiments", "artifacts/fireagent_bench_v1/paper")
+    dynamic_roots: tuple[str, ...] = ("schemas/dynamic_state_v1", "data/examples", "configs/runtime")
+    freeze_roots: tuple[str, ...] = ("artifacts", "outputs")
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,28 @@ class ResourceAdminConfig:
         return path if path.is_absolute() else self.repo_root / path
 
 
+def validate_config_contract(config: ResourceAdminConfig) -> None:
+    """Fail closed when v1 is asked to enable an unsupported unsafe mode."""
+
+    if not config.index.deterministic_ordering:
+        raise ValueError("resource-admin requires index.deterministic_ordering=true")
+    if not config.visualization.self_contained_html:
+        raise ValueError("resource-admin v1 requires visualization.self_contained_html=true")
+    unsafe = {
+        "allow_processed_asset_write": config.safety.allow_processed_asset_write,
+        "allow_formal_bundle_overwrite": config.safety.allow_formal_bundle_overwrite,
+        "allow_automatic_approval": config.safety.allow_automatic_approval,
+        "allow_automatic_rebuild": config.safety.allow_automatic_rebuild,
+        "real_world_execution_allowed": config.safety.real_world_execution_allowed,
+        "allow_runtime_asset_mutation": config.safety.allow_runtime_asset_mutation,
+    }
+    enabled = sorted(key for key, value in unsafe.items() if value)
+    if enabled:
+        raise ValueError(
+            "unsupported unsafe resource-admin configuration: " + ", ".join(enabled)
+        )
+
+
 def _mapping(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, dict) else {}
 
@@ -99,7 +123,7 @@ def load_config(path: Path | str = DEFAULT_CONFIG_PATH, *, repo_root: Path | Non
     sources = _mapping(raw.get("sources"))
     visualization = _mapping(raw.get("visualization"))
     safety = _mapping(raw.get("safety"))
-    return ResourceAdminConfig(
+    config = ResourceAdminConfig(
         schema_version=str(raw["schema_version"]),
         config_id=str(raw.get("config_id") or "resource_admin_default_v1"),
         index=IndexConfig(**{key: index[key] for key in IndexConfig.__dataclass_fields__ if key in index}),
@@ -109,12 +133,16 @@ def load_config(path: Path | str = DEFAULT_CONFIG_PATH, *, repo_root: Path | Non
             knowledge_roots=_strings(sources.get("knowledge_roots"), SourceConfig.knowledge_roots),
             review_queue_paths=_strings(sources.get("review_queue_paths"), SourceConfig.review_queue_paths),
             experiment_roots=_strings(sources.get("experiment_roots"), SourceConfig.experiment_roots),
+            dynamic_roots=_strings(sources.get("dynamic_roots"), SourceConfig.dynamic_roots),
+            freeze_roots=_strings(sources.get("freeze_roots"), SourceConfig.freeze_roots),
         ),
         visualization=VisualizationConfig(**{key: visualization[key] for key in VisualizationConfig.__dataclass_fields__ if key in visualization}),
         safety=SafetyConfig(**{key: safety[key] for key in SafetyConfig.__dataclass_fields__ if key in safety}),
         source_path=config_path.resolve(),
         repo_root=root,
     )
+    validate_config_contract(config)
+    return config
 
 
-__all__ = ["DEFAULT_CONFIG_PATH", "ResourceAdminConfig", "load_config"]
+__all__ = ["DEFAULT_CONFIG_PATH", "ResourceAdminConfig", "load_config", "validate_config_contract"]
