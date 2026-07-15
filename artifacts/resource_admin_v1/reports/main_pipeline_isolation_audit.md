@@ -1,13 +1,24 @@
 # Main Pipeline Isolation Audit
 
-- Main `pipeline`, `safe_router`, `agent`, `composition`, and `assessment` sources importing `fire_agent_demo.resource_admin`: **false**.
-- Resource Admin importing LLM provider/client or Pipeline internals: **false**.
-- Resource Admin LLM calls: **0**.
-- Main scenario smoke exit code: **0**.
-- `supervisor_status`: **completed_degraded** (allowed success state; dynamic state intentionally unavailable).
-- `stage_contract_status`: **passed**.
-- `real_world_execution_allowed`: **false**.
-- Deterministic smoke `llm_call_count`: **0**.
-- Full regression suite: **912 passed, 8 conditionally skipped**.
+Validated source HEAD: `eb79b82a3225ddf88ae817526ea8c421db1b8fc7`
 
-The online Agent Pipeline remains unchanged. Resource Admin is an external, offline metadata and visualization control plane.
+- Online Pipeline importing Resource Admin: false.
+- Resource Admin importing LLM/provider clients: false.
+- Resource Admin importing Pipeline internals: false.
+- Resource Admin provider call count: 0.
+- Architecture isolation selection: `10 passed`.
+
+Deterministic scenario regression:
+
+| Field | Value |
+|---|---|
+| status | `ok` |
+| stage_contract_status | `passed` |
+| real_world_execution_allowed | `false` |
+| llm_call_count | `0` |
+| provider_llm_call_count | `0` |
+| processed_assets_modified | `false` |
+| `resource_admin` in Pipeline trace | `false` |
+| paid API used | `false` |
+
+The online Agent Pipeline architecture remains unchanged.

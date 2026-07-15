@@ -1,19 +1,19 @@
 # Resource Index Validation
 
-Two consecutive full rebuilds over the same authoritative state produced the same source tree SHA and index SHA.
+Validated source HEAD: `eb79b82a3225ddf88ae817526ea8c421db1b8fc7`
 
-| Metric | Value |
-| --- | ---: |
-| Assets | 2,616 |
-| Relations | 8,432 |
-| Bundles | 2 |
-| Reviews | 0 (configured queue absent; warning emitted) |
-| Manifest-backed experiments | 23 |
-| Quality issues | 1,294 |
-| Duplicate asset/rule/chunk/triple IDs | 0 |
-| Dangling triple source | 0 |
-| Source tree SHA | `b63e2e6e1e121d461b904173ef72b374122f5d2df3203caa20c50efc651e2484` |
-| Index SHA, rebuild 1 | `25614e07e2f9867659f126ed88c4d001d1c5a2cef523df1687ec13fc9764d58d` |
-| Index SHA, rebuild 2 | `25614e07e2f9867659f126ed88c4d001d1c5a2cef523df1687ec13fc9764d58d` |
+| Field | Value |
+|---|---|
+| Source tree SHA | `1218045d635617ab3179d3c40a48b4551829dd696b5068fb812f070ee565f019` |
+| Index SHA | `6391d4f633f2231449bf48be93bd3b3199ae2f7e7b0a7c58f98c4e8195ab08b5` |
+| Assets | `3332` |
+| Relations | `8787` |
+| Quality issues | `1672` |
+| 4C assets | `12` |
+| Consecutive rebuild equality | passed |
+| Default unchanged behavior | `existing_index_reused` |
+| Refresh unchanged behavior | `refresh_no_changes` |
 
-The development Bundle is valid for development and formally ineligible. The formal Bundle validation failure remains visible and is not presented as success. SQLite can be deleted and rebuilt; it is not authoritative.
+`--rebuild` is a full deterministic rebuild. `--refresh` compares fingerprints and only performs a full deterministic refresh when sources changed. `--no-cache` is explicitly ephemeral and unavailable to later processes. Freeze output files consumed by the FreezeIndexer participate in source fingerprints.
+
+Focused index semantics result: `8 passed`.

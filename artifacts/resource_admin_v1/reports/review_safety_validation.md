@@ -1,18 +1,16 @@
 # Review Safety Validation
 
-| Control | Result |
-| --- | --- |
-| Read-only default | passed |
-| Explicit `--apply` required | passed |
-| Explicit reviewer and decision required | passed |
-| Existing Review Queue decision function reused | passed |
-| Backup before mutation | implemented and temp-tested |
-| Temporary write + `fsync` + atomic replace | implemented and temp-tested |
-| Read-back verification | implemented and temp-tested |
-| Append-only audit JSONL | implemented and temp-tested |
-| Processed resource mutation | false |
-| Automatic KG rebuild | false |
-| Automatic approval | false |
-| Automatic Bundle membership update | false |
+Validated source HEAD: `eb79b82a3225ddf88ae817526ea8c421db1b8fc7`
 
-An approved decision only sets `approved_for_ingestion=true`. The current configured repository Review Queue is absent, so the production-like repository resource was not created or modified during validation.
+- Config permission and explicit `--apply` are both required.
+- The Service checks disabled apply before reading the Queue, and the CLI/interactive console use that Service.
+- Dry-run remains available while writes are disabled.
+- Only exact resolved `.jsonl` paths in `sources.review_queue_paths` are accepted.
+- Outside-repository, unconfigured in-repository, wrong-extension, directory, and symbolic-link paths are rejected.
+- Authorized writes use backup + temp file + `fsync` + `os.replace` + read-back/SHA validation.
+- Failed validation restores the verified backup atomically, verifies the original SHA, writes a rolled-back audit record, and raises.
+- Processed 4A/4B assets, formal Bundle configs, KG, and experiments are not changed.
+
+Focused result: `8 passed`.
+
+Validated configuration: `allow_review_queue_write=false`.
