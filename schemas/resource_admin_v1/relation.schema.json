@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"fireagent-resource-relation-v1","type":"object","required":["relation_id","source_asset_id","relation_type","target_asset_id"],"properties":{"relation_id":{"type":"string"},"source_asset_id":{"type":"string"},"relation_type":{"type":"string"},"target_asset_id":{"type":"string"},"provenance":{"type":"object"}}}

@@ -136,3 +136,10 @@ data/processed/audit/*.jsonl
 # Notebooks checkpoints
 # =========================
 .ipynb_checkpoints/
+outputs/resource_admin/
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+!artifacts/resource_admin_v1/
+!artifacts/resource_admin_v1/reports/
+!artifacts/resource_admin_v1/reports/*.md

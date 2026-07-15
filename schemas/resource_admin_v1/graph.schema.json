@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-resource-graph-v1",
+  "type": "object",
+  "required": ["schema_version", "generated_at", "index_build_id", "view", "filters", "truncated", "omitted_node_count", "nodes", "edges", "summary", "resource_admin_graph_sha256"],
+  "properties": {
+    "schema_version": {"const": "fireagent-resource-graph-v1"},
+    "generated_at": {"type": "string"},
+    "index_build_id": {"type": ["string", "null"]},
+    "view": {"type": "string"},
+    "filters": {"type": "object"},
+    "truncated": {"type": "boolean"},
+    "omitted_node_count": {"type": "integer", "minimum": 0},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
+    "summary": {"type": "object"},
+    "resource_admin_graph_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "$defs": {
+    "node": {"type": "object", "required": ["id", "asset_id", "type", "label", "formal_eligible", "metadata"], "properties": {"id": {"type": "string"}, "asset_id": {"type": "string"}, "type": {"type": "string"}, "layer": {"type": ["string", "null"]}, "label": {"type": "string"}, "review_status": {"type": ["string", "null"]}, "formal_eligible": {"type": "boolean"}, "metadata": {"type": "object"}}},
+    "edge": {"type": "object", "required": ["id", "source", "target", "type", "metadata"], "properties": {"id": {"type": "string"}, "source": {"type": "string"}, "target": {"type": "string"}, "type": {"type": "string"}, "metadata": {"type": "object"}}}
+  }
+}

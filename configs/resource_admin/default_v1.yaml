@@ -1,0 +1,38 @@
+schema_version: fireagent-resource-admin-config-v1
+config_id: resource_admin_default_v1
+
+index:
+  database_path: outputs/resource_admin/index/resource_admin.sqlite3
+  rebuild_by_default: false
+  verify_source_fingerprints: true
+  deterministic_ordering: true
+
+sources:
+  resource_bundle_configs:
+    - configs/resources/*.yaml
+  rule_roots:
+    - data/processed/4A_cag_rules
+  knowledge_roots:
+    - data/processed/4B_fire_kg_graphrag
+  review_queue_paths:
+    - data/processed/static_update/review_queue.jsonl
+  experiment_roots:
+    - outputs/resource_experiments
+    - artifacts/fireagent_bench_v1/paper
+
+visualization:
+  output_directory: outputs/resource_admin/site
+  graph_depth_default: 2
+  graph_max_nodes_default: 500
+  self_contained_html: true
+  open_browser_after_export: false
+
+safety:
+  read_only_default: true
+  allow_review_queue_write: false
+  allow_processed_asset_write: false
+  allow_formal_bundle_overwrite: false
+  allow_automatic_approval: false
+  allow_automatic_rebuild: false
+  real_world_execution_allowed: false
+  allow_runtime_asset_mutation: false

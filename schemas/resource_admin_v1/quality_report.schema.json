@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"fireagent-resource-quality-report-v1","type":"object","required":["schema_version","issues"],"properties":{"schema_version":{"const":"fireagent-resource-quality-report-v1"},"issues":{"type":"array"}}}
