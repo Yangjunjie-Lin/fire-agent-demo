@@ -154,6 +154,26 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
     )
 
     envelope = _dict(agent.get("decision_envelope"))
+    mandatory_actions = {
+        str(item)
+        for item in envelope.get("mandatory_actions", []) or []
+        if item
+    }
+    _require_subset(
+        errors,
+        mandatory_actions,
+        candidate_ids,
+        "mandatory action was not preserved by Agent Brain",
+    )
+    authoritative_situation = _dict(
+        envelope.get("authoritative_situation_summary")
+    )
+    if authoritative_situation and _dict(
+        agent.get("situation_summary")
+    ) != authoritative_situation:
+        errors.append(
+            "Agent Brain changed the authoritative deterministic situation_summary"
+        )
     mandatory_blocks = set(
         _ids(envelope.get("mandatory_blocked_actions"), "blocked_action_id", "action_id")
     )

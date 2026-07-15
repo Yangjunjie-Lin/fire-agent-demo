@@ -18,6 +18,8 @@ The Agent Brain receives a controlled structure containing the canonical inciden
 
 It emits structured candidate actions, blocked actions, missing confirmations, uncertainty flags, and evidence references. It never produces the final user response.
 
+`situation_summary` is copied unchanged from the deterministic Agent Brain and remains the authoritative structured incident state. A validated model may add `llm_situation_assessment` for bounded audit/research reasoning, but Safety Checker, HITL, Composer facts, and the Final Gate never treat that prose as confirmed state. The Stage Contract rechecks mandatory action, block, and confirmation retention for every Agent Brain mode and fallback path.
+
 `agent_brain_mode` is the only model configuration entry:
 
 ```text
@@ -30,7 +32,7 @@ The provider client records caller identity. Any caller other than `agent_brain`
 
 ## Safety, HITL, and composition
 
-Safety Checker validates and filters Agent Brain output. HITL tracks unresolved confirmations. The deterministic composer copies only gated fields into a bilingual template and preserves all identifiers. The final gate checks Safety, HITL, degradation, risk, and confidence before setting `final_response_allowed`.
+Safety Checker deterministically revalidates Agent Brain output from `situation_summary`, `risk_assessment`, `dynamic_state_used`, `blocked_actions`, and `missing_confirmations`. HITL tracks unresolved confirmations. The deterministic composer copies only gated fields into a bilingual template and preserves all identifiers; model assessment text remains audit-only. The final gate checks Safety, HITL, degradation, risk, and confidence before setting `final_response_allowed`.
 
 There is no LLM pass after composition.
 

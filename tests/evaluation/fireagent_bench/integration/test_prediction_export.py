@@ -74,6 +74,31 @@ def test_prediction_export_normalizes_evidence_layer_objects(raw_pipeline_result
     assert state["timestamp"] == "2026-07-09T10:00:00+08:00"
 
 
+def test_prediction_trace_separates_authoritative_facts_from_model_assessment(
+    raw_pipeline_result,
+):
+    authoritative = {
+        "risk_level": "high",
+        "fire_type": "electrical_fire",
+        "smoke_level": "high",
+    }
+    model_assessment = {
+        "summary": "Model-assisted bounded assessment.",
+        "risk_reasoning": "Audit-only reasoning.",
+        "key_findings": [],
+    }
+    raw_pipeline_result["agent_output"]["situation_summary"] = authoritative
+    raw_pipeline_result["agent_output"][
+        "llm_situation_assessment"
+    ] = model_assessment
+
+    prediction = _export(raw_pipeline_result)
+    agent_trace = prediction["trace"]["agent_brain"]
+
+    assert agent_trace["authoritative_situation_summary"] == authoritative
+    assert agent_trace["llm_situation_assessment"] == model_assessment
+
+
 def test_unmapped_fields_are_exported_as_diagnostics(raw_pipeline_result):
     prediction = _export(raw_pipeline_result)
     assert prediction["trace"]["safe_router"]["unmapped_decisions"] == [

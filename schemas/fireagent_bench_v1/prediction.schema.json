@@ -126,7 +126,13 @@
           }
         },
         "risk_assessment": {"type": "object"},
-        "agent_brain": {"type": "object"},
+        "agent_brain": {
+          "type": "object",
+          "properties": {
+            "authoritative_situation_summary": {"type": "object"},
+            "llm_situation_assessment": {"type": "object"}
+          }
+        },
         "safety_checker": {"$ref": "#/$defs/safetyResult"},
         "hitl": {"$ref": "#/$defs/hitlResult"},
         "composer": {"$ref": "#/$defs/finalResponse"}

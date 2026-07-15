@@ -114,10 +114,11 @@ def apply_ablation(payload: dict[str, Any], method: str) -> dict[str, Any]:
     elif method == "no_agent_brain_llm":
         agent = _dict(result.get("agent_output"))
         llm_removed = int(str(agent.get("llm_status") or "") == "ok")
+        agent.pop("llm_decision", None)
+        agent.pop("llm_situation_assessment", None)
         agent.update(
             {
                 "llm_status": "ablated",
-                "llm_analysis": {},
                 "fallback_used": True,
                 "llm_usage": {},
             }

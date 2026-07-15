@@ -61,10 +61,7 @@ def build_structured_briefing(
         confirmations = copy_records(safety_result.get("required_confirmations"))
     # Render deterministic facts only. Model reasoning remains audit-only in
     # the Agent Brain output and is never translated into a safety fact.
-    situation = _dict(
-        agent_output.get("deterministic_situation_summary")
-        or agent_output.get("situation_summary")
-    )
+    situation = _dict(agent_output.get("situation_summary"))
     evidence_used = _dict(agent_output.get("evidence_used"))
     dynamic_state = _dict(agent_output.get("dynamic_state_used"))
     evidence_references = _collect_evidence_references(approved, blocked)

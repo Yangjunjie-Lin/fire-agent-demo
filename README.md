@@ -10,6 +10,8 @@ This project does not train or fine-tune foundation language models. The Agent B
 
 The LLM Agent Brain performs constrained action selection, prioritization and evidence binding within a deterministic action and safety envelope. It cannot create unauthorized actions, remove mandatory blocks, bypass HITL, modify risk thresholds or control final release.
 
+The deterministic `situation_summary` remains the authoritative structured incident state used by Safety Checker and HITL. The LLM may produce a bounded `llm_situation_assessment`, but it cannot overwrite or redefine structured facts, risk, routing, or dynamic state. Stage contracts independently revalidate mandatory actions, blocks, and confirmations before release.
+
 ## Architecture
 
 Mainline: deterministic input canonicalization → SAFE-Router → selected 4A/4B/4C modules → risk/confidence → Agent Brain → Safety/HITL → deterministic composer → final gate. An external deterministic `PipelineSupervisor` validates requests, resources, stage contracts, timeouts, provenance, and the single-LLM boundary.

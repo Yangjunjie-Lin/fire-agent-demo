@@ -222,9 +222,6 @@ def _successful_result(
             "llm_usage": usage,
             "llm_latency_ms": round(float(latency_ms), 3),
             "llm_decision": decision.payload,
-            # Compatibility alias; this is now an authoritative constrained
-            # decision, not an explanation-only supplement.
-            "llm_analysis": decision.payload,
             "next_stage": "safety_checker",
         }
     )

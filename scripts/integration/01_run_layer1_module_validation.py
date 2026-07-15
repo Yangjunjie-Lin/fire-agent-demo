@@ -27,7 +27,6 @@ from fire_agent_demo.pipeline import (
 PASSING_STATUSES = {
     "completed",
     "deterministic_briefing_used",
-    "llm_analysis_available",
     "llm_fallback_or_skipped",
 }
 

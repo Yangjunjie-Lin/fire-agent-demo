@@ -123,6 +123,9 @@ def build_decision_envelope(
             deterministic_brain.get("risk_assessment") or {}
         ),
         "routing_plan": deepcopy(routing if isinstance(routing, dict) else {}),
+        "authoritative_situation_summary": deepcopy(
+            deterministic_brain.get("situation_summary") or {}
+        ),
         "evidence_registry": deepcopy(registry),
         "dynamic_state": deepcopy(state if isinstance(state, dict) else {}),
         "action_catalog": catalog,

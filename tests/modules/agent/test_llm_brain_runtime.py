@@ -62,7 +62,9 @@ def test_mock_runtime_is_deterministic_and_never_touches_real_client() -> None:
     load_config.assert_not_called()
     init_client.assert_not_called()
     chat.assert_not_called()
-    assert first["llm_analysis"] == second["llm_analysis"]
+    assert first["llm_decision"] == second["llm_decision"]
+    assert first["llm_situation_assessment"] == second["llm_situation_assessment"]
+    assert first["situation_summary"] == baseline_snapshot["situation_summary"]
     assert first["llm_status"] == "mock"
     assert first["fallback_used"] is False
     assert first["llm_provider"] == "mock"

@@ -49,7 +49,8 @@ def test_mock_mode_is_structured_and_constrained() -> None:
     )
     assert result["agent_brain_mode"] == "llm_mock"
     assert result["llm_status"] == "mock"
-    assert isinstance(result["llm_analysis"], dict)
+    assert isinstance(result["llm_decision"], dict)
+    assert isinstance(result["llm_situation_assessment"], dict)
     assert result["decision_source"] == "validated_llm_decision"
     assert result["llm_validation_status"] == "passed"
     assert {

@@ -617,7 +617,7 @@ def expected_agent_topics(features: dict[str, Any], topics: list[str]) -> dict[s
         "candidate_action_topics": sorted(set(candidate)),
         "blocked_action_topics": sorted(set(blocked)),
         "missing_confirmation_topics": sorted(set(confirmations)),
-        "llm_analysis_required": True,
+        "constrained_llm_decision_required": True,
     }
 
 

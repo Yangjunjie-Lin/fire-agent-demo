@@ -8,6 +8,8 @@
 
 本项目不训练或微调基础大语言模型。只有 Agent Brain 允许调用 LLM；其余阶段均采用确定性逻辑并保持 fail-closed。
 
+确定性的 `situation_summary` 是 Safety Checker 与 HITL 使用的权威结构化态势。LLM 可以生成受限的 `llm_situation_assessment`，但不得覆盖或重新定义场景事实、风险等级、路由结果或动态状态。Stage Contract 会在最终释放前独立复核 mandatory actions、blocks 与 confirmations。
+
 ## 架构
 
 主线：确定性输入规范化 → SAFE-Router → 按需执行 4A/4B/4C → 风险/置信度 → Agent Brain → Safety/HITL → 确定性 Composer → Final Gate。业务流程外的确定性 `PipelineSupervisor` 负责请求、资源、阶段契约、timeout、provenance 和单 LLM 边界验证。

@@ -53,9 +53,14 @@ def merge_validated_decision(
             "missing_confirmations": deepcopy(
                 deterministic_brain.get("missing_confirmations", [])
             ),
-            "situation_summary": deepcopy(payload["situation_assessment"]),
-            "deterministic_situation_summary": deepcopy(
+            # Structured incident facts remain owned by the deterministic
+            # Agent Brain. Model prose is retained separately for audit and
+            # research analysis, never as an input to downstream safety gates.
+            "situation_summary": deepcopy(
                 deterministic_brain.get("situation_summary", {})
+            ),
+            "llm_situation_assessment": deepcopy(
+                payload["situation_assessment"]
             ),
             "additional_uncertainties": deepcopy(
                 payload["additional_uncertainties"]

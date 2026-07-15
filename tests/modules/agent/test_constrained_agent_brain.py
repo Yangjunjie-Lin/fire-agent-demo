@@ -159,6 +159,12 @@ def test_validated_llm_can_change_subset_priority_and_attach_evidence() -> None:
     ]
     assert result["blocked_actions"] == _baseline()["blocked_actions"]
     assert result["missing_confirmations"] == _baseline()["missing_confirmations"]
+    assert result["situation_summary"] == _baseline()["situation_summary"]
+    assert result["llm_situation_assessment"] == _valid_decision()[
+        "situation_assessment"
+    ]
+    assert "deterministic_situation_summary" not in result
+    assert "llm_analysis" not in result
 
 
 def test_markdown_wrapped_json_is_not_exact_json() -> None:
@@ -225,6 +231,8 @@ def test_any_invalid_model_output_triggers_full_deterministic_fallback(
     assert result["candidate_actions"] == _baseline()["candidate_actions"], name
     assert result["blocked_actions"] == _baseline()["blocked_actions"], name
     assert result["missing_confirmations"] == _baseline()["missing_confirmations"], name
+    assert result["situation_summary"] == _baseline()["situation_summary"], name
+    assert "llm_situation_assessment" not in result, name
 
 
 def test_mock_and_api_share_validator_and_merger() -> None:

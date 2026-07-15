@@ -1333,6 +1333,12 @@ def export_fireagent_prediction_trace(
             ),
             "agent_brain": {
                 "stage": str(agent_raw.get("stage") or ""),
+                "authoritative_situation_summary": _dict(
+                    agent_raw.get("situation_summary")
+                ),
+                "llm_situation_assessment": _dict(
+                    agent_raw.get("llm_situation_assessment")
+                ),
                 "candidate_actions": candidate_actions,
                 "blocked_actions": blocked_actions,
                 "missing_confirmations": missing_confirmations,
