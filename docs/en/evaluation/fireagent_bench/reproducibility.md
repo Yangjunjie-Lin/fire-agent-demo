@@ -26,7 +26,7 @@ Baseline / diagnostic:
 ```bash
 python scripts/evaluation/fireagent_bench/compare_methods.py \
   --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
-  --llm-mode mock
+  --agent-brain-mode llm_mock
 ```
 
 ## Freeze preflight
@@ -257,7 +257,7 @@ $env:PYTHONPATH="src"
 python scripts/evaluation/fireagent_bench/run_fireagent_bench.py `
   --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl `
   --method full_system `
-  --llm-mode api `
+  --agent-brain-mode llm_api `
   --output outputs/fireagent_bench_v1/seed_curated/full_system_api_predictions.json
 ```
 

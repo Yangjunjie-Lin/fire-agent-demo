@@ -16,13 +16,19 @@ FORBIDDEN_PATHS = [
     "scripts/evaluation/fireagent_bench/converters",
     "src/fire_agent_demo/agent/semantic_adapter.py",
     "src/fire_agent_demo/agent/supervisor.py",
+    "src/fire_agent_demo/safe_router/semantic_adapter.py",
+    "src/fire_agent_demo/safe_router/llm_input_interpreter.py",
+    "src/fire_agent_demo/llm/briefing_generator.py",
 ]
 
 REQUIRED_PATHS = [
     "scripts/run_scenario.py",
     "src/fire_agent_demo/pipeline/orchestrator.py",
     "src/fire_agent_demo/scenario_runner",
-    "src/fire_agent_demo/safe_router/semantic_adapter.py",
+    "src/fire_agent_demo/input/canonicalizer.py",
+    "src/fire_agent_demo/composition/briefing_builder.py",
+    "src/fire_agent_demo/pipeline/supervisor.py",
+    "src/fire_agent_demo/llm_boundary.py",
     "src/fire_agent_demo/evaluation/fireagent_bench",
     "src/fire_agent_demo/evaluation/freeze",
     "docs/zh-CN/01-系统架构.md",
@@ -50,11 +56,14 @@ def test_required_paths_present() -> None:
 
 
 def test_canonical_imports() -> None:
-    from fire_agent_demo.pipeline import run_full_pipeline
-    from fire_agent_demo.safe_router.semantic_adapter import run_semantic_adapter
+    from fire_agent_demo.input import canonicalize_input
+    from fire_agent_demo.pipeline import PipelineSupervisor, run_full_pipeline
+    from fire_agent_demo.safe_router import build_routing_plan
 
     assert callable(run_full_pipeline)
-    assert callable(run_semantic_adapter)
+    assert callable(canonicalize_input)
+    assert callable(build_routing_plan)
+    assert PipelineSupervisor.__name__ == "PipelineSupervisor"
 
 
 def _python_files() -> list[Path]:

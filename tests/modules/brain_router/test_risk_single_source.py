@@ -13,6 +13,7 @@ from fire_agent_demo.agent.brain import run_agent_brain
 from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
 from fire_agent_demo.agent.behavior import prepare_incident_shell
 from fire_agent_demo.agent.execution_controller import execute_selected_modules
+from fire_agent_demo.input import canonicalize_input
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -37,6 +38,10 @@ def _plan_all() -> dict[str, Any]:
     }
 
 
+def _shell(scenario: str) -> dict[str, Any]:
+    return prepare_incident_shell(canonicalize_input(scenario))
+
+
 def test_agent_brain_does_not_recompute_when_risk_injected(monkeypatch: pytest.MonkeyPatch):
     calls = {"n": 0}
 
@@ -56,7 +61,7 @@ def test_agent_brain_does_not_recompute_when_risk_injected(monkeypatch: pytest.M
         "fire_agent_demo.agent.brain.run_risk_confidence_assessment",
         fake_risk,
     )
-    shell = prepare_incident_shell("商场电气间起火，浓烟较大")
+    shell = _shell("商场电气间起火，浓烟较大")
     injected = {
         "stage": "pipeline_risk",
         "risk_level": "high",
@@ -80,7 +85,7 @@ def test_agent_brain_uses_ablated_risk_without_recompute(monkeypatch: pytest.Mon
         "fire_agent_demo.agent.brain.run_risk_confidence_assessment",
         MagicMock(side_effect=AssertionError("must not recompute")),
     )
-    shell = prepare_incident_shell("商场起火")
+    shell = _shell("商场起火")
     shell["risk_assessment_disabled"] = True
     ablated = {
         "stage": "causal_ablation_disabled",
@@ -119,8 +124,7 @@ def test_full_pipeline_risk_called_once(monkeypatch: pytest.MonkeyPatch):
 
     result = pipeline.run_full_pipeline(
         "购物中心三楼电气间起火，浓烟较大。",
-        input_llm_mode="off",
-        enable_llm=False,
+        agent_brain_mode="deterministic",
     )
     assert calls["n"] == 1
     assert result["risk_assessment"]["call_count"] == 1
@@ -153,8 +157,7 @@ def test_causal_no_risk_zero_calls(monkeypatch: pytest.MonkeyPatch):
 
     result = pipeline.run_full_pipeline(
         "商场起火，浓烟较大，疑似有人被困。",
-        input_llm_mode="off",
-        enable_llm=False,
+        agent_brain_mode="deterministic",
         disabled_modules={"risk_assessment"},
     )
     assert calls["n"] == 0
@@ -165,7 +168,7 @@ def test_causal_no_risk_zero_calls(monkeypatch: pytest.MonkeyPatch):
 
 
 def test_brain_router_threads_risk():
-    shell = prepare_incident_shell("商场起火")
+    shell = _shell("商场起火")
     risk = {
         "stage": "injected",
         "risk_level": "medium",
@@ -179,7 +182,7 @@ def test_brain_router_threads_risk():
     }
     out = run_agent_brain_with_mode(
         shell,
-        enable_llm=False,
+        agent_brain_mode="deterministic",
         risk_assessment=risk,
     )
     assert out["risk_assessment_injected"] is True

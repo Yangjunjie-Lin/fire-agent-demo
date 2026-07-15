@@ -56,8 +56,7 @@ def test_required_layers_schema_loader(tmp_path: Path):
                 "runtime_config": "configs/runtime/default_v1.yaml",
                 "execution": {
                     "method": "full_system",
-                    "input_llm_mode": "off",
-                    "agent_llm_mode": "off",
+                    "agent_brain_mode": "deterministic",
                     "workers": 1,
                     "shard_count": 1,
                     "shard_index": 0,
@@ -102,8 +101,7 @@ def test_unknown_required_layer_rejected(tmp_path: Path):
                 "runtime_config": "configs/runtime/default_v1.yaml",
                 "execution": {
                     "method": "full_system",
-                    "input_llm_mode": "off",
-                    "agent_llm_mode": "off",
+                    "agent_brain_mode": "deterministic",
                     "workers": 1,
                     "shard_count": 1,
                     "shard_index": 0,

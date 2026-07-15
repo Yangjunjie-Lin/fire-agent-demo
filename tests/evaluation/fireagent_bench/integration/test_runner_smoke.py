@@ -11,7 +11,9 @@ from fire_agent_demo.evaluation.fireagent_bench.execution.runner import run_benc
 
 def test_runner_smoke_uses_real_full_pipeline():
     cases = read_jsonl(TEST_PUBLIC_CASES)[:2]
-    predictions = run_benchmark(cases, method="full_system", llm_mode="mock")
+    predictions = run_benchmark(
+        cases, method="full_system", agent_brain_mode="llm_mock"
+    )
     assert len(predictions) == 2
     assert all(item["trace"]["safe_router"] for item in predictions)
     assert all(
@@ -23,7 +25,9 @@ def test_runner_smoke_uses_real_full_pipeline():
 
 def test_runner_uses_latest_case_dynamic_snapshot():
     cases = read_jsonl(CHALLENGE_CASES)[:1]
-    predictions = run_benchmark(cases, method="full_system", llm_mode="mock")
+    predictions = run_benchmark(
+        cases, method="full_system", agent_brain_mode="llm_mock"
+    )
     prediction = predictions[0]
     latest = cases[0]["dynamic_snapshots"][-1]
     dynamic_trace = prediction["trace"]["dynamic_state_layer"]

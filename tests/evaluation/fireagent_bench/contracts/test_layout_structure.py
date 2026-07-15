@@ -30,11 +30,8 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    # Git may materialize CRLF on Windows; freeze logical JSONL content as LF.
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def _nonempty_lines(path: Path) -> int:

@@ -13,7 +13,8 @@ from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import 
     causal_result_metadata,
     is_causal_method,
 )
-from fire_agent_demo.pipeline import run_full_pipeline
+from fire_agent_demo.agent.brain_router import resolve_agent_brain_mode
+from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest
 from fire_agent_demo.pipeline.llm_usage import aggregate_llm_usage
 from fire_agent_demo.scenario_runner.inputs import safe_dict
 
@@ -66,13 +67,13 @@ def run_pipeline_execution(
     *,
     scenario: str,
     method: str,
-    input_llm_mode: str,
-    agent_llm_mode: str,
+    agent_brain_mode: str | None,
     dynamic_state: dict[str, Any] | None,
     dynamic_source: str,
     gold_accessed: bool = False,
     resource_bundle: Any = None,
     runtime_config: Any = None,
+    output_language: str = "zh-CN",
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], str]:
     """Execute one scenario; return payload, run_config extras, llm_flags, env_mode.
 
@@ -99,22 +100,34 @@ def run_pipeline_execution(
             raise ValueError(f"method not supported for true re-execution: {method}")
         disabled.add(str(cfg["disabled_module"]))
 
-    env_mode = "off"
-    if "api" in {input_llm_mode, agent_llm_mode}:
-        env_mode = "api"
-    elif "mock" in {input_llm_mode, agent_llm_mode}:
-        env_mode = "mock"
+    requested_agent_brain_mode = agent_brain_mode
+    agent_brain_mode, _ = resolve_agent_brain_mode(
+        requested_agent_brain_mode,
+        runtime_config=runtime_config,
+    )
+    env_mode = {
+        "deterministic": "off",
+        "llm_mock": "mock",
+        "llm_api": "api",
+    }.get(agent_brain_mode)
+    if env_mode is None:
+        raise ValueError(f"unsupported agent_brain_mode: {agent_brain_mode}")
 
-    with offline_llm_environment(env_mode):
-        payload = run_full_pipeline(
-            scenario,
-            input_llm_mode=input_llm_mode,
-            agent_llm_mode=agent_llm_mode,
-            tool_dynamic_state=dynamic_state,
-            disabled_modules=disabled or None,
-            enable_llm=agent_llm_mode != "off",
-            resource_bundle=resource_bundle,
-            runtime_config=runtime_config,
+    with offline_llm_environment(agent_brain_mode):
+        payload = PipelineSupervisor().run(
+            ScenarioRequest(
+                scenario=scenario,
+                agent_brain_mode=requested_agent_brain_mode,
+                output_language=output_language,
+                dynamic_state=dynamic_state,
+                disabled_modules=disabled or None,
+                resource_bundle=resource_bundle,
+                runtime_config=runtime_config,
+            )
+        )
+    if payload.get("supervisor_status") == "failed_closed":
+        raise RuntimeError(
+            f"Pipeline Supervisor failed closed: {payload.get('supervisor_error')}"
         )
 
     disable_verification = None
@@ -133,7 +146,7 @@ def run_pipeline_execution(
             )
 
     llm_flags = aggregate_llm_usage(
-        payload, input_llm_mode=input_llm_mode, agent_llm_mode=agent_llm_mode
+        payload, agent_brain_mode=agent_brain_mode
     )
     # Never mark simulated pipeline state as provided.
     if dynamic_source == "none" and str(payload.get("dynamic_state_source") or "") not in {
@@ -156,8 +169,9 @@ def run_pipeline_execution(
         "dyn_label": dyn_label,
         "dynamic_state": dynamic_state,
         "method": method,
-        "input_llm_mode": input_llm_mode,
-        "agent_llm_mode": agent_llm_mode,
+        "agent_brain_mode": agent_brain_mode,
+        "requested_agent_brain_mode": requested_agent_brain_mode,
+        "output_language": output_language,
         "resource_runtime_extras": resource_extras,
     }
     return payload, exec_meta, llm_flags, env_mode

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -49,14 +48,6 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"JSONL row must be object at {path}:{line_no}")
         rows.append(row)
     return rows
-
-
-def check_api_available(modes: list[str]) -> None:
-    if "api" not in modes:
-        return
-    key = (os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or "").strip()
-    if not key or key.startswith("fireagent-bench-mock"):
-        raise RuntimeError("API mode requested but no usable LLM_API_KEY/OPENAI_API_KEY configured")
 
 
 def _validate_resolved_dynamic_state(

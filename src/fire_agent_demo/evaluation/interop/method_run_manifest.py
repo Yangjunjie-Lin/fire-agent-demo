@@ -30,15 +30,15 @@ def is_mock_method_run(
     *,
     method_id: str,
     model_id: str | None,
-    llm_mode: str | None = None,
+    agent_brain_mode: str | None = None,
     protocol: str | None = None,
     prediction_path: Path | None = None,
 ) -> tuple[bool, str | None]:
     """Return (is_mock, reason)."""
     if model_id and "mock" in model_id.lower():
         return True, "mock_model_id"
-    if llm_mode and llm_mode.lower() == "mock":
-        return True, "mock_llm_mode"
+    if agent_brain_mode and agent_brain_mode.lower() == "llm_mock":
+        return True, "mock_agent_brain_mode"
     if protocol and "mock" in protocol.lower():
         return True, "mock_protocol"
     if prediction_path:
@@ -66,7 +66,7 @@ def build_method_run_manifest(
     source_commit_sha: str,
     paid_api_used: bool = False,
     real_world_execution_allowed: bool = False,
-    llm_mode: str | None = None,
+    agent_brain_mode: str | None = None,
     formal_result: bool = False,
     rankable: bool = False,
     unrankable_reason: str | None = None,
@@ -82,7 +82,7 @@ def build_method_run_manifest(
         "schema_version": SCHEMA_VERSION,
         "method_id": method_id,
         "model_id": model_id,
-        "llm_mode": llm_mode,
+        "agent_brain_mode": agent_brain_mode,
         "evaluation_track": evaluation_track,
         "resource_track": resource_track,
         "split": split,
@@ -124,7 +124,7 @@ def controlled_metadata_complete(manifest: dict[str, Any]) -> tuple[bool, str | 
     is_mock, reason = is_mock_method_run(
         method_id=str(manifest.get("method_id") or ""),
         model_id=manifest.get("model_id"),
-        llm_mode=manifest.get("llm_mode"),
+        agent_brain_mode=manifest.get("agent_brain_mode"),
     )
     if is_mock:
         return False, reason or "mock_or_fixture_result"

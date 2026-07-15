@@ -29,7 +29,11 @@ from fire_agent_demo.evaluation.interop.method_run_manifest import is_mock_metho
 
 
 def test_mock_offline_cannot_be_formal():
-    is_mock, reason = is_mock_method_run(method_id="fireagent_full", model_id="mock_offline", llm_mode="mock")
+    is_mock, reason = is_mock_method_run(
+        method_id="fireagent_full",
+        model_id="mock_offline",
+        agent_brain_mode="llm_mock",
+    )
     assert is_mock
     assert reason == "mock_model_id"
 
@@ -131,7 +135,7 @@ def test_evaluate_predictions_blocks_mock_formal(tmp_path):
     result = module.evaluate(gold, [pred], allow_partial=False)
     method_run = {
         "method_id": "fireagent_full",
-        "llm_mode": "mock",
+        "agent_brain_mode": "llm_mock",
         "model_control": {"model_id": "mock_offline", "temperature": 0, "max_tokens": 1024, "seed": 1},
         "resource_track": "closed_book",
         "split": "test_public",

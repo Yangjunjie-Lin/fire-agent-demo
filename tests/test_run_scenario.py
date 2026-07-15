@@ -136,21 +136,18 @@ def test_dataset_evaluate_canonical(rs, tmp_path):
     assert all(r["run_config"]["gold_accessed_during_online_execution"] is False for r in payload["runs"])
 
 
-def test_input_agent_modes_separated(rs, capsys):
+def test_single_agent_brain_mode_is_reported(rs, capsys):
     code = rs.main(
         [
             "--scenario",
             "Electrical fire with unknown power status.",
-            "--input-llm-mode",
-            "mock",
-            "--agent-llm-mode",
-            "off",
+            "--agent-brain-mode",
+            "deterministic",
         ]
     )
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["run_config"]["input_llm_mode"] == "mock"
-    assert payload["run_config"]["agent_llm_mode"] == "off"
+    assert payload["run_config"]["agent_brain_mode"] == "deterministic"
     assert payload["run_config"]["provider_llm_call_count"] == 0
     assert payload["run_config"]["paid_api_used"] is False
     assert payload["run_config"]["paid_api_requested"] is False

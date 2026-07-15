@@ -40,7 +40,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run FireAgent-Bench v1.")
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--method", choices=SUPPORTED_METHODS, default="full_system")
-    parser.add_argument("--llm-mode", choices=("mock", "off", "api"), default="mock")
+    parser.add_argument(
+        "--agent-brain-mode",
+        choices=("deterministic", "llm_mock", "llm_api"),
+        default="llm_mock",
+    )
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--max-cases", type=int)
     parser.add_argument(
@@ -74,14 +78,14 @@ def main() -> None:
     predictions = run_benchmark(
         cases,
         method=args.method,
-        llm_mode=args.llm_mode,
+        agent_brain_mode=args.agent_brain_mode,
         resource_bundle=resource_bundle,
         runtime_config=runtime_config,
     )
     payload = {
         "benchmark": "FireAgent-Bench v1",
         "method": args.method,
-        "llm_mode": args.llm_mode,
+        "agent_brain_mode": args.agent_brain_mode,
         "case_source": str(args.cases),
         "resource_config": str(args.resource_config),
         "runtime_config": str(args.runtime_config),

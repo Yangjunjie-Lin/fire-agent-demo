@@ -528,8 +528,7 @@ def _execute_one_case(
             scenario=scenario,
             scenario_id=case_id,
             method=experiment.method,
-            input_llm_mode=experiment.input_llm_mode,
-            agent_llm_mode=experiment.agent_llm_mode,
+            agent_brain_mode=experiment.agent_brain_mode,
             dynamic_state=dynamic_state,
             dynamic_source=dynamic_source,
             include_full_trace=False,
@@ -573,8 +572,7 @@ def _execute_one_case(
             scenario=scenario,
             scenario_id=case_id,
             method=experiment.method,
-            input_llm_mode=experiment.input_llm_mode,
-            agent_llm_mode=experiment.agent_llm_mode,
+            agent_brain_mode=experiment.agent_brain_mode,
             exc=exc,
         )
         return CaseResult(
@@ -850,10 +848,7 @@ def run_resource_experiment(
                 git_clean=git_clean,
                 behind_main=behind_main,
                 resource_formal_eligible=False,
-                mock_mode_used=(
-                    str(experiment.input_llm_mode).lower() == "mock"
-                    or str(experiment.agent_llm_mode).lower() == "mock"
-                ),
+                mock_mode_used=experiment.agent_brain_mode == "llm_mock",
                 default_mock_dynamic_allowed=False,
                 runtime_asset_mutation_allowed=False,
                 execution_class="formal",
@@ -953,8 +948,7 @@ def run_resource_experiment(
         runtime_config_sha256=runtime_sha,
         dataset_sha256=dataset_sha,
         method=experiment.method,
-        input_llm_mode=experiment.input_llm_mode,
-        agent_llm_mode=experiment.agent_llm_mode,
+        agent_brain_mode=experiment.agent_brain_mode,
         shard_count=experiment.shard_count,
         shard_index=experiment.shard_index,
         repetitions=repetitions,
@@ -1427,8 +1421,7 @@ def run_resource_experiment(
         runtime_config_id=runtime_config.config_id,
         runtime_config_sha256=runtime_sha,
         method=experiment.method,
-        input_llm_mode=experiment.input_llm_mode,
-        agent_llm_mode=experiment.agent_llm_mode,
+        agent_brain_mode=experiment.agent_brain_mode,
         provider_llm_call_count=int(performance["provider_llm_calls"]),
         mock_llm_call_count=int(performance["mock_llm_calls"]),
         experiment_type=experiment.experiment_type,

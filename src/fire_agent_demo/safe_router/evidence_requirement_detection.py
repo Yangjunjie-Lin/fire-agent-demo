@@ -22,11 +22,8 @@ def _profile_groups(profile: dict[str, Any], key: str) -> set[str]:
 
 
 def _input_confidence_level(normalized_incident: dict[str, Any]) -> str:
-    adapter = normalized_incident.get("semantic_adapter_stage_1")
-    if isinstance(adapter, dict):
-        confidence = adapter.get("input_confidence")
-        if isinstance(confidence, dict) and confidence.get("level"):
-            return str(confidence.get("level"))
+    if normalized_incident.get("parse_confidence_level"):
+        return str(normalized_incident.get("parse_confidence_level"))
     summary = normalized_incident.get("normalized_summary")
     if isinstance(summary, dict) and summary.get("input_confidence_level"):
         return str(summary.get("input_confidence_level"))
@@ -444,17 +441,15 @@ def detect_evidence_requirements(
     if features.get("building_plan_requested"):
         missing_information.append("connected_building_plan_lookup")
     if input_confidence_level in {"low", "medium"}:
-        missing_information.append("stage_1_low_confidence_confirmation")
+        missing_information.append("low_parse_confidence_confirmation")
     if entry_action_context:
         missing_information.append("entry_action_human_authority_check")
 
-    modules = ["input_parser", "query_router", "4A_rule_filter", "risk_assessment", "safety_checker", "response_composer"]
+    modules = ["4A_rule_filter"]
     if evidence_needed:
         modules.append("4B_evidence_grounding")
     if dynamic_state_needed:
         modules.append("4C_dynamic_state_tools")
-    if features.get("hitl_level") == "required":
-        modules.append("human_in_the_loop_gate")
 
     requirement_confidence = 0.0
     if evidence_needed or dynamic_state_needed:

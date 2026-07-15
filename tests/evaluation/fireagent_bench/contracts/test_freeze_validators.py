@@ -48,7 +48,7 @@ def test_mock_formal_detection(tmp_path: Path):
             {
                 "method_id": "fireagent_full",
                 "model_id": "mock_offline",
-                "llm_mode": "mock",
+                "agent_brain_mode": "llm_mock",
                 "formal_result": False,
                 "rankable": True,
                 "leaderboard_table": [
@@ -56,7 +56,7 @@ def test_mock_formal_detection(tmp_path: Path):
                         "method": "fireagent_full",
                         "model_id": "mock_offline",
                         "formal_result": False,
-                        "llm_mode": "mock",
+                        "agent_brain_mode": "llm_mock",
                     }
                 ],
             },
@@ -73,7 +73,7 @@ def test_mock_formal_detection(tmp_path: Path):
     report = scan_formal_tree(formal)
     assert report["mock_formal_isolation_passed"] is False
     assert any("mock_offline" in err or "mock model_id" in err for err in report["errors"])
-    assert any("llm_mode=mock" in err for err in report["errors"])
+    assert any("agent_brain_mode=llm_mock" in err for err in report["errors"])
     assert any("fixture" in err for err in report["errors"])
     assert any("formal_result=false" in err for err in report["errors"])
 

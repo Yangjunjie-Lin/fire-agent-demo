@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 from fire_agent_demo.assessment.risk_assessment import (
     run_risk_confidence_assessment,
@@ -383,6 +384,14 @@ ACTION_CANONICAL_IDS = {
     "ACT_RETRIEVE_GRAPH_EVIDENCE": "retrieve_graphrag_evidence",
     "ACT_SURFACE_CAPABILITY_GAP": "surface_capability_gap",
 }
+
+
+SAFETY_MANDATORY_ACTION_IDS = frozenset(
+    {
+        "ACT_REQUEST_HUMAN_CONFIRMATION",
+        "ACT_ROUTE_AVOID_BLOCKED",
+    }
+)
 
 PROFILE_ALLOWED_ACTIONS: dict[str, set[str]] = {
     "static_regulation_query": {"retrieve_rule_or_sop_evidence"},
@@ -1471,6 +1480,44 @@ def run_agent_brain(
         requires_human_confirmation=requires_human_confirmation,
         input_text=input_text,
     )
+    # Build the wider deterministic action space independently of the legacy
+    # single-profile projection. The deterministic arm keeps its projected
+    # candidates, while constrained LLM modes may select only from this wider
+    # system-generated catalog.
+    action_catalog_candidates = build_candidate_actions(
+        summary=summary,
+        dynamic_state=dynamic_state,
+        top_rules=top_rules,
+        top_evidence=top_evidence,
+        risk_signals=combined_risk_signals,
+        requires_human_confirmation=requires_human_confirmation,
+        input_text=None,
+    )
+    catalog_seen = {
+        str(item.get("action_id"))
+        for item in action_catalog_candidates
+        if item.get("action_id")
+    }
+    action_catalog_candidates.extend(
+        action
+        for action in candidate_actions
+        if str(action.get("action_id") or "") not in catalog_seen
+    )
+    # The wider deterministic catalog may expose safety-mandatory actions that
+    # the legacy single-profile projection omitted. Deterministic execution and
+    # deterministic fallback must honor the same mandatory subset enforced for
+    # validated LLM decisions.
+    candidate_ids = {
+        str(item.get("action_id") or "")
+        for item in candidate_actions
+        if item.get("action_id")
+    }
+    candidate_actions.extend(
+        deepcopy(action)
+        for action in action_catalog_candidates
+        if str(action.get("action_id") or "") in SAFETY_MANDATORY_ACTION_IDS
+        and str(action.get("action_id") or "") not in candidate_ids
+    )
     blocked_actions = build_blocked_actions(
         summary,
         dynamic_state,
@@ -1502,6 +1549,33 @@ def run_agent_brain(
                 "supporting_evidence_chunk_ids"
             ]
             action["supporting_state_ids"] = supports["supporting_state_ids"]
+        else:
+            action.setdefault("supporting_rule_ids", [])
+            action.setdefault("supporting_evidence_chunk_ids", [])
+            action.setdefault("supporting_state_ids", [])
+    # Catalog-only candidates require the same deterministic support binding.
+    candidate_by_id = {
+        str(item.get("action_id")): item
+        for item in candidate_actions
+        if item.get("action_id")
+    }
+    for action in action_catalog_candidates:
+        action_id = str(action.get("action_id") or "")
+        if action_id in candidate_by_id:
+            action.update(candidate_by_id[action_id])
+            continue
+        action.setdefault("risk_signals", [])
+        action.setdefault("requires_human_confirmation", False)
+        action.setdefault("confidence", None)
+        if evidence_registry:
+            from fire_agent_demo.agent.evidence_registry import select_supports_for_action
+
+            supports = select_supports_for_action(
+                action=action,
+                registry=evidence_registry,
+                risk_signals=combined_risk_signals,
+            )
+            action.update(supports)
         else:
             action.setdefault("supporting_rule_ids", [])
             action.setdefault("supporting_evidence_chunk_ids", [])
@@ -1587,6 +1661,7 @@ def run_agent_brain(
         "decision_gate": decision_gate,
         "critical_findings": critical_findings,
         "candidate_actions": candidate_actions,
+        "action_catalog_candidates": action_catalog_candidates,
         "blocked_actions": blocked_actions,
         "missing_confirmations": missing_confirmations,
         "evidence_used": {

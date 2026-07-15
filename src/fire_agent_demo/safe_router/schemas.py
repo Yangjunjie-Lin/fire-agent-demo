@@ -31,14 +31,14 @@ class ToolRoute:
 
 
 @dataclass
-class SupervisorPlan:
+class RoutingPlan:
     stage: str = SAFE_ROUTER_STAGE
     module_name: str = SAFE_ROUTER_NAME
     module_short_name: str = SAFE_ROUTER_SHORT_NAME
-    mode: str = "policy_based_safety_aware_fire_emergency_routing"
-    orchestration_role: str = "input_normalization_scenario_classification_risk_tagging_evidence_requirement_detection_module_routing"
+    mode: str = "deterministic_policy_routing"
+    routing_role: str = "scenario_classification_risk_tagging_evidence_requirement_detection_module_routing"
     innovation_claims: list[dict[str, Any]] = field(default_factory=list)
-    ai_stages: list[dict[str, Any]] = field(default_factory=list)
+    stages: list[dict[str, Any]] = field(default_factory=list)
     routing_policy_table: list[dict[str, Any]] = field(default_factory=list)
     normalized_incident: dict[str, Any] = field(default_factory=dict)
     scenario_classification: dict[str, Any] = field(default_factory=dict)
@@ -58,7 +58,7 @@ class SupervisorPlan:
     routing_summary: dict[str, Any] = field(default_factory=dict)
     evaluation_hints: dict[str, Any] = field(default_factory=dict)
     demo_report_sections: list[str] = field(default_factory=list)
-    next_stage: str = "llm_primary_agent_brain"
+    next_stage: str = "selected_module_execution"
 
     def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)

@@ -13,7 +13,7 @@ scripts/
     ├── brain_router/        # SAFE-Router module eval
     ├── full_pipeline/       # e2e / ablation helpers
     ├── interop/             # firebench-interop-v1
-    └── legacy/              # archived; not mainline
+    └── archive/legacy_architecture/  # archived; not mainline
 ```
 
 ## 0. Canonical Scenario Entry
@@ -37,7 +37,7 @@ python scripts/run_scenario.py \
   --output outputs/manual/test_public_evaluation.json
 ```
 
-Uses `fire_agent_demo.pipeline.run_full_pipeline` via `scenario_runner`. Defaults: input/agent LLM off, no persist, inference-only unless `--evaluate`. Optional `--resource-config` / `--runtime-config` (defaults under `configs/resources/` and `configs/runtime/`).
+Uses `PipelineSupervisor` via `scenario_runner`; the Supervisor invokes the pure business `run_full_pipeline`. Default Agent Brain mode is `deterministic`, persistence is disabled, and runs are inference-only unless `--evaluate`. Optional `--resource-config` / `--runtime-config` use the defaults under `configs/resources/` and `configs/runtime/`.
 
 This project does not train or fine-tune foundation language models. LLM APIs are inference-only.
 
@@ -51,7 +51,7 @@ python scripts/modules/04_run_kg_graphrag_evidence.py
 python scripts/modules/05_run_dynamic_state.py
 python scripts/modules/06_run_rule_evidence_state_fusion.py
 python scripts/modules/07_run_safety_hitl_llm_boundary.py
-python scripts/modules/08_run_llm_briefing.py
+python scripts/modules/08_run_deterministic_composer.py
 ```
 
 Static refresh approval / rebuild stays on module 02:
@@ -85,18 +85,18 @@ python scripts/run_scenario.py \
 
 python scripts/evaluation/fireagent_bench/compare_methods.py \
   --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
-  --llm-mode mock
+  --agent-brain-mode llm_mock
 ```
 
 SAFE-Router module-level (300-case reference):
 
 ```powershell
-python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off
+python scripts/evaluation/brain_router/eval_safe_router.py
 ```
 
 ## 3b. Resource Experiment Runner
 
-Formal large-scale resource experiments (evaluation control plane). Defaults: `workers=1`, input/agent LLM off, no paid APIs. Docs: [`docs/en/07-resource-configuration-and-large-scale-experiments.md`](../docs/en/07-resource-configuration-and-large-scale-experiments.md).
+Formal large-scale resource experiments (evaluation control plane). Defaults: `workers=1`, `agent_brain_mode=deterministic`, no paid APIs. Docs: [`docs/en/07-resource-configuration-and-large-scale-experiments.md`](../docs/en/07-resource-configuration-and-large-scale-experiments.md).
 
 Fixed semantics:
 
@@ -174,21 +174,10 @@ Display / walkthrough only — not the experiment entry:
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
-## 7. Deprecated Entrypoints Removed
+## 7. Legacy material
 
-These paths are no longer part of the active mainline (do not restore for docs or demos):
-
-```text
-# removed: scripts/_core_pipeline.py
-# removed: scripts/integration/03_run_layer3_full_pipeline.py
-# removed: scripts/evaluation/01_run_scenario_matrix.py
-# removed: scripts/evaluation/02_run_ablation.py
-# removed: scripts/evaluation/03_export_evaluation_report.py
-# removed: scripts/evaluation/reproduce_paper_artifacts.py  (root wrapper)
-# removed: run_external_holdout_test.py
-# removed: src/fire_agent_demo/agent/semantic_adapter.py
-# removed: src/fire_agent_demo/agent/supervisor.py
-```
+Historical architecture inventories are retained only under
+`docs/archive/legacy_architecture/` and are non-current and non-comparable.
 
 ## Boundary
 

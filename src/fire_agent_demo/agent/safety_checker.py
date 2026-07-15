@@ -51,6 +51,17 @@ def _unwrap_agent_brain(payload: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def _get_authoritative_situation(agent_brain: dict[str, Any]) -> dict[str, Any]:
+    """Return deterministic structured facts used by every safety rule.
+
+    ``llm_situation_assessment`` is intentionally excluded: model-generated
+    natural language is audit-only and cannot redefine incident state.
+    """
+
+    summary = agent_brain.get("situation_summary")
+    return summary if isinstance(summary, dict) else {}
+
+
 def _collect_stale_items(agent_brain: dict[str, Any]) -> set[str]:
     dynamic_state = agent_brain.get("dynamic_state_used", {})
 
@@ -86,11 +97,10 @@ def _collect_blocked_routes(agent_brain: dict[str, Any]) -> set[str]:
             if isinstance(route, dict) and route.get("status") == "blocked":
                 blocked_routes.add(str(route_id))
 
-    summary = agent_brain.get("situation_summary", {})
-    if isinstance(summary, dict):
-        for route in _as_list(summary.get("blocked_routes")):
-            if isinstance(route, dict) and route.get("route_id"):
-                blocked_routes.add(str(route["route_id"]))
+    summary = _get_authoritative_situation(agent_brain)
+    for route in _as_list(summary.get("blocked_routes")):
+        if isinstance(route, dict) and route.get("route_id"):
+            blocked_routes.add(str(route["route_id"]))
 
     return blocked_routes
 
@@ -298,9 +308,7 @@ def check_required_safety_gates(agent_brain: dict[str, Any]) -> list[dict[str, A
     if agent_brain.get("hitl_exempt_scenario"):
         return findings
 
-    summary = agent_brain.get("situation_summary", {})
-    if not isinstance(summary, dict):
-        summary = {}
+    summary = _get_authoritative_situation(agent_brain)
 
     candidate_action_ids = {
         str(item.get("action_id"))
@@ -379,9 +387,7 @@ def check_human_confirmation_gate(agent_brain: dict[str, Any]) -> list[dict[str,
     if agent_brain.get("hitl_exempt_scenario"):
         return findings
 
-    summary = agent_brain.get("situation_summary", {})
-    if not isinstance(summary, dict):
-        summary = {}
+    summary = _get_authoritative_situation(agent_brain)
 
     high_risk = summary.get("risk_level") == "high"
     has_confirmations = bool(agent_brain.get("missing_confirmations"))
@@ -766,9 +772,7 @@ def _merge_required_blocked_actions(
     agent_brain: dict[str, Any],
     blocked_actions: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    summary = agent_brain.get("situation_summary", {})
-    if not isinstance(summary, dict):
-        summary = {}
+    summary = _get_authoritative_situation(agent_brain)
 
     dynamic_state = agent_brain.get("dynamic_state_used", {})
     if not isinstance(dynamic_state, dict):

@@ -17,11 +17,14 @@ if str(SRC_DIR) not in sys.path:
 from fire_agent_demo.agent.behavior import prepare_incident_shell
 from fire_agent_demo.agent.brain import run_agent_brain
 from fire_agent_demo.agent import llm_brain
+from fire_agent_demo.input import canonicalize_input
 
 
 def _payload_and_baseline() -> tuple[dict, dict]:
     payload = prepare_incident_shell(
-        "Shopping-centre electrical room fire with smoke and possible trapped people."
+        canonicalize_input(
+            "Shopping-centre electrical room fire with smoke and possible trapped people."
+        )
     )
     return payload, run_agent_brain(payload)
 
@@ -59,13 +62,19 @@ def test_mock_runtime_is_deterministic_and_never_touches_real_client() -> None:
     load_config.assert_not_called()
     init_client.assert_not_called()
     chat.assert_not_called()
-    assert first["llm_analysis"] == second["llm_analysis"]
+    assert first["llm_decision"] == second["llm_decision"]
+    assert first["llm_situation_assessment"] == second["llm_situation_assessment"]
+    assert first["situation_summary"] == baseline_snapshot["situation_summary"]
     assert first["llm_status"] == "mock"
     assert first["fallback_used"] is False
     assert first["llm_provider"] == "mock"
-    assert first["llm_model"] == "deterministic-evaluation-mock"
+    assert first["llm_model"] == "constrained-deterministic-mock-v1"
     assert first["llm_usage"] is None
-    assert first["candidate_actions"] == baseline_snapshot["candidate_actions"]
+    assert first["decision_source"] == "validated_llm_decision"
+    assert first["llm_validation_status"] == "passed"
+    assert {
+        item["action_id"] for item in first["candidate_actions"]
+    }.issubset({item["action_id"] for item in first["action_catalog"]})
     assert first["blocked_actions"] == baseline_snapshot["blocked_actions"]
     assert first["missing_confirmations"] == baseline_snapshot["missing_confirmations"]
     assert baseline == baseline_snapshot
@@ -92,6 +101,7 @@ def test_off_runtime_skips_without_reading_config_or_constructing_client() -> No
     load_config.assert_not_called()
     init_client.assert_not_called()
     assert result["llm_status"] == "skipped"
+    assert result["fallback_used"] is False
     assert result["candidate_actions"] == baseline["candidate_actions"]
 
 
@@ -107,8 +117,9 @@ def test_only_explicit_api_runtime_reads_api_configuration() -> None:
             baseline_brain=baseline,
             runtime_mode="api",
         )
-    load_config.assert_called_once_with()
-    assert result["llm_status"] == "skipped"
+    load_config.assert_called_once_with(runtime_config=None)
+    assert result["llm_status"] == "not_configured"
+    assert result["fallback_used"] is True
 
 
 def test_invalid_agent_brain_runtime_mode_is_rejected() -> None:

@@ -11,9 +11,7 @@ def _export(raw_pipeline_result):
         case_id="FB_EXPORT_TEST",
         system_name="full_system",
         run_config={
-            "llm_mode": "mock",
-            "input_llm_mode": "mock",
-            "agent_brain_llm_mode": "mock_api",
+            "agent_brain_mode": "llm_mock",
             "dynamic_state_backend": "case_snapshot",
             "retrieval_top_k": 5,
         },
@@ -55,13 +53,7 @@ def test_prediction_export_normalizes_evidence_layer_objects(raw_pipeline_result
     rule = prediction["trace"]["rule_evidence_layer"]["matches"][0]
     evidence = prediction["trace"]["knowledge_evidence_layer"]["results"][0]
     state = prediction["trace"]["dynamic_state_layer"]["states"][0]
-    aliases = prediction["trace"]["legacy_trace_aliases"]
-
-    assert aliases == {
-        "rule_filter_4a": "rule_evidence_layer",
-        "evidence_4b": "knowledge_evidence_layer",
-        "dynamic_state_4c": "dynamic_state_layer",
-    }
+    assert "legacy_trace_aliases" not in prediction["trace"]
     assert "rule_filter_4a" not in prediction["trace"]
     assert "evidence_4b" not in prediction["trace"]
     assert "dynamic_state_4c" not in prediction["trace"]
@@ -80,6 +72,31 @@ def test_prediction_export_normalizes_evidence_layer_objects(raw_pipeline_result
         "supports",
     }
     assert state["timestamp"] == "2026-07-09T10:00:00+08:00"
+
+
+def test_prediction_trace_separates_authoritative_facts_from_model_assessment(
+    raw_pipeline_result,
+):
+    authoritative = {
+        "risk_level": "high",
+        "fire_type": "electrical_fire",
+        "smoke_level": "high",
+    }
+    model_assessment = {
+        "summary": "Model-assisted bounded assessment.",
+        "risk_reasoning": "Audit-only reasoning.",
+        "key_findings": [],
+    }
+    raw_pipeline_result["agent_output"]["situation_summary"] = authoritative
+    raw_pipeline_result["agent_output"][
+        "llm_situation_assessment"
+    ] = model_assessment
+
+    prediction = _export(raw_pipeline_result)
+    agent_trace = prediction["trace"]["agent_brain"]
+
+    assert agent_trace["authoritative_situation_summary"] == authoritative
+    assert agent_trace["llm_situation_assessment"] == model_assessment
 
 
 def test_unmapped_fields_are_exported_as_diagnostics(raw_pipeline_result):
