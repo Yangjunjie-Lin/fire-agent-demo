@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -12,12 +10,6 @@ from fire_agent_demo.foundation.static_update import (
     read_jsonl,
     write_jsonl,
 )
-from fire_agent_demo.llm.client import (
-    SiliconFlowLLMClient,
-    load_llm_config_from_env,
-)
-
-
 DEFAULT_REVIEW_QUEUE_PATH = DEFAULT_STATIC_UPDATE_DIR / "review_queue.jsonl"
 
 REVIEW_STATUSES = {
@@ -56,154 +48,32 @@ def write_review_queue(
     write_jsonl(path, records)
 
 
-def deterministic_fallback_review(
+def deterministic_review(
     candidate: dict[str, Any],
 ) -> dict[str, Any]:
     return {
-        "review_method": "deterministic_fallback",
+        "review_method": "deterministic_rule_prescreen",
         "status": "needs_human_review",
         "confidence_score": 0.5,
         "confidence_level": "medium",
         "uncertainty_flags": [
-            "llm_review_unavailable",
+            "automatic_approval_prohibited",
             "manual_review_required",
         ],
         "review_recommendation": (
-            "needs_human_review: no API key or LLM review unavailable. "
-            "Do not approve for ingestion automatically."
+            "needs_human_review: deterministic pre-screening never approves "
+            "ingestion automatically."
         ),
         "approved_for_ingestion": False,
     }
 
 
-def extract_json_object(text: str) -> dict[str, Any] | None:
-    text = text.strip()
-
-    fenced = re.search(
-        r"```(?:json)?\s*(\{.*?\})\s*```",
-        text,
-        flags=re.S,
-    )
-
-    if fenced:
-        text = fenced.group(1)
-
-    start = text.find("{")
-    end = text.rfind("}")
-
-    if start < 0 or end < start:
-        return None
-
-    try:
-        payload = json.loads(text[start : end + 1])
-    except json.JSONDecodeError:
-        return None
-
-    return payload if isinstance(payload, dict) else None
-
-
-def normalize_ai_review(payload: dict[str, Any]) -> dict[str, Any]:
-    confidence_score = payload.get("confidence_score", 0.5)
-
-    try:
-        confidence_score = float(confidence_score)
-    except (TypeError, ValueError):
-        confidence_score = 0.5
-
-    confidence_score = max(0.0, min(1.0, confidence_score))
-
-    confidence_level = str(payload.get("confidence_level") or "medium")
-
-    if confidence_level not in {"low", "medium", "high"}:
-        confidence_level = "medium"
-
-    uncertainty_flags = payload.get("uncertainty_flags")
-
-    if not isinstance(uncertainty_flags, list):
-        uncertainty_flags = ["invalid_uncertainty_flags_schema"]
-
-    review_recommendation = str(
-        payload.get("review_recommendation")
-        or "needs_human_review"
-    )
-
-    return {
-        "review_method": "llm_schema_review",
-        "status": "needs_human_review",
-        "confidence_score": confidence_score,
-        "confidence_level": confidence_level,
-        "uncertainty_flags": [
-            str(flag)
-            for flag in uncertainty_flags
-        ],
-        "review_recommendation": review_recommendation,
-        "approved_for_ingestion": False,
-    }
-
-
-def run_llm_review(candidate: dict[str, Any]) -> dict[str, Any]:
-    config = load_llm_config_from_env()
-
-    if config is None:
-        return deterministic_fallback_review(candidate)
-
-    client = SiliconFlowLLMClient(config)
-
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are reviewing a static fire-safety knowledge update candidate. "
-                "Return JSON only. You must not approve ingestion. "
-                "Only produce confidence_score, confidence_level, "
-                "uncertainty_flags, and review_recommendation."
-            ),
-        },
-        {
-            "role": "user",
-            "content": json.dumps(
-                {
-                    "task": "Review this update candidate for human review triage.",
-                    "constraints": [
-                        "Do not approve ingestion automatically.",
-                        "Do not update 4A/4B/4C processed assets.",
-                        "Final ingestion requires human approval.",
-                    ],
-                    "candidate": candidate,
-                    "required_schema": {
-                        "confidence_score": "float from 0.0 to 1.0",
-                        "confidence_level": "low|medium|high",
-                        "uncertainty_flags": ["string"],
-                        "review_recommendation": "string",
-                    },
-                },
-                ensure_ascii=False,
-                indent=2,
-            ),
-        },
-    ]
-
-    try:
-        result = client.chat(messages)
-    except Exception:
-        return deterministic_fallback_review(candidate)
-
-    payload = extract_json_object(str(result.get("content") or ""))
-
-    if payload is None:
-        fallback = deterministic_fallback_review(candidate)
-        fallback["uncertainty_flags"].append("llm_response_not_valid_json")
-        return fallback
-
-    return normalize_ai_review(payload)
-
-
 def build_review_item(
     candidate: dict[str, Any],
     *,
-    ai_review: dict[str, Any] | None = None,
+    prescreen: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    ai_review = ai_review or deterministic_fallback_review(candidate)
+    prescreen = prescreen or deterministic_review(candidate)
 
     return {
         "review_item_id": f"REV_{candidate.get('candidate_id')}",
@@ -223,20 +93,20 @@ def build_review_item(
         "current_clean_text_hash": candidate.get("current_clean_text_hash"),
         "created_at": utc_now_iso(),
         "status": "pending",
-        "ai_review": {
-            "review_method": ai_review.get("review_method"),
-            "status": ai_review.get("status"),
-            "confidence_score": ai_review.get("confidence_score"),
-            "confidence_level": ai_review.get("confidence_level"),
-            "uncertainty_flags": ai_review.get("uncertainty_flags", []),
-            "review_recommendation": ai_review.get("review_recommendation"),
+        "deterministic_prescreen": {
+            "review_method": prescreen.get("review_method"),
+            "status": prescreen.get("status"),
+            "confidence_score": prescreen.get("confidence_score"),
+            "confidence_level": prescreen.get("confidence_level"),
+            "uncertainty_flags": prescreen.get("uncertainty_flags", []),
+            "review_recommendation": prescreen.get("review_recommendation"),
         },
         "human_review": None,
         "approved_for_ingestion": False,
         "auto_ingestion_allowed": False,
         "processed_asset_update_allowed": False,
         "notes": [
-            "AI review is triage only and cannot approve ingestion.",
+            "Deterministic pre-screening cannot approve ingestion.",
             "Human approval sets approved_for_ingestion=true and may trigger the controlled 4B evidence/KG rebuild.",
             "Candidate generation itself does not write 4A/4B/4C processed assets.",
             "Source approval does not validate each generated KG relation.",
@@ -246,21 +116,14 @@ def build_review_item(
 
 def build_review_queue(
     candidates: list[dict[str, Any]],
-    *,
-    use_llm: bool = True,
 ) -> list[dict[str, Any]]:
     review_items: list[dict[str, Any]] = []
 
     for candidate in candidates:
-        if use_llm:
-            ai_review = run_llm_review(candidate)
-        else:
-            ai_review = deterministic_fallback_review(candidate)
-
         review_items.append(
             build_review_item(
                 candidate,
-                ai_review=ai_review,
+                prescreen=deterministic_review(candidate),
             )
         )
 
@@ -310,7 +173,10 @@ def merge_review_queue(
                     "approved_for_ingestion",
                     False,
                 ),
-                "ai_review": existing.get("ai_review") or item.get("ai_review"),
+                "deterministic_prescreen": existing.get(
+                    "deterministic_prescreen"
+                )
+                or item.get("deterministic_prescreen"),
                 "stale_in_latest_run": False,
             }
         else:
@@ -369,11 +235,10 @@ def generate_review_queue(
     *,
     candidates_path: Path | str = DEFAULT_UPDATE_CANDIDATES_PATH,
     review_queue_path: Path | str = DEFAULT_REVIEW_QUEUE_PATH,
-    use_llm: bool = True,
     persist: bool = True,
 ) -> dict[str, Any]:
     candidates = load_update_candidates(candidates_path)
-    new_review_items = build_review_queue(candidates, use_llm=use_llm)
+    new_review_items = build_review_queue(candidates)
     review_items = new_review_items
 
     if persist:
@@ -394,7 +259,9 @@ def generate_review_queue(
                 "source_id": item.get("source_id"),
                 "status": item.get("status"),
                 "approved_for_ingestion": item.get("approved_for_ingestion"),
-                "ai_confidence_level": as_dict(item.get("ai_review")).get(
+                "prescreen_confidence_level": as_dict(
+                    item.get("deterministic_prescreen")
+                ).get(
                     "confidence_level"
                 ),
             }

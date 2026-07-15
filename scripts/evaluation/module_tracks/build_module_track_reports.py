@@ -199,7 +199,7 @@ def _benefits_from_seed_results(
 
 def _metric_snapshot(module_id: str, full_metrics: dict[str, Any]) -> dict[str, Any]:
     metric_names = {
-        "semantic_adapter": ["robustness_under_noisy_input", "consistency_under_paraphrase"],
+        "input_canonicalizer": ["robustness_under_noisy_input", "consistency_under_paraphrase"],
         "safe_router": ["required_tool_f1", "routing_decision_f1", "scenario_tool_f1"],
         "rule_evidence_layer": ["citation_support_rate", "blocked_action_recall"],
         "knowledge_evidence_layer": ["evidence_recall_at_k", "evidence_ndcg_at_k", "hallucinated_citation_rate"],
@@ -251,7 +251,7 @@ def _build_claims_report(
         "- Proven: Existing reports distinguish `diagnostic_trace_intervention` from `causal_reexecution`.",
         "- Proven: Re-executed causal ablation artifacts exist for rule evidence, knowledge evidence, dynamic state, risk assessment, agent brain, safety checker, and HITL when the seed result files are present.",
         "- Partially proven: Module contribution can be measured only for modules with valid causal re-execution artifacts and verified disabled-module call counts.",
-        "- Unproven: Semantic adapter, whole SAFE-Router, and composer final gate causal contributions, because clean disable switches/re-execution artifacts are not currently registered.",
+        "- Unproven: whole-pipeline real-world effectiveness and paper-level statistical significance; SAFE-Router stage switches now use causal re-execution.",
         "- Unproven: Real-world emergency effectiveness or deployment safety; the benchmark is offline.",
         "- Unproven: Expert-level annotation validity; seed_curated labels are manually curated but not independently expert-adjudicated.",
         "- Unproven: Full GraphRAG effectiveness; the knowledge layer is lightweight hybrid lexical/vector/graph retrieval, GraphRAG-style, not full GraphRAG.",

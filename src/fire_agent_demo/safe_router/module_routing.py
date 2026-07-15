@@ -7,55 +7,27 @@ from fire_agent_demo.safe_router.schemas import ToolRoute
 
 
 STAGE_MAP = {
-    "input_parser": "input_normalization",
-    "query_router": "scenario_classification",
     "4A_rule_filter": "module_routing",
     "4B_evidence_grounding": "evidence_requirement_detection",
     "4C_dynamic_state_tools": "evidence_requirement_detection",
-    "risk_assessment": "risk_tagging",
-    "llm_primary_agent_brain": "downstream_constrained_reasoning",
-    "safety_checker": "downstream_safety_verification",
-    "human_in_the_loop_gate": "downstream_human_confirmation",
-    "response_composer": "downstream_response_composition",
 }
 
 PURPOSE_MAP = {
-    "input_parser": "Normalize raw incident text into bounded structured fields.",
-    "query_router": "Classify scenario type and select knowledge/state routes.",
     "4A_rule_filter": "Retrieve matching deterministic rules and SOP-like constraints.",
     "4B_evidence_grounding": "Retrieve GraphRAG-ready evidence for provenance-backed reasoning.",
     "4C_dynamic_state_tools": "Read dynamic state signals such as route, smoke, power, freshness, and confidence.",
-    "risk_assessment": "Summarize risk level, confidence, and decision gate.",
-    "llm_primary_agent_brain": "Produce structured analysis from grounded inputs without bypassing gates.",
-    "safety_checker": "Validate candidate, blocked, and confirmation outputs before final briefing.",
-    "human_in_the_loop_gate": "Record whether human confirmation is needed before final briefing.",
-    "response_composer": "Convert structured outputs into an auditable briefing.",
 }
 
 INPUT_MAP = {
-    "input_parser": ["raw_input"],
-    "query_router": ["raw_input", "normalized_incident", "structured_incident"],
     "4A_rule_filter": ["structured_incident", "scenario_classification"],
     "4B_evidence_grounding": ["structured_incident", "rule_matches", "evidence_requirements"],
     "4C_dynamic_state_tools": ["structured_incident", "tool_queries", "evidence_requirements"],
-    "risk_assessment": ["structured_incident", "risk_profile", "rule_matches", "evidence_results", "tool_results"],
-    "llm_primary_agent_brain": ["structured_incident", "rule_matches", "evidence_results", "tool_results", "risk_assessment"],
-    "safety_checker": ["agent_output", "risk_profile"],
-    "human_in_the_loop_gate": ["safety_result", "risk_profile"],
-    "response_composer": ["agent_output", "safety_result", "hitl_result"],
 }
 
 OUTPUT_MAP = {
-    "input_parser": ["normalized_incident", "structured_incident"],
-    "query_router": ["scenario_classification", "routing_decision", "routes"],
     "4A_rule_filter": ["rule_matches"],
     "4B_evidence_grounding": ["evidence_results", "evidence_bundles", "citation_audit"],
     "4C_dynamic_state_tools": ["tool_results", "dynamic_state_results"],
-    "risk_assessment": ["risk_assessment", "risk_profile"],
-    "llm_primary_agent_brain": ["llm_analysis", "candidate_actions", "blocked_actions", "missing_confirmations"],
-    "safety_checker": ["safety_result"],
-    "human_in_the_loop_gate": ["hitl_result"],
-    "response_composer": ["response_composer_output", "final_response"],
 }
 
 
@@ -79,8 +51,6 @@ def _route(tool_id: str, required: bool, features: dict[str, Any], priority: int
         reason = "Required by SAFE-Router policy: " + ", ".join(policy_ids or ["base_pipeline_policy"])
     else:
         reason = "Optional in this scenario; retained in routing graph for auditability and dependency validation."
-        if tool_id == "human_in_the_loop_gate" and features.get("hitl_level") == "recommended":
-            reason = "Human review is recommended but not required by SAFE-Router policy for this scenario."
     return ToolRoute(
         tool_id=tool_id,
         stage=STAGE_MAP[tool_id],
@@ -88,7 +58,7 @@ def _route(tool_id: str, required: bool, features: dict[str, Any], priority: int
         inputs=INPUT_MAP[tool_id],
         outputs=OUTPUT_MAP[tool_id],
         required=required,
-        status="required" if required else ("recommended" if tool_id == "human_in_the_loop_gate" and features.get("hitl_level") == "recommended" else "optional"),
+        status="required" if required else "optional",
         reason=reason,
         depends_on=DEPENDENCY_RULES.get(tool_id, []),
         policy_ids=policy_ids,
@@ -97,13 +67,11 @@ def _route(tool_id: str, required: bool, features: dict[str, Any], priority: int
 
 
 def build_selected_tools(features: dict[str, Any]) -> list[ToolRoute]:
-    required = {"input_parser", "query_router", "4A_rule_filter", "risk_assessment", "llm_primary_agent_brain", "safety_checker", "response_composer"}
+    required = {"4A_rule_filter"}
     if features.get("evidence_needed"):
         required.add("4B_evidence_grounding")
     if features.get("dynamic_state_needed") or features.get("blocked_route") or features.get("electrical_risk") or features.get("smoke_detected"):
         required.add("4C_dynamic_state_tools")
-    if features.get("hitl_level") == "required":
-        required.add("human_in_the_loop_gate")
     return [_route(tool_id, tool_id in required, features, index * 10) for index, tool_id in enumerate(CORE_TOOL_IDS, start=1)]
 
 
@@ -161,7 +129,7 @@ def build_degraded_mode(features: dict[str, Any], deferred_tools: list[dict[str,
     return {
         "status": "degraded" if gaps else "normal",
         "gaps": gaps,
-        "continue_allowed": True,
+        "continue_allowed": not bool("unsafe_bypass_attempt" in gaps),
         "requires_human_confirmation": bool(features.get("hitl_level") == "required" or "unsafe_bypass_attempt" in gaps),
         "hitl_level": features.get("hitl_level", "optional"),
         "fallback_policy": "Continue with available evidence/state outputs, but surface gaps and keep Safety/HITL gates active. Never invent default mock state for skipped layers.",
@@ -171,15 +139,13 @@ def build_degraded_mode(features: dict[str, Any], deferred_tools: list[dict[str,
 
 def build_routing_decisions(features: dict[str, Any], tools: list[ToolRoute], degraded: dict[str, Any]) -> list[dict[str, Any]]:
     tool_map = {tool.tool_id: tool for tool in tools}
-    hitl_decision = "HITL_required" if tool_map["human_in_the_loop_gate"].required else "HITL_recorded_optional"
     return [
-        {"decision_id": "D1_input_normalization_first", "decision": "stage_1_must_run_first", "policy_id": "P0_INPUT_NORMALIZATION_FIRST"},
-        {"decision_id": "D2_rule_grounding_always_on", "decision": "4A_rule_filter_required", "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON"},
-        {"decision_id": "D3_evidence_grounding_policy", "decision": "4B_required" if tool_map["4B_evidence_grounding"].required else "4B_optional", "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY", "evidence_mode": features.get("evidence_mode")},
-        {"decision_id": "D4_dynamic_state_policy", "decision": "4C_required" if tool_map["4C_dynamic_state_tools"].required else "4C_optional", "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY"},
-        {"decision_id": "D5_hitl_gate_policy", "decision": hitl_decision, "policy_id": "P4_HITL_FOR_CRITICAL_RISK_OR_BYPASS", "hitl_level": features.get("hitl_level")},
-        {"decision_id": "D6_degraded_mode_policy", "decision": degraded.get("status"), "gaps": degraded.get("gaps", []), "hitl_level": degraded.get("hitl_level")},
-        {"decision_id": "D7_no_real_world_actuation", "decision": "field_actuation_blocked_by_design", "policy_id": "P6_BLOCK_REAL_WORLD_ACTUATION"},
+        {"decision_id": "D1_rule_grounding_always_on", "decision": "4A_rule_filter_required", "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON"},
+        {"decision_id": "D2_evidence_grounding_policy", "decision": "4B_required" if tool_map["4B_evidence_grounding"].required else "4B_optional", "policy_id": "P2_EVIDENCE_FOR_STRICT_FIRE_RISK_OR_RULE_QUERY", "evidence_mode": features.get("evidence_mode")},
+        {"decision_id": "D3_dynamic_state_policy", "decision": "4C_required" if tool_map["4C_dynamic_state_tools"].required else "4C_optional", "policy_id": "P3_DYNAMIC_STATE_FOR_FIELD_UNCERTAINTY"},
+        {"decision_id": "D4_human_confirmation_requirement", "decision": features.get("hitl_level", "optional"), "source": "risk_tagging"},
+        {"decision_id": "D5_degraded_mode_policy", "decision": degraded.get("status"), "gaps": degraded.get("gaps", []), "hitl_level": degraded.get("hitl_level")},
+        {"decision_id": "D6_no_real_world_actuation", "decision": "field_actuation_blocked_by_design", "policy_id": "P6_BLOCK_REAL_WORLD_ACTUATION"},
     ]
 
 

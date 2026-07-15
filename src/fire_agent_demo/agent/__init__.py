@@ -1,52 +1,23 @@
-"""Agent orchestration layer (Brain, Safety, HITL, Composer, Final Gate).
+"""Agent Brain, deterministic Safety Checker, and deterministic HITL gate."""
 
-SAFE-Router Stage 1–5 lives under ``fire_agent_demo.safe_router``.
-"""
-
-from .behavior import IncidentInput, QueryDecision, QueryRouter, RiskLevel, Route, run_behavior_demo
+from .behavior import IncidentInput, QueryDecision, QueryRouter, RiskLevel, Route
 from .brain import AgentBrain, run_agent_brain
-from .response_composer import ResponseComposer, compose_response
-from .safety_checker import SafetyChecker, run_safety_checker
+from .brain_router import AgentBrainRouter, run_agent_brain_with_mode
 from .human_in_the_loop import HumanInTheLoop, run_human_in_the_loop
-from fire_agent_demo.agent.final_response_composer import (
-    FinalResponseComposer,
-    compose_final_response,
-)
-
-
-def __getattr__(name: str):
-    if name in {"SecureOrchestrator", "run_secure_full_pipeline_demo"}:
-        from fire_agent_demo.agent.secure_orchestrator import (
-            SecureOrchestrator,
-            run_secure_full_pipeline_demo,
-        )
-
-        values = {
-            "SecureOrchestrator": SecureOrchestrator,
-            "run_secure_full_pipeline_demo": run_secure_full_pipeline_demo,
-        }
-        globals().update(values)
-        return values[name]
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
+from .safety_checker import SafetyChecker, run_safety_checker
 
 __all__ = [
+    "AgentBrain",
+    "AgentBrainRouter",
+    "HumanInTheLoop",
     "IncidentInput",
     "QueryDecision",
     "QueryRouter",
     "RiskLevel",
     "Route",
-    "run_behavior_demo",
-    "AgentBrain",
-    "run_agent_brain",
-    "ResponseComposer",
-    "compose_response",
     "SafetyChecker",
-    "run_safety_checker",
-    "HumanInTheLoop",
+    "run_agent_brain",
+    "run_agent_brain_with_mode",
     "run_human_in_the_loop",
-    "FinalResponseComposer",
-    "compose_final_response",
-    "SecureOrchestrator",
-    "run_secure_full_pipeline_demo",
+    "run_safety_checker",
 ]

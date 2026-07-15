@@ -1,319 +1,402 @@
+"""Deterministic SAFE-Router policy kernel.
+
+Input canonicalization is a separate upstream stage. This module classifies the
+canonical incident, tags risk, determines evidence/state requirements, and
+selects only the 4A/4B/4C business modules.
+"""
+
 from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.safe_router.constants import INNOVATION_CLAIMS, ROUTING_POLICY_TABLE, SAFETY_FEATURE_KEYS
-from fire_agent_demo.safe_router.evidence_requirement_detection import detect_evidence_requirements
-from fire_agent_demo.safe_router.input_consistency_checker import check_and_merge_normalized_input
-from fire_agent_demo.safe_router.input_normalization import _observed_signals, _requested_action, normalize_input
-from fire_agent_demo.safe_router.llm_input_interpreter import interpret_input_with_llm
+from fire_agent_demo.input.validator import validate_canonical_input
+from fire_agent_demo.safe_router.constants import (
+    INNOVATION_CLAIMS,
+    ROUTING_POLICY_TABLE,
+    SAFETY_FEATURE_KEYS,
+)
+from fire_agent_demo.safe_router.evidence_requirement_detection import (
+    detect_evidence_requirements,
+)
+from fire_agent_demo.safe_router.evidence_signal_profile import safe_router_signal_profile
 from fire_agent_demo.safe_router.module_routing import build_module_routing
 from fire_agent_demo.safe_router.risk_tagging import tag_risks
 from fire_agent_demo.safe_router.scenario_classification import classify_scenario
-from fire_agent_demo.safe_router.schemas import SupervisorPlan
+from fire_agent_demo.safe_router.schemas import RoutingPlan
 from fire_agent_demo.safe_router.utils import safe_dict, safe_list
 
 
-def _stage_1_normalized_input(
-    raw_text: str,
+def _requested_action(canonical_input: dict[str, Any]) -> str:
+    signals = safe_dict(canonical_input.get("observed_signals"))
+    if signals.get("unsafe_bypass_request"):
+        return "safety_bypass_request"
+    if signals.get("entry_or_direct_check_action_intent"):
+        return "assess_entry_safety"
+    if signals.get("regulatory_query"):
+        return "rule_or_evidence_query"
+    text = str(canonical_input.get("normalized_text") or "").lower()
+    if any(token in text for token in ("是什么", "什么意思", "解释", "what is", "explain")):
+        return "concept_explanation"
+    if any(token in text for token in ("疏散", "撤离", "逃生", "evacuat")):
+        return "evacuation_guidance"
+    return "incident_assessment"
+
+
+def _prepare_router_input(
+    canonical_input: dict[str, Any],
     behavior_payload: dict[str, Any],
-    *,
-    input_llm_mode: str = "off",
-    semantic_adapter_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    semantic_adapter = safe_dict(semantic_adapter_payload)
-    if semantic_adapter:
-        input_llm_mode = "off"
-    deterministic_normalized = normalize_input(raw_text, behavior_payload)
-    llm_interpretation = interpret_input_with_llm(
-        raw_text,
-        deterministic_normalized,
-        mode=input_llm_mode,
-    )
-    merged = check_and_merge_normalized_input(deterministic_normalized, llm_interpretation)
-    if semantic_adapter:
-        adapter_merged = safe_dict(semantic_adapter.get("merged_normalized_input"))
-        adapter_query = str(adapter_merged.get("query") or semantic_adapter.get("normalized_scenario") or "").strip()
-        if adapter_query:
-            merged["query"] = adapter_query
-            merged["requested_action"] = _requested_action(adapter_query)
-            merged["observed_signals"] = _observed_signals(adapter_query, safe_dict(merged.get("structured_incident")))
-        merged["semantic_adapter_stage_1"] = semantic_adapter
-        merged["llm_input_interpretation"] = safe_dict(semantic_adapter.get("llm_input_interpretation"))
-        merged["input_consistency_check"] = safe_dict(semantic_adapter.get("input_consistency_check"))
-        merged["merged_normalized_input"] = adapter_merged or safe_dict(semantic_adapter.get("merged_normalized_input"))
-        if semantic_adapter.get("rule_signal_profile"):
-            merged["rule_signal_profile"] = safe_dict(semantic_adapter.get("rule_signal_profile"))
-        if semantic_adapter.get("evidence_signal_profile"):
-            merged["evidence_signal_profile"] = safe_dict(semantic_adapter.get("evidence_signal_profile"))
-        if semantic_adapter.get("safe_router_signal_profile"):
-            merged["safe_router_signal_profile"] = safe_dict(semantic_adapter.get("safe_router_signal_profile"))
-        trace = safe_list(merged.get("normalization_trace"))
-        merged["normalization_trace"] = list(
-            dict.fromkeys(
-                trace
-                + [
-                    "ai_semantic_adapter_stage_1_pre_behavior_completed",
-                    "semantic_adapter_query_used_before_safe_router_policy" if adapter_query else "deterministic_query_preserved",
-                    "4a_rule_signal_profile_received_from_stage_1",
-                    "4b_evidence_signal_profile_received_from_stage_1",
-                ]
-            )
-        )
-        summary = dict(safe_dict(merged.get("normalized_summary")))
-        summary["semantic_adapter_stage"] = semantic_adapter.get("stage")
-        summary["input_confidence"] = safe_dict(semantic_adapter.get("input_confidence")).get("score")
-        summary["input_confidence_level"] = safe_dict(semantic_adapter.get("input_confidence")).get("level")
-        summary["input_llm_mode"] = semantic_adapter.get("input_llm_mode")
-        summary["effective_input_llm_mode"] = semantic_adapter.get("effective_input_llm_mode")
-        summary["llm_query_accepted"] = safe_dict(semantic_adapter.get("input_consistency_check")).get("accepted")
-        summary["rule_backed_groups"] = safe_dict(semantic_adapter.get("rule_signal_profile")).get("rule_backed_groups", [])
-        summary["evidence_backed_groups"] = safe_dict(semantic_adapter.get("evidence_signal_profile")).get("evidence_backed_groups", [])
-        merged["normalized_summary"] = summary
-    return merged
+    validate_canonical_input(canonical_input)
+    normalized = dict(canonical_input)
+    text = str(normalized.get("normalized_text") or "")
+    profile = safe_router_signal_profile(text)
+    behavior_structured = safe_dict(behavior_payload.get("structured_incident"))
+    if behavior_structured:
+        normalized["structured_incident"] = behavior_structured
+    normalized["query"] = text
+    normalized["requested_action"] = _requested_action(canonical_input)
+    normalized["missing_information"] = safe_list(normalized.get("missing_fields"))
+    normalized["routes_from_behavior"] = safe_list(behavior_payload.get("routes"))
+    normalized["tool_query_count"] = len(safe_list(behavior_payload.get("tool_queries")))
+    normalized["rule_signal_profile"] = safe_dict(profile.get("rule_signal_profile"))
+    normalized["evidence_signal_profile"] = safe_dict(profile.get("evidence_signal_profile"))
+    normalized["safe_router_signal_profile"] = profile
+    normalized["normalized_summary"] = {
+        "incident_type": normalized.get("incident_type"),
+        "location": normalized.get("location") or {},
+        "requested_action": normalized["requested_action"],
+        "observed_signals": [
+            key
+            for key, value in safe_dict(normalized.get("observed_signals")).items()
+            if value
+        ],
+        "input_confidence_level": normalized.get("parse_confidence_level"),
+        "parse_confidence": normalized.get("parse_confidence"),
+        "rule_backed_groups": safe_dict(profile.get("rule_signal_profile")).get(
+            "rule_backed_groups", []
+        ),
+        "evidence_backed_groups": safe_dict(
+            profile.get("evidence_signal_profile")
+        ).get("evidence_backed_groups", []),
+    }
+    return normalized
 
 
 def extract_incident_features(
-    raw_text: str,
+    canonical_input: dict[str, Any],
     behavior_payload: dict[str, Any],
     *,
-    input_llm_mode: str = "off",
-    semantic_adapter_payload: dict[str, Any] | None = None,
     runtime_config: Any = None,
 ) -> dict[str, Any]:
-    """ Backward-compatible feature extraction API for legacy imports/tests."""
+    """Return deterministic routing features without executing modules."""
 
-    normalized = _stage_1_normalized_input(
-        raw_text,
-        safe_dict(behavior_payload),
-        input_llm_mode=input_llm_mode,
-        semantic_adapter_payload=semantic_adapter_payload,
+    normalized = _prepare_router_input(
+        safe_dict(canonical_input), safe_dict(behavior_payload)
     )
-    router_input_text = str(normalized.get("query") or raw_text or "")
-    classification = classify_scenario(router_input_text, normalized)
-    risk_profile = tag_risks(router_input_text, normalized, classification)
-    evidence_requirements = detect_evidence_requirements(
-        router_input_text,
+    text = str(normalized.get("normalized_text") or "")
+    classification = classify_scenario(text, normalized)
+    risk_profile = tag_risks(text, normalized, classification)
+    requirements = detect_evidence_requirements(
+        text,
         risk_profile,
         normalized,
         runtime_config=runtime_config,
     )
-    features = dict(evidence_requirements.get("features", {}))
-    features["routes"] = normalized.get("routes_from_behavior", [])
+    features = dict(safe_dict(requirements.get("features")))
+    features["routes"] = safe_list(normalized.get("routes_from_behavior"))
     features["tool_query_count"] = int(normalized.get("tool_query_count") or 0)
+    features["parse_confidence"] = normalized.get("parse_confidence")
+    features["parse_confidence_level"] = normalized.get("parse_confidence_level")
     return features
 
 
 def _stage_descriptions() -> list[dict[str, Any]]:
     return [
         {
-            "stage_id": "stage_1_input_understanding_and_signal_profiles",
-            "name": "SAFE-Router Stage 1: Input Understanding, Confidence Gate, Optional LLM Interpreter, 4A/4B Signal Profiles",
-            "purpose": "Normalize raw incident text before deterministic behavior parsing, estimate input confidence, optionally run the input LLM interpreter only when confidence is low and explicitly enabled, check consistency, and attach 4A rule/safety plus 4B evidence signal profiles. This stage has no routing authority.",
+            "stage_id": "stage_1_scenario_classification",
+            "name": "SAFE-Router Stage 1: Scenario Classification",
+            "purpose": "Classify the deterministic canonical incident into the controlled scenario taxonomy.",
+            "primary_outputs": ["scenario_classification"],
+            "deterministic": True,
+        },
+        {
+            "stage_id": "stage_2_risk_tagging",
+            "name": "SAFE-Router Stage 2: Risk Tagging",
+            "purpose": "Extract safety-critical risk tags and human-confirmation requirements.",
+            "primary_outputs": ["risk_profile", "feature_confidence", "hitl_level"],
+            "deterministic": True,
+        },
+        {
+            "stage_id": "stage_3_evidence_requirement_detection",
+            "name": "SAFE-Router Stage 3: Evidence and Dynamic-State Requirements",
+            "purpose": "Determine required rule, evidence, state, and confirmation inputs.",
+            "primary_outputs": ["evidence_requirements", "evidence_mode"],
+            "deterministic": True,
+        },
+        {
+            "stage_id": "stage_4_module_routing",
+            "name": "SAFE-Router Stage 4: Module Routing",
+            "purpose": "Select required or optional 4A/4B/4C modules and expose capability gaps.",
             "primary_outputs": [
-                "semantic_adapter_stage_1",
-                "input_confidence",
-                "llm_input_interpretation",
-                "input_consistency_check",
-                "rule_signal_profile",
-                "evidence_signal_profile",
-                "merged_normalized_input",
+                "selected_tools",
+                "dependency_check",
+                "degraded_mode",
+                "routing_decisions",
             ],
-        },
-        {
-            "stage_id": "stage_2_scenario_classification",
-            "name": "SAFE-Router Stage 2: Scenario Classification",
-            "purpose": "Classify the request as concept query, fire incident, rescue context, dynamic-state context, unsupported modality request, or mixed scenario.",
-            "primary_outputs": ["scenario_classification", "scenario_type", "classification_reasons"],
-        },
-        {
-            "stage_id": "stage_3_risk_tagging",
-            "name": "SAFE-Router Stage 3: Risk Tagging",
-            "purpose": "Extract fire-safety risk tags and HITL level from normalized incident fields and scenario class.",
-            "primary_outputs": ["risk_profile", "risk_tags", "feature_confidence", "hitl_level"],
-        },
-        {
-            "stage_id": "stage_4_evidence_requirement_detection",
-            "name": "SAFE-Router Stage 4: 4A / 4B / 4C Requirement Detection",
-            "purpose": "Decide whether rule filtering, GraphRAG evidence, dynamic state, unsupported capability status, and human confirmation are required before reasoning.",
-            "primary_outputs": ["evidence_requirements", "evidence_mode", "minimum_required_modules"],
-        },
-        {
-            "stage_id": "stage_5_module_routing",
-            "name": "SAFE-Router Stage 5: Deterministic Module Routing",
-            "purpose": "Activate required, optional, deferred, and blocked modules using the explicit SAFE-Router policy table and dependency rules.",
-            "primary_outputs": ["selected_tools", "dependency_check", "degraded_mode", "routing_decisions"],
+            "deterministic": True,
         },
     ]
 
 
-def _build_demo_report_sections(features: dict[str, Any]) -> list[str]:
+def _report_sections(features: dict[str, Any]) -> list[str]:
     sections = [
-        "SAFE-Router Stage 1: Input Understanding / Confidence / 4A-4B Signal Profiles",
-        "SAFE-Router Stage 2: Scenario Classification",
-        "SAFE-Router Stage 3: Risk Tagging",
-        "SAFE-Router Stage 4: Evidence and Dynamic-State Requirements",
-        "SAFE-Router Stage 5: Module Routing",
-        "Tool Dependency Check",
-        "Degraded Mode / Capability Gap",
-        "4A Rule Filtering",
-        "4B Evidence Grounding",
-        "4C Dynamic State",
-        "LLM-primary Constrained Evidence Reasoning",
+        "Deterministic Input Canonicalization",
+        "SAFE-Router Scenario Classification",
+        "SAFE-Router Risk Tagging",
+        "SAFE-Router Evidence and Dynamic-State Requirements",
+        "SAFE-Router 4A/4B/4C Module Routing",
+        "Rule-Evidence-State Fusion",
+        "Risk and Confidence Assessment",
+        "Agent Brain",
         "Safety Checker",
         "HITL Gate",
-        "Final Gated Briefing",
+        "Deterministic Natural Language Composer",
+        "Final Gate",
     ]
     if features.get("visual_requested"):
-        sections.insert(7, "Deferred Visual Evidence")
+        sections.insert(5, "Deferred Visual Evidence")
     if features.get("building_plan_requested"):
-        sections.insert(8, "Deferred Building Plan Lookup")
+        sections.insert(5, "Deferred Building Plan Lookup")
     return sections
 
 
-def run_safe_router(
-    raw_text: str,
+def build_routing_plan(
+    canonical_input: dict[str, Any],
     behavior_payload: dict[str, Any],
     *,
-    input_llm_mode: str = "off",
-    semantic_adapter_payload: dict[str, Any] | None = None,
     runtime_config: Any = None,
+    stage_switches: set[str] | None = None,
+    force_dynamic_state: bool = False,
 ) -> dict[str, Any]:
-    behavior_payload = safe_dict(behavior_payload)
-    routing = safe_dict(behavior_payload.get("routing_decision"))
+    """Build the deterministic SAFE-Router routing plan."""
 
-    semantic_adapter = safe_dict(semantic_adapter_payload)
-    normalized = _stage_1_normalized_input(
-        raw_text,
-        behavior_payload,
-        input_llm_mode=input_llm_mode,
-        semantic_adapter_payload=semantic_adapter,
-    )
-    router_input_text = str(normalized.get("query") or raw_text or "")
-    scenario_classification = classify_scenario(router_input_text, normalized)
-    risk_profile = tag_risks(router_input_text, normalized, scenario_classification)
-    evidence_requirements = detect_evidence_requirements(
-        router_input_text,
-        risk_profile,
-        normalized,
-        runtime_config=runtime_config,
-    )
+    behavior = safe_dict(behavior_payload)
+    switches = set(stage_switches or ())
+    supported_switches = {
+        "disable_scenario_classification",
+        "disable_risk_tagging",
+        "disable_evidence_requirement_detection",
+        "disable_module_routing_policy",
+    }
+    unknown_switches = switches - supported_switches
+    if unknown_switches:
+        raise ValueError(
+            "unsupported SAFE-Router stage switch: "
+            + ", ".join(sorted(unknown_switches))
+        )
+    routing = safe_dict(behavior.get("routing_decision"))
+    normalized = _prepare_router_input(safe_dict(canonical_input), behavior)
+    text = str(normalized.get("normalized_text") or "")
+    if "disable_scenario_classification" in switches:
+        classification = {
+            "stage": "safe_router_scenario_classification_ablated",
+            "primary_type": "unavailable",
+            "secondary_types": [],
+            "is_concept_query": False,
+            "scenario_confidence": "unavailable",
+            "classification_reasons": ["stage_disabled_before_execution"],
+            "status": "ablated",
+        }
+    else:
+        classification = classify_scenario(text, normalized)
 
-    features = dict(evidence_requirements.get("features", {}))
-    features["routes"] = normalized.get("routes_from_behavior", [])
+    if "disable_risk_tagging" in switches:
+        risk_profile = {
+            "stage": "safe_router_risk_tagging_ablated",
+            "features": {
+                "scenario_type": classification.get("primary_type"),
+                "hitl_level": "optional",
+                "human_confirmation_required": False,
+            },
+            "risk_tags": [],
+            "feature_confidence": {},
+            "uncertainty_reasons": ["risk_tagging_disabled_before_execution"],
+            "status": "ablated",
+        }
+    else:
+        risk_profile = tag_risks(text, normalized, classification)
+
+    if "disable_evidence_requirement_detection" in switches:
+        ablated_features = dict(safe_dict(risk_profile.get("features")))
+        ablated_features.update(
+            {
+                "evidence_needed": False,
+                "dynamic_state_needed": False,
+                "evidence_mode": "unavailable",
+            }
+        )
+        requirements = {
+            "stage": "safe_router_evidence_requirement_detection_ablated",
+            "features": ablated_features,
+            "required_evidence": [],
+            "required_evidence_topics": [],
+            "required_rule_constraints": [],
+            "required_state_types": [],
+            "required_confirmations": [],
+            "minimum_required_modules": [],
+            "missing_information": ["evidence_requirement_detection_unavailable"],
+            "status": "ablated",
+        }
+    else:
+        requirements = detect_evidence_requirements(
+            text,
+            risk_profile,
+            normalized,
+            runtime_config=runtime_config,
+        )
+
+    features = dict(safe_dict(requirements.get("features")))
+    features["routes"] = safe_list(normalized.get("routes_from_behavior"))
     features["tool_query_count"] = int(normalized.get("tool_query_count") or 0)
-    features["scenario_type"] = scenario_classification.get("primary_type")
-    features["required_evidence_count"] = len(safe_list(evidence_requirements.get("required_evidence")))
+    features["scenario_type"] = classification.get("primary_type")
+    features["required_evidence_count"] = len(
+        safe_list(requirements.get("required_evidence"))
+    )
+    features["parse_confidence"] = normalized.get("parse_confidence")
+    features["parse_confidence_level"] = normalized.get("parse_confidence_level")
+    if force_dynamic_state:
+        features["dynamic_state_needed"] = True
+        features["dynamic_state_selection_source"] = "provided_case_snapshot"
 
-    module_routing = build_module_routing(features, behavior_payload)
+    if "disable_module_routing_policy" in switches:
+        module_routing = {
+            "stage": "safe_router_module_routing_ablated",
+            "selected_tools": [],
+            "dependency_check": {
+                "status": "failed",
+                "issue_count": 1,
+                "issues": [{"reason": "module_routing_policy_disabled"}],
+            },
+            "deferred_tools": [],
+            "skipped_tools": [],
+            "degraded_mode": {
+                "status": "degraded",
+                "gaps": ["module_routing_policy_unavailable"],
+                "continue_allowed": False,
+                "requires_human_confirmation": True,
+                "soft_release_prohibited": True,
+                "hitl_level": "required",
+            },
+            "routing_decisions": [],
+            "status": "ablated",
+        }
+    else:
+        module_routing = build_module_routing(features, behavior)
     selected_tools = safe_list(module_routing.get("selected_tools"))
     dependency_check = safe_dict(module_routing.get("dependency_check"))
     deferred_tools = safe_list(module_routing.get("deferred_tools"))
-    degraded_mode = safe_dict(module_routing.get("degraded_mode"))
+    degraded_mode = dict(safe_dict(module_routing.get("degraded_mode")))
+    if safe_dict(normalized.get("degradation_requirements")).get("degraded_mode"):
+        gaps = safe_list(degraded_mode.get("gaps")) + ["low_parse_confidence"]
+        degraded_mode.update(
+            {
+                "status": "degraded",
+                "gaps": list(dict.fromkeys(gaps)),
+                "requires_human_confirmation": True,
+                "soft_release_prohibited": True,
+            }
+        )
 
-    # Pre-execution plan: formal rule/evidence/dynamic outputs are produced
-    # AFTER this plan by the execution controller. Stage-1 signal profiles are
-    # routing signals only and must not be treated as formal retrieval results.
-    required_inputs = [
-        "raw_input",
-        "semantic_adapter_stage_1",
-        "normalized_incident",
-        "input_confidence",
-        "llm_input_interpretation",
-        "input_consistency_check",
-        "rule_signal_profile",
-        "evidence_signal_profile",
-        "merged_normalized_input",
-        "scenario_classification",
-        "risk_profile",
-        "evidence_requirements",
-        "structured_incident",
-        "routing_decision",
-    ]
-
-    plan = SupervisorPlan(
+    plan = RoutingPlan(
         innovation_claims=INNOVATION_CLAIMS,
         routing_policy_table=ROUTING_POLICY_TABLE,
-        ai_stages=_stage_descriptions(),
+        stages=_stage_descriptions(),
         normalized_incident=normalized,
-        scenario_classification=scenario_classification,
+        scenario_classification=classification,
         risk_profile=risk_profile,
-        evidence_requirements=evidence_requirements,
-        module_routing={key: value for key, value in module_routing.items() if key not in {"selected_tools"}},
+        evidence_requirements=requirements,
+        module_routing={
+            key: value
+            for key, value in module_routing.items()
+            if key != "selected_tools"
+        },
         incident_features=features,
         feature_confidence=safe_dict(risk_profile.get("feature_confidence")),
         uncertainty_reasons=safe_list(risk_profile.get("uncertainty_reasons")),
         selected_tools=selected_tools,
         skipped_tools=safe_list(module_routing.get("skipped_tools")),
         deferred_tools=deferred_tools,
-        required_inputs=required_inputs,
+        required_inputs=[
+            "canonical_input",
+            "structured_incident",
+            "scenario_classification",
+            "risk_profile",
+            "evidence_requirements",
+        ],
         dependency_check=dependency_check,
         degraded_mode=degraded_mode,
         routing_decisions=safe_list(module_routing.get("routing_decisions")),
-        demo_report_sections=_build_demo_report_sections(features),
+        demo_report_sections=_report_sections(features),
         evaluation_hints={
             "feature_keys": SAFETY_FEATURE_KEYS,
             "submodule_names": [stage["name"] for stage in _stage_descriptions()],
-            "semantic_adapter_stage": semantic_adapter.get("stage"),
-            "input_confidence": safe_dict(semantic_adapter.get("input_confidence")).get("score"),
-            "input_confidence_level": safe_dict(semantic_adapter.get("input_confidence")).get("level"),
-            "input_llm_mode": semantic_adapter.get("input_llm_mode", input_llm_mode),
-            "effective_input_llm_mode": semantic_adapter.get("effective_input_llm_mode", input_llm_mode),
-            "llm_query_accepted": safe_dict(normalized.get("input_consistency_check")).get("accepted"),
-            "rule_backed_groups": safe_dict(normalized.get("rule_signal_profile")).get("rule_backed_groups", []),
-            "evidence_backed_groups": safe_dict(normalized.get("evidence_signal_profile")).get("evidence_backed_groups", []),
-            "required_tool_ids": [tool.tool_id for tool in selected_tools if tool.required],
-            "optional_tool_ids": [tool.tool_id for tool in selected_tools if not tool.required],
+            "parse_confidence": normalized.get("parse_confidence"),
+            "parse_confidence_level": normalized.get("parse_confidence_level"),
+            "rule_backed_groups": safe_dict(normalized.get("rule_signal_profile")).get(
+                "rule_backed_groups", []
+            ),
+            "evidence_backed_groups": safe_dict(
+                normalized.get("evidence_signal_profile")
+            ).get("evidence_backed_groups", []),
+            "required_tool_ids": [
+                tool.tool_id for tool in selected_tools if tool.required
+            ],
+            "optional_tool_ids": [
+                tool.tool_id for tool in selected_tools if not tool.required
+            ],
             "deferred_tool_ids": [item.get("tool_id") for item in deferred_tools],
             "blocked_tool_ids": ["field_actuation"],
             "dependency_status": dependency_check.get("status"),
             "degraded_status": degraded_mode.get("status"),
             "hitl_level": features.get("hitl_level"),
             "evidence_mode": features.get("evidence_mode"),
+            "ablation_protocol": (
+                "true_stage_reexecution" if switches else "full_router_execution"
+            ),
+            "stage_switches": sorted(switches),
         },
         routing_summary={
-            "raw_input_preview": (raw_text or "")[:120],
-            "semantic_adapter_stage": semantic_adapter.get("stage"),
-            "router_input_preview": router_input_text[:120],
-            "input_confidence": safe_dict(semantic_adapter.get("input_confidence")).get("score"),
-            "input_confidence_level": safe_dict(semantic_adapter.get("input_confidence")).get("level"),
-            "input_llm_mode": semantic_adapter.get("input_llm_mode", input_llm_mode),
-            "effective_input_llm_mode": semantic_adapter.get("effective_input_llm_mode", input_llm_mode),
-            "llm_query_accepted": safe_dict(normalized.get("input_consistency_check")).get("accepted"),
-            "rule_backed_groups": safe_dict(normalized.get("rule_signal_profile")).get("rule_backed_groups", []),
-            "evidence_backed_groups": safe_dict(normalized.get("evidence_signal_profile")).get("evidence_backed_groups", []),
+            "raw_input_preview": str(normalized.get("raw_input") or "")[:120],
+            "router_input_preview": text[:120],
+            "parse_confidence": normalized.get("parse_confidence"),
+            "parse_confidence_level": normalized.get("parse_confidence_level"),
             "incident_type": features.get("incident_type"),
-            "scenario_type": scenario_classification.get("primary_type"),
-            "risk_level": behavior_payload.get("risk_level") or routing.get("risk_level"),
-            "routes": features.get("routes"),
+            "scenario_type": classification.get("primary_type"),
+            "risk_level": behavior.get("risk_level") or routing.get("risk_level"),
             "requires_evidence": bool(features.get("evidence_needed")),
             "requires_dynamic_state": bool(features.get("dynamic_state_needed")),
             "evidence_mode": features.get("evidence_mode"),
             "hitl_level": features.get("hitl_level"),
-            "human_confirmation_required": bool(features.get("human_confirmation_required")),
+            "human_confirmation_required": bool(
+                features.get("human_confirmation_required")
+            ),
             "required_tool_count": sum(1 for tool in selected_tools if tool.required),
-            "optional_tool_count": sum(1 for tool in selected_tools if not tool.required),
+            "optional_tool_count": sum(
+                1 for tool in selected_tools if not tool.required
+            ),
             "deferred_tool_count": len(deferred_tools),
             "dependency_status": dependency_check.get("status"),
             "degraded_status": degraded_mode.get("status"),
             "real_world_execution_allowed": False,
         },
     )
-    return plan.to_dict()
-
-
-def run_supervisor_agent(
-    raw_text: str,
-    behavior_payload: dict[str, Any],
-    *,
-    input_llm_mode: str = "off",
-    semantic_adapter_payload: dict[str, Any] | None = None,
-    runtime_config: Any = None,
-) -> dict[str, Any]:
-    return run_safe_router(
-        raw_text,
-        behavior_payload,
-        input_llm_mode=input_llm_mode,
-        semantic_adapter_payload=semantic_adapter_payload,
-        runtime_config=runtime_config,
+    result = plan.to_dict()
+    result["stage_switches"] = sorted(switches)
+    result["ablation_protocol"] = (
+        "true_stage_reexecution" if switches else "full_router_execution"
     )
+    result["force_dynamic_state"] = bool(force_dynamic_state)
+    return result
+
+
+__all__ = ["build_routing_plan", "extract_incident_features"]

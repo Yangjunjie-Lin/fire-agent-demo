@@ -82,11 +82,11 @@ def main() -> int:
     )
     method_id = args.method_id
     model_id = args.model_id or "mock_offline"
-    llm_mode = "mock" if "mock" in model_id.lower() else "api"
+    agent_brain_mode = "llm_mock" if "mock" in model_id.lower() else "llm_api"
     is_mock, mock_reason = is_mock_method_run(
         method_id=method_id,
         model_id=model_id,
-        llm_mode=llm_mode,
+        agent_brain_mode=agent_brain_mode,
     )
     effective_mode = "smoke" if is_mock else args.mode
     if args.mode == "formal" and is_mock:
@@ -209,7 +209,7 @@ def main() -> int:
         resource_track="closed_book",
         evaluation_track="A_shared_outcome",
         model_id=model_id,
-        llm_mode=llm_mode,
+        agent_brain_mode=agent_brain_mode,
         temperature=args.temperature if effective_mode == "formal" else None,
         max_tokens=args.max_tokens if effective_mode == "formal" else None,
         seed=args.seed if effective_mode == "formal" else None,
@@ -265,7 +265,7 @@ def main() -> int:
         ),
         "method_id": method_id,
         "model_id": model_id,
-        "llm_mode": llm_mode,
+        "agent_brain_mode": agent_brain_mode,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
     }
     if not args.dry_run:

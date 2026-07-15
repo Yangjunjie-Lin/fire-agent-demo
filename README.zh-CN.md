@@ -6,11 +6,13 @@
 
 > 本项目仅用于研究与本地实验，不授权任何真实世界应急执行、现场设备控制或自动化应急响应。
 
-本项目不训练或微调基础大语言模型。LLM API 仅作为受约束推理组件；后续优化集中于规则与证据资源扩充、系统权重与阈值校准、模块消融和 Benchmark 驱动评估。
+本项目不训练或微调基础大语言模型。只有 Agent Brain 允许调用 LLM；其余阶段均采用确定性逻辑并保持 fail-closed。
+
+确定性的 `situation_summary` 是 Safety Checker 与 HITL 使用的权威结构化态势。LLM 可以生成受限的 `llm_situation_assessment`，但不得覆盖或重新定义场景事实、风险等级、路由结果或动态状态。Stage Contract 会在最终释放前独立复核 mandatory actions、blocks 与 confirmations。
 
 ## 架构
 
-Route-first 主线：场景输入 → SAFE-Router Stage 1–5 → 按需执行 4A/4B/4C → 风险评估 → 受约束 LLM 推理 → Safety / HITL → Final Gated Briefing → Evaluation Record。
+主线：确定性输入规范化 → SAFE-Router → 按需执行 4A/4B/4C → 风险/置信度 → Agent Brain → Safety/HITL → 确定性 Composer → Final Gate。业务流程外的确定性 `PipelineSupervisor` 负责请求、资源、阶段契约、timeout、provenance 和单 LLM 边界验证。
 
 架构源文档（唯一权威）：[`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md)。英文索引：[`docs/en/README.md`](docs/en/README.md)。
 
@@ -20,7 +22,7 @@ Route-first 主线：场景输入 → SAFE-Router Stage 1–5 → 按需执行 4
 | --- | --- |
 | `real_world_execution_allowed` | 恒为 `false` |
 | 基础模型微调 | 不在项目范围 |
-| LLM 使用 | 仅 API 推理，且经安全门控 |
+| LLM 使用 | 仅 Agent Brain；`deterministic`、`llm_mock` 或 `llm_api` |
 | 持久化默认 | 关闭（`allow_persist=false`） |
 
 ## 运行
@@ -28,6 +30,7 @@ Route-first 主线：场景输入 → SAFE-Router Stage 1–5 → 按需执行 4
 ```bash
 python scripts/run_scenario.py \
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --agent-brain-mode deterministic \
   --full
 ```
 
@@ -43,7 +46,7 @@ python scripts/run_scenario.py \
 ```bash
 python scripts/evaluation/fireagent_bench/compare_methods.py \
   --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
-  --llm-mode mock
+  --agent-brain-mode llm_mock
 ```
 
 ## 资源实验
@@ -108,7 +111,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 | 项 | 状态 |
 | --- | --- |
 | 统一场景入口 | `scripts/run_scenario.py` |
-| Route-first 管线 | 已实现 |
+| 单 LLM 边界监督管线 | 已实现 |
 | FireAgent-Bench + interop | 见 `docs/en/evaluation/fireagent_bench/` |
 | 正式 artifact freeze | `fireagent_bench/reproduce_paper_artifacts.py` |
 | 真实世界执行 | 禁用 |

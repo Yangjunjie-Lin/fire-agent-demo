@@ -12,7 +12,7 @@ python scripts/modules/04_run_kg_graphrag_evidence.py
 python scripts/modules/05_run_dynamic_state.py
 python scripts/modules/06_run_rule_evidence_state_fusion.py
 python scripts/modules/07_run_safety_hitl_llm_boundary.py
-python scripts/modules/08_run_llm_briefing.py
+python scripts/modules/08_run_deterministic_composer.py
 ```
 
 Module 02 owns the offline static-knowledge lifecycle. Its `approve` action
@@ -32,7 +32,7 @@ The number reflects the review order of the current research prototype:
 05 dynamic state
 06 rule-evidence-state fusion
 07 safety + HITL + LLM boundary
-08 LLM briefing
+08 deterministic natural-language composer + final gate
 ```
 
 When a new module is inserted into the sequence, shift later numbers forward rather than creating duplicate numbers.

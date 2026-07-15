@@ -14,13 +14,11 @@ from fire_agent_demo.evaluation.resource_experiments.formal_gate import (
 def _experiment(
     *,
     formal_mode: bool,
-    input_llm_mode: str = "off",
-    agent_llm_mode: str = "off",
+    agent_brain_mode: str = "deterministic",
 ) -> SimpleNamespace:
     return SimpleNamespace(
         formal_mode=formal_mode,
-        input_llm_mode=input_llm_mode,
-        agent_llm_mode=agent_llm_mode,
+        agent_brain_mode=agent_brain_mode,
     )
 
 
@@ -109,23 +107,19 @@ def test_formal_unreviewed_assets_fail() -> None:
 
 def test_formal_mock_mode_fails() -> None:
     result = evaluate_formal_experiment_gate(
-        experiment=_experiment(formal_mode=True, input_llm_mode="mock"),
+        experiment=_experiment(formal_mode=True, agent_brain_mode="llm_mock"),
         resource_bundle=_bundle(),
         git_clean=True,
         behind_main=0,
     )
 
     assert result.mock_mode_used is True
-    assert "input_llm_mock_mode" in result.reasons
+    assert "agent_brain_mock_mode" in result.reasons
 
 
 def test_formal_off_off_ok() -> None:
     result = evaluate_formal_experiment_gate(
-        experiment=_experiment(
-            formal_mode=True,
-            input_llm_mode="off",
-            agent_llm_mode="off",
-        ),
+        experiment=_experiment(formal_mode=True, agent_brain_mode="deterministic"),
         resource_bundle=_bundle(),
         git_clean=True,
         behind_main=0,

@@ -39,8 +39,8 @@ def test_extract_prediction_trace_does_not_require_gold_fields():
             "llm_status": "skipped",
             "llm_usage": {},
         },
-        "supervisor_plan": {"selected_tools": [], "routing_decisions": []},
-        "semantic_adapter": {},
+        "routing_plan": {"selected_tools": [], "routing_decisions": []},
+        "canonical_input": {},
         "matched_rules": [],
         "evidence_results": [],
         "dynamic_state_results": {},
@@ -62,7 +62,7 @@ def test_extract_prediction_trace_does_not_require_gold_fields():
         case=stripped,
         payload=payload,
         method="full_system",
-        llm_mode="mock",
+        agent_brain_mode="llm_mock",
         latency_ms=1.0,
     )
     assert pred["case_id"] == case["case_id"]

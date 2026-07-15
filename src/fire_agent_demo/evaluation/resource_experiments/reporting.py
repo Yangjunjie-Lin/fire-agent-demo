@@ -40,8 +40,7 @@ def render_summary_md(
         f"(shard_case_count={manifest.get('shard_case_count')})",
         f"- resource_bundle_id: `{manifest.get('resource_bundle_id')}`",
         f"- runtime_config_id: `{manifest.get('runtime_config_id')}`",
-        f"- input_llm_mode / agent_llm_mode: "
-        f"`{manifest.get('input_llm_mode')}` / `{manifest.get('agent_llm_mode')}`",
+        f"- agent_brain_mode: `{manifest.get('agent_brain_mode')}`",
         f"- git: `{manifest.get('branch')}` @ `{manifest.get('source_commit_sha')}`",
         f"- git_clean_at_start: `{manifest.get('git_clean_at_start')}`",
         f"- formal_eligible: `{manifest.get('formal_eligible')}`",

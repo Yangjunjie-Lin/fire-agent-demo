@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/agent_brain_v3/llm_agent_decision.schema.json",
+  "title": "Constrained LLM Agent Brain Decision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "situation_assessment",
+    "selected_actions",
+    "additional_uncertainties",
+    "evidence_gaps",
+    "global_reasoning_summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "constrained-llm-agent-brain-v1"
+    },
+    "situation_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "risk_reasoning", "key_findings"],
+      "properties": {
+        "summary": {"type": "string", "minLength": 1},
+        "risk_reasoning": {"type": "string", "minLength": 1},
+        "key_findings": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        }
+      }
+    },
+    "selected_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action_id",
+          "priority",
+          "reasoning",
+          "supporting_rule_ids",
+          "supporting_evidence_chunk_ids",
+          "supporting_state_ids",
+          "requires_human_confirmation"
+        ],
+        "properties": {
+          "action_id": {"type": "string", "pattern": "^ACT_[A-Z0-9_]+$"},
+          "priority": {"type": "integer", "minimum": 1},
+          "reasoning": {"type": "string", "minLength": 1},
+          "supporting_rule_ids": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+            "uniqueItems": true
+          },
+          "supporting_evidence_chunk_ids": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+            "uniqueItems": true
+          },
+          "supporting_state_ids": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+            "uniqueItems": true
+          },
+          "requires_human_confirmation": {"type": "boolean"}
+        }
+      }
+    },
+    "additional_uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uncertainty_type",
+          "description",
+          "required_confirmation_id"
+        ],
+        "properties": {
+          "uncertainty_type": {"type": "string", "minLength": 1},
+          "description": {"type": "string", "minLength": 1},
+          "required_confirmation_id": {
+            "type": "string",
+            "pattern": "^CONFIRM_[A-Za-z0-9_]+$"
+          }
+        }
+      }
+    },
+    "evidence_gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["topic", "reason"],
+        "properties": {
+          "topic": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "global_reasoning_summary": {"type": "string", "minLength": 1}
+  }
+}

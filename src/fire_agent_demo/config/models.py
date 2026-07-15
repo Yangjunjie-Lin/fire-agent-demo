@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Mapping
 
 
@@ -71,9 +71,19 @@ class RiskConfig:
 
 @dataclass(frozen=True, slots=True)
 class SafeRouterConfig:
-    optional_llm_confidence_threshold: float = 0.78
+    parse_confidence_degraded_threshold: float = 0.78
     evidence_required_threshold: float = 0.5
     dynamic_state_threshold: float = 0.5
+
+
+@dataclass(frozen=True, slots=True)
+class AgentBrainConfig:
+    default_mode: str = "deterministic"
+    provider: str = "siliconflow"
+    model: str = "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B"
+    timeout_seconds: float = 120.0
+    max_tokens: int = 1200
+    temperature: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,14 +101,33 @@ class ExecutionConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class StageTimeoutConfig:
+    input_canonicalizer: float = 5.0
+    incident_parsing: float = 5.0
+    safe_router: float = 5.0
+    module_execution: float = 60.0
+    risk_assessment: float = 10.0
+    agent_brain: float = 125.0
+    safety_checker: float = 10.0
+    hitl_gate: float = 10.0
+    composer: float = 10.0
+    final_gate: float = 10.0
+
+    def to_dict(self) -> dict[str, float]:
+        return {key: float(value) for key, value in asdict(self).items()}
+
+
+@dataclass(frozen=True, slots=True)
 class RuntimeConfig:
     schema_version: str
     config_id: str
     retrieval: RetrievalConfig
     risk: RiskConfig
     safe_router: SafeRouterConfig
+    agent_brain: AgentBrainConfig
     safety: SafetyConfig
     execution: ExecutionConfig
+    stage_timeouts: StageTimeoutConfig = field(default_factory=StageTimeoutConfig)
     description: str = ""
 
     def to_resolved_dict(self) -> dict[str, Any]:
@@ -110,8 +139,10 @@ class RuntimeConfig:
         retrieval = payload.get("retrieval") or {}
         risk = payload.get("risk") or {}
         safe_router = payload.get("safe_router") or {}
+        agent_brain = payload.get("agent_brain") or {}
         safety = payload.get("safety") or {}
         execution = payload.get("execution") or {}
+        stage_timeouts = payload.get("stage_timeouts") or {}
         return cls(
             schema_version=str(payload["schema_version"]),
             config_id=str(payload["config_id"]),
@@ -119,6 +150,8 @@ class RuntimeConfig:
             retrieval=RetrievalConfig(**dict(retrieval)),
             risk=RiskConfig(**dict(risk)),
             safe_router=SafeRouterConfig(**dict(safe_router)),
+            agent_brain=AgentBrainConfig(**dict(agent_brain)),
             safety=SafetyConfig(**dict(safety)),
             execution=ExecutionConfig(**dict(execution)),
+            stage_timeouts=StageTimeoutConfig(**dict(stage_timeouts)),
         )

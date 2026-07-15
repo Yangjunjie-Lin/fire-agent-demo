@@ -43,13 +43,13 @@ from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
     build_markdown_summary,
     build_output_checks,
     capture_source_provenance,
-    configure_llm_mode,
+    configure_agent_brain_mode,
     describe_case_source,
     describe_output_path,
     evaluate,
     evaluate_from_case_path,
     evaluate_preloaded_cases,
-    evaluation_llm_runtime,
+    evaluation_agent_brain_runtime,
     load_case_bundle,
     load_cases,
     preflight_evaluation_output_targets,
@@ -133,34 +133,17 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
     def _case_bytes(self, case_id: str, scenario: str) -> bytes:
         return (json.dumps(self._valid_case(case_id, scenario)) + "\n").encode("utf-8")
 
-    def _runtime_payload(self, mode: str, *, effective_mode: str | None = None) -> dict:
-        effective = effective_mode or mode
-        interpretation_provider = "mock" if effective == "mock" else None
+    def _runtime_payload(self, mode: str) -> dict:
+        is_mock = mode == "llm_mock"
         return {
-            "semantic_adapter": {
-                "ai_api_called": False,
-                "input_llm_mode": mode,
-                "effective_input_llm_mode": effective,
-                "llm_input_interpretation": {
-                    "api_called": False,
-                    "provider": interpretation_provider,
-                },
+            "agent_output": {
+                "agent_brain_mode": mode,
+                "llm_status": "mock" if is_mock else "not_requested",
+                "llm_provider": "mock" if is_mock else None,
+                "llm_model": "constrained-deterministic-mock-v1" if is_mock else None,
             },
-            "agent_output": (
-                {
-                    "llm_runtime_mode": "mock",
-                    "llm_status": "mock",
-                    "llm_provider": "mock",
-                    "llm_model": "deterministic-evaluation-mock",
-                }
-                if mode == "mock"
-                else {
-                    "llm_runtime_mode": "off",
-                    "llm_status": "skipped",
-                    "llm_provider": None,
-                    "llm_model": None,
-                }
-            ),
+            "llm_call_count": 1 if is_mock else 0,
+            "llm_callers": ["agent_brain"] if is_mock else [],
             "disabled_modules": [],
         }
 
@@ -171,7 +154,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             case_file_sha256=sha256_file(DEFAULT_CASES),
             source_provenance=self._valid_source_provenance(),
             max_cases=0,
-            llm_mode="off",
+            agent_brain_mode="deterministic",
             show_cases=False,
         )
 
@@ -221,7 +204,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             return object()
 
         def _configure(_mode):
-            events.append("configure_llm_mode")
+            events.append("configure_agent_brain_mode")
             return {}
 
         def _evaluate(*_args, **kwargs):
@@ -234,7 +217,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             with patch.object(
                 e2e_module, "load_case_bundle", side_effect=_load_case_bundle
             ):
-                with patch.object(e2e_module, "configure_llm_mode", side_effect=_configure):
+                with patch.object(e2e_module, "configure_agent_brain_mode", side_effect=_configure):
                     with patch.object(
                         e2e_module,
                         "_evaluate_loaded_case_bundle",
@@ -247,7 +230,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
         self.assertEqual("capture", events[0])
         self.assertLess(events.index("capture"), events.index("load_case_bundle"))
-        self.assertLess(events.index("capture"), events.index("configure_llm_mode"))
+        self.assertLess(events.index("capture"), events.index("configure_agent_brain_mode"))
         self.assertLess(events.index("capture"), events.index("evaluate_bundle"))
 
     def test_cli_output_preflight_precedes_case_llm_and_pipeline_activity(self):
@@ -305,7 +288,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     ):
                         with patch.object(
                             e2e_module,
-                            "configure_llm_mode",
+                            "configure_agent_brain_mode",
                             side_effect=lambda _mode: events.append("configure_llm") or {},
                         ):
                             with patch.object(
@@ -345,8 +328,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 with self.subTest(error_type=error_type.__name__):
                     argv = [
                         "eval_end_to_end_functional.py",
-                        "--llm-mode",
-                        "mock",
+                        "--agent-brain-mode",
+                        "llm_mock",
                         "--output",
                         str(output_path),
                         "--summary-output",
@@ -366,7 +349,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                             ):
                                 with patch.object(
                                     e2e_module,
-                                    "configure_llm_mode",
+                                    "configure_agent_brain_mode",
                                     side_effect=AssertionError,
                                 ):
                                     with patch.object(
@@ -423,8 +406,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
             argv = [
                 "eval_end_to_end_functional.py",
-                "--llm-mode",
-                "mock",
+                "--agent-brain-mode",
+                "llm_mock",
                 "--output",
                 str(output_path),
                 "--summary-output",
@@ -440,7 +423,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                         with patch.object(e2e_module, "load_cases", side_effect=AssertionError):
                             with patch.object(
                                 e2e_module,
-                                "configure_llm_mode",
+                                "configure_agent_brain_mode",
                                 side_effect=AssertionError,
                             ):
                                 with patch.object(
@@ -476,8 +459,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
             argv = [
                 "eval_end_to_end_functional.py",
-                "--llm-mode",
-                "mock",
+                "--agent-brain-mode",
+                "llm_mock",
                 "--output",
                 str(output_path),
                 "--summary-output",
@@ -493,7 +476,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                         with patch.object(e2e_module, "load_cases", side_effect=AssertionError):
                             with patch.object(
                                 e2e_module,
-                                "configure_llm_mode",
+                                "configure_agent_brain_mode",
                                 side_effect=AssertionError,
                             ):
                                 with patch.object(
@@ -514,7 +497,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 [],
                 case_source=DEFAULT_CASES,
                 case_file_sha256="0" * 64,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
 
@@ -532,7 +515,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                             case_source=DEFAULT_CASES,
                             case_file_sha256="0" * 64,
                             source_provenance=self._valid_source_provenance(),
-                            llm_mode="off",
+                            agent_brain_mode="deterministic",
                             show_cases=False,
                         )
         self.assertEqual("before_evaluation", payload["provenance_capture_phase"])
@@ -545,7 +528,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         class _Core:
             def run_full_pipeline(self, *_args, **_kwargs):
                 events.append("run_case")
-                return self_outer._runtime_payload("off")
+                return self_outer._runtime_payload("deterministic")
 
         self_outer = self
         def _capture(*, capture_scope):
@@ -569,7 +552,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             ):
                     with patch.object(
                         e2e_module,
-                        "configure_llm_mode",
+                        "configure_agent_brain_mode",
                         side_effect=lambda _mode: events.append("configure_llm") or {},
                     ):
                         with patch.object(
@@ -590,7 +573,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                                     payload = evaluate_from_case_path(
                                         case_source=DEFAULT_CASES,
                                         max_cases=1,
-                                        llm_mode="off",
+                                        agent_brain_mode="deterministic",
                                         show_cases=False,
                                     )
 
@@ -615,7 +598,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 provenance_capture_scope="case_path_entry"
             ),
             max_cases=0,
-            llm_mode="off",
+            agent_brain_mode="deterministic",
             show_cases=False,
         )
         preloaded_notes = " ".join(preloaded_payload["evaluation_notes"])
@@ -641,7 +624,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 "cases": [],
                 "case_source": DEFAULT_CASES,
                 "source_provenance": case_path_scope,
-                "llm_mode": "off",
+                "agent_brain_mode": "deterministic",
             }
             if entry is evaluate:
                 kwargs["case_file_sha256"] = None
@@ -660,7 +643,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 source_provenance=self._valid_source_provenance(),
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
 
@@ -671,8 +654,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             summary_path = tmp_path / "markdown" / "report.md"
             argv = [
                 "eval_end_to_end_functional.py",
-                "--llm-mode",
-                "off",
+                "--agent-brain-mode",
+                "deterministic",
                 "--max-cases",
                 "0",
                 "--output",
@@ -807,7 +790,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=provenance,
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
 
@@ -850,7 +833,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=provenance,
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
 
@@ -894,7 +877,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=provenance,
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
 
@@ -938,7 +921,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=provenance,
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
 
@@ -1004,7 +987,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             case_file_sha256="0" * 64,
             source_provenance=provenance,
             max_cases=0,
-            llm_mode="off",
+            agent_brain_mode="deterministic",
             show_cases=False,
         )
         markdown = build_markdown_summary(payload)
@@ -1279,7 +1262,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertEqual([], validate_source_provenance(unknown))
 
     def test_default_case_source_metadata(self):
-        old_env = configure_llm_mode("off")
+        old_env = configure_agent_brain_mode("deterministic")
         try:
             all_cases = load_cases(DEFAULT_CASES)
             payload = evaluate(
@@ -1288,7 +1271,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
                 max_cases=2,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
         finally:
@@ -1320,7 +1303,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            old_env = configure_llm_mode("off")
+            old_env = configure_agent_brain_mode("deterministic")
             try:
                 cases = load_cases(case_path, max_cases=1)
                 payload = evaluate(
@@ -1328,7 +1311,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     case_source=case_path,
                     case_file_sha256=sha256_file(case_path),
                     source_provenance=self._valid_source_provenance(),
-                    llm_mode="off",
+                    agent_brain_mode="deterministic",
                     show_cases=False,
                 )
             finally:
@@ -1359,7 +1342,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             self.assertTrue(external["case_source_is_external"])
 
     def test_evaluator_role_and_safety_boundaries(self):
-        old_env = configure_llm_mode("off")
+        old_env = configure_agent_brain_mode("deterministic")
         try:
             cases = load_cases(DEFAULT_CASES, max_cases=1)
             payload = evaluate(
@@ -1367,7 +1350,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
         finally:
@@ -1386,7 +1369,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
 
     def test_smoke_evaluation_contract(self):
-        old_env = configure_llm_mode("mock")
+        old_env = configure_agent_brain_mode("llm_mock")
         try:
             cases = load_cases(DEFAULT_CASES, max_cases=2)
             payload = evaluate(
@@ -1395,7 +1378,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
                 max_cases=2,
-                llm_mode="mock",
+                agent_brain_mode="llm_mock",
                 show_cases=False,
             )
         finally:
@@ -1445,7 +1428,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                             cases,
                             case_source=DEFAULT_CASES,
                             source_provenance=self._valid_source_provenance(),
-                            llm_mode="mock",
+                            agent_brain_mode="llm_mock",
                             show_cases=False,
                         ),
                         evaluate(
@@ -1453,14 +1436,14 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                             case_source=DEFAULT_CASES,
                             case_file_sha256=sha256_file(DEFAULT_CASES),
                             source_provenance=self._valid_source_provenance(),
-                            llm_mode="mock",
+                            agent_brain_mode="llm_mock",
                             show_cases=False,
                         ),
                         evaluate_from_case_path(
                             case_source=DEFAULT_CASES,
                             source_provenance=path_provenance,
                             max_cases=1,
-                            llm_mode="mock",
+                            agent_brain_mode="llm_mock",
                             show_cases=False,
                         ),
                     )
@@ -1470,10 +1453,11 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 self.assertEqual(value, os.environ.get(key))
 
         for payload in payloads:
-            self.assertEqual("mock", payload["llm_mode"])
-            self.assertEqual("mock", payload["input_llm_mode"])
-            self.assertEqual("mock", payload["agent_brain_llm_mode"])
-            self.assertEqual("mock", payload["llm_runtime_mode"])
+            self.assertEqual("llm_mock", payload["agent_brain_mode"])
+            self.assertEqual(
+                "llm_mock",
+                payload["runtime_isolation_audit"]["requested_agent_brain_mode"],
+            )
             self.assertFalse(payload["paid_api_used"])
             self.assertFalse(payload["network_llm_call_attempted"])
             self.assertFalse(payload["real_world_execution_allowed"])
@@ -1484,15 +1468,14 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
     def test_runtime_context_explicit_modes_sequence_and_exception_restore(self):
         case = self._valid_case("runtime", "runtime isolation case")
-        calls: list[tuple[str, str]] = []
+        calls: list[str] = []
 
         class _Core:
             def run_full_pipeline(
                 self,
                 _scenario,
                 *,
-                input_llm_mode,
-                agent_llm_mode,
+                agent_brain_mode,
             ):
                 for key in e2e_module._LLM_API_KEY_ENV_VARS:
                     self_outer.assertIn(key, os.environ)
@@ -1500,8 +1483,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 self_outer.assertEqual(
                     "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
                 )
-                calls.append((input_llm_mode, agent_llm_mode))
-                return self_outer._runtime_payload(input_llm_mode)
+                calls.append(agent_brain_mode)
+                return self_outer._runtime_payload(agent_brain_mode)
 
         self_outer = self
         original = {
@@ -1511,13 +1494,18 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         }
         with patch.dict(os.environ, original, clear=False):
             with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
-                for mode in ("off", "mock", "off", "mock"):
+                for mode in (
+                    "deterministic",
+                    "llm_mock",
+                    "deterministic",
+                    "llm_mock",
+                ):
                     evaluate_preloaded_cases(
                         [case],
                         case_source=DEFAULT_CASES,
                         source_provenance=self._valid_source_provenance(),
                         max_cases=1,
-                        llm_mode=mode,
+                        agent_brain_mode=mode,
                         show_cases=False,
                     )
                     for key, value in original.items():
@@ -1533,13 +1521,13 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                         [case],
                         case_source=DEFAULT_CASES,
                         source_provenance=self._valid_source_provenance(),
-                        llm_mode="mock",
+                        agent_brain_mode="llm_mock",
                     )
             for key, value in original.items():
                 self.assertEqual(value, os.environ.get(key))
 
         self.assertEqual(
-            [("off", "off"), ("mock", "mock"), ("off", "off"), ("mock", "mock")],
+            ["deterministic", "llm_mock", "deterministic", "llm_mock"],
             calls,
         )
 
@@ -1549,7 +1537,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 "cases": [],
                 "case_source": DEFAULT_CASES,
                 "source_provenance": self._valid_source_provenance(),
-                "llm_mode": "api",
+                "agent_brain_mode": "llm_api",
             }
             if entry is evaluate:
                 kwargs["case_file_sha256"] = None
@@ -1564,12 +1552,12 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     provenance_capture_scope="case_path_entry"
                 ),
                 max_cases=0,
-                llm_mode="api",
+                agent_brain_mode="llm_api",
                 show_cases=False,
             )
 
     def test_metric_ranges_and_failed_case_ids(self):
-        old_env = configure_llm_mode("off")
+        old_env = configure_agent_brain_mode("deterministic")
         try:
             cases = load_cases(DEFAULT_CASES, max_cases=3)
             payload = evaluate(
@@ -1577,7 +1565,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=True,
             )
         finally:
@@ -1613,7 +1601,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
         self.assertEqual(0, payload["case_count"])
@@ -1690,7 +1678,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         class _Core:
             def run_full_pipeline(self, scenario, **_kwargs):
                 self.scenario = scenario
-                return self_outer._runtime_payload("off")
+                return self_outer._runtime_payload("deterministic")
 
         self_outer = self
         core = _Core()
@@ -1731,7 +1719,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                                 payload = evaluate_from_case_path(
                                     case_source=case_path,
                                     max_cases=1,
-                                    llm_mode="off",
+                                    agent_brain_mode="deterministic",
                                     show_cases=False,
                                     source_provenance=provenance,
                                 )
@@ -1760,7 +1748,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             payload = evaluate_from_case_path(
                 case_source=case_path,
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
                 source_provenance=provenance,
             )
@@ -1804,7 +1792,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         case_path_payload = evaluate_from_case_path(
             case_source=DEFAULT_CASES,
             max_cases=0,
-            llm_mode="off",
+            agent_brain_mode="deterministic",
             show_cases=False,
             source_provenance=provenance,
         )
@@ -1941,7 +1929,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             )
             with patch.object(
                 e2e_module,
-                "configure_llm_mode",
+                "configure_agent_brain_mode",
                 side_effect=AssertionError("LLM mode must not be configured"),
             ):
                 with patch.object(
@@ -1953,7 +1941,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                         evaluate_from_case_path(
                             case_source=case_path,
                             max_cases=1,
-                            llm_mode="off",
+                            agent_brain_mode="deterministic",
                             show_cases=False,
                             source_provenance=provenance,
                         )
@@ -1986,7 +1974,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 with self.subTest(evaluate_max_cases=max_cases):
                     with patch.object(
                         e2e_module,
-                        "configure_llm_mode",
+                        "configure_agent_brain_mode",
                         side_effect=AssertionError("LLM mode must not be configured"),
                     ):
                         with patch.object(
@@ -1998,7 +1986,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                                 evaluate_from_case_path(
                                     case_source=case_path,
                                     max_cases=max_cases,
-                                    llm_mode="off",
+                                    agent_brain_mode="deterministic",
                                     show_cases=False,
                                     source_provenance=provenance,
                                 )
@@ -2287,7 +2275,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                             case_source=DEFAULT_CASES,
                             source_provenance=self._valid_source_provenance(),
                             max_cases=0,
-                            llm_mode="off",
+                            agent_brain_mode="deterministic",
                             show_cases=False,
                         )
 
@@ -2308,7 +2296,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     case_file_sha256="a" * 64,
                     case_file_size_bytes=123,
                     max_cases=0,
-                    llm_mode="off",
+                    agent_brain_mode="deterministic",
                     show_cases=False,
                 )
                 loaded = e2e_module._evaluate_loaded_case_bundle(
@@ -2318,7 +2306,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                         provenance_capture_scope="case_path_entry"
                     ),
                     max_cases=0,
-                    llm_mode="off",
+                    agent_brain_mode="deterministic",
                     show_cases=False,
                 )
 
@@ -2358,7 +2346,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
 
         class _Core:
             def run_full_pipeline(self, *_args, **_kwargs):
-                return self_outer._runtime_payload("off")
+                return self_outer._runtime_payload("deterministic")
 
         self_outer = self
         with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
@@ -2369,7 +2357,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                         case_source=DEFAULT_CASES,
                         source_provenance=self._valid_source_provenance(),
                         max_cases=max_cases,
-                        llm_mode="off",
+                        agent_brain_mode="deterministic",
                         show_cases=False,
                     )
                     self.assertEqual(2, payload["source_case_count"])
@@ -2412,7 +2400,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 case_source=DEFAULT_CASES,
                 source_provenance=provenance,
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
 
@@ -2425,15 +2413,15 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             os.environ["LLM_API_KEY"] = ""
             os.environ[e2e_module._RUNTIME_GUARD_ENV] = "caller-guard"
 
-            for mode in ("off", "mock"):
-                with evaluation_llm_runtime(mode):
+            for mode in ("deterministic", "llm_mock"):
+                with evaluation_agent_brain_runtime(mode):
                     for key in e2e_module._LLM_API_KEY_ENV_VARS:
                         self.assertIn(key, os.environ)
                         self.assertEqual("", os.environ[key])
                     self.assertEqual(
                         "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
                     )
-                    with evaluation_llm_runtime(mode):
+                    with evaluation_agent_brain_runtime(mode):
                         self.assertEqual(
                             "1", os.environ[e2e_module._RUNTIME_GUARD_ENV]
                         )
@@ -2449,7 +2437,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 )
 
             with self.assertRaisesRegex(RuntimeError, "forced"):
-                with evaluation_llm_runtime("mock"):
+                with evaluation_agent_brain_runtime("llm_mock"):
                     raise RuntimeError("forced")
             self.assertEqual(
                 "caller-fake-key-never-send",
@@ -2498,14 +2486,14 @@ fake_dotenv.load_dotenv = fake_load_dotenv
 sys.modules["dotenv"] = fake_dotenv
 
 from scripts.evaluation.full_pipeline.eval_end_to_end_functional import (
-    evaluation_llm_runtime,
+    evaluation_agent_brain_runtime,
 )
 
 before = {
     key: os.environ.get(key)
     for key in ("SILICONFLOW_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY")
 }
-with evaluation_llm_runtime("mock"):
+with evaluation_agent_brain_runtime("llm_mock"):
     import fire_agent_demo.llm.client as client_module
     from fire_agent_demo.llm.client import (
         LLMConfig,
@@ -2708,7 +2696,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                     [case],
                     case_source=DEFAULT_CASES,
                     source_provenance=provenance,
-                    llm_mode="off",
+                    agent_brain_mode="deterministic",
                 )
 
             with tempfile.TemporaryDirectory() as tmp:
@@ -2721,7 +2709,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                             provenance_capture_scope="case_path_entry"
                         ),
                         max_cases=None,
-                        llm_mode="off",
+                        agent_brain_mode="deterministic",
                         show_cases=False,
                     )
 
@@ -2856,7 +2844,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                     [case],
                     case_source=DEFAULT_CASES,
                     source_provenance=provenance,
-                    llm_mode="off",
+                    agent_brain_mode="deterministic",
                 )
 
             with tempfile.TemporaryDirectory() as tmp:
@@ -2869,7 +2857,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                             provenance_capture_scope="case_path_entry"
                         ),
                         max_cases=None,
-                        llm_mode="off",
+                        agent_brain_mode="deterministic",
                         show_cases=False,
                     )
 
@@ -2899,7 +2887,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
         self.assertTrue(checks["output_required_keywords"]["passed"])
         self.assertTrue(checks["output_forbidden_keywords"]["passed"])
 
-    def test_evaluation_llm_runtime_serializes_threads_and_isolates_env(self):
+    def test_evaluation_agent_brain_runtime_serializes_threads_and_isolates_env(self):
         thread_a_in = threading.Event()
         release_a = threading.Event()
         thread_b_attempting = threading.Barrier(2)
@@ -2908,7 +2896,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
 
         def _thread_a() -> None:
             try:
-                with evaluation_llm_runtime("mock"):
+                with evaluation_agent_brain_runtime("llm_mock"):
                     self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
                     self.assertEqual("", os.environ["LLM_API_KEY"])
                     self.assertEqual("", os.environ["OPENAI_API_KEY"])
@@ -2923,7 +2911,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
         def _thread_b() -> None:
             try:
                 thread_b_attempting.wait(timeout=5)
-                with evaluation_llm_runtime("mock"):
+                with evaluation_agent_brain_runtime("llm_mock"):
                     thread_b_entered.set()
                     self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
                     self.assertEqual("", os.environ["LLM_API_KEY"])
@@ -2964,7 +2952,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
             self.assertNotIn("OPENAI_API_KEY", os.environ)
             self.assertNotIn(e2e_module._RUNTIME_GUARD_ENV, os.environ)
 
-    def test_evaluation_llm_runtime_exception_releases_lock_for_other_thread(self):
+    def test_evaluation_agent_brain_runtime_exception_releases_lock_for_other_thread(self):
         a_started = threading.Event()
         release_a = threading.Event()
         b_attempting = threading.Barrier(2)
@@ -2974,7 +2962,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
         def _thread_a() -> None:
             try:
                 with self.assertRaisesRegex(RuntimeError, "forced"):
-                    with evaluation_llm_runtime("mock"):
+                    with evaluation_agent_brain_runtime("llm_mock"):
                         a_started.set()
                         self.assertTrue(release_a.wait(timeout=5))
                         raise RuntimeError("forced")
@@ -2984,7 +2972,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
         def _thread_b() -> None:
             try:
                 b_attempting.wait(timeout=5)
-                with evaluation_llm_runtime("off"):
+                with evaluation_agent_brain_runtime("deterministic"):
                     b_entered.set()
                     self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
                     self.assertEqual(
@@ -3014,17 +3002,17 @@ print(json.dumps({"inside": inside, "restored": after == before}))
             self.assertEqual("caller-key", os.environ["SILICONFLOW_API_KEY"])
             self.assertNotIn(e2e_module._RUNTIME_GUARD_ENV, os.environ)
 
-    def test_evaluation_llm_runtime_nested_same_thread_keeps_isolation(self):
+    def test_evaluation_agent_brain_runtime_nested_same_thread_keeps_isolation(self):
         with patch.dict(os.environ, {}, clear=False):
             os.environ["SILICONFLOW_API_KEY"] = "caller-key"
             os.environ["LLM_API_KEY"] = "caller-key"
             os.environ.pop("OPENAI_API_KEY", None)
             os.environ.pop(e2e_module._RUNTIME_GUARD_ENV, None)
 
-            with evaluation_llm_runtime("mock"):
+            with evaluation_agent_brain_runtime("llm_mock"):
                 self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
                 self.assertEqual("1", os.environ[e2e_module._RUNTIME_GUARD_ENV])
-                with evaluation_llm_runtime("off"):
+                with evaluation_agent_brain_runtime("deterministic"):
                     self.assertEqual("", os.environ["SILICONFLOW_API_KEY"])
                     self.assertEqual("", os.environ["LLM_API_KEY"])
                     self.assertEqual("", os.environ["OPENAI_API_KEY"])
@@ -3050,7 +3038,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
         self_outer = self
 
         class _Core:
-            def run_full_pipeline(self, *_args, input_llm_mode, agent_llm_mode, **_kwargs):
+            def run_full_pipeline(self, *_args, agent_brain_mode, **_kwargs):
                 for key in e2e_module._LLM_API_KEY_ENV_VARS:
                     self_outer.assertEqual("", os.environ[key])
                 self_outer.assertEqual(
@@ -3064,7 +3052,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                         raise TimeoutError("first pipeline wait timed out")
                 else:
                     second_in_pipeline.set()
-                payload = self_outer._runtime_payload(input_llm_mode)
+                payload = self_outer._runtime_payload(agent_brain_mode)
                 payload["deterministic_final_response"] = {
                     "final_status": "final_assistive_response_ready",
                     "final_response_allowed": True,
@@ -3084,7 +3072,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                     [case],
                     case_source=DEFAULT_CASES,
                     source_provenance=provenance,
-                    llm_mode="mock",
+                    agent_brain_mode="llm_mock",
                     show_cases=False,
                     output_path=None,
                     summary_output_path=None,
@@ -3123,28 +3111,22 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 self.assertNotIn("OPENAI_API_KEY", os.environ)
                 self.assertNotIn(e2e_module._RUNTIME_GUARD_ENV, os.environ)
 
-    def test_runtime_isolation_audit_accepts_only_declared_off_mock_states(self):
-        off = audit_case_runtime_isolation(
-            self._runtime_payload("off"),
-            requested_llm_mode="off",
+    def test_runtime_isolation_audit_accepts_only_declared_agent_brain_states(self):
+        deterministic = audit_case_runtime_isolation(
+            self._runtime_payload("deterministic"),
+            requested_agent_brain_mode="deterministic",
         )
         mock = audit_case_runtime_isolation(
-            self._runtime_payload("mock"),
-            requested_llm_mode="mock",
+            self._runtime_payload("llm_mock"),
+            requested_agent_brain_mode="llm_mock",
         )
-        gated = audit_case_runtime_isolation(
-            self._runtime_payload("mock", effective_mode="off"),
-            requested_llm_mode="mock",
-        )
-        self.assertTrue(off["isolation_passed"])
-        self.assertIsNone(off["input_provider"])
+        self.assertTrue(deterministic["isolation_passed"])
         self.assertEqual("mock", mock["agent_provider"])
-        self.assertEqual("off", gated["input_effective_mode"])
-        for audit in (off, mock, gated):
+        for audit in (deterministic, mock):
             self.assertFalse(audit["paid_api_used"])
             self.assertFalse(audit["network_llm_call_attempted"])
 
-        ablated = self._runtime_payload("mock")
+        ablated = self._runtime_payload("llm_mock")
         ablated["disabled_modules"] = ["agent_brain"]
         ablated["agent_output"] = {
             "llm_status": "ablated",
@@ -3153,35 +3135,19 @@ print(json.dumps({"inside": inside, "restored": after == before}))
         self.assertTrue(
             audit_case_runtime_isolation(
                 ablated,
-                requested_llm_mode="mock",
+                requested_agent_brain_mode="llm_mock",
             )["isolation_passed"]
         )
 
     def test_runtime_isolation_audit_rejects_api_traces_and_normalized_providers(self):
         mutations = (
-            ("semantic_called", ("semantic_adapter", "ai_api_called"), True),
-            (
-                "interpretation_called",
-                ("semantic_adapter", "llm_input_interpretation", "api_called"),
-                True,
-            ),
-            (
-                "input_api_mode",
-                ("semantic_adapter", "effective_input_llm_mode"),
-                "api",
-            ),
-            ("agent_api_mode", ("agent_output", "llm_runtime_mode"), "api"),
-            (
-                "input_siliconflow",
-                ("semantic_adapter", "llm_input_interpretation", "provider"),
-                "  SiLiCoNfLoW  ",
-            ),
+            ("agent_api_mode", ("agent_output", "agent_brain_mode"), "llm_api"),
             ("agent_openai", ("agent_output", "llm_provider"), " OpenAI "),
             ("agent_anthropic", ("agent_output", "llm_provider"), "ANTHROPIC"),
             ("agent_azure", ("agent_output", "llm_provider"), " Azure_OpenAI "),
         )
         for label, path, value in mutations:
-            payload = self._runtime_payload("mock")
+            payload = self._runtime_payload("llm_mock")
             target = payload
             for key in path[:-1]:
                 target = target[key]
@@ -3193,7 +3159,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 with self.assertRaises(EvaluationRuntimeIsolationError) as caught:
                     audit_case_runtime_isolation(
                         payload,
-                        requested_llm_mode="mock",
+                        requested_agent_brain_mode="llm_mock",
                     )
                 message = str(caught.exception)
                 self.assertNotIn("fake-test-key-never-send", message)
@@ -3206,8 +3172,8 @@ print(json.dumps({"inside": inside, "restored": after == before}))
             def run_full_pipeline(self, *_args, **_kwargs):
                 nonlocal case_count
                 case_count += 1
-                payload = self_outer._runtime_payload("mock")
-                payload["semantic_adapter"]["ai_api_called"] = True
+                payload = self_outer._runtime_payload("llm_mock")
+                payload["agent_output"]["llm_provider"] = "openai"
                 return payload
 
         self_outer = self
@@ -3219,7 +3185,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                             [self._valid_case("one"), self._valid_case("two")],
                             case_source=DEFAULT_CASES,
                             source_provenance=self._valid_source_provenance(),
-                            llm_mode="mock",
+                            agent_brain_mode="llm_mock",
                             show_cases=False,
                         )
         self.assertEqual(1, case_count)
@@ -3228,8 +3194,8 @@ print(json.dumps({"inside": inside, "restored": after == before}))
 
     def test_successful_runtime_audit_is_aggregated_even_when_cases_hidden(self):
         class _Core:
-            def run_full_pipeline(self, *_args, input_llm_mode, **_kwargs):
-                return self_outer._runtime_payload(input_llm_mode)
+            def run_full_pipeline(self, *_args, agent_brain_mode, **_kwargs):
+                return self_outer._runtime_payload(agent_brain_mode)
 
         self_outer = self
         with patch.object(e2e_module, "load_core_pipeline", return_value=_Core()):
@@ -3237,7 +3203,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 [self._valid_case("one"), self._valid_case("two")],
                 case_source=DEFAULT_CASES,
                 source_provenance=self._valid_source_provenance(),
-                llm_mode="mock",
+                agent_brain_mode="llm_mock",
                 show_cases=False,
             )
         audit = payload["runtime_isolation_audit"]
@@ -3272,7 +3238,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                     case_source=case_path,
                     source_provenance=provenance,
                     max_cases=0,
-                    llm_mode="off",
+                    agent_brain_mode="deterministic",
                     show_cases=False,
                 )
 
@@ -3284,7 +3250,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                     case_source=case_path,
                     source_provenance=provenance,
                     max_cases=0,
-                    llm_mode="off",
+                    agent_brain_mode="deterministic",
                     show_cases=False,
                 )
 
@@ -3295,7 +3261,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                     case_source=case_path,
                     source_provenance=provenance,
                     max_cases=0,
-                    llm_mode="off",
+                    agent_brain_mode="deterministic",
                     show_cases=False,
                 )
             self.assertEqual(1, payload["source_case_count"])
@@ -3517,7 +3483,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
     def test_write_outputs_to_tmp_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            old_env = configure_llm_mode("off")
+            old_env = configure_agent_brain_mode("deterministic")
             try:
                 cases = load_cases(DEFAULT_CASES, max_cases=1)
                 payload = evaluate(
@@ -3525,7 +3491,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                     case_source=DEFAULT_CASES,
                     case_file_sha256=sha256_file(DEFAULT_CASES),
                     source_provenance=self._valid_source_provenance(),
-                    llm_mode="off",
+                    agent_brain_mode="deterministic",
                     show_cases=False,
                     output_path=describe_output_path(tmp_path / "out.json")["path"],
                     summary_output_path=describe_output_path(tmp_path / "out.md")["path"],
@@ -3557,7 +3523,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
             json_path = tmp_path / "json" / "nested" / "result.json"
@@ -3579,7 +3545,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
             json_path = tmp_path / "json" / "result.json"
@@ -3775,8 +3741,8 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 with self.subTest(expected=expected):
                     argv = [
                         "eval_end_to_end_functional.py",
-                        "--llm-mode",
-                        "mock",
+                        "--agent-brain-mode",
+                        "llm_mock",
                         "--output",
                         str(output_path),
                         "--summary-output",
@@ -3795,7 +3761,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                         ):
                             with patch.object(
                                 e2e_module,
-                                "configure_llm_mode",
+                                "configure_agent_brain_mode",
                                 side_effect=AssertionError("mock LLM must not configure"),
                             ):
                                 with patch.object(
@@ -4237,8 +4203,8 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 [
                     sys.executable,
                     "scripts/evaluation/full_pipeline/eval_end_to_end_functional.py",
-                    "--llm-mode",
-                    "off",
+                    "--agent-brain-mode",
+                    "deterministic",
                     "--max-cases",
                     "0",
                     "--output",
@@ -4619,7 +4585,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
             json_path = tmp_path / "json" / "result.json"
@@ -4705,7 +4671,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
             json_path = tmp_path / "json" / "result.json"
@@ -4737,7 +4703,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
             json_path = tmp_path / "json" / "result.json"
@@ -4765,7 +4731,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
                 max_cases=0,
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
             json_path = tmp_path / "json" / "result.json"
@@ -4826,8 +4792,8 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 [
                     sys.executable,
                     "scripts/evaluation/full_pipeline/eval_end_to_end_functional.py",
-                    "--llm-mode",
-                    "off",
+                    "--agent-brain-mode",
+                    "deterministic",
                     "--max-cases",
                     "0",
                     "--output",
@@ -4861,8 +4827,8 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 [
                     sys.executable,
                     "scripts/evaluation/full_pipeline/eval_end_to_end_functional.py",
-                    "--llm-mode",
-                    "off",
+                    "--agent-brain-mode",
+                    "deterministic",
                     "--max-cases",
                     "1",
                     "--output",
@@ -4915,7 +4881,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
             self.assertNotEqual(sha256_file(left_case), sha256_file(right_case))
 
     def test_build_markdown_summary_matches_payload(self):
-        old_env = configure_llm_mode("off")
+        old_env = configure_agent_brain_mode("deterministic")
         try:
             cases = load_cases(DEFAULT_CASES, max_cases=1)
             payload = evaluate(
@@ -4923,7 +4889,7 @@ print(json.dumps({"inside": inside, "restored": after == before}))
                 case_source=DEFAULT_CASES,
                 case_file_sha256=sha256_file(DEFAULT_CASES),
                 source_provenance=self._valid_source_provenance(),
-                llm_mode="off",
+                agent_brain_mode="deterministic",
                 show_cases=False,
             )
         finally:

@@ -15,7 +15,6 @@ from fire_agent_demo.scenario_runner.evaluation import evaluate_canonical
 from fire_agent_demo.scenario_runner.execution import SCENARIO_METHODS
 from fire_agent_demo.scenario_runner.inputs import (
     InputError,
-    check_api_available,
     load_cli_dynamic_state,
     prepare_inputs,
 )
@@ -47,7 +46,7 @@ Supports only:
 
 Diagnostic baselines must use compare_methods.py / run_fireagent_bench.py.
 
-Defaults: input/agent LLM off, no persist, inference_only unless --evaluate
+Defaults: deterministic Agent Brain, no persist, inference_only unless --evaluate
 on canonical cases (--dataset or --case-file).
 
 Exit codes: 0 ok | 1 runtime | 2 CLI | 3 schema | 4 eval | 5 API unavailable
@@ -74,8 +73,17 @@ def build_arg_parser(description: str | None = None) -> argparse.ArgumentParser:
     parser.add_argument("--case-file", type=Path, default=None)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--scenario-id", default=None)
-    parser.add_argument("--input-llm-mode", choices=("off", "mock", "api"), default="off")
-    parser.add_argument("--agent-llm-mode", choices=("off", "mock", "api"), default="off")
+    parser.add_argument(
+        "--agent-brain-mode",
+        choices=("deterministic", "llm_mock", "llm_api"),
+        default=None,
+        help="Per-run override; otherwise runtime default_mode, then deterministic.",
+    )
+    parser.add_argument(
+        "--output-language",
+        choices=("zh-CN", "en"),
+        default="zh-CN",
+    )
     parser.add_argument("--dynamic-state-json", type=Path, default=None)
     parser.add_argument(
         "--resource-config",
@@ -122,8 +130,7 @@ def run_scenario_request(
     scenario: str,
     scenario_id: str,
     method: str = "full_system",
-    input_llm_mode: str = "off",
-    agent_llm_mode: str = "off",
+    agent_brain_mode: str | None = None,
     dynamic_state: dict[str, Any] | None = None,
     dynamic_source: str = "none",
     include_full_trace: bool = False,
@@ -133,6 +140,7 @@ def run_scenario_request(
     runtime_config: Path | None = None,
     resource_bundle: Any = None,
     runtime_config_obj: Any = None,
+    output_language: str = "zh-CN",
 ) -> ScenarioRequestResult:
     """Run a single scenario; optionally Gold-score against one canonical case."""
     if resource_bundle is None or runtime_config_obj is None:
@@ -148,14 +156,14 @@ def run_scenario_request(
         scenario=scenario,
         scenario_id=scenario_id,
         method=method,
-        input_llm_mode=input_llm_mode,
-        agent_llm_mode=agent_llm_mode,
+        agent_brain_mode=agent_brain_mode,
         dynamic_state=dynamic_state,
         dynamic_source=dynamic_source,
         include_full_trace=include_full_trace,
         gold_accessed=False,
         resource_bundle=resource_bundle,
         runtime_config=runtime_config_obj,
+        output_language=output_language,
     )
     benchmark_summary = None
     if evaluate:
@@ -169,8 +177,7 @@ def run_dataset_request(
     *,
     jobs: list[dict[str, Any]],
     method: str = "full_system",
-    input_llm_mode: str = "off",
-    agent_llm_mode: str = "off",
+    agent_brain_mode: str | None = None,
     include_full_trace: bool = False,
     evaluate: bool = False,
     canonical_cases: list[dict[str, Any]] | None = None,
@@ -178,6 +185,7 @@ def run_dataset_request(
     runtime_config: Path | None = None,
     resource_bundle: Any = None,
     runtime_config_obj: Any = None,
+    output_language: str = "zh-CN",
 ) -> DatasetRequestResult:
     """Run dataset/case jobs; keep per-row failures when batch size > 1."""
     if resource_bundle is None or runtime_config_obj is None:
@@ -196,14 +204,14 @@ def run_dataset_request(
                 scenario=job["scenario"],
                 scenario_id=job["scenario_id"],
                 method=method,
-                input_llm_mode=input_llm_mode,
-                agent_llm_mode=agent_llm_mode,
+                agent_brain_mode=agent_brain_mode,
                 dynamic_state=job["dynamic_state"],
                 dynamic_source=job["dynamic_source"],
                 include_full_trace=include_full_trace,
                 gold_accessed=False,
                 resource_bundle=resource_bundle,
                 runtime_config=runtime_config_obj,
+                output_language=output_language,
             )
         except SchemaValidationError:
             raise
@@ -214,8 +222,7 @@ def run_dataset_request(
                 scenario=job["scenario"],
                 scenario_id=job["scenario_id"],
                 method=method,
-                input_llm_mode=input_llm_mode,
-                agent_llm_mode=agent_llm_mode,
+                agent_brain_mode=agent_brain_mode,
                 exc=exc,
             )
         records.append(record)
@@ -238,12 +245,6 @@ def run_cli(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return EXIT_CLI
-
-    try:
-        check_api_available([args.input_llm_mode, args.agent_llm_mode])
-    except RuntimeError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        return EXIT_API
 
     try:
         resource_bundle, runtime_config_obj = _load_online_configs(
@@ -281,13 +282,13 @@ def run_cli(args: argparse.Namespace) -> int:
         batch_result = run_dataset_request(
             jobs=prepared.jobs,
             method=args.method,
-            input_llm_mode=args.input_llm_mode,
-            agent_llm_mode=args.agent_llm_mode,
+            agent_brain_mode=args.agent_brain_mode,
             include_full_trace=include_full,
             evaluate=False,
             canonical_cases=None,
             resource_bundle=resource_bundle,
             runtime_config_obj=runtime_config_obj,
+            output_language=args.output_language,
         )
         records = batch_result.records
     except SchemaValidationError as exc:

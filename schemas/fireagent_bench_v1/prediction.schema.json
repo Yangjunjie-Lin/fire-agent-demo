@@ -13,13 +13,13 @@
     "run_config": {
       "type": "object",
       "required": [
-        "llm_mode", "input_llm_mode", "agent_brain_llm_mode",
+        "agent_brain_mode",
         "dynamic_state_backend", "retrieval_top_k"
       ],
       "properties": {
-        "llm_mode": {"enum": ["mock", "off", "api"]},
-        "input_llm_mode": {"enum": ["mock", "off", "api"]},
-        "agent_brain_llm_mode": {"type": "string"},
+        "agent_brain_mode": {
+          "enum": ["deterministic", "llm_mock", "llm_api"]
+        },
         "dynamic_state_backend": {
           "enum": ["mock", "default_mock", "case_snapshot"]
         },
@@ -75,13 +75,12 @@
     "trace": {
       "type": "object",
       "required": [
-        "semantic_adapter", "safe_router", "rule_evidence_layer",
+        "input_canonicalizer", "safe_router", "rule_evidence_layer",
         "knowledge_evidence_layer", "dynamic_state_layer", "risk_assessment",
-        "agent_brain", "safety_checker", "hitl", "composer",
-        "legacy_trace_aliases"
+        "agent_brain", "safety_checker", "hitl", "composer"
       ],
       "properties": {
-        "semantic_adapter": {"type": "object"},
+        "input_canonicalizer": {"type": "object"},
         "safe_router": {"type": "object"},
         "rule_evidence_layer": {
           "type": "object",
@@ -126,29 +125,14 @@
             }
           }
         },
-        "legacy_trace_aliases": {
-          "type": "object",
-          "required": [
-            "rule_filter_4a", "evidence_4b", "dynamic_state_4c"
-          ],
-          "properties": {
-            "rule_filter_4a": {
-              "type": "string",
-              "const": "rule_evidence_layer"
-            },
-            "evidence_4b": {
-              "type": "string",
-              "const": "knowledge_evidence_layer"
-            },
-            "dynamic_state_4c": {
-              "type": "string",
-              "const": "dynamic_state_layer"
-            }
-          },
-          "additionalProperties": false
-        },
         "risk_assessment": {"type": "object"},
-        "agent_brain": {"type": "object"},
+        "agent_brain": {
+          "type": "object",
+          "properties": {
+            "authoritative_situation_summary": {"type": "object"},
+            "llm_situation_assessment": {"type": "object"}
+          }
+        },
         "safety_checker": {"$ref": "#/$defs/safetyResult"},
         "hitl": {"$ref": "#/$defs/hitlResult"},
         "composer": {"$ref": "#/$defs/finalResponse"}

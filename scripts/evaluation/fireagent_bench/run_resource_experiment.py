@@ -53,7 +53,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--allow-api-concurrency",
         action="store_true",
-        help="Allow workers>1 when input/agent LLM mode is api.",
+        help="Allow workers>1 when agent_brain_mode is llm_api.",
     )
     parser.add_argument(
         "--run-id",

@@ -36,17 +36,17 @@ class TestModuleContracts(unittest.TestCase):
         self.assertFalse(result.get("processed_assets_modified"))
 
     def test_full_pipeline_contains_safe_router_plan(self):
-        supervisor = self.run_result.get("supervisor_plan")
-        self.assertIsInstance(supervisor, dict)
-        self.assertEqual("safe_router_v1", supervisor.get("stage"))
-        self.assertEqual("Safety-Aware Fire Emergency Router", supervisor.get("module_name"))
-        self.assertEqual("SAFE-Router", supervisor.get("module_short_name"))
-        self.assertEqual(5, len(supervisor.get("ai_stages", [])))
-        self.assertGreaterEqual(len(supervisor.get("innovation_claims", [])), 4)
-        self.assertGreaterEqual(len(supervisor.get("selected_tools", [])), 6)
-        self.assertGreaterEqual(len(supervisor.get("routing_decisions", [])), 7)
-        self.assertIn("dependency_check", supervisor)
-        self.assertIn("degraded_mode", supervisor)
+        plan = self.run_result.get("routing_plan")
+        self.assertIsInstance(plan, dict)
+        self.assertEqual("safe_router_v2", plan.get("stage"))
+        self.assertEqual("Safety-Aware Fire Emergency Router", plan.get("module_name"))
+        self.assertEqual("SAFE-Router", plan.get("module_short_name"))
+        self.assertEqual(4, len(plan.get("stages", [])))
+        self.assertGreaterEqual(len(plan.get("innovation_claims", [])), 4)
+        self.assertEqual(3, len(plan.get("selected_tools", [])))
+        self.assertGreaterEqual(len(plan.get("routing_decisions", [])), 6)
+        self.assertIn("dependency_check", plan)
+        self.assertIn("degraded_mode", plan)
 
     def test_safe_router_module_result_contract(self):
         result = self.pipeline.build_safe_router_result(self.scenario, pipeline=self.run_result)
@@ -55,12 +55,11 @@ class TestModuleContracts(unittest.TestCase):
 
         self.assertEqual("completed", result.get("status"))
         self.assertTrue(result.get("ready_for_integration"))
-        self.assertEqual("safe_router_v1", output.get("stage"))
-        self.assertEqual("SAFE-Router", output.get("module_short_name"))
+        self.assertEqual("safe_router_v2", output.get("stage"))
         self.assertEqual("passed", output.get("dependency_status"))
         self.assertGreater(output.get("selected_tool_count"), 0)
-        self.assertGreater(output.get("routing_decision_count"), 0)
-        self.assertFalse(output.get("safe_router_final_decision_making"))
+        self.assertGreater(output.get("required_tool_count"), 0)
+        self.assertFalse(output.get("real_world_execution_allowed"))
 
     def test_active_scripts_do_not_import_legacy_run_common(self):
         active_script_roots = [
@@ -97,14 +96,14 @@ class TestModuleContracts(unittest.TestCase):
         result = self.pipeline.build_dynamic_state_result(self.scenario, pipeline=self.run_result)
         self.check_module_result(result, "dynamic_state")
         self.assertIn("dynamic_state_present", result["output_summary"])
-        self.assertIn("supervisor_tool_count", result["output_summary"])
+        self.assertIn("uncertainty_fields_available", result["output_summary"])
 
     def test_rule_evidence_state_fusion_contract(self):
         result = self.pipeline.build_rule_evidence_state_fusion_result(self.scenario, pipeline=self.run_result)
         self.check_module_result(result, "rule_evidence_state_fusion")
         self.assertIn("matched_rule_count", result["output_summary"])
         self.assertIn("evidence_result_count", result["output_summary"])
-        self.assertIn("supervisor_stage_count", result["output_summary"])
+        self.assertIn("safe_router_stage_count", result["output_summary"])
 
     def test_safety_hitl_boundary_contract(self):
         result = self.pipeline.build_safety_hitl_llm_boundary_result(self.scenario, pipeline=self.run_result)
@@ -112,11 +111,16 @@ class TestModuleContracts(unittest.TestCase):
         self.assertIn("blocked_action_count", result["output_summary"])
         self.assertFalse(result["output_summary"].get("llm_can_make_final_decision"))
 
-    def test_llm_briefing_contract(self):
-        result = self.pipeline.build_llm_briefing_result(self.scenario, pipeline=self.run_result)
-        self.check_module_result(result, "llm_briefing")
-        self.assertTrue(result["output_summary"].get("llm_enabled"))
-        self.assertEqual("llm_primary_agent_brain", result["output_summary"].get("supervisor_next_stage"))
+    def test_deterministic_composer_contract(self):
+        result = self.pipeline.build_deterministic_composer_result(
+            self.scenario, pipeline=self.run_result
+        )
+        self.check_module_result(result, "deterministic_composer")
+        self.assertEqual(
+            "deterministic_natural_language_composition_v1",
+            result["output_summary"].get("composition_stage"),
+        )
+        self.assertFalse(result["output_summary"].get("real_world_execution_allowed"))
 
 
 if __name__ == "__main__":

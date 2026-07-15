@@ -13,7 +13,7 @@
 
 ```bash
 python scripts/run_scenario.py --dataset benchmarks/fireagent_bench_v1/cases/test_public.jsonl --evaluate ...
-python scripts/evaluation/fireagent_bench/compare_methods.py --cases ... --llm-mode mock
+python scripts/evaluation/fireagent_bench/compare_methods.py --cases ... --agent-brain-mode llm_mock
 python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --config configs/experiments/paper_v1.yaml ...
 ```
 

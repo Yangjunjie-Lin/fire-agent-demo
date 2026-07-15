@@ -10,7 +10,9 @@
     "retrieval",
     "risk",
     "safe_router",
+    "agent_brain",
     "safety",
+    "stage_timeouts",
     "execution"
   ],
   "properties": {
@@ -91,12 +93,12 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "optional_llm_confidence_threshold",
+        "parse_confidence_degraded_threshold",
         "evidence_required_threshold",
         "dynamic_state_threshold"
       ],
       "properties": {
-        "optional_llm_confidence_threshold": {
+        "parse_confidence_degraded_threshold": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -111,6 +113,26 @@
           "minimum": 0,
           "maximum": 1
         }
+      }
+    },
+    "agent_brain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_mode",
+        "provider",
+        "model",
+        "timeout_seconds",
+        "max_tokens",
+        "temperature"
+      ],
+      "properties": {
+        "default_mode": {"type": "string", "enum": ["deterministic", "llm_mock", "llm_api"]},
+        "provider": {"type": "string", "const": "siliconflow"},
+        "model": {"type": "string", "minLength": 1},
+        "timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "max_tokens": {"type": "integer", "minimum": 1},
+        "temperature": {"type": "number", "minimum": 0, "maximum": 2}
       }
     },
     "safety": {
@@ -137,6 +159,34 @@
           "minimum": 0,
           "maximum": 1
         }
+      }
+    },
+    "stage_timeouts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input_canonicalizer",
+        "incident_parsing",
+        "safe_router",
+        "module_execution",
+        "risk_assessment",
+        "agent_brain",
+        "safety_checker",
+        "hitl_gate",
+        "composer",
+        "final_gate"
+      ],
+      "properties": {
+        "input_canonicalizer": {"type": "number", "exclusiveMinimum": 0},
+        "incident_parsing": {"type": "number", "exclusiveMinimum": 0},
+        "safe_router": {"type": "number", "exclusiveMinimum": 0},
+        "module_execution": {"type": "number", "exclusiveMinimum": 0},
+        "risk_assessment": {"type": "number", "exclusiveMinimum": 0},
+        "agent_brain": {"type": "number", "exclusiveMinimum": 0},
+        "safety_checker": {"type": "number", "exclusiveMinimum": 0},
+        "hitl_gate": {"type": "number", "exclusiveMinimum": 0},
+        "composer": {"type": "number", "exclusiveMinimum": 0},
+        "final_gate": {"type": "number", "exclusiveMinimum": 0}
       }
     },
     "execution": {

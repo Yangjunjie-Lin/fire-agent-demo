@@ -162,13 +162,13 @@ def apply_baseline(payload: dict[str, Any], method: str, scenario: str) -> dict[
 
 
 def _replace_router(payload: dict[str, Any], scenario_tools: set[str]) -> None:
-    supervisor = payload.get("supervisor_plan")
-    if not isinstance(supervisor, dict):
-        supervisor = {}
-        payload["supervisor_plan"] = supervisor
+    routing_plan = payload.get("routing_plan")
+    if not isinstance(routing_plan, dict):
+        routing_plan = {}
+        payload["routing_plan"] = routing_plan
     selected = [
         item
-        for item in supervisor.get("selected_tools", [])
+        for item in routing_plan.get("selected_tools", [])
         if isinstance(item, dict) and item.get("tool_id") not in ALL_SCENARIO_TOOLS
     ]
     selected.extend(
@@ -176,10 +176,10 @@ def _replace_router(payload: dict[str, Any], scenario_tools: set[str]) -> None:
         for tool in ALL_SCENARIO_TOOLS
         if tool in scenario_tools
     )
-    supervisor["selected_tools"] = selected
+    routing_plan["selected_tools"] = selected
     decisions = [
         item
-        for item in supervisor.get("routing_decisions", [])
+        for item in routing_plan.get("routing_decisions", [])
         if isinstance(item, dict)
         and str(item.get("decision")) not in {"knowledge_evidence_required", "dynamic_state_required", "HITL_required"}
     ]
@@ -189,4 +189,4 @@ def _replace_router(payload: dict[str, Any], scenario_tools: set[str]) -> None:
         "human_in_the_loop_gate": "HITL_required",
     }
     decisions.extend({"decision": mapping[tool]} for tool in scenario_tools)
-    supervisor["routing_decisions"] = decisions
+    routing_plan["routing_decisions"] = decisions

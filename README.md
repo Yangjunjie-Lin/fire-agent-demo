@@ -6,11 +6,15 @@
 
 > Research use only. This repository does not authorize real-world operational use, field-device control, or autonomous emergency response.
 
-This project does not train or fine-tune foundation language models. LLM APIs are used only as constrained inference components; optimization focuses on resource enrichment, system weight and threshold calibration, ablation, and benchmark-driven evaluation.
+This project does not train or fine-tune foundation language models. The Agent Brain is the only component allowed to call an LLM; all other stages are deterministic and fail closed.
+
+The LLM Agent Brain performs constrained action selection, prioritization and evidence binding within a deterministic action and safety envelope. It cannot create unauthorized actions, remove mandatory blocks, bypass HITL, modify risk thresholds or control final release.
+
+The deterministic `situation_summary` remains the authoritative structured incident state used by Safety Checker and HITL. The LLM may produce a bounded `llm_situation_assessment`, but it cannot overwrite or redefine structured facts, risk, routing, or dynamic state. Stage contracts independently revalidate mandatory actions, blocks, and confirmations before release.
 
 ## Architecture
 
-Route-first pipeline: Scenario Input → SAFE-Router Stage 1–5 → selected 4A/4B/4C modules → Risk → constrained LLM reasoning → Safety / HITL → Final Gated Briefing → Evaluation Record.
+Mainline: deterministic input canonicalization → SAFE-Router → selected 4A/4B/4C modules → risk/confidence → Agent Brain → Safety/HITL → deterministic composer → final gate. An external deterministic `PipelineSupervisor` validates requests, resources, stage contracts, timeouts, provenance, and the single-LLM boundary.
 
 Canonical architecture (source of truth): [`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md). English index: [`docs/en/README.md`](docs/en/README.md).
 
@@ -20,7 +24,7 @@ Canonical architecture (source of truth): [`docs/zh-CN/01-系统架构.md`](docs
 | --- | --- |
 | `real_world_execution_allowed` | `false` (always) |
 | Foundation-model fine-tuning | Not in scope |
-| LLM usage | API inference only, safety-gated |
+| LLM usage | Agent Brain only; `deterministic`, `llm_mock`, or `llm_api` |
 | Persistence default | Off (`allow_persist=false`) |
 
 ## Run
@@ -28,6 +32,8 @@ Canonical architecture (source of truth): [`docs/zh-CN/01-系统架构.md`](docs
 ```bash
 python scripts/run_scenario.py \
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
+  --agent-brain-mode deterministic \
+  --output-language zh-CN \
   --full
 ```
 
@@ -43,7 +49,7 @@ python scripts/run_scenario.py \
 ```bash
 python scripts/evaluation/fireagent_bench/compare_methods.py \
   --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl \
-  --llm-mode mock
+  --agent-brain-mode llm_mock
 ```
 
 ## Resource experiments
@@ -108,7 +114,7 @@ Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `
 | Area | Status |
 | --- | --- |
 | Canonical scenario entry | `scripts/run_scenario.py` |
-| Route-first pipeline | Implemented |
+| Single-LLM supervised pipeline | Implemented |
 | FireAgent-Bench + interop | Documented under `docs/en/evaluation/fireagent_bench/` |
 | Formal artifact freeze | `reproduce_paper_artifacts.py` under `fireagent_bench/` |
 | Real-world execution | Disabled |

@@ -147,7 +147,7 @@ ABLATION_DIMENSIONS: list[dict[str, Any]] = [
         "notes": ["HITL boundary remains active in the admin workflow and is not bypassed by this adapter."],
     },
     {
-        "dimension_id": "without_llm_briefing",
+        "dimension_id": "without_agent_brain_llm",
         "status": "preview_supported",
         "execution_allowed": False,
         "default_state_already_active": True,

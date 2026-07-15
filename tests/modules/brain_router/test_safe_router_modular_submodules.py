@@ -12,7 +12,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from fire_agent_demo.safe_router.evidence_requirement_detection import detect_evidence_requirements
-from fire_agent_demo.safe_router.input_normalization import normalize_input
+from fire_agent_demo.input import canonicalize_input
 from fire_agent_demo.safe_router.module_routing import build_module_routing
 from fire_agent_demo.safe_router.risk_tagging import tag_risks
 from fire_agent_demo.safe_router.scenario_classification import classify_scenario
@@ -30,18 +30,18 @@ class TestSafeRouterModularSubmodules(unittest.TestCase):
             "tool_results": {"unit": True},
         }
 
-        normalized = normalize_input(scenario, behavior)
+        normalized = canonicalize_input(scenario)
         classification = classify_scenario(scenario, normalized)
         risk = tag_risks(scenario, normalized, classification)
         evidence = detect_evidence_requirements(scenario, risk, normalized)
         routing = build_module_routing(evidence["features"], behavior)
 
-        self.assertEqual("safe_router_input_normalization_v2", normalized["stage"])
+        self.assertEqual("deterministic_input_canonicalization_v1", normalized["stage"])
         self.assertEqual("safe_router_scenario_classification_v1", classification["stage"])
         self.assertEqual("safe_router_risk_tagging_v2", risk["stage"])
         self.assertEqual("safe_router_evidence_requirement_detection_v3_low_confidence_escalation", evidence["stage"])
         self.assertEqual("safe_router_module_routing_v1", routing["stage"])
-        self.assertTrue(normalized["fact_boundary"]["no_fact_invention"])
+        self.assertIn("no_unsupported_fact_completion", normalized["normalization_trace"])
         self.assertIn(classification["primary_type"], {"suspected_building_fire", "trapped_person_rescue_context"})
         self.assertTrue(risk["features"]["smoke_detected"])
         self.assertTrue(evidence["features"]["evidence_needed"])

@@ -394,10 +394,24 @@ def is_negated_occurrence(text: str, keyword: str, start_index: int) -> bool:
     """
     del keyword
 
-    window_start = max(0, start_index - 20)
+    window_start = max(0, start_index - 24)
     prefix = text[window_start:start_index].lower()
-
-    return any(negation in prefix for negation in NEGATION_WORDS)
+    # Scope negation to the current clause so “no smoke, but fire is visible”
+    # does not negate the later fire report.
+    prefix = re.split(
+        r"[，。；,.;!?]|\bbut\b|\bhowever\b|但|但是|然而",
+        prefix,
+    )[-1]
+    chinese_negation = re.search(
+        r"(?:没有|没|没有发现|未发现|未见|暂无|无|无人|未)[^，。；,.;]{0,8}$",
+        prefix,
+    )
+    english_negation = re.search(
+        r"(?:\bno\b|\bnot\b|\bwithout\b|\bnobody\b|\bnone\b)"
+        r"[^,.;!?]{0,16}$",
+        prefix,
+    )
+    return bool(chinese_negation or english_negation)
 
 
 def contains_any_affirmed(text: str, keywords: list[str]) -> bool:

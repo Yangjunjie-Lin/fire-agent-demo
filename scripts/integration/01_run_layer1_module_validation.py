@@ -13,7 +13,7 @@ from fire_agent_demo.pipeline import (
     base_flags,
     build_dynamic_state_result,
     build_kg_graphrag_evidence_result,
-    build_llm_briefing_result,
+    build_deterministic_composer_result,
     build_offline_knowledge_foundation_result,
     build_rule_evidence_state_fusion_result,
     build_safe_router_result,
@@ -27,7 +27,6 @@ from fire_agent_demo.pipeline import (
 PASSING_STATUSES = {
     "completed",
     "deterministic_briefing_used",
-    "llm_analysis_available",
     "llm_fallback_or_skipped",
 }
 
@@ -42,7 +41,7 @@ def main() -> None:
         build_dynamic_state_result(DEFAULT_SCENARIO, pipeline=pipeline),
         build_rule_evidence_state_fusion_result(DEFAULT_SCENARIO, pipeline=pipeline),
         build_safety_hitl_llm_boundary_result(DEFAULT_SCENARIO, pipeline=pipeline),
-        build_llm_briefing_result(DEFAULT_SCENARIO, pipeline=pipeline),
+        build_deterministic_composer_result(DEFAULT_SCENARIO, pipeline=pipeline),
     ]
     failed_modules = [
         item["module_id"]

@@ -80,8 +80,7 @@
       "additionalProperties": false,
       "required": [
         "method",
-        "input_llm_mode",
-        "agent_llm_mode",
+        "agent_brain_mode",
         "workers",
         "shard_count",
         "shard_index",
@@ -95,8 +94,10 @@
       ],
       "properties": {
         "method": {"type": "string", "minLength": 1},
-        "input_llm_mode": {"type": "string", "enum": ["off", "mock", "api"]},
-        "agent_llm_mode": {"type": "string", "enum": ["off", "mock", "api"]},
+        "agent_brain_mode": {
+          "type": "string",
+          "enum": ["deterministic", "llm_mock", "llm_api"]
+        },
         "workers": {"type": "integer", "minimum": 1},
         "shard_count": {"type": "integer", "minimum": 1},
         "shard_index": {"type": "integer", "minimum": 0},

@@ -73,7 +73,11 @@ def is_concept_query(text: str) -> bool:
 
 def classify_scenario(raw_text: str, normalized_incident: dict[str, Any]) -> dict[str, Any]:
     text = raw_text or str(normalized_incident.get("raw_input") or "")
-    observed = set(str(item) for item in normalized_incident.get("observed_signals", []))
+    raw_observed = normalized_incident.get("observed_signals", {})
+    if isinstance(raw_observed, dict):
+        observed = {str(key) for key, value in raw_observed.items() if value}
+    else:
+        observed = {str(item) for item in raw_observed if item}
     secondary: list[str] = []
     reasons: list[str] = []
 

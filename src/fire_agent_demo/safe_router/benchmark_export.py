@@ -83,6 +83,15 @@ def _decision_record(
     confirmations: list[str],
 ) -> tuple[dict[str, Any] | None, str | None]:
     raw_decision = str(item.get("decision") or "")
+    decision_id = str(item.get("decision_id") or "")
+    if (
+        raw_decision in {"required", "recommended", "optional"}
+        and (
+            decision_id.startswith("D4_")
+            or item.get("source") == "risk_tagging"
+        )
+    ):
+        raw_decision = f"HITL_{raw_decision}"
     mapped, unmapped = canonicalize("routing_decisions", [raw_decision])
     if not mapped:
         return None, (unmapped[0] if unmapped else raw_decision or None)

@@ -22,7 +22,9 @@ def main() -> None:
     cases = read_jsonl(TEST_PUBLIC_CASES)[:3]
     if len(cases) < 2:
         raise SystemExit("Smoke test requires at least 2 cases")
-    predictions = run_benchmark(cases, method="full_system", llm_mode="mock")
+    predictions = run_benchmark(
+        cases, method="full_system", agent_brain_mode="llm_mock"
+    )
     evaluation = evaluate_benchmark(cases, predictions)
     assert evaluation["case_count"] == len(cases)
     assert all(
