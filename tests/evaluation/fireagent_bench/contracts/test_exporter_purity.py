@@ -40,14 +40,14 @@ def _minimal_pipeline(*, final_status: str = "unavailable") -> dict:
             "snapshot_timestamp": "2026-07-09T10:00:00+08:00",
             "tool_results": {},
         },
-        "supervisor_plan": {
+        "routing_plan": {
             "selected_tools": [
                 {"tool_id": "rule_evidence_layer", "required": True},
                 {"tool_id": "knowledge_evidence_layer", "required": True},
             ],
             "routing_decisions": [
                 {"decision": "knowledge_evidence_required"},
-                {"decision": "HITL_required"},
+                {"decision": "required"},
             ],
             "deferred_tools": [],
             "degraded_status": "normal",
@@ -58,6 +58,7 @@ def _minimal_pipeline(*, final_status: str = "unavailable") -> dict:
         },
         "agent_output": {
             "stage": "agent_brain_v2",
+            "agent_brain_mode": "llm_mock",
             "all_risk_signals": ["electrical_risk"],
             "candidate_actions": [
                 {
@@ -70,7 +71,9 @@ def _minimal_pipeline(*, final_status: str = "unavailable") -> dict:
             "blocked_actions": [],
             "missing_confirmations": [],
             "requires_human_confirmation": False,
-            "llm_status": "ok",
+            "llm_status": "mock",
+            "llm_provider": "mock",
+            "llm_model": "deterministic-evaluation-mock",
             "llm_usage": {"total_tokens": 12},
         },
         "safety_result": {
@@ -93,7 +96,7 @@ def _minimal_pipeline(*, final_status: str = "unavailable") -> dict:
             # intentionally empty citations / routing / tools
             "citations": [],
             "final_response": {
-                "supervisor": {
+                "routing_context": {
                     "required_tools": [],
                     "optional_tools": [],
                     "routing_decisions": [],
@@ -109,9 +112,7 @@ def _minimal_pipeline(*, final_status: str = "unavailable") -> dict:
 
 def _run_config(**extra):
     config = {
-        "llm_mode": "mock",
-        "input_llm_mode": "mock",
-        "agent_brain_llm_mode": "mock_api",
+        "agent_brain_mode": "llm_mock",
         "dynamic_state_backend": "case_snapshot",
         "retrieval_top_k": 5,
         "export_mode": "pipeline",

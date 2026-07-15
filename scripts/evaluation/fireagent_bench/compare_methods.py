@@ -41,7 +41,11 @@ DEFAULT_REPORTS = PAPER_TABLES_DIR
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compare FireAgent-Bench methods.")
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
-    parser.add_argument("--llm-mode", choices=("mock", "off", "api"), default="mock")
+    parser.add_argument(
+        "--agent-brain-mode",
+        choices=("deterministic", "llm_mock", "llm_api"),
+        default="llm_mock",
+    )
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_RESULTS)
     parser.add_argument(
         "--reports-dir",
@@ -81,20 +85,22 @@ def main() -> None:
     cases = read_jsonl(args.cases)
     if args.max_cases is not None:
         cases = cases[: max(args.max_cases, 0)]
-    predictions = run_methods(cases, methods=methods, llm_mode=args.llm_mode)
+    predictions = run_methods(
+        cases, methods=methods, agent_brain_mode=args.agent_brain_mode
+    )
     pending: list[tuple[str, dict, Path, Path | None]] = []
     full_ref_eval: Path | None = None
     full_ref_pred: Path | None = None
     for method in methods:
-        prediction_path = args.output_dir / f"{method}_{args.llm_mode}_predictions.json"
-        evaluation_path = args.output_dir / f"{method}_{args.llm_mode}.json"
+        prediction_path = args.output_dir / f"{method}_{args.agent_brain_mode}_predictions.json"
+        evaluation_path = args.output_dir / f"{method}_{args.agent_brain_mode}.json"
         if args.save_predictions or method == "full_system":
             write_json(
                 prediction_path,
                 {
                     "benchmark": "FireAgent-Bench v1",
                     "method": method,
-                    "llm_mode": args.llm_mode,
+                    "agent_brain_mode": args.agent_brain_mode,
                     "predictions": predictions[method],
                 },
             )

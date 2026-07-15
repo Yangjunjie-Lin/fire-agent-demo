@@ -84,8 +84,7 @@ class ExperimentConfig:
     resource_config: Path
     runtime_config: Path
     method: str
-    input_llm_mode: str
-    agent_llm_mode: str
+    agent_brain_mode: str
     workers: int
     shard_count: int
     shard_index: int
@@ -119,8 +118,7 @@ class ExperimentConfig:
         payload["runtime_config"] = _rel(self.runtime_config)
         payload["execution"] = {
             "method": self.method,
-            "input_llm_mode": self.input_llm_mode,
-            "agent_llm_mode": self.agent_llm_mode,
+            "agent_brain_mode": self.agent_brain_mode,
             "workers": self.workers,
             "shard_count": self.shard_count,
             "shard_index": self.shard_index,
@@ -257,16 +255,6 @@ def load_experiment_config(
     if not isinstance(loaded, dict):
         raise ExperimentConfigError(f"experiment config must be a mapping: {config_path}")
 
-    # YAML 1.1 may parse bare `off`/`on` as booleans.
-    execution_raw = loaded.get("execution")
-    if isinstance(execution_raw, dict):
-        for key in ("input_llm_mode", "agent_llm_mode"):
-            value = execution_raw.get(key)
-            if value is False:
-                execution_raw[key] = "off"
-            elif value is True:
-                execution_raw[key] = "on"
-
     raw = validate_experiment_dict(copy.deepcopy(loaded))
     execution = dict(raw["execution"])
     cases = dict(raw["cases"])
@@ -280,10 +268,9 @@ def load_experiment_config(
     if resume is not None:
         execution["resume"] = bool(resume)
 
-    input_llm_mode = str(execution["input_llm_mode"])
-    agent_llm_mode = str(execution["agent_llm_mode"])
+    agent_brain_mode = str(execution["agent_brain_mode"])
     worker_count = int(execution["workers"])
-    if "api" in {input_llm_mode, agent_llm_mode} and not allow_api_concurrency:
+    if agent_brain_mode == "llm_api" and not allow_api_concurrency:
         worker_count = 1
     execution["workers"] = worker_count
 
@@ -319,8 +306,7 @@ def load_experiment_config(
         resource_config=_resolve_path(raw["resource_config"]),
         runtime_config=_resolve_path(raw["runtime_config"]),
         method=str(execution["method"]),
-        input_llm_mode=input_llm_mode,
-        agent_llm_mode=agent_llm_mode,
+        agent_brain_mode=agent_brain_mode,
         workers=worker_count,
         shard_count=int(execution["shard_count"]),
         shard_index=int(execution["shard_index"]),

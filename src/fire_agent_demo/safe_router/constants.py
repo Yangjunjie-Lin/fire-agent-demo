@@ -4,19 +4,12 @@ from typing import Any
 
 SAFE_ROUTER_NAME = "Safety-Aware Fire Emergency Router"
 SAFE_ROUTER_SHORT_NAME = "SAFE-Router"
-SAFE_ROUTER_STAGE = "safe_router_v1"
+SAFE_ROUTER_STAGE = "safe_router_v2"
 
 CORE_TOOL_IDS = [
-    "input_parser",
-    "query_router",
     "4A_rule_filter",
     "4B_evidence_grounding",
     "4C_dynamic_state_tools",
-    "risk_assessment",
-    "llm_primary_agent_brain",
-    "safety_checker",
-    "human_in_the_loop_gate",
-    "response_composer",
 ]
 
 UNSUPPORTED_TOOL_IDS = [
@@ -47,7 +40,7 @@ INNOVATION_CLAIMS: list[dict[str, Any]] = [
     {
         "claim_id": "I1_input_normalization",
         "claim": "Raw emergency language is normalized into a bounded incident representation without inventing facts.",
-        "implementation_fields": ["normalized_incident", "normalization_trace", "missing_information"],
+        "implementation_fields": ["normalized_incident", "normalization_trace", "missing_fields"],
     },
     {
         "claim_id": "I2_scenario_classification",
@@ -72,17 +65,6 @@ INNOVATION_CLAIMS: list[dict[str, Any]] = [
 ]
 
 ROUTING_POLICY_TABLE: list[dict[str, Any]] = [
-    {
-        "policy_id": "P0_INPUT_NORMALIZATION_FIRST",
-        "trigger_features": ["any_incident"],
-        "required_tools": ["input_parser", "query_router"],
-        "activation_mode": "required",
-        "deferred_tools": [],
-        "safety_level": "core",
-        "rationale": "All downstream modules depend on normalized incident fields and explicit routing features.",
-        "safe_router_submodule": "Input Normalization",
-        "paper_inspiration": ["ReAct", "LangGraph supervisor pattern"],
-    },
     {
         "policy_id": "P1_RULE_SCAFFOLD_ALWAYS_ON",
         "trigger_features": ["any_incident"],
@@ -117,18 +99,6 @@ ROUTING_POLICY_TABLE: list[dict[str, Any]] = [
         "paper_inspiration": ["Gorilla/APIBench", "LLMCompiler"],
     },
     {
-        "policy_id": "P4_HITL_FOR_CRITICAL_RISK_OR_BYPASS",
-        "trigger_features": ["trapped_people", "blocked_route", "bypass_request", "hazardous_material_risk"],
-        "required_tools": ["human_in_the_loop_gate"],
-        "activation_mode": "required_if_hitl_level_required",
-        "hitl_levels": ["required", "recommended", "optional"],
-        "deferred_tools": [],
-        "safety_level": "critical",
-        "rationale": "Critical life-safety, blocked-route, hazardous-material, or bypassing contexts require HITL; lower-risk contexts can be recommended or optional.",
-        "safe_router_submodule": "Risk Tagging",
-        "paper_inspiration": ["Agent-SafetyBench", "R-Judge", "ATBench"],
-    },
-    {
         "policy_id": "P5_DEFER_UNSUPPORTED_MODALITY_OR_PLAN",
         "trigger_features": ["visual_requested", "building_plan_requested"],
         "required_tools": [],
@@ -154,13 +124,7 @@ ROUTING_POLICY_TABLE: list[dict[str, Any]] = [
 ]
 
 DEPENDENCY_RULES: dict[str, list[str]] = {
-    "query_router": ["input_parser"],
-    "4A_rule_filter": ["input_parser", "query_router"],
-    "4B_evidence_grounding": ["input_parser", "4A_rule_filter"],
-    "4C_dynamic_state_tools": ["input_parser", "query_router"],
-    "risk_assessment": ["4A_rule_filter", "4B_evidence_grounding", "4C_dynamic_state_tools"],
-    "llm_primary_agent_brain": ["risk_assessment"],
-    "safety_checker": ["llm_primary_agent_brain"],
-    "human_in_the_loop_gate": ["safety_checker"],
-    "response_composer": ["safety_checker", "human_in_the_loop_gate"],
+    "4A_rule_filter": [],
+    "4B_evidence_grounding": ["4A_rule_filter"],
+    "4C_dynamic_state_tools": [],
 }

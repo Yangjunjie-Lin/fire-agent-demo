@@ -46,7 +46,9 @@ class TestIntegrationLayers(unittest.TestCase):
                 self.pipeline.build_dynamic_state_result(self.scenario, pipeline=self.full_result),
                 self.pipeline.build_rule_evidence_state_fusion_result(self.scenario, pipeline=self.full_result),
                 self.pipeline.build_safety_hitl_llm_boundary_result(self.scenario, pipeline=self.full_result),
-                self.pipeline.build_llm_briefing_result(self.scenario, pipeline=self.full_result),
+                self.pipeline.build_deterministic_composer_result(
+                    self.scenario, pipeline=self.full_result
+                ),
             ]
         ]
         self.assertTrue(all(item.get("ready_for_integration") for item in modules))

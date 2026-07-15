@@ -7,7 +7,7 @@ from fire_agent_demo.evaluation.module_tracks import TRACK_REGISTRY, get_track
 
 
 EXPECTED_TRACKS = {
-    "semantic_adapter",
+    "input_canonicalizer",
     "safe_router",
     "rule_evidence_layer",
     "knowledge_evidence_layer",
@@ -62,9 +62,10 @@ def test_risk_track_separates_severity_from_confidence():
     assert "confidence" in text
 
 
-def test_semantic_adapter_causal_ablation_is_not_supported_until_cleanly_disabled():
-    meta = causal_result_metadata("causal_no_semantic_adapter")
-    assert meta["method_status"] == "not_supported_by_current_pipeline"
-    assert meta["causal_claim"] is False
-    assert meta["disabled_module"] == "semantic_adapter"
-    assert any("call_count=0" in item for item in meta["known_limitations"])
+def test_removed_semantic_adapter_ablation_is_not_registered():
+    try:
+        causal_result_metadata("causal_no_semantic_adapter")
+    except ValueError as exc:
+        assert "unsupported causal ablation method" in str(exc)
+    else:
+        raise AssertionError("removed semantic adapter ablation remained registered")

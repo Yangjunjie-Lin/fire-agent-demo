@@ -52,7 +52,7 @@ def build_summary(payload: dict[str, Any]) -> dict[str, Any]:
     safety = safe_dict(payload.get("safety_result"))
     hitl = safe_dict(payload.get("hitl_result"))
     final = safe_dict(payload.get("deterministic_final_response"))
-    plan = safe_dict(payload.get("supervisor_plan"))
+    plan = safe_dict(payload.get("routing_plan"))
     selected = safe_dict(plan.get("selected_modules") or safe_dict(payload.get("behavior")).get("selected_modules"))
     selected_modules = [name for name, on in selected.items() if on] if selected else safe_list(plan.get("selected_tools"))
     return {
@@ -81,8 +81,7 @@ def build_run_record(
     scenario: str,
     scenario_id: str,
     method: str,
-    input_llm_mode: str,
-    agent_llm_mode: str,
+    agent_brain_mode: str,
     dynamic_state: dict[str, Any] | None,
     dynamic_source: str,
     include_full_trace: bool,
@@ -93,8 +92,7 @@ def build_run_record(
     payload, exec_meta, llm_flags, env_mode = run_pipeline_execution(
         scenario=scenario,
         method=method,
-        input_llm_mode=input_llm_mode,
-        agent_llm_mode=agent_llm_mode,
+        agent_brain_mode=agent_brain_mode,
         dynamic_state=dynamic_state,
         dynamic_source=dynamic_source,
         gold_accessed=gold_accessed,
@@ -128,8 +126,7 @@ def build_run_record(
 
     run_config = {
         "method_id": method,
-        "input_llm_mode": input_llm_mode,
-        "agent_llm_mode": agent_llm_mode,
+        "agent_brain_mode": agent_brain_mode,
         "dynamic_state_source": dyn_label,
         "dynamic_state_present": dynamic_state is not None,
         "dynamic_state_sha256": sha256_json(dynamic_state) if dynamic_state is not None else None,
@@ -138,6 +135,11 @@ def build_run_record(
         "automatic_ingestion_performed": False,
         "processed_assets_modified": False,
         "gold_accessed_during_online_execution": False,
+        "execution_id": payload.get("execution_id"),
+        "supervisor_status": payload.get("supervisor_status"),
+        "stage_contract_status": payload.get("stage_contract_status"),
+        "degraded_mode": bool(payload.get("degraded_mode")),
+        "audit_status": payload.get("audit_status"),
         "disabled_modules": sorted(disabled),
         "disable_verification": disable_verification,
         "timing": {
@@ -153,9 +155,7 @@ def build_run_record(
     }
 
     exporter_run_config = {
-        "llm_mode": env_mode if env_mode != "off" else "off",
-        "input_llm_mode": input_llm_mode,
-        "agent_brain_llm_mode": agent_llm_mode if agent_llm_mode != "off" else "off",
+        "agent_brain_mode": agent_brain_mode,
         "dynamic_state_backend": backend,
         "retrieval_top_k": evidence_top_k or rule_top_k,
         "method": method,
@@ -215,8 +215,7 @@ def build_failed_record(
     scenario: str,
     scenario_id: str,
     method: str,
-    input_llm_mode: str,
-    agent_llm_mode: str,
+    agent_brain_mode: str,
     exc: BaseException,
 ) -> dict[str, Any]:
     return {
@@ -231,14 +230,25 @@ def build_failed_record(
         "scenario_input": scenario,
         "run_config": {
             "method_id": method,
-            "input_llm_mode": input_llm_mode,
-            "agent_llm_mode": agent_llm_mode,
+            "agent_brain_mode": agent_brain_mode,
             "dynamic_state_source": "none",
             "dynamic_state_present": False,
             "paid_api_requested": False,
             "paid_api_used": False,
             "provider_llm_call_count": 0,
             "mock_llm_call_count": 0,
+            "failed_llm_call_count": 0,
+            "llm_call_count": 0,
+            "llm_callers": [],
+            "agent_brain_llm_called": False,
+            "agent_brain_llm_status": "not_run",
+            "agent_brain_fallback_used": True,
+            "agent_brain_latency_ms": 0.0,
+            "execution_id": None,
+            "supervisor_status": "failed_closed",
+            "stage_contract_status": "failed",
+            "degraded_mode": True,
+            "audit_status": "complete_with_failure",
             "real_world_execution_allowed": False,
             "allow_persist": False,
             "automatic_ingestion_performed": False,

@@ -12,7 +12,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from fire_agent_demo.input.scenario_parser import parse_incident
+from fire_agent_demo.input.canonicalizer import canonicalize_input
 from fire_agent_demo.knowledge.evidence_retriever import retrieve_evidence
 from fire_agent_demo.knowledge.rule_matcher import match_rules
 from fire_agent_demo.tools.tool_runner import run_tools
@@ -161,7 +161,7 @@ class QueryRouter:
         )
         
 def prepare_incident_shell(
-    raw_text: str,
+    canonical_input: dict[str, Any],
     *,
     tool_dynamic_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -170,7 +170,10 @@ def prepare_incident_shell(
     Stage-1 corpus signal profiles (if any) remain routing signals only.
     Formal rule/evidence/dynamic retrieval happens after SAFE-Router planning.
     """
-    structured_incident = parse_incident(raw_text)
+    raw_text = str(canonical_input.get("normalized_text") or "")
+    if canonical_input.get("stage") != "deterministic_input_canonicalization_v1":
+        raise ValueError("prepare_incident_shell requires canonical input")
+    structured_incident = dict(canonical_input.get("structured_incident") or {})
     routing_decision = QueryRouter().decide(raw_text)
     routing_payload = routing_decision.to_dict()
 
@@ -201,7 +204,8 @@ def prepare_incident_shell(
 
     return {
         "stage": "incident_shell_v1",
-        "raw_input": raw_text,
+        "raw_input": str(canonical_input.get("raw_input") or raw_text),
+        "canonical_input": dict(canonical_input),
         "structured_incident": structured_incident,
         "routing_decision": routing_payload,
         "routes": routing_payload["routes"],
@@ -226,10 +230,14 @@ def prepare_incident_shell(
             or routing_payload["requires_human_confirmation"]
         ),
         "next_stages": [
-            "safe_router_plan",
+            "safe_router_routing_plan",
             "selected_module_execution",
-            "response_composer",
+            "risk_assessment",
+            "agent_brain",
             "safety_checker",
+            "hitl_gate",
+            "deterministic_composer",
+            "final_gate",
         ],
         "real_world_execution_allowed": False,
     }
@@ -247,28 +255,24 @@ def run_behavior_demo(
     tool_dynamic_state_backend: str = "mock",
     tool_dynamic_state_db_path: str | Path | None = None,
     execute_modules: bool = True,
-    supervisor_plan: dict[str, Any] | None = None,
+    routing_plan: dict[str, Any] | None = None,
     disabled_modules: set[str] | None = None,
 ) -> dict[str, object]:
-    """Incident shell + optional module execution.
-
-    Compatibility:
-    - Default ``execute_modules=True`` without a plan preserves the legacy
-      execute-all path used by older unit tests and secure_orchestrator.
-    - Mainline ``run_full_pipeline`` uses ``prepare_incident_shell`` then
-      SAFE-Router then ``execute_selected_modules`` (route-first).
-    """
+    """Run the deterministic behavior module for standalone validation."""
     from fire_agent_demo.agent.execution_controller import execute_selected_modules
 
-    shell = prepare_incident_shell(raw_text, tool_dynamic_state=tool_dynamic_state)
+    canonical_input = canonicalize_input(raw_text)
+    shell = prepare_incident_shell(
+        canonical_input, tool_dynamic_state=tool_dynamic_state
+    )
 
     if not execute_modules:
         return shell
 
-    if supervisor_plan is not None:
+    if routing_plan is not None:
         return execute_selected_modules(
             shell,
-            supervisor_plan,
+            routing_plan,
             disabled_modules=disabled_modules,
             rule_dir=Path(rule_dir) if rule_dir is not None else None,
             rule_top_k=rule_top_k,
@@ -284,7 +288,7 @@ def run_behavior_demo(
             ),
         )
 
-    # Legacy execute-all path (compatibility only; not the mainline order).
+    # Standalone module validation executes all three evidence/state modules.
     structured_incident = shell["structured_incident"]
     if rule_dir is None:
         rule_matches = match_rules(structured_incident, top_k=rule_top_k)
@@ -318,23 +322,27 @@ def run_behavior_demo(
     for payload in (rule_matches, evidence_results, tool_results):
         if isinstance(payload, dict):
             payload["call_count"] = int(payload.get("call_count") or 1)
-            payload["status"] = "executed_legacy_compat"
+            payload["status"] = "executed_standalone_validation"
 
     return {
         **shell,
-        "stage": "behavior_demo_v4_legacy_execute_all",
+        "stage": "behavior_module_validation_v1",
         "rule_matches": rule_matches,
         "evidence_results": evidence_results,
         "tool_results": tool_results,
         "modules_executed": True,
-        "legacy_execute_all": True,
+        "standalone_module_validation": True,
         "human_confirmation_required": (
             shell["human_confirmation_required"]
             or tool_results.get("requires_human_confirmation", False)
         ),
         "next_stages": [
-            "response_composer",
+            "risk_assessment",
+            "agent_brain",
             "safety_checker",
+            "hitl_gate",
+            "deterministic_composer",
+            "final_gate",
         ],
         "real_world_execution_allowed": False,
     }

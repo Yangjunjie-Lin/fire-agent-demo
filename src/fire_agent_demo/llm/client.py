@@ -8,6 +8,8 @@ from typing import Any
 import httpx
 from openai import OpenAI
 
+from fire_agent_demo.llm_boundary import record_llm_call
+
 
 try:
     from dotenv import load_dotenv
@@ -64,7 +66,7 @@ def network_llm_disabled_by_runtime() -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-def load_llm_config_from_env() -> LLMConfig | None:
+def load_llm_config_from_env(*, runtime_config: Any = None) -> LLMConfig | None:
     if network_llm_disabled_by_runtime():
         return None
 
@@ -89,14 +91,30 @@ def load_llm_config_from_env() -> LLMConfig | None:
         else None
     )
 
+    agent_config = getattr(runtime_config, "agent_brain", None)
     return LLMConfig(
         api_key=api_key,
         base_url=os.getenv("SILICONFLOW_BASE_URL", DEFAULT_SILICONFLOW_BASE_URL),
-        model=os.getenv("SILICONFLOW_MODEL", DEFAULT_SILICONFLOW_MODEL),
-        temperature=float(os.getenv("LLM_TEMPERATURE", "0.2")),
-        max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1200")),
+        model=str(
+            getattr(agent_config, "model", None)
+            or os.getenv("SILICONFLOW_MODEL", DEFAULT_SILICONFLOW_MODEL)
+        ),
+        temperature=float(
+            getattr(agent_config, "temperature", None)
+            if agent_config is not None
+            else os.getenv("LLM_TEMPERATURE", "0.0")
+        ),
+        max_tokens=int(
+            getattr(agent_config, "max_tokens", None)
+            if agent_config is not None
+            else os.getenv("LLM_MAX_TOKENS", "1200")
+        ),
         connect_timeout=float(os.getenv("LLM_CONNECT_TIMEOUT_SECONDS", "10")),
-        read_timeout=float(os.getenv("LLM_READ_TIMEOUT_SECONDS", "120")),
+        read_timeout=float(
+            getattr(agent_config, "timeout_seconds", None)
+            if agent_config is not None
+            else os.getenv("LLM_READ_TIMEOUT_SECONDS", "120")
+        ),
         write_timeout=float(os.getenv("LLM_WRITE_TIMEOUT_SECONDS", "20")),
         stream=bool(int(os.getenv("LLM_STREAM", "0"))),
         enable_thinking=_get_bool_env("LLM_ENABLE_THINKING"),
@@ -138,7 +156,18 @@ class SiliconFlowLLMClient:
 
         return extra_body
 
-    def chat(self, messages: list[dict[str, str]]) -> dict[str, Any]:
+    def chat(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        caller: str,
+    ) -> dict[str, Any]:
+        record_llm_call(
+            caller=caller,
+            mode="llm_api",
+            provider="siliconflow",
+            model=self.config.model,
+        )
         extra_body = self._extra_body()
 
         if self.config.stream:

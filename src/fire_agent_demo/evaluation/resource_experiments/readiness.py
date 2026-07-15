@@ -88,11 +88,8 @@ def _git_ahead_main_count(repo_root: Path = PROJECT_ROOT) -> int | None:
 def _api_status(experiment: ExperimentConfig | None) -> dict[str, Any]:
     if experiment is None:
         return {"api_mode_requested": None, "api_key_available": None}
-    modes = {
-        "input_llm_mode": experiment.input_llm_mode,
-        "agent_llm_mode": experiment.agent_llm_mode,
-    }
-    api_requested = "api" in {experiment.input_llm_mode, experiment.agent_llm_mode}
+    modes = {"agent_brain_mode": experiment.agent_brain_mode}
+    api_requested = experiment.agent_brain_mode == "llm_api"
     available_keys = [
         name for name in COMMON_LLM_API_KEY_ENV_VARS if str(os.environ.get(name) or "").strip()
     ]

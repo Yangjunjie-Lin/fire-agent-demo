@@ -35,9 +35,17 @@ risk:
   confidence_low_threshold: 0.25
 
 safe_router:
-  optional_llm_confidence_threshold: 0.78
+  parse_confidence_degraded_threshold: 0.78
   evidence_required_threshold: 0.5
   dynamic_state_threshold: 0.5
+
+agent_brain:
+  mode: deterministic
+  provider: siliconflow
+  model: deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+  timeout_seconds: 120.0
+  max_tokens: 1200
+  temperature: 0.0
 
 safety:
   evidence_insufficiency_threshold: 0.35

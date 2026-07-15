@@ -7,7 +7,7 @@ Supports only:
 
 Diagnostic baselines must use compare_methods.py / run_fireagent_bench.py.
 
-Defaults: input/agent LLM off, no persist, inference_only unless --evaluate
+Defaults: deterministic Agent Brain, no persist, inference_only unless --evaluate
 on canonical cases (--dataset or --case-file).
 
 Exit codes: 0 ok | 1 runtime | 2 CLI | 3 schema | 4 eval | 5 API unavailable

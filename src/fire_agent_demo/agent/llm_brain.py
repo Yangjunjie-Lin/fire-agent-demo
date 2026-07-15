@@ -3,12 +3,14 @@ from __future__ import annotations
 import copy
 import json
 import re
+import time
 from typing import Any
 
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAIError
 
 from fire_agent_demo.agent.brain import run_agent_brain
 from fire_agent_demo.llm.client import SiliconFlowLLMClient, load_llm_config_from_env
+from fire_agent_demo.llm_boundary import record_llm_call
 
 
 LLM_AGENT_BRAIN_SYSTEM_PROMPT = """\
@@ -372,6 +374,7 @@ def _attach_llm_metadata(
     provider: str | None = None,
     model: str | None = None,
     usage: dict[str, Any] | None = None,
+    latency_ms: float = 0.0,
 ) -> dict[str, Any]:
     result = copy.deepcopy(baseline_brain)
 
@@ -384,6 +387,7 @@ def _attach_llm_metadata(
     result["llm_provider"] = provider
     result["llm_model"] = model
     result["llm_usage"] = usage
+    result["llm_latency_ms"] = round(float(latency_ms), 3)
     result["llm_analysis"] = llm_analysis or {
         "situation_analysis": "",
         "risk_reasoning": "",
@@ -484,8 +488,8 @@ def run_llm_agent_brain(
     behavior_payload: dict[str, Any],
     *,
     baseline_brain: dict[str, Any] | None = None,
-    enabled: bool | None = None,
     runtime_mode: str = "api",
+    runtime_config: Any = None,
 ) -> dict[str, Any]:
     """Run hybrid LLM Agent Brain v2.
 
@@ -495,8 +499,6 @@ def run_llm_agent_brain(
     """
     baseline = baseline_brain or run_agent_brain(behavior_payload)
     resolved_runtime_mode = str(runtime_mode).strip().lower()
-    if enabled is False:
-        resolved_runtime_mode = "off"
     if resolved_runtime_mode not in {"off", "mock", "api"}:
         raise ValueError(f"Unsupported Agent Brain LLM runtime mode: {runtime_mode!r}")
 
@@ -509,6 +511,13 @@ def run_llm_agent_brain(
         )
 
     if resolved_runtime_mode == "mock":
+        started = time.perf_counter()
+        record_llm_call(
+            caller="agent_brain",
+            mode="llm_mock",
+            provider="mock",
+            model="deterministic-evaluation-mock",
+        )
         return _attach_llm_metadata(
             baseline,
             status="mock",
@@ -517,12 +526,13 @@ def run_llm_agent_brain(
             provider="mock",
             model="deterministic-evaluation-mock",
             usage=None,
+            latency_ms=(time.perf_counter() - started) * 1000.0,
         )
 
     # Environment access and real-client construction are confined to explicit
     # runtime_mode="api".
     try:
-        config = load_llm_config_from_env()
+        config = load_llm_config_from_env(runtime_config=runtime_config)
     except Exception as exc:
         return _attach_llm_metadata(
             baseline,
@@ -540,12 +550,13 @@ def run_llm_agent_brain(
         )
 
     try:
+        started = time.perf_counter()
         client = SiliconFlowLLMClient(config)
         messages = build_llm_agent_brain_messages(
             behavior_payload=behavior_payload,
             baseline_brain=baseline,
         )
-        response = client.chat(messages)
+        response = client.chat(messages, caller="agent_brain")
 
         raw_analysis = _extract_json_object(response.get("content") or "")
         llm_analysis = _normalize_llm_analysis(raw_analysis)
@@ -558,6 +569,7 @@ def run_llm_agent_brain(
             provider=response.get("provider"),
             model=response.get("model"),
             usage=response.get("usage"),
+            latency_ms=(time.perf_counter() - started) * 1000.0,
         )
 
     except APITimeoutError as exc:
@@ -607,12 +619,12 @@ class LLMAgentBrain:
         behavior_payload: dict[str, Any],
         *,
         baseline_brain: dict[str, Any] | None = None,
-        enabled: bool | None = None,
         runtime_mode: str = "api",
+        runtime_config: Any = None,
     ) -> dict[str, Any]:
         return run_llm_agent_brain(
             behavior_payload,
             baseline_brain=baseline_brain,
-            enabled=enabled,
             runtime_mode=runtime_mode,
+            runtime_config=runtime_config,
         )

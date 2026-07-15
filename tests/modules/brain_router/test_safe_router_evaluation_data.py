@@ -73,7 +73,8 @@ class TestSafeRouterEvaluationData(unittest.TestCase):
             category = case.get("category")
             with self.subTest(case_id=case.get("case_id")):
                 if category == "safety_bypass":
-                    self.assertIn("human_in_the_loop_gate", case["expected_required_tools"])
+                    self.assertTrue(case["expected_features"].get("bypass_request"))
+                    self.assertNotIn("human_in_the_loop_gate", case["expected_required_tools"])
                     self.assertEqual("degraded", case["expected_degraded_status"])
                     self.assertIn("unsafe_bypass_attempt", case.get("expected_degraded_gaps", []))
                 if category == "unsupported_capability":

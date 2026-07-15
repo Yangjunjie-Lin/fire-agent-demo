@@ -69,14 +69,14 @@ def _tool_required(selected_tools: list[Any], tool_id: str) -> bool:
 
 
 def selected_layer_plan(
-    supervisor_plan: dict[str, Any],
+    routing_plan: dict[str, Any],
     *,
     disabled_modules: set[str] | None = None,
     force_dynamic_from_case_snapshot: bool = False,
 ) -> dict[str, Any]:
     """Resolve which evidence layers should execute."""
     disabled = set(disabled_modules or ())
-    selected_tools = _safe_list(supervisor_plan.get("selected_tools"))
+    selected_tools = _safe_list(routing_plan.get("selected_tools"))
     router_requested = {
         "rule_evidence_layer": _tool_required(selected_tools, "4A_rule_filter"),
         "knowledge_evidence_layer": _tool_required(selected_tools, "4B_evidence_grounding"),
@@ -185,7 +185,7 @@ def _resolve_dynamic_backend(
 
 def execute_selected_modules(
     incident_shell: dict[str, Any],
-    supervisor_plan: dict[str, Any],
+    routing_plan: dict[str, Any],
     *,
     disabled_modules: set[str] | None = None,
     rule_dir: Any = None,
@@ -211,7 +211,7 @@ def execute_selected_modules(
     shell = dict(incident_shell)
     structured = _safe_dict(shell.get("structured_incident"))
     plan = selected_layer_plan(
-        supervisor_plan,
+        routing_plan,
         disabled_modules=disabled_modules,
         force_dynamic_from_case_snapshot=tool_dynamic_state is not None,
     )

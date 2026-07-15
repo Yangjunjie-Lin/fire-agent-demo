@@ -83,7 +83,7 @@ _SOURCE_PROVENANCE_FIELDS = (
 )
 
 _COMMIT_EXACT_REPRODUCTION_SCOPE = "git_visible_repository_state"
-_EVALUATION_LLM_MODES = {"off", "mock"}
+_EVALUATION_AGENT_BRAIN_MODES = {"deterministic", "llm_mock"}
 METRIC_CONTRACT_VERSION = "engineering_e2e_output_v2"
 _RUNTIME_GUARD_ENV = "FIRE_AGENT_E2E_NETWORK_LLM_DISABLED"
 _LLM_API_KEY_ENV_VARS = (
@@ -1047,19 +1047,20 @@ def load_cases(path: Path, max_cases: int | None = None) -> list[dict[str, Any]]
     return cases if max_cases is None else cases[:max_cases]
 
 
-def _validate_evaluation_llm_mode(llm_mode: str) -> str:
-    normalized = str(llm_mode).strip().lower()
-    if normalized not in _EVALUATION_LLM_MODES:
+def _validate_agent_brain_mode(agent_brain_mode: str) -> str:
+    normalized = str(agent_brain_mode).strip().lower()
+    if normalized not in _EVALUATION_AGENT_BRAIN_MODES:
         raise ValueError(
-            "Engineering E2E evaluator supports only llm_mode='off' or 'mock'"
+            "Engineering E2E evaluator supports only agent_brain_mode="
+            "'deterministic' or 'llm_mock'"
         )
     return normalized
 
 
-def configure_llm_mode(llm_mode: str) -> dict[str, str | None]:
+def configure_agent_brain_mode(agent_brain_mode: str) -> dict[str, str | None]:
     """Blank API keys, enable the runtime guard, and return prior values."""
 
-    _validate_evaluation_llm_mode(llm_mode)
+    _validate_agent_brain_mode(agent_brain_mode)
     isolated_variables = (*_LLM_API_KEY_ENV_VARS, _RUNTIME_GUARD_ENV)
     previous = {key: os.environ.get(key) for key in isolated_variables}
     for key in _LLM_API_KEY_ENV_VARS:
@@ -1077,7 +1078,7 @@ def restore_env(previous: dict[str, str | None]) -> None:
 
 
 @contextmanager
-def evaluation_llm_runtime(llm_mode: str):
+def evaluation_agent_brain_runtime(agent_brain_mode: str):
     """Isolate API credentials for every public engineering E2E entry.
 
     A module-level ``threading.RLock`` serializes the full runtime lifecycle
@@ -1088,13 +1089,11 @@ def evaluation_llm_runtime(llm_mode: str):
     """
 
     with _EVALUATION_LLM_RUNTIME_LOCK:
-        resolved_mode = _validate_evaluation_llm_mode(llm_mode)
-        previous = configure_llm_mode(resolved_mode)
+        resolved_mode = _validate_agent_brain_mode(agent_brain_mode)
+        previous = configure_agent_brain_mode(resolved_mode)
         try:
             yield {
-                "llm_mode": resolved_mode,
-                "input_llm_mode": resolved_mode,
-                "agent_llm_mode": resolved_mode,
+                "agent_brain_mode": resolved_mode,
             }
         finally:
             restore_env(previous)
@@ -1118,13 +1117,11 @@ def _normalized_runtime_text(value: Any) -> str | None:
 def audit_case_runtime_isolation(
     payload: dict[str, Any],
     *,
-    requested_llm_mode: str,
+    requested_agent_brain_mode: str,
 ) -> dict[str, Any]:
     """Fail closed if one pipeline payload contains network/API LLM evidence."""
 
-    requested_mode = _validate_evaluation_llm_mode(requested_llm_mode)
-    semantic = safe_dict(payload.get("semantic_adapter"))
-    interpretation = safe_dict(semantic.get("llm_input_interpretation"))
+    requested_mode = _validate_agent_brain_mode(requested_agent_brain_mode)
     agent = safe_dict(payload.get("agent_output"))
     disabled_modules = {
         str(item).strip()
@@ -1132,54 +1129,33 @@ def audit_case_runtime_isolation(
         if str(item).strip()
     }
 
-    input_requested_mode = _normalized_runtime_text(semantic.get("input_llm_mode"))
-    input_effective_mode = _normalized_runtime_text(
-        semantic.get("effective_input_llm_mode")
-    )
-    semantic_api_called = semantic.get("ai_api_called") is True
-    interpretation_api_called = interpretation.get("api_called") is True
-    input_api_called = semantic_api_called or interpretation_api_called
-    input_provider = _normalized_runtime_text(interpretation.get("provider"))
-
-    agent_runtime_mode = _normalized_runtime_text(agent.get("llm_runtime_mode"))
+    agent_runtime_mode = _normalized_runtime_text(agent.get("agent_brain_mode"))
     agent_llm_status = _normalized_runtime_text(agent.get("llm_status"))
     agent_provider = _normalized_runtime_text(agent.get("llm_provider"))
     agent_model = _normalized_runtime_text(agent.get("llm_model"))
+    llm_callers = sorted(str(item) for item in safe_list(payload.get("llm_callers")))
+    llm_call_count = int(payload.get("llm_call_count") or 0)
     # This field is intentionally inspected but never copied into audit output/errors.
     _agent_error_present = bool(agent.get("llm_error_reason"))
 
     violations: list[str] = []
-    if semantic_api_called:
-        violations.append("semantic_api_called")
-    if interpretation_api_called:
-        violations.append("input_interpretation_api_called")
-    if input_effective_mode == "api":
-        violations.append("input_effective_mode_api")
-    if agent_runtime_mode == "api":
+    if agent_runtime_mode == "llm_api":
         violations.append("agent_runtime_mode_api")
-    if input_provider in _NETWORK_LLM_PROVIDERS:
-        violations.append("input_network_provider")
     if agent_provider in _NETWORK_LLM_PROVIDERS:
         violations.append("agent_network_provider")
+    if any(caller != "agent_brain" for caller in llm_callers):
+        violations.append("forbidden_llm_caller")
 
-    if input_requested_mode != requested_mode:
-        violations.append("input_requested_mode_mismatch")
-
-    if requested_mode == "off":
-        if input_effective_mode != "off":
-            violations.append("off_input_effective_mode_invalid")
-        if agent_runtime_mode != "off":
-            violations.append("off_agent_runtime_mode_invalid")
-        if agent_llm_status not in {"skipped", "disabled", "ablated"}:
-            violations.append("off_agent_status_invalid")
+    if requested_mode == "deterministic":
+        if agent_runtime_mode != "deterministic":
+            violations.append("deterministic_agent_mode_invalid")
+        if agent_llm_status not in {"not_requested", "ablated"}:
+            violations.append("deterministic_agent_status_invalid")
         if agent_provider not in {None, "", "none"}:
-            violations.append("off_agent_provider_invalid")
+            violations.append("deterministic_agent_provider_invalid")
+        if llm_call_count != 0 or llm_callers:
+            violations.append("deterministic_mode_recorded_llm_call")
     else:
-        if input_effective_mode not in {"off", "mock"}:
-            violations.append("mock_input_effective_mode_invalid")
-        if input_provider not in {None, "", "mock"}:
-            violations.append("mock_input_provider_invalid")
-
         agent_ablated = agent_llm_status == "ablated"
         if agent_ablated:
             if "agent_brain" not in disabled_modules:
@@ -1187,7 +1163,7 @@ def audit_case_runtime_isolation(
             if agent_provider not in {None, "", "none"}:
                 violations.append("mock_ablated_agent_provider_invalid")
         else:
-            if agent_runtime_mode != "mock":
+            if agent_runtime_mode != "llm_mock":
                 violations.append("mock_agent_runtime_mode_invalid")
             if agent_llm_status != "mock":
                 violations.append("mock_agent_status_invalid")
@@ -1195,12 +1171,11 @@ def audit_case_runtime_isolation(
                 violations.append("mock_agent_provider_invalid")
             if agent_model != "deterministic-evaluation-mock":
                 violations.append("mock_agent_model_invalid")
+            if llm_call_count != 1 or llm_callers != ["agent_brain"]:
+                violations.append("mock_agent_call_trace_invalid")
 
     api_runtime_evidence = (
-        input_api_called
-        or input_effective_mode == "api"
-        or agent_runtime_mode == "api"
-        or input_provider in _NETWORK_LLM_PROVIDERS
+        agent_runtime_mode == "llm_api"
         or agent_provider in _NETWORK_LLM_PROVIDERS
     )
     violations = list(dict.fromkeys(violations))
@@ -1210,15 +1185,13 @@ def audit_case_runtime_isolation(
         )
 
     return {
-        "requested_llm_mode": requested_mode,
-        "input_requested_mode": input_requested_mode,
-        "input_effective_mode": input_effective_mode,
-        "input_api_called": input_api_called,
-        "input_provider": input_provider,
+        "requested_agent_brain_mode": requested_mode,
         "agent_runtime_mode": agent_runtime_mode,
         "agent_llm_status": agent_llm_status,
         "agent_provider": agent_provider,
         "agent_model": agent_model,
+        "llm_call_count": llm_call_count,
+        "llm_callers": llm_callers,
         "network_llm_call_attempted": api_runtime_evidence,
         "paid_api_used": api_runtime_evidence,
         "isolation_passed": True,
@@ -1227,9 +1200,32 @@ def audit_case_runtime_isolation(
 
 
 def load_core_pipeline():
-    from fire_agent_demo.pipeline import orchestrator as module
+    from fire_agent_demo.config import load_runtime_config
+    from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest
+    from fire_agent_demo.resources import load_resource_bundle
 
-    return module
+    resource_bundle = load_resource_bundle()
+    runtime_config = load_runtime_config()
+
+    class SupervisedPipeline:
+        @staticmethod
+        def run_full_pipeline(
+            scenario: str,
+            *,
+            agent_brain_mode: str,
+            disabled_modules: set[str] | None = None,
+        ) -> dict[str, Any]:
+            return PipelineSupervisor().run(
+                ScenarioRequest(
+                    scenario=scenario,
+                    agent_brain_mode=agent_brain_mode,
+                    disabled_modules=disabled_modules,
+                    resource_bundle=resource_bundle,
+                    runtime_config=runtime_config,
+                )
+            )
+
+    return SupervisedPipeline()
 
 
 def _contains_all(text: str, keywords: list[str]) -> bool:
@@ -1650,10 +1646,8 @@ def build_markdown_summary(payload: dict[str, Any]) -> str:
         f"- Case source binding scope: `{payload.get('case_source_binding_scope')}`",
         "- Case source bytes bound: "
         f"`{json.dumps(payload.get('case_source_bytes_bound'))}`",
-        f"- LLM mode: `{payload.get('llm_mode')}`",
-        f"- Input LLM mode: `{payload.get('input_llm_mode')}`",
-        f"- Agent Brain LLM mode: `{payload.get('agent_brain_llm_mode')}`",
-        f"- LLM runtime mode: `{payload.get('llm_runtime_mode')}`",
+        f"- Agent Brain mode: `{payload.get('agent_brain_mode')}`",
+        f"- Agent Brain runtime mode: `{payload.get('agent_brain_mode')}`",
         f"- Metric contract version: `{payload.get('metric_contract_version')}`",
         f"- Case macro accuracy: `{summary.get('case_macro_accuracy')}`",
         "- Applicable-check micro accuracy: "
@@ -1694,13 +1688,13 @@ def _evaluate_normalized_cases(
     case_source_binding_scope: str,
     case_source_bytes_bound: bool,
     max_cases: int | None,
-    llm_mode: str,
+    agent_brain_mode: str,
     show_cases: bool,
     output_path: str | None,
     summary_output_path: str | None,
 ) -> dict[str, Any]:
     _validate_max_cases(max_cases)
-    resolved_llm_mode = _validate_evaluation_llm_mode(llm_mode)
+    resolved_agent_brain_mode = _validate_agent_brain_mode(agent_brain_mode)
 
     assert_source_provenance_contract(source_provenance)
     source_provenance_snapshot = dict(source_provenance)
@@ -1729,23 +1723,19 @@ def _evaluate_normalized_cases(
     core = load_core_pipeline()
     results: list[dict[str, Any]] = []
     runtime_audits: list[dict[str, Any]] = []
-    input_llm_mode = resolved_llm_mode
-    agent_llm_mode = resolved_llm_mode
     for case in selected_cases:
         payload = core.run_full_pipeline(
             case["scenario"],
-            input_llm_mode=input_llm_mode,
-            agent_llm_mode=agent_llm_mode,
+            agent_brain_mode=resolved_agent_brain_mode,
         )
         runtime_audit = audit_case_runtime_isolation(
             payload,
-            requested_llm_mode=resolved_llm_mode,
+            requested_agent_brain_mode=resolved_agent_brain_mode,
         )
         runtime_audits.append(runtime_audit)
         case_result = evaluate_case(case, payload)
         case_result["runtime_isolation"] = {
             "isolation_passed": runtime_audit["isolation_passed"],
-            "input_effective_mode": runtime_audit["input_effective_mode"],
             "agent_runtime_mode": runtime_audit["agent_runtime_mode"],
             "network_llm_call_attempted": runtime_audit[
                 "network_llm_call_attempted"
@@ -1763,17 +1753,14 @@ def _evaluate_normalized_cases(
         )
 
     runtime_isolation_audit = {
-        "requested_llm_mode": resolved_llm_mode,
+        "requested_agent_brain_mode": resolved_agent_brain_mode,
         "audited_case_count": len(runtime_audits),
         "isolation_passed": True,
         "violation_count": sum(
             len(safe_list(audit.get("violations"))) for audit in runtime_audits
         ),
-        "input_api_called_case_count": sum(
-            audit.get("input_api_called") is True for audit in runtime_audits
-        ),
         "agent_api_mode_case_count": sum(
-            audit.get("agent_runtime_mode") == "api" for audit in runtime_audits
+            audit.get("agent_runtime_mode") == "llm_api" for audit in runtime_audits
         ),
         "network_llm_call_attempted": network_llm_call_attempted,
         "paid_api_used": paid_api_used,
@@ -1787,10 +1774,7 @@ def _evaluate_normalized_cases(
         "module_name": "Run-Oriented Full Pipeline",
         "mode": "independent_pipeline_input_output_functional",
         "evaluator_role": "engineering_end_to_end_functional",
-        "llm_mode": resolved_llm_mode,
-        "input_llm_mode": input_llm_mode,
-        "agent_brain_llm_mode": agent_llm_mode,
-        "llm_runtime_mode": resolved_llm_mode,
+        "agent_brain_mode": resolved_agent_brain_mode,
         "metric_contract_version": METRIC_CONTRACT_VERSION,
         "metric_aggregation": {
             "normal_input_output_accuracy": "case_macro_average",
@@ -1884,14 +1868,14 @@ def evaluate_preloaded_cases(
     case_file_sha256: str | None = None,
     case_file_size_bytes: int | None = None,
     max_cases: int | None = None,
-    llm_mode: str = "mock",
+    agent_brain_mode: str = "llm_mock",
     show_cases: bool = True,
     output_path: str | None = None,
     summary_output_path: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate caller-supplied cases without claiming byte binding."""
 
-    with evaluation_llm_runtime(llm_mode) as runtime:
+    with evaluation_agent_brain_runtime(agent_brain_mode) as runtime:
         _assert_preloaded_provenance_scope(source_provenance)
         normalized_cases = validate_and_normalize_cases(
             cases,
@@ -1907,7 +1891,7 @@ def evaluate_preloaded_cases(
             case_source_binding_scope="caller_supplied_preloaded_cases",
             case_source_bytes_bound=False,
             max_cases=max_cases,
-            llm_mode=str(runtime["llm_mode"]),
+            agent_brain_mode=str(runtime["agent_brain_mode"]),
             show_cases=show_cases,
             output_path=output_path,
             summary_output_path=summary_output_path,
@@ -1922,7 +1906,7 @@ def evaluate(
     source_provenance: dict[str, Any],
     case_file_size_bytes: int | None = None,
     max_cases: int | None = None,
-    llm_mode: str = "mock",
+    agent_brain_mode: str = "llm_mock",
     show_cases: bool = True,
     output_path: str | None = None,
     summary_output_path: str | None = None,
@@ -1936,7 +1920,7 @@ def evaluate(
         case_file_sha256=case_file_sha256,
         case_file_size_bytes=case_file_size_bytes,
         max_cases=max_cases,
-        llm_mode=llm_mode,
+        agent_brain_mode=agent_brain_mode,
         show_cases=show_cases,
         output_path=output_path,
         summary_output_path=summary_output_path,
@@ -1949,7 +1933,7 @@ def _evaluate_loaded_case_bundle(
     case_source: Path,
     source_provenance: dict[str, Any],
     max_cases: int | None,
-    llm_mode: str,
+    agent_brain_mode: str,
     show_cases: bool,
     output_path: str | None = None,
     summary_output_path: str | None = None,
@@ -1986,7 +1970,7 @@ def _evaluate_loaded_case_bundle(
         case_source_binding_scope="single_read_case_bundle",
         case_source_bytes_bound=True,
         max_cases=max_cases,
-        llm_mode=llm_mode,
+        agent_brain_mode=agent_brain_mode,
         show_cases=show_cases,
         output_path=output_path,
         summary_output_path=summary_output_path,
@@ -1997,7 +1981,7 @@ def evaluate_from_case_path(
     *,
     case_source: Path,
     max_cases: int | None,
-    llm_mode: str,
+    agent_brain_mode: str,
     show_cases: bool,
     output_path: str | None = None,
     summary_output_path: str | None = None,
@@ -2015,16 +1999,16 @@ def evaluate_from_case_path(
             "evaluate_from_case_path requires provenance_capture_scope=case_path_entry"
         )
 
-    resolved_llm_mode = _validate_evaluation_llm_mode(llm_mode)
+    resolved_agent_brain_mode = _validate_agent_brain_mode(agent_brain_mode)
     _validate_max_cases(max_cases)
     case_bundle = load_case_bundle(case_source)
-    with evaluation_llm_runtime(resolved_llm_mode) as runtime:
+    with evaluation_agent_brain_runtime(resolved_agent_brain_mode) as runtime:
         return _evaluate_loaded_case_bundle(
             case_bundle,
             case_source=case_source,
             source_provenance=source_provenance,
             max_cases=max_cases,
-            llm_mode=str(runtime["llm_mode"]),
+            agent_brain_mode=str(runtime["agent_brain_mode"]),
             show_cases=show_cases,
             output_path=output_path,
             summary_output_path=summary_output_path,
@@ -2557,7 +2541,11 @@ def main() -> None:
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--summary-output", type=Path, default=DEFAULT_SUMMARY_OUTPUT)
-    parser.add_argument("--llm-mode", choices=["mock", "off"], default="mock")
+    parser.add_argument(
+        "--agent-brain-mode",
+        choices=["deterministic", "llm_mock"],
+        default="llm_mock",
+    )
     parser.add_argument("--max-cases", type=int, default=None)
     parser.add_argument("--no-write", action="store_true")
     parser.add_argument("--summary-only", action="store_true")
@@ -2589,7 +2577,7 @@ def main() -> None:
     payload = evaluate_from_case_path(
         case_source=args.cases,
         max_cases=args.max_cases,
-        llm_mode=args.llm_mode,
+        agent_brain_mode=args.agent_brain_mode,
         show_cases=not args.summary_only,
         output_path=output_description["path"],
         summary_output_path=summary_description["path"],

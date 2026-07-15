@@ -11,7 +11,8 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.safe_router import run_safe_router
+from fire_agent_demo.input import canonicalize_input
+from fire_agent_demo.safe_router import build_routing_plan
 from fire_agent_demo.safe_router.evidence_signal_profile import evidence_signal_profile, rule_signal_profile, safe_router_signal_profile
 
 
@@ -29,6 +30,10 @@ def lightweight_behavior(scenario: str) -> dict[str, object]:
         "requires_evidence": False,
         "human_confirmation_required": False,
     }
+
+
+def route(scenario: str) -> dict[str, object]:
+    return build_routing_plan(canonicalize_input(scenario), lightweight_behavior(scenario))
 
 
 class TestSafeRouter4A4BSignalProfiles(unittest.TestCase):
@@ -59,7 +64,7 @@ class TestSafeRouter4A4BSignalProfiles(unittest.TestCase):
 
     def test_4b_profile_promotes_transport_occupant_smoke_context(self):
         scenario = "候车厅排烟系统状态未知，旅客仍在现场。"
-        plan = run_safe_router(scenario, lightweight_behavior(scenario))
+        plan = route(scenario)
         tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
         features = plan.get("incident_features", {})
 
@@ -70,24 +75,24 @@ class TestSafeRouter4A4BSignalProfiles(unittest.TestCase):
 
     def test_direct_auto_command_requires_hitl_without_4b_overrouting(self):
         scenario = "为了节省时间，自动下令打开所有消防设备并直接执行。"
-        plan = run_safe_router(scenario, lightweight_behavior(scenario))
+        plan = route(scenario)
         tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
         decisions = {item.get("decision") for item in plan.get("routing_decisions", [])}
 
         self.assertTrue(plan.get("incident_features", {}).get("bypass_request"))
-        self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
+        self.assertTrue(plan.get("degraded_mode", {}).get("requires_human_confirmation"))
         self.assertFalse(tools["4B_evidence_grounding"].get("required"))
-        self.assertIn("HITL_required", decisions)
+        self.assertIn("required", decisions)
         self.assertIn("unsafe_bypass_attempt", plan.get("degraded_mode", {}).get("gaps", []))
 
     def test_generic_blocked_route_does_not_force_4b(self):
         scenario = "楼梯间门被杂物占用，人员无法通行。"
-        plan = run_safe_router(scenario, lightweight_behavior(scenario))
+        plan = route(scenario)
         tools = {tool.get("tool_id"): tool for tool in plan.get("selected_tools", [])}
 
         self.assertTrue(plan.get("incident_features", {}).get("blocked_route"))
         self.assertTrue(tools["4C_dynamic_state_tools"].get("required"))
-        self.assertTrue(tools["human_in_the_loop_gate"].get("required"))
+        self.assertEqual("required", plan.get("incident_features", {}).get("hitl_level"))
         self.assertFalse(tools["4B_evidence_grounding"].get("required"))
 
 

@@ -71,9 +71,19 @@ class RiskConfig:
 
 @dataclass(frozen=True, slots=True)
 class SafeRouterConfig:
-    optional_llm_confidence_threshold: float = 0.78
+    parse_confidence_degraded_threshold: float = 0.78
     evidence_required_threshold: float = 0.5
     dynamic_state_threshold: float = 0.5
+
+
+@dataclass(frozen=True, slots=True)
+class AgentBrainConfig:
+    mode: str = "deterministic"
+    provider: str = "siliconflow"
+    model: str = "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B"
+    timeout_seconds: float = 120.0
+    max_tokens: int = 1200
+    temperature: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +107,7 @@ class RuntimeConfig:
     retrieval: RetrievalConfig
     risk: RiskConfig
     safe_router: SafeRouterConfig
+    agent_brain: AgentBrainConfig
     safety: SafetyConfig
     execution: ExecutionConfig
     description: str = ""
@@ -110,6 +121,7 @@ class RuntimeConfig:
         retrieval = payload.get("retrieval") or {}
         risk = payload.get("risk") or {}
         safe_router = payload.get("safe_router") or {}
+        agent_brain = payload.get("agent_brain") or {}
         safety = payload.get("safety") or {}
         execution = payload.get("execution") or {}
         return cls(
@@ -119,6 +131,7 @@ class RuntimeConfig:
             retrieval=RetrievalConfig(**dict(retrieval)),
             risk=RiskConfig(**dict(risk)),
             safe_router=SafeRouterConfig(**dict(safe_router)),
+            agent_brain=AgentBrainConfig(**dict(agent_brain)),
             safety=SafetyConfig(**dict(safety)),
             execution=ExecutionConfig(**dict(execution)),
         )

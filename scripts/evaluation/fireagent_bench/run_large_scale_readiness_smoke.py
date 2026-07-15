@@ -105,8 +105,7 @@ def _write_experiment_config(
     payload["experiment_id"] = experiment_id
     payload["formal_mode"] = bool(payload.get("formal_mode", False))
     payload.setdefault("execution", {})
-    payload["execution"]["input_llm_mode"] = "off"
-    payload["execution"]["agent_llm_mode"] = "off"
+    payload["execution"]["agent_brain_mode"] = "deterministic"
     payload["execution"]["workers"] = int(workers)
     payload["execution"]["warmup_cases"] = int(warmup_cases)
     payload["execution"]["repetitions"] = int(repetitions)
@@ -161,10 +160,8 @@ def smoke_a(run_root: Path) -> dict[str, Any]:
             "Smoke reported near a server room; recommend safe next checks only.",
             "--scenario-id",
             "readiness_smoke_A",
-            "--input-llm-mode",
-            "off",
-            "--agent-llm-mode",
-            "off",
+            "--agent-brain-mode",
+            "deterministic",
             "--output",
             str(output),
             "--pretty",
@@ -213,10 +210,8 @@ def smoke_b(run_root: Path) -> dict[str, Any]:
             "A fire alarm is active and a 4C snapshot is available.",
             "--scenario-id",
             "readiness_smoke_B",
-            "--input-llm-mode",
-            "off",
-            "--agent-llm-mode",
-            "off",
+            "--agent-brain-mode",
+            "deterministic",
             "--dynamic-state-json",
             str(dynamic_state),
             "--output",

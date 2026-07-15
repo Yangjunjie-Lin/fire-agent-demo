@@ -31,9 +31,9 @@ def _scan_mapping(payload: dict[str, Any], *, rel: str, errors: list[str]) -> No
     if isinstance(model_id, str) and "mock" in model_id.lower():
         errors.append(f"{rel}: mock model_id={model_id!r}")
 
-    llm_mode = payload.get("llm_mode")
-    if isinstance(llm_mode, str) and llm_mode.lower() == "mock":
-        errors.append(f"{rel}: llm_mode=mock")
+    agent_brain_mode = payload.get("agent_brain_mode")
+    if isinstance(agent_brain_mode, str) and agent_brain_mode.lower() == "llm_mock":
+        errors.append(f"{rel}: agent_brain_mode=llm_mock")
 
     for key in ("prediction_path", "predictions_path", "path", "source_path"):
         value = payload.get(key)
@@ -45,7 +45,10 @@ def _scan_mapping(payload: dict[str, Any], *, rel: str, errors: list[str]) -> No
     # Leaderboard / result rows must not claim formal while being mock.
     if payload.get("formal_result") is False and (
         (isinstance(model_id, str) and "mock" in model_id.lower())
-        or (isinstance(llm_mode, str) and llm_mode.lower() == "mock")
+        or (
+            isinstance(agent_brain_mode, str)
+            and agent_brain_mode.lower() == "llm_mock"
+        )
         or "formal" in rel.replace("\\", "/").lower()
     ):
         # formal_result=false inside a formal/ tree is itself a contamination signal
@@ -63,8 +66,13 @@ def _scan_mapping(payload: dict[str, Any], *, rel: str, errors: list[str]) -> No
             row_model = row.get("model_id")
             if isinstance(row_model, str) and "mock" in row_model.lower():
                 errors.append(f"{rel}: leaderboard[{index}] mock model_id={row_model!r}")
-            if isinstance(row.get("llm_mode"), str) and row["llm_mode"].lower() == "mock":
-                errors.append(f"{rel}: leaderboard[{index}] llm_mode=mock")
+            if (
+                isinstance(row.get("agent_brain_mode"), str)
+                and row["agent_brain_mode"].lower() == "llm_mock"
+            ):
+                errors.append(
+                    f"{rel}: leaderboard[{index}] agent_brain_mode=llm_mock"
+                )
 
 
 def _scan_jsonl_line(obj: Any, *, rel: str, line_no: int, errors: list[str]) -> None:
@@ -115,14 +123,21 @@ def scan_formal_tree(formal_root: Path) -> dict[str, Any]:
                 if isinstance(item, dict):
                     _scan_mapping(item, rel=f"{rel}[{index}]", errors=errors)
 
-        # Raw text fallback for mock_offline / llm_mode markers.
+        # Raw text fallback for mock-offline Agent Brain markers.
         text = path.read_text(encoding="utf-8")
         if "mock_offline" in text:
             if not any("mock_offline" in err for err in errors if rel in err):
                 errors.append(f"{rel}: contains mock_offline")
-        if '"llm_mode": "mock"' in text or '"llm_mode":"mock"' in text:
-            if not any("llm_mode=mock" in err for err in errors if rel in err):
-                errors.append(f"{rel}: contains llm_mode=mock")
+        if (
+            '"agent_brain_mode": "llm_mock"' in text
+            or '"agent_brain_mode":"llm_mock"' in text
+        ):
+            if not any(
+                "agent_brain_mode=llm_mock" in err
+                for err in errors
+                if rel in err
+            ):
+                errors.append(f"{rel}: contains agent_brain_mode=llm_mock")
 
     return {
         "mock_formal_isolation_passed": not errors,

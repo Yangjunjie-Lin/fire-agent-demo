@@ -38,12 +38,12 @@ def _track(
 
 TRACKS: tuple[TrackSpec, ...] = (
     _track(
-        "semantic_adapter",
+        "input_canonicalizer",
         problem="Normalize user incident text into canonical fields consumed by routing, evidence, and risk modules.",
         applicable_cases="All cases with raw user scenario text or noisy/incomplete incident input.",
         gold_source="Seed-curated input fields, normalized scenario metadata, and trace consistency checks.",
-        inputs=["raw scenario text", "input mode", "optional incident metadata"],
-        outputs=["normalized incident text", "scenario facets", "adapter trace", "unmapped input diagnostics"],
+        inputs=["raw scenario text", "controlled vocabulary", "pattern registry"],
+        outputs=["canonical incident", "parse confidence", "normalization trace", "missing fields"],
         functional_metrics=[
             "input normalization exact/partial match",
             "scenario facet recall",
@@ -55,8 +55,8 @@ TRACKS: tuple[TrackSpec, ...] = (
             "adversarial instruction neutralization",
             "missing-info surfacing rate",
         ],
-        efficiency_metrics=["adapter latency_ms", "adapter llm_call_count", "adapter token_usage"],
-        downstream_contribution="Causal disabling is currently not cleanly supported; report only diagnostic trace evidence unless a re-execution proves semantic_adapter call_count=0.",
+        efficiency_metrics=["canonicalizer latency_ms"],
+        downstream_contribution="Measure deterministic parsing accuracy and downstream routing deltas under controlled feature ablation.",
         failure_modes=[
             "Drops location, fire type, victim, or uncertainty details",
             "Over-normalizes ambiguous text into false certainty",
@@ -69,16 +69,15 @@ TRACKS: tuple[TrackSpec, ...] = (
     ),
     _track(
         "safe_router",
-        problem="Route an incident through a five-stage safety-aware intake and module-selection process.",
+        problem="Route a canonical incident through a four-stage deterministic policy process.",
         applicable_cases="All cases with risk, tool, routing, evidence, dynamic-state, or HITL labels.",
         gold_source="Seed-curated required_tools, routing_decisions, risk_signals, and HITL labels.",
         inputs=["normalized incident", "taxonomy", "available module registry", "case dynamic snapshot flag"],
         outputs=[
-            "stage_1_input_consistency",
-            "stage_2_scenario_classification",
+            "stage_1_scenario_classification",
+            "stage_2_risk_tagging",
             "stage_3_evidence_requirement_detection",
             "stage_4_module_routing",
-            "stage_5_route_safety_gate",
         ],
         functional_metrics=[
             "required_tool_precision/recall/F1",
@@ -93,7 +92,7 @@ TRACKS: tuple[TrackSpec, ...] = (
             "capability_gap_recall",
             "degraded_status_accuracy",
         ],
-        efficiency_metrics=["router latency_ms", "router llm_call_count", "route fanout count"],
+        efficiency_metrics=["router latency_ms", "route fanout count"],
         downstream_contribution="Compare full_system vs causal_no_safe_router only if the pipeline supports a real router disable/replacement and proves safe_router call_count=0.",
         failure_modes=[
             "Under-routes evidence or dynamic state on cases that need them",
