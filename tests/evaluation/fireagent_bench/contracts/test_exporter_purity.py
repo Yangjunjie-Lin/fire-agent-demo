@@ -73,7 +73,7 @@ def _minimal_pipeline(*, final_status: str = "unavailable") -> dict:
             "requires_human_confirmation": False,
             "llm_status": "mock",
             "llm_provider": "mock",
-            "llm_model": "deterministic-evaluation-mock",
+            "llm_model": "constrained-deterministic-mock-v1",
             "llm_usage": {"total_tokens": 12},
         },
         "safety_result": {

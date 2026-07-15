@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -49,20 +48,6 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"JSONL row must be object at {path}:{line_no}")
         rows.append(row)
     return rows
-
-
-def check_api_available(agent_brain_mode: str) -> None:
-    if agent_brain_mode != "llm_api":
-        return
-    key = (
-        os.environ.get("SILICONFLOW_API_KEY")
-        or os.environ.get("LLM_API_KEY")
-        or ""
-    ).strip()
-    if not key or key.startswith("fireagent-bench-mock"):
-        raise RuntimeError(
-            "llm_api requested but no usable SILICONFLOW_API_KEY/LLM_API_KEY is configured"
-        )
 
 
 def _validate_resolved_dynamic_state(

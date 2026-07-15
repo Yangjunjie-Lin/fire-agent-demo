@@ -7,6 +7,10 @@
   "required": [
     "method_id",
     "agent_brain_mode",
+    "requested_agent_brain_mode",
+    "effective_agent_brain_mode",
+    "mode_source",
+    "output_language",
     "dynamic_state_source",
     "dynamic_state_present",
     "paid_api_requested",
@@ -35,6 +39,22 @@
     "agent_brain_mode": {
       "type": "string",
       "enum": ["deterministic", "llm_mock", "llm_api"]
+    },
+    "output_language": {
+      "type": "string",
+      "enum": ["zh-CN", "en"]
+    },
+    "requested_agent_brain_mode": {
+      "type": ["string", "null"],
+      "enum": ["deterministic", "llm_mock", "llm_api", null]
+    },
+    "effective_agent_brain_mode": {
+      "type": "string",
+      "enum": ["deterministic", "llm_mock", "llm_api"]
+    },
+    "mode_source": {
+      "type": "string",
+      "enum": ["request", "runtime_default", "system_default"]
     },
     "dynamic_state_source": {
       "type": "string",

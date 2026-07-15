@@ -81,13 +81,14 @@ def build_run_record(
     scenario: str,
     scenario_id: str,
     method: str,
-    agent_brain_mode: str,
+    agent_brain_mode: str | None,
     dynamic_state: dict[str, Any] | None,
     dynamic_source: str,
     include_full_trace: bool,
     gold_accessed: bool = False,
     resource_bundle: Any = None,
     runtime_config: Any = None,
+    output_language: str = "zh-CN",
 ) -> dict[str, Any]:
     payload, exec_meta, llm_flags, env_mode = run_pipeline_execution(
         scenario=scenario,
@@ -98,6 +99,7 @@ def build_run_record(
         gold_accessed=gold_accessed,
         resource_bundle=resource_bundle,
         runtime_config=runtime_config,
+        output_language=output_language,
     )
 
     disabled = exec_meta["disabled"]
@@ -105,6 +107,7 @@ def build_run_record(
     method_meta = exec_meta["method_meta"]
     dyn_label = exec_meta["dyn_label"]
     resource_extras = safe_dict(exec_meta.get("resource_runtime_extras"))
+    agent_brain_mode = str(exec_meta["agent_brain_mode"])
 
     # Canonical prediction schema uses a narrower backend enum.
     if dyn_label in {"provided_cli", "provided_case"}:
@@ -127,6 +130,10 @@ def build_run_record(
     run_config = {
         "method_id": method,
         "agent_brain_mode": agent_brain_mode,
+        "requested_agent_brain_mode": payload.get("requested_agent_brain_mode"),
+        "effective_agent_brain_mode": payload.get("effective_agent_brain_mode"),
+        "mode_source": payload.get("mode_source"),
+        "output_language": output_language,
         "dynamic_state_source": dyn_label,
         "dynamic_state_present": dynamic_state is not None,
         "dynamic_state_sha256": sha256_json(dynamic_state) if dynamic_state is not None else None,

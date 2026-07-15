@@ -81,9 +81,13 @@ def test_final_gate_preserves_deterministic_briefing_and_ids() -> None:
         },
     )
 
-    assert final["stage"] == "deterministic_final_gate_v1"
+    assert final["stage"] == "deterministic_final_gate_v2"
     assert final["final_response_allowed"] is True
     assert final["real_world_execution_allowed"] is False
     assert "ACT_KEEP" in final["display_text"]
     assert "BLOCK_KEEP" in final["display_text"]
-    assert final["final_response"] == briefing
+    assert final["internal_briefing"] == briefing
+    assert final["final_response"] == final["user_visible_response"]
+    assert final["user_visible_response"]["visible_actions"] == briefing[
+        "assistive_actions"
+    ]

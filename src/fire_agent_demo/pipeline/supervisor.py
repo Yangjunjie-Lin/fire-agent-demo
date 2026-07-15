@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import time
+import inspect
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 from contextvars import copy_context
 from typing import Any, Callable
 
-from fire_agent_demo.agent.brain_router import validate_agent_brain_mode
+from fire_agent_demo.agent.brain_router import (
+    resolve_agent_brain_mode,
+    validate_agent_brain_mode,
+)
 from fire_agent_demo.input.validator import validate_raw_input
 from fire_agent_demo.pipeline.execution_context import ExecutionContext, ScenarioRequest
 from fire_agent_demo.llm_boundary import (
@@ -39,7 +43,8 @@ class PipelineSupervisor:
 
     def validate_request(self, context: ExecutionContext) -> None:
         validate_raw_input(context.request.scenario)
-        validate_agent_brain_mode(context.request.agent_brain_mode)
+        if context.request.agent_brain_mode is not None:
+            validate_agent_brain_mode(context.request.agent_brain_mode)
         if context.request.output_language not in {"zh-CN", "en"}:
             raise ValueError("output_language must be zh-CN or en")
         if context.request.timeout_seconds <= 0:
@@ -75,15 +80,39 @@ class PipelineSupervisor:
 
     def invoke_pipeline(self, context: ExecutionContext) -> dict[str, Any]:
         request = context.request
-        return self.pipeline_callable(
-            request.scenario,
-            agent_brain_mode=request.agent_brain_mode,
-            output_language=request.output_language,
-            tool_dynamic_state=request.dynamic_state,
-            disabled_modules=request.disabled_modules,
-            resource_bundle=request.resource_bundle,
+        effective_mode, _ = resolve_agent_brain_mode(
+            request.agent_brain_mode,
             runtime_config=request.runtime_config,
         )
+        configured_timeouts = getattr(request.runtime_config, "stage_timeouts", None)
+        if request.stage_timeout_seconds is not None:
+            stage_timeouts = dict(request.stage_timeout_seconds)
+        elif configured_timeouts is not None and hasattr(configured_timeouts, "to_dict"):
+            stage_timeouts = configured_timeouts.to_dict()
+        else:
+            stage_timeouts = {}
+        kwargs: dict[str, Any] = {
+            "agent_brain_mode": effective_mode,
+            "output_language": request.output_language,
+            "tool_dynamic_state": request.dynamic_state,
+            "disabled_modules": request.disabled_modules,
+            "resource_bundle": request.resource_bundle,
+            "runtime_config": request.runtime_config,
+            "execution_context": context,
+            "cancellation_token": context.cancellation_token,
+            "stage_reporter": context.stage_reporter,
+            "stage_timeout_seconds": stage_timeouts,
+        }
+        signature = inspect.signature(self.pipeline_callable)
+        accepts_kwargs = any(
+            parameter.kind is inspect.Parameter.VAR_KEYWORD
+            for parameter in signature.parameters.values()
+        )
+        if not accepts_kwargs:
+            kwargs = {
+                key: value for key, value in kwargs.items() if key in signature.parameters
+            }
+        return self.pipeline_callable(request.scenario, **kwargs)
 
     def _invoke_with_timeout(self, context: ExecutionContext) -> dict[str, Any]:
         executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="fireagent-pipeline")
@@ -92,9 +121,27 @@ class PipelineSupervisor:
         try:
             return future.result(timeout=context.request.timeout_seconds)
         except FutureTimeoutError as exc:
-            future.cancel()
+            reason = (
+                f"pipeline exceeded cooperative timeout_seconds="
+                f"{context.request.timeout_seconds}"
+            )
+            context.cancellation_token.cancel(reason)
+            context.record("pipeline_cancellation", status="requested", detail=reason)
+            cooperative_stop = False
+            try:
+                future.result(timeout=min(0.5, context.request.timeout_seconds))
+                cooperative_stop = True
+            except FutureTimeoutError:
+                cooperative_stop = False
+            except Exception:  # cancellation observed by the worker
+                cooperative_stop = True
+            context.record(
+                "pipeline_cancellation_grace",
+                status="stopped" if cooperative_stop else "grace_expired",
+                detail="Python worker threads are not forcibly terminated.",
+            )
             raise TimeoutError(
-                f"pipeline exceeded timeout_seconds={context.request.timeout_seconds}"
+                reason
             ) from exc
         finally:
             executor.shutdown(wait=False, cancel_futures=True)
@@ -120,14 +167,25 @@ class PipelineSupervisor:
                 "real_world_execution_allowed": False,
                 "allow_persist": False,
                 "deterministic_final_response": {
-                    "stage": "deterministic_final_gate_v1",
+                    "stage": "deterministic_final_gate_v2",
                     "final_status": "blocked_by_pipeline_supervisor",
                     "final_response_allowed": False,
                     "real_world_execution_allowed": False,
                     "gate_reason": str(error),
-                    "display_text": "",
+                    "display_text": "Pipeline execution failed closed; no assistive actions were released.",
                     "citations": [],
-                    "final_response": {},
+                    "internal_briefing": result.get("composition_result", {}),
+                    "user_visible_response": {
+                        "display_text": "Pipeline execution failed closed; no assistive actions were released.",
+                        "visible_actions": [],
+                        "visible_blocked_actions": [],
+                        "pending_confirmations": [],
+                        "safety_notice": "Real-world execution is prohibited.",
+                    },
+                    "final_response": {
+                        "display_text": "Pipeline execution failed closed; no assistive actions were released.",
+                        "visible_actions": [],
+                    },
                 },
             }
         )
@@ -154,8 +212,10 @@ class PipelineSupervisor:
             self.validate_resources(context)
             self.enforce_llm_boundary(context)
             with capture_llm_calls() as llm_trace:
-                result = self._invoke_with_timeout(context)
-                boundary_summary = summarize_llm_calls(llm_trace)
+                try:
+                    result = self._invoke_with_timeout(context)
+                finally:
+                    boundary_summary = summarize_llm_calls(llm_trace)
             context.record("pipeline_invocation", status="passed")
 
             if boundary_summary["llm_boundary_status"] != "passed":
@@ -203,6 +263,17 @@ class PipelineSupervisor:
             (time.perf_counter() - context.started_at_monotonic) * 1000.0, 3
         )
         result.update(boundary_summary)
+        effective_mode, mode_source = resolve_agent_brain_mode(
+            request.agent_brain_mode,
+            runtime_config=request.runtime_config,
+        )
+        result.update(
+            {
+                "requested_agent_brain_mode": request.agent_brain_mode,
+                "effective_agent_brain_mode": effective_mode,
+                "mode_source": mode_source,
+            }
+        )
         result["supervisor_record"] = {
             "execution_id": context.execution_id,
             "status": result.get("supervisor_status"),
@@ -221,9 +292,12 @@ class PipelineSupervisor:
             "stage_contracts": contract_report,
             "llm_boundary": boundary_summary,
             "timeout_seconds": request.timeout_seconds,
+            "timeout_semantics": "cooperative_cancellation_with_grace_period",
+            "cancellation_requested": context.cancellation_token.is_cancelled,
             "retry_policy": "no_pipeline_retry_agent_brain_falls_back_deterministically",
             "elapsed_ms": elapsed_ms,
             "stage_status": dict(context.stage_status),
+            "stage_metadata": dict(context.stage_metadata),
             "audit_events": [dict(event) for event in context.audit_events],
             "provenance": result.get("provenance_manifest", {}),
         }

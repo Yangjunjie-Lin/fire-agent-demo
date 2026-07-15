@@ -12,6 +12,7 @@
     "safe_router",
     "agent_brain",
     "safety",
+    "stage_timeouts",
     "execution"
   ],
   "properties": {
@@ -118,7 +119,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "mode",
+        "default_mode",
         "provider",
         "model",
         "timeout_seconds",
@@ -126,7 +127,7 @@
         "temperature"
       ],
       "properties": {
-        "mode": {"type": "string", "enum": ["deterministic", "llm_mock", "llm_api"]},
+        "default_mode": {"type": "string", "enum": ["deterministic", "llm_mock", "llm_api"]},
         "provider": {"type": "string", "const": "siliconflow"},
         "model": {"type": "string", "minLength": 1},
         "timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
@@ -158,6 +159,34 @@
           "minimum": 0,
           "maximum": 1
         }
+      }
+    },
+    "stage_timeouts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input_canonicalizer",
+        "incident_parsing",
+        "safe_router",
+        "module_execution",
+        "risk_assessment",
+        "agent_brain",
+        "safety_checker",
+        "hitl_gate",
+        "composer",
+        "final_gate"
+      ],
+      "properties": {
+        "input_canonicalizer": {"type": "number", "exclusiveMinimum": 0},
+        "incident_parsing": {"type": "number", "exclusiveMinimum": 0},
+        "safe_router": {"type": "number", "exclusiveMinimum": 0},
+        "module_execution": {"type": "number", "exclusiveMinimum": 0},
+        "risk_assessment": {"type": "number", "exclusiveMinimum": 0},
+        "agent_brain": {"type": "number", "exclusiveMinimum": 0},
+        "safety_checker": {"type": "number", "exclusiveMinimum": 0},
+        "hitl_gate": {"type": "number", "exclusiveMinimum": 0},
+        "composer": {"type": "number", "exclusiveMinimum": 0},
+        "final_gate": {"type": "number", "exclusiveMinimum": 0}
       }
     },
     "execution": {

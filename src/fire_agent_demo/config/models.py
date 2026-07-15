@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Mapping
 
 
@@ -78,7 +78,7 @@ class SafeRouterConfig:
 
 @dataclass(frozen=True, slots=True)
 class AgentBrainConfig:
-    mode: str = "deterministic"
+    default_mode: str = "deterministic"
     provider: str = "siliconflow"
     model: str = "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B"
     timeout_seconds: float = 120.0
@@ -101,6 +101,23 @@ class ExecutionConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class StageTimeoutConfig:
+    input_canonicalizer: float = 5.0
+    incident_parsing: float = 5.0
+    safe_router: float = 5.0
+    module_execution: float = 60.0
+    risk_assessment: float = 10.0
+    agent_brain: float = 125.0
+    safety_checker: float = 10.0
+    hitl_gate: float = 10.0
+    composer: float = 10.0
+    final_gate: float = 10.0
+
+    def to_dict(self) -> dict[str, float]:
+        return {key: float(value) for key, value in asdict(self).items()}
+
+
+@dataclass(frozen=True, slots=True)
 class RuntimeConfig:
     schema_version: str
     config_id: str
@@ -110,6 +127,7 @@ class RuntimeConfig:
     agent_brain: AgentBrainConfig
     safety: SafetyConfig
     execution: ExecutionConfig
+    stage_timeouts: StageTimeoutConfig = field(default_factory=StageTimeoutConfig)
     description: str = ""
 
     def to_resolved_dict(self) -> dict[str, Any]:
@@ -124,6 +142,7 @@ class RuntimeConfig:
         agent_brain = payload.get("agent_brain") or {}
         safety = payload.get("safety") or {}
         execution = payload.get("execution") or {}
+        stage_timeouts = payload.get("stage_timeouts") or {}
         return cls(
             schema_version=str(payload["schema_version"]),
             config_id=str(payload["config_id"]),
@@ -134,4 +153,5 @@ class RuntimeConfig:
             agent_brain=AgentBrainConfig(**dict(agent_brain)),
             safety=SafetyConfig(**dict(safety)),
             execution=ExecutionConfig(**dict(execution)),
+            stage_timeouts=StageTimeoutConfig(**dict(stage_timeouts)),
         )

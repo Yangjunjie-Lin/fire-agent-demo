@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from fire_agent_demo.agent.action_catalog import build_decision_envelope
 from fire_agent_demo.agent.brain import run_agent_brain
 from fire_agent_demo.agent.llm_brain import run_llm_agent_brain
 
@@ -23,6 +24,22 @@ def validate_agent_brain_mode(mode: str) -> str:
     return normalized
 
 
+def resolve_agent_brain_mode(
+    requested_mode: str | None,
+    *,
+    runtime_config: Any = None,
+) -> tuple[str, str]:
+    """Resolve request override > runtime default > deterministic."""
+
+    if requested_mode is not None and str(requested_mode).strip():
+        return validate_agent_brain_mode(requested_mode), "request"
+    agent_config = getattr(runtime_config, "agent_brain", None)
+    runtime_default = getattr(agent_config, "default_mode", None)
+    if runtime_default is not None and str(runtime_default).strip():
+        return validate_agent_brain_mode(str(runtime_default)), "runtime_default"
+    return "deterministic", "system_default"
+
+
 def run_agent_brain_with_mode(
     behavior_payload: dict[str, Any],
     *,
@@ -38,18 +55,27 @@ def run_agent_brain_with_mode(
         evidence_registry=evidence_registry,
     )
     if mode == "deterministic":
+        envelope = build_decision_envelope(
+            behavior_payload=behavior_payload,
+            deterministic_brain=baseline,
+        )
         result = dict(baseline)
         result.update(
             {
-                "stage": "agent_brain_v2",
-                "mode": "deterministic_fallback",
+                "stage": "constrained_agent_brain_v3",
+                "mode": "deterministic",
                 "agent_brain_mode": mode,
+                "decision_source": "deterministic",
+                "action_catalog": envelope["action_catalog"],
+                "decision_envelope": envelope,
                 "llm_status": "not_requested",
+                "llm_validation_status": "not_run",
                 "llm_provider": None,
                 "llm_model": None,
                 "llm_usage": None,
                 "llm_latency_ms": 0.0,
                 "fallback_used": False,
+                "real_world_execution_allowed": False,
             }
         )
     else:

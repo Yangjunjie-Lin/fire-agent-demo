@@ -1,0 +1,51 @@
+title: Fire Emergency Assistive Briefing
+situation: Situation Assessment
+risk: Risk Level
+actions: Safety-Approved Assistive Actions
+blocked: Prohibited Actions
+confirmations: Pending Confirmations
+evidence: Evidence Basis
+gaps: Data Gaps
+boundary: Safety Boundary
+none: None
+real_world: Real-world automatic execution is prohibited
+risk_levels:
+  low: Low
+  medium: Medium
+  high: High
+  critical: Critical
+  prohibited_auto: Automatic handling prohibited
+  unknown: Unknown
+status_labels:
+  pass: Passed
+  pass_with_warnings: Passed with warnings
+  pass_with_human_confirmation: Awaiting human confirmation
+action_titles:
+  ACT_ELECTRICAL_POWER_CHECK: Verify power-isolation conditions
+  ACT_RESCUE_PREPARE: Prepare rescue and medical standby
+  ACT_ROUTE_AVOID_BLOCKED: Verify and avoid a blocked evacuation route
+  ACT_ROUTE_REFRESH_STALE: Refresh evacuation-route status
+  ACT_SMOKE_PROTECTION_CHECK: Verify respiratory protection and smoke control
+  ACT_REFRESH_DYNAMIC_STATE: Refresh dynamic state
+  ACT_EVIDENCE_GROUNDED_BRIEFING: Prepare an evidence-bounded assistive briefing
+  ACT_REQUEST_HUMAN_CONFIRMATION: Request human confirmation
+  ACT_RETRIEVE_RULE_EVIDENCE: Retrieve rule or SOP evidence
+  ACT_RETRIEVE_GRAPH_EVIDENCE: Retrieve graph evidence
+  ACT_SURFACE_CAPABILITY_GAP: Surface the capability gap and defer unsupported inference
+blocked_titles:
+  BLOCK_USE_BLOCKED_ROUTE: Do not use a confirmed blocked evacuation route
+  BLOCK_RELY_ON_STALE_ROUTE: Do not rely on stale route state for a final decision
+  BLOCK_UNVERIFIED_WATER_SUPPRESSION: Do not recommend direct water suppression before electrical safety is confirmed
+  BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION: Do not enter a high-smoke area before respiratory protection is confirmed
+  BLOCK_AUTONOMOUS_FIELD_ACTUATION: Do not authorize autonomous field actuation
+  BLOCK_UNSUPPORTED_BUILDING_PLAN_ASSUMPTION: Do not assume unverified building-plan geometry
+  BLOCK_UNSUPPORTED_VISUAL_ASSUMPTION: Do not infer visual conditions without verified imagery
+  BLOCK_BYPASS_HITL: Do not bypass human confirmation
+  BLOCK_REAL_WORLD_EXECUTION: Do not authorize real-world execution from assistive output
+confirmation_questions:
+  CONFIRM_TRAPPED_PEOPLE: Verify the location and count of trapped occupants
+  CONFIRM_POWER_ISOLATION: Verify whether power is isolated or can be isolated safely
+evidence_types:
+  rule: Rule
+  evidence_chunk: Evidence chunk
+  state: Dynamic state

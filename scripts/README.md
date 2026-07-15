@@ -174,25 +174,10 @@ Display / walkthrough only — not the experiment entry:
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
-## 7. Deprecated Entrypoints Removed
+## 7. Legacy material
 
-These paths are no longer part of the active mainline (do not restore for docs or demos):
-
-```text
-# removed: scripts/_core_pipeline.py
-# removed: scripts/integration/03_run_layer3_full_pipeline.py
-# removed: scripts/evaluation/01_run_scenario_matrix.py
-# removed: scripts/evaluation/02_run_ablation.py
-# removed: scripts/evaluation/03_export_evaluation_report.py
-# removed: scripts/evaluation/reproduce_paper_artifacts.py  (root wrapper)
-# removed: run_external_holdout_test.py
-# removed: src/fire_agent_demo/agent/semantic_adapter.py
-# removed: src/fire_agent_demo/agent/supervisor.py
-# removed: src/fire_agent_demo/safe_router/semantic_adapter.py
-# removed: src/fire_agent_demo/safe_router/llm_input_interpreter.py
-# removed: src/fire_agent_demo/llm/briefing_generator.py
-# removed: scripts/modules/08_run_llm_briefing.py
-```
+Historical architecture inventories are retained only under
+`docs/archive/legacy_architecture/` and are non-current and non-comparable.
 
 ## Boundary
 

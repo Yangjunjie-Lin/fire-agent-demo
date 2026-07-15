@@ -140,7 +140,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                 "agent_brain_mode": mode,
                 "llm_status": "mock" if is_mock else "not_requested",
                 "llm_provider": "mock" if is_mock else None,
-                "llm_model": "deterministic-evaluation-mock" if is_mock else None,
+                "llm_model": "constrained-deterministic-mock-v1" if is_mock else None,
             },
             "llm_call_count": 1 if is_mock else 0,
             "llm_callers": ["agent_brain"] if is_mock else [],

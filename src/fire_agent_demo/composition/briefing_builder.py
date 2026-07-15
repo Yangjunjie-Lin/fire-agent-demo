@@ -59,7 +59,12 @@ def build_structured_briefing(
     confirmations = copy_records(hitl_result.get("confirmation_tasks"))
     if not confirmations:
         confirmations = copy_records(safety_result.get("required_confirmations"))
-    situation = _dict(agent_output.get("situation_summary"))
+    # Render deterministic facts only. Model reasoning remains audit-only in
+    # the Agent Brain output and is never translated into a safety fact.
+    situation = _dict(
+        agent_output.get("deterministic_situation_summary")
+        or agent_output.get("situation_summary")
+    )
     evidence_used = _dict(agent_output.get("evidence_used"))
     dynamic_state = _dict(agent_output.get("dynamic_state_used"))
     evidence_references = _collect_evidence_references(approved, blocked)
@@ -74,6 +79,7 @@ def build_structured_briefing(
         "assistive_actions": approved,
         "blocked_actions": blocked,
         "pending_confirmations": confirmations,
+        "evidence_gaps": copy_records(agent_output.get("evidence_gaps")),
         "evidence_basis": {
             "references": evidence_references,
             "top_rules": copy_records(evidence_used.get("top_rules")),

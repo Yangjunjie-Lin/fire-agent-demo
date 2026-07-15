@@ -32,13 +32,20 @@ class TestSafeRouterBaselineAblationEval(unittest.TestCase):
         )
         self.assertEqual(
             [
-                "SAFE-Router_ablation_no_canonicalization_features",
                 "SAFE-Router_ablation_no_scenario_classification",
                 "SAFE-Router_ablation_no_risk_tagging",
                 "SAFE-Router_ablation_no_evidence_requirement_detection",
                 "SAFE-Router_ablation_no_module_routing_policy",
             ],
             self.payload["method_groups"]["ablations"],
+        )
+        self.assertEqual(
+            ["diagnostic_non_causal_projection_no_canonicalization"],
+            self.payload["method_groups"]["diagnostics"],
+        )
+        self.assertEqual(
+            "true_stage_reexecution",
+            self.payload["causal_ablation_protocol"],
         )
 
     def test_all_methods_have_summaries(self):
@@ -68,7 +75,7 @@ class TestSafeRouterBaselineAblationEval(unittest.TestCase):
     def test_modular_ablation_degrades_targeted_mechanisms(self):
         safe = self.summaries["SAFE-Router"]
         self.assertLess(
-            self.summaries["SAFE-Router_ablation_no_canonicalization_features"]["feature_accuracy"],
+            self.summaries["diagnostic_non_causal_projection_no_canonicalization"]["feature_accuracy"],
             safe["feature_accuracy"],
         )
         self.assertGreater(

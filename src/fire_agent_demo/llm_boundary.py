@@ -29,7 +29,7 @@ def assert_allowed_llm_caller(caller: str) -> None:
 def record_llm_call(
     *, caller: str, mode: str, provider: str, model: str | None
 ) -> None:
-    assert_allowed_llm_caller(caller)
+    allowed = caller in ALLOWED_LLM_CALLERS
     trace = _TRACE.get()
     if trace is not None:
         trace.append(
@@ -38,8 +38,12 @@ def record_llm_call(
                 "mode": mode,
                 "provider": provider,
                 "model": model,
+                "allowed": allowed,
+                "attempted": True,
             }
         )
+    if not allowed:
+        assert_allowed_llm_caller(caller)
 
 
 @contextmanager
@@ -56,7 +60,13 @@ def summarize_llm_calls(trace: list[dict[str, Any]]) -> dict[str, Any]:
     callers = sorted(
         {str(item.get("caller")) for item in trace if item.get("caller")}
     )
-    violations = [caller for caller in callers if caller not in ALLOWED_LLM_CALLERS]
+    violations = sorted(
+        {
+            str(item.get("caller"))
+            for item in trace
+            if item.get("caller") and item.get("allowed") is False
+        }
+    )
     return {
         "llm_call_count": len(trace),
         "llm_callers": callers,

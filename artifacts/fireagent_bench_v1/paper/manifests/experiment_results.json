@@ -41,7 +41,7 @@
         "reference_prediction_sha": null,
         "reference_evaluation_sha": null
       },
-      "generation_command": "python scripts/evaluation/fireagent_bench/compare_methods.py --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl --llm-mode mock --output-dir outputs/fireagent_bench_v1/seed_curated --reports-dir artifacts/fireagent_bench_v1/paper/tables/seed_curated --save-predictions"
+      "generation_command": "python scripts/evaluation/fireagent_bench/compare_methods.py --cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl --agent-brain-mode llm_mock --output-dir outputs/fireagent_bench_v1/seed_curated --reports-dir artifacts/fireagent_bench_v1/paper/tables/seed_curated --save-predictions"
     },
     {
       "split": "test_public",
@@ -76,7 +76,7 @@
         "reference_prediction_sha": null,
         "reference_evaluation_sha": null
       },
-      "generation_command": "python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl --method full_system --llm-mode mock --output outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json"
+      "generation_command": "python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl --method full_system --agent-brain-mode llm_mock --output outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json"
     },
     {
       "split": "legacy_internal_aggregate",

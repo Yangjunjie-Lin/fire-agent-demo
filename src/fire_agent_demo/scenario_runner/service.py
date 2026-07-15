@@ -15,7 +15,6 @@ from fire_agent_demo.scenario_runner.evaluation import evaluate_canonical
 from fire_agent_demo.scenario_runner.execution import SCENARIO_METHODS
 from fire_agent_demo.scenario_runner.inputs import (
     InputError,
-    check_api_available,
     load_cli_dynamic_state,
     prepare_inputs,
 )
@@ -77,7 +76,13 @@ def build_arg_parser(description: str | None = None) -> argparse.ArgumentParser:
     parser.add_argument(
         "--agent-brain-mode",
         choices=("deterministic", "llm_mock", "llm_api"),
-        default="deterministic",
+        default=None,
+        help="Per-run override; otherwise runtime default_mode, then deterministic.",
+    )
+    parser.add_argument(
+        "--output-language",
+        choices=("zh-CN", "en"),
+        default="zh-CN",
     )
     parser.add_argument("--dynamic-state-json", type=Path, default=None)
     parser.add_argument(
@@ -125,7 +130,7 @@ def run_scenario_request(
     scenario: str,
     scenario_id: str,
     method: str = "full_system",
-    agent_brain_mode: str = "deterministic",
+    agent_brain_mode: str | None = None,
     dynamic_state: dict[str, Any] | None = None,
     dynamic_source: str = "none",
     include_full_trace: bool = False,
@@ -135,6 +140,7 @@ def run_scenario_request(
     runtime_config: Path | None = None,
     resource_bundle: Any = None,
     runtime_config_obj: Any = None,
+    output_language: str = "zh-CN",
 ) -> ScenarioRequestResult:
     """Run a single scenario; optionally Gold-score against one canonical case."""
     if resource_bundle is None or runtime_config_obj is None:
@@ -157,6 +163,7 @@ def run_scenario_request(
         gold_accessed=False,
         resource_bundle=resource_bundle,
         runtime_config=runtime_config_obj,
+        output_language=output_language,
     )
     benchmark_summary = None
     if evaluate:
@@ -170,7 +177,7 @@ def run_dataset_request(
     *,
     jobs: list[dict[str, Any]],
     method: str = "full_system",
-    agent_brain_mode: str = "deterministic",
+    agent_brain_mode: str | None = None,
     include_full_trace: bool = False,
     evaluate: bool = False,
     canonical_cases: list[dict[str, Any]] | None = None,
@@ -178,6 +185,7 @@ def run_dataset_request(
     runtime_config: Path | None = None,
     resource_bundle: Any = None,
     runtime_config_obj: Any = None,
+    output_language: str = "zh-CN",
 ) -> DatasetRequestResult:
     """Run dataset/case jobs; keep per-row failures when batch size > 1."""
     if resource_bundle is None or runtime_config_obj is None:
@@ -203,6 +211,7 @@ def run_dataset_request(
                 gold_accessed=False,
                 resource_bundle=resource_bundle,
                 runtime_config=runtime_config_obj,
+                output_language=output_language,
             )
         except SchemaValidationError:
             raise
@@ -236,12 +245,6 @@ def run_cli(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return EXIT_CLI
-
-    try:
-        check_api_available(args.agent_brain_mode)
-    except RuntimeError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        return EXIT_API
 
     try:
         resource_bundle, runtime_config_obj = _load_online_configs(
@@ -285,6 +288,7 @@ def run_cli(args: argparse.Namespace) -> int:
             canonical_cases=None,
             resource_bundle=resource_bundle,
             runtime_config_obj=runtime_config_obj,
+            output_language=args.output_language,
         )
         records = batch_result.records
     except SchemaValidationError as exc:

@@ -6,7 +6,7 @@ import json
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from fire_agent_demo.pipeline.timing import (
     mark_skipped,
@@ -29,6 +29,7 @@ TIMED_MODULE_KEYS: tuple[str, ...] = (
     "input_canonicalizer",
     "incident_parsing",
     "safe_router",
+    "module_execution",
     "rule_evidence_layer",
     "knowledge_evidence_layer",
     "dynamic_state_layer",
@@ -124,12 +125,42 @@ def run_full_pipeline(
     disabled_modules: set[str] | None = None,
     resource_bundle: Any = None,
     runtime_config: Any = None,
+    execution_context: Any = None,
+    cancellation_token: Any = None,
+    stage_reporter: Callable[[str, str, dict[str, Any] | None], None] | None = None,
+    stage_timeout_seconds: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Run the deterministic pipeline with one optional Agent Brain model call."""
 
     pipeline_started = time.perf_counter()
     module_latency_ms: dict[str, float] = {}
     disabled = set(disabled_modules or ())
+    if execution_context is not None:
+        cancellation_token = cancellation_token or getattr(
+            execution_context, "cancellation_token", None
+        )
+        stage_reporter = stage_reporter or getattr(
+            execution_context, "stage_reporter", None
+        )
+    timeouts = dict(stage_timeout_seconds or {})
+
+    def _timer(name: str, *, report_name: str | None = None):
+        timeout_key = {
+            "selected_module_execution": "module_execution",
+            "deterministic_composer": "composer",
+        }.get(report_name or "", report_name or name)
+        return stage_timer(
+            module_latency_ms,
+            name,
+            cancellation_token=cancellation_token,
+            stage_reporter=stage_reporter,
+            timeout_seconds=timeouts.get(timeout_key),
+            report_name=report_name,
+        )
+
+    def _report(stage: str, status: str, metadata: dict[str, Any] | None = None) -> None:
+        if stage_reporter is not None:
+            stage_reporter(stage, status, metadata)
 
     from fire_agent_demo.agent.behavior import prepare_incident_shell
     from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
@@ -159,13 +190,13 @@ def run_full_pipeline(
             runtime_config.safe_router.parse_confidence_degraded_threshold
         )
 
-    with stage_timer(module_latency_ms, "input_canonicalizer"):
+    with _timer("input_canonicalizer"):
         canonical_input = canonicalize_input(
             scenario,
             degraded_confidence_threshold=parse_threshold,
         )
 
-    with stage_timer(module_latency_ms, "incident_parsing"):
+    with _timer("incident_parsing"):
         incident_shell = prepare_incident_shell(
             canonical_input,
             tool_dynamic_state=(
@@ -173,23 +204,25 @@ def run_full_pipeline(
             ),
         )
 
-    with stage_timer(module_latency_ms, "safe_router"):
+    with _timer("safe_router"):
         routing_plan = build_routing_plan(
             canonical_input,
             safe_dict(incident_shell),
             runtime_config=runtime_config,
+            force_dynamic_state=tool_dynamic_state is not None,
         )
 
-    behavior = execute_selected_modules(
-        safe_dict(incident_shell),
-        safe_dict(routing_plan),
-        disabled_modules=disabled,
-        tool_dynamic_state=(
-            None if "dynamic_state_layer" in disabled else tool_dynamic_state
-        ),
-        resource_bundle=resource_bundle,
-        runtime_config=runtime_config,
-    )
+    with _timer("module_execution", report_name="selected_module_execution"):
+        behavior = execute_selected_modules(
+            safe_dict(incident_shell),
+            safe_dict(routing_plan),
+            disabled_modules=disabled,
+            tool_dynamic_state=(
+                None if "dynamic_state_layer" in disabled else tool_dynamic_state
+            ),
+            resource_bundle=resource_bundle,
+            runtime_config=runtime_config,
+        )
 
     features = safe_dict(routing_plan.get("incident_features"))
     deferred_tools = [
@@ -240,6 +273,7 @@ def run_full_pipeline(
 
     if "risk_assessment" in disabled:
         mark_skipped(module_latency_ms, "risk_assessment")
+        _report("risk_assessment", "skipped", {"reason": "causal_ablation"})
         risk = {
             "stage": "causal_ablation_disabled",
             "risk_level": "unknown",
@@ -253,7 +287,7 @@ def run_full_pipeline(
             "risk_source": "pipeline_ablated",
         }
     else:
-        with stage_timer(module_latency_ms, "risk_assessment"):
+        with _timer("risk_assessment"):
             risk = run_risk_confidence_assessment(
                 behavior,
                 runtime_config=runtime_config,
@@ -270,7 +304,7 @@ def run_full_pipeline(
     behavior["risk_assessment"] = risk
     behavior["risk_assessment_disabled"] = "risk_assessment" in disabled
 
-    with stage_timer(module_latency_ms, "evidence_registry"):
+    with _timer("evidence_registry"):
         evidence_registry = build_evidence_registry(
             rule_matches=rule_payload,
             evidence_results=evidence_payload,
@@ -280,6 +314,7 @@ def run_full_pipeline(
 
     if "agent_brain" in disabled:
         mark_skipped(module_latency_ms, "agent_brain")
+        _report("agent_brain", "skipped", {"reason": "causal_ablation"})
         agent_output = {
             "stage": "causal_ablation_agent_brain_disabled",
             "mode": "disabled",
@@ -295,13 +330,19 @@ def run_full_pipeline(
             "evidence_registry": evidence_registry,
         }
     else:
-        with stage_timer(module_latency_ms, "agent_brain"):
+        with _timer("agent_brain"):
             agent_output = run_agent_brain_with_mode(
                 behavior,
                 agent_brain_mode=agent_brain_mode,
                 risk_assessment=risk,
                 evidence_registry=evidence_registry,
                 runtime_config=runtime_config,
+            )
+        if safe_dict(agent_output).get("fallback_used"):
+            _report(
+                "agent_brain",
+                "fallback",
+                {"reason": safe_dict(agent_output).get("llm_error_reason")},
             )
     agent_output = dict(safe_dict(agent_output))
     agent_output["input_provenance_manifest"] = safe_dict(
@@ -320,7 +361,7 @@ def run_full_pipeline(
         graph_trace = {"traces": []}
         bundle_payload = {"bundles": [], "citation_audit": {}}
     else:
-        with stage_timer(module_latency_ms, "graph_trace_and_bundle"):
+        with _timer("graph_trace_and_bundle"):
             graph_trace = build_graph_traces(max_traces=120)
             bundle_payload = build_evidence_bundles(
                 agent_brain=agent_output,
@@ -332,6 +373,7 @@ def run_full_pipeline(
 
     if "safety_checker" in disabled:
         mark_skipped(module_latency_ms, "safety_checker")
+        _report("safety_checker", "skipped", {"reason": "causal_ablation"})
         safety = {
             "status": "unavailable",
             "approved_candidate_actions": [],
@@ -344,7 +386,7 @@ def run_full_pipeline(
             "real_world_execution_allowed": False,
         }
     else:
-        with stage_timer(module_latency_ms, "safety_checker"):
+        with _timer("safety_checker"):
             safety = run_safety_checker(
                 agent_output,
                 runtime_config=runtime_config,
@@ -352,6 +394,7 @@ def run_full_pipeline(
 
     if "hitl_gate" in disabled:
         mark_skipped(module_latency_ms, "hitl_gate")
+        _report("hitl_gate", "skipped", {"reason": "causal_ablation"})
         hitl = {
             "stage": "hitl_gate_ablated",
             "status": "unavailable",
@@ -362,14 +405,14 @@ def run_full_pipeline(
             "real_world_execution_allowed": False,
         }
     else:
-        with stage_timer(module_latency_ms, "hitl_gate"):
+        with _timer("hitl_gate"):
             hitl = run_human_in_the_loop(
                 safe_dict(safety),
                 human_responses={},
                 runtime_config=runtime_config,
             )
 
-    with stage_timer(module_latency_ms, "deterministic_composer"):
+    with _timer("deterministic_composer", report_name="deterministic_composer"):
         structured_briefing = build_structured_briefing(
             canonical_input=canonical_input,
             routing_plan=routing_plan,
@@ -387,7 +430,7 @@ def run_full_pipeline(
         final_release_threshold = float(
             runtime_config.safety.final_release_threshold
         )
-    with stage_timer(module_latency_ms, "final_gate"):
+    with _timer("final_gate"):
         final_response = apply_final_gate(
             briefing=structured_briefing,
             display_text=display_text,
@@ -397,6 +440,7 @@ def run_full_pipeline(
             safety_result=safe_dict(safety),
             hitl_result=safe_dict(hitl),
             final_release_threshold=final_release_threshold,
+            output_language=output_language,
         )
 
     execution_trace = safe_list(behavior.get("execution_trace"))

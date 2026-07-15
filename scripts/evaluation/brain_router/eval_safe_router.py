@@ -41,10 +41,14 @@ def load_cases(path: Path) -> list[dict[str, Any]]:
     ]
 
 
-def _plan(case: dict[str, Any]) -> dict[str, Any]:
+def _plan(
+    case: dict[str, Any],
+    *,
+    stage_switches: set[str] | None = None,
+) -> dict[str, Any]:
     canonical = canonicalize_input(str(case.get("scenario") or ""))
     shell = prepare_incident_shell(canonical)
-    return build_routing_plan(canonical, shell)
+    return build_routing_plan(canonical, shell, stage_switches=stage_switches)
 
 
 def _actual(plan: dict[str, Any]) -> dict[str, Any]:
@@ -66,6 +70,8 @@ def _actual(plan: dict[str, Any]) -> dict[str, Any]:
         "degraded_status": _dict(plan.get("degraded_mode")).get("status"),
         "dependency_status": _dict(plan.get("dependency_check")).get("status"),
         "human_confirmation_required": bool(features.get("human_confirmation_required")),
+        "ablation_protocol": plan.get("ablation_protocol"),
+        "stage_switches": list(_list(plan.get("stage_switches"))),
     }
 
 
@@ -106,36 +112,33 @@ def legacy_query_router(case: dict[str, Any]) -> dict[str, Any]:
     return minimal_keyword_router(case)
 
 
-def ablation_no_canonicalization_features(case: dict[str, Any]) -> dict[str, Any]:
+def diagnostic_no_canonicalization_features(case: dict[str, Any]) -> dict[str, Any]:
     actual = proposed_router(case)
     actual["features"] = {}
+    actual["ablation_protocol"] = "non_causal_projection"
     return actual
 
 
 def ablation_no_scenario_classification(case: dict[str, Any]) -> dict[str, Any]:
-    actual = proposed_router(case)
-    actual["features"].pop("scenario_type", None)
-    return actual
+    return _actual(
+        _plan(case, stage_switches={"disable_scenario_classification"})
+    )
 
 
 def ablation_no_risk_tagging(case: dict[str, Any]) -> dict[str, Any]:
-    actual = proposed_router(case)
-    actual["human_confirmation_required"] = False
-    return actual
+    return _actual(_plan(case, stage_switches={"disable_risk_tagging"}))
 
 
 def ablation_no_evidence_requirement_detection(case: dict[str, Any]) -> dict[str, Any]:
-    actual = proposed_router(case)
-    actual["required_tools"] = ["4A_rule_filter"]
-    return actual
+    return _actual(
+        _plan(case, stage_switches={"disable_evidence_requirement_detection"})
+    )
 
 
 def ablation_no_module_routing_policy(case: dict[str, Any]) -> dict[str, Any]:
-    actual = proposed_router(case)
-    actual["required_tools"] = []
-    actual["dependency_status"] = "failed"
-    actual["routing_decisions"] = []
-    return actual
+    return _actual(
+        _plan(case, stage_switches={"disable_module_routing_policy"})
+    )
 
 
 ROUTERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
@@ -143,7 +146,7 @@ ROUTERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "fixed_all_tools": fixed_all_tools,
     "minimal_keyword_router": minimal_keyword_router,
     "legacy_query_router": legacy_query_router,
-    "SAFE-Router_ablation_no_canonicalization_features": ablation_no_canonicalization_features,
+    "diagnostic_non_causal_projection_no_canonicalization": diagnostic_no_canonicalization_features,
     "SAFE-Router_ablation_no_scenario_classification": ablation_no_scenario_classification,
     "SAFE-Router_ablation_no_risk_tagging": ablation_no_risk_tagging,
     "SAFE-Router_ablation_no_evidence_requirement_detection": ablation_no_evidence_requirement_detection,
@@ -206,11 +209,13 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
         "proposed": ["SAFE-Router"],
         "baselines": ["fixed_all_tools", "minimal_keyword_router", "legacy_query_router"],
         "ablations": [
-            "SAFE-Router_ablation_no_canonicalization_features",
             "SAFE-Router_ablation_no_scenario_classification",
             "SAFE-Router_ablation_no_risk_tagging",
             "SAFE-Router_ablation_no_evidence_requirement_detection",
             "SAFE-Router_ablation_no_module_routing_policy",
+        ],
+        "diagnostics": [
+            "diagnostic_non_causal_projection_no_canonicalization"
         ],
     }
     return {
@@ -221,6 +226,7 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
             name: _score(cases, ROUTERS[name]) for name in ROUTERS
         },
         "llm_call_count": 0,
+        "causal_ablation_protocol": "true_stage_reexecution",
         "real_world_execution_allowed": False,
     }
 

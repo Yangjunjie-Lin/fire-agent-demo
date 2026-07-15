@@ -41,20 +41,52 @@ SIGNAL_PATTERNS: dict[str, tuple[str, ...]] = {
 MULTI_INTENT_PATTERNS: tuple[str, ...] = (r"同时|另外|顺便|并且|然后", r"\band\b.*\band\b|also|additionally")
 
 
+NEGATED_SIGNAL_PATTERNS: dict[str, tuple[str, ...]] = {
+    "fire_or_flame_reported": (
+        r"(?:没有|未发现|无|并无)(?:任何)?(?:起火|火灾|明火|燃烧|着火)",
+        r"\bno\s+(?:smoke\s+(?:or|and)\s+)?(?:fire|flames?)\b",
+        r"\bnot\s+(?:on\s+)?fire\b",
+    ),
+    "smoke_reported": (
+        r"(?:没有|未发现|无|并无)(?:任何)?(?:烟|烟雾|浓烟)",
+        r"\bno\s+(?:visible\s+)?smoke\b",
+        r"\bwithout\s+smoke\b",
+    ),
+    "possible_trapped_people": (
+        r"(?:没有人|无人|未发现人员|并无人员)(?:被困|困住|滞留)",
+        r"\bnobody\s+(?:is\s+)?trapped\b",
+        r"\bno\s+(?:one|person|people|occupants?)\s+(?:is\s+|are\s+)?trapped\b",
+    ),
+}
+
+
 def matches_any(text: str, patterns: Iterable[str]) -> bool:
     return any(re.search(pattern, text or "", flags=re.IGNORECASE) for pattern in patterns)
 
 
 def detect_uncertainties(text: str) -> list[dict[str, str]]:
-    return [
-        {"marker": label, "source": match.group(0)}
-        for pattern, label in UNCERTAINTY_PATTERNS
-        if (match := re.search(pattern, text or "", flags=re.IGNORECASE))
-    ]
+    result: list[dict[str, str]] = []
+    for pattern, label in UNCERTAINTY_PATTERNS:
+        match = re.search(pattern, text or "", flags=re.IGNORECASE)
+        if match is None:
+            continue
+        source = match.group(0)
+        if source.isascii() and source.replace(" ", "").isalpha():
+            before = (text or "")[match.start() - 1 : match.start()]
+            after = (text or "")[match.end() : match.end() + 1]
+            if (before and (before.isalnum() or before == "_")) or (
+                after and (after.isalnum() or after == "_")
+            ):
+                continue
+        result.append({"marker": label, "source": source})
+    return result
 
 
 def detect_signals(text: str) -> dict[str, bool]:
-    return {
-        signal: matches_any(text, patterns)
-        for signal, patterns in SIGNAL_PATTERNS.items()
-    }
+    result: dict[str, bool] = {}
+    for signal, patterns in SIGNAL_PATTERNS.items():
+        cleaned = text or ""
+        for negated in NEGATED_SIGNAL_PATTERNS.get(signal, ()):
+            cleaned = re.sub(negated, " ", cleaned, flags=re.IGNORECASE)
+        result[signal] = matches_any(cleaned, patterns)
+    return result

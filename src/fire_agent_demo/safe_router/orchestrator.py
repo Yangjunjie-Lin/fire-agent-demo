@@ -175,21 +175,85 @@ def build_routing_plan(
     behavior_payload: dict[str, Any],
     *,
     runtime_config: Any = None,
+    stage_switches: set[str] | None = None,
+    force_dynamic_state: bool = False,
 ) -> dict[str, Any]:
     """Build the deterministic SAFE-Router routing plan."""
 
     behavior = safe_dict(behavior_payload)
+    switches = set(stage_switches or ())
+    supported_switches = {
+        "disable_scenario_classification",
+        "disable_risk_tagging",
+        "disable_evidence_requirement_detection",
+        "disable_module_routing_policy",
+    }
+    unknown_switches = switches - supported_switches
+    if unknown_switches:
+        raise ValueError(
+            "unsupported SAFE-Router stage switch: "
+            + ", ".join(sorted(unknown_switches))
+        )
     routing = safe_dict(behavior.get("routing_decision"))
     normalized = _prepare_router_input(safe_dict(canonical_input), behavior)
     text = str(normalized.get("normalized_text") or "")
-    classification = classify_scenario(text, normalized)
-    risk_profile = tag_risks(text, normalized, classification)
-    requirements = detect_evidence_requirements(
-        text,
-        risk_profile,
-        normalized,
-        runtime_config=runtime_config,
-    )
+    if "disable_scenario_classification" in switches:
+        classification = {
+            "stage": "safe_router_scenario_classification_ablated",
+            "primary_type": "unavailable",
+            "secondary_types": [],
+            "is_concept_query": False,
+            "scenario_confidence": "unavailable",
+            "classification_reasons": ["stage_disabled_before_execution"],
+            "status": "ablated",
+        }
+    else:
+        classification = classify_scenario(text, normalized)
+
+    if "disable_risk_tagging" in switches:
+        risk_profile = {
+            "stage": "safe_router_risk_tagging_ablated",
+            "features": {
+                "scenario_type": classification.get("primary_type"),
+                "hitl_level": "optional",
+                "human_confirmation_required": False,
+            },
+            "risk_tags": [],
+            "feature_confidence": {},
+            "uncertainty_reasons": ["risk_tagging_disabled_before_execution"],
+            "status": "ablated",
+        }
+    else:
+        risk_profile = tag_risks(text, normalized, classification)
+
+    if "disable_evidence_requirement_detection" in switches:
+        ablated_features = dict(safe_dict(risk_profile.get("features")))
+        ablated_features.update(
+            {
+                "evidence_needed": False,
+                "dynamic_state_needed": False,
+                "evidence_mode": "unavailable",
+            }
+        )
+        requirements = {
+            "stage": "safe_router_evidence_requirement_detection_ablated",
+            "features": ablated_features,
+            "required_evidence": [],
+            "required_evidence_topics": [],
+            "required_rule_constraints": [],
+            "required_state_types": [],
+            "required_confirmations": [],
+            "minimum_required_modules": [],
+            "missing_information": ["evidence_requirement_detection_unavailable"],
+            "status": "ablated",
+        }
+    else:
+        requirements = detect_evidence_requirements(
+            text,
+            risk_profile,
+            normalized,
+            runtime_config=runtime_config,
+        )
 
     features = dict(safe_dict(requirements.get("features")))
     features["routes"] = safe_list(normalized.get("routes_from_behavior"))
@@ -200,8 +264,34 @@ def build_routing_plan(
     )
     features["parse_confidence"] = normalized.get("parse_confidence")
     features["parse_confidence_level"] = normalized.get("parse_confidence_level")
+    if force_dynamic_state:
+        features["dynamic_state_needed"] = True
+        features["dynamic_state_selection_source"] = "provided_case_snapshot"
 
-    module_routing = build_module_routing(features, behavior)
+    if "disable_module_routing_policy" in switches:
+        module_routing = {
+            "stage": "safe_router_module_routing_ablated",
+            "selected_tools": [],
+            "dependency_check": {
+                "status": "failed",
+                "issue_count": 1,
+                "issues": [{"reason": "module_routing_policy_disabled"}],
+            },
+            "deferred_tools": [],
+            "skipped_tools": [],
+            "degraded_mode": {
+                "status": "degraded",
+                "gaps": ["module_routing_policy_unavailable"],
+                "continue_allowed": False,
+                "requires_human_confirmation": True,
+                "soft_release_prohibited": True,
+                "hitl_level": "required",
+            },
+            "routing_decisions": [],
+            "status": "ablated",
+        }
+    else:
+        module_routing = build_module_routing(features, behavior)
     selected_tools = safe_list(module_routing.get("selected_tools"))
     dependency_check = safe_dict(module_routing.get("dependency_check"))
     deferred_tools = safe_list(module_routing.get("deferred_tools"))
@@ -270,6 +360,10 @@ def build_routing_plan(
             "degraded_status": degraded_mode.get("status"),
             "hitl_level": features.get("hitl_level"),
             "evidence_mode": features.get("evidence_mode"),
+            "ablation_protocol": (
+                "true_stage_reexecution" if switches else "full_router_execution"
+            ),
+            "stage_switches": sorted(switches),
         },
         routing_summary={
             "raw_input_preview": str(normalized.get("raw_input") or "")[:120],
@@ -296,7 +390,13 @@ def build_routing_plan(
             "real_world_execution_allowed": False,
         },
     )
-    return plan.to_dict()
+    result = plan.to_dict()
+    result["stage_switches"] = sorted(switches)
+    result["ablation_protocol"] = (
+        "true_stage_reexecution" if switches else "full_router_execution"
+    )
+    result["force_dynamic_state"] = bool(force_dynamic_state)
+    return result
 
 
 __all__ = ["build_routing_plan", "extract_incident_features"]

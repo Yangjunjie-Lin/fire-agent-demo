@@ -452,7 +452,7 @@ def raw_pipeline_result() -> dict[str, Any]:
             "requires_human_confirmation": True,
             "llm_status": "mock",
             "llm_provider": "mock",
-            "llm_model": "deterministic-evaluation-mock",
+            "llm_model": "constrained-deterministic-mock-v1",
             "llm_usage": {"total_tokens": 0},
         },
         "safety_result": {

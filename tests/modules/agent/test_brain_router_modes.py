@@ -42,7 +42,7 @@ def test_deterministic_mode_never_invokes_llm() -> None:
     assert result["fallback_used"] is False
 
 
-def test_mock_mode_is_structured_and_non_authoritative() -> None:
+def test_mock_mode_is_structured_and_constrained() -> None:
     result = run_agent_brain_with_mode(
         MINIMAL_BEHAVIOR,
         agent_brain_mode="llm_mock",
@@ -50,7 +50,8 @@ def test_mock_mode_is_structured_and_non_authoritative() -> None:
     assert result["agent_brain_mode"] == "llm_mock"
     assert result["llm_status"] == "mock"
     assert isinstance(result["llm_analysis"], dict)
-    assert result["candidate_actions"] == run_agent_brain_with_mode(
-        MINIMAL_BEHAVIOR,
-        agent_brain_mode="deterministic",
-    )["candidate_actions"]
+    assert result["decision_source"] == "validated_llm_decision"
+    assert result["llm_validation_status"] == "passed"
+    assert {
+        item["action_id"] for item in result["candidate_actions"]
+    }.issubset({item["action_id"] for item in result["action_catalog"]})

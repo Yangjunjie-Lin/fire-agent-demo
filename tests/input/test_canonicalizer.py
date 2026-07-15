@@ -82,3 +82,59 @@ def test_input_package_has_no_llm_imports() -> None:
                     offenders.append(path.name)
     assert offenders == []
 
+
+@pytest.mark.parametrize(
+    ("scenario", "signal"),
+    [
+        ("\u6ca1\u6709\u8d77\u706b", "fire_or_flame_reported"),
+        ("no smoke", "smoke_reported"),
+        ("nobody is trapped", "possible_trapped_people"),
+        (
+            "\u73b0\u573a no smoke\uff0c\u4e5f\u6ca1\u6709\u4eba\u88ab\u56f0",
+            "possible_trapped_people",
+        ),
+    ],
+)
+def test_negated_risk_signals_are_not_promoted(
+    scenario: str, signal: str
+) -> None:
+    result = canonicalize_input(scenario)
+    assert result["observed_signals"][signal] is False
+    if signal == "fire_or_flame_reported":
+        assert result["structured_incident"]["incident"]["fire_detected"] is False
+    if signal == "smoke_reported":
+        assert result["structured_incident"]["incident"]["smoke_level"] is None
+    if signal == "possible_trapped_people":
+        assert (
+            result["structured_incident"]["incident"]["people_status"][
+                "possible_trapped_people"
+            ]
+            is False
+        )
+
+
+def test_english_uncertainty_alias_uses_word_boundaries() -> None:
+    result = canonicalize_input("Evacuation is impossible but route status is known.")
+    assert "possible" not in {item["marker"] for item in result["uncertainties"]}
+
+
+def test_short_chinese_alias_does_not_pollute_longer_word() -> None:
+    result = canonicalize_input("\u7a97\u53e3\u5835\u7740")
+    assert result["normalized_text"] == "\u7a97\u53e3\u5835\u7740"
+
+
+def test_aliases_are_longest_first_and_trace_uses_rule_ids() -> None:
+    result = canonicalize_input("\u95e8\u53e3\u5835\u7740")
+    assert result["normalized_text"] == "\u51fa\u53e3\u5835\u585e"
+    alias_rules = [
+        item for item in result["normalization_trace"] if item.startswith("NORM_ALIAS_")
+    ]
+    assert alias_rules
+    assert all("->" not in item for item in alias_rules)
+
+
+def test_negation_is_clause_scoped_not_global() -> None:
+    result = canonicalize_input("no smoke, but fire is visible")
+    assert result["observed_signals"]["smoke_reported"] is False
+    assert result["observed_signals"]["fire_or_flame_reported"] is True
+

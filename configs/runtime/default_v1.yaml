@@ -40,7 +40,7 @@ safe_router:
   dynamic_state_threshold: 0.5
 
 agent_brain:
-  mode: deterministic
+  default_mode: deterministic
   provider: siliconflow
   model: deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
   timeout_seconds: 120.0
@@ -56,3 +56,17 @@ execution:
   deterministic_seed: 20260710
   real_world_execution_allowed: false
   allow_persist: false
+
+# Cooperative per-stage deadlines. Deterministic stages check cancellation at
+# boundaries; the provider additionally enforces its HTTP timeout.
+stage_timeouts:
+  input_canonicalizer: 5
+  incident_parsing: 5
+  safe_router: 5
+  module_execution: 60
+  risk_assessment: 10
+  agent_brain: 125
+  safety_checker: 10
+  hitl_gate: 10
+  composer: 10
+  final_gate: 10

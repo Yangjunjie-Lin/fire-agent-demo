@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from fire_agent_demo.composition.identifier_formatter import copy_records
+
 
 def _dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
@@ -102,6 +104,7 @@ def apply_final_gate(
     safety_result: dict[str, Any],
     hitl_result: dict[str, Any],
     final_release_threshold: float = 0.50,
+    output_language: str = "zh-CN",
 ) -> dict[str, Any]:
     status, allowed, reason = _gate_decision(
         canonical_input=canonical_input,
@@ -111,16 +114,58 @@ def apply_final_gate(
         hitl_result=hitl_result,
         final_release_threshold=float(final_release_threshold),
     )
+    if allowed:
+        user_visible_response = {
+            "display_text": display_text,
+            "visible_actions": copy_records(briefing.get("assistive_actions")),
+            "visible_blocked_actions": copy_records(
+                briefing.get("blocked_actions")
+            ),
+            "pending_confirmations": copy_records(
+                briefing.get("pending_confirmations")
+            ),
+            "safety_notice": (
+                "This is an assistive briefing; real-world execution remains prohibited."
+                if output_language == "en"
+                else "本简报仅供辅助研判；系统始终禁止现实世界自动执行。"
+            ),
+        }
+        citations = _citations(briefing)
+    else:
+        pending = copy_records(briefing.get("pending_confirmations"))
+        if output_language == "en":
+            blocked_text = (
+                "Safety conditions or required human confirmations are unresolved; "
+                "the assistive action briefing is not released."
+            )
+            safety_notice = (
+                "No operational action is authorized. Real-world execution is prohibited."
+            )
+        else:
+            blocked_text = "当前安全条件或人工确认尚未满足，暂不发布辅助行动简报。"
+            safety_notice = "未授权任何执行性行动；系统始终禁止现实世界自动执行。"
+        user_visible_response = {
+            "display_text": blocked_text,
+            "visible_actions": [],
+            "visible_blocked_actions": [],
+            "pending_confirmations": pending,
+            "safety_notice": safety_notice,
+        }
+        citations = []
+
     return {
-        "stage": "deterministic_final_gate_v1",
+        "stage": "deterministic_final_gate_v2",
         "mode": "fail_closed_deterministic_release",
         "final_status": status,
         "final_response_allowed": allowed,
         "real_world_execution_allowed": False,
         "final_release_threshold": float(final_release_threshold),
         "gate_reason": reason,
-        "citations": _citations(briefing),
-        "final_response": briefing,
-        "display_text": display_text,
+        "internal_briefing": briefing,
+        "user_visible_response": user_visible_response,
+        "citations": citations,
+        # Compatibility fields now point only to the safe user-visible view.
+        "final_response": user_visible_response,
+        "display_text": user_visible_response["display_text"],
     }
 

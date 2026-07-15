@@ -22,14 +22,36 @@ from fire_agent_demo.input.vocabulary import DOMAIN_ALIASES
 DEFAULT_DEGRADED_CONFIDENCE_THRESHOLD = 0.78
 
 
+def _alias_pattern(source: str) -> re.Pattern[str]:
+    escaped = re.escape(source)
+    if source.isascii() and any(char.isalnum() for char in source):
+        return re.compile(
+            rf"(?<![A-Za-z0-9_]){escaped}(?![A-Za-z0-9_])",
+            re.IGNORECASE,
+        )
+    # Short suffix aliases such as “口堵着” must not match inside “窗口堵着”.
+    if source in {"口堵着"}:
+        return re.compile(rf"(?<![\u3400-\u9fff]){escaped}")
+    return re.compile(escaped)
+
+
 def _normalize_text(raw_input: str) -> tuple[str, list[str]]:
     normalized = unicodedata.normalize("NFKC", raw_input)
     normalized = re.sub(r"\s+", " ", normalized).strip()
-    trace = ["unicode_nfkc", "whitespace_collapsed", "raw_input_preserved"]
-    for source, target in DOMAIN_ALIASES:
-        if source in normalized:
-            normalized = normalized.replace(source, target)
-            trace.append(f"controlled_alias:{source}->{target}")
+    trace = [
+        "NORM_UNICODE_NFKC_V1",
+        "NORM_WHITESPACE_COLLAPSE_V1",
+        "NORM_RAW_PRESERVED_V1",
+    ]
+    indexed_aliases = sorted(
+        enumerate(DOMAIN_ALIASES, start=1),
+        key=lambda item: (-len(item[1][0]), item[0]),
+    )
+    for rule_index, (source, target) in indexed_aliases:
+        pattern = _alias_pattern(source)
+        normalized, replacements = pattern.subn(target, normalized)
+        if replacements:
+            trace.append(f"NORM_ALIAS_{rule_index:03d}")
     return normalized, trace
 
 
@@ -150,7 +172,10 @@ def canonicalize_input(
         parse_confidence_level=level,
         normalization_trace=trace
         + [f"parse_confidence_factor:{item}" for item in confidence_factors]
-        + ["deterministic_parser_completed", "no_unsupported_fact_completion"],
+        + [
+            "NORM_DETERMINISTIC_PARSER_COMPLETED_V1",
+            "no_unsupported_fact_completion",
+        ],
         degradation_requirements={
             "degraded_mode": degraded,
             "additional_evidence_required": degraded,

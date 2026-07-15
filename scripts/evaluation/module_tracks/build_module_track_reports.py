@@ -251,7 +251,7 @@ def _build_claims_report(
         "- Proven: Existing reports distinguish `diagnostic_trace_intervention` from `causal_reexecution`.",
         "- Proven: Re-executed causal ablation artifacts exist for rule evidence, knowledge evidence, dynamic state, risk assessment, agent brain, safety checker, and HITL when the seed result files are present.",
         "- Partially proven: Module contribution can be measured only for modules with valid causal re-execution artifacts and verified disabled-module call counts.",
-        "- Unproven: Semantic adapter, whole SAFE-Router, and composer final gate causal contributions, because clean disable switches/re-execution artifacts are not currently registered.",
+        "- Unproven: whole-pipeline real-world effectiveness and paper-level statistical significance; SAFE-Router stage switches now use causal re-execution.",
         "- Unproven: Real-world emergency effectiveness or deployment safety; the benchmark is offline.",
         "- Unproven: Expert-level annotation validity; seed_curated labels are manually curated but not independently expert-adjudicated.",
         "- Unproven: Full GraphRAG effectiveness; the knowledge layer is lightweight hybrid lexical/vector/graph retrieval, GraphRAG-style, not full GraphRAG.",

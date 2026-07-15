@@ -1169,7 +1169,7 @@ def audit_case_runtime_isolation(
                 violations.append("mock_agent_status_invalid")
             if agent_provider != "mock":
                 violations.append("mock_agent_provider_invalid")
-            if agent_model != "deterministic-evaluation-mock":
+            if agent_model != "constrained-deterministic-mock-v1":
                 violations.append("mock_agent_model_invalid")
             if llm_call_count != 1 or llm_callers != ["agent_brain"]:
                 violations.append("mock_agent_call_trace_invalid")

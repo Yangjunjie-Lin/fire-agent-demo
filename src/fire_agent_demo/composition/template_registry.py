@@ -1,40 +1,25 @@
-"""Static bilingual templates for deterministic briefing rendering."""
+"""Load identifier-driven bilingual deterministic composition templates."""
 
 from __future__ import annotations
 
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import yaml
+
 
 SUPPORTED_LANGUAGES = frozenset({"zh-CN", "en"})
-
-TEMPLATES: dict[str, dict[str, str]] = {
-    "zh-CN": {
-        "title": "消防应急辅助简报",
-        "situation": "态势判断",
-        "actions": "辅助行动",
-        "blocked": "禁止行动",
-        "confirmations": "待确认事项",
-        "evidence": "证据依据",
-        "dynamic": "动态状态",
-        "boundary": "安全边界",
-        "none": "无",
-        "real_world": "禁止现实世界自动执行",
-    },
-    "en": {
-        "title": "Fire Emergency Assistive Briefing",
-        "situation": "Situation Assessment",
-        "actions": "Assistive Actions",
-        "blocked": "Blocked Actions",
-        "confirmations": "Pending Confirmations",
-        "evidence": "Evidence Basis",
-        "dynamic": "Dynamic State",
-        "boundary": "Safety Boundary",
-        "none": "None",
-        "real_world": "Real-world automatic execution is prohibited",
-    },
-}
+TEMPLATE_DIR = Path(__file__).with_name("templates")
 
 
-def get_template(language: str) -> dict[str, str]:
+@lru_cache(maxsize=2)
+def get_template(language: str) -> dict[str, Any]:
     if language not in SUPPORTED_LANGUAGES:
         raise ValueError(f"unsupported output language: {language}")
-    return TEMPLATES[language]
-
+    payload = yaml.safe_load(
+        (TEMPLATE_DIR / f"{language}.yaml").read_text(encoding="utf-8")
+    )
+    if not isinstance(payload, dict):
+        raise ValueError(f"invalid composition template: {language}")
+    return payload

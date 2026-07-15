@@ -8,6 +8,8 @@
 
 This project does not train or fine-tune foundation language models. The Agent Brain is the only component allowed to call an LLM; all other stages are deterministic and fail closed.
 
+The LLM Agent Brain performs constrained action selection, prioritization and evidence binding within a deterministic action and safety envelope. It cannot create unauthorized actions, remove mandatory blocks, bypass HITL, modify risk thresholds or control final release.
+
 ## Architecture
 
 Mainline: deterministic input canonicalization → SAFE-Router → selected 4A/4B/4C modules → risk/confidence → Agent Brain → Safety/HITL → deterministic composer → final gate. An external deterministic `PipelineSupervisor` validates requests, resources, stage contracts, timeouts, provenance, and the single-LLM boundary.
@@ -29,6 +31,7 @@ Canonical architecture (source of truth): [`docs/zh-CN/01-系统架构.md`](docs
 python scripts/run_scenario.py \
   --scenario "购物中心三楼电气间起火，浓烟较大，疑似有人被困。" \
   --agent-brain-mode deterministic \
+  --output-language zh-CN \
   --full
 ```
 
