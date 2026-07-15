@@ -2,7 +2,12 @@
 
 | Field | Result |
 |---|---|
-| Validated source HEAD | `869aea6472e1e86aebd1f03fda5d8ef5a9c36fcb` |
+| Validated source HEAD | `aaac73da8ca316d5ac8267d98a6f153db2aafcd7` |
+| Branch | `codex/refactor/single-llm-supervisor-v1` |
+| Ahead / behind `origin/main` | `ahead 6 / behind 0` |
+| Worktree clean during preflight | `true` |
+| Full pytest | `890 passed / 8 skipped / 0 failed` |
+| Timestamp UTC | `2026-07-15T08:45:47.553575+00:00` |
 | Allowed runtime caller | `agent_brain` |
 | Static repository scan | passed |
 | Runtime trace audit | passed |
@@ -25,6 +30,8 @@ runtime caller allowlist.
 - Deterministic canonical smoke: `llm_call_count=0`, no callers.
 - `llm_mock` canonical smoke: `llm_call_count=1`, callers exactly
   `['agent_brain']`, boundary status `passed`.
+- Model-generated `llm_situation_assessment` is audit-only; deterministic
+  Safety, HITL, Composer, and Final Gate code does not read it as incident fact.
 - A forbidden caller is recorded first with `attempted=true` and
   `allowed=false`, then raises a boundary violation; Supervisor reports
   `failed_closed` and `llm_boundary_status=violated`.
