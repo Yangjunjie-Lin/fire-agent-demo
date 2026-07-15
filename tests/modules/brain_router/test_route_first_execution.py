@@ -13,8 +13,8 @@ from fire_agent_demo.agent.execution_controller import (
     execute_selected_modules,
     selected_layer_plan,
 )
-from fire_agent_demo.safe_router import run_supervisor_agent
-from fire_agent_demo.safe_router.semantic_adapter import run_semantic_adapter
+from fire_agent_demo.input import canonicalize_input
+from fire_agent_demo.safe_router import build_routing_plan
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -47,102 +47,63 @@ def _plan_forcing(
     }
 
 
-def test_supervisor_runs_before_module_execution(monkeypatch: pytest.MonkeyPatch) -> None:
+def _shell(scenario: str) -> dict[str, Any]:
+    return prepare_incident_shell(canonicalize_input(scenario))
+
+
+def test_canonicalizer_and_router_run_before_module_execution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     order: list[str] = []
     pipeline = _load_pipeline()
 
-    def fake_adapter(scenario, **kwargs):
-        order.append("semantic_adapter")
-        return {
-            "normalized_scenario": scenario,
-            "stage": "semantic_adapter_v1",
-            "enabled": False,
-            "input_llm_mode": "off",
-            "effective_input_llm_mode": "off",
-            "input_confidence": {"score": 1.0, "level": "high"},
-            "input_consistency_check": {"accepted": True},
-            "suggested_features": {},
-            "evidence_query_terms": [],
-            "merged_normalized_input": {"query": scenario},
-        }
+    def fake_canonicalize(scenario, **kwargs):
+        order.append("input_canonicalizer")
+        return canonicalize_input(scenario, **kwargs)
 
-    def fake_shell(text, **kwargs):
+    def fake_shell(canonical, **kwargs):
         order.append("incident_parsing")
-        return prepare_incident_shell(text)
+        return prepare_incident_shell(canonical, **kwargs)
 
-    def fake_supervisor(text, shell, **kwargs):
-        order.append("safe_router_plan")
+    def fake_router(canonical, shell, **kwargs):
+        order.append("safe_router")
         assert shell.get("modules_executed") is False
         assert shell.get("rule_matches", {}).get("status") == "pending_router"
-        return _plan_forcing()
+        return build_routing_plan(canonical, shell, **kwargs)
 
     def fake_execute(shell, plan, **kwargs):
         order.append("selected_module_execution")
-        assert "safe_router_plan" in order
-        assert order.index("safe_router_plan") < order.index("selected_module_execution")
-        return {
-            **shell,
-            "modules_executed": True,
-            "rule_matches": {"matches": [], "call_count": 1, "status": "executed"},
-            "evidence_results": {"matches": [], "call_count": 1, "status": "executed"},
-            "tool_results": {
-                "tool_results": {},
-                "call_count": 1,
-                "status": "executed",
-                "state_source": "none",
-                "requires_human_confirmation": False,
-                "dynamic_risk_signals": [],
-                "stale_data_warnings": [],
-            },
-            "selected_modules": {
-                "rule_evidence_layer": True,
-                "knowledge_evidence_layer": True,
-                "dynamic_state_layer": True,
-            },
-            "execution_trace": [],
-            "provenance_manifest": {"layers": {}},
-            "fail_closed_layers": [],
-        }
+        assert order.index("safe_router") < order.index("selected_module_execution")
+        return execute_selected_modules(shell, plan, **kwargs)
 
-    monkeypatch.setattr(
-        "fire_agent_demo.safe_router.semantic_adapter.run_semantic_adapter", fake_adapter
-    )
-    monkeypatch.setattr(
-        "fire_agent_demo.agent.behavior.prepare_incident_shell", fake_shell
-    )
-    monkeypatch.setattr(
-        "fire_agent_demo.safe_router.orchestrator.run_supervisor_agent", fake_supervisor
-    )
-    monkeypatch.setattr(
-        "fire_agent_demo.agent.execution_controller.execute_selected_modules",
-        fake_execute,
-    )
-    # Imports inside run_full_pipeline resolve after configure; patch module attrs used after import.
-    import fire_agent_demo.safe_router.semantic_adapter as sa
+    import fire_agent_demo.input as input_package
     import fire_agent_demo.agent.behavior as beh
-    import fire_agent_demo.safe_router.orchestrator as sup
+    import fire_agent_demo.safe_router as safe_router_package
     import fire_agent_demo.agent.execution_controller as ec
 
-    monkeypatch.setattr(sa, "run_semantic_adapter", fake_adapter)
+    monkeypatch.setattr(input_package, "canonicalize_input", fake_canonicalize)
     monkeypatch.setattr(beh, "prepare_incident_shell", fake_shell)
-    monkeypatch.setattr(sup, "run_supervisor_agent", fake_supervisor)
+    monkeypatch.setattr(safe_router_package, "build_routing_plan", fake_router)
     monkeypatch.setattr(ec, "execute_selected_modules", fake_execute)
 
-    result = pipeline.run_full_pipeline("商场起火，浓烟较大。", input_llm_mode="off", enable_llm=False)
+    result = pipeline.run_full_pipeline(
+        "商场起火，浓烟较大。",
+        agent_brain_mode="deterministic",
+    )
     assert order[:4] == [
-        "semantic_adapter",
+        "input_canonicalizer",
         "incident_parsing",
-        "safe_router_plan",
+        "safe_router",
         "selected_module_execution",
     ]
-    assert result["pipeline_order"][0] == "semantic_adapter"
-    assert result["pipeline_order"][2] == "safe_router_plan"
+    assert result["pipeline_order"][0] == "input_canonicalizer"
+    assert result["pipeline_order"][2] == "safe_router"
     assert result["pipeline_order"][3] == "selected_module_execution"
     assert result["real_world_execution_allowed"] is False
 
 
 def test_router_executes_only_selected_modules() -> None:
-    shell = prepare_incident_shell("商场起火，需要法规依据。")
+    shell = _shell("商场起火，需要法规依据。")
     plan = _plan_forcing(rule=True, evidence=False, dynamic=False)
     rule_calls = {"n": 0}
     evidence_calls = {"n": 0}
@@ -176,7 +137,7 @@ def test_router_executes_only_selected_modules() -> None:
 
 
 def test_skipped_rule_layer_zero_calls() -> None:
-    shell = prepare_incident_shell("静态法规查询")
+    shell = _shell("静态法规查询")
     plan = _plan_forcing(rule=False, evidence=True, dynamic=False)
     rule_fn = MagicMock(return_value={"matches": []})
     out = execute_selected_modules(
@@ -192,7 +153,7 @@ def test_skipped_rule_layer_zero_calls() -> None:
 
 
 def test_skipped_evidence_layer_zero_calls() -> None:
-    shell = prepare_incident_shell("商场起火")
+    shell = _shell("商场起火")
     plan = _plan_forcing(rule=True, evidence=False, dynamic=False)
     evidence_fn = MagicMock(return_value={"matches": []})
     out = execute_selected_modules(
@@ -207,7 +168,7 @@ def test_skipped_evidence_layer_zero_calls() -> None:
 
 
 def test_skipped_dynamic_layer_zero_calls() -> None:
-    shell = prepare_incident_shell("商场起火")
+    shell = _shell("商场起火")
     plan = _plan_forcing(rule=True, evidence=True, dynamic=False)
     tools_fn = MagicMock(return_value={"tool_results": {}})
     out = execute_selected_modules(
@@ -223,7 +184,7 @@ def test_skipped_dynamic_layer_zero_calls() -> None:
 
 
 def test_disabled_layer_not_visible_to_agent_brain() -> None:
-    shell = prepare_incident_shell("商场起火，浓烟，通道堵塞")
+    shell = _shell("商场起火，浓烟，通道堵塞")
     plan = _plan_forcing(rule=True, evidence=True, dynamic=True)
     out = execute_selected_modules(
         shell,
@@ -253,7 +214,7 @@ def test_disabled_layer_not_visible_to_agent_brain() -> None:
 
 
 def test_no_default_mock_after_dynamic_disable() -> None:
-    shell = prepare_incident_shell("商场起火，需要实时通道状态")
+    shell = _shell("商场起火，需要实时通道状态")
     plan = _plan_forcing(rule=True, evidence=False, dynamic=True)
     tools_fn = MagicMock(
         return_value={
@@ -278,7 +239,7 @@ def test_no_default_mock_after_dynamic_disable() -> None:
 
 
 def test_required_unavailable_module_fails_closed() -> None:
-    shell = prepare_incident_shell("商场起火，需要证据")
+    shell = _shell("商场起火，需要证据")
     plan = _plan_forcing(rule=True, evidence=True, dynamic=False)
     out = execute_selected_modules(
         shell,
@@ -295,7 +256,7 @@ def test_required_unavailable_module_fails_closed() -> None:
 
 
 def test_execution_trace_matches_real_calls() -> None:
-    shell = prepare_incident_shell("商场起火")
+    shell = _shell("商场起火")
     plan = _plan_forcing(rule=True, evidence=False, dynamic=True)
     out = execute_selected_modules(
         shell,
@@ -322,8 +283,7 @@ def test_agent_brain_input_provenance() -> None:
     pipeline = _load_pipeline()
     result = pipeline.run_full_pipeline(
         "购物中心三楼电气间起火，浓烟较大，疑似有人被困。",
-        input_llm_mode="off",
-        enable_llm=False,
+        agent_brain_mode="deterministic",
     )
     manifest = result["provenance_manifest"]
     assert manifest["schema"] == "agent_brain_input_provenance_v1"
@@ -333,7 +293,7 @@ def test_agent_brain_input_provenance() -> None:
     )
     assert result["real_world_execution_allowed"] is False
     # Plan precedes execution in recorded order.
-    assert result["pipeline_order"].index("safe_router_plan") < result[
+    assert result["pipeline_order"].index("safe_router") < result[
         "pipeline_order"
     ].index("selected_module_execution")
 

@@ -4,7 +4,7 @@ from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trac
 
 
 def test_safe_router_export_contract(raw_pipeline_result):
-    exported = export_safe_router_trace(raw_pipeline_result["supervisor_plan"])
+    exported = export_safe_router_trace(raw_pipeline_result["routing_plan"])
     assert "knowledge_evidence_layer" in exported["required_tools"]
     assert "dynamic_state_layer" in exported["required_tools"]
     assert exported["hitl_required"] is True
@@ -19,7 +19,7 @@ def test_safe_router_export_contract(raw_pipeline_result):
 def test_safe_router_routing_decisions_are_enriched_and_canonical(
     raw_pipeline_result,
 ):
-    exported = export_safe_router_trace(raw_pipeline_result["supervisor_plan"])
+    exported = export_safe_router_trace(raw_pipeline_result["routing_plan"])
     decision = exported["routing_decisions"][0]
     assert decision["decision"] == "knowledge_evidence_required"
     assert decision.keys() >= {

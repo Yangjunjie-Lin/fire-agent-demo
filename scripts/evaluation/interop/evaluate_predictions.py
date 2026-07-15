@@ -847,7 +847,7 @@ def attach_formal_metadata(
     is_mock, mock_reason = is_mock_method_run(
         method_id=str(result.get("method_id") or ""),
         model_id=result.get("model_id"),
-        llm_mode=method_run.get("llm_mode") if method_run else None,
+        agent_brain_mode=method_run.get("agent_brain_mode") if method_run else None,
         prediction_path=Path(pred_path) if pred_path else None,
     )
     if is_mock:

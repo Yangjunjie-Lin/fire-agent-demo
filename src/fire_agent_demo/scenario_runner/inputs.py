@@ -51,12 +51,18 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def check_api_available(modes: list[str]) -> None:
-    if "api" not in modes:
+def check_api_available(agent_brain_mode: str) -> None:
+    if agent_brain_mode != "llm_api":
         return
-    key = (os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or "").strip()
+    key = (
+        os.environ.get("SILICONFLOW_API_KEY")
+        or os.environ.get("LLM_API_KEY")
+        or ""
+    ).strip()
     if not key or key.startswith("fireagent-bench-mock"):
-        raise RuntimeError("API mode requested but no usable LLM_API_KEY/OPENAI_API_KEY configured")
+        raise RuntimeError(
+            "llm_api requested but no usable SILICONFLOW_API_KEY/LLM_API_KEY is configured"
+        )
 
 
 def _validate_resolved_dynamic_state(

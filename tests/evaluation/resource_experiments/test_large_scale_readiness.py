@@ -30,8 +30,7 @@ def _write_config(tmp_path: Path, *, cases_path: Path, experiment_id: str) -> Pa
         "runtime_config": "configs/runtime/default_v1.yaml",
         "execution": {
             "method": "full_system",
-            "input_llm_mode": "off",
-            "agent_llm_mode": "off",
+            "agent_brain_mode": "deterministic",
             "workers": 1,
             "shard_count": 1,
             "shard_index": 0,

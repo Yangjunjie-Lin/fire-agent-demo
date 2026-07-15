@@ -1,94 +1,43 @@
 # Agent / Runtime Pipeline
 
-The online runtime pipeline is an assistive decision-support flow. It is not a real-world command system and does not authorize execution.
+The runtime is an assistive, fail-closed decision-support pipeline. It cannot authorize or execute real-world operations.
 
-## Current Flow
+## Deterministic input and routing
 
-```text
-Scenario input
--> Structured incident
--> Rule matching
--> Evidence retrieval
--> Dynamic state query
--> Risk / Confidence Assessment
--> Agent Brain
--> Evidence Bundle / Citation Audit
--> Safety Checker
--> HITL
--> Deterministic Final Response
--> Optional Constrained LLM Briefing
--> Output Safety Checker
--> Final Display / Fallback
-```
+The input package validates raw text, applies controlled aliases and patterns, preserves uncertainties, detects missing fields, generates query terms, and emits `deterministic_input_canonicalization_v1`.
 
-## Structured Incident
+SAFE-Router consumes that canonical incident and emits a structured `safe_router_v2` plan. It selects only 4A rule filtering, 4B evidence grounding, and 4C dynamic-state tools. Safety, HITL, Agent Brain, and composition remain fixed downstream stages.
 
-The parser extracts location, floor, area, fire type, smoke level, trapped-people signals, blocked-route signals, requested actions, and uncertainty indicators.
+## Rule-evidence-state fusion
 
-## Rule Matching And Evidence Retrieval
-
-The pipeline matches 4A stable rules and retrieves 4B GraphRAG-ready evidence. Retrieved evidence can later be bound into action-level evidence bundles and citation audit results.
-
-The LLM does not create evidence IDs, chunk IDs, rule IDs, or graph traces.
-
-## Dynamic State Query
-
-Dynamic State DB / Dynamic Tools provide demo-level route, sensor, equipment, resource, and occupancy state. State carries confidence and freshness metadata so stale, unknown, possible, confirmed, failed, or blocked conditions can affect risk and HITL behavior.
-
-## Risk / Confidence Assessment
-
-Risk / confidence assessment combines rule severity, dynamic hazards, evidence support, freshness, dynamic state confidence, and human confirmation readiness.
-
-`confidence_score` means decision-readiness confidence, not only sensor confidence.
+4A, 4B, and 4C produce structured rules, evidence chunks, graph traces, dynamic states, freshness data, and capability gaps. Risk assessment combines severity and decision-readiness confidence. Unknown, stale, or missing state increases evidence/HITL requirements and may prohibit soft release.
 
 ## Agent Brain
 
-Agent Brain generates:
+The Agent Brain receives a controlled structure containing the canonical incident, routing plan, matched rules, evidence registry, dynamic state, risk assessment, allowed action schema, and blocked-action constraints.
 
-- candidate assistive actions
-- blocked actions
-- missing confirmations
-- uncertainty notes
-- safety rationale
+It emits structured candidate actions, blocked actions, missing confirmations, uncertainty flags, and evidence references. It never produces the final user response.
 
-It does not execute actions.
-
-## Evidence Bundle / Citation Audit
-
-Evidence bundle binds action-level output to source chunks, matched rules, and graph traces. Citation audit records coverage, missing evidence, and potential conflicts.
-
-Missing or conflicting evidence should trigger conservative handling or human review.
-
-## Safety Checker / HITL
-
-Safety Checker screens for unsafe, unsupported, or over-authorized actions. HITL handles high-risk, low-confidence, stale, missing-evidence, conflicting-evidence, or confirmation-required cases.
-
-Safety Checker does not authorize real-world execution.
-
-## Deterministic Final Response
-
-The deterministic final response is produced after Safety Checker / HITL gates. It is the base assistive response and does not depend on the LLM layer.
-
-If the optional LLM briefing is skipped, fails, times out, or is blocked by Output Safety Checker, the system falls back to this deterministic result.
-
-## Optional Constrained LLM Briefing
-
-The optional LLM layer rewrites already gated structured results into a more readable briefing. It must not:
-
-- add unsupported actions;
-- create evidence IDs;
-- override Safety Checker;
-- bypass HITL;
-- authorize real-world execution.
-
-Output Safety Checker blocks LLM text that crosses the safety boundary. The deterministic final response remains available as fallback.
-
-## Final Display / Fallback
-
-The final display may use a safe LLM briefing when explicitly enabled and passed by Output Safety Checker. Otherwise it falls back to the deterministic final response.
-
-The response remains assistive only:
+`agent_brain_mode` is the only model configuration entry:
 
 ```text
-real_world_execution_allowed=False
+deterministic
+llm_mock
+llm_api
+```
+
+The provider client records caller identity. Any caller other than `agent_brain` violates the runtime boundary and fails closed.
+
+## Safety, HITL, and composition
+
+Safety Checker validates and filters Agent Brain output. HITL tracks unresolved confirmations. The deterministic composer copies only gated fields into a bilingual template and preserves all identifiers. The final gate checks Safety, HITL, degradation, risk, and confidence before setting `final_response_allowed`.
+
+There is no LLM pass after composition.
+
+## Pipeline Supervisor
+
+`PipelineSupervisor` validates request/config/resource readiness, invokes the business pipeline with a timeout, validates stage contracts, enforces the LLM boundary, and records audit/provenance/evaluation metadata. Failures return a deterministic blocked response.
+
+```text
+real_world_execution_allowed = false
 ```

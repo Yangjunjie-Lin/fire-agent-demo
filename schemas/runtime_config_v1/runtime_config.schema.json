@@ -10,6 +10,7 @@
     "retrieval",
     "risk",
     "safe_router",
+    "agent_brain",
     "safety",
     "execution"
   ],
@@ -91,12 +92,12 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "optional_llm_confidence_threshold",
+        "parse_confidence_degraded_threshold",
         "evidence_required_threshold",
         "dynamic_state_threshold"
       ],
       "properties": {
-        "optional_llm_confidence_threshold": {
+        "parse_confidence_degraded_threshold": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -111,6 +112,26 @@
           "minimum": 0,
           "maximum": 1
         }
+      }
+    },
+    "agent_brain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "provider",
+        "model",
+        "timeout_seconds",
+        "max_tokens",
+        "temperature"
+      ],
+      "properties": {
+        "mode": {"type": "string", "enum": ["deterministic", "llm_mock", "llm_api"]},
+        "provider": {"type": "string", "const": "siliconflow"},
+        "model": {"type": "string", "minLength": 1},
+        "timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "max_tokens": {"type": "integer", "minimum": 1},
+        "temperature": {"type": "number", "minimum": 0, "maximum": 2}
       }
     },
     "safety": {

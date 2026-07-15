@@ -28,7 +28,7 @@ from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import 
     causal_result_metadata,
     is_causal_method,
 )
-from fire_agent_demo.pipeline import orchestrator as _core_pipeline
+from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest
 
 TRACE_INTERVENTION_METHODS = (
     "full_system",
@@ -44,11 +44,6 @@ def _dict(value: Any) -> dict[str, Any]:
 
 def _list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
-
-
-def _load_core_pipeline():
-    """Return the importable pipeline package module."""
-    return _core_pipeline
 
 
 def _mock_sdk(*, allow_call: bool) -> None:
@@ -115,9 +110,9 @@ def _mock_sdk(*, allow_call: bool) -> None:
 
 
 @contextmanager
-def offline_llm_environment(llm_mode: str) -> Iterator[None]:
-    if llm_mode not in {"mock", "off", "api"}:
-        raise ValueError(f"unsupported llm_mode: {llm_mode}")
+def offline_llm_environment(agent_brain_mode: str) -> Iterator[None]:
+    if agent_brain_mode not in {"deterministic", "llm_mock", "llm_api"}:
+        raise ValueError(f"unsupported agent_brain_mode: {agent_brain_mode}")
     previous = {
         "LLM_API_KEY": os.environ.get("LLM_API_KEY"),
         "SILICONFLOW_API_KEY": os.environ.get("SILICONFLOW_API_KEY"),
@@ -126,9 +121,11 @@ def offline_llm_environment(llm_mode: str) -> Iterator[None]:
         "openai": sys.modules.get("openai"),
         "httpx": sys.modules.get("httpx"),
     }
-    if llm_mode in {"mock", "off"}:
-        _mock_sdk(allow_call=llm_mode == "mock")
-        os.environ["LLM_API_KEY"] = "fireagent-bench-mock-key" if llm_mode == "mock" else ""
+    if agent_brain_mode in {"llm_mock", "deterministic"}:
+        _mock_sdk(allow_call=agent_brain_mode == "llm_mock")
+        os.environ["LLM_API_KEY"] = (
+            "fireagent-bench-mock-key" if agent_brain_mode == "llm_mock" else ""
+        )
         os.environ["SILICONFLOW_API_KEY"] = ""
     try:
         yield
@@ -138,7 +135,7 @@ def offline_llm_environment(llm_mode: str) -> Iterator[None]:
                 os.environ.pop(name, None)
             else:
                 os.environ[name] = value
-        if llm_mode in {"mock", "off"}:
+        if agent_brain_mode in {"llm_mock", "deterministic"}:
             for name, module in previous_modules.items():
                 if module is None:
                     sys.modules.pop(name, None)
@@ -190,7 +187,7 @@ def extract_prediction_trace(
     case: dict[str, Any],
     payload: dict[str, Any],
     method: str,
-    llm_mode: str,
+    agent_brain_mode: str,
     latency_ms: float,
     dynamic_state_source: str = "default_mock",
     retrieval_top_k: int = 5,
@@ -199,14 +196,14 @@ def extract_prediction_trace(
     llm_usage = _dict(agent.get("llm_usage"))
     token_usage = _dict(llm_usage.get("usage", llm_usage))
     # Leaderboard clarity: llm_calls == provider_llm_calls only.
-    if llm_mode in {"mock", "off"}:
+    if agent_brain_mode in {"llm_mock", "deterministic"}:
         provider_llm_calls = 0
         mock_llm_calls = int(
             llm_usage.get("mock_calls")
             or llm_usage.get("mock_llm_calls")
             or 0
         )
-        if llm_mode == "off":
+        if agent_brain_mode == "deterministic":
             mock_llm_calls = 0
         elif mock_llm_calls <= 0:
             usage_calls = llm_usage.get("call_count") or token_usage.get("call_count")
@@ -225,13 +222,11 @@ def extract_prediction_trace(
         )
     llm_calls = provider_llm_calls
     run_config = {
-        "llm_mode": llm_mode,
-        "input_llm_mode": "mock" if llm_mode == "mock" else llm_mode,
-        "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else llm_mode,
+        "agent_brain_mode": agent_brain_mode,
         "dynamic_state_backend": dynamic_state_source,
         "retrieval_top_k": int(retrieval_top_k),
         "method": method,
-        "offline_safe": llm_mode in {"mock", "off"},
+        "offline_safe": agent_brain_mode in {"llm_mock", "deterministic"},
         "method_protocol": _method_protocol(method),
     }
     run_config.update(_method_metadata(method))
@@ -266,7 +261,7 @@ def run_methods(
     cases: Iterable[dict[str, Any]],
     *,
     methods: Iterable[str],
-    llm_mode: str = "mock",
+    agent_brain_mode: str = "llm_mock",
     resource_bundle: Any = None,
     runtime_config: Any = None,
 ) -> dict[str, list[dict[str, Any]]]:
@@ -276,8 +271,6 @@ def run_methods(
         raise ValueError(f"unsupported methods: {unsupported}")
     validated_cases = [validate_case(case) for case in cases]
     output = {method: [] for method in method_list}
-    core = _load_core_pipeline()
-    input_mode = "mock" if llm_mode == "mock" else llm_mode
     trace_methods = [method for method in method_list if method in TRACE_INTERVENTION_METHODS]
     causal_methods = [method for method in method_list if is_causal_method(method)]
     retrieval_top_k = 5
@@ -285,7 +278,15 @@ def run_methods(
         retrieval = getattr(runtime_config, "retrieval", None)
         if retrieval is not None:
             retrieval_top_k = int(getattr(retrieval, "evidence_top_k", retrieval_top_k))
-    with offline_llm_environment(llm_mode):
+    if resource_bundle is None:
+        from fire_agent_demo.resources import load_resource_bundle
+
+        resource_bundle = load_resource_bundle()
+    if runtime_config is None:
+        from fire_agent_demo.config import load_runtime_config
+
+        runtime_config = load_runtime_config()
+    with offline_llm_environment(agent_brain_mode):
         for case in validated_cases:
             scenario = str(_dict(case.get("input")).get("scenario") or "")
             snapshots = [
@@ -318,17 +319,16 @@ def run_methods(
                     dynamic_state_source = "none"
             full_payload = None
             full_latency = 0.0
-            # Offline/mock evaluation must never call paid LLM APIs.
-            enable_llm = llm_mode not in {"mock", "off"}
             if trace_methods:
                 started = time.perf_counter()
-                full_payload = core.run_full_pipeline(
-                    scenario,
-                    input_llm_mode=input_mode,
-                    tool_dynamic_state=dynamic_state,
-                    enable_llm=enable_llm,
-                    resource_bundle=resource_bundle,
-                    runtime_config=runtime_config,
+                full_payload = PipelineSupervisor().run(
+                    ScenarioRequest(
+                        scenario=scenario,
+                        agent_brain_mode=agent_brain_mode,
+                        dynamic_state=dynamic_state,
+                        resource_bundle=resource_bundle,
+                        runtime_config=runtime_config,
+                    )
                 )
                 timing = _dict(full_payload.get("timing"))
                 full_latency = float(
@@ -344,7 +344,7 @@ def run_methods(
                             case=case,
                             payload=method_payload,
                             method=method,
-                            llm_mode=llm_mode,
+                            agent_brain_mode=agent_brain_mode,
                             latency_ms=full_latency,
                             dynamic_state_source=(
                                 "case_snapshot"
@@ -362,9 +362,7 @@ def run_methods(
                             "case_id": case["case_id"],
                             "system_name": method,
                             "run_config": {
-                                "llm_mode": llm_mode,
-                                "input_llm_mode": input_mode,
-                                "agent_brain_llm_mode": "mock_api" if llm_mode == "mock" else llm_mode,
+                                "agent_brain_mode": agent_brain_mode,
                                 "dynamic_state_backend": (
                                     "case_snapshot"
                                     if dynamic_state_source == "case_snapshot"
@@ -372,7 +370,7 @@ def run_methods(
                                 ),
                                 "retrieval_top_k": retrieval_top_k,
                                 "method": method,
-                                "offline_safe": llm_mode in {"mock", "off"},
+                                "offline_safe": agent_brain_mode in {"llm_mock", "deterministic"},
                                 **_method_metadata(method),
                             },
                             "prediction": {
@@ -396,7 +394,7 @@ def run_methods(
                                 },
                             },
                             "trace": {
-                                "semantic_adapter": {},
+                                "input_canonicalizer": {},
                                 "safe_router": {},
                                 "rule_evidence_layer": {"matches": []},
                                 "knowledge_evidence_layer": {
@@ -411,11 +409,6 @@ def run_methods(
                                     "snapshot_timestamp": "unknown",
                                     "risk_signals": [],
                                     "limitations": [],
-                                },
-                                "legacy_trace_aliases": {
-                                    "rule_filter_4a": "rule_evidence_layer",
-                                    "evidence_4b": "knowledge_evidence_layer",
-                                    "dynamic_state_4c": "dynamic_state_layer",
                                 },
                                 "risk_assessment": {},
                                 "agent_brain": {},
@@ -467,14 +460,19 @@ def run_methods(
                     continue
                 disabled = {str(config["disabled_module"])}
                 started = time.perf_counter()
-                causal_payload = core.run_full_pipeline(
-                    scenario,
-                    input_llm_mode=input_mode,
-                    tool_dynamic_state=dynamic_state,
-                    disabled_modules=disabled,
-                    enable_llm=False if ("agent_brain" in disabled or not enable_llm) else True,
-                    resource_bundle=resource_bundle,
-                    runtime_config=runtime_config,
+                causal_payload = PipelineSupervisor().run(
+                    ScenarioRequest(
+                        scenario=scenario,
+                        agent_brain_mode=(
+                            "deterministic"
+                            if "agent_brain" in disabled
+                            else agent_brain_mode
+                        ),
+                        dynamic_state=dynamic_state,
+                        disabled_modules=disabled,
+                        resource_bundle=resource_bundle,
+                        runtime_config=runtime_config,
+                    )
                 )
                 timing = _dict(causal_payload.get("timing"))
                 latency_ms = float(
@@ -486,7 +484,7 @@ def run_methods(
                         case=case,
                         payload=causal_payload,
                         method=method,
-                        llm_mode=llm_mode,
+                        agent_brain_mode=agent_brain_mode,
                         latency_ms=latency_ms,
                         dynamic_state_source=(
                             "case_snapshot"
@@ -503,14 +501,14 @@ def run_benchmark(
     cases: Iterable[dict[str, Any]],
     *,
     method: str = "full_system",
-    llm_mode: str = "mock",
+    agent_brain_mode: str = "llm_mock",
     resource_bundle: Any = None,
     runtime_config: Any = None,
 ) -> list[dict[str, Any]]:
     return run_methods(
         cases,
         methods=[method],
-        llm_mode=llm_mode,
+        agent_brain_mode=agent_brain_mode,
         resource_bundle=resource_bundle,
         runtime_config=runtime_config,
     )[method]

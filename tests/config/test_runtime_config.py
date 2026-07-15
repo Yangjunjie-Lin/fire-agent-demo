@@ -90,7 +90,7 @@ def test_defaults_match_module_constants() -> None:
     assert risk.dynamic_state_confidence_weight == 0.25
     assert risk.human_confirmation_weight == 0.20
 
-    assert safe_router.optional_llm_confidence_threshold == 0.78
+    assert safe_router.parse_confidence_degraded_threshold == 0.78
     assert safe_router.evidence_required_threshold == 0.5
     assert safe_router.dynamic_state_threshold == 0.5
 

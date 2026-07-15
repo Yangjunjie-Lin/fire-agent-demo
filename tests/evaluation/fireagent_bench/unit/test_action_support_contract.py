@@ -12,9 +12,7 @@ def _export(raw):
         case_id="FB_ACTION_TEST",
         system_name="full_system",
         run_config={
-            "llm_mode": "mock",
-            "input_llm_mode": "mock",
-            "agent_brain_llm_mode": "mock_api",
+            "agent_brain_mode": "llm_mock",
             "dynamic_state_backend": "case_snapshot",
             "retrieval_top_k": 5,
         },

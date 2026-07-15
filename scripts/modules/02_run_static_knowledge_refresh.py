@@ -53,11 +53,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skip Scrapy crawling and use existing data/raw files and metadata.",
     )
     parser.add_argument(
-        "--use-llm",
-        action="store_true",
-        help="Use optional LLM triage if API config exists. Human approval is still required.",
-    )
-    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Do not persist refresh candidates or review queue files for refresh action.",
@@ -147,7 +142,6 @@ def main() -> None:
                 crawl=not args.skip_crawl,
                 categories=args.category,
                 spiders=args.spider,
-                use_llm=args.use_llm,
                 persist=not args.dry_run,
                 timeout_seconds=args.timeout_seconds,
             )

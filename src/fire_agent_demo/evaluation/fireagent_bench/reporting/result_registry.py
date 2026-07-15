@@ -102,7 +102,7 @@ def load_evaluation_summary(path: Path) -> dict[str, Any]:
         "provider_llm_call_count": summary.get("provider_llm_call_count"),
         "mock_llm_call_count": summary.get("mock_llm_call_count"),
         "llm_call_count": summary.get("llm_call_count"),
-        "llm_mode": payload.get("llm_mode"),
+        "agent_brain_mode": payload.get("agent_brain_mode"),
         "protocol": payload.get("execution_protocol") or payload.get("baseline_protocol"),
         "stale": False,
         "reference_prediction_sha": payload.get("reference_prediction_sha"),
@@ -117,7 +117,7 @@ def build_result_registry() -> dict[str, Any]:
             "split": "seed_curated",
             "method": "full_system",
             "protocol": "independent_execution_mock",
-            "llm_mode": "mock",
+            "agent_brain_mode": "llm_mock",
             "formal_eligible": False,
             "cases": str(SEED_CURATED_CASES.relative_to(REPO_ROOT)).replace("\\", "/"),
             "cases_sha256": sha256_file(SEED_CURATED_CASES),
@@ -129,7 +129,7 @@ def build_result_registry() -> dict[str, Any]:
             "generation_command": (
                 "python scripts/evaluation/fireagent_bench/compare_methods.py "
                 "--cases benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl "
-                "--llm-mode mock --output-dir outputs/fireagent_bench_v1/seed_curated "
+                "--agent-brain-mode llm_mock --output-dir outputs/fireagent_bench_v1/seed_curated "
                 "--reports-dir artifacts/fireagent_bench_v1/paper/tables/seed_curated "
                 "--save-predictions"
             ),
@@ -138,7 +138,7 @@ def build_result_registry() -> dict[str, Any]:
             "split": "test_public",
             "method": "full_system",
             "protocol": "independent_execution_mock",
-            "llm_mode": "mock",
+            "agent_brain_mode": "llm_mock",
             "formal_eligible": False,
             "cases": str(TEST_PUBLIC_CASES.relative_to(REPO_ROOT)).replace("\\", "/"),
             "cases_sha256": sha256_file(TEST_PUBLIC_CASES),
@@ -150,7 +150,7 @@ def build_result_registry() -> dict[str, Any]:
             "generation_command": (
                 "python scripts/evaluation/fireagent_bench/run_fireagent_bench.py "
                 "--cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl "
-                "--method full_system --llm-mode mock "
+                "--method full_system --agent-brain-mode llm_mock "
                 "--output outputs/fireagent_bench_v1/test_public/full_system_mock_predictions.json"
             ),
         },
@@ -158,7 +158,7 @@ def build_result_registry() -> dict[str, Any]:
             "split": "legacy_internal_aggregate",
             "method": "full_system",
             "protocol": "independent_execution_mock",
-            "llm_mode": "mock",
+            "agent_brain_mode": "llm_mock",
             "formal_eligible": False,
             "result": load_evaluation_summary(LEGACY_INTERNAL_AGGREGATE_EVAL),
             "stale": not LEGACY_INTERNAL_AGGREGATE_EVAL.is_file(),

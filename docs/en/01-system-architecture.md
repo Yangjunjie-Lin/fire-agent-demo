@@ -1,42 +1,68 @@
 # System Architecture
 
-The canonical architecture document (flowcharts, SAFE-Router stages, code mapping) is maintained in Chinese:
+The current mainline is a **Single-LLM Boundary + External Pipeline Supervisor** architecture. The Agent Brain is the only component allowed to call an LLM. Input handling, routing, resource modules, risk assessment, Safety, HITL, composition, and release are deterministic.
 
-**→ [`docs/zh-CN/01-系统架构.md`](../zh-CN/01-系统架构.md)**
-
-Do not treat this English page as a redesign of those diagrams.
-
-## Mainline summary
+## Business pipeline
 
 ```text
-Scenario / Dataset Input
-→ SAFE-Router Stage 1 (confidence / optional input LLM / signal profiles / parser)
-→ SAFE-Router Stage 2–5 (deterministic policy kernel)
-→ Selected 4A / 4B / 4C modules
-→ Risk Assessment (severity + confidence)
-→ LLM-primary Constrained Evidence Reasoning
-→ Safety Checker → HITL → Final Gated Briefing
-→ Evaluation Record
+Raw Scenario Input
+→ Deterministic Input Canonicalization
+→ SAFE-Router
+  → Scenario Classification
+  → Risk Tagging
+  → Evidence / Dynamic-State Requirement Detection
+  → 4A / 4B / 4C Module Routing
+→ Selected Business Modules
+→ Rule-Evidence-State Fusion
+→ Risk + Confidence Assessment
+→ Agent Brain                     # only LLM boundary
+→ Structured Agent Output
+→ Safety Checker
+→ HITL Gate
+→ Deterministic Natural Language Composer
+→ Final Gate
+→ Final Briefing
 ```
 
-Implementation: `scripts/run_scenario.py` → `scenario_runner` → `pipeline.orchestrator` (`run_full_pipeline`).
+## External control plane
 
-## Entrypoints
+`PipelineSupervisor` is outside the business pipeline. It validates the request, runtime configuration, resources, stage order/contracts, timeout behavior, the LLM caller trace, fail-closed policy, provenance, and evaluation records.
+
+The Supervisor does not classify scenarios or choose business modules. SAFE-Router does not manage the global execution lifecycle.
+
+## LLM modes
+
+The single configuration entry is:
 
 ```text
-scripts/run_scenario.py
-scripts/modules/
-scripts/integration/          # Layer 1 + Layer 2 only
-scripts/evaluation/fireagent_bench/
-tests/modules/
-tests/integration/
-tests/evaluation/
+agent_brain_mode = deterministic | llm_mock | llm_api
 ```
 
-## Boundary
+Provider failures, timeouts, invalid JSON, and schema violations fall back to the deterministic Agent Brain. Runtime tracing enforces `llm_callers ⊆ {"agent_brain"}`.
+
+## Implementation
+
+| Responsibility | Path |
+| --- | --- |
+| Canonical entry | `scripts/run_scenario.py` |
+| Scenario service | `src/fire_agent_demo/scenario_runner/` |
+| Pipeline Supervisor | `src/fire_agent_demo/pipeline/supervisor.py` |
+| Stage contracts | `src/fire_agent_demo/pipeline/stage_contracts.py` |
+| Business pipeline | `src/fire_agent_demo/pipeline/orchestrator.py` |
+| Input canonicalization | `src/fire_agent_demo/input/` |
+| SAFE-Router | `src/fire_agent_demo/safe_router/` |
+| Agent Brain | `src/fire_agent_demo/agent/` |
+| LLM boundary | `src/fire_agent_demo/llm_boundary.py` |
+| Deterministic composer | `src/fire_agent_demo/composition/` |
+
+The detailed architecture source of truth is [`../zh-CN/01-系统架构.md`](../zh-CN/01-系统架构.md).
+
+## Safety boundary
 
 ```text
-research pipeline execution enabled
 real_world_execution_allowed = false
-foundation-model fine-tuning out of scope
+allow_persist = false
+foundation-model fine-tuning = out of scope
 ```
+
+Historical semantic-adapter and post-composer briefing designs are archived under [`../archive/legacy_architecture/`](../archive/legacy_architecture/).

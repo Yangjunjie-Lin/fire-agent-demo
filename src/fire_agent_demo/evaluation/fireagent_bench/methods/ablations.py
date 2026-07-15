@@ -68,13 +68,13 @@ def apply_ablation(payload: dict[str, Any], method: str) -> dict[str, Any]:
                     added_missing_confirmations += 1
             agent["missing_confirmations"] = existing
             result["agent_output"] = agent
-            supervisor = _dict(result.get("supervisor_plan"))
-            degraded = _dict(supervisor.get("degraded_mode"))
+            routing_plan = _dict(result.get("routing_plan"))
+            degraded = _dict(routing_plan.get("degraded_mode"))
             if str(degraded.get("status") or "") != "degraded":
                 changed_degraded_status += 1
             degraded["status"] = "degraded"
-            supervisor["degraded_mode"] = degraded
-            result["supervisor_plan"] = supervisor
+            routing_plan["degraded_mode"] = degraded
+            result["routing_plan"] = routing_plan
             _append_gap(result, "degraded", "dynamic_state_layer", "dynamic_state_gap")
         result["fireagent_bench_intervention_diagnostics"] = {
             "removed_state_support_count": removed_state,
@@ -259,10 +259,10 @@ def _strip_supports(result: dict[str, Any], field: str) -> int:
 
 
 def _dynamic_state_required(payload: dict[str, Any]) -> bool:
-    supervisor = _dict(payload.get("supervisor_plan"))
-    evidence_req = _dict(supervisor.get("evidence_requirements"))
+    routing_plan = _dict(payload.get("routing_plan"))
+    evidence_req = _dict(routing_plan.get("evidence_requirements"))
     required_state_types = _list(evidence_req.get("required_state_types"))
-    routing = _list(supervisor.get("routing_decisions"))
+    routing = _list(routing_plan.get("routing_decisions"))
     if required_state_types:
         return True
     for item in routing:

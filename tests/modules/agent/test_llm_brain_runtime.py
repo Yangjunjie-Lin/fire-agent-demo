@@ -17,11 +17,14 @@ if str(SRC_DIR) not in sys.path:
 from fire_agent_demo.agent.behavior import prepare_incident_shell
 from fire_agent_demo.agent.brain import run_agent_brain
 from fire_agent_demo.agent import llm_brain
+from fire_agent_demo.input import canonicalize_input
 
 
 def _payload_and_baseline() -> tuple[dict, dict]:
     payload = prepare_incident_shell(
-        "Shopping-centre electrical room fire with smoke and possible trapped people."
+        canonicalize_input(
+            "Shopping-centre electrical room fire with smoke and possible trapped people."
+        )
     )
     return payload, run_agent_brain(payload)
 
@@ -107,7 +110,7 @@ def test_only_explicit_api_runtime_reads_api_configuration() -> None:
             baseline_brain=baseline,
             runtime_mode="api",
         )
-    load_config.assert_called_once_with()
+    load_config.assert_called_once_with(runtime_config=None)
     assert result["llm_status"] == "skipped"
 
 

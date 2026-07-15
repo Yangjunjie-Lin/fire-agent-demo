@@ -4,7 +4,7 @@ from fire_agent_demo.evaluation.fireagent_bench.execution.prediction_export impo
 
 
 def test_location_and_grounded_markers_are_ignored_metadata(raw_pipeline_result):
-    raw_pipeline_result["supervisor_plan"]["evidence_requirements"]["missing_information"] = [
+    raw_pipeline_result["routing_plan"]["evidence_requirements"]["missing_information"] = [
         "location",
         "grounded_rule_or_evidence_matches",
     ]
@@ -12,9 +12,7 @@ def test_location_and_grounded_markers_are_ignored_metadata(raw_pipeline_result)
         case_id="FB_LEGACY_META",
         system_name="full_system",
         run_config={
-            "llm_mode": "mock",
-            "input_llm_mode": "mock",
-            "agent_brain_llm_mode": "mock_api",
+            "agent_brain_mode": "llm_mock",
             "dynamic_state_backend": "case_snapshot",
             "retrieval_top_k": 5,
         },

@@ -47,7 +47,7 @@ Supports only:
 
 Diagnostic baselines must use compare_methods.py / run_fireagent_bench.py.
 
-Defaults: input/agent LLM off, no persist, inference_only unless --evaluate
+Defaults: deterministic Agent Brain, no persist, inference_only unless --evaluate
 on canonical cases (--dataset or --case-file).
 
 Exit codes: 0 ok | 1 runtime | 2 CLI | 3 schema | 4 eval | 5 API unavailable
@@ -74,8 +74,11 @@ def build_arg_parser(description: str | None = None) -> argparse.ArgumentParser:
     parser.add_argument("--case-file", type=Path, default=None)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--scenario-id", default=None)
-    parser.add_argument("--input-llm-mode", choices=("off", "mock", "api"), default="off")
-    parser.add_argument("--agent-llm-mode", choices=("off", "mock", "api"), default="off")
+    parser.add_argument(
+        "--agent-brain-mode",
+        choices=("deterministic", "llm_mock", "llm_api"),
+        default="deterministic",
+    )
     parser.add_argument("--dynamic-state-json", type=Path, default=None)
     parser.add_argument(
         "--resource-config",
@@ -122,8 +125,7 @@ def run_scenario_request(
     scenario: str,
     scenario_id: str,
     method: str = "full_system",
-    input_llm_mode: str = "off",
-    agent_llm_mode: str = "off",
+    agent_brain_mode: str = "deterministic",
     dynamic_state: dict[str, Any] | None = None,
     dynamic_source: str = "none",
     include_full_trace: bool = False,
@@ -148,8 +150,7 @@ def run_scenario_request(
         scenario=scenario,
         scenario_id=scenario_id,
         method=method,
-        input_llm_mode=input_llm_mode,
-        agent_llm_mode=agent_llm_mode,
+        agent_brain_mode=agent_brain_mode,
         dynamic_state=dynamic_state,
         dynamic_source=dynamic_source,
         include_full_trace=include_full_trace,
@@ -169,8 +170,7 @@ def run_dataset_request(
     *,
     jobs: list[dict[str, Any]],
     method: str = "full_system",
-    input_llm_mode: str = "off",
-    agent_llm_mode: str = "off",
+    agent_brain_mode: str = "deterministic",
     include_full_trace: bool = False,
     evaluate: bool = False,
     canonical_cases: list[dict[str, Any]] | None = None,
@@ -196,8 +196,7 @@ def run_dataset_request(
                 scenario=job["scenario"],
                 scenario_id=job["scenario_id"],
                 method=method,
-                input_llm_mode=input_llm_mode,
-                agent_llm_mode=agent_llm_mode,
+                agent_brain_mode=agent_brain_mode,
                 dynamic_state=job["dynamic_state"],
                 dynamic_source=job["dynamic_source"],
                 include_full_trace=include_full_trace,
@@ -214,8 +213,7 @@ def run_dataset_request(
                 scenario=job["scenario"],
                 scenario_id=job["scenario_id"],
                 method=method,
-                input_llm_mode=input_llm_mode,
-                agent_llm_mode=agent_llm_mode,
+                agent_brain_mode=agent_brain_mode,
                 exc=exc,
             )
         records.append(record)
@@ -240,7 +238,7 @@ def run_cli(args: argparse.Namespace) -> int:
         return EXIT_CLI
 
     try:
-        check_api_available([args.input_llm_mode, args.agent_llm_mode])
+        check_api_available(args.agent_brain_mode)
     except RuntimeError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return EXIT_API
@@ -281,8 +279,7 @@ def run_cli(args: argparse.Namespace) -> int:
         batch_result = run_dataset_request(
             jobs=prepared.jobs,
             method=args.method,
-            input_llm_mode=args.input_llm_mode,
-            agent_llm_mode=args.agent_llm_mode,
+            agent_brain_mode=args.agent_brain_mode,
             include_full_trace=include_full,
             evaluate=False,
             canonical_cases=None,

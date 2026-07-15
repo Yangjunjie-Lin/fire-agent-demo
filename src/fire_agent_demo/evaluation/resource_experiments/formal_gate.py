@@ -85,9 +85,8 @@ def evaluate_formal_experiment_gate(
     dynamic = _get(config, "dynamic_layer")
     knowledge = _get(config, "knowledge_layer")
 
-    input_llm_mode = _mode(experiment, "input_llm_mode")
-    agent_llm_mode = _mode(experiment, "agent_llm_mode")
-    mock_mode_used = input_llm_mode == "mock" or agent_llm_mode == "mock"
+    agent_brain_mode = _mode(experiment, "agent_brain_mode")
+    mock_mode_used = agent_brain_mode == "llm_mock"
     resource_formal_eligible = bool(_get(manifest, "formal_resource_eligible", False))
     default_mock_dynamic_allowed = bool(_get(dynamic, "allow_default_mock", False))
     runtime_asset_mutation_allowed = bool(
@@ -126,11 +125,9 @@ def evaluate_formal_experiment_gate(
         reasons.append("default_mock_dynamic_allowed")
     if _get(knowledge, "require_triples", False) is not True:
         reasons.append("knowledge_triples_not_required")
-    if input_llm_mode == "mock":
-        reasons.append("input_llm_mock_mode")
-    if agent_llm_mode == "mock":
-        reasons.append("agent_llm_mock_mode")
-    if "api" in {input_llm_mode, agent_llm_mode} and not _api_key_available():
+    if agent_brain_mode == "llm_mock":
+        reasons.append("agent_brain_mock_mode")
+    if agent_brain_mode == "llm_api" and not _api_key_available():
         reasons.append("api_key_unavailable")
 
     passed = not reasons

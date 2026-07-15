@@ -214,7 +214,11 @@ def summarize_review_items(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def review_item_preview(item: dict[str, Any]) -> dict[str, Any]:
-    ai_review = item.get("ai_review") if isinstance(item.get("ai_review"), dict) else {}
+    prescreen = (
+        item.get("deterministic_prescreen")
+        if isinstance(item.get("deterministic_prescreen"), dict)
+        else {}
+    )
     return {
         "candidate_id": item.get("candidate_id"),
         "source_id": item.get("source_id"),
@@ -227,8 +231,8 @@ def review_item_preview(item: dict[str, Any]) -> dict[str, Any]:
         "source_group": item.get("source_group"),
         "discovered_from_metadata": item.get("discovered_from_metadata"),
         "approved_for_ingestion": item.get("approved_for_ingestion"),
-        "ai_confidence_level": ai_review.get("confidence_level"),
-        "ai_review_recommendation": ai_review.get("review_recommendation"),
+        "prescreen_confidence_level": prescreen.get("confidence_level"),
+        "prescreen_recommendation": prescreen.get("review_recommendation"),
     }
 
 
@@ -305,7 +309,7 @@ def write_approved_processed_item(
         "previous_clean_text_hash": review_item.get("previous_clean_text_hash"),
         "current_clean_text_hash": review_item.get("current_clean_text_hash"),
         "human_review": review_item.get("human_review"),
-        "ai_review": review_item.get("ai_review"),
+        "deterministic_prescreen": review_item.get("deterministic_prescreen"),
         "approved_for_ingestion": True,
         "processed_scope": "approval_manifest_only",
         "notes": [
@@ -341,7 +345,6 @@ def refresh_static_knowledge(
     crawl: bool = True,
     categories: Iterable[str] | None = None,
     spiders: Iterable[str] | None = None,
-    use_llm: bool = False,
     persist: bool = True,
     timeout_seconds: int = 180,
     audit_log_path: Path | str = DEFAULT_AUDIT_LOG_PATH,
@@ -364,13 +367,13 @@ def refresh_static_knowledge(
         spiders=spiders,
         persist=persist,
     )
-    review_summary = generate_review_queue(use_llm=use_llm, persist=persist)
+    review_summary = generate_review_queue(persist=persist)
     result = {
         "stage": "controlled_static_knowledge_refresh_workflow_v1",
         "action": "refresh",
         "crawl_requested": crawl,
         "persist": persist,
-        "use_llm_review": use_llm,
+        "review_prescreen_mode": "deterministic",
         "crawler_summary": crawler_summary,
         "sampling_summary": sampling_summary,
         "review_queue_summary": {

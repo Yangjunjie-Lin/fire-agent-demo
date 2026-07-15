@@ -222,13 +222,17 @@ def load_integrated_walkthrough_module():
 
 
 def build_admin_context_from_run_scenario_pipeline(scenario_text: str) -> dict[str, Any]:
-    from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
+    from fire_agent_demo.config import load_runtime_config
+    from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest
+    from fire_agent_demo.resources import load_resource_bundle
 
-    context = run_full_pipeline(
-        scenario_text,
-        input_llm_mode="off",
-        agent_llm_mode="off",
-        enable_llm=False,
+    context = PipelineSupervisor().run(
+        ScenarioRequest(
+            scenario=scenario_text,
+            agent_brain_mode="deterministic",
+            resource_bundle=load_resource_bundle(),
+            runtime_config=load_runtime_config(),
+        )
     )
     risk = as_dict(context.get("risk_assessment"))
     hitl = as_dict(context.get("hitl_result"))
@@ -540,18 +544,18 @@ def build_capability_map() -> dict[str, Any]:
                 "It does not enable real-world execution, LLM decision authority, offline ingestion, benchmark execution, or processed asset writes.",
             ],
         ),
-        "llm_briefing": _capability_entry(
-            "llm_briefing",
-            display_name="Optional LLM Briefing",
-            status="optional_disabled_by_default",
-            mode="off",
-            reason="optional_disabled_by_default",
-            operation_risk="medium",
-            enabled_by_default=False,
-            enabled_in_current_run=False,
-            executed_in_current_run=False,
+        "deterministic_composer": _capability_entry(
+            "deterministic_composer",
+            display_name="Deterministic Briefing Composer",
+            status="connected",
+            mode="deterministic",
+            reason="canonical_pipeline_stage",
+            operation_risk="low",
+            enabled_by_default=True,
+            enabled_in_current_run=True,
+            executed_in_current_run=True,
             writes_runtime=False,
-            notes=["Disabled by default; admin v2.0 does not enable LLM briefing."],
+            notes=["Bilingual output uses fixed templates and cannot alter safety gates."],
         ),
         "safety_hitl_boundary": _capability_entry(
             "safety_hitl_boundary",
@@ -1298,7 +1302,7 @@ def print_session_header(session: AdminSession) -> None:
     print(f"Session: {'authenticated' if session.authenticated else 'unauthenticated'}")
     print("Demo mode: true")
     print("Real-world execution: false")
-    print("Allow LLM: false")
+    print("Agent Brain mode: deterministic")
     print("Allow persist: false")
     print("Processed assets modified: false")
 

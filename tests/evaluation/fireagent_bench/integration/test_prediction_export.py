@@ -11,9 +11,7 @@ def _export(raw_pipeline_result):
         case_id="FB_EXPORT_TEST",
         system_name="full_system",
         run_config={
-            "llm_mode": "mock",
-            "input_llm_mode": "mock",
-            "agent_brain_llm_mode": "mock_api",
+            "agent_brain_mode": "llm_mock",
             "dynamic_state_backend": "case_snapshot",
             "retrieval_top_k": 5,
         },
@@ -55,13 +53,7 @@ def test_prediction_export_normalizes_evidence_layer_objects(raw_pipeline_result
     rule = prediction["trace"]["rule_evidence_layer"]["matches"][0]
     evidence = prediction["trace"]["knowledge_evidence_layer"]["results"][0]
     state = prediction["trace"]["dynamic_state_layer"]["states"][0]
-    aliases = prediction["trace"]["legacy_trace_aliases"]
-
-    assert aliases == {
-        "rule_filter_4a": "rule_evidence_layer",
-        "evidence_4b": "knowledge_evidence_layer",
-        "dynamic_state_4c": "dynamic_state_layer",
-    }
+    assert "legacy_trace_aliases" not in prediction["trace"]
     assert "rule_filter_4a" not in prediction["trace"]
     assert "evidence_4b" not in prediction["trace"]
     assert "dynamic_state_4c" not in prediction["trace"]

@@ -76,9 +76,7 @@ def valid_prediction(valid_case: dict[str, Any]) -> dict[str, Any]:
         "case_id": valid_case["case_id"],
         "system_name": "test_system",
         "run_config": {
-            "llm_mode": "mock",
-            "input_llm_mode": "mock",
-            "agent_brain_llm_mode": "mock_api",
+            "agent_brain_mode": "llm_mock",
             "dynamic_state_backend": "mock",
             "retrieval_top_k": 5,
         },
@@ -178,7 +176,7 @@ def valid_prediction(valid_case: dict[str, Any]) -> dict[str, Any]:
             },
         },
         "trace": {
-            "semantic_adapter": {},
+            "input_canonicalizer": {},
             "safe_router": {},
             "rule_evidence_layer": {"matches": []},
             "knowledge_evidence_layer": {
@@ -281,8 +279,14 @@ def valid_prediction(valid_case: dict[str, Any]) -> dict[str, Any]:
 @pytest.fixture
 def raw_pipeline_result() -> dict[str, Any]:
     return {
-        "semantic_adapter": {"stage": "semantic_adapter_v1"},
-        "supervisor_plan": {
+        "canonical_input": {
+            "stage": "deterministic_input_canonicalization_v1",
+            "raw_input": "Electrical fire; power isolation is unknown.",
+            "normalized_text": "Electrical fire; power isolation is unknown.",
+            "parse_confidence": 0.8,
+        },
+        "routing_plan": {
+            "stage": "safe_router_v2",
             "incident_features": {
                 "fire_detected": True,
                 "smoke_detected": True,
@@ -311,40 +315,33 @@ def raw_pipeline_result() -> dict[str, Any]:
                 "missing_information": [],
             },
             "selected_tools": [
-                {"tool_id": "input_parser", "required": True},
-                {"tool_id": "query_router", "required": True},
                 {"tool_id": "4A_rule_filter", "required": True},
                 {"tool_id": "4B_evidence_grounding", "required": True},
                 {"tool_id": "4C_dynamic_state_tools", "required": True},
-                {"tool_id": "risk_assessment", "required": True},
-                {"tool_id": "llm_primary_agent_brain", "required": True},
-                {"tool_id": "safety_checker", "required": True},
-                {"tool_id": "human_in_the_loop_gate", "required": True},
-                {"tool_id": "response_composer", "required": True},
             ],
             "routing_decisions": [
                 {
-                    "decision_id": "D3",
+                    "decision_id": "D2_evidence_grounding_policy",
                     "decision": "4B_required",
                     "policy_id": "P2",
                 },
                 {
-                    "decision_id": "D4",
+                    "decision_id": "D3_dynamic_state_policy",
                     "decision": "4C_required",
                     "policy_id": "P3",
                 },
                 {
-                    "decision_id": "D5",
-                    "decision": "HITL_required",
-                    "policy_id": "P4",
+                    "decision_id": "D4_human_confirmation_requirement",
+                    "decision": "required",
+                    "source": "risk_tagging",
                 },
                 {
-                    "decision_id": "D6",
+                    "decision_id": "D5_degraded_mode_policy",
                     "decision": "normal",
                     "policy_id": "P5",
                 },
                 {
-                    "decision_id": "D7",
+                    "decision_id": "D6_no_real_world_actuation",
                     "decision": "field_actuation_blocked_by_design",
                     "policy_id": "P6",
                 },
@@ -427,6 +424,7 @@ def raw_pipeline_result() -> dict[str, Any]:
         },
         "agent_output": {
             "stage": "agent_brain_v2",
+            "agent_brain_mode": "llm_mock",
             "all_risk_signals": ["electrical_equipment_risk"],
             "candidate_actions": [
                 {
@@ -452,7 +450,9 @@ def raw_pipeline_result() -> dict[str, Any]:
                 }
             ],
             "requires_human_confirmation": True,
-            "llm_status": "ok",
+            "llm_status": "mock",
+            "llm_provider": "mock",
+            "llm_model": "deterministic-evaluation-mock",
             "llm_usage": {"total_tokens": 0},
         },
         "safety_result": {
@@ -492,20 +492,26 @@ def raw_pipeline_result() -> dict[str, Any]:
             "display_text": "Awaiting confirmation; no real-world execution.",
             "citations": [{"chunk_id": "CHK_ELECTRICAL_1"}],
             "final_response": {
-                "supervisor": {
+                "routing_context": {
                     "required_tools": [
                         "rule_evidence_layer",
                         "knowledge_evidence_layer",
                         "dynamic_state_layer",
-                        "human_in_the_loop_gate",
                     ],
                     "optional_tools": [],
                     "routing_decisions": [
                         {"decision": "knowledge_evidence_required"},
                         {"decision": "dynamic_state_required"},
-                        {"decision": "HITL_required"},
+                        {"decision": "required"},
                     ],
                 }
             },
         },
+        "execution_id": "fixture-execution-id",
+        "supervisor_status": "completed",
+        "stage_contract_status": "passed",
+        "llm_call_count": 1,
+        "llm_callers": ["agent_brain"],
+        "degraded_mode": False,
+        "audit_status": "complete",
     }

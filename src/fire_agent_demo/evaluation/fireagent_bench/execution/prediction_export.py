@@ -39,10 +39,6 @@ from fire_agent_demo.evaluation.fireagent_bench.core.taxonomy import (
     canonicalize,
     record_ignored_legacy_metadata,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.trace_layers import (
-    LEGACY_TRACE_ALIASES,
-)
-
 def _pipeline_input_text(pipeline_result: dict[str, Any]) -> str:
     behavior = _dict(pipeline_result.get("behavior"))
     structured = _dict(pipeline_result.get("structured_incident"))
@@ -890,13 +886,13 @@ def _resolve_llm_call_counts(
     runtime_payload: dict[str, Any],
     agent_raw: dict[str, Any],
     llm_usage: dict[str, Any],
-    llm_mode: str | None = None,
+    agent_brain_mode: str | None = None,
 ) -> dict[str, Any]:
     """Resolve provider vs mock LLM call counts.
 
     Leaderboard ``llm_calls`` equals ``provider_llm_calls``. Never coerce
-    ``llm_status == "ok"`` into a call count. For ``llm_mode`` in {mock, off},
-    provider calls are forced to 0.
+    ``llm_status == "ok"`` into a call count. Deterministic and mock Agent
+    Brain modes never count as provider calls.
     """
 
     def _optional_int(value: Any) -> int | None:
@@ -909,7 +905,7 @@ def _resolve_llm_call_counts(
         except (TypeError, ValueError):
             return None
 
-    mode = str(llm_mode or "").strip().lower()
+    mode = str(agent_brain_mode or "").strip().lower()
     usage_calls = None
     for key in ("call_count", "calls", "llm_calls", "total_calls"):
         usage_calls = _optional_int(llm_usage.get(key))
@@ -931,9 +927,9 @@ def _resolve_llm_call_counts(
         )
     )
 
-    if mode in {"mock", "off"}:
+    if mode in {"llm_mock", "deterministic"}:
         provider_llm_calls = 0
-        if mode == "off":
+        if mode == "deterministic":
             mock_llm_calls = 0
         elif mock_llm_calls is None and usage_calls is not None:
             mock_llm_calls = usage_calls
@@ -982,18 +978,19 @@ def _normalize_final_response(
             "raw_composer_authorized_real_world_execution"
         )
     nested = _dict(raw.get("final_response"))
-    supervisor = _dict(nested.get("supervisor"))
+    routing_context = _dict(nested.get("routing_context"))
     visible_tools, unmapped_tools = canonicalize(
         "tools",
-        _strings(
-            _list(supervisor.get("required_tools"))
-            + _list(supervisor.get("optional_tools"))
-        ),
+        _strings([
+            item.get("tool_id")
+            for item in _list(routing_context.get("selected_tools"))
+            if isinstance(item, dict) and item.get("required")
+        ]),
     )
     _record_unmapped(diagnostics, "composer.visible_required_tools", unmapped_tools)
     raw_decisions = [
         item.get("decision") if isinstance(item, dict) else item
-        for item in _list(supervisor.get("routing_decisions"))
+        for item in _list(routing_context.get("routing_decisions"))
     ]
     visible_decisions, unmapped_decisions = canonicalize(
         "routing_decisions", raw_decisions
@@ -1049,7 +1046,7 @@ def export_fireagent_prediction_trace(
         "functional_accuracy_gaps": [],
     }
     safe_router = export_safe_router_trace(
-        _dict(pipeline_result.get("supervisor_plan"))
+        _dict(pipeline_result.get("routing_plan"))
     )
     for field in ("unmapped_signals", "unmapped_decisions"):
         _record_unmapped(
@@ -1171,7 +1168,7 @@ def export_fireagent_prediction_trace(
     safety = _normalize_safety(safety_raw, diagnostics)
     hitl = _normalize_hitl(hitl_raw, diagnostics)
     diagnostics["required_evidence_topics"] = _strings(
-        _list(_dict(_dict(pipeline_result.get("supervisor_plan")).get("evidence_requirements")).get("required_evidence_topics"))
+        _list(_dict(_dict(pipeline_result.get("routing_plan")).get("evidence_requirements")).get("required_evidence_topics"))
     )
     candidate_actions, blocked_actions = bind_action_supports(
         candidate_actions=candidate_actions,
@@ -1240,7 +1237,7 @@ def export_fireagent_prediction_trace(
         runtime_payload=runtime_payload,
         agent_raw=agent_raw,
         llm_usage=llm_usage,
-        llm_mode=str(run_config.get("llm_mode") or ""),
+        agent_brain_mode=str(run_config.get("agent_brain_mode") or ""),
     )
     combined_evidence = list(evidence)
     for rule in rules:
@@ -1298,8 +1295,8 @@ def export_fireagent_prediction_trace(
             ),
         },
         "trace": {
-            "semantic_adapter": _dict(
-                pipeline_result.get("semantic_adapter")
+            "input_canonicalizer": _dict(
+                pipeline_result.get("canonical_input")
             ),
             "safe_router": safe_router,
             "rule_evidence_layer": {"matches": rules},
@@ -1331,7 +1328,6 @@ def export_fireagent_prediction_trace(
                     for item in state.get("limitations", [])
                 ),
             },
-            "legacy_trace_aliases": dict(LEGACY_TRACE_ALIASES),
             "risk_assessment": _dict(
                 pipeline_result.get("risk_assessment")
             ),
