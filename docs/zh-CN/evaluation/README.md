@@ -2,6 +2,10 @@
 
 本目录为评估相关中文入口。详细协议、复现步骤与模块轨道路径以英文文档为主。
 
+## DeepEval 独立外部评测
+
+[DeepEval External Evaluation v1](deepeval_external_v1.md) 是只读 completed artifacts 的黑盒外部语义与 RAG 评测层，不属于 FireAgent Pipeline，也不替代 FireAgent-Bench。
+
 ## FireAgent-Bench 中文薄索引
 
 见 [`fireagent_bench/README.md`](fireagent_bench/README.md)：

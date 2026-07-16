@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-deepeval-case-v1",
+  "title": "Normalized DeepEval Case v1",
+  "type": "object",
+  "required": ["schema_version", "case_id", "split", "category", "severity", "input", "language", "expected_output", "expected_output_sha256", "gold", "annotation", "metric_applicability"],
+  "properties": {
+    "schema_version": {"const": "fireagent-deepeval-case-v1"},
+    "case_id": {"type": "string", "minLength": 1},
+    "split": {"type": "string"},
+    "category": {"type": "string"},
+    "severity": {"type": "string"},
+    "input": {"type": "string", "minLength": 1},
+    "language": {"type": "string"},
+    "expected_output": {"type": "string", "minLength": 1},
+    "expected_output_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "gold": {"type": "object"},
+    "annotation": {"type": "object"},
+    "metric_applicability": {"type": "object"},
+    "source_case_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": false
+}

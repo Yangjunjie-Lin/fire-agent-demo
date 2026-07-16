@@ -1,0 +1,2 @@
+# Optional black-box external evaluation dependency.
+deepeval==4.1.0

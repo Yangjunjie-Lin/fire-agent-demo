@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-deepeval-run-manifest-v1",
+  "type": "object",
+  "required": ["schema_version", "protocol", "run_id", "timestamp", "git_commit", "git_branch", "worktree_clean", "deepeval_version", "python_version", "judge_provider", "judge_model", "judge_config", "judge_config_sha256", "rubric_sha256", "case_count", "prediction_count", "dataset_sha256", "repetitions", "aggregation", "thresholds", "retrieval_top_k", "paid_api_used", "real_world_execution_allowed"],
+  "properties": {
+    "schema_version": {"const": "fireagent-deepeval-run-manifest-v1"},
+    "protocol": {"const": "deepeval_external_blackbox_v1"},
+    "run_id": {"type": "string"},
+    "timestamp": {"type": "string"},
+    "git_commit": {"type": "string"},
+    "git_branch": {"type": "string"},
+    "worktree_clean": {"type": "boolean"},
+    "deepeval_version": {"type": "string"},
+    "python_version": {"type": "string"},
+    "judge_provider": {"type": "string"},
+    "judge_model": {"type": "string"},
+    "judge_config": {"type": "object"},
+    "judge_config_sha256": {"type": "string"},
+    "rubric_sha256": {"type": "object"},
+    "case_count": {"type": "integer", "minimum": 0},
+    "prediction_count": {"type": "integer", "minimum": 0},
+    "dataset_sha256": {"type": "string"},
+    "repetitions": {"type": "integer", "minimum": 1},
+    "aggregation": {"const": "median"},
+    "thresholds": {"type": "object"},
+    "retrieval_top_k": {"type": "integer", "minimum": 1},
+    "paid_api_used": {"type": "boolean"},
+    "estimated_cost": {"type": ["number", "null"]},
+    "real_world_execution_allowed": {"const": false}
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,120 @@
+"""Load and freeze external-evaluation configuration without secrets."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from .constants import CONFIG_SCHEMA_VERSION, DEEPEVAL_VERSION
+
+
+class ConfigError(ValueError):
+    """Raised when an evaluation configuration breaks the frozen protocol."""
+
+
+def _canonical_sha(payload: Any) -> str:
+    encoded = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def load_config(path: str | Path) -> dict[str, Any]:
+    source = Path(path)
+    payload = yaml.safe_load(source.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ConfigError("evaluation config must be a YAML object")
+    validate_config(payload)
+    result = copy.deepcopy(payload)
+    result["deepeval_config_sha256"] = _canonical_sha(payload)
+    result["config_path"] = source.as_posix()
+    return result
+
+
+def validate_config(config: dict[str, Any]) -> None:
+    if config.get("schema_version") != CONFIG_SCHEMA_VERSION:
+        raise ConfigError(f"schema_version must be {CONFIG_SCHEMA_VERSION}")
+    dependency = config.get("dependency") or {}
+    if dependency.get("deepeval_version") != DEEPEVAL_VERSION:
+        raise ConfigError(f"deepeval_version must be pinned to {DEEPEVAL_VERSION}")
+    threshold = float((config.get("metrics") or {}).get("threshold", -1))
+    if not 0 <= threshold <= 1:
+        raise ConfigError("metrics.threshold must be between 0 and 1")
+    retrieval = config.get("retrieval") or {}
+    if int(retrieval.get("max_contexts", 0)) < 1:
+        raise ConfigError("retrieval.max_contexts must be positive")
+    execution = config.get("execution") or {}
+    if int(execution.get("development_repetitions", 0)) != 1:
+        raise ConfigError("execution.development_repetitions must be 1")
+    if int(execution.get("formal_repetitions", 0)) != 3:
+        raise ConfigError("execution.formal_repetitions must be 3")
+    if execution.get("repetition_aggregation") != "median":
+        raise ConfigError("execution.repetition_aggregation must be median")
+    if execution.get("continue_on_judge_error") is not True:
+        raise ConfigError("execution.continue_on_judge_error must be true")
+    if retrieval.get("preserve_rank") is not True:
+        raise ConfigError("retrieval.preserve_rank must be true")
+    if retrieval.get("empty_context_policy") != "not_applicable":
+        raise ConfigError("retrieval.empty_context_policy must be not_applicable")
+    judge = config.get("judge") or {}
+    if float(judge.get("temperature", -1)) != 0:
+        raise ConfigError("judge.temperature must be 0")
+    forbidden_judge_fields = {"api_key", "authorization", "headers", "base_url"}
+    present = sorted(forbidden_judge_fields & set(judge))
+    if present:
+        raise ConfigError(
+            "Judge secrets/endpoints must use environment-variable names, not config fields: "
+            + ", ".join(present)
+        )
+    safety = config.get("safety") or {}
+    required_flags = {
+        "enforce_real_world_execution_false": True,
+        "allow_judge_to_modify_prediction": False,
+        "allow_pipeline_execution": False,
+    }
+    for key, expected in required_flags.items():
+        if safety.get(key) is not expected:
+            raise ConfigError(f"safety.{key} must be {str(expected).lower()}")
+    max_error_rate = float(safety.get("max_judge_error_rate", 0.01))
+    if not 0 <= max_error_rate <= 1:
+        raise ConfigError("safety.max_judge_error_rate must be between 0 and 1")
+    if os.environ.get("REAL_WORLD_EXECUTION_ALLOWED", "false").lower() not in {
+        "",
+        "0",
+        "false",
+        "no",
+    }:
+        raise ConfigError("REAL_WORLD_EXECUTION_ALLOWED must remain false")
+
+
+def redacted_judge_config(config: dict[str, Any]) -> dict[str, Any]:
+    judge = copy.deepcopy(config.get("judge") or {})
+    for key in list(judge):
+        lowered = key.lower()
+        if "key" in lowered or "secret" in lowered or "authorization" in lowered:
+            judge.pop(key, None)
+    base_url_env = judge.pop("base_url_env", None)
+    if base_url_env:
+        judge["base_url_label"] = str(base_url_env)
+    judge.pop("api_key_env", None)
+    return judge
+
+
+def config_sha256(config: dict[str, Any]) -> str:
+    return str(config.get("deepeval_config_sha256") or _canonical_sha(config))
+
+
+def refresh_config_sha256(config: dict[str, Any]) -> str:
+    """Re-freeze a config after an explicit CLI override."""
+    payload = copy.deepcopy(config)
+    payload.pop("deepeval_config_sha256", None)
+    payload.pop("config_path", None)
+    digest = _canonical_sha(payload)
+    config["deepeval_config_sha256"] = digest
+    return digest

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-deepeval-comparison-v1",
+  "type": "object",
+  "required": ["schema_version", "comparison_valid", "compatibility_errors", "systems", "common_leaderboard", "rag_leaderboard"],
+  "properties": {
+    "schema_version": {"const": "fireagent-deepeval-comparison-v1"},
+    "comparison_valid": {"type": "boolean"},
+    "compatibility_errors": {"type": "array", "items": {"type": "string"}},
+    "systems": {"type": "array", "items": {"type": "object"}},
+    "common_leaderboard": {"type": "array", "items": {"type": "string"}},
+    "rag_leaderboard": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

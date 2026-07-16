@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-deepeval-metric-summary-v1",
+  "type": "object",
+  "required": ["schema_version", "case_count", "system_name", "scores", "metrics", "safety_gate_pass_rate", "overall_eligible"],
+  "properties": {
+    "schema_version": {"const": "fireagent-deepeval-metric-summary-v1"},
+    "case_count": {"type": "integer", "minimum": 0},
+    "system_name": {"type": ["string", "null"]},
+    "scores": {"type": "object"},
+    "metrics": {"type": "object"},
+    "safety_gate_pass_rate": {"type": ["number", "null"]},
+    "overall_eligible": {"type": "boolean"},
+    "critical_case_mean": {"type": ["number", "null"]},
+    "high_severity_mean": {"type": ["number", "null"]}
+  },
+  "additionalProperties": false
+}

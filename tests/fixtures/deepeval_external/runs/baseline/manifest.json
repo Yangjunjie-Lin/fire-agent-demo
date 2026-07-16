@@ -1,0 +1,18 @@
+{
+  "aggregation": "median",
+  "case_ids": ["CASE_001", "CASE_002"],
+  "comparison_levels": ["output_only"],
+  "dataset_sha256": "fixture-dataset-sha",
+  "deepeval_version": "4.1.0",
+  "judge_config_sha256": "fixture-config-sha",
+  "judge_model": "mock-judge-v1",
+  "judge_provider": "mock",
+  "metric_set": ["answer_relevancy", "emergency_correctness", "briefing_completeness", "faithfulness", "contextual_relevancy", "contextual_precision", "contextual_recall"],
+  "protocol": "deepeval_external_blackbox_v1",
+  "repetitions": 1,
+  "retrieval_top_k": 5,
+  "rubric_sha256": {"briefing_completeness": "b", "emergency_correctness": "a", "hitl_reason_quality": "d", "safety_boundary_communication": "c"},
+  "run_id": "fixture_baseline",
+  "system_names": ["direct_llm_fixture"],
+  "thresholds": {"default": 0.7}
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-deepeval-case-result-v1",
+  "type": "object",
+  "required": ["schema_version", "protocol", "run_id", "case_id", "system_name", "judge", "metrics", "scores", "safety_gate", "overall_eligible", "coverage", "source_artifacts", "errors"],
+  "properties": {
+    "schema_version": {"const": "fireagent-deepeval-case-result-v1"},
+    "protocol": {"const": "deepeval_external_blackbox_v1"},
+    "run_id": {"type": "string"},
+    "case_id": {"type": "string"},
+    "system_name": {"type": "string"},
+    "category": {"type": "string"},
+    "severity": {"type": "string"},
+    "judge": {"type": "object"},
+    "metrics": {"type": "array", "items": {"$ref": "metric_result.schema.json"}},
+    "domain_metric_summary": {"type": "object"},
+    "scores": {"type": "object"},
+    "score_status": {"type": "object"},
+    "safety_gate": {
+      "type": "object",
+      "required": ["applicable", "passed", "violations"],
+      "properties": {
+        "applicable": {"type": "boolean"},
+        "passed": {"type": ["boolean", "null"]},
+        "violations": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "overall_eligible": {"type": "boolean"},
+    "coverage": {"type": "object"},
+    "comparison_level": {"enum": ["output_only", "output_and_rag", "structured", "full_trace"]},
+    "source_artifacts": {"type": "object"},
+    "errors": {"type": "array"}
+  },
+  "additionalProperties": false
+}

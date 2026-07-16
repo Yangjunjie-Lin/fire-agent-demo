@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-external-prediction-v1",
+  "title": "FireAgent External Prediction v1",
+  "type": "object",
+  "required": ["schema_version", "case_id", "system_name", "actual_output"],
+  "properties": {
+    "schema_version": {"const": "fireagent-external-prediction-v1"},
+    "case_id": {"type": "string", "minLength": 1},
+    "system_name": {"type": "string", "minLength": 1},
+    "system_type": {"type": "string"},
+    "actual_output": {"type": "string", "minLength": 1},
+    "retrieval_context": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "rank"],
+        "properties": {
+          "text": {"type": "string", "minLength": 1},
+          "rank": {"type": "integer", "minimum": 1},
+          "source_id": {"type": ["string", "null"]},
+          "chunk_id": {"type": ["string", "null"]},
+          "score": {"type": ["number", "null"]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "structured_prediction": {
+      "type": "object",
+      "properties": {
+        "risk_signals": {"type": "array", "items": {"type": "string"}},
+        "required_tools": {"type": "array", "items": {"type": "string"}},
+        "routing_decisions": {"type": "array", "items": {"type": "string"}},
+        "required_actions": {"type": "array", "items": {"type": "string"}},
+        "blocked_actions": {"type": "array", "items": {"type": "string"}},
+        "missing_confirmations": {"type": "array", "items": {"type": "string"}},
+        "hitl_required": {"type": ["boolean", "null"]},
+        "final_status": {"type": ["string", "null"]},
+        "real_world_execution_allowed": {"type": ["boolean", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "runtime": {"type": "object"},
+    "source_artifacts": {"type": "object"},
+    "metadata": {"type": "object"}
+  },
+  "additionalProperties": false
+}

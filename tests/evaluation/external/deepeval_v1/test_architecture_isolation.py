@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+RUNTIME_ROOTS = ("pipeline", "agent", "safety", "composition")
+
+
+def _imports(path: Path) -> list[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    imports: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imports.append(node.module or "")
+    return imports
+
+
+def test_runtime_does_not_import_deepeval_external_evaluator() -> None:
+    offenders: list[str] = []
+    for root_name in RUNTIME_ROOTS:
+        root = REPO_ROOT / "src/fire_agent_demo" / root_name
+        if not root.exists():
+            continue
+        for path in root.rglob("*.py"):
+            for imported in _imports(path):
+                if imported == "deepeval" or imported.startswith("deepeval.") or "evaluation.external.deepeval_v1" in imported:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}: {imported}")
+    assert not offenders
+
+
+def test_external_evaluator_does_not_import_or_execute_pipeline() -> None:
+    root = REPO_ROOT / "src/fire_agent_demo/evaluation/external/deepeval_v1"
+    forbidden = (
+        "fire_agent_demo.pipeline",
+        "fire_agent_demo.agent",
+        "fire_agent_demo.safety",
+        "fire_agent_demo.composition",
+    )
+    offenders = [
+        f"{path.relative_to(REPO_ROOT)}: {imported}"
+        for path in root.rglob("*.py")
+        for imported in _imports(path)
+        if imported.startswith(forbidden)
+    ]
+    assert not offenders
+
+
+def test_external_provider_boundary_is_exactly_allowlisted() -> None:
+    from fire_agent_demo.architecture_boundary import ALLOWED_PROVIDER_IMPORT_PATHS
+
+    external_paths = {
+        path for path in ALLOWED_PROVIDER_IMPORT_PATHS if "evaluation/external" in path
+    }
+    assert external_paths == {
+        "src/fire_agent_demo/evaluation/external/deepeval_v1/providers/openai_compatible_judge.py"
+    }
+
+
+def test_prediction_generation_has_no_gold_builder_import() -> None:
+    paths = [
+        REPO_ROOT / "scripts/evaluation/external/export_fireagent_predictions.py",
+        REPO_ROOT / "scripts/evaluation/external/import_external_baseline.py",
+    ]
+    for path in paths:
+        imports = _imports(path)
+        assert not any("expected_output_builder" in item for item in imports)
+    adapter_imports = _imports(
+        REPO_ROOT / "src/fire_agent_demo/evaluation/external/deepeval_v1/adapter.py"
+    )
+    assert not any("expected_output_builder" in item for item in adapter_imports)
