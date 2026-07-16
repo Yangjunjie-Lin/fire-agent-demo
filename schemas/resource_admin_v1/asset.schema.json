@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-resource-asset-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["asset_id", "asset_type", "resource_layer", "review_status", "sha256", "formal_eligible", "metadata"],
+  "properties": {
+    "asset_id": {"type": "string", "minLength": 1},
+    "asset_type": {"enum": ["source", "source_document", "document_version", "raw_asset", "clean_text", "rule", "safety_constraint", "sop_template", "evidence_chunk", "entity", "kg_triple", "dynamic_state_schema", "dynamic_state_snapshot", "resource_bundle", "runtime_config", "review_item", "dataset", "experiment_run", "evaluation_report", "freeze_snapshot", "dynamic_state_field", "dynamic_policy", "reviewer", "review_decision", "action_definition", "scenario_type", "risk_tag"]},
+    "resource_layer": {"type": ["string", "null"], "enum": ["4A", "4B", "4C", null]},
+    "title": {"type": ["string", "null"]},
+    "review_status": {"type": ["string", "null"]},
+    "source_path": {"type": ["string", "null"]},
+    "source_id": {"type": ["string", "null"]},
+    "parent_asset_id": {"type": ["string", "null"]},
+    "language": {"type": ["string", "null"]},
+    "jurisdiction": {"type": ["string", "null"]},
+    "version": {"type": ["string", "null"]},
+    "sha256": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^[0-9a-f]{64}$"}]},
+    "content_fingerprint": {"type": ["string", "null"]},
+    "formal_eligible": {"type": "boolean"},
+    "metadata": {"type": "object"},
+    "created_at": {"type": ["string", "null"]},
+    "updated_at": {"type": ["string", "null"]}
+  }
+}

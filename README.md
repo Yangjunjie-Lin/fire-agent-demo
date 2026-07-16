@@ -81,6 +81,16 @@ python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
   --output outputs/resource_experiments/comparisons/resource_v1_vs_v2
 ```
 
+## Resource administration control plane
+
+The offline, CLI-first Resource Admin Control Plane indexes authoritative resource files into a rebuildable SQLite projection and exports a self-contained local dashboard/graph site. It is outside the online decision path and never calls an LLM. See [the Resource Admin guide](docs/en/08-resource-admin-control-plane.md).
+
+```bash
+python scripts/resource_admin/build_resource_index.py --rebuild
+python scripts/resource_admin/show_resource_dashboard.py
+python scripts/resource_admin/export_resource_admin_site.py --output outputs/resource_admin/site
+```
+
 ## Artifact Freeze
 
 ```bash

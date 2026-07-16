@@ -8,6 +8,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
+      PYTHONPATH: src
       SILICONFLOW_API_KEY: ""
       LLM_API_KEY: ""
       OPENAI_API_KEY: ""
@@ -21,6 +22,34 @@ jobs:
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
       - name: Compile Python sources
         run: python -m compileall src scripts tests
+      - name: Resource Admin focused and architecture isolation
+        run: |
+          python -m pytest tests/resource_admin -q
+          python -m pytest \
+            tests/resource_admin/test_architecture_isolation.py \
+            tests/architecture/test_single_llm_boundary.py \
+            tests/test_repository_structure.py -q
+      - name: Resource Admin freeze self-reference validation
+        run: |
+          python -m pytest \
+            tests/resource_admin/test_self_reference_exclusion.py \
+            tests/resource_admin/test_freeze_lineage.py \
+            -q
+      - name: Resource Admin control-plane and offline site validation
+        run: |
+          python scripts/resource_admin/build_resource_index.py --rebuild
+          python scripts/resource_admin/export_resource_admin_site.py --output outputs/resource_admin/site --no-open
+          python -m fire_agent_demo.resource_admin.cli validate-control-plane --format json
+      - name: Resource Admin external network dependency scan
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = "\n".join(path.read_text(encoding="utf-8") for path in Path("outputs/resource_admin/site").glob("*.html"))
+          forbidden = ("fetch(", "cdn.jsdelivr", "unpkg.com", "<script src=", "<link href=", "src=\"http", "href=\"http")
+          found = [item for item in forbidden if item in html]
+          if found:
+              raise SystemExit(f"external network dependency found: {found}")
+          PY
       - name: Focused freeze and E2E tests
         run: |
           set -o pipefail

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-resource-quality-report-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "index_build_id", "issue_count", "severity_counts", "issues"],
+  "properties": {
+    "schema_version": {"const": "fireagent-resource-quality-report-v1"},
+    "generated_at": {"type": "string"},
+    "index_build_id": {"type": ["string", "null"]},
+    "issue_count": {"type": "integer", "minimum": 0},
+    "severity_counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "issues": {"type": "array", "items": {"type": "object", "required": ["issue_id", "issue_type", "severity", "message", "status"], "properties": {"issue_id": {"type": "string"}, "issue_type": {"type": "string"}, "severity": {"enum": ["critical", "high", "medium", "low", "info"]}, "asset_id": {"type": ["string", "null"]}, "related_asset_id": {"type": ["string", "null"]}, "message": {"type": "string"}, "status": {"type": "string"}, "details_json": {"type": "object"}, "detected_at": {"type": ["string", "null"]}}}}
+  }
+}

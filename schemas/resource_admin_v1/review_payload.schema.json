@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "fireagent-resource-review-payload-v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "review_count", "reviews"],
+  "properties": {"schema_version": {"const": "fireagent-resource-review-payload-v1"}, "review_count": {"type": "integer", "minimum": 0}, "reviews": {"type": "array", "items": {"type": "object", "required": ["review_item_id", "candidate_id", "status"]}}}
+}
