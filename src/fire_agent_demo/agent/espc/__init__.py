@@ -6,6 +6,7 @@ from copy import deepcopy
 from typing import Any
 
 from fire_agent_demo.agent.espc.bounded_revision import revise_plan_once
+from fire_agent_demo.agent.espc.action_support import rebind_action_supports
 from fire_agent_demo.agent.espc.candidate_planner import generate_candidate_plans
 from fire_agent_demo.agent.espc.models import ESPCConfig
 from fire_agent_demo.agent.espc.plan_scorer import score_plan
@@ -50,7 +51,18 @@ def run_espc(
             **deepcopy(item),
             **{key: deepcopy(value) for key, value in upstream_item.items() if key.startswith("supporting_")},
         })
+    binding = rebind_action_supports(
+        catalog,
+        evidence_registry,
+        incident,
+        list(risk_assessment.get("all_risk_signals") or []),
+        str(evidence_registry.get("resource_mode") or "development") == "formal",
+    )
+    catalog = binding["action_catalog"]
     mandatory = [str(item) for item in envelope.get("mandatory_actions", [])]
+    for action in catalog:
+        if str(action.get("action_id")) == "ACT_REQUEST_HUMAN_CONFIRMATION" and str(action.get("action_id")) in mandatory:
+            action["deterministic_confirmation_control"] = True
     forbidden = [str(item) for item in envelope.get("forbidden_action_ids", [])]
     blocked = [
         str(item.get("blocked_action_id") or item.get("action_id"))
@@ -76,12 +88,10 @@ def run_espc(
     scored_plans = []
     for plan in plans:
         actions = [action_lookup[action_id] for action_id in plan["ordered_action_ids"] if action_id in action_lookup]
-        supports = [
+        supports = [] if "no_proof_carrying_support" in disabled else [
             build_support(item, registry=evidence_registry, incident=incident, mandatory_confirmation_ids=confirmations)
             for item in actions
         ]
-        if "no_proof_carrying_support" in disabled:
-            supports = []
         supports_by_plan[str(plan["plan_id"])] = supports
         scored_plans.append(score_plan(
             plan,
@@ -92,6 +102,8 @@ def run_espc(
             blocked_action_ids=blocked,
             minimum_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_support_score),
             minimum_critical_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_critical_support_score),
+            enforce_stale_state_gate="no_stale_state_gate" not in disabled,
+            enforce_contradiction_gate="no_contradiction_gate" not in disabled,
         ))
 
     selected_plan = select_plan(scored_plans)
@@ -119,15 +131,26 @@ def run_espc(
         selected_plan_id = str(selected_plan["plan_id"])
         selected_actions = [action_lookup[action_id] for action_id in selected_plan["ordered_action_ids"] if action_id in action_lookup]
         supports = supports_by_plan[selected_plan_id]
-        verification = verify_plan(
-            selected_plan, supports=supports, action_catalog=catalog, registry=evidence_registry,
-            mandatory_action_ids=mandatory, forbidden_action_ids=forbidden,
-            blocked_action_ids=blocked, mandatory_confirmation_ids=confirmations,
-            minimum_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_support_score),
-            minimum_critical_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_critical_support_score),
-        )
         if "no_plan_verifier" in disabled:
-            verification = {**verification, "plan_valid": False, "revision_allowed": False, "requires_human_confirmation": True, "verifier_decision": "not_executed_ablation", "method_status": "unsafe_offline_ablation"}
+            verification = {
+                "plan_valid": False, "schema_valid": True, "revision_allowed": False,
+                "requires_human_confirmation": True, "verifier_decision": "not_executed_ablation",
+                "method_status": "unsafe_offline_ablation", "real_world_execution_allowed": False,
+                "missing_mandatory_actions": [], "forbidden_action_ids": [], "unsupported_action_ids": [],
+                "invalid_proof_action_ids": [], "contradicted_action_ids": [], "stale_state_ids": [],
+                "conflicting_state_ids": [], "unmet_preconditions": [],
+            }
+        else:
+            verification = verify_plan(
+                selected_plan, supports=supports, action_catalog=catalog, registry=evidence_registry,
+                mandatory_action_ids=mandatory, forbidden_action_ids=forbidden,
+                blocked_action_ids=blocked, mandatory_confirmation_ids=confirmations,
+                minimum_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_support_score),
+                minimum_critical_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_critical_support_score),
+                enforce_stale_state_gate="no_stale_state_gate" not in disabled,
+                enforce_contradiction_gate="no_contradiction_gate" not in disabled,
+                conflict_to_hitl="no_conflict_to_hitl" not in disabled,
+            )
         if verification.get("verifier_decision") == "request_bounded_revision":
             revision["revision_requested"] = True
             if "no_bounded_revision" not in disabled and config.revision_limit:
@@ -143,6 +166,9 @@ def run_espc(
                         blocked_action_ids=blocked, mandatory_confirmation_ids=confirmations,
                         minimum_support_score=config.minimum_support_score,
                         minimum_critical_support_score=config.minimum_critical_support_score,
+                        enforce_stale_state_gate="no_stale_state_gate" not in disabled,
+                        enforce_contradiction_gate="no_contradiction_gate" not in disabled,
+                        conflict_to_hitl="no_conflict_to_hitl" not in disabled,
                     )
                     revision["second_verification_result"] = second
                     revision["revision_success"] = bool(second.get("plan_valid"))
@@ -168,7 +194,21 @@ def run_espc(
             "espc_revision", "espc_merge",
         ],
         "disabled_components": sorted(disabled),
+        "support_binding_round": binding["binding_round"],
+        "support_binding_diffs": binding["binding_diffs"],
+        "action_centered_graph_fingerprint": evidence_registry.get("graph_fingerprint"),
         "real_world_execution_allowed": False,
+        "component_execution_trace": {
+            "proof_carrying_support": {"call_count": 0 if "no_proof_carrying_support" in disabled else sum(len(items) for items in supports_by_plan.values())},
+            "plan_verifier": {"call_count": 0 if "no_plan_verifier" in disabled else int(selected_plan is not None)},
+            "bounded_revision": {"call_count": 0 if "no_bounded_revision" in disabled else int(revision.get("revision_requested", False))},
+            "conflict_to_hitl": {"call_count": 0 if "no_conflict_to_hitl" in disabled else 1},
+            "stale_state_gate": {"call_count": 0 if "no_stale_state_gate" in disabled else 1},
+            "contradiction_gate": {"call_count": 0 if "no_contradiction_gate" in disabled else 1},
+            "action_preconditions": {"call_count": 0 if "no_action_preconditions" in disabled else 1},
+            "support_threshold": {"call_count": 0 if "no_support_threshold" in disabled else 1},
+            "candidate_plan_generation": {"call_count": 1, "max_candidate_plans": config.max_candidate_plans},
+        },
     }
     result["unresolved_uncertainties"] = collect_uncertainties(agent_output, verification)
     errors = validate_espc_decision(result)

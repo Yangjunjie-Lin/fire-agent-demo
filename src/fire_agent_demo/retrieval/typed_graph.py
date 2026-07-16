@@ -8,8 +8,21 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-NODE_TYPES = frozenset({"Rule", "EvidenceChunk", "SourceDocument", "IncidentEntity", "Hazard", "BuildingType", "Equipment", "DynamicState", "Action", "Confirmation", "Constraint"})
-EDGE_TYPES = frozenset({"supports", "contradicts", "requires", "prohibits", "depends_on", "observed_at", "sourced_from", "applies_to", "supersedes", "exception_to", "requires_confirmation"})
+NODE_TYPES = frozenset({
+    "IncidentFact", "Rule", "EvidenceChunk", "KGEntity", "DynamicState",
+    "Action", "Precondition", "Constraint", "Confirmation", "SourceDocument",
+    # Retained compatibility types used by the existing retrieval projection.
+    "IncidentEntity", "Hazard", "BuildingType", "Equipment",
+})
+EDGE_TYPES = frozenset({
+    "supports", "contradicts", "requires", "satisfies", "violates",
+    "derived_from", "governed_by", "applicable_to", "blocks", "confirms",
+    "supersedes", "mentions",
+    # Retained compatibility relations. They are never treated as positive
+    # action proof without an action/precondition endpoint.
+    "prohibits", "depends_on", "observed_at", "sourced_from", "applies_to",
+    "exception_to", "requires_confirmation",
+})
 
 
 def _id(prefix: str, payload: Any) -> str:
@@ -98,6 +111,8 @@ class TypedEvidenceGraph:
 
     def fingerprint(self) -> str:
         payload = {
+            "node_type_schema": sorted(NODE_TYPES),
+            "edge_type_schema": sorted(EDGE_TYPES),
             "nodes": [(item.node_id, item.node_type, item.attributes) for item in sorted(self.nodes.values(), key=lambda value: value.node_id)],
             "edges": [(item.edge_id, item.source_id, item.target_id, item.edge_type, item.confidence, item.supporting_chunk_ids) for item in sorted(self.edges.values(), key=lambda value: value.edge_id)],
         }

@@ -135,12 +135,15 @@ def run_full_pipeline(
     stage_reporter: Callable[[str, str, dict[str, Any] | None], None] | None = None,
     stage_timeout_seconds: dict[str, float] | None = None,
     espc_disabled_components: set[str] | None = None,
+    feature_switches: set[str] | None = None,
+    experiment_seed: int | None = None,
 ) -> dict[str, Any]:
     """Run the deterministic pipeline with one optional Agent Brain model call."""
 
     pipeline_started = time.perf_counter()
     module_latency_ms: dict[str, float] = {}
     disabled = set(disabled_modules or ())
+    switches = set(feature_switches or ()) | set(espc_disabled_components or ())
     if execution_context is not None:
         cancellation_token = cancellation_token or getattr(
             execution_context, "cancellation_token", None
@@ -228,6 +231,7 @@ def run_full_pipeline(
             ),
             resource_bundle=resource_bundle,
             runtime_config=runtime_config,
+            feature_switches=switches,
         )
 
     features = safe_dict(routing_plan.get("incident_features"))
@@ -373,31 +377,48 @@ def run_full_pipeline(
                 disabled_components=espc_disabled_components,
             )
         from fire_agent_demo.agent.espc.retrieval_controller import RetrievalExecutionController
-        from fire_agent_demo.knowledge.evidence_retriever import retrieve_evidence
+        from fire_agent_demo.agent.espc.retrieval_levels import execute_retrieval_level
+        from fire_agent_demo.tools.tool_runner import run_tools
 
         adaptive_evidence_payload = evidence_payload
+        adaptive_dynamic_state = dynamic_state
+
+        def _refresh_backend(refresh_incident: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
+            return run_tools(
+                refresh_incident,
+                dynamic_state=tool_dynamic_state,
+                dynamic_state_backend=("in_memory" if tool_dynamic_state is not None else str(dynamic_state.get("dynamic_state_backend") or "mock")),
+                now=context.get("now"),
+                feature_switches=switches,
+            )
 
         def _adaptive_retrieve(level: str, missing_topics: list[str], conflict_ids: list[str]) -> dict[str, Any]:
-            nonlocal adaptive_evidence_payload
-            targeted_incident = dict(structured_incident)
-            targeted_incident["adaptive_retrieval_level"] = level
-            targeted_incident["adaptive_missing_topics"] = missing_topics
-            targeted_incident["adaptive_conflict_ids"] = conflict_ids
-            kwargs: dict[str, Any] = {
-                "top_k": int(getattr(getattr(runtime_config, "retrieval", None), "evidence_top_k", 8)),
-                "retrieval_config": getattr(runtime_config, "retrieval", None),
-            }
-            if resource_bundle is not None:
-                kwargs["chunks"] = list(getattr(resource_bundle, "evidence_chunks", []) or [])
-                kwargs["triples"] = list(getattr(resource_bundle, "kg_triples", []) or [])
-            adaptive_evidence_payload = retrieve_evidence(targeted_incident, **kwargs)
+            nonlocal adaptive_evidence_payload, adaptive_dynamic_state
+            execution = execute_retrieval_level(
+                level, structured_incident, missing_topics, conflict_ids,
+                resource_bundle,
+                getattr(runtime_config, "retrieval", runtime_config),
+                {
+                    "previous_evidence_ids": evidence_registry.get("evidence_ids", []),
+                    "previous_tool_results": adaptive_dynamic_state,
+                    "rules": evidence_registry.get("rules", []),
+                    "refresh_fn": _refresh_backend,
+                },
+            )
+            if level == "R4":
+                refreshed_tools = safe_dict(safe_dict(execution.get("state_refresh_results")).get("tool_results"))
+                if refreshed_tools:
+                    adaptive_dynamic_state = refreshed_tools
+                adaptive_evidence_payload = adaptive_evidence_payload
+            else:
+                adaptive_evidence_payload = safe_dict(execution.get("retrieval_results"))
             refreshed = build_evidence_registry(
                 rule_matches=rule_payload,
                 evidence_results=adaptive_evidence_payload,
-                tool_results=dynamic_state,
+                tool_results=adaptive_dynamic_state,
                 incident=structured_incident,
             )
-            return {**adaptive_evidence_payload, "evidence_registry": refreshed}
+            return {**execution, "evidence_registry": refreshed, "retriever_type": f"adaptive_{level}"}
 
         def _adaptive_replan(registry: dict[str, Any]) -> dict[str, Any]:
             return run_espc(
@@ -409,26 +430,22 @@ def run_full_pipeline(
             )
 
         def _adaptive_state_refresh() -> dict[str, Any]:
-            refreshed = build_evidence_registry(
-                rule_matches=rule_payload,
-                evidence_results=adaptive_evidence_payload,
-                tool_results=dynamic_state,
-                incident=structured_incident,
-            )
-            return {"retriever_type": "temporal_state_refresh", "evidence_registry": refreshed}
+            return _adaptive_retrieve("R4", [], [])
 
         adaptive_result = RetrievalExecutionController().execute(
             initial_policy=safe_dict(espc_result.get("retrieval_policy")),
             initial_registry=evidence_registry,
             retrieve=_adaptive_retrieve,
             replan=_adaptive_replan,
-            refresh_state=_adaptive_state_refresh,
+            refresh_state=(None if "no_state_refresh" in switches else _adaptive_state_refresh),
             disabled="no_adaptive_retrieval" in set(espc_disabled_components or ()),
         )
         if adaptive_result.get("rounds"):
             evidence_registry = safe_dict(adaptive_result.get("registry")) or evidence_registry
             behavior["evidence_registry"] = evidence_registry
             agent_output["evidence_registry"] = evidence_registry
+            dynamic_state = adaptive_dynamic_state
+            behavior["tool_results"] = dynamic_state
             evidence_payload = adaptive_evidence_payload
             evidence_results = extract_matches(evidence_payload)
             if isinstance(adaptive_result.get("plan_result"), dict):
@@ -573,6 +590,63 @@ def run_full_pipeline(
         (time.perf_counter() - pipeline_started) * 1000.0, 3
     )
 
+    feature_trace = safe_dict(behavior.get("feature_execution_trace"))
+    rule_feature = safe_dict(feature_trace.get("rule_evidence_layer"))
+    knowledge_feature = safe_dict(feature_trace.get("knowledge_evidence_layer"))
+    state_feature = safe_dict(feature_trace.get("dynamic_state_layer"))
+    espc_feature = safe_dict(espc_result.get("component_execution_trace"))
+    adaptive_rounds = safe_list(safe_dict(espc_result.get("adaptive_retrieval")).get("rounds"))
+
+    def _calls(container: dict[str, Any], key: str) -> int:
+        return int(safe_dict(container.get(key)).get("call_count") or 0)
+
+    switch_call_counts = {
+        "no_atomic_rules": _calls(rule_feature, "atomic_rule_normalization"),
+        "no_rule_applicability": _calls(rule_feature, "rule_applicability"),
+        "no_rule_conflict_resolution": _calls(rule_feature, "rule_conflict_resolution"),
+        "no_authority_weighting": _calls(rule_feature, "authority_weighting"),
+        "no_effective_date_filter": _calls(rule_feature, "effective_date_filter"),
+        "lexical_only": sum(_calls(knowledge_feature, key) for key in ("dense", "reranker", "ppr", "graph_expansion", "hierarchical_retrieval", "query_decomposition", "evidence_critic")),
+        "no_bm25": _calls(knowledge_feature, "bm25"),
+        "no_dense": _calls(knowledge_feature, "dense"),
+        "no_reranker": _calls(knowledge_feature, "reranker"),
+        "no_graph": _calls(knowledge_feature, "graph_expansion"),
+        "no_ppr": _calls(knowledge_feature, "ppr"),
+        "no_hierarchical_retrieval": _calls(knowledge_feature, "hierarchical_retrieval"),
+        "no_query_decomposition": _calls(knowledge_feature, "query_decomposition"),
+        "no_evidence_critic": _calls(knowledge_feature, "evidence_critic"),
+        "snapshot_only": _calls(state_feature, "snapshot_history"),
+        "no_temporal_history": _calls(state_feature, "temporal_history"),
+        "no_ttl": _calls(state_feature, "ttl"),
+        "no_source_reliability": _calls(state_feature, "source_reliability"),
+        "no_state_conflict_detection": _calls(state_feature, "state_conflict_detection"),
+        "no_state_reconciliation": _calls(state_feature, "state_reconciliation"),
+        "no_state_refresh": sum(
+            int(safe_dict(item).get("call_count") or 0)
+            for round_item in adaptive_rounds
+            for item in safe_list(safe_dict(safe_dict(round_item).get("level_execution")).get("component_trace"))
+            if safe_dict(item).get("component") == "state_backend"
+        ),
+        "no_adaptive_retrieval": len(adaptive_rounds),
+        "no_proof_carrying_support": _calls(espc_feature, "proof_carrying_support"),
+        "no_plan_verifier": _calls(espc_feature, "plan_verifier"),
+        "no_bounded_revision": _calls(espc_feature, "bounded_revision"),
+        "no_conflict_to_hitl": _calls(espc_feature, "conflict_to_hitl"),
+        "no_action_preconditions": _calls(espc_feature, "action_preconditions"),
+        "no_support_threshold": _calls(espc_feature, "support_threshold"),
+        "no_stale_state_gate": _calls(espc_feature, "stale_state_gate"),
+        "no_contradiction_gate": _calls(espc_feature, "contradiction_gate"),
+        "no_prompt_injection_filter": int(safe_dict(evidence_payload.get("prompt_injection_filter")).get("call_count") or 0),
+    }
+    ablation_execution_trace = [
+        {
+            "stage_switch": switch,
+            "call_count": int(switch_call_counts.get(switch, 0)),
+            "status": "disabled" if switch in switches else "executed_or_not_applicable",
+        }
+        for switch in sorted(switches)
+    ]
+
     return {
         "stage": "single_llm_business_pipeline_v1",
         "pipeline_order": [
@@ -600,6 +674,13 @@ def run_full_pipeline(
         "dynamic_state_source": dynamic_state_source,
         "disabled_modules": sorted(disabled),
         "espc_disabled_components": sorted(espc_disabled_components or ()),
+        "feature_switches": sorted(switches),
+        "seed_context": {
+            "deterministic": agent_brain_mode == "deterministic",
+            "experiment_seed": None if agent_brain_mode == "deterministic" else experiment_seed,
+            "seed_status": "not_applicable" if agent_brain_mode == "deterministic" else ("provided" if experiment_seed is not None else "not_provided"),
+        },
+        "ablation_execution_trace": ablation_execution_trace,
         "incident_shell": incident_shell,
         "behavior": behavior,
         "execution_trace": execution_trace,

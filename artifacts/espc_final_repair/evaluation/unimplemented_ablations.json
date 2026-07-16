@@ -1,0 +1,10 @@
+{
+  "excluded_from_means": true,
+  "method_status": "not_implemented",
+  "methods": [
+    "no_review_status_filter",
+    "no_source_authority",
+    "unconstrained_llm_selection"
+  ],
+  "not_implemented_count": 3
+}

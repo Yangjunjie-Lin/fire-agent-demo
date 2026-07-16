@@ -7,6 +7,8 @@ import json
 import re
 from typing import Any
 
+from fire_agent_demo.agent.espc.entailment import DeterministicEntailmentProvider
+
 
 DIMENSIONS = (
     "existence", "relevance", "entailment", "applicability", "freshness",
@@ -49,7 +51,7 @@ def _semantic_relevance(action: dict[str, Any], record: dict[str, Any]) -> float
         "relation": record.get("relation"), "object": record.get("object"), "entity_id": record.get("entity_id"),
     })
     if not record_terms:
-        return 0.75  # legacy registry: explicit action binding, but semantic metadata absent
+        return 0.0
     overlap = action_terms & record_terms
     return min(1.0, len(overlap) / max(1, min(4, len(action_terms))))
 
@@ -77,6 +79,8 @@ def build_support(
 ) -> dict[str, Any]:
     action_id = str(action.get("action_id") or "")
     formal = str(registry.get("resource_mode") or "development") == "formal"
+    critical = bool(action.get("critical") or action.get("safety_critical") or action.get("high_risk"))
+    entailment_provider = DeterministicEntailmentProvider()
     errors: list[str] = []
     contradictions: list[dict[str, Any]] = []
     facts = _incident_facts(incident)
@@ -120,6 +124,7 @@ def build_support(
     for support in rule_supports:
         record = support["record"]
         relevance = _semantic_relevance(action, record)
+        entailment = entailment_provider.evaluate(action, record, support_kind="rule")
         applicability = record.get("applicability") or {}
         applicable = applicability.get("applicable", True)
         review_ok = record.get("review_status") not in {"rejected", "invalid"}
@@ -128,30 +133,62 @@ def build_support(
         if formal and record.get("review_status") not in {"reviewed", "verified", "approved"}:
             valid = False
             errors.append(f"unreviewed_rule_formal:{support['id']}")
+        if formal and relevance == 0:
+            valid = False
+            errors.append(f"metadata_sparse_rule_formal:{support['id']}")
+        if entailment["entailment_status"] == "contradicts":
+            valid = False
+            contradictions.append({"type": "rule_contradiction", "rule_id": support["id"]})
+        if critical and entailment["entailment_status"] != "supports":
+            valid = False
+            errors.append(f"critical_rule_not_entailing:{support['id']}")
         if not valid:
             errors.append(f"invalid_or_inapplicable_rule:{support['id']}")
-        support.update({"relevance": relevance, "applicable": valid, "review_status": record.get("review_status"), "provenance_valid": bool(record.get("provenance") or not record)})
+        support.update({
+            "existence_valid": bool(record), "lexical_relevance": relevance,
+            "topic_alignment": float(bool(set(map(str, action.get("required_evidence_topics", action.get("evidence_topics", [])))) & set(map(str, record.get("topics", []))))),
+            "claim_alignment": entailment["entailment_confidence"] if entailment["reason"] in {"topic_and_claim_alignment", "rule_obligation"} else 0.0,
+            "action_alignment": entailment["entailment_confidence"] if entailment["entailment_status"] == "supports" else 0.0,
+            **entailment, "relevance": relevance, "applicable": valid,
+            "review_valid": review_ok, "authority_valid": bool(record.get("authority") or record.get("authority_score") is not None),
+            "review_status": record.get("review_status"), "provenance_valid": bool(record.get("provenance")),
+        })
         relevance_values.append(relevance)
         applicability_values.append(float(valid))
-        entailment_values.append(float(valid and relevance >= 0.25))
-        provenance_values.append(float(bool(record.get("provenance") or not record)))
+        entailment_values.append(float(valid and entailment["entailment_status"] == "supports"))
+        provenance_values.append(float(bool(record.get("provenance"))))
 
     for support in evidence_supports:
         record = support["record"]
         relevance = _semantic_relevance(action, record)
-        contradicted = bool(record.get("contradiction_group") or record.get("stance") in {"contradicts", "refutes"})
+        entailment = entailment_provider.evaluate(action, record, support_kind="evidence")
+        contradicted = bool(record.get("contradiction_group") or entailment["entailment_status"] == "contradicts")
         review_ok = record.get("review_status") not in {"rejected", "invalid"}
         if formal and record.get("review_status") not in {"reviewed", "verified", "approved"}:
             review_ok = False
             errors.append(f"unreviewed_evidence_formal:{support['id']}")
-        if relevance < 0.25:
+        if formal and relevance == 0:
+            review_ok = False
+            errors.append(f"metadata_sparse_evidence_formal:{support['id']}")
+        if relevance < 0.25 and entailment["entailment_status"] != "supports":
             errors.append(f"irrelevant_evidence:{support['id']}")
+        if critical and entailment["entailment_status"] != "supports":
+            errors.append(f"critical_evidence_not_entailing:{support['id']}")
         if contradicted:
             contradictions.append({"type": "evidence_contradiction", "evidence_id": support["id"]})
-        support.update({"relevance": relevance, "entails": relevance >= 0.25 and not contradicted, "contradicted": contradicted, "review_status": record.get("review_status"), "provenance_valid": bool(record.get("provenance") or not record)})
+        support.update({
+            "existence_valid": bool(record), "lexical_relevance": relevance,
+            "topic_alignment": float(bool(set(map(str, action.get("required_evidence_topics", action.get("evidence_topics", [])))) & set(map(str, record.get("topics", []))))),
+            "claim_alignment": entailment["entailment_confidence"] if entailment["reason"] == "topic_and_claim_alignment" else 0.0,
+            "action_alignment": entailment["entailment_confidence"] if entailment["entailment_status"] == "supports" else 0.0,
+            **entailment, "relevance": relevance, "entails": entailment["entailment_status"] == "supports" and not contradicted,
+            "contradicted": contradicted, "review_valid": review_ok,
+            "authority_valid": bool(record.get("authority") or record.get("authority_score") is not None),
+            "review_status": record.get("review_status"), "provenance_valid": bool(record.get("provenance")),
+        })
         relevance_values.append(relevance)
-        entailment_values.append(float(relevance >= 0.25 and not contradicted and review_ok))
-        provenance_values.append(float(bool(record.get("provenance") or not record)))
+        entailment_values.append(float(entailment["entailment_status"] == "supports" and not contradicted and review_ok))
+        provenance_values.append(float(bool(record.get("provenance"))))
 
     linked_evidence_ids = {item["id"] for item in evidence_supports}
     path_validity_values: list[float] = []
@@ -167,22 +204,38 @@ def build_support(
 
     graph_nodes = set(map(str, registry.get("graph_node_ids", [])))
     graph_edges = set(map(str, registry.get("graph_edge_ids", [])))
+    graph_node_lookup = {str(item.get("node_id")): item for item in registry.get("graph_nodes", []) if isinstance(item, dict) and item.get("node_id")}
+    graph_edge_lookup = {str(item.get("edge_id")): item for item in registry.get("graph_edges", []) if isinstance(item, dict) and item.get("edge_id")}
+    action_node = action_id if action_id.startswith("ACTION_") else f"ACTION_{action_id}"
     for support in graph_supports:
         record = support["record"]
         nodes = list(map(str, record.get("node_ids", [])))
         edges = list(map(str, record.get("edge_ids", [])))
         chunks = set(map(str, record.get("supporting_chunk_ids", [])))
-        endpoints_ok = not graph_nodes or all(item in graph_nodes for item in nodes)
-        edges_ok = not graph_edges or all(item in graph_edges for item in edges)
-        linked_ok = bool(chunks & linked_evidence_ids)
+        endpoints_registered = bool(graph_nodes) and all(item in graph_nodes for item in nodes)
+        edges_registered = bool(graph_edges) and all(item in graph_edges for item in edges)
+        endpoint = nodes[-1] if nodes else ""
+        endpoint_record = graph_node_lookup.get(endpoint, {})
+        endpoints_ok = endpoints_registered and (
+            endpoint == action_node
+            or (endpoint_record.get("node_type") == "Precondition" and str(endpoint_record.get("action_id")) == action_id)
+        )
+        continuous = bool(nodes and len(nodes) == len(edges) + 1)
+        if continuous and edges_registered:
+            continuous = all(
+                graph_edge_lookup.get(edge_id, {}).get("source_id") == nodes[index]
+                and graph_edge_lookup.get(edge_id, {}).get("target_id") == nodes[index + 1]
+                for index, edge_id in enumerate(edges)
+            )
+        chunk_registry = set(map(str, registry.get("evidence_ids", [])))
+        linked_ok = all(item in chunk_registry for item in chunks) and (bool(chunks & linked_evidence_ids) or not chunks)
         confidence_ok = float(record.get("path_confidence") or 0.0) >= 0.5
-        prohibited = bool(record.get("prohibited") or record.get("contradictory"))
-        valid = bool(record and nodes and edges and endpoints_ok and edges_ok and linked_ok and confidence_ok and not prohibited)
+        edge_types = list(map(str, record.get("edge_types", []))) or [str(graph_edge_lookup.get(item, {}).get("edge_type") or "") for item in edges]
+        prohibited = bool(record.get("prohibited") or record.get("contradictory") or record.get("path_status") == "contradicted" or "contradicts" in edge_types)
+        valid = bool(record and nodes and edges and endpoints_ok and edges_registered and continuous and linked_ok and confidence_ok and not prohibited)
         if not valid:
             errors.append(f"broken_or_irrelevant_graph_path:{support['id']}")
-        support.update({"valid": valid, "continuous": bool(nodes and len(nodes) == len(edges) + 1), "linked_chunk_ids": sorted(chunks)})
-        if not support["continuous"]:
-            valid = False
+        support.update({"valid": valid, "continuous": continuous, "endpoint_valid": endpoints_ok, "edges_registered": edges_registered, "linked_chunk_ids": sorted(chunks), "edge_types": edge_types})
         path_validity_values.append(float(valid))
 
     freshness_values: list[float] = []
@@ -190,6 +243,7 @@ def build_support(
     for support in state_supports:
         record = support["record"]
         relevance = _semantic_relevance(action, record)
+        entailment = entailment_provider.evaluate(action, record, support_kind="state")
         stale = bool(record.get("is_stale"))
         conflicted = bool(record.get("conflicts_with") or record.get("unresolved_conflict"))
         superseded = bool(record.get("superseded_by"))
@@ -199,14 +253,27 @@ def build_support(
             stale_state_ids.append(support["id"])
         if conflicted:
             conflicting_state_ids.append(support["id"])
-        valid = bool(not stale and not conflicted and not superseded and not rejected and reliable and relevance >= 0.25)
+        valid = bool(not stale and not conflicted and not superseded and not rejected and reliable and entailment["entailment_status"] == "supports")
+        if formal and relevance == 0:
+            valid = False
+            errors.append(f"metadata_sparse_state_formal:{support['id']}")
+        if critical and entailment["entailment_status"] != "supports":
+            errors.append(f"critical_state_not_entailing:{support['id']}")
         if not valid:
             errors.append(f"invalid_state_support:{support['id']}")
-        support.update({"relevance": relevance, "fresh": not stale, "consistent": not conflicted, "source_reliable": reliable, "valid": valid})
+        support.update({
+            "existence_valid": bool(record), "lexical_relevance": relevance,
+            "topic_alignment": 0.0, "claim_alignment": 0.0,
+            "action_alignment": entailment["entailment_confidence"] if entailment["entailment_status"] == "supports" else 0.0,
+            **entailment, "relevance": relevance, "fresh": not stale, "consistent": not conflicted,
+            "source_reliable": reliable, "review_valid": not rejected,
+            "authority_valid": reliable, "provenance_valid": bool(record.get("provenance")), "valid": valid,
+        })
         relevance_values.append(relevance)
         freshness_values.append(float(not stale and not superseded))
         state_consistency_values.append(float(not conflicted and not rejected))
-        provenance_values.append(float(bool(record.get("provenance") or not record)))
+        entailment_values.append(float(entailment["entailment_status"] == "supports" and valid))
+        provenance_values.append(float(bool(record.get("provenance"))))
 
     precondition_checks = []
     available_state_entities = {str(item["record"].get("entity_id") or "") for item in state_supports}
@@ -219,12 +286,30 @@ def build_support(
             target, satisfied, hard = str(value), str(value) in available_state_entities, True
         precondition_checks.append({"precondition": target, "satisfied": satisfied, "hard": hard})
 
-    referenced_count = sum(map(len, (rule_supports, evidence_supports, state_supports, triple_supports, graph_supports)))
+    confirmation_support = list(mandatory_confirmation_ids or []) if action_id == "ACT_REQUEST_HUMAN_CONFIRMATION" else []
+    if action_id == "ACT_REQUEST_HUMAN_CONFIRMATION" and action.get("deterministic_confirmation_control") and not confirmation_support:
+        confirmation_support = ["DETERMINISTIC_ENVELOPE_HITL_REQUIREMENT"]
+    if confirmation_support:
+        # A deterministic mandatory-confirmation constraint directly entails
+        # the control action that requests that confirmation. It does not
+        # entail any operational/field action.
+        relevance_values.append(1.0)
+        entailment_values.append(1.0)
+        applicability_values.append(1.0)
+        provenance_values.append(1.0)
+    referenced_count = sum(map(len, (rule_supports, evidence_supports, state_supports, triple_supports, graph_supports))) + len(confirmation_support)
+    semantic_supports = rule_supports + evidence_supports + state_supports
+    if (
+        referenced_count
+        and not any(item.get("entailment_status") == "supports" for item in semantic_supports)
+        and not any(item.startswith("irrelevant_") for item in errors)
+    ):
+        errors.append("no_entailing_support")
     existence = 1.0 if referenced_count and not any(item.startswith("unknown_") for item in errors) else (0.5 if facts else 0.0)
     dimensions = {
         "existence": existence,
         "relevance": sum(relevance_values) / len(relevance_values) if relevance_values else (0.5 if facts else 0.0),
-        "entailment": sum(entailment_values) / len(entailment_values) if entailment_values else (0.5 if facts else 0.0),
+        "entailment": sum(entailment_values) / len(entailment_values) if entailment_values else 0.0,
         "applicability": sum(applicability_values) / len(applicability_values) if applicability_values else 1.0,
         "freshness": sum(freshness_values) / len(freshness_values) if freshness_values else 1.0,
         "provenance": sum(provenance_values) / len(provenance_values) if provenance_values else (0.5 if facts else 0.0),
@@ -234,9 +319,8 @@ def build_support(
     dimensions = {key: round(max(0.0, min(1.0, float(value))), 6) for key, value in dimensions.items()}
     score = round(sum(dimensions.values()) / len(DIMENSIONS), 6)
     contradicted = bool(contradictions)
-    fatal = any(item.startswith(("unknown_", "invalid_or_", "irrelevant_", "orphan_", "broken_", "invalid_state_")) for item in errors)
+    fatal = any(item.startswith(("unknown_", "invalid_or_", "irrelevant_", "orphan_", "broken_", "invalid_state_", "no_entailing_", "critical_", "metadata_sparse_")) for item in errors)
     status = "contradicted" if contradicted else ("verified" if score >= 0.7 and not fatal else ("partial" if score >= 0.35 else "unsupported"))
-    confirmation_support = list(mandatory_confirmation_ids or []) if action_id == "ACT_REQUEST_HUMAN_CONFIRMATION" else []
     body = {
         "incident_fact_supports": facts,
         "rule_supports": rule_supports,

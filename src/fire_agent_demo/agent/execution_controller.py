@@ -201,6 +201,7 @@ def execute_selected_modules(
     rule_fn: Callable[..., dict[str, Any]] | None = None,
     evidence_fn: Callable[..., dict[str, Any]] | None = None,
     tools_fn: Callable[..., dict[str, Any]] | None = None,
+    feature_switches: set[str] | None = None,
 ) -> dict[str, Any]:
     """Execute only SAFE-Router-selected layers and return updated behavior + trace.
 
@@ -209,6 +210,7 @@ def execute_selected_modules(
     are injected and top_k comes from ``runtime_config.retrieval`` or bundle layers.
     """
     shell = dict(incident_shell)
+    switches = set(feature_switches or ())
     structured = _safe_dict(shell.get("structured_incident"))
     plan = selected_layer_plan(
         routing_plan,
@@ -262,6 +264,8 @@ def execute_selected_modules(
             rule_kwargs["records"] = list(getattr(resource_bundle, "rule_records", []) or [])
         elif rule_dir is not None:
             rule_kwargs["rule_dir"] = rule_dir
+        if rule_fn is None:
+            rule_kwargs["feature_switches"] = switches
         rule_matches = rule_impl(structured, **rule_kwargs)
         latency = (time.perf_counter() - started) * 1000.0
         if not isinstance(rule_matches, dict):
@@ -339,6 +343,8 @@ def execute_selected_modules(
                 evidence_kwargs["retrieval_config"] = retrieval_cfg
         elif retrieval_cfg is not None:
             evidence_kwargs["retrieval_config"] = retrieval_cfg
+        if evidence_fn is None:
+            evidence_kwargs["feature_switches"] = switches
         evidence_results = evidence_impl(structured, **evidence_kwargs)
         latency = (time.perf_counter() - started) * 1000.0
         if not isinstance(evidence_results, dict):
@@ -418,6 +424,8 @@ def execute_selected_modules(
             tool_kwargs["dynamic_state"] = tool_dynamic_state
         if tool_dynamic_state_db_path is not None:
             tool_kwargs["dynamic_state_db_path"] = tool_dynamic_state_db_path
+        if tools_fn is None:
+            tool_kwargs["feature_switches"] = switches
         tool_results = tools_impl(structured, **tool_kwargs)
         latency = (time.perf_counter() - started) * 1000.0
         if not isinstance(tool_results, dict):
@@ -506,6 +514,12 @@ def execute_selected_modules(
         "execution_trace": execution_trace,
         "provenance_manifest": provenance_manifest,
         "fail_closed_layers": fail_closed_layers,
+        "feature_switches": sorted(switches),
+        "feature_execution_trace": {
+            "rule_evidence_layer": _safe_dict(rule_matches.get("feature_execution_trace")),
+            "knowledge_evidence_layer": _safe_dict(evidence_results.get("feature_execution_trace")),
+            "dynamic_state_layer": _safe_dict(tool_results.get("feature_execution_trace")),
+        },
         "human_confirmation_required": human_confirmation,
         "real_world_execution_allowed": False,
     }

@@ -13,6 +13,7 @@ from fire_agent_demo.dynamic_state.temporal import (
     adapt_snapshot_to_observations,
     materialize_current_state,
     materialized_state_to_snapshot,
+    parse_timestamp,
     temporal_resource_health,
 )
 from fire_agent_demo.paths import PROCESSED_DATA_DIR
@@ -964,8 +965,10 @@ def run_tools(
     dynamic_state_backend: str = DEFAULT_DYNAMIC_STATE_BACKEND,
     dynamic_state_db_path: str | Path | None = None,
     now: datetime | None = None,
+    feature_switches: set[str] | None = None,
 ) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
+    switches = set(feature_switches or ())
 
     requested_tools = structured_incident.get("tool_queries", [])
 
@@ -980,6 +983,16 @@ def run_tools(
         now=now,
     )
     observations = adapt_snapshot_to_observations(state, now=now)
+    if "snapshot_only" in switches or "no_temporal_history" in switches:
+        latest: dict[str, dict[str, Any]] = {}
+        for observation in observations:
+            entity = str(observation.get("entity_id") or "")
+            current = latest.get(entity)
+            if current is None or (str(observation.get("observed_at") or ""), str(observation.get("observation_id") or "")) > (str(current.get("observed_at") or ""), str(current.get("observation_id") or "")):
+                latest[entity] = observation
+        observations = list(latest.values())
+    if "no_source_reliability" in switches:
+        observations = [{**item, "source_reliability": 1.0} for item in observations]
     observation_store = InMemoryObservationStore()
     invalid_observations = []
     for observation in observations:
@@ -987,7 +1000,10 @@ def run_tools(
             observation_store.append(observation)
         except ValueError as exc:
             invalid_observations.append({"observation_id": observation.get("observation_id"), "error": str(exc)})
-    current_state = materialize_current_state(observation_store, now=now)
+    materialization_now = None if "no_ttl" in switches else now
+    if "no_ttl" in switches and observations:
+        materialization_now = max(parse_timestamp(str(item["observed_at"])) for item in observations)
+    current_state = materialize_current_state(observation_store, now=materialization_now)
     reconciliation_results = []
     observations_by_entity: dict[str, list[dict[str, Any]]] = {}
     for observation in observation_store.all():
@@ -997,6 +1013,10 @@ def run_tools(
         if len(statuses) <= 1:
             continue
         entity_type = str(entity_observations[0].get("entity_type") or "")
+        if "no_state_conflict_detection" in switches:
+            continue
+        if "no_state_reconciliation" in switches:
+            continue
         reconciled = resolve_dynamic_conflict(
             entity_observations,
             high_risk=entity_type in {"route", "equipment", "occupancy"},
@@ -1088,6 +1108,16 @@ def run_tools(
             "invalid_observation_count": len(invalid_observations),
         },
         "invalid_observations": invalid_observations,
+        "feature_switches": sorted(switches),
+        "feature_execution_trace": {
+            "snapshot_history": {"call_count": 0 if "snapshot_only" in switches else 1},
+            "temporal_history": {"call_count": 0 if "no_temporal_history" in switches else 1},
+            "ttl": {"call_count": 0 if "no_ttl" in switches else 1},
+            "source_reliability": {"call_count": 0 if "no_source_reliability" in switches else 1},
+            "state_conflict_detection": {"call_count": 0 if "no_state_conflict_detection" in switches else 1},
+            "state_reconciliation": {"call_count": 0 if "no_state_reconciliation" in switches else 1},
+            "state_refresh": {"call_count": 0},
+        },
         "requires_human_confirmation": requires_human_confirmation,
     }
 

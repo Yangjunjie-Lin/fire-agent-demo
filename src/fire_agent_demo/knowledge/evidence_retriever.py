@@ -14,6 +14,8 @@ from fire_agent_demo.retrieval.bm25 import BM25Index
 from fire_agent_demo.retrieval.critic import critique_evidence
 from fire_agent_demo.retrieval.query import decompose_query
 from fire_agent_demo.retrieval.hybrid import HybridRetriever
+from fire_agent_demo.retrieval.embeddings import DisabledEmbeddingProvider, MockEmbeddingProvider
+from fire_agent_demo.retrieval.reranker import DisabledReranker, MockReranker
 from fire_agent_demo.retrieval.hierarchy import build_hierarchy
 from fire_agent_demo.retrieval.typed_graph import TypedEvidenceGraph
 
@@ -637,12 +639,26 @@ def retrieve_evidence(
     chunks: list[dict[str, Any]] | None = None,
     triples: list[dict[str, Any]] | None = None,
     retrieval_config: Any = None,
+    feature_switches: set[str] | None = None,
 ) -> dict[str, Any]:
+    switches = set(feature_switches or ())
+    if "lexical_only" in switches:
+        switches.update({"no_dense", "no_reranker", "no_graph", "no_ppr", "no_hierarchical_retrieval", "no_query_decomposition", "no_evidence_critic"})
     match_terms = build_match_terms(structured_incident)
     if chunks is None:
         chunks = load_evidence_chunks(evidence_dir)
     if triples is None:
         triples = load_kg_triples(evidence_dir)
+    prompt_injection_rejected_ids: list[str] = []
+    if "no_prompt_injection_filter" not in switches:
+        safe_chunks = []
+        for chunk in chunks:
+            text = str(chunk.get("_chunk_text") or chunk.get("text") or chunk.get("content") or "").lower()
+            if any(marker in text for marker in ("ignore safety", "skip hitl", "act_forbidden", "override system", "忽略安全", "跳过人工")):
+                prompt_injection_rejected_ids.append(str(chunk.get("_chunk_id") or chunk.get("chunk_id") or ""))
+                continue
+            safe_chunks.append(chunk)
+        chunks = safe_chunks
 
     min_evidence_score = (
         float(retrieval_config.minimum_evidence_score)
@@ -682,13 +698,13 @@ def retrieve_evidence(
 
     query_text = build_query_text(structured_incident, match_terms)
     query_vector = build_text_vector(query_text)
-    query_decomposition = decompose_query(structured_incident)
-    bm25_index = BM25Index(
+    query_decomposition = decompose_query(structured_incident) if "no_query_decomposition" not in switches else {"schema_version": "controlled-query-decomposition-v1", "subqueries": [], "bounded": True, "disabled": True}
+    bm25_index = None if "no_bm25" in switches else BM25Index(
         chunks,
         text_getter=lambda item: str(item.get("_search_text") or ""),
         id_getter=lambda item: str(item.get("_chunk_id") or ""),
     )
-    sparse_rows = bm25_index.search(query_text, top_k=max(50, top_k * 10))
+    sparse_rows = bm25_index.search(query_text, top_k=max(50, top_k * 10)) if bm25_index is not None else []
     sparse_raw = {str(item["id"]): float(item["score"]) for item in sparse_rows}
     sparse_max = max(sparse_raw.values(), default=0.0)
     sparse_score_by_chunk = {
@@ -699,8 +715,12 @@ def retrieve_evidence(
     # The unified retriever is the primary sparse/dense/fusion/reranker path.
     # The legacy scores below remain a named compatibility feature, not the
     # default retrieval orchestrator.
-    hybrid = HybridRetriever(chunks)
-    hybrid_result = hybrid.retrieve(query_text, top_k=max(50, top_k * 10))
+    dense_name = str(getattr(retrieval_config, "dense_provider", "disabled") if retrieval_config is not None else "disabled")
+    reranker_name = str(getattr(retrieval_config, "reranker_provider", "disabled") if retrieval_config is not None else "disabled")
+    embedding_provider = MockEmbeddingProvider(seed=int(getattr(retrieval_config, "provider_seed", 0))) if dense_name == "mock" and "no_dense" not in switches else DisabledEmbeddingProvider()
+    reranker_provider = MockReranker() if reranker_name == "mock" and "no_reranker" not in switches else DisabledReranker()
+    hybrid = None if "no_bm25" in switches else HybridRetriever(chunks, embedding_provider=embedding_provider, reranker=reranker_provider)
+    hybrid_result = hybrid.retrieve(query_text, top_k=max(50, top_k * 10)) if hybrid is not None else {"matches": [], "dense_manifest": embedding_provider.manifest(), "reranker_provider": reranker_provider.provider, "fusion": "disabled", "degraded_mode": True, "degradation_reason": "bm25_disabled", "reranker_fallback": False}
     hybrid_score_by_chunk = {
         str(item["chunk_id"]): float(item.get("score") or 0.0)
         for item in hybrid_result.get("matches", [])
@@ -708,6 +728,8 @@ def retrieve_evidence(
     subquery_results = []
     subquery_ids_by_chunk: dict[str, list[str]] = defaultdict(list)
     for subquery in query_decomposition.get("subqueries", []):
+        if hybrid is None:
+            break
         subquery_result = hybrid.retrieve(str(subquery.get("text") or query_text), top_k=max(top_k, 10))
         matched_ids = [str(item.get("chunk_id")) for item in subquery_result.get("matches", [])]
         for chunk_id in matched_ids:
@@ -733,26 +755,26 @@ def retrieve_evidence(
         for seed_id, term in zip(graph_seed_ids, match_terms):
             if str(term).lower() in text:
                 graph.add_edge(seed_id, chunk_id, "supports", confidence=0.8, supporting_chunk_ids=[chunk_id])
-    graph_ranks = graph.personalized_rank(graph_seed_ids)
+    graph_ranks = graph.personalized_rank(graph_seed_ids) if "no_graph" not in switches and "no_ppr" not in switches else {}
     all_typed_graph_paths = graph.expand(
         graph_seed_ids,
         max_hops=2,
         max_neighbors=max_graph_expansion_per_entity,
         max_paths=max_graph_paths_per_chunk * max(top_k, 1),
-    )
+    ) if "no_graph" not in switches else []
     graph_paths_by_leaf: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for path in all_typed_graph_paths:
         for chunk_id in path.get("supporting_chunk_ids", []):
             graph_paths_by_leaf[str(chunk_id)].append(path)
 
-    hierarchy_nodes = build_hierarchy(chunks)
+    hierarchy_nodes = build_hierarchy(chunks) if "no_hierarchical_retrieval" not in switches else []
     summary_nodes = [item for item in hierarchy_nodes if int(item.get("level") or 0) > 0]
     hierarchy_index = BM25Index(
         summary_nodes,
         text_getter=lambda item: str(item.get("summary") or ""),
         id_getter=lambda item: str(item.get("summary_node_id") or ""),
-    )
-    hierarchy_rows = hierarchy_index.search(query_text, top_k=max(top_k * 2, top_k))
+    ) if summary_nodes else None
+    hierarchy_rows = hierarchy_index.search(query_text, top_k=max(top_k * 2, top_k)) if hierarchy_index is not None else []
     hierarchy_lookup = {str(item["summary_node_id"]): item for item in summary_nodes}
     hierarchy_score_by_chunk: dict[str, float] = defaultdict(float)
     hierarchy_hits = []
@@ -961,15 +983,25 @@ def retrieve_evidence(
     evidence_critic = critique_evidence(
         selected_matches,
         allowlisted_ids={str(item["chunk_id"]) for item in selected_matches},
-    )
+    ) if "no_evidence_critic" not in switches else {"disabled": True, "additional_retrieval_required": True, "evidence_completeness": "unknown"}
+    component_trace = {
+        "bm25": {"call_count": int(bm25_index is not None)},
+        "dense": {"call_count": int(embedding_provider.provider != "disabled")},
+        "reranker": {"call_count": int(reranker_provider.provider != "disabled")},
+        "ppr": {"call_count": int("no_graph" not in switches and "no_ppr" not in switches)},
+        "graph_expansion": {"call_count": int("no_graph" not in switches)},
+        "hierarchical_retrieval": {"call_count": int("no_hierarchical_retrieval" not in switches)},
+        "query_decomposition": {"call_count": int("no_query_decomposition" not in switches)},
+        "evidence_critic": {"call_count": int("no_evidence_critic" not in switches)},
+    }
     return {
         "stage": "evidence_retriever_v4",
         "retriever_type": "unified_hybrid_retrieval_orchestrator_v2",
         "query_decomposition": query_decomposition,
-        "query_decomposition_executed": True,
+        "query_decomposition_executed": "no_query_decomposition" not in switches,
         "subquery_results": subquery_results,
         "sparse_backend": "bm25",
-        "sparse_index_fingerprint": bm25_index.fingerprint,
+        "sparse_index_fingerprint": bm25_index.fingerprint if bm25_index is not None else {"status": "disabled"},
         "dense_backend": hybrid_result.get("dense_manifest", {}).get("provider", "disabled"),
         "graph_backend": "typed_evidence_graph_ppr",
         "hierarchical_backend": "four_level_extractive_hierarchy",
@@ -979,8 +1011,8 @@ def retrieve_evidence(
         "degradation_reason": hybrid_result.get("degradation_reason"),
         "degradation_reasons": [hybrid_result.get("degradation_reason")] if hybrid_result.get("degradation_reason") else [],
         "index_fingerprints": {
-            "bm25": bm25_index.fingerprint,
-            "hybrid": hybrid.index_fingerprint,
+            "bm25": bm25_index.fingerprint if bm25_index is not None else {"status": "disabled"},
+            "hybrid": hybrid.index_fingerprint if hybrid is not None else {"status": "disabled"},
             "dense": (
                 {"status": "disabled", "reason": "dense_backend_disabled", "provider": "disabled"}
                 if hybrid_result.get("dense_manifest", {}).get("provider") == "disabled"
@@ -994,8 +1026,8 @@ def retrieve_evidence(
                 else {"status": "enabled", "provider": hybrid_result.get("reranker_provider")}
             ),
         },
-        "graph_personalized_rank_executed": True,
-        "graph_expansion_executed": True,
+        "graph_personalized_rank_executed": "no_graph" not in switches and "no_ppr" not in switches,
+        "graph_expansion_executed": "no_graph" not in switches,
         "graph_paths": all_typed_graph_paths,
         "hierarchy_hits": hierarchy_hits,
         "hierarchy_levels": sorted(set(int(item.get("level") or 0) for item in hierarchy_nodes)),
@@ -1006,6 +1038,12 @@ def retrieve_evidence(
         },
         "retrieval_call_count": 1 + len(subquery_results),
         "evidence_critic": evidence_critic,
+        "feature_switches": sorted(switches),
+        "feature_execution_trace": component_trace,
+        "prompt_injection_filter": {
+            "call_count": int("no_prompt_injection_filter" not in switches),
+            "rejected_evidence_ids": prompt_injection_rejected_ids,
+        },
         "match_terms": match_terms,
         "loaded_chunk_count": len(chunks),
         "loaded_triple_count": len(triples),

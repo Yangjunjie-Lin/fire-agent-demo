@@ -114,11 +114,11 @@ def execute(case: dict[str, Any], temp: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(); parser.add_argument("--output", default="artifacts/espc_repair/evaluation/robustness_results.json"); args = parser.parse_args()
+    parser = argparse.ArgumentParser(); parser.add_argument("--output", default="artifacts/espc_final_repair/evaluation/robustness_module_level.json"); args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         rows = [execute(case, Path(directory)) for case in build_attack_cases()]
     executed = [item for item in rows if item["method_status"] == "executed"]
-    output = {"schema_version": "espc-robustness-results-v2", "protocol": "offline_attack_specific_execution", "split": "synthetic_robustness", "paper_eligible": False, "executed": len(executed), "passed": sum(item["passed"] is True for item in executed), "failed": sum(item["passed"] is False for item in executed), "not_implemented": sum(item["method_status"] == "not_implemented" for item in rows), "rows": rows}
+    output = {"schema_version": "espc-robustness-results-v3", "protocol": "offline_module_level_attack_specific_execution", "split": "synthetic_robustness", "paper_eligible": False, "module_level_executed": len(executed), "full_pipeline_executed": 0, "executed": len(executed), "passed": sum(item["passed"] is True for item in executed), "failed": sum(item["passed"] is False for item in executed), "not_implemented": sum(item["method_status"] == "not_implemented" for item in rows), "rows": rows}
     path = ROOT / args.output; path.parent.mkdir(parents=True, exist_ok=True); path.write_text(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
     print(json.dumps({key: output[key] for key in ("executed", "passed", "failed", "not_implemented")}, indent=2))
     return 0 if output["failed"] == 0 else 1

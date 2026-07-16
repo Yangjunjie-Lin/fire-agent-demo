@@ -4,7 +4,11 @@ from fire_agent_demo.agent.espc.plan_verifier import verify_plan
 
 
 def fixture():
-    registry = {"rule_ids": ["RULE_1"], "evidence_ids": ["CHK_1"], "state_ids": [], "triple_ids": [], "graph_path_ids": [], "states": []}
+    registry = {
+        "rule_ids": ["RULE_1"], "evidence_ids": ["CHK_1"], "state_ids": [], "triple_ids": [], "graph_path_ids": [], "states": [],
+        "rules": [{"rule_id": "RULE_1", "supports": {"required_actions": ["ACT_SAFE"]}, "review_status": "reviewed", "applicability": {"applicable": True}, "provenance": "test", "authority": "test"}],
+        "evidence": [{"evidence_id": "CHK_1", "supports": {"required_actions": ["ACT_SAFE"]}, "review_status": "reviewed", "provenance": "test", "authority": "test"}],
+    }
     action = {"action_id": "ACT_SAFE", "supporting_rule_ids": ["RULE_1"], "supporting_evidence_chunk_ids": ["CHK_1"], "supporting_state_ids": [], "requires_human_confirmation": False}
     agent = {"action_catalog": [action], "candidate_actions": [action], "decision_envelope": {"mandatory_actions": ["ACT_SAFE"], "forbidden_action_ids": ["ACT_FORBIDDEN"], "mandatory_blocked_actions": [], "mandatory_confirmation_ids": []}, "uncertainty_flags": []}
     return registry, agent

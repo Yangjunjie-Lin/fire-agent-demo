@@ -17,6 +17,9 @@ def verify_plan(
     mandatory_confirmation_ids: list[str],
     minimum_support_score: float = 0.25,
     minimum_critical_support_score: float = 0.5,
+    enforce_stale_state_gate: bool = True,
+    enforce_contradiction_gate: bool = True,
+    conflict_to_hitl: bool = True,
 ) -> dict[str, Any]:
     catalog = {str(item.get("action_id")): item for item in action_catalog if item.get("action_id")}
     ordered = [str(item) for item in plan.get("ordered_action_ids", [])]
@@ -43,9 +46,10 @@ def verify_plan(
         critical = bool(action.get("critical") or action.get("safety_critical") or action_id in mandatory_action_ids)
         threshold = minimum_critical_support_score if critical else minimum_support_score
         status = support.get("support_status")
-        if float(support.get("support_score") or 0.0) < threshold or status in {"unsupported", "contradicted"} or (critical and status != "verified"):
+        status_rejected = status == "unsupported" or (status == "contradicted" and enforce_contradiction_gate)
+        if float(support.get("support_score") or 0.0) < threshold or status_rejected or (critical and status != "verified"):
             unsupported.append(action_id)
-        if status == "contradicted":
+        if status == "contradicted" and enforce_contradiction_gate:
             contradicted.append(action_id)
         if support.get("verification_errors") and status != "verified":
             invalid_proofs.append(action_id)
@@ -53,7 +57,7 @@ def verify_plan(
         conflicting_states.extend(map(str, support.get("conflicting_state_ids", [])))
         for state_id in map(str, support.get("state_ids", [])):
             state = state_lookup.get(state_id, {})
-            if state.get("is_stale"):
+            if state.get("is_stale") and enforce_stale_state_gate:
                 stale_states.append(state_id)
             if state.get("conflicts_with") or state.get("unresolved_conflict"):
                 conflicting_states.append(state_id)
@@ -68,7 +72,7 @@ def verify_plan(
             if required not in ordered or action_id not in ordered or ordered.index(required) > ordered.index(action_id):
                 unmet_ordering.append(f"{action_id} depends_on {required}")
 
-    stale_states = sorted(set(stale_states))
+    stale_states = sorted(set(stale_states)) if enforce_stale_state_gate else []
     conflicting_states = sorted(set(conflicting_states))
     hard_non_revisable = (
         missing_mandatory + forbidden + outside_catalog + blocked_selected
@@ -77,7 +81,7 @@ def verify_plan(
     revisable = sorted(set(unmet_ordering + [item for item in unsupported if item not in mandatory_action_ids]))
     hard_errors = hard_non_revisable + unsupported + invalid_proofs + unmet_ordering
     revision_allowed = bool(revisable) and not hard_non_revisable
-    requires_confirmation = bool(mandatory_confirmation_ids or stale_states or conflicting_states or blocked_selected or hard_non_revisable)
+    requires_confirmation = bool(mandatory_confirmation_ids or stale_states or blocked_selected or hard_non_revisable or (conflicting_states and conflict_to_hitl))
     decision = "accept"
     if hard_errors:
         decision = "request_bounded_revision" if revision_allowed else ("require_human_confirmation" if requires_confirmation else "reject")

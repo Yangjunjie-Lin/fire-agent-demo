@@ -19,6 +19,8 @@ def score_plan(
     blocked_action_ids: list[str],
     minimum_support_score: float,
     minimum_critical_support_score: float,
+    enforce_stale_state_gate: bool = True,
+    enforce_contradiction_gate: bool = True,
 ) -> dict[str, Any]:
     ordered = [str(item) for item in plan.get("ordered_action_ids", [])]
     catalog = {str(item.get("action_id")): item for item in action_catalog if item.get("action_id")}
@@ -70,11 +72,12 @@ def score_plan(
         threshold = minimum_critical_support_score if critical else minimum_support_score
         if critical:
             critical_scores.append(score)
-        if score < threshold or support.get("support_status") in {"unsupported", "contradicted"}:
+        rejected_status = support.get("support_status") == "unsupported" or (support.get("support_status") == "contradicted" and enforce_contradiction_gate)
+        if score < threshold or rejected_status:
             unsupported_count += 1
             if critical:
                 disqualified.append(f"critical_support_below_threshold:{action_id}")
-        if support.get("stale_state_ids"):
+        if support.get("stale_state_ids") and enforce_stale_state_gate:
             stale_count += 1
             if critical:
                 disqualified.append(f"stale_critical_state:{action_id}")

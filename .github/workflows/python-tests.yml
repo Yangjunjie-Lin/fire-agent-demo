@@ -2,7 +2,9 @@ name: Python Tests
 
 on:
   push:
+    branches: [develop]
   pull_request:
+    branches: [develop]
 
 jobs:
   deepeval-external-smoke:
@@ -116,10 +118,34 @@ jobs:
           path: focused-e2e-ubuntu.log
           if-no-files-found: error
           retention-days: 3
+      - name: ESCP final repair offline control-flow suites
+        run: |
+          python -m pytest \
+            tests/architecture/test_single_llm_boundary.py \
+            tests/modules/agent/test_retrieval_levels.py \
+            tests/modules/agent/test_adaptive_support_rebinding.py \
+            tests/modules/agent/test_action_centered_graph.py \
+            tests/modules/agent/test_proof_entailment.py \
+            tests/retrieval \
+            tests/dynamic_state \
+            tests/evaluation/test_gold_adapter.py \
+            tests/evaluation/test_ablation_switch_reality.py \
+            tests/evaluation/test_seed_semantics.py -q
+          python scripts/evaluation/espc/run_espc_robustness.py
+          python scripts/evaluation/espc/run_full_pipeline_robustness.py
       - name: Full test suite
         run: |
           set -o pipefail
-          python -m pytest tests -q 2>&1 | tee full-pytest-ubuntu.log
+          mkdir -p artifacts/espc_final_repair/testing
+          python -m pytest tests -q \
+            --junitxml=artifacts/espc_final_repair/testing/junit.xml \
+            2>&1 | tee full-pytest-ubuntu.log
+      - name: Generate and verify current-HEAD development manifest
+        run: |
+          python scripts/evaluation/espc/generate_final_repair_manifest.py --exit-code 0
+          python -m pytest \
+            tests/reproducibility/test_current_head_manifest.py \
+            tests/reproducibility/test_junit_traceability.py -q
       - name: Upload full Ubuntu test log
         if: always()
         uses: actions/upload-artifact@v4
@@ -128,6 +154,17 @@ jobs:
           path: full-pytest-ubuntu.log
           if-no-files-found: error
           retention-days: 3
+      - name: Upload ESCP JUnit and development manifest evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: espc-final-repair-evidence
+          path: |
+            artifacts/espc_final_repair/testing/
+            artifacts/espc_final_repair/manifests/
+            artifacts/espc_final_repair/evaluation/robustness_module_level.json
+            artifacts/espc_final_repair/evaluation/robustness_full_pipeline.json
+          if-no-files-found: warn
 
   windows-e2e-paths:
     runs-on: windows-latest

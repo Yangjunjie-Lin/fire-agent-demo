@@ -39,7 +39,43 @@ IMPLEMENTED_CAUSAL_RUNNERS = {
     "single_plan_only": (set(), {"single_plan_only"}),
     "no_action_preconditions": (set(), {"no_action_preconditions"}),
     "no_support_threshold": (set(), {"no_support_threshold"}),
+    "no_atomic_rules": (set(), {"no_atomic_rules"}),
+    "no_rule_applicability": (set(), {"no_rule_applicability"}),
+    "no_rule_conflict_resolution": (set(), {"no_rule_conflict_resolution"}),
+    "no_authority_weighting": (set(), {"no_authority_weighting"}),
+    "no_effective_date_filter": (set(), {"no_effective_date_filter"}),
+    "lexical_only": (set(), {"lexical_only"}),
+    "no_bm25": (set(), {"no_bm25"}),
+    "no_dense": (set(), {"no_dense"}),
+    "no_reranker": (set(), {"no_reranker"}),
+    "no_graph": (set(), {"no_graph"}),
+    "no_ppr": (set(), {"no_ppr"}),
+    "no_hierarchical_retrieval": (set(), {"no_hierarchical_retrieval"}),
+    "no_query_decomposition": (set(), {"no_query_decomposition"}),
+    "no_evidence_critic": (set(), {"no_evidence_critic"}),
+    "snapshot_only": (set(), {"snapshot_only"}),
+    "no_temporal_history": (set(), {"no_temporal_history"}),
+    "no_ttl": (set(), {"no_ttl"}),
+    "no_source_reliability": (set(), {"no_source_reliability"}),
+    "no_state_conflict_detection": (set(), {"no_state_conflict_detection"}),
+    "no_state_reconciliation": (set(), {"no_state_reconciliation"}),
+    "no_state_refresh": (set(), {"no_state_refresh"}),
+    "no_conflict_to_hitl": (set(), {"no_conflict_to_hitl"}),
+    "no_stale_state_gate": (set(), {"no_stale_state_gate"}),
+    "no_contradiction_gate": (set(), {"no_contradiction_gate"}),
+    "no_prompt_injection_filter": (set(), {"no_prompt_injection_filter"}),
 }
+
+CAUSAL_SWITCH_TARGETS = {
+    method: sorted(disabled_modules | switches)
+    for method, (disabled_modules, switches) in IMPLEMENTED_CAUSAL_RUNNERS.items()
+}
+
+
+def validate_implemented_causal_runners() -> None:
+    for method, targets in CAUSAL_SWITCH_TARGETS.items():
+        if method not in IMPLEMENTED_CAUSAL_RUNNERS or not targets and method != "4a_4b_4c":
+            raise ValueError(f"implemented causal runner has no real switch target: {method}")
 
 for method, metadata in METHOD_REGISTRY.items():
     if metadata.get("causal_claim"):

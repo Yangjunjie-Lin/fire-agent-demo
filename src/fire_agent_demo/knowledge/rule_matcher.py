@@ -338,7 +338,13 @@ def match_rules(
     top_k: int = 10,
     *,
     records: Sequence[dict[str, Any]] | None = None,
+    feature_switches: set[str] | None = None,
 ) -> dict[str, Any]:
+    from fire_agent_demo.rules.applicability import evaluate_rule_applicability
+    from fire_agent_demo.rules.atomic import adapt_legacy_rule
+    from fire_agent_demo.rules.conflicts import resolve_rule_conflict
+
+    switches = set(feature_switches or ())
     match_terms = build_match_terms(structured_incident)
     if records is not None:
         loaded_records = list(records)
@@ -346,8 +352,21 @@ def match_rules(
         loaded_records = load_rule_records(rule_dir or DEFAULT_RULE_DIR)
 
     matches: list[dict[str, Any]] = []
+    rule_trace = {
+        "atomic_rule_normalization": {"call_count": 0 if "no_atomic_rules" in switches else len(loaded_records)},
+        "rule_applicability": {"call_count": 0 if "no_rule_applicability" in switches else len(loaded_records)},
+        "rule_conflict_resolution": {"call_count": 0},
+        "authority_weighting": {"call_count": 0 if "no_authority_weighting" in switches else len(loaded_records)},
+        "effective_date_filter": {"call_count": 0 if "no_effective_date_filter" in switches else len(loaded_records)},
+    }
 
     for record in loaded_records:
+        if "no_effective_date_filter" not in switches and bool(record.get("expired")):
+            continue
+        atomic_rule = dict(record) if "no_atomic_rules" in switches else adapt_legacy_rule(record)
+        applicability = {"applicable": True, "reason": "ablation_disabled"} if "no_rule_applicability" in switches else evaluate_rule_applicability(atomic_rule, structured_incident)
+        if applicability.get("applicable") is False:
+            continue
         score, matched_terms = score_record(
             record_text=record["_record_text"],
             match_terms=match_terms,
@@ -356,6 +375,9 @@ def match_rules(
 
         if score <= 0:
             continue
+        if "no_authority_weighting" not in switches:
+            source = record.get("source") if isinstance(record.get("source"), dict) else {}
+            score += max(0, int(source.get("authority_rank") or record.get("authority_rank") or 0))
 
         matches.append(
             {
@@ -368,6 +390,19 @@ def match_rules(
                 "source_id": record.get("source_id"),
                 "source_chunk_id": record.get("source_chunk_id"),
                 "title": record.get("title"),
+                "rule_id": record.get("rule_id") or record.get("_record_id"),
+                "rule_statement": record.get("rule_statement") or record.get("statement") or record.get("_record_text"),
+                "topics": list(record.get("topics") or record.get("evidence_topics") or []),
+                "risk_signals": list(record.get("risk_signals") or []),
+                "review_status": record.get("review_status") or "unreviewed",
+                "authority": record.get("authority") or (record.get("source") or {}).get("authority") if isinstance(record.get("source") or {}, dict) else record.get("authority"),
+                "authority_score": record.get("authority_score"),
+                "supports": record.get("supports") or record.get("supported_action_ids"),
+                "contradicts": record.get("contradicts") or record.get("contradicted_action_ids"),
+                "effective_date": record.get("effective_date") or (record.get("source") or {}).get("effective_from") if isinstance(record.get("source") or {}, dict) else record.get("effective_date"),
+                "expired": record.get("expired"),
+                "atomic_rule": atomic_rule,
+                "applicability": applicability,
                 "priority": record.get("priority") or record.get("severity"),
                 "rule_type": (
                     record.get("rule_type")
@@ -377,6 +412,17 @@ def match_rules(
                 ),
             }
         )
+
+    if "no_rule_conflict_resolution" not in switches:
+        rejected: set[str] = set()
+        for index, left in enumerate(matches):
+            for right in matches[index + 1:]:
+                resolution = resolve_rule_conflict(left.get("atomic_rule") or left, right.get("atomic_rule") or right)
+                if resolution.get("conflict_detected"):
+                    rule_trace["rule_conflict_resolution"]["call_count"] += 1
+                if resolution.get("resolution_status") == "resolved" and resolution.get("rejected_rule_id"):
+                    rejected.add(str(resolution["rejected_rule_id"]))
+        matches = [item for item in matches if str(item.get("rule_id")) not in rejected]
 
     matches.sort(
         key=lambda item: (
@@ -394,6 +440,8 @@ def match_rules(
         "match_count": len(matches),
         "top_k": top_k,
         "matches": matches[:top_k],
+        "feature_switches": sorted(switches),
+        "feature_execution_trace": rule_trace,
     }
 
 

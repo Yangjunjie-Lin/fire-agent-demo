@@ -17,6 +17,9 @@ class RetrievalConfig:
     max_graph_expansion_per_entity: int = 8
     max_graph_paths_per_chunk: int = 3
     max_triples_per_chunk: int = 3
+    dense_provider: str = "disabled"
+    reranker_provider: str = "disabled"
+    provider_seed: int = 0
 
 
 @dataclass(frozen=True, slots=True)

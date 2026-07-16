@@ -50,7 +50,10 @@
         "max_graph_score_per_chunk": {"type": "number", "minimum": 0},
         "max_graph_expansion_per_entity": {"type": "integer", "minimum": 0},
         "max_graph_paths_per_chunk": {"type": "integer", "minimum": 0},
-        "max_triples_per_chunk": {"type": "integer", "minimum": 0}
+        "max_triples_per_chunk": {"type": "integer", "minimum": 0},
+        "dense_provider": {"type": "string", "enum": ["disabled", "mock", "local", "api_optional"]},
+        "reranker_provider": {"type": "string", "enum": ["disabled", "mock", "local_cross_encoder", "api_optional"]},
+        "provider_seed": {"type": "integer"}
       }
     },
     "risk": {

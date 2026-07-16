@@ -15,6 +15,9 @@ retrieval:
   max_graph_expansion_per_entity: 8
   max_graph_paths_per_chunk: 3
   max_triples_per_chunk: 3
+  dense_provider: disabled
+  reranker_provider: disabled
+  provider_seed: 0
 
 risk:
   life_safety_weight: 0.35

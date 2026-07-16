@@ -33,20 +33,21 @@ class MockEmbeddingProvider:
 
     provider, model_name, version = "mock", "sha256-byte-vector", "1"
 
-    def __init__(self, dimension: int = 32) -> None:
+    def __init__(self, dimension: int = 32, *, seed: int = 0) -> None:
         self.dimension = dimension
+        self.seed = int(seed)
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         vectors = []
         for text in texts:
-            raw = hashlib.sha256(text.encode("utf-8")).digest()
+            raw = hashlib.sha256(f"{self.seed}|{text}".encode("utf-8")).digest()
             vector = [((raw[index % len(raw)] / 255.0) * 2 - 1) for index in range(self.dimension)]
             norm = math.sqrt(sum(value * value for value in vector)) or 1.0
             vectors.append([value / norm for value in vector])
         return vectors
 
     def manifest(self) -> dict[str, object]:
-        return {"provider": self.provider, "model_name": self.model_name, "version": self.version, "dimension": self.dimension, "model_hash": hashlib.sha256(f"{self.model_name}:{self.version}:{self.dimension}".encode()).hexdigest()}
+        return {"provider": self.provider, "model_name": self.model_name, "version": self.version, "dimension": self.dimension, "seed": self.seed, "model_hash": hashlib.sha256(f"{self.model_name}:{self.version}:{self.dimension}:{self.seed}".encode()).hexdigest()}
 
 
 class LocalEmbeddingProvider:

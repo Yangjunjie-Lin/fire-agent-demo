@@ -34,6 +34,14 @@ def _result_missing_one_mandatory_action() -> tuple[dict, str]:
         for item in broken["agent_output"]["candidate_actions"]
         if item.get("action_id") != removed
     ]
+    # ESCP keeps verified actions separate from upstream candidates. When the
+    # verifier fails closed, candidate_actions is intentionally empty, so the
+    # mandatory-action mutation must target the authoritative upstream set.
+    broken["agent_output"]["upstream_candidate_actions"] = [
+        item
+        for item in broken["agent_output"].get("upstream_candidate_actions", [])
+        if item.get("action_id") != removed
+    ]
     return broken, removed
 
 

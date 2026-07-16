@@ -1,0 +1,32 @@
+{
+  "comparisons": {
+    "4a_4b_4c": {
+      "applicable_sample_count": 300,
+      "confidence_interval_95": [
+        0.42,
+        0.5366666666666666
+      ],
+      "corrected_p_value": 1.0,
+      "delta_versus_full": 0.0,
+      "effect_size": 0.0,
+      "eligible_count": 300,
+      "failure_count": 0,
+      "minimum_paired_count": 30,
+      "p_value": null,
+      "point_estimate": 0.4766666666666667,
+      "sample_count": 300,
+      "skipped_not_applicable": 0,
+      "statistical_status": "deterministic_equal_no_significance_claim"
+    }
+  },
+  "experiment_name": "statistics_pipeline_smoke",
+  "full_method": "4a_4b_4c",
+  "minimum_paired_count": 30,
+  "multiple_comparison_correction": "holm",
+  "paired_case_count": 300,
+  "paper_eligible": false,
+  "protocol": "development",
+  "sample_status": "development_ci_eligible",
+  "schema_version": "espc-statistics-v2",
+  "seed": 20260716
+}

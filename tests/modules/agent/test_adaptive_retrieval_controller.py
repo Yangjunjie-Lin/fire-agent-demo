@@ -18,6 +18,18 @@ def test_adaptive_retrieval_executes_second_round_and_replans():
     assert result["fail_closed"] is False
 
 
+def test_adaptive_evidence_can_change_selected_plan():
+    def replan(registry):
+        selected = "PLAN_WITH_NEW_EVIDENCE" if "E_NEW" in registry["evidence_ids"] else "PLAN_INITIAL"
+        return {"selected_plan_id": selected, "verification_result": {"plan_valid": selected == "PLAN_WITH_NEW_EVIDENCE"}}
+    result = RetrievalExecutionController(max_retrieval_rounds=1).execute(
+        initial_policy={"retrieval_level": "R1"}, initial_registry={"evidence_ids": ["E_OLD"]},
+        retrieve=lambda *_: {"cost": {"retrieval_calls": 1}, "evidence_registry": {"evidence_ids": ["E_OLD", "E_NEW"]}},
+        replan=replan,
+    )
+    assert result["plan_result"]["selected_plan_id"] == "PLAN_WITH_NEW_EVIDENCE"
+
+
 def test_adaptive_retrieval_limit_fails_closed_without_improvement():
     result = RetrievalExecutionController(max_retrieval_rounds=2).execute(
         initial_policy={"retrieval_level": "R5", "reason": "conflict"},
