@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "fireagent-resource-bundle-comparison-v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "bundles", "comparison"],
+  "properties": {"schema_version": {"const": "fireagent-resource-bundle-comparison-v1"}, "bundles": {"type": "array", "items": {"type": "object", "required": ["bundle_id", "resource_bundle_sha256"]}}, "comparison": {"type": ["object", "null"]}}
+}

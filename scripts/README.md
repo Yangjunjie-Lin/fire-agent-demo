@@ -174,7 +174,21 @@ Display / walkthrough only — not the experiment entry:
 python scripts/admin/01_admin_control_panel_v2.py --version-details
 ```
 
-## 7. Legacy material
+## 7. Resource Admin Control Plane
+
+Offline resource indexing and visualization only; not an online decision or experiment execution entry.
+
+```bash
+python scripts/resource_admin/build_resource_index.py --rebuild
+python scripts/resource_admin/show_resource_dashboard.py
+python scripts/resource_admin/query_resource_graph.py --view bundle --bundle-id fireagent_resources_default_v1 --format json
+python scripts/resource_admin/export_resource_admin_site.py --output outputs/resource_admin/site
+python scripts/resource_admin/01_resource_admin_control_panel.py
+```
+
+Review mutations are dry-run unless `review_resource_candidate.py` receives explicit `--apply`, `--reviewer`, and `--decision`.
+
+## 8. Legacy material
 
 Historical architecture inventories are retained only under
 `docs/archive/legacy_architecture/` and are non-current and non-comparable.

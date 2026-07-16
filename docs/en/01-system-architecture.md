@@ -13,3 +13,7 @@ The external `PipelineSupervisor` validates request/config/resources, supplies c
 When the Final Gate blocks release, the complete briefing is audit-only under `internal_briefing`; the user-visible response contains no assistive actions or action titles.
 
 Only Agent Brain may call a model. `real_world_execution_allowed=false` and `allow_persist=false` are invariant.
+
+## External resource administration control plane
+
+Resource administration is a separate offline projection: authoritative YAML/JSONL/manifests → deterministic indexer → rebuildable SQLite metadata index → services → CLI/self-contained HTML. It does not participate in or alter the online path, and it does not call an LLM. See [Resource Admin Control Plane v1](08-resource-admin-control-plane.md).

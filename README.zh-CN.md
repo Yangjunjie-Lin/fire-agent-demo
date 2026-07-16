@@ -78,6 +78,16 @@ python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
   --output outputs/resource_experiments/comparisons/resource_v1_vs_v2
 ```
 
+## 资源可视化管理控制面
+
+离线、CLI-first 的 Resource Admin Control Plane 将权威资源文件索引为可重建的 SQLite 投影，并导出完全自包含的本地 Dashboard/Graph 站点。它位于在线决策链之外且不调用 LLM。详见[资源管理控制面文档](docs/zh-CN/08-资源可视化管理控制面板.md)。
+
+```bash
+python scripts/resource_admin/build_resource_index.py --rebuild
+python scripts/resource_admin/show_resource_dashboard.py
+python scripts/resource_admin/export_resource_admin_site.py --output outputs/resource_admin/site
+```
+
 ## Artifact Freeze
 
 ```bash
