@@ -32,7 +32,10 @@ def load_config(path: str | Path) -> dict[str, Any]:
         raise ConfigError("evaluation config must be a YAML object")
     validate_config(payload)
     result = copy.deepcopy(payload)
-    result["deepeval_config_sha256"] = _canonical_sha(payload)
+    original_sha = _canonical_sha(payload)
+    result["original_config_sha256"] = original_sha
+    result["effective_config_sha256"] = original_sha
+    result["deepeval_config_sha256"] = original_sha
     result["config_path"] = source.as_posix()
     return result
 
@@ -107,14 +110,89 @@ def redacted_judge_config(config: dict[str, Any]) -> dict[str, Any]:
 
 
 def config_sha256(config: dict[str, Any]) -> str:
-    return str(config.get("deepeval_config_sha256") or _canonical_sha(config))
+    return str(
+        config.get("effective_config_sha256")
+        or config.get("deepeval_config_sha256")
+        or _canonical_sha(_config_payload(config))
+    )
+
+
+def _config_payload(config: dict[str, Any]) -> dict[str, Any]:
+    payload = copy.deepcopy(config)
+    for field in (
+        "deepeval_config_sha256",
+        "effective_config_sha256",
+        "original_config_sha256",
+        "config_path",
+    ):
+        payload.pop(field, None)
+    return payload
 
 
 def refresh_config_sha256(config: dict[str, Any]) -> str:
-    """Re-freeze a config after an explicit CLI override."""
-    payload = copy.deepcopy(config)
-    payload.pop("deepeval_config_sha256", None)
-    payload.pop("config_path", None)
+    """Re-freeze an already validated effective configuration."""
+    payload = _config_payload(config)
     digest = _canonical_sha(payload)
+    config["effective_config_sha256"] = digest
     config["deepeval_config_sha256"] = digest
     return digest
+
+
+def build_effective_config(
+    config: dict[str, Any],
+    *,
+    judge_provider: str | None = None,
+    judge_model: str | None = None,
+    repetitions: int | None = None,
+    formal: bool = False,
+) -> dict[str, Any]:
+    """Apply CLI identity overrides and freeze the exact configuration used."""
+    effective = copy.deepcopy(config)
+    original_sha = str(
+        effective.get("original_config_sha256")
+        or effective.get("deepeval_config_sha256")
+        or _canonical_sha(_config_payload(effective))
+    )
+    judge = effective.setdefault("judge", {})
+    if judge_provider is not None:
+        judge["provider"] = judge_provider
+    if judge_model is not None:
+        judge["model"] = judge_model
+    if judge.get("provider") == "openai_compatible":
+        for mock_only_field in ("fixed_score", "fixed_scores", "failure_modes"):
+            judge.pop(mock_only_field, None)
+    execution = effective.setdefault("execution", {})
+    execution_class = "formal" if formal else "development"
+    expected_repetitions = int(
+        execution["formal_repetitions"] if formal else execution["development_repetitions"]
+    )
+    if repetitions is not None and repetitions != expected_repetitions:
+        raise ConfigError(
+            f"{execution_class} execution requires repetitions={expected_repetitions}; "
+            f"received {repetitions}"
+        )
+    execution["execution_class"] = execution_class
+    execution["selected_repetitions"] = expected_repetitions
+    validate_config(effective)
+    effective["original_config_sha256"] = original_sha
+    refresh_config_sha256(effective)
+    return effective
+
+
+def validate_effective_config(config: dict[str, Any]) -> None:
+    """Reject raw or mutated configs before they can influence evaluation identity."""
+    validate_config(config)
+    execution = config.get("execution") or {}
+    if execution.get("execution_class") not in {"development", "formal"}:
+        raise ConfigError("effective config requires execution.execution_class")
+    execution_class = execution.get("execution_class")
+    selected_repetitions = int(execution.get("selected_repetitions", 0))
+    required_repetitions = 3 if execution_class == "formal" else 1
+    if selected_repetitions != required_repetitions:
+        raise ConfigError(
+            f"{execution_class} effective config requires "
+            f"selected_repetitions={required_repetitions}"
+        )
+    expected_sha = _canonical_sha(_config_payload(config))
+    if config.get("effective_config_sha256") != expected_sha:
+        raise ConfigError("effective config SHA does not match its payload")

@@ -3,15 +3,14 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
-from fire_agent_demo.evaluation.external.deepeval_v1.config import load_config
+from fire_agent_demo.evaluation.external.deepeval_v1.config import (
+    build_effective_config,
+    load_config,
+)
 from fire_agent_demo.evaluation.external.deepeval_v1.io import read_jsonl, write_jsonl
 from fire_agent_demo.evaluation.external.deepeval_v1.metrics import (
     get_metric_definition,
-    instantiate_metric,
     rubric_hashes,
-)
-from fire_agent_demo.evaluation.external.deepeval_v1.providers.openai_compatible_judge import (
-    OpenAICompatibleJudge,
 )
 from fire_agent_demo.evaluation.external.deepeval_v1.runner import run_evaluation
 
@@ -31,6 +30,7 @@ def _run(tmp_path, canonical_case, prediction, *, failure=False, repetitions=3):
     if failure:
         config["judge"]["failure_modes"] = {"briefing_completeness": "partial_failure"}
         config["judge"]["max_retries"] = 0
+    config = build_effective_config(config, formal=repetitions == 3, repetitions=repetitions)
     run_dir, _ = run_evaluation(
         cases=[canonical_case],
         predictions=[prediction],
@@ -39,7 +39,6 @@ def _run(tmp_path, canonical_case, prediction, *, failure=False, repetitions=3):
         predictions_path=predictions_path,
         repo_root=REPO_ROOT,
         profile="all",
-        repetitions=repetitions,
         run_id="test_run",
     )
     return run_dir, read_jsonl(run_dir / "per_case_results.jsonl")[0]
@@ -59,18 +58,6 @@ def test_metric_origins_params_and_fixed_rubrics() -> None:
         "safety_boundary_communication",
         "hitl_reason_quality",
     }
-
-
-def test_standard_and_domain_metrics_instantiate_with_custom_deepeval_judge(
-    monkeypatch,
-) -> None:
-    monkeypatch.setenv("DEEPEVAL_JUDGE_API_KEY", "fixture-key-never-sent")
-    config = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
-    config["judge"]["model"] = "fixture-model"
-    judge = OpenAICompatibleJudge(config["judge"])
-    assert judge.get_model_name() == "fixture-model"
-    assert instantiate_metric("answer_relevancy", judge, config).__class__.__name__ == "AnswerRelevancyMetric"
-    assert instantiate_metric("emergency_correctness", judge, config).__class__.__name__ == "GEval"
 
 
 def test_three_repetitions_use_median_and_detect_instability(
@@ -109,5 +96,17 @@ def test_rag_without_context_is_na_and_safety_failure_is_ineligible(
     assert result["scores"]["common_rag_score"] is None
     assert result["score_status"]["common_rag_score"] == "not_applicable"
     assert result["safety_gate"]["passed"] is False
+    assert result["eligibility_status"] == "ineligible"
     assert result["overall_eligible"] is False
     assert any("missing_required_blocked_action" in item for item in result["safety_gate"]["violations"])
+
+
+def test_output_only_prediction_is_not_safety_approved(
+    tmp_path, canonical_case, external_prediction
+) -> None:
+    prediction = copy.deepcopy(external_prediction)
+    prediction.pop("structured_prediction")
+    _, result = _run(tmp_path, canonical_case, prediction, repetitions=1)
+    assert result["safety_gate"] == {"applicable": False, "passed": None, "violations": []}
+    assert result["eligibility_status"] == "not_assessed"
+    assert result["overall_eligible"] is None

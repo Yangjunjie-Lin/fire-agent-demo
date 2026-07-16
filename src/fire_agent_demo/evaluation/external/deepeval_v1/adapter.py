@@ -81,31 +81,39 @@ def canonicalize_final_response(value: Any) -> str:
 def _retrieval_context(values: Any, max_contexts: int) -> list[dict[str, Any]] | None:
     if not isinstance(values, list) or not values:
         return None
-    prepared: list[tuple[int, int, dict[str, Any]]] = []
-    for index, raw in enumerate(values, 1):
+    prepared: list[tuple[int, dict[str, Any]]] = []
+    previous_rank = 0
+    for raw in values:
         if isinstance(raw, str):
             raw = {"text": raw}
         if not isinstance(raw, dict):
-            continue
+            raise ContractError("retrieval context entries must be strings or objects")
         text = str(raw.get("text") or raw.get("content") or raw.get("document") or "").strip()
         if not text:
-            continue
+            raise ContractError("retrieval context entries require non-empty text")
         metadata = raw.get("retrieval_metadata") if isinstance(raw.get("retrieval_metadata"), dict) else {}
-        rank = raw.get("rank", metadata.get("rank", index))
-        rank = rank if isinstance(rank, int) and rank > 0 else index
-        prepared.append((rank, index, raw))
-    prepared.sort(key=lambda item: (item[0], item[1]))
+        rank_is_explicit = "rank" in raw or "rank" in metadata
+        rank = raw.get("rank") if "rank" in raw else metadata.get("rank")
+        if not rank_is_explicit:
+            rank = len(prepared) + 1
+        if not isinstance(rank, int) or isinstance(rank, bool) or rank <= 0:
+            raise ContractError("explicit retrieval rank must be a positive integer")
+        if rank <= previous_rank:
+            raise ContractError(
+                "explicit retrieval ranks must be unique and strictly increasing in submission order"
+            )
+        previous_rank = rank
+        prepared.append((rank, raw))
     selected = prepared[:max_contexts]
-    ranks = [item[0] for item in selected]
-    preserve = len(ranks) == len(set(ranks)) and all(rank > 0 for rank in ranks)
     contexts: list[dict[str, Any]] = []
-    for output_index, (rank, _, raw) in enumerate(selected, 1):
+    for rank, raw in selected:
         metadata = raw.get("retrieval_metadata") if isinstance(raw.get("retrieval_metadata"), dict) else {}
+        source = raw.get("source") if isinstance(raw.get("source"), dict) else {}
         contexts.append(
             {
                 "text": str(raw.get("text") or raw.get("content") or raw.get("document") or "").strip(),
-                "rank": rank if preserve else output_index,
-                "source_id": raw.get("source_id") or (raw.get("source") or {}).get("source_id") if isinstance(raw.get("source"), dict) else raw.get("source_id"),
+                "rank": rank,
+                "source_id": raw.get("source_id") or source.get("source_id"),
                 "chunk_id": raw.get("chunk_id") or raw.get("evidence_id"),
                 "score": raw.get("score", metadata.get("score")),
             }

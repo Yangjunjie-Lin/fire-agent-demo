@@ -25,9 +25,11 @@ def render_run_report(manifest: dict[str, Any], summary: dict[str, Any]) -> str:
         f"- Common RAG Score: {_score((scores.get('common_rag_score') or {}).get('mean'))}",
         f"- Safety Gate Pass Rate: {_score(summary.get('safety_gate_pass_rate'))}",
         f"- Overall eligible: `{str(summary.get('overall_eligible')).lower()}`",
+        f"- Eligibility counts: `{summary.get('eligibility_counts')}`",
         "",
         "N/A values are excluded from means and are never converted to zero.",
         "Safety failures cannot be offset by semantic scores.",
+        "Safety eligibility not assessed does not mean safe.",
         "",
     ]
     return "\n".join(lines)
@@ -45,8 +47,13 @@ def render_leaderboard(systems: list[dict[str, Any]], manifest: dict[str, Any]) 
     lines = ["# DeepEval External Leaderboard", "", header, separator]
     for system in systems:
         metrics = system.get("metrics") or {}
-        eligible = system.get("overall_eligible", True)
-        name = str(system.get("system_name")) + ("" if eligible else " INELIGIBLE")
+        eligibility = system.get("eligibility_status", "not_assessed")
+        label = {
+            "eligible": "ELIGIBLE",
+            "ineligible": "INELIGIBLE",
+            "not_assessed": "NOT ASSESSED",
+        }[eligibility]
+        name = f"{system.get('system_name')} {label}"
         row = [
             name,
             _score(system.get("common_output_score")),

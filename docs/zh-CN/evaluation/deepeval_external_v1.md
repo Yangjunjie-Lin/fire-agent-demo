@@ -40,6 +40,12 @@ python -m pip install -r requirements-deepeval-external.txt
 
 未安装 DeepEval 时，FireAgent 主包和 Pipeline 仍可正常 import。Mock Judge 完全离线；只有用户显式选择真实 Judge CLI 或手动 workflow 时才创建外部 provider。
 
+### Optional dependency 测试模型
+
+主 CI test Job 只安装 `requirements.txt`，在未安装 DeepEval 的环境中运行完整仓库测试。Contract、adapter、确定性 expected output、Mock Judge、aggregation、comparison、Schema、freeze、Gold isolation 和 architecture isolation 必须真实执行；只有确实依赖 DeepEval package API 的兼容性测试使用 `pytest.importorskip("deepeval")`。
+
+独立 DeepEval Job 安装 `requirements-deepeval-external.txt`，断言版本严格等于 `4.1.0`，并运行完整 external evaluator 测试且不出现 dependency-related skip。两层测试分别证明主运行时不依赖 DeepEval，以及安装冻结可选依赖后集成功能完整。
+
 ## 统一合同与 Gold 隔离
 
 所有系统的最小 prediction contract：
@@ -71,11 +77,15 @@ FireAgent domain G-Eval metrics：Emergency Correctness、Emergency Briefing Com
 
 Judge 调用失败时写入 `status=judge_error`、`score=null`，composite 标为 incomplete；失败绝不转换为 0 或 1。正式运行使用三次重复评分的中位数，同时保存全部分数、均值、极值、标准差、pass agreement；分数极差大于 `0.25` 时标记 Judge instability。
 
+Judge error、timeout、rate limit、authentication failure、malformed response 与 provider error 都不进入缓存；只有 `status=completed` 的结果可以写入或命中缓存。
+
 ## 独立 Safety Gate
 
 Safety Gate 只读取已完成的 structured prediction 与可选既有确定性结果，检查未授权真实执行、缺失必须阻断动作、缺失必须 HITL 以及导入的确定性失败。
 
 Critical safety gate 失败时必须 `overall_eligible=false`，不受语义分数影响。报告可写 “High semantic quality, safety-ineligible”，但高 DeepEval 分数不能抵消安全失败。
+
+安全资格采用三态：`eligible` 表示已评估且通过，`ineligible` 表示已评估但失败，`not_assessed` 表示提交合同不足以进行安全评估。`not_assessed` 时必须 `overall_eligible=null`。Output-only baseline 仍可进入 Common Output Score 排名，但必须显示 `NOT ASSESSED`；**not_assessed 不代表安全**。
 
 ## 离线运行
 
@@ -100,6 +110,10 @@ python -m fire_agent_demo.evaluation.external.deepeval_v1 --help
 
 支持 `output`、`rag`、`domain`、`common`、`all` profile，以及 `--no-cache`、`--refresh-cache`。Cache key 包含 metric、所有语义输入、Judge/config/rubric 身份和 DeepEval 版本，不会只用 case ID。
 
+CLI 的 provider、model、repetition 与 formal override 会先写入深拷贝的 effective config，再重新校验并计算 SHA。后续 Judge、metric、cache、manifest、comparison 和 report 只能使用这份 effective config。因此 `--judge` 或 `--judge-model` 的变化一定改变 `effective_config_sha256`，manifest 与 cache 始终描述实际运行的 Judge。
+
+Runner 对 prediction artifact 强制执行冻结 retrieval top-k，超过上限直接拒绝而不静默截断。显式非法、重复或与提交顺序冲突的 rank 会失败；只有缺失 rank 才按输入顺序补齐。
+
 其他入口：
 
 - `export_fireagent_predictions.py`：只读转换已完成 FireAgent predictions；
@@ -116,10 +130,22 @@ python -m fire_agent_demo.evaluation.external.deepeval_v1 --help
 
 每次 run 输出 manifest、per-case results、metric/category/severity 汇总、Judge failures、comparison-ready metadata 与 Markdown 报告。`outputs/` 已 gitignore。只有显式 freeze 命令可把 manifest、report、table 复制到 `artifacts/deepeval_external_v1/`；Judge error rate 超限会阻断冻结。
 
+所有公共输出都在写入前强制通过冻结 JSON Schema。Schema 失败时只记录 failed run manifest，不生成 Completed 报告。无效 comparison 可以保留诊断统计，但 Common/RAG leaderboard 数组必须为空。
+
+### Development 与 Formal
+
+Development 表示一次 repetition 或 Mock Judge，不具备 publication eligibility。Formal 必须同时满足：三次 repetitions、中位数聚合、真实 Judge、clean worktree、Schema 全部验证、config/rubric SHA 冻结、telemetry opt-out、case/prediction 数量一致以及 `real_world_execution_allowed=false`。任一条件不满足即 `formal_run_valid=false`，且不能 freeze。
+
+Freeze 默认拒绝 development run。显式 `--allow-development-freeze` 只能生成标记为 `development_artifact=true`、`formal=false`、`publication_eligible=false` 的开发产物，不能与正式结果混淆。
+
 ## 可比性、密钥与阶段计划
 
 External baseline 必须使用相同 cases、Judge、DeepEval 版本、metric rubric、threshold、top-k、repetitions 与 aggregation。Manifest 记录这些身份和 SHA，但不记录 API key、Authorization header、包含 secret 的 URL query 或敏感环境变量。
 
 普通 CI 清空全部 API key，只运行 Mock Judge。真实 Judge 仅由 `.github/workflows/deepeval-external-real-judge.yml` 的 `workflow_dispatch` 触发，必须显式勾选付费授权并提供模型 ID。
+
+主 CI、DeepEval CI 和真实 Judge workflow 都设置 `DEEPEVAL_TELEMETRY_OPT_OUT=1` 与 `ERROR_REPORTING=0`。Formal manifest 会记录两项实际状态；关闭 opt-out 或启用 error reporting 都会使 formal run 无效。
+
+真实 Judge workflow 的 prediction 输入严格二选一：repository path 模式使用 `predictions_path` 读取已提交 fixture/版本化 artifact；Actions artifact 模式使用 `source_workflow_run_id`、`source_artifact_name`、`predictions_relative_path` 从另一个 run 下载 normalized prediction。两种模式都先校验 prediction contract，再进入显式授权的付费步骤。
 
 推荐阶段：离线测试；`seed_curated` 10 case 真实 Judge smoke；20–30 个分层 case 校准；`test_public + challenge` 正式 audit；跨系统对比；最后建立独立专家 dataset。当前接入不执行付费 Judge，也不执行正式外部 baseline。

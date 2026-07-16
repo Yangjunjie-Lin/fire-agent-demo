@@ -72,3 +72,13 @@ def test_prediction_generation_has_no_gold_builder_import() -> None:
         REPO_ROOT / "src/fire_agent_demo/evaluation/external/deepeval_v1/adapter.py"
     )
     assert not any("expected_output_builder" in item for item in adapter_imports)
+
+
+def test_ci_and_real_judge_workflows_disable_deepeval_telemetry() -> None:
+    for relative in (
+        ".github/workflows/python-tests.yml",
+        ".github/workflows/deepeval-external-real-judge.yml",
+    ):
+        text = (REPO_ROOT / relative).read_text(encoding="utf-8")
+        assert 'DEEPEVAL_TELEMETRY_OPT_OUT: "1"' in text
+        assert 'ERROR_REPORTING: "0"' in text

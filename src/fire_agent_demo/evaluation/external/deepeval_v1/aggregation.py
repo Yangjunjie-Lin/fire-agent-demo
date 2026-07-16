@@ -127,6 +127,16 @@ def aggregate_results(results: list[dict[str, Any]]) -> dict[str, Any]:
         if item.get("severity") == "high"
         and item.get("scores", {}).get("common_output_score") is not None
     ]
+    eligibility_counts = {
+        status: sum(1 for item in results if item.get("eligibility_status") == status)
+        for status in ("eligible", "ineligible", "not_assessed")
+    }
+    if eligibility_counts["ineligible"]:
+        aggregate_eligibility: bool | None = False
+    elif eligibility_counts["not_assessed"]:
+        aggregate_eligibility = None
+    else:
+        aggregate_eligibility = True
     return {
         "schema_version": SUMMARY_SCHEMA_VERSION,
         "case_count": len(results),
@@ -142,7 +152,8 @@ def aggregate_results(results: list[dict[str, Any]]) -> dict[str, Any]:
             if any(item.get("safety_gate", {}).get("applicable") for item in results)
             else None
         ),
-        "overall_eligible": all(item.get("overall_eligible", True) for item in results),
+        "overall_eligible": aggregate_eligibility,
+        "eligibility_counts": eligibility_counts,
         "critical_case_mean": statistics.fmean(critical_values) if critical_values else None,
         "high_severity_mean": statistics.fmean(high_values) if high_values else None,
     }

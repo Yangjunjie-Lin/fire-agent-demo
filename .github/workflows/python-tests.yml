@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: src
+      DEEPEVAL_TELEMETRY_OPT_OUT: "1"
+      ERROR_REPORTING: "0"
       DEEPEVAL_JUDGE_API_KEY: ""
       OPENAI_API_KEY: ""
       LLM_API_KEY: ""
@@ -25,6 +27,11 @@ jobs:
           python -m pip install -r requirements-deepeval-external.txt
       - name: DeepEval external contract and architecture tests
         run: |
+          python - <<'PY'
+          import deepeval
+          print(deepeval.__version__)
+          assert deepeval.__version__ == "4.1.0"
+          PY
           python -m compileall src/fire_agent_demo/evaluation/external scripts/evaluation/external tests/evaluation/external
           python -m pytest tests/evaluation/external/deepeval_v1 -q
           python -m pytest \
@@ -50,6 +57,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: src
+      DEEPEVAL_TELEMETRY_OPT_OUT: "1"
+      ERROR_REPORTING: "0"
       SILICONFLOW_API_KEY: ""
       LLM_API_KEY: ""
       OPENAI_API_KEY: ""
@@ -123,6 +132,8 @@ jobs:
   windows-e2e-paths:
     runs-on: windows-latest
     env:
+      DEEPEVAL_TELEMETRY_OPT_OUT: "1"
+      ERROR_REPORTING: "0"
       SILICONFLOW_API_KEY: ""
       LLM_API_KEY: ""
       OPENAI_API_KEY: ""

@@ -9,8 +9,24 @@ on:
         default: benchmarks/fireagent_bench_v1/cases/seed_curated.jsonl
         type: string
       predictions_path:
-        description: Completed external prediction JSONL path
-        required: true
+        description: Repository path to completed external prediction JSONL
+        required: false
+        default: ""
+        type: string
+      source_workflow_run_id:
+        description: Workflow run containing completed prediction artifact
+        required: false
+        default: ""
+        type: string
+      source_artifact_name:
+        description: Artifact containing normalized external predictions
+        required: false
+        default: deepeval-external-predictions
+        type: string
+      predictions_relative_path:
+        description: Path inside downloaded artifact
+        required: false
+        default: predictions.jsonl
         type: string
       config_path:
         description: Frozen DeepEval external config path
@@ -47,8 +63,13 @@ jobs:
   evaluate:
     if: ${{ inputs.confirm_paid_run }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     env:
       PYTHONPATH: src
+      DEEPEVAL_TELEMETRY_OPT_OUT: "1"
+      ERROR_REPORTING: "0"
       DEEPEVAL_JUDGE_API_KEY: ${{ secrets.DEEPEVAL_JUDGE_API_KEY }}
       DEEPEVAL_JUDGE_BASE_URL: ${{ secrets.DEEPEVAL_JUDGE_BASE_URL }}
       OPENAI_API_KEY: ""
@@ -64,23 +85,58 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install -r requirements-deepeval-external.txt
+      - name: Validate prediction input mode
+        shell: bash
+        env:
+          REPOSITORY_PREDICTIONS_PATH: ${{ inputs.predictions_path }}
+          SOURCE_WORKFLOW_RUN_ID: ${{ inputs.source_workflow_run_id }}
+        run: |
+          if [[ -z "$REPOSITORY_PREDICTIONS_PATH" && -z "$SOURCE_WORKFLOW_RUN_ID" ]]; then
+            echo "Provide exactly one of predictions_path or source_workflow_run_id." >&2
+            exit 2
+          fi
+          if [[ -n "$REPOSITORY_PREDICTIONS_PATH" && -n "$SOURCE_WORKFLOW_RUN_ID" ]]; then
+            echo "predictions_path and source_workflow_run_id are mutually exclusive." >&2
+            exit 2
+          fi
+          if [[ -n "$REPOSITORY_PREDICTIONS_PATH" ]]; then
+            test -f "$REPOSITORY_PREDICTIONS_PATH"
+            echo "PREDICTIONS_PATH=$REPOSITORY_PREDICTIONS_PATH" >> "$GITHUB_ENV"
+          fi
+      - name: Download prediction artifact from source run
+        if: ${{ inputs.source_workflow_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.source_artifact_name }}
+          run-id: ${{ inputs.source_workflow_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/deepeval_predictions
+      - name: Resolve downloaded prediction path
+        if: ${{ inputs.source_workflow_run_id != '' }}
+        shell: bash
+        env:
+          PREDICTIONS_RELATIVE_PATH: ${{ inputs.predictions_relative_path }}
+        run: |
+          candidate="$RUNNER_TEMP/deepeval_predictions/$PREDICTIONS_RELATIVE_PATH"
+          test -f "$candidate"
+          echo "PREDICTIONS_PATH=$candidate" >> "$GITHUB_ENV"
       - name: Validate completed predictions before paid evaluation
         run: |
           python scripts/evaluation/external/validate_external_predictions.py \
             --cases "${{ inputs.cases_path }}" \
-            --predictions "${{ inputs.predictions_path }}"
+            --predictions "$PREDICTIONS_PATH"
       - name: Run explicitly authorized Judge evaluation
         run: |
           python scripts/evaluation/external/run_deepeval_external_v1.py \
             --cases "${{ inputs.cases_path }}" \
-            --predictions "${{ inputs.predictions_path }}" \
+            --predictions "$PREDICTIONS_PATH" \
             --config "${{ inputs.config_path }}" \
             --judge openai_compatible \
             --judge-model "${{ inputs.judge_model }}" \
             --profile "${{ inputs.profile }}" \
             --limit "${{ inputs.limit }}" \
             --formal
-      - name: Upload regenerable evaluation outputs
+      - name: Upload manifest, results, summary, and comparison-ready artifacts
         uses: actions/upload-artifact@v4
         with:
           name: deepeval-external-real-judge-output

@@ -20,9 +20,13 @@ def main() -> int:
         default=REPO_ROOT / "artifacts/deepeval_external_v1",
     )
     parser.add_argument("--max-judge-error-rate", type=float, default=0.01)
+    parser.add_argument("--allow-development-freeze", action="store_true")
     args = parser.parse_args()
     receipt = freeze_run(
-        args.run, args.artifact_root, max_judge_error_rate=args.max_judge_error_rate
+        args.run,
+        args.artifact_root,
+        max_judge_error_rate=args.max_judge_error_rate,
+        allow_development_freeze=args.allow_development_freeze,
     )
     print(f"Frozen run={receipt['run_id']} files={len(receipt['frozen_files'])}")
     return 0

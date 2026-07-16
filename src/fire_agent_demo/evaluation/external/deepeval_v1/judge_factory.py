@@ -7,9 +7,9 @@ from typing import Any
 from .providers.mock_judge import MockJudge
 
 
-def create_judge(config: dict[str, Any], override: str | None = None) -> Any:
+def create_judge(config: dict[str, Any]) -> Any:
     judge_config = dict(config.get("judge") or {})
-    provider = str(override or judge_config.get("provider") or "mock")
+    provider = str(judge_config.get("provider") or "mock")
     if provider == "mock":
         return MockJudge(judge_config)
     if provider == "openai_compatible":

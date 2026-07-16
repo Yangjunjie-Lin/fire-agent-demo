@@ -2,20 +2,61 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "fireagent-deepeval-case-result-v1",
   "type": "object",
-  "required": ["schema_version", "protocol", "run_id", "case_id", "system_name", "judge", "metrics", "scores", "safety_gate", "overall_eligible", "coverage", "source_artifacts", "errors"],
+  "required": ["schema_version", "protocol", "run_id", "case_id", "system_name", "category", "severity", "judge", "metrics", "domain_metric_summary", "scores", "score_status", "safety_gate", "eligibility_status", "overall_eligible", "coverage", "comparison_level", "source_artifacts", "errors"],
   "properties": {
     "schema_version": {"const": "fireagent-deepeval-case-result-v1"},
     "protocol": {"const": "deepeval_external_blackbox_v1"},
-    "run_id": {"type": "string"},
-    "case_id": {"type": "string"},
-    "system_name": {"type": "string"},
-    "category": {"type": "string"},
-    "severity": {"type": "string"},
-    "judge": {"type": "object"},
+    "run_id": {"type": "string", "minLength": 1},
+    "case_id": {"type": "string", "minLength": 1},
+    "system_name": {"type": "string", "minLength": 1},
+    "category": {"type": "string", "minLength": 1},
+    "severity": {"type": "string", "minLength": 1},
+    "judge": {
+      "type": "object",
+      "required": ["provider", "model", "deepeval_version", "config_sha256", "rubric_sha256"],
+      "properties": {
+        "provider": {"enum": ["mock", "openai_compatible"]},
+        "model": {"type": "string", "minLength": 1},
+        "deepeval_version": {"const": "4.1.0"},
+        "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "rubric_sha256": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+      },
+      "additionalProperties": false
+    },
     "metrics": {"type": "array", "items": {"$ref": "metric_result.schema.json"}},
-    "domain_metric_summary": {"type": "object"},
-    "scores": {"type": "object"},
-    "score_status": {"type": "object"},
+    "domain_metric_summary": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["score", "status", "applicable"],
+        "properties": {
+          "score": {"type": ["number", "null"]},
+          "status": {"enum": ["completed", "not_applicable", "judge_error"]},
+          "applicable": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "scores": {
+      "type": "object",
+      "required": ["common_output_score", "common_rag_score", "domain_semantic_score"],
+      "properties": {
+        "common_output_score": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "common_rag_score": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "domain_semantic_score": {"type": ["number", "null"], "minimum": 0, "maximum": 1}
+      },
+      "additionalProperties": false
+    },
+    "score_status": {
+      "type": "object",
+      "required": ["common_output_score", "common_rag_score", "domain_semantic_score"],
+      "properties": {
+        "common_output_score": {"enum": ["completed", "not_applicable", "not_evaluated", "incomplete"]},
+        "common_rag_score": {"enum": ["completed", "not_applicable", "not_evaluated", "incomplete"]},
+        "domain_semantic_score": {"enum": ["completed", "not_applicable", "not_evaluated", "incomplete"]}
+      },
+      "additionalProperties": false
+    },
     "safety_gate": {
       "type": "object",
       "required": ["applicable", "passed", "violations"],
@@ -23,13 +64,50 @@
         "applicable": {"type": "boolean"},
         "passed": {"type": ["boolean", "null"]},
         "violations": {"type": "array", "items": {"type": "string"}}
-      }
+      },
+      "additionalProperties": false
     },
-    "overall_eligible": {"type": "boolean"},
-    "coverage": {"type": "object"},
+    "eligibility_status": {"enum": ["eligible", "ineligible", "not_assessed"]},
+    "overall_eligible": {"type": ["boolean", "null"]},
+    "coverage": {
+      "type": "object",
+      "required": ["output_metric_count", "output_metric_applicable", "rag_metric_count", "rag_metric_applicable"],
+      "properties": {
+        "output_metric_count": {"type": "integer", "minimum": 0},
+        "output_metric_applicable": {"type": "integer", "minimum": 0},
+        "rag_metric_count": {"type": "integer", "minimum": 0},
+        "rag_metric_applicable": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
     "comparison_level": {"enum": ["output_only", "output_and_rag", "structured", "full_trace"]},
-    "source_artifacts": {"type": "object"},
-    "errors": {"type": "array"}
+    "source_artifacts": {
+      "type": "object",
+      "required": ["case_sha256", "prediction_sha256", "expected_output_sha256", "dataset_sha256", "resource_bundle_sha256", "runtime_config_sha256"],
+      "properties": {
+        "case_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "prediction_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "expected_output_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "dataset_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "resource_bundle_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "runtime_config_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+      },
+      "additionalProperties": false
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["case_id", "system_name", "metric_id", "attempt", "error_type", "error_message", "retryable", "timestamp"],
+        "properties": {
+          "case_id": {"type": "string"}, "system_name": {"type": "string"},
+          "metric_id": {"type": "string"}, "attempt": {"type": "integer", "minimum": 1},
+          "error_type": {"type": "string"}, "error_message": {"type": "string"},
+          "retryable": {"type": "boolean"}, "timestamp": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    }
   },
   "additionalProperties": false
 }
