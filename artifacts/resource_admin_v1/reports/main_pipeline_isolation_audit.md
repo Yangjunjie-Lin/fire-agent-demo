@@ -1,14 +1,11 @@
 # Main Pipeline Isolation Audit
 
-Validated source HEAD: `eb79b82a3225ddf88ae817526ea8c421db1b8fc7`
+Validated source HEAD: `6a964f729c65d8e025ae9ecd15d967820b6428d8`
 
 - Online Pipeline importing Resource Admin: false.
 - Resource Admin importing LLM/provider clients: false.
 - Resource Admin importing Pipeline internals: false.
-- Resource Admin provider call count: 0.
 - Architecture isolation selection: `10 passed`.
-
-Deterministic scenario regression:
 
 | Field | Value |
 |---|---|

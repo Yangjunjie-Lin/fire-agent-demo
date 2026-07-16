@@ -1,19 +1,19 @@
-# Resource Admin Control Plane v1 — Freeze Status
+# Resource Admin Control Plane v1 - Freeze Status
 
-Status: **Resource Admin Control Plane v1 — Stage Freeze Completed.**
+Status: **Implementation Completed / Awaiting Remote CI.**
 
-This evidence was generated only after validating clean code commit `eb79b82a3225ddf88ae817526ea8c421db1b8fc7`. The following report-only commit changes only files under `artifacts/resource_admin_v1/reports/`; its exact SHA is supplied in the final handoff because a commit cannot contain its own SHA.
+This evidence was generated after validating clean code commit `6a964f729c65d8e025ae9ecd15d967820b6428d8`. Resource Admin generated reports are excluded from the authoritative source fingerprint and FreezeIndexer input set. The report-only commit can therefore be applied without changing the validated projection fingerprints.
 
 ## Freeze identity
 
 | Field | Value |
 |---|---|
-| Validated source HEAD | `eb79b82a3225ddf88ae817526ea8c421db1b8fc7` |
-| Report commit | Generated after validation; exact report-only commit SHA in final handoff |
+| Validated source HEAD | `6a964f729c65d8e025ae9ecd15d967820b6428d8` |
+| Report commit | Report-only Commit B; exact SHA recorded in final handoff |
 | Branch | `codex/feat/resource-admin-control-plane-v1` |
-| Validated source ahead / behind `origin/main` | `2 / 0` |
+| Validated source ahead / behind `origin/main` | `4 / 0` |
 | Worktree at validation | clean |
-| Validation timestamp | `2026-07-15T19:47:45.7006881+08:00` |
+| Validation timestamp | `2026-07-16T11:15:11.2858951+08:00` |
 | Python | `3.12.6` |
 | Paid API used | false |
 | Real-world execution | false |
@@ -25,59 +25,63 @@ This evidence was generated only after validating clean code commit `eb79b82a322
 | Gate | Result |
 |---|---|
 | `python -m compileall src scripts tests` | passed |
-| `python -m pytest tests/resource_admin -q` | `55 passed` |
+| Resource Admin tests | `60 passed` |
+| Self-reference focused selection | `12 passed` |
 | Architecture isolation selection | `10 passed` |
-| Review safety selection | `8 passed` |
-| Index semantics selection | `8 passed` |
-| Graph / 4C / Freeze selection | `7 passed` |
-| Full pytest | `945 passed, 8 skipped` |
-| All CLI subcommands smoke | passed |
-| Control-plane Schema validation | passed for asset, relation, graph, dashboard, quality report, Bundle diff, index manifest, and experiment lineage |
-| Offline site export | passed; 22 files; no CDN/runtime fetch |
+| Full pytest | `950 passed, 8 skipped` |
+| Consecutive deterministic rebuilds | passed |
+| Offline site export | passed; 22 files; no external requests |
+| Control-plane Schema validation | passed |
 | Main Pipeline regression | passed |
 
-The eight full-suite skips are pre-existing conditional skips: two interop freeze preconditions and six Windows symbolic-link capability checks. Resource Admin's own symbolic-link path-security test ran and passed.
+The eight skips are existing conditional skips: two interop freeze preconditions and six Windows symbolic-link capability checks.
 
 ## Projection fingerprints
 
 | Field | Value |
 |---|---|
-| Build ID | `build:1218045d635617ab3179d3c4` |
-| Source tree SHA | `1218045d635617ab3179d3c40a48b4551829dd696b5068fb812f070ee565f019` |
-| Resource Admin Index SHA | `6391d4f633f2231449bf48be93bd3b3199ae2f7e7b0a7c58f98c4e8195ab08b5` |
-| Asset / relation / issue counts | `3332 / 8787 / 1672` |
-| Consecutive deterministic rebuilds | same source SHA and same Index SHA |
+| Build ID | `build:de7ddc7fdaa99c56a24a9d15` |
+| Source tree SHA | `de7ddc7fdaa99c56a24a9d15ed8d8dc03b76c361f92d99571ba88ae48dc0bfb0` |
+| Resource Admin Index SHA | `33bea4bbccf3e9500e652af810e39e79f980e1656f590491068dedefbd974f08` |
+| Asset / relation / issue counts | `3333 / 8788 / 1672` |
 
-## Graph SHAs by independently generated view
+## Graph SHAs by view
 
 | View | Canonical SHA-256 |
 |---|---|
-| all | `b5a3afdb3478be0bc9020285d8e9eca86d38ccfbec18ce248e3dac6b2a8cad66` |
-| lineage | `2d51fb2c2565ec9dd1a60f60df148f87567bbc389695a6f9bbe5e616868f5180` |
-| rule-evidence | `d4136a2423e05cf8bd7ed51b3c43dc036b7ef2075edbbf92a14107de577a1e9c` |
-| review | `22d9caa08a763eaec9b4c2101aa4fe3e77535a382500020b924a5ac5250462f6` |
-| experiment | `5884f26a960edb396c6667ddec43e417e41e1174fef3a914bfcd7c570f6a98d4` |
-| quality | `cb6aa703429e6e0197abcf04129fdc2b37cc16f730fb96cbefb8ba2b011538e5` |
-| bundle: default | `bf3ddf9584235e0b09048c547f42f991b0a0e8d7cfccd1c9d76af48b48aa577a` |
-| bundle: formal reviewed | `d47864bbb72d3ba5357bfd2759e231072fcafdbed861ffc35ee1c41b12e8d784` |
+| all | `afe485f2f4b7940ec145fe0e41e8d8440cb6c2778f133147382825e676114f6c` |
+| lineage | `e625c57b9a840c5af906a67ea98e11f6321abac9ee24cbe1cd0e5181b6986daf` |
+| rule-evidence | `e4897f76c268f142c34c1bad5161bf1c9bb0f4ada5078ea900d3dc939e7cf9c0` |
+| review | `b556d8f7134ff78dd03d33cda607e04e83341a1ecc99b9280aaf141a1016945f` |
+| experiment | `39c8b50dbe922d4eae23529b34ba597594ec65ca230106aab583ccff38142cd5` |
+| quality | `b221b2d7d69cfc8b24cbaa8d47cfb8ce5ccccf73474a530b11e3d04a239142f4` |
+| bundle: default | `827c5a74f0537bdfce81cb5ca92233055dbe75cb964a1ea9a03a6a3e1c3b8a96` |
+| bundle: formal reviewed | `caf5e31ee7c714e3856078f27924aa277d9f561aea4642853bec988b4b105a00` |
+
+## Self-reference boundary
+
+- `artifacts/resource_admin_v1/reports/**` is excluded from fingerprints and FreezeIndexer candidates.
+- `outputs/resource_admin/**` is excluded from fingerprints and FreezeIndexer candidates.
+- Mutating the self freeze report returned `refresh_no_changes` and preserved source, index, and every graph SHA.
+- External module freeze evidence remains indexed and its mutation triggers `full_deterministic_refresh`.
 
 ## Pipeline boundary
 
-The deterministic main Pipeline smoke returned `status=ok`, `stage_contract_status=passed`, `real_world_execution_allowed=false`, `llm_call_count=0`, `provider_llm_call_count=0`, `processed_assets_modified=false`, and no `resource_admin` entry in the Pipeline trace.
+The deterministic main Pipeline returned `status=ok`, `stage_contract_status=passed`, `real_world_execution_allowed=false`, `llm_call_count=0`, `provider_llm_call_count=0`, `processed_assets_modified=false`, and no `resource_admin` entry in the Pipeline trace.
 
 ## Remote CI
 
-Remote CI was **not run for the local unpushed validated/report commits**. The workflow now includes compileall, focused Resource Admin tests, architecture isolation, full pytest, control-plane validation, offline site export, and an external-network dependency scan. The local environment did not provide `gh`, and the public Actions lookup did not expose a verifiable run for this branch. No remote-CI-passed claim is made; CI must be green before merge.
+Remote CI is intentionally not claimed in this report before the report-only commit is pushed. Stage Freeze Completed may be declared only after the PR checks for Commit B are green.
 
 ## Invariants
 
 - Resource files remain authoritative.
-- SQLite is rebuildable.
-- Graph data is a validated projection.
-- Review writes require config permission and explicit apply.
-- Review writes are path-restricted and rollback-safe.
+- Resource Admin generated outputs are excluded from its own inputs.
+- SQLite remains rebuildable.
+- Graph data remains a validated projection.
+- Review writes remain permission-gated and rollback-safe.
 - Resource Bundle controls runtime membership.
-- Git and SHA control reproducibility.
+- Git, SHA, and CI provide reproducibility.
 - Resource Admin never calls an LLM.
 - The online Agent Pipeline remains unchanged.
 - Real-world execution remains prohibited.
