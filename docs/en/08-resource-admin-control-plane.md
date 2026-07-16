@@ -9,6 +9,9 @@ YAML, JSONL, source documents, manifests, and Git are authoritative. SQLite is a
 ```mermaid
 flowchart LR
   A["Source Files / YAML / JSONL / Manifests"] --> B["Resource Admin Indexer"]
+  F["External Freeze Evidence"] --> G["Freeze Indexer"]
+  G --> B
+  O["Resource Admin Generated Outputs"] -. "excluded from indexing" .-> B
   B --> C["Rebuildable SQLite Metadata Index"]
   C --> D["Resource Admin Services"]
   D --> E["CLI / Offline HTML"]
@@ -58,5 +61,7 @@ The default `build-index` reuses an unchanged index after fingerprint verificati
 Asset, relation, graph, dashboard, quality report, Bundle diff, index manifest, and offline-site payloads are validated against the checked-in JSON Schemas on their generation path. Site export uses a staging directory and publishes only after every payload validates, preserving the previous site on failure.
 
 The projection also indexes committed 4C dynamic-state schemas, fields, example snapshots and runtime policy descriptors; human reviewer and decision records; explicit freeze evidence; experiment execution class; and the deterministic Action Catalog. Strong relations are created only from explicit identifiers or structured freeze fields. Missing rule-to-action identifiers become quality issues, never guessed edges.
+
+Resource Admin may index freeze evidence produced by other experiment and evaluation modules. It must not index its own generated reports or anything under `outputs/resource_admin/` (including SQLite, offline site, graph, audit, backup, and candidate-Bundle outputs), because doing so would create a self-referential cycle between the source-tree fingerprint and its generated freeze evidence.
 
 Resource files remain authoritative. SQLite is rebuildable. Graph data is a projection. Review Queue controls trust decisions. Resource Bundle controls runtime membership. Git and SHA control reproducibility. The online Agent pipeline remains unchanged.

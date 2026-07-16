@@ -6,6 +6,9 @@ import re
 from pathlib import Path
 from typing import Any, Iterable
 
+from fire_agent_demo.resource_admin.indexing.path_policy import (
+    is_resource_admin_generated_output,
+)
 from fire_agent_demo.resource_admin.models import Asset, QualityIssue
 
 
@@ -44,6 +47,15 @@ class FreezeIndexer:
                 for directory in root.glob("freeze_*"):
                     candidates.update(directory.rglob("*.json"))
                     candidates.update(directory.rglob("*.md"))
+
+        candidates = {
+            path
+            for path in candidates
+            if not is_resource_admin_generated_output(
+                path,
+                repo_root=self.repo_root,
+            )
+        }
 
         assets: dict[str, Asset] = {}
         hints: list[dict[str, Any]] = []

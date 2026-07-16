@@ -29,6 +29,12 @@ jobs:
             tests/resource_admin/test_architecture_isolation.py \
             tests/architecture/test_single_llm_boundary.py \
             tests/test_repository_structure.py -q
+      - name: Resource Admin freeze self-reference validation
+        run: |
+          python -m pytest \
+            tests/resource_admin/test_self_reference_exclusion.py \
+            tests/resource_admin/test_freeze_lineage.py \
+            -q
       - name: Resource Admin control-plane and offline site validation
         run: |
           python scripts/resource_admin/build_resource_index.py --rebuild

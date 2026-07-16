@@ -17,6 +17,9 @@ from fire_agent_demo.resource_admin.indexing.bundle_indexer import BundleIndexer
 from fire_agent_demo.resource_admin.indexing.dynamic_resource_indexer import DynamicResourceIndexer
 from fire_agent_demo.resource_admin.indexing.experiment_indexer import ExperimentIndexer
 from fire_agent_demo.resource_admin.indexing.freeze_indexer import FreezeIndexer
+from fire_agent_demo.resource_admin.indexing.path_policy import (
+    is_resource_admin_generated_output,
+)
 from fire_agent_demo.resource_admin.indexing.quality_scanner import QualityScanner
 from fire_agent_demo.resource_admin.indexing.relation_builder import RelationBuilder
 from fire_agent_demo.resource_admin.indexing.review_indexer import ReviewIndexer
@@ -312,6 +315,14 @@ class IndexBuilder:
         action_catalog = self.config.repo_root / "src/fire_agent_demo/agent/brain.py"
         if action_catalog.is_file():
             files.add(action_catalog)
+        files = {
+            path
+            for path in files
+            if not is_resource_admin_generated_output(
+                path,
+                repo_root=self.config.repo_root,
+            )
+        }
         result = {}
         for path in sorted(files, key=lambda item: item.as_posix()):
             try: key = path.relative_to(self.config.repo_root).as_posix()
