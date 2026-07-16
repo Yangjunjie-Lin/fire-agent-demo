@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any, Iterable
@@ -92,8 +93,24 @@ def git_state(repo_root: str | Path) -> dict[str, Any]:
         )
         return result.stdout.strip()
 
+    commit = run("rev-parse", "HEAD")
+    branch = run("branch", "--show-current")
+    if not branch:
+        branch = next(
+            (
+                value.strip()
+                for name in (
+                    "GITHUB_HEAD_REF",
+                    "GITHUB_REF_NAME",
+                    "CI_COMMIT_REF_NAME",
+                    "BRANCH_NAME",
+                )
+                if (value := os.environ.get(name, "")).strip()
+            ),
+            f"detached@{commit[:12]}",
+        )
     return {
-        "git_commit": run("rev-parse", "HEAD"),
-        "git_branch": run("branch", "--show-current"),
+        "git_commit": commit,
+        "git_branch": branch,
         "worktree_clean": not bool(run("status", "--porcelain")),
     }

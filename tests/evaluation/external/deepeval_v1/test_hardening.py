@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from jsonschema.exceptions import ValidationError
@@ -34,6 +35,49 @@ from fire_agent_demo.evaluation.external.deepeval_v1.runner import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+@pytest.mark.parametrize(
+    ("ci_environment", "expected_branch"),
+    [
+        (
+            {"GITHUB_HEAD_REF": "evaluation/deepeval-external-v1"},
+            "evaluation/deepeval-external-v1",
+        ),
+        ({"GITHUB_REF_NAME": "123/merge"}, "123/merge"),
+        ({}, "detached@0123456789ab"),
+    ],
+)
+def test_git_state_has_stable_branch_identity_for_detached_checkout(
+    tmp_path, monkeypatch, ci_environment, expected_branch
+) -> None:
+    import fire_agent_demo.evaluation.external.deepeval_v1.io as io
+
+    for name in (
+        "GITHUB_HEAD_REF",
+        "GITHUB_REF_NAME",
+        "CI_COMMIT_REF_NAME",
+        "BRANCH_NAME",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in ci_environment.items():
+        monkeypatch.setenv(name, value)
+
+    def fake_run(command, **kwargs):
+        del kwargs
+        arguments = command[1:]
+        if arguments == ["rev-parse", "HEAD"]:
+            return SimpleNamespace(stdout="0123456789abcdef0123456789abcdef01234567\n")
+        if arguments == ["branch", "--show-current"]:
+            return SimpleNamespace(stdout="\n")
+        if arguments == ["status", "--porcelain"]:
+            return SimpleNamespace(stdout="\n")
+        raise AssertionError(f"unexpected Git command: {arguments}")
+
+    monkeypatch.setattr(io.subprocess, "run", fake_run)
+    state = io.git_state(tmp_path)
+    assert state["git_branch"] == expected_branch
+    assert state["worktree_clean"] is True
 
 
 def _config(tmp_path, *, top_k: int = 5) -> dict:
