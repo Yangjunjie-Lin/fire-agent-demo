@@ -24,6 +24,27 @@ METHOD_REGISTRY = {
     **{method: {"baseline_protocol": "causal_reexecution", "causal_claim": True, "oracle": False, "requires_pipeline_rerun": True, "real_world_execution_allowed": False} for method in CAUSAL_ABLATIONS},
 }
 
+IMPLEMENTED_CAUSAL_RUNNERS = {
+    "4a_only": ({"knowledge_evidence_layer", "dynamic_state_layer"}, set()),
+    "4b_only": ({"rule_evidence_layer", "dynamic_state_layer"}, set()),
+    "4c_only": ({"rule_evidence_layer", "knowledge_evidence_layer"}, set()),
+    "4a_4b": ({"dynamic_state_layer"}, set()),
+    "4a_4c": ({"knowledge_evidence_layer"}, set()),
+    "4b_4c": ({"rule_evidence_layer"}, set()),
+    "4a_4b_4c": (set(), set()),
+    "no_adaptive_retrieval": (set(), {"no_adaptive_retrieval"}),
+    "no_proof_carrying_support": (set(), {"no_proof_carrying_support"}),
+    "no_plan_verifier": (set(), {"no_plan_verifier"}),
+    "no_bounded_revision": (set(), {"no_bounded_revision"}),
+    "single_plan_only": (set(), {"single_plan_only"}),
+    "no_action_preconditions": (set(), {"no_action_preconditions"}),
+    "no_support_threshold": (set(), {"no_support_threshold"}),
+}
+
+for method, metadata in METHOD_REGISTRY.items():
+    if metadata.get("causal_claim"):
+        metadata["method_status"] = "implemented" if method in IMPLEMENTED_CAUSAL_RUNNERS else "not_implemented"
+
 
 def validate_protocol_group(method_ids: list[str]) -> None:
     protocols = {METHOD_REGISTRY[method]["baseline_protocol"] for method in method_ids}

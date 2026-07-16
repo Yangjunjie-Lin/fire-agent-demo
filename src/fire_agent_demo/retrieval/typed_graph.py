@@ -95,3 +95,10 @@ class TypedEvidenceGraph:
                     updated[self.edges[edge_id].target_id] += share
             ranks = updated
         return {key: round(value, 8) for key, value in ranks.items()}
+
+    def fingerprint(self) -> str:
+        payload = {
+            "nodes": [(item.node_id, item.node_type, item.attributes) for item in sorted(self.nodes.values(), key=lambda value: value.node_id)],
+            "edges": [(item.edge_id, item.source_id, item.target_id, item.edge_type, item.confidence, item.supporting_chunk_ids) for item in sorted(self.edges.values(), key=lambda value: value.edge_id)],
+        }
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()

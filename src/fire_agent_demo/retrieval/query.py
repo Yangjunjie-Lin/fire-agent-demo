@@ -42,7 +42,11 @@ def decompose_query(incident: dict[str, Any], *, max_subqueries: int = 9) -> dic
                 {
                     "query_id": f"QUERY_{len(subqueries) + 1:02d}",
                     "query_type": query_type,
-                    "text": raw,
+                    "text": " ".join(
+                        dict.fromkeys(
+                            [query_type.replace("_", " ")] + triggers + ([raw] if raw else [])
+                        )
+                    ),
                     "trigger_terms": triggers,
                     "required": query_type in {"applicable_rules", "contradiction_check"},
                 }

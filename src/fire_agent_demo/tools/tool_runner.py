@@ -7,6 +7,14 @@ from typing import Any, Callable
 
 from fire_agent_demo.dynamic_state.database import list_latest_states
 from fire_agent_demo.dynamic_state.schema import DEFAULT_DYNAMIC_STATE_DB_PATH
+from fire_agent_demo.dynamic_state.reconciliation import resolve_dynamic_conflict
+from fire_agent_demo.dynamic_state.temporal import (
+    InMemoryObservationStore,
+    adapt_snapshot_to_observations,
+    materialize_current_state,
+    materialized_state_to_snapshot,
+    temporal_resource_health,
+)
 from fire_agent_demo.paths import PROCESSED_DATA_DIR
 from fire_agent_demo.tools.dynamic_kg import build_dynamic_kg_update
 
@@ -971,6 +979,38 @@ def run_tools(
         dynamic_state=dynamic_state,
         now=now,
     )
+    observations = adapt_snapshot_to_observations(state, now=now)
+    observation_store = InMemoryObservationStore()
+    invalid_observations = []
+    for observation in observations:
+        try:
+            observation_store.append(observation)
+        except ValueError as exc:
+            invalid_observations.append({"observation_id": observation.get("observation_id"), "error": str(exc)})
+    current_state = materialize_current_state(observation_store, now=now)
+    reconciliation_results = []
+    observations_by_entity: dict[str, list[dict[str, Any]]] = {}
+    for observation in observation_store.all():
+        observations_by_entity.setdefault(str(observation["entity_id"]), []).append(observation)
+    for entity_id, entity_observations in sorted(observations_by_entity.items()):
+        statuses = {str(item.get("status") or "unknown") for item in entity_observations if item.get("review_status") != "rejected"}
+        if len(statuses) <= 1:
+            continue
+        entity_type = str(entity_observations[0].get("entity_type") or "")
+        reconciled = resolve_dynamic_conflict(
+            entity_observations,
+            high_risk=entity_type in {"route", "equipment", "occupancy"},
+            now=now,
+        )
+        reconciliation_results.append(reconciled)
+        if reconciled.get("resolution_status") == "unresolved" and entity_id in current_state:
+            current_state[entity_id] = {
+                **current_state[entity_id],
+                "status": "unknown",
+                "unresolved_conflict": True,
+                "conflicts_with": [str(item.get("state_id")) for item in entity_observations],
+            }
+    state = materialized_state_to_snapshot(current_state, source_snapshot=state)
 
     tool_outputs: dict[str, Any] = {}
     executed_tools: list[str] = []
@@ -1040,6 +1080,14 @@ def run_tools(
         "dynamic_risk_signals": dynamic_risk_signals,
         "stale_data_warnings": stale_data_warnings,
         "dynamic_kg_update": dynamic_kg_update,
+        "temporal_observations": observations,
+        "materialized_current_state": current_state,
+        "state_reconciliation": reconciliation_results,
+        "temporal_resource_health": {
+            **temporal_resource_health(observations, current_state),
+            "invalid_observation_count": len(invalid_observations),
+        },
+        "invalid_observations": invalid_observations,
         "requires_human_confirmation": requires_human_confirmation,
     }
 

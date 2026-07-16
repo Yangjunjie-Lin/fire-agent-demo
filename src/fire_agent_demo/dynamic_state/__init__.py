@@ -36,18 +36,24 @@ __all__ = [
 ]
 from fire_agent_demo.dynamic_state.reconciliation import resolve_dynamic_conflict
 from fire_agent_demo.dynamic_state.temporal import (
+    adapt_snapshot_to_observations,
     InMemoryObservationStore,
     ReplayObservationStore,
     SQLiteObservationStore,
     materialize_current_state,
+    materialized_state_to_snapshot,
+    temporal_resource_health,
     validate_observation,
 )
 
-__all__ = [
+__all__ += [
+    "adapt_snapshot_to_observations",
     "InMemoryObservationStore",
     "ReplayObservationStore",
     "SQLiteObservationStore",
     "materialize_current_state",
+    "materialized_state_to_snapshot",
     "resolve_dynamic_conflict",
     "validate_observation",
+    "temporal_resource_health",
 ]

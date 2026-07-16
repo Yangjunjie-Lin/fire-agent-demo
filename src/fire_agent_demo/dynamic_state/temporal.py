@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -136,10 +137,109 @@ class ReplayObservationStore(InMemoryObservationStore):
 
 def materialize_current_state(store: Any, *, now: datetime | None = None) -> dict[str, dict[str, Any]]:
     grouped: dict[str, list[dict[str, Any]]] = {}
-    for observation in store.all():
+    observations = store.all()
+    superseded_ids = {
+        str(item.get("supersedes_state_id"))
+        for item in observations
+        if item.get("supersedes_state_id")
+    }
+    for observation in observations:
+        if observation.get("review_status") == "rejected" or str(observation.get("state_id")) in superseded_ids:
+            continue
         grouped.setdefault(str(observation["entity_id"]), []).append(observation)
     current = {}
     for entity_id, observations in grouped.items():
         ordered = sorted(observations, key=lambda item: (parse_timestamp(str(item["observed_at"])), str(item["observation_id"])))
         current[entity_id] = with_freshness(ordered[-1], now=now)
     return current
+
+
+def adapt_snapshot_to_observations(
+    snapshot: dict[str, Any], *, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Convert legacy route/sensor/equipment/resource/occupancy snapshots."""
+    now = now or datetime.now(timezone.utc)
+    timestamp = str(snapshot.get("timestamp") or now.isoformat())
+    source = str(snapshot.get("_source_file") or snapshot.get("snapshot_id") or "legacy_snapshot")
+    observations = [
+        dict(item)
+        for item in snapshot.get("observations", [])
+        if isinstance(item, dict)
+    ]
+    sections = {
+        "routes": "route", "sensors": "sensor", "equipment": "equipment",
+        "resources": "resource", "occupancy": "occupancy",
+    }
+    for section, entity_type in sections.items():
+        values = snapshot.get(section)
+        if not isinstance(values, dict):
+            continue
+        for entity_id, raw in sorted(values.items()):
+            if not isinstance(raw, dict):
+                continue
+            observed_at = str(raw.get("observed_at") or raw.get("updated_at") or timestamp)
+            received_at = str(raw.get("received_at") or observed_at)
+            status = raw.get("status")
+            if status is None and isinstance(raw.get("value"), str):
+                status = raw.get("value")
+            status = str(status or "unknown")
+            digest = hashlib.sha256(
+                json.dumps([source, section, entity_id, observed_at, status], ensure_ascii=False, sort_keys=True).encode()
+            ).hexdigest()[:16].upper()
+            observations.append({
+                "state_id": str(raw.get("state_id") or f"STATE_{digest}"),
+                "observation_id": str(raw.get("observation_id") or f"OBS_{digest}"),
+                "entity_id": str(entity_id), "entity_type": entity_type,
+                "status": status, "value": dict(raw), "observed_at": observed_at,
+                "received_at": received_at, "source": str(raw.get("source") or source),
+                "source_type": str(raw.get("source_type") or "legacy_snapshot"),
+                "source_reliability": float(raw.get("source_reliability") if raw.get("source_reliability") is not None else 0.5),
+                "confidence": float(raw.get("confidence") if raw.get("confidence") is not None else 0.5),
+                "ttl_seconds": int(raw.get("ttl_seconds") or 300),
+                "supersedes_state_id": raw.get("supersedes_state_id"),
+                "conflicts_with": list(raw.get("conflicts_with") or []),
+                "review_status": str(raw.get("review_status") or "unverified"),
+                "notes": str(raw.get("notes") or "untrusted legacy snapshot data"),
+            })
+    return observations
+
+
+def materialized_state_to_snapshot(
+    current: dict[str, dict[str, Any]], *, source_snapshot: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    snapshot = {
+        "routes": {}, "sensors": {}, "equipment": {}, "resources": {}, "occupancy": {},
+        "snapshot_id": (source_snapshot or {}).get("snapshot_id", "temporal_materialized"),
+        "_source_file": (source_snapshot or {}).get("_source_file"),
+        "_source_backend": (source_snapshot or {}).get("_source_backend", "temporal"),
+    }
+    section_by_type = {"route": "routes", "sensor": "sensors", "equipment": "equipment", "resource": "resources", "occupancy": "occupancy"}
+    for entity_id, observation in current.items():
+        section = section_by_type.get(str(observation.get("entity_type")))
+        if not section:
+            continue
+        value = dict(observation.get("value") or {})
+        temporal_metadata = {key: observation.get(key) for key in (
+            "state_id", "observation_id", "entity_id", "entity_type", "status",
+            "observed_at", "received_at", "source", "source_reliability", "confidence",
+            "ttl_seconds", "review_status", "is_stale", "freshness", "conflicts_with",
+        )}
+        # Legacy sensor snapshots often expose measurements without a generic
+        # status. Keep that shape so downstream benchmark adapters preserve the
+        # structured sensor value instead of collapsing it to "unknown".
+        if observation.get("entity_type") == "sensor" and "status" not in value and "value" not in value:
+            temporal_metadata.pop("status", None)
+        value.update(temporal_metadata)
+        snapshot[section][entity_id] = value
+    return snapshot
+
+
+def temporal_resource_health(observations: list[dict[str, Any]], current: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "observation_count": len(observations), "current_state_count": len(current),
+        "stale_count": sum(bool(item.get("is_stale")) for item in current.values()),
+        "conflict_count": sum(bool(item.get("conflicts_with")) for item in current.values()),
+        "invalid_observation_count": sum(bool(validate_observation(item)) for item in observations),
+        "source_reliability_completeness": sum(item.get("source_reliability") is not None for item in observations) / len(observations) if observations else 0.0,
+        "provenance_completeness": sum(bool(item.get("source")) for item in observations) / len(observations) if observations else 0.0,
+    }

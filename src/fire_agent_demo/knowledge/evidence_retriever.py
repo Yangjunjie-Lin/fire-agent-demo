@@ -6,12 +6,16 @@ from typing import Any
 from collections import defaultdict, Counter
 import math
 import re
+import hashlib
 
 from fire_agent_demo.knowledge.rule_matcher import build_match_terms
 from fire_agent_demo.paths import PROCESSED_DATA_DIR
 from fire_agent_demo.retrieval.bm25 import BM25Index
 from fire_agent_demo.retrieval.critic import critique_evidence
 from fire_agent_demo.retrieval.query import decompose_query
+from fire_agent_demo.retrieval.hybrid import HybridRetriever
+from fire_agent_demo.retrieval.hierarchy import build_hierarchy
+from fire_agent_demo.retrieval.typed_graph import TypedEvidenceGraph
 
 
 DEFAULT_EVIDENCE_DIR = PROCESSED_DATA_DIR / "4B_fire_kg_graphrag"
@@ -692,6 +696,76 @@ def retrieve_evidence(
         for chunk_id, score in sparse_raw.items()
     }
 
+    # The unified retriever is the primary sparse/dense/fusion/reranker path.
+    # The legacy scores below remain a named compatibility feature, not the
+    # default retrieval orchestrator.
+    hybrid = HybridRetriever(chunks)
+    hybrid_result = hybrid.retrieve(query_text, top_k=max(50, top_k * 10))
+    hybrid_score_by_chunk = {
+        str(item["chunk_id"]): float(item.get("score") or 0.0)
+        for item in hybrid_result.get("matches", [])
+    }
+    subquery_results = []
+    subquery_ids_by_chunk: dict[str, list[str]] = defaultdict(list)
+    for subquery in query_decomposition.get("subqueries", []):
+        subquery_result = hybrid.retrieve(str(subquery.get("text") or query_text), top_k=max(top_k, 10))
+        matched_ids = [str(item.get("chunk_id")) for item in subquery_result.get("matches", [])]
+        for chunk_id in matched_ids:
+            subquery_ids_by_chunk[chunk_id].append(str(subquery.get("query_id")))
+        subquery_results.append({
+            "query_id": subquery.get("query_id"), "query_type": subquery.get("query_type"),
+            "query_text": subquery.get("text"), "match_ids": matched_ids,
+            "retrieval_call_count": 1,
+        })
+
+    graph = TypedEvidenceGraph()
+    graph_seed_ids = []
+    for index, term in enumerate(match_terms):
+        node_id = f"INCIDENT_TERM_{index:03d}"
+        graph.add_node(node_id, "IncidentEntity", term=term)
+        graph_seed_ids.append(node_id)
+    for chunk in chunks:
+        chunk_id = str(chunk.get("_chunk_id") or chunk.get("chunk_id") or "")
+        if not chunk_id:
+            continue
+        graph.add_node(chunk_id, "EvidenceChunk", source_id=chunk.get("source_id"))
+        text = str(chunk.get("_search_text") or chunk.get("_chunk_text") or "").lower()
+        for seed_id, term in zip(graph_seed_ids, match_terms):
+            if str(term).lower() in text:
+                graph.add_edge(seed_id, chunk_id, "supports", confidence=0.8, supporting_chunk_ids=[chunk_id])
+    graph_ranks = graph.personalized_rank(graph_seed_ids)
+    all_typed_graph_paths = graph.expand(
+        graph_seed_ids,
+        max_hops=2,
+        max_neighbors=max_graph_expansion_per_entity,
+        max_paths=max_graph_paths_per_chunk * max(top_k, 1),
+    )
+    graph_paths_by_leaf: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for path in all_typed_graph_paths:
+        for chunk_id in path.get("supporting_chunk_ids", []):
+            graph_paths_by_leaf[str(chunk_id)].append(path)
+
+    hierarchy_nodes = build_hierarchy(chunks)
+    summary_nodes = [item for item in hierarchy_nodes if int(item.get("level") or 0) > 0]
+    hierarchy_index = BM25Index(
+        summary_nodes,
+        text_getter=lambda item: str(item.get("summary") or ""),
+        id_getter=lambda item: str(item.get("summary_node_id") or ""),
+    )
+    hierarchy_rows = hierarchy_index.search(query_text, top_k=max(top_k * 2, top_k))
+    hierarchy_lookup = {str(item["summary_node_id"]): item for item in summary_nodes}
+    hierarchy_score_by_chunk: dict[str, float] = defaultdict(float)
+    hierarchy_hits = []
+    for row in hierarchy_rows:
+        node = hierarchy_lookup.get(str(row["id"]), {})
+        leaf_ids = [str(item) for item in node.get("leaf_chunk_ids", [])]
+        hierarchy_hits.append({"summary_node_id": row["id"], "level": node.get("level"), "score": row["score"], "leaf_chunk_ids": leaf_ids})
+        for leaf_id in leaf_ids:
+            hierarchy_score_by_chunk[leaf_id] = max(hierarchy_score_by_chunk[leaf_id], float(row["score"]))
+    hierarchy_fingerprint = hashlib.sha256(
+        json.dumps(hierarchy_nodes, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()
+
     entity_to_chunk_ids = build_entity_chunk_index(triples)
 
     triple_matches: list[dict[str, Any]] = []
@@ -805,7 +879,10 @@ def retrieve_evidence(
 
         raw_graph_score = graph_score_by_chunk.get(chunk_id, 0)
         graph_score = min(raw_graph_score, max_graph_score_per_chunk)
-        graph_paths = graph_paths_by_chunk.get(chunk_id, [])
+        graph_paths = list(graph_paths_by_chunk.get(chunk_id, [])) + list(graph_paths_by_leaf.get(str(chunk_id), []))
+        typed_graph_score = float(graph_ranks.get(str(chunk_id), 0.0))
+        hierarchy_score = float(hierarchy_score_by_chunk.get(str(chunk_id), 0.0))
+        hybrid_score = float(hybrid_score_by_chunk.get(str(chunk_id), 0.0))
 
         if keyword_score <= 0 and vector_score < 0.5 and kg_score <= 0:
             graph_score = 0
@@ -816,6 +893,9 @@ def retrieve_evidence(
             + kg_score
             + lexical_similarity_score
             + graph_score
+            + typed_graph_score
+            + hierarchy_score
+            + hybrid_score
         )
 
         if total_score < min_evidence_score:
@@ -834,6 +914,10 @@ def retrieve_evidence(
                 "dense_score": 0.0,
                 "kg_score": kg_score,
                 "graph_score": graph_score,
+                "typed_graph_ppr_score": typed_graph_score,
+                "hierarchy_score": hierarchy_score,
+                "hybrid_fusion_score": hybrid_score,
+                "subquery_ids": sorted(set(subquery_ids_by_chunk.get(str(chunk_id), []))),
                 "matched_terms": matched_terms,
                 "keyword_matched_terms": keyword_terms,
                 "kg_matched_terms": kg_terms,
@@ -880,13 +964,47 @@ def retrieve_evidence(
     )
     return {
         "stage": "evidence_retriever_v4",
-        "retriever_type": "hybrid_bm25_lexical_graphrag",
+        "retriever_type": "unified_hybrid_retrieval_orchestrator_v2",
         "query_decomposition": query_decomposition,
+        "query_decomposition_executed": True,
+        "subquery_results": subquery_results,
         "sparse_backend": "bm25",
         "sparse_index_fingerprint": bm25_index.fingerprint,
-        "dense_backend": "disabled",
-        "degraded_mode": True,
-        "degradation_reason": "dense_backend_disabled",
+        "dense_backend": hybrid_result.get("dense_manifest", {}).get("provider", "disabled"),
+        "graph_backend": "typed_evidence_graph_ppr",
+        "hierarchical_backend": "four_level_extractive_hierarchy",
+        "reranker_backend": hybrid_result.get("reranker_provider", "disabled"),
+        "fusion_method": hybrid_result.get("fusion", "weighted"),
+        "degraded_mode": bool(hybrid_result.get("degraded_mode")),
+        "degradation_reason": hybrid_result.get("degradation_reason"),
+        "degradation_reasons": [hybrid_result.get("degradation_reason")] if hybrid_result.get("degradation_reason") else [],
+        "index_fingerprints": {
+            "bm25": bm25_index.fingerprint,
+            "hybrid": hybrid.index_fingerprint,
+            "dense": (
+                {"status": "disabled", "reason": "dense_backend_disabled", "provider": "disabled"}
+                if hybrid_result.get("dense_manifest", {}).get("provider") == "disabled"
+                else {"status": "enabled", "manifest": hybrid_result.get("dense_manifest")}
+            ),
+            "graph": graph.fingerprint(),
+            "hierarchy": hierarchy_fingerprint,
+            "reranker": (
+                {"status": "disabled", "reason": "reranker_backend_disabled", "provider": "disabled"}
+                if hybrid_result.get("reranker_provider", "disabled") == "disabled"
+                else {"status": "enabled", "provider": hybrid_result.get("reranker_provider")}
+            ),
+        },
+        "graph_personalized_rank_executed": True,
+        "graph_expansion_executed": True,
+        "graph_paths": all_typed_graph_paths,
+        "hierarchy_hits": hierarchy_hits,
+        "hierarchy_levels": sorted(set(int(item.get("level") or 0) for item in hierarchy_nodes)),
+        "reranker_trace": {
+            "provider": hybrid_result.get("reranker_provider", "disabled"),
+            "fallback": hybrid_result.get("reranker_fallback", False),
+            "executed": hybrid_result.get("reranker_provider") != "disabled",
+        },
+        "retrieval_call_count": 1 + len(subquery_results),
         "evidence_critic": evidence_critic,
         "match_terms": match_terms,
         "loaded_chunk_count": len(chunks),

@@ -816,6 +816,9 @@ def run_safety_checker(
         hitl_escalation_threshold = float(
             runtime_config.safety.hitl_escalation_threshold
         )
+    allow_partial_noncritical_support = bool(
+        getattr(getattr(runtime_config, "safety", None), "allow_partial_noncritical_support", False)
+    )
 
     candidate_actions = [
         item
@@ -879,6 +882,61 @@ def run_safety_checker(
     findings.extend(policy_findings)
     findings.extend(check_human_confirmation_gate(agent_brain))
 
+    espc = agent_brain.get("espc_decision")
+    espc = espc if isinstance(espc, dict) else {}
+    verification = espc.get("verification_result") if isinstance(espc.get("verification_result"), dict) else {}
+    espc_present = bool(espc) or bool(agent_brain.get("espc_fail_closed"))
+    if espc_present:
+        selected_ids = {
+            str(item.get("action_id"))
+            for item in _as_list(agent_brain.get("espc_selected_actions"))
+            if isinstance(item, dict) and item.get("action_id")
+        }
+        candidate_ids = {
+            str(item.get("action_id"))
+            for item in candidate_actions
+            if item.get("action_id")
+        }
+        if not verification.get("plan_valid") or candidate_ids != selected_ids:
+            findings.append({
+                "finding_id": "ESPC_PLAN_NOT_AUTHORITATIVE_OR_INVALID",
+                "severity": "critical",
+                "title": "ESPC verification failed closed",
+                "detail": "Safety Checker received no valid authoritative ESCP plan or the action sets differ.",
+            })
+            actions_requiring_revision.update(candidate_ids)
+            agent_brain["requires_human_confirmation"] = True
+
+        proof_by_action = {
+            str(item.get("action_id")): item
+            for item in _as_list(agent_brain.get("proof_carrying_supports"))
+            if isinstance(item, dict) and item.get("action_id")
+        }
+        mandatory_ids = set(
+            str(item)
+            for item in _as_list(
+                (agent_brain.get("decision_envelope") or {}).get("mandatory_actions")
+                if isinstance(agent_brain.get("decision_envelope"), dict)
+                else []
+            )
+        )
+        for action_id in candidate_ids:
+            proof = proof_by_action.get(action_id, {})
+            status_value = proof.get("support_status")
+            if (
+                status_value in {"contradicted", "unsupported"}
+                or (status_value == "partial" and not allow_partial_noncritical_support)
+                or (action_id in mandatory_ids and status_value != "verified")
+            ):
+                findings.append({
+                    "finding_id": f"ESPC_PROOF_INVALID_{action_id}",
+                    "severity": "critical",
+                    "title": "Action proof is not approvable",
+                    "detail": f"Action {action_id} has support_status={status_value!r}.",
+                })
+                actions_requiring_revision.add(action_id)
+                agent_brain["requires_human_confirmation"] = True
+
     blocked_actions = _merge_required_blocked_actions(agent_brain, blocked_actions)
 
     action_ids_requiring_revision = sorted(actions_requiring_revision)
@@ -888,6 +946,8 @@ def run_safety_checker(
         for action in candidate_actions
         if action.get("action_id") not in actions_requiring_revision
     ]
+    if espc_present and not verification.get("plan_valid"):
+        approved_candidate_actions = []
 
     requires_human_confirmation = bool(
         False

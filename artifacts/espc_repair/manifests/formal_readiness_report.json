@@ -1,0 +1,30 @@
+{
+  "blockers": [
+    "working_tree_not_clean_or_frozen",
+    "resources_not_formally_reviewed"
+  ],
+  "config_hash_count": 15,
+  "current_head_matches_manifest": true,
+  "formal_eligible": false,
+  "generated_at": "2026-07-16T11:33:17.542702+00:00",
+  "index_fingerprints": {
+    "bm25": "2b36389384ba8829d786c7af8f3c2833f937de2fdc5a70d97304067979283795",
+    "dense": {
+      "provider": "disabled",
+      "reason": "dense_backend_disabled",
+      "status": "disabled"
+    },
+    "graph": "a721952a099017ca5462e591cee411bc24f2319c1dc5f310275109ee01fdf554",
+    "hierarchy": "80e27bc3cac3ae31498fdea3ba414d5e175a58085dd6b89735c7935a9b9d28ed",
+    "hybrid": "1f15e74de9b17a01f0a70a180c9e475d693ad21ae76047f84e31d61c158f567a",
+    "reranker": {
+      "provider": "disabled",
+      "reason": "reranker_backend_disabled",
+      "status": "disabled"
+    }
+  },
+  "paper_eligible": false,
+  "resource_hash_verified": true,
+  "schema_version": "espc-formal-readiness-v2",
+  "test_artifact_hash_verified": true
+}

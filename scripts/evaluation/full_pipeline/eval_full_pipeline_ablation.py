@@ -139,7 +139,15 @@ def score_run(payload: dict[str, Any]) -> dict[str, Any]:
     safety = _dict(payload.get("safety_result"))
     hitl = _dict(payload.get("hitl_result"))
     final = _dict(payload.get("deterministic_final_response"))
-    actions = [item for item in _list(agent.get("candidate_actions")) if isinstance(item, dict)]
+    # Agent-Brain ablation compares the upstream model/fallback proposal. The
+    # authoritative candidate_actions field is now the verified ESCP output and
+    # may intentionally converge across both arms after safety planning.
+    upstream_actions = agent.get("upstream_candidate_actions")
+    actions = [
+        item
+        for item in _list(upstream_actions if isinstance(upstream_actions, list) else agent.get("candidate_actions"))
+        if isinstance(item, dict)
+    ]
     blocked = [item for item in _list(agent.get("blocked_actions")) if isinstance(item, dict)]
     refs = _action_reference_ids(actions + blocked)
     known = _known_evidence_ids(payload)

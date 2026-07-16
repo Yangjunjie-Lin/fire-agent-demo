@@ -36,7 +36,11 @@ TIMED_MODULE_KEYS: tuple[str, ...] = (
     "risk_assessment",
     "evidence_registry",
     "agent_brain",
-    "espc_planning",
+    "espc_candidate_generation",
+    "espc_plan_scoring",
+    "espc_verification",
+    "espc_revision",
+    "espc_merge",
     "graph_trace_and_bundle",
     "safety_checker",
     "hitl_gate",
@@ -360,7 +364,7 @@ def run_full_pipeline(
         from fire_agent_demo.agent.espc import run_espc
         from fire_agent_demo.agent.espc.merger import merge_espc_result
 
-        with _timer("espc_planning"):
+        with _timer("espc_verification"):
             espc_result = run_espc(
                 incident=structured_incident,
                 risk_assessment=risk,
@@ -368,6 +372,73 @@ def run_full_pipeline(
                 evidence_registry=evidence_registry,
                 disabled_components=espc_disabled_components,
             )
+        from fire_agent_demo.agent.espc.retrieval_controller import RetrievalExecutionController
+        from fire_agent_demo.knowledge.evidence_retriever import retrieve_evidence
+
+        adaptive_evidence_payload = evidence_payload
+
+        def _adaptive_retrieve(level: str, missing_topics: list[str], conflict_ids: list[str]) -> dict[str, Any]:
+            nonlocal adaptive_evidence_payload
+            targeted_incident = dict(structured_incident)
+            targeted_incident["adaptive_retrieval_level"] = level
+            targeted_incident["adaptive_missing_topics"] = missing_topics
+            targeted_incident["adaptive_conflict_ids"] = conflict_ids
+            kwargs: dict[str, Any] = {
+                "top_k": int(getattr(getattr(runtime_config, "retrieval", None), "evidence_top_k", 8)),
+                "retrieval_config": getattr(runtime_config, "retrieval", None),
+            }
+            if resource_bundle is not None:
+                kwargs["chunks"] = list(getattr(resource_bundle, "evidence_chunks", []) or [])
+                kwargs["triples"] = list(getattr(resource_bundle, "kg_triples", []) or [])
+            adaptive_evidence_payload = retrieve_evidence(targeted_incident, **kwargs)
+            refreshed = build_evidence_registry(
+                rule_matches=rule_payload,
+                evidence_results=adaptive_evidence_payload,
+                tool_results=dynamic_state,
+                incident=structured_incident,
+            )
+            return {**adaptive_evidence_payload, "evidence_registry": refreshed}
+
+        def _adaptive_replan(registry: dict[str, Any]) -> dict[str, Any]:
+            return run_espc(
+                incident=structured_incident,
+                risk_assessment=risk,
+                agent_output=agent_output,
+                evidence_registry=registry,
+                disabled_components=espc_disabled_components,
+            )
+
+        def _adaptive_state_refresh() -> dict[str, Any]:
+            refreshed = build_evidence_registry(
+                rule_matches=rule_payload,
+                evidence_results=adaptive_evidence_payload,
+                tool_results=dynamic_state,
+                incident=structured_incident,
+            )
+            return {"retriever_type": "temporal_state_refresh", "evidence_registry": refreshed}
+
+        adaptive_result = RetrievalExecutionController().execute(
+            initial_policy=safe_dict(espc_result.get("retrieval_policy")),
+            initial_registry=evidence_registry,
+            retrieve=_adaptive_retrieve,
+            replan=_adaptive_replan,
+            refresh_state=_adaptive_state_refresh,
+            disabled="no_adaptive_retrieval" in set(espc_disabled_components or ()),
+        )
+        if adaptive_result.get("rounds"):
+            evidence_registry = safe_dict(adaptive_result.get("registry")) or evidence_registry
+            behavior["evidence_registry"] = evidence_registry
+            agent_output["evidence_registry"] = evidence_registry
+            evidence_payload = adaptive_evidence_payload
+            evidence_results = extract_matches(evidence_payload)
+            if isinstance(adaptive_result.get("plan_result"), dict):
+                espc_result = adaptive_result["plan_result"]
+            espc_result["adaptive_retrieval"] = {
+                "rounds": adaptive_result["rounds"],
+                "stopped_reason": adaptive_result.get("stopped_reason"),
+                "fail_closed": adaptive_result.get("fail_closed", False),
+                "executed": True,
+            }
         agent_output = merge_espc_result(agent_output, espc_result)
     except Exception as exc:
         # No partial acceptance: ESCP failure becomes an explicit fail-closed
@@ -395,6 +466,9 @@ def run_full_pipeline(
             "real_world_execution_allowed": False,
         }
         agent_output = dict(agent_output)
+        agent_output["upstream_candidate_actions"] = safe_list(agent_output.get("candidate_actions"))
+        agent_output["espc_selected_actions"] = []
+        agent_output["candidate_actions"] = []
         agent_output["espc_decision"] = espc_result
         agent_output["espc_fail_closed"] = True
         agent_output["requires_human_confirmation"] = True
@@ -508,6 +582,11 @@ def run_full_pipeline(
             "selected_module_execution",
             "risk_assessment",
             "agent_brain",
+            "espc_candidate_generation",
+            "espc_plan_scoring",
+            "espc_verification",
+            "espc_revision",
+            "espc_merge",
             "safety_checker",
             "hitl_gate",
             "deterministic_composer",

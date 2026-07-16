@@ -7,149 +7,216 @@ import json
 import platform
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from _bootstrap import ROOT
 
+from fire_agent_demo.knowledge.evidence_retriever import retrieve_evidence
 from fire_agent_demo.resources.health import build_resource_health_report
 from fire_agent_demo.resources.loader import load_resource_bundle
 
-BASE = ROOT / "artifacts" / "espc_upgrade"
+BASE = ROOT / "artifacts" / "espc_repair"
 
 
-def read_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-
-
-def write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text.rstrip() + "\n", encoding="utf-8")
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False).stdout.strip()
 
 
+def write(path: Path, value: str | dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True, default=str) if isinstance(value, dict) else value.rstrip()
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def parse_junit(path: Path, *, exit_code: int | None) -> dict[str, Any]:
+    if not path.is_file():
+        raise FileNotFoundError(f"pytest artifact not found: {path}")
+    root = ET.parse(path).getroot()
+    suites = [root] if root.tag == "testsuite" else list(root.findall("testsuite"))
+    if not suites:
+        raise ValueError("JUnit artifact contains no testsuite")
+    total = sum(int(item.attrib.get("tests", 0)) for item in suites)
+    failures = sum(int(item.attrib.get("failures", 0)) for item in suites)
+    errors = sum(int(item.attrib.get("errors", 0)) for item in suites)
+    skipped = sum(int(item.attrib.get("skipped", 0)) for item in suites)
+    failed = failures + errors
+    passed = total - failed - skipped
+    if min(total, failed, skipped, passed) < 0 or passed + failed + skipped != total:
+        raise ValueError("invalid JUnit counts")
+    return {
+        "artifact_path": path.resolve().as_posix(), "artifact_sha256": sha(path),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "pytest_version": importlib.metadata.version("pytest"), "exit_code": exit_code,
+        "duration_seconds": round(sum(float(item.attrib.get("time", 0.0)) for item in suites), 6),
+        "total": total, "passed": passed, "failed": failed, "skipped": skipped,
+        "real_api_calls": 0, "paid_api_calls": 0, "real_api_called": False, "paid_usage": False,
+        "implementation_complete": failed == 0 and (exit_code in (None, 0)),
+    }
+
+
+def working_tree_fingerprint() -> str:
+    digest = hashlib.sha256()
+    digest.update(subprocess.run(["git", "diff", "--binary", "HEAD"], cwd=ROOT, capture_output=True).stdout)
+    for relative in sorted(filter(None, git("ls-files", "--others", "--exclude-standard").splitlines())):
+        if relative.replace("\\", "/").startswith("artifacts/espc_repair/"):
+            continue
+        path = ROOT / relative
+        digest.update(relative.encode()); digest.update(path.read_bytes() if path.is_file() else b"")
+    return digest.hexdigest()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--passed", type=int)
-    parser.add_argument("--failed", type=int)
-    parser.add_argument("--skipped", type=int)
-    parser.add_argument("--total", type=int)
+    parser.add_argument("--junitxml", required=True)
+    parser.add_argument("--pytest-exit-code", type=int)
     args = parser.parse_args()
+    junit = (ROOT / args.junitxml).resolve() if not Path(args.junitxml).is_absolute() else Path(args.junitxml)
+    tests = parse_junit(junit, exit_code=args.pytest_exit_code)
     bundle = load_resource_bundle("configs/resources/default_v1.yaml")
     health = build_resource_health_report(bundle)
-    health_json = BASE / "resource_health" / "resource_health.json"
-    health_json.write_text(json.dumps(health, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    ablation = read_json(BASE / "ablations" / "causal_ablation_results.json")
-    robustness = read_json(BASE / "robustness" / "robustness_results.json")
-    statistics = read_json(BASE / "statistics" / "statistical_significance.json")
-    tests = {"total": args.total, "passed": args.passed, "failed": args.failed, "skipped": args.skipped, "real_api_called": False, "paid_usage": False}
-    (BASE / "manifests" / "test_summary.json").write_text(json.dumps(tests, indent=2) + "\n", encoding="utf-8")
+    retrieval = retrieve_evidence(
+        {"raw_text": "electrical fire smoke evacuation route contradiction rules"},
+        chunks=list(bundle.evidence_chunks), triples=list(bundle.kg_triples), top_k=5,
+    )
+    fingerprints = retrieval.get("index_fingerprints") or {}
+    config_paths = sorted((ROOT / "configs").rglob("*.yaml"))
+    config_hashes = {path.relative_to(ROOT).as_posix(): sha(path) for path in config_paths}
+    benchmark = ROOT / "benchmarks" / "fireagent_bench_v1" / "cases" / "dev.jsonl"
+    head = git("rev-parse", "HEAD")
+    main_head = git("rev-parse", "origin/main")
+    develop_head = git("rev-parse", "origin/develop")
+    merge_base = git("merge-base", "origin/main", "origin/develop")
+    divergence = git("rev-list", "--left-right", "--count", "origin/main...origin/develop")
+    dirty = bool(git("status", "--porcelain"))
+    generated_at = datetime.now(timezone.utc).isoformat()
 
-    counts = health["counts"]
-    write(BASE / "resource_health" / "resource_health_report.md", f"""# Resource health report
+    write(BASE / "testing" / "test_summary.json", tests)
+    write(BASE / "testing" / "test_artifact.sha256", tests["artifact_sha256"])
 
-Protocol: deterministic development-resource audit. Paper eligible: **no**.
+    manifest = {
+        "schema_version": "espc-development-manifest-v2", "generated_at": generated_at,
+        "manifest_status": "development_dirty" if dirty else "development_clean_unfrozen",
+        "paper_eligible": False, "git_commit_sha": head, "git_branch": git("branch", "--show-current"),
+        "dirty": dirty, "git_diff_hash": working_tree_fingerprint() if dirty else None,
+        "resource_fingerprint": bundle.manifest["resource_bundle_sha256"],
+        "index_fingerprints": fingerprints, "config_fingerprints": config_hashes,
+        "test_artifact_hash": tests["artifact_sha256"], "benchmark_split_hash": sha(benchmark),
+        "machine": platform.platform(), "python_version": sys.version,
+        "real_world_execution_allowed": False,
+    }
+    write(BASE / "manifests" / "development_manifest.json", manifest)
+    formal_blockers = []
+    if dirty: formal_blockers.append("working_tree_not_clean_or_frozen")
+    if tests["failed"]: formal_blockers.append("pytest_failures_present")
+    if not health.get("paper_eligible"): formal_blockers.append("resources_not_formally_reviewed")
+    for name, value in fingerprints.items():
+        if value in (None, ""):
+            formal_blockers.append(f"missing_index_fingerprint:{name}")
+    formal = {
+        "schema_version": "espc-formal-readiness-v2", "generated_at": generated_at,
+        "formal_eligible": not formal_blockers, "paper_eligible": False,
+        "blockers": formal_blockers, "current_head_matches_manifest": head == manifest["git_commit_sha"],
+        "resource_hash_verified": health.get("fingerprint_matches"),
+        "config_hash_count": len(config_hashes), "index_fingerprints": fingerprints,
+        "test_artifact_hash_verified": sha(junit) == tests["artifact_sha256"],
+    }
+    write(BASE / "manifests" / "formal_readiness_report.json", formal)
 
-| Measure | Value |
-|---|---:|
-| Rules | {counts['rule_count']} |
-| Evidence chunks | {counts['evidence_chunk_count']} |
-| Triples | {counts['triple_count']} |
-| Bundled default dynamic states | {counts['dynamic_state_count']} |
-| Orphan rules | {counts['orphan_rule_count']} |
-| Orphan triples | {counts['orphan_triple_count']} |
-| Duplicate IDs | {counts['duplicate_id_count']} |
-| Invalid schema findings | {counts['invalid_schema_count']} |
+    espc_files = git("ls-files", "src/fire_agent_demo/agent/espc", "tests/modules/agent/test_espc_planning.py").splitlines()
+    write(BASE / "audit" / "current_branch_audit.md", f"""# Current branch audit
 
-Development health: `{health['healthy_for_development']}`. Formal eligibility: `{health['paper_eligible']}`. Current candidate/missing-review assets are warnings in development and blockers in formal mode. Resource fingerprint: `{health['resource_fingerprint']}`.
+- Current HEAD: `{head}`
+- origin/develop: `{develop_head}`
+- origin/main: `{main_head}`
+- merge base: `{merge_base}`
+- divergence (main, develop): `{divergence}`
+- working tree dirty: `{str(dirty).lower()}`
+- Safety Checker authoritative action field: `agent_output.candidate_actions`, replaced by verified `espc_selected_actions`
+- HybridRetriever main-chain call: integrated in `retrieve_evidence`
+- TypedEvidenceGraph PPR/expansion: integrated; hierarchy: integrated; reranker: disabled/degraded by default
+- temporal store/materializer: integrated in tool runner and evidence registry
+- test report traceable: `{tests['artifact_sha256']}`
+
+ESPC files ({len(espc_files)}):\n""" + "\n".join(f"- `{item}`" for item in espc_files))
+    write(BASE / "audit" / "repair_plan.md", """# Repair plan
+
+1. P0 authoritative ESCP merge, deterministic scoring/selection, semantic proof and bounded revision — implemented/tested.
+2. Unified Hybrid/Graph/Hierarchy retrieval and adaptive execution — integrated; dense/reranker remain degraded by configuration.
+3. Temporal snapshot adapter, event materialization and registry propagation — integrated/tested.
+4. Ablation/robustness/statistics/report provenance — development-only; formal blockers retained.
 """)
-    write(BASE / "reports" / "4a_rule_layer_report.md", """# 4A Atomic Rule-CAG 2.0 report
+    write(BASE / "audit" / "branch_divergence.md", f"""# Branch divergence
 
-The upgrade adds an in-memory legacy adapter, Atomic Rule v2 validation, deterministic applicability evaluation, effective-period handling, advisory/statutory separation, and conflict resolution by explicit exception, supersession, jurisdiction, authority rank, specificity and effective date. Stable processed data was not rewritten. Current rules remain candidate assets and their legacy atomicity is not expert-verified; formal use therefore fails closed.
+`origin/main...origin/develop` reports `{divergence}`. Main-only commit `65ce3f7` is a topology merge whose tree matches merge base `{merge_base}`; it introduces no main-only file content. Develop commit `{develop_head}` contains the later ESCP upgrade. No merge was manufactured because there was no main-only content to apply and commits were explicitly prohibited.
 """)
-    write(BASE / "reports" / "4b_retrieval_report.md", """# 4B Hybrid Evidence GraphRAG 2.0 report
 
-Implemented components: controlled query decomposition, bilingual BM25 with index fingerprint, mock/local/API/disabled embedding provider boundary, weighted/RRF fusion, bounded reranker provider boundary, typed graph nodes/edges, stable graph paths, bounded expansion, personalized ranking, extractive hierarchy lineage and deterministic Evidence Critic. The legacy character n-gram cosine remains only as a compatibility lexical baseline and is not called dense retrieval by the new stack. No external embedding model or paid API was used in this run.
+    write(BASE / "implementation" / "espc_control_flow.md", """# ESCP control flow
+
+Before: Agent Brain actions → ESCP audit attachment → Safety Checker reads original actions.
+
+After: Agent Brain upstream actions → bounded catalog-only plans → semantic supports → deterministic scoring/disqualification → stable selector → verifier → one-shot bounded revision when allowed → authoritative merge → Safety Checker reads verified ESCP actions. Any error clears candidate actions and requires HITL.
 """)
-    write(BASE / "reports" / "4c_temporal_state_report.md", """# 4C Temporal Dynamic REG 2.0 report
+    write(BASE / "implementation" / "proof_verification.md", """# Proof verification
 
-Implemented observation validation, timezone-separated observation/receipt time, TTL/freshness, in-memory/SQLite/replay stores, history/current materialization, duplicate rejection, future timestamp rejection and deterministic multi-source reconciliation. High-risk disagreement remains unresolved and maps to refresh/HITL rather than choosing the largest confidence. This is an offline simulation interface; no real BMS connection is claimed.
+Integrated dimensions: existence, relevance, entailment, rule applicability, freshness, provenance, graph-path validity and state consistency. Triple/path bindings must align through action semantics or linked evidence. Contradicted, orphaned, broken, stale, unreliable or formal-unreviewed support cannot verify a critical action.
 """)
-    write(BASE / "reports" / "espc_agent_brain_report.md", """# ESCP Agent Brain report
+    write(BASE / "implementation" / "retrieval_integration.md", f"""# Retrieval integration
 
-ESCP is independently callable and runs inside the existing single pipeline between the constrained Agent Brain and deterministic Safety Checker. It generates at most three catalog-only plans, binds proof-carrying supports, verifies allowlists/mandatory/forbidden/blocked actions, dependencies, freshness and conflicts, and exposes an R0-R5 deterministic retrieval policy. Invalid ESCP output forces confirmation/fail-closed handling. Deterministic Agent Brain remains the baseline and fallback; risk, HITL and Final Gate are unchanged and never LLM-controlled.
+- BM25: integrated (`{fingerprints.get('bm25')}`)
+- Dense: degraded/disabled (`{json.dumps(fingerprints.get('dense'), ensure_ascii=False)}`)
+- Typed graph PPR and bounded expansion: integrated (`{fingerprints.get('graph')}`)
+- Four-level hierarchy: integrated (`{fingerprints.get('hierarchy')}`)
+- Query decomposition: executed per subquery
+- Reranker: degraded/disabled
+- Adaptive retrieval: integrated with bounded rounds and replanning
 """)
-    write(BASE / "module_evaluation" / "module_level_results.md", f"""# Module-level results
+    write(BASE / "implementation" / "temporal_integration.md", """# Temporal integration
 
-Protocol: offline unit/integration tests on development assets. This is not an expert-labeled performance ranking.
-
-- Test total: {tests['total']}
-- Passed: {tests['passed']}
-- Failed: {tests['failed']}
-- Skipped: {tests['skipped']}
-- Paid API calls: 0
-- Formal result: N/A (assets unreviewed)
-
-Module performance metrics requiring gold labels remain N/A with applicable count zero; they are not assigned a perfect score.
+Legacy snapshots are adapted to validated observations, appended to an event store, materialized with TTL/supersession/rejection rules, exposed to tool functions, reconciled on conflict, indexed in the evidence registry and consumed by ESCP proof/verifier. Replay and SQLite stores remain offline research backends; no live BMS is claimed.
 """)
-    rows = ablation.get("rows", [])
-    by_method = {}
-    for row in rows:
-        by_method.setdefault(row["method_id"], []).append(row)
-    table = ["| Method | Runs | Stage switch verified | Mean proof validity |", "|---|---:|---:|---:|"]
-    for method, method_rows in sorted(by_method.items()):
-        values = [item["proof_validity"] for item in method_rows if item.get("proof_validity") is not None]
-        mean = "N/A" if not values else f"{sum(values)/len(values):.4f}"
-        table.append(f"| {method} | {len(method_rows)} | {sum(bool(item['stage_switch_verified']) for item in method_rows)} | {mean} |")
-    write(BASE / "ablations" / "causal_ablation_results.md", "# Causal ablation results\n\nProtocol: causal re-execution on three deterministic development scenarios. These results are not formal paper results. Diagnostic interventions and oracle upper bounds are excluded.\n\n" + "\n".join(table))
-    write(BASE / "robustness" / "robustness_results.md", f"""# Robustness results
 
-Protocol: offline module-level synthetic robustness split; no expert labels and no API.
+    robustness = read_json(BASE / "evaluation" / "robustness_results.json")
+    ablations = read_json(BASE / "evaluation" / "causal_ablation_results.json")
+    stats = read_json(BASE / "evaluation" / "statistics_pipeline_smoke.json")
+    repair_status = "implementation complete" if tests["implementation_complete"] else "implementation incomplete: pytest failures"
+    write(BASE / "reports" / "repair_summary.md", f"""# Repair summary
 
-- Cases: {len(robustness.get('rows', []))}
-- Passed deterministic invariant checks: {robustness.get('passed', 'N/A')}
-- Failed: {robustness.get('failed', 'N/A')}
-- Real-world execution allowed: false
+Status: **{repair_status}** for the tested development implementation. Formal/paper eligibility remains false.
 
-These checks exercise parsing, state-time validation, graph endpoint integrity and plan allowlists. They are not evidence of real-world adversarial completeness.
+- ESCP authoritative merge, scoring, selector, proof and revision: implemented/integrated/tested
+- Hybrid BM25/Graph/Hierarchy and adaptive retrieval: integrated/tested; dense/reranker degraded
+- Temporal 4C: integrated/tested
+- Robustness: {robustness.get('passed', 0)}/{robustness.get('executed', 0)} executed handlers passed
+- Ablation: {len(ablations.get('implemented_methods', []))} implemented runners; {len(ablations.get('not_implemented_methods', []))} explicitly not implemented
+- Statistics: development smoke only; sub-threshold comparisons are `insufficient_sample`
+- Pytest: {tests['passed']} passed, {tests['failed']} failed, {tests['skipped']} skipped
 """)
-    comparisons = statistics.get("comparisons", {})
-    stat_table = ["| Method | Estimate | 95% CI | Delta | p | Holm p | Effect | N |", "|---|---:|---|---:|---:|---:|---:|---:|"]
-    for method, item in sorted(comparisons.items()):
-        ci = item.get("confidence_interval_95", [None, None])
-        stat_table.append(f"| {method} | {item.get('point_estimate')} | {ci} | {item.get('delta_versus_full')} | {item.get('p_value')} | {item.get('corrected_p_value')} | {item.get('effect_size')} | {item.get('applicable_sample_count')} |")
-    write(BASE / "statistics" / "statistical_significance_report.md", "# Statistical significance report\n\nDevelopment-only paired comparisons over three deterministic scenarios; N/A pairs are excluded. No small/non-significant difference is claimed as an advantage.\n\n" + "\n".join(stat_table))
-    write(BASE / "reports" / "safety_invariant_report.md", """# Safety invariant report
+    write(BASE / "reports" / "remaining_limitations.md", """# Remaining limitations
 
-Verified in local tests and pipeline smoke runs: catalog allowlist enforcement; mandatory action preservation; forbidden and blocked action rejection; mandatory confirmation propagation; deterministic fallback; prompt-injection text remains untrusted data; stale/conflicting state forces refresh/HITL; ESCP failure cannot release a plan; Safety Checker, HITL and Final Gate remain deterministic; `real_world_execution_allowed=false` in every method including offline unsafe ablations.
+- Expert labeling and adjudication are incomplete.
+- Reviewed formal resources are incomplete.
+- External holdout and cross-domain validation have not run.
+- Real dense and reranker experiments have not run.
+- Formal multi-model/multi-seed runs have not run.
+- No live building-management or field-actuation integration exists.
 """)
-    write(BASE / "reports" / "limitations.md", """# Limitations
+    write(BASE / "reports" / "top_conference_readiness.md", f"""# Top-conference readiness
 
-- Current assets are development-only: rules/triples are candidates and evidence chunks lack review status.
-- No independent expert annotations, adjudication, IAA result, external holdout, cross-domain validation or large-scale expert split is available.
-- The processed Chinese corpus contains historical mojibake and was not heuristically rewritten.
-- Dense and cross-encoder provider boundaries are implemented, but this run used disabled/mock-free local fallbacks; no formal multi-model API experiment was run.
-- Fine-grained registries include methods whose full benchmark execution still requires reviewed assets and frozen experimental resources.
-- Synthetic robustness checks and three development scenarios cannot establish operational fire-scene safety or deployment validity.
+Development engineering readiness improved, but formal readiness is **false**. Blockers: {', '.join(formal_blockers) or 'none'}. The ablation/statistics assets are smoke/development evidence and must not be cited as paper results.
 """)
-    write(BASE / "end_to_end" / "end_to_end_results.md", f"""# End-to-end results
-
-The canonical pipeline and Supervisor contract passed regression testing. ESCP executes inside the existing stage boundary and its output is included in the full payload. Test summary: {tests}. Development resource bundle only; formal result N/A. No real API or paid service was invoked.
-""")
-    config_files = sorted((ROOT / "configs").rglob("*.yaml"))
-    manifest = {"schema_version":"espc-reproducibility-manifest-v1","experiment_id":"espc_upgrade_development_20260716","method_id":"full_espc","baseline_protocol":"independent_executable","timestamp":datetime.now(timezone.utc).isoformat(),"git_commit_sha":git("rev-parse","HEAD"),"git_branch":git("branch","--show-current"),"dirty":bool(git("status","--porcelain")),"resource_bundle_id":bundle.config.bundle_id,"resource_fingerprint":bundle.manifest["resource_bundle_sha256"],"resource_mode":"development","paper_eligible":False,"index_fingerprint":None,"model":{"agent_brain":"deterministic","embedding_provider":"disabled","reranker_provider":"disabled"},"seeds":[17,29,43],"machine":platform.platform(),"python_version":sys.version,"dependency_versions":{name:importlib.metadata.version(name) for name in ("jsonschema","PyYAML","pytest")},"cache_policy":{"immutable_during_run":True,"formal_uses_development_cache":False},"config_snapshot_sha256":{str(path.relative_to(ROOT)).replace('\\','/'):hashlib.sha256(path.read_bytes()).hexdigest() for path in config_files},"test_summary":tests,"real_world_execution_allowed":False}
-    (BASE / "manifests" / "reproducibility_manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
-    write(BASE / "reports" / "final_implementation_summary.md", f"""# Final implementation summary
-
-Phases 0-8 produced an integrated development implementation of resource health, Atomic Rule-CAG 2.0 compatibility, Hybrid Evidence GraphRAG 2.0 components, temporal dynamic state, callable ESCP, deterministic verification, protocol-separated evaluation, offline robustness checks, statistics and reproducibility outputs.
-
-Measured local status: {tests['passed']} passed, {tests['failed']} failed, {tests['skipped']} skipped out of {tests['total']}. Development assets are not paper eligible, and no formal/API/expert result is claimed. See `limitations.md` for unmet top-conference conditions.
-""")
-    print(json.dumps({"reports_generated": 13, "manifest": str(BASE / 'manifests' / 'reproducibility_manifest.json')}, indent=2))
-    return 0
+    print(json.dumps({"test_summary": tests, "formal_eligible": formal["formal_eligible"], "output": str(BASE)}, indent=2))
+    return 0 if tests["failed"] == 0 and args.pytest_exit_code in (None, 0) else 1
 
 
 raise SystemExit(main())

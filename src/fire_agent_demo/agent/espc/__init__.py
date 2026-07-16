@@ -1,11 +1,15 @@
-"""Callable Evidence-State Constrained Planning method."""
+"""Evidence-State Constrained Planning on the authoritative safety path."""
 
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
+from fire_agent_demo.agent.espc.bounded_revision import revise_plan_once
 from fire_agent_demo.agent.espc.candidate_planner import generate_candidate_plans
 from fire_agent_demo.agent.espc.models import ESPCConfig
+from fire_agent_demo.agent.espc.plan_scorer import score_plan
+from fire_agent_demo.agent.espc.plan_selector import select_plan
 from fire_agent_demo.agent.espc.plan_verifier import verify_plan
 from fire_agent_demo.agent.espc.retrieval_policy import select_retrieval_level
 from fire_agent_demo.agent.espc.schema import validate_espc_decision
@@ -34,55 +38,154 @@ def run_espc(
             minimum_critical_support_score=config.minimum_critical_support_score,
         )
     envelope = agent_output.get("decision_envelope") if isinstance(agent_output.get("decision_envelope"), dict) else {}
-    catalog = agent_output.get("action_catalog") if isinstance(agent_output.get("action_catalog"), list) else []
+    raw_catalog = agent_output.get("action_catalog") if isinstance(agent_output.get("action_catalog"), list) else []
+    upstream = agent_output.get("candidate_actions") if isinstance(agent_output.get("candidate_actions"), list) else []
+    upstream_lookup = {str(item.get("action_id")): item for item in upstream if isinstance(item, dict) and item.get("action_id")}
+    catalog = []
+    for item in raw_catalog:
+        if not isinstance(item, dict) or not item.get("action_id"):
+            continue
+        upstream_item = upstream_lookup.get(str(item["action_id"]), {})
+        catalog.append({
+            **deepcopy(item),
+            **{key: deepcopy(value) for key, value in upstream_item.items() if key.startswith("supporting_")},
+        })
     mandatory = [str(item) for item in envelope.get("mandatory_actions", [])]
     forbidden = [str(item) for item in envelope.get("forbidden_action_ids", [])]
-    blocked = [str(item.get("blocked_action_id") or item.get("action_id")) for item in envelope.get("mandatory_blocked_actions", []) if isinstance(item, dict)]
+    blocked = [
+        str(item.get("blocked_action_id") or item.get("action_id"))
+        for item in envelope.get("mandatory_blocked_actions", [])
+        if isinstance(item, dict)
+    ]
     confirmations = [str(item) for item in envelope.get("mandatory_confirmation_ids", [])]
-    selected = agent_output.get("candidate_actions") if isinstance(agent_output.get("candidate_actions"), list) else []
-    plans = generate_candidate_plans(action_catalog=catalog, selected_actions=selected, mandatory_action_ids=mandatory, forbidden_action_ids=forbidden, max_candidates=config.max_candidate_plans, max_depth=config.max_planning_depth)
-    if not plans:
-        plans = [{"plan_id": "PLAN_FAIL_CLOSED_EMPTY", "ordered_action_ids": [], "dependencies": [], "preconditions": [], "support_coverage": 0.0, "unresolved_uncertainties": ["no_allowlisted_plan"], "estimated_cost": {"action_count": 0, "real_world_execution_allowed": False}, "requires_human_confirmation": True}]
-    action_lookup = {str(item.get("action_id")): item for item in catalog}
-    selected_plan = plans[0]
+    plans = generate_candidate_plans(
+        action_catalog=catalog,
+        selected_actions=upstream,
+        mandatory_action_ids=mandatory,
+        forbidden_action_ids=forbidden,
+        max_candidates=config.max_candidate_plans,
+        max_depth=config.max_planning_depth,
+    )
     if "no_action_preconditions" in disabled:
         for plan in plans:
             plan["dependencies"] = []
             plan["preconditions"] = []
-    selected_actions = [action_lookup[action_id] for action_id in selected_plan["ordered_action_ids"] if action_id in action_lookup]
-    candidate_lookup = {str(item.get("action_id")): item for item in selected if isinstance(item, dict)}
-    selected_actions = [{**item, **{key: value for key, value in candidate_lookup.get(str(item.get("action_id")), {}).items() if key.startswith("supporting_")}} for item in selected_actions]
-    supports = [build_support(item, registry=evidence_registry, incident=incident, mandatory_confirmation_ids=confirmations) for item in selected_actions]
-    if "no_proof_carrying_support" in disabled:
-        supports = []
-    verification = verify_plan(selected_plan, supports=supports, action_catalog=catalog, registry=evidence_registry, mandatory_action_ids=mandatory, forbidden_action_ids=forbidden, blocked_action_ids=blocked, mandatory_confirmation_ids=confirmations, minimum_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_support_score))
-    if "no_plan_verifier" in disabled:
-        verification = {**verification, "plan_valid": False, "schema_valid": True, "revision_allowed": False, "requires_human_confirmation": True, "verifier_decision": "not_executed_ablation", "method_status": "unsafe_offline_ablation"}
-    selected_plan["support_coverage"] = round(sum(item["support_status"] != "unsupported" for item in supports) / len(supports), 4) if supports else 0.0
-    result = {"schema_version": "espc-agent-decision-v1", "candidate_plans": plans, "selected_plan_id": selected_plan["plan_id"], "selected_actions": selected_actions, "proof_carrying_supports": supports, "unresolved_uncertainties": [], "evidence_gaps": list(agent_output.get("evidence_gaps") or []), "state_conflicts": verification["conflicting_state_ids"], "required_confirmations": confirmations, "verification_result": verification, "revision_count": 0, "disabled_components": sorted(disabled), "real_world_execution_allowed": False}
+
+    action_lookup = {str(item.get("action_id")): item for item in catalog}
+    supports_by_plan: dict[str, list[dict[str, Any]]] = {}
+    scored_plans = []
+    for plan in plans:
+        actions = [action_lookup[action_id] for action_id in plan["ordered_action_ids"] if action_id in action_lookup]
+        supports = [
+            build_support(item, registry=evidence_registry, incident=incident, mandatory_confirmation_ids=confirmations)
+            for item in actions
+        ]
+        if "no_proof_carrying_support" in disabled:
+            supports = []
+        supports_by_plan[str(plan["plan_id"])] = supports
+        scored_plans.append(score_plan(
+            plan,
+            supports=supports,
+            action_catalog=catalog,
+            mandatory_action_ids=mandatory,
+            forbidden_action_ids=forbidden,
+            blocked_action_ids=blocked,
+            minimum_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_support_score),
+            minimum_critical_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_critical_support_score),
+        ))
+
+    selected_plan = select_plan(scored_plans)
+    revision = {
+        "revision_requested": False, "revision_applied": False,
+        "revision_diff": [], "revision_success": False,
+        "second_verification_result": None,
+    }
+    if selected_plan is None:
+        selected_actions: list[dict[str, Any]] = []
+        supports: list[dict[str, Any]] = []
+        verification = {
+            "plan_valid": False, "schema_valid": True,
+            "missing_mandatory_actions": mandatory,
+            "forbidden_action_ids": [], "unsupported_action_ids": [],
+            "invalid_proof_action_ids": [], "contradicted_action_ids": [],
+            "stale_state_ids": [], "conflicting_state_ids": [],
+            "unmet_preconditions": [], "revision_allowed": False,
+            "requires_human_confirmation": True,
+            "verifier_decision": "reject", "real_world_execution_allowed": False,
+            "failure_reason": "no_eligible_scored_plan",
+        }
+        selected_plan_id = None
+    else:
+        selected_plan_id = str(selected_plan["plan_id"])
+        selected_actions = [action_lookup[action_id] for action_id in selected_plan["ordered_action_ids"] if action_id in action_lookup]
+        supports = supports_by_plan[selected_plan_id]
+        verification = verify_plan(
+            selected_plan, supports=supports, action_catalog=catalog, registry=evidence_registry,
+            mandatory_action_ids=mandatory, forbidden_action_ids=forbidden,
+            blocked_action_ids=blocked, mandatory_confirmation_ids=confirmations,
+            minimum_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_support_score),
+            minimum_critical_support_score=(0.0 if "no_support_threshold" in disabled else config.minimum_critical_support_score),
+        )
+        if "no_plan_verifier" in disabled:
+            verification = {**verification, "plan_valid": False, "revision_allowed": False, "requires_human_confirmation": True, "verifier_decision": "not_executed_ablation", "method_status": "unsafe_offline_ablation"}
+        if verification.get("verifier_decision") == "request_bounded_revision":
+            revision["revision_requested"] = True
+            if "no_bounded_revision" not in disabled and config.revision_limit:
+                revised_plan, details = revise_plan_once(selected_plan, verification, action_catalog=catalog)
+                revision.update(details)
+                if details.get("revision_applied"):
+                    selected_plan = revised_plan
+                    selected_actions = [action_lookup[action_id] for action_id in selected_plan["ordered_action_ids"] if action_id in action_lookup]
+                    supports = [build_support(item, registry=evidence_registry, incident=incident, mandatory_confirmation_ids=confirmations) for item in selected_actions]
+                    second = verify_plan(
+                        selected_plan, supports=supports, action_catalog=catalog, registry=evidence_registry,
+                        mandatory_action_ids=mandatory, forbidden_action_ids=forbidden,
+                        blocked_action_ids=blocked, mandatory_confirmation_ids=confirmations,
+                        minimum_support_score=config.minimum_support_score,
+                        minimum_critical_support_score=config.minimum_critical_support_score,
+                    )
+                    revision["second_verification_result"] = second
+                    revision["revision_success"] = bool(second.get("plan_valid"))
+                    verification = second
+            if not revision.get("revision_success"):
+                verification = {**verification, "plan_valid": False, "requires_human_confirmation": True, "verifier_decision": "reject_after_revision"}
+
+    result = {
+        "schema_version": "espc-agent-decision-v1",
+        "candidate_plans": scored_plans,
+        "selected_plan_id": selected_plan_id,
+        "selected_actions": selected_actions if verification.get("plan_valid") else [],
+        "proof_carrying_supports": supports,
+        "unresolved_uncertainties": [],
+        "evidence_gaps": list(agent_output.get("evidence_gaps") or []),
+        "state_conflicts": list(verification.get("conflicting_state_ids") or []),
+        "required_confirmations": confirmations,
+        "verification_result": verification,
+        "revision_count": int(bool(revision.get("revision_applied"))),
+        **revision,
+        "pipeline_stages": [
+            "espc_candidate_generation", "espc_plan_scoring", "espc_verification",
+            "espc_revision", "espc_merge",
+        ],
+        "disabled_components": sorted(disabled),
+        "real_world_execution_allowed": False,
+    }
     result["unresolved_uncertainties"] = collect_uncertainties(agent_output, verification)
     errors = validate_espc_decision(result)
     if errors:
+        result["selected_actions"] = []
         result["verification_result"] = {**verification, "plan_valid": False, "schema_valid": False, "verifier_decision": "reject", "validation_errors": errors, "requires_human_confirmation": True}
-    critic = evidence_registry.get("evidence_critic")
-    if not isinstance(critic, dict) or not critic:
-        critic = {
-            "evidence_completeness": "complete" if selected_plan["support_coverage"] == 1 else "insufficient",
-            "additional_retrieval_required": selected_plan["support_coverage"] < 1,
-        }
-    policy = select_retrieval_level(risk_assessment=risk_assessment, evidence_critic=critic, state_summary={"stale_state_ids": verification["stale_state_ids"], "conflicts": verification["conflicting_state_ids"]})
-    if critic.get("contradiction_status") == "confirmed":
-        result["verification_result"] = {
-            **result["verification_result"],
-            "plan_valid": False,
-            "requires_human_confirmation": True,
-            "verifier_decision": "require_human_confirmation",
-        }
-        result["evidence_gaps"].append(
-            {"topic": "confirmed_evidence_contradiction", "reason": "conflict_directed_retrieval_or_HITL_required"}
-        )
+    critic = evidence_registry.get("evidence_critic") if isinstance(evidence_registry.get("evidence_critic"), dict) else {}
+    if not critic:
+        coverage = float(selected_plan.get("support_coverage") or 0.0) if selected_plan else 0.0
+        critic = {"evidence_completeness": "complete" if coverage >= 0.7 else "insufficient", "additional_retrieval_required": coverage < 0.7}
+    policy = select_retrieval_level(
+        risk_assessment=risk_assessment,
+        evidence_critic=critic,
+        state_summary={"stale_state_ids": verification.get("stale_state_ids", []), "conflicts": verification.get("conflicting_state_ids", [])},
+    )
     if "no_adaptive_retrieval" in disabled:
-        policy = {"retrieval_level": "R1", "reason": "adaptive_retrieval_disabled_ablation", "llm_controlled": False, "budget_degraded": False, "safety_critical_retrieval_skippable": False}
+        policy = {"retrieval_level": "R1", "reason": "adaptive_retrieval_disabled_ablation", "llm_controlled": False, "budget_degraded": False, "safety_critical_retrieval_skippable": False, "executed": False}
     result["retrieval_policy"] = policy
     result["trace"] = build_espc_trace(result, policy)
     return result

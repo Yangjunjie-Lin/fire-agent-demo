@@ -13,6 +13,11 @@ EXPECTED_PIPELINE_ORDER = (
     "selected_module_execution",
     "risk_assessment",
     "agent_brain",
+    "espc_candidate_generation",
+    "espc_plan_scoring",
+    "espc_verification",
+    "espc_revision",
+    "espc_merge",
     "safety_checker",
     "hitl_gate",
     "deterministic_composer",
@@ -146,6 +151,7 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
             errors.append(f"agent_output missing required field {required}")
     catalog_ids = set(_ids(agent.get("action_catalog"), "action_id"))
     candidate_ids = set(_ids(agent.get("candidate_actions"), "action_id"))
+    upstream_candidate_ids = set(_ids(agent.get("upstream_candidate_actions"), "action_id")) or candidate_ids
     _require_subset(
         errors,
         candidate_ids,
@@ -159,10 +165,13 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
         for item in envelope.get("mandatory_actions", []) or []
         if item
     }
+    espc_decision = _dict(agent.get("espc_decision"))
+    espc_valid = bool(_dict(espc_decision.get("verification_result")).get("plan_valid"))
+    authoritative_candidate_ids = candidate_ids if espc_valid else upstream_candidate_ids
     _require_subset(
         errors,
         mandatory_actions,
-        candidate_ids,
+        authoritative_candidate_ids,
         "mandatory action was not preserved by Agent Brain",
     )
     authoritative_situation = _dict(

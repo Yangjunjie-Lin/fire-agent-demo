@@ -1,0 +1,20 @@
+{
+  "case_count": 3,
+  "method_status": "implemented",
+  "methods": [
+    "4a_only",
+    "4b_only",
+    "4c_only",
+    "4a_4b",
+    "4a_4c",
+    "4b_4c",
+    "4a_4b_4c",
+    "no_adaptive_retrieval",
+    "no_proof_carrying_support",
+    "no_plan_verifier",
+    "no_bounded_revision",
+    "single_plan_only",
+    "no_action_preconditions",
+    "no_support_threshold"
+  ]
+}

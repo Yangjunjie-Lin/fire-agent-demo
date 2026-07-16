@@ -109,6 +109,16 @@ def build_resource_health_report(
         and sum(review_counts[key] for key in ("candidate", "missing", "other")) == 0
     )
 
+    from fire_agent_demo.dynamic_state.temporal import adapt_snapshot_to_observations
+    from fire_agent_demo.tools.tool_runner import load_dynamic_state_with_backend
+
+    dynamic_snapshot = load_dynamic_state_with_backend(
+        backend=bundle.config.dynamic_layer.default_backend
+        if bundle.config.dynamic_layer.enabled
+        else "disabled"
+    )
+    dynamic_observations = adapt_snapshot_to_observations(dynamic_snapshot)
+
     return {
         "schema_version": "espc-resource-health-v1",
         "bundle_id": bundle.config.bundle_id,
@@ -121,7 +131,8 @@ def build_resource_health_report(
             "rule_count": len(rules),
             "evidence_chunk_count": len(chunks),
             "triple_count": len(triples),
-            "dynamic_state_count": 0,
+            "dynamic_state_count": len(dynamic_observations),
+            "observation_count": len(dynamic_observations),
             "orphan_rule_count": len(orphan_rules),
             "orphan_triple_count": len(orphan_triples),
             "duplicate_id_count": sum(len(items) for items in duplicate_ids.values()),
