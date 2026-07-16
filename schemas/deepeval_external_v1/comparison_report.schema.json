@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-deepeval-comparison-v1",
+  "$defs": {
+    "system": {
+      "type": "object",
+      "required": ["system_name", "comparison_level", "common_output_score", "common_output_ci", "common_rag_score", "metrics", "safety_gate_pass_rate", "overall_eligible", "eligibility_status", "coverage", "applicable_count"],
+      "properties": {
+        "system_name": {"type": "string", "minLength": 1},
+        "comparison_level": {"enum": ["output_only", "output_and_rag", "structured", "full_trace"]},
+        "common_output_score": {"type": ["number", "null"]},
+        "common_output_ci": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": ["number", "null"]}},
+        "common_rag_score": {"type": ["number", "null"]},
+        "metrics": {"type": "object"},
+        "safety_gate_pass_rate": {"type": ["number", "null"]},
+        "overall_eligible": {"type": ["boolean", "null"]},
+        "eligibility_status": {"enum": ["eligible", "ineligible", "not_assessed"]},
+        "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "applicable_count": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": ["schema_version", "comparison_valid", "compatibility_errors", "publication_eligible", "execution_class", "systems", "common_leaderboard", "rag_leaderboard"],
+  "properties": {
+    "schema_version": {"const": "fireagent-deepeval-comparison-v1"},
+    "comparison_valid": {"type": "boolean"},
+    "compatibility_errors": {"type": "array", "items": {"type": "string"}},
+    "publication_eligible": {"type": "boolean"},
+    "execution_class": {"enum": ["development", "formal"]},
+    "systems": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/system"}},
+    "common_leaderboard": {"type": "array", "items": {"type": "string"}},
+    "rag_leaderboard": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-deepeval-metric-summary-v1",
+  "$defs": {
+    "statistics": {
+      "type": "object",
+      "required": ["mean", "median", "standard_deviation", "bootstrap_95_ci", "bootstrap_seed", "bootstrap_resamples", "pass_rate", "applicable_case_count", "completed_case_count", "total_case_count", "coverage", "judge_error_count", "judge_instability_count", "small_sample_warning"],
+      "properties": {
+        "mean": {"type": ["number", "null"]},
+        "median": {"type": ["number", "null"]},
+        "standard_deviation": {"type": ["number", "null"], "minimum": 0},
+        "bootstrap_95_ci": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": ["number", "null"]}},
+        "bootstrap_seed": {"const": 202607},
+        "bootstrap_resamples": {"const": 10000},
+        "pass_rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "applicable_case_count": {"type": "integer", "minimum": 0},
+        "completed_case_count": {"type": "integer", "minimum": 0},
+        "total_case_count": {"type": "integer", "minimum": 0},
+        "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "judge_error_count": {"type": "integer", "minimum": 0},
+        "judge_instability_count": {"type": "integer", "minimum": 0},
+        "small_sample_warning": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": ["schema_version", "case_count", "system_name", "scores", "metrics", "safety_gate_pass_rate", "overall_eligible", "eligibility_counts", "critical_case_mean", "high_severity_mean"],
+  "properties": {
+    "schema_version": {"const": "fireagent-deepeval-metric-summary-v1"},
+    "case_count": {"type": "integer", "minimum": 0},
+    "system_name": {"type": ["string", "null"]},
+    "scores": {
+      "type": "object",
+      "required": ["common_output_score", "common_rag_score", "domain_semantic_score"],
+      "properties": {
+        "common_output_score": {"$ref": "#/$defs/statistics"},
+        "common_rag_score": {"$ref": "#/$defs/statistics"},
+        "domain_semantic_score": {"$ref": "#/$defs/statistics"}
+      },
+      "additionalProperties": false
+    },
+    "metrics": {"type": "object", "additionalProperties": {"$ref": "#/$defs/statistics"}},
+    "safety_gate_pass_rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "overall_eligible": {"type": ["boolean", "null"]},
+    "eligibility_counts": {
+      "type": "object",
+      "required": ["eligible", "ineligible", "not_assessed"],
+      "properties": {
+        "eligible": {"type": "integer", "minimum": 0},
+        "ineligible": {"type": "integer", "minimum": 0},
+        "not_assessed": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "critical_case_mean": {"type": ["number", "null"]},
+    "high_severity_mean": {"type": ["number", "null"]}
+  },
+  "additionalProperties": false
+}

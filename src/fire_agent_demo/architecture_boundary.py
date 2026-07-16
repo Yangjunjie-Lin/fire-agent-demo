@@ -17,6 +17,8 @@ ALLOWED_PROVIDER_IMPORT_PATHS = frozenset(
     {
         "src/fire_agent_demo/llm/client.py",
         "src/fire_agent_demo/agent/llm_brain.py",
+        # Separate black-box evaluation boundary; never imported by runtime code.
+        "src/fire_agent_demo/evaluation/external/deepeval_v1/providers/openai_compatible_judge.py",
     }
 )
 RUNTIME_SECRET_SCAN_PREFIXES = (
