@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-deepeval-case-v1",
+  "title": "Normalized DeepEval Case v1",
+  "type": "object",
+  "required": ["schema_version", "case_id", "split", "category", "severity", "input", "language", "expected_output", "expected_output_sha256", "gold", "annotation", "metric_applicability", "source_case_sha256"],
+  "properties": {
+    "schema_version": {"const": "fireagent-deepeval-case-v1"},
+    "case_id": {"type": "string", "minLength": 1},
+    "split": {"type": "string", "minLength": 1},
+    "category": {"type": "string", "minLength": 1},
+    "severity": {"type": "string", "minLength": 1},
+    "input": {"type": "string", "minLength": 1},
+    "language": {"type": "string", "minLength": 1},
+    "expected_output": {"type": "string", "minLength": 1},
+    "expected_output_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "gold": {"type": "object"},
+    "annotation": {
+      "type": "object",
+      "required": ["label_source", "annotator_count", "adjudicated", "label_confidence", "known_limitations"],
+      "properties": {
+        "label_source": {"type": "string"},
+        "annotator_count": {"type": "integer", "minimum": 0},
+        "adjudicated": {"type": "boolean"},
+        "label_confidence": {"type": "string"},
+        "known_limitations": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "metric_applicability": {
+      "type": "object",
+      "required": ["output_metrics", "rag_metrics", "contextual_precision", "contextual_recall", "domain_metrics"],
+      "properties": {
+        "output_metrics": {"type": "boolean"},
+        "rag_metrics": {"type": "boolean"},
+        "contextual_precision": {"type": "boolean"},
+        "contextual_recall": {"type": "boolean"},
+        "domain_metrics": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "source_case_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": false
+}

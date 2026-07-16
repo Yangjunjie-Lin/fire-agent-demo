@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fireagent-deepeval-metric-result-v1",
+  "type": "object",
+  "required": ["metric_id", "display_name", "metric_origin", "score", "threshold", "passed", "applicable", "status", "reason", "repetitions", "repetition_statistics", "judge_instability", "rubric_sha256"],
+  "properties": {
+    "metric_id": {"type": "string", "minLength": 1},
+    "display_name": {"type": "string", "minLength": 1},
+    "metric_origin": {"enum": ["deepeval_standard", "fireagent_domain_geval"]},
+    "score": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "threshold": {"type": "number", "minimum": 0, "maximum": 1},
+    "passed": {"type": ["boolean", "null"]},
+    "applicable": {"type": "boolean"},
+    "status": {"enum": ["completed", "not_applicable", "judge_error"]},
+    "reason": {"type": "string"},
+    "repetitions": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}},
+    "repetition_statistics": {
+      "type": "object",
+      "properties": {
+        "mean": {"type": "number", "minimum": 0, "maximum": 1},
+        "median": {"type": "number", "minimum": 0, "maximum": 1},
+        "min": {"type": "number", "minimum": 0, "maximum": 1},
+        "max": {"type": "number", "minimum": 0, "maximum": 1},
+        "standard_deviation": {"type": "number", "minimum": 0},
+        "pass_agreement": {"type": "number", "minimum": 0, "maximum": 1}
+      },
+      "additionalProperties": false
+    },
+    "judge_instability": {"type": "boolean"},
+    "rubric_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": false
+}
