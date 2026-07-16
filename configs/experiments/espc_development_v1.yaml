@@ -1,0 +1,12 @@
+schema_version: espc-experiment-config-v1
+experiment_id: espc_development_v1
+method_id: full_espc
+baseline_protocol: independent_executable
+resource_bundle_id: fireagent_resources_default_v1
+asset_mode: development
+paper_eligible: false
+seeds: [17, 29, 43]
+embedding_provider: disabled
+reranker_provider: disabled
+agent_brain_mode: deterministic
+real_world_execution_allowed: false

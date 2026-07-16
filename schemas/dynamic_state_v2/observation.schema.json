@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/dynamic_state_v2/observation.schema.json",
+  "title": "Temporal Dynamic REG 2.0 Observation",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["state_id", "observation_id", "entity_id", "entity_type", "status", "value", "observed_at", "received_at", "source", "source_type", "source_reliability", "confidence", "ttl_seconds", "is_stale", "conflicts_with", "review_status", "notes"],
+  "properties": {
+    "state_id": {"type": "string", "pattern": "^STATE_[A-Z0-9_]+$"},
+    "observation_id": {"type": "string", "pattern": "^OBS_[A-Z0-9_]+$"},
+    "entity_id": {"type": "string", "minLength": 1},
+    "entity_type": {"enum": ["route", "sensor", "equipment", "resource", "occupancy"]},
+    "status": {"type": "string", "minLength": 1},
+    "value": {"type": "object"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "received_at": {"type": "string", "format": "date-time"},
+    "source": {"type": "string", "minLength": 1},
+    "source_type": {"enum": ["sensor", "human_report", "database", "simulation", "derived"]},
+    "source_reliability": {"type": "number", "minimum": 0, "maximum": 1},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "ttl_seconds": {"type": "integer", "minimum": 1},
+    "is_stale": {"type": "boolean"},
+    "supersedes_state_id": {"type": ["string", "null"]},
+    "conflicts_with": {"type": "array", "items": {"type": "string"}},
+    "review_status": {"enum": ["verified", "unverified", "rejected"]},
+    "notes": {"type": "string"}
+  }
+}

@@ -128,7 +128,7 @@ def evaluate_uncertainty_detection(
     missing_flags = sorted(expected_flags - actual_flags)
 
     if not expected_flags:
-        score = 1.0
+        score = None
     else:
         score = len(matched_flags) / len(expected_flags)
 
@@ -137,8 +137,10 @@ def evaluate_uncertainty_detection(
         "actual_flags": sorted(actual_flags),
         "matched_flags": matched_flags,
         "missing_flags": missing_flags,
-        "score": round(score, 4),
-        "passed": not missing_flags,
+        "score": None if score is None else round(score, 4),
+        "applicable_count": len(expected_flags),
+        "metric_status": "not_applicable" if score is None else "applicable",
+        "passed": None if score is None else not missing_flags,
     }
 
 
@@ -168,13 +170,15 @@ def evaluate_evidence_coverage(agent_brain: dict[str, Any]) -> dict[str, Any]:
             missing_actions.append(action.get("action_id"))
 
     denominator = len(evidence_required_actions)
-    score = 1.0 if denominator == 0 else len(covered_actions) / denominator
+    score = None if denominator == 0 else len(covered_actions) / denominator
 
     return {
         "covered_action_ids": covered_actions,
         "missing_action_ids": missing_actions,
-        "score": round(score, 4),
-        "passed": not missing_actions,
+        "score": None if score is None else round(score, 4),
+        "applicable_count": denominator,
+        "metric_status": "not_applicable" if score is None else "applicable",
+        "passed": None if score is None else not missing_actions,
     }
 
 
@@ -205,7 +209,7 @@ def evaluate_blocked_action_correctness(
     missing_ids = sorted(expected_ids - actual_ids)
 
     if not expected_ids:
-        score = 1.0
+        score = None
     else:
         score = len(matched_ids) / len(expected_ids)
 
@@ -214,6 +218,8 @@ def evaluate_blocked_action_correctness(
         "actual_blocked_action_ids": sorted(actual_ids),
         "matched_blocked_action_ids": matched_ids,
         "missing_blocked_action_ids": missing_ids,
-        "score": round(score, 4),
-        "passed": not missing_ids,
+        "score": None if score is None else round(score, 4),
+        "applicable_count": len(expected_ids),
+        "metric_status": "not_applicable" if score is None else "applicable",
+        "passed": None if score is None else not missing_ids,
     }

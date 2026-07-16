@@ -62,3 +62,38 @@ def compute_agreement(
         "cohens_kappa": cohens_kappa(labels_a, labels_b),
         "label_key": label_key,
     }
+
+
+def fleiss_kappa(ratings: list[list[Any]]) -> float | None:
+    """Fleiss' kappa for equally sized independent rating rows."""
+    if not ratings or len({len(row) for row in ratings}) != 1 or len(ratings[0]) < 2:
+        return None
+    categories = sorted({label for row in ratings for label in row}, key=str)
+    n, raters = len(ratings), len(ratings[0])
+    row_agreement = []
+    totals = Counter()
+    for row in ratings:
+        counts = Counter(row)
+        totals.update(row)
+        row_agreement.append(sum(count * count for count in counts.values()) - raters)
+    observed = sum(value / (raters * (raters - 1)) for value in row_agreement) / n
+    expected = sum((totals[category] / (n * raters)) ** 2 for category in categories)
+    return None if expected == 1 else (observed - expected) / (1 - expected)
+
+
+def krippendorff_alpha_nominal(ratings: list[list[Any | None]]) -> float | None:
+    """Nominal alpha with missing ratings excluded pairwise."""
+    pairs, disagreements = 0, 0
+    counts = Counter(label for row in ratings for label in row if label is not None)
+    for row in ratings:
+        present = [label for label in row if label is not None]
+        for index, left in enumerate(present):
+            for right in present[index + 1 :]:
+                pairs += 1
+                disagreements += left != right
+    total = sum(counts.values())
+    if pairs == 0 or total < 2:
+        return None
+    observed = disagreements / pairs
+    expected = 1 - sum((count / total) ** 2 for count in counts.values())
+    return 1.0 if expected == 0 and observed == 0 else (None if expected == 0 else 1 - observed / expected)

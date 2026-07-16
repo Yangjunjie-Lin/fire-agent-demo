@@ -7,6 +7,8 @@ selected modules.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any
 
 
@@ -18,13 +20,138 @@ def _safe_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
+def _stable_id(prefix: str, payload: Any) -> str:
+    digest = hashlib.sha256(
+        json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()[:16].upper()
+    return f"{prefix}_{digest}"
+
+
+def _source_document_id(item: dict[str, Any]) -> str:
+    return str(
+        item.get("source_document_id")
+        or item.get("document_id")
+        or item.get("source_id")
+        or item.get("source_group")
+        or ""
+    ).strip()
+
+
+def _graph_path_record(path: dict[str, Any], supporting_chunk_id: str) -> dict[str, Any]:
+    node_ids = [str(item) for item in _safe_list(path.get("node_ids"))]
+    if not node_ids:
+        node_ids = [
+            str(path.get("from_triple_id") or ""),
+            str(path.get("via_entity") or ""),
+            supporting_chunk_id,
+        ]
+        node_ids = [item for item in node_ids if item]
+    edge_ids = [str(item) for item in _safe_list(path.get("edge_ids"))]
+    if not edge_ids and path.get("relation"):
+        edge_ids = [_stable_id("EDGE", [node_ids, path.get("relation")])]
+    path_id = str(path.get("graph_path_id") or "").strip() or _stable_id(
+        "PATH", [node_ids, edge_ids, supporting_chunk_id]
+    )
+    score = float(path.get("path_score") or path.get("score") or 0.0)
+    confidence = float(path.get("path_confidence") or path.get("confidence") or 0.0)
+    return {
+        "graph_path_id": path_id,
+        "node_ids": node_ids,
+        "edge_ids": edge_ids,
+        "supporting_chunk_ids": list(
+            dict.fromkeys(
+                [supporting_chunk_id]
+                + [str(item) for item in _safe_list(path.get("supporting_chunk_ids"))]
+            )
+        ),
+        "path_score": score,
+        "path_confidence": confidence,
+        "reason": str(path.get("reason") or "bounded_graph_expansion"),
+        "provenance": "knowledge_evidence_layer",
+    }
+
+
+def _state_records(tool_payload: dict[str, Any]) -> list[dict[str, Any]]:
+    states: list[dict[str, Any]] = []
+    dynamic_signals = _safe_list(tool_payload.get("dynamic_risk_signals"))
+    state_source = tool_payload.get("state_source")
+    for tool_id, result in _safe_dict(tool_payload.get("tool_results")).items():
+        candidates: list[tuple[str, dict[str, Any]]] = []
+        if isinstance(result, dict):
+            if any(key in result for key in ("state_id", "entity_id", "observed_at", "updated_at", "status")):
+                candidates.append((str(tool_id), result))
+            for collection_name in ("states", "observations", "routes", "equipment", "resources", "sensors", "occupancy"):
+                collection = result.get(collection_name)
+                if isinstance(collection, dict):
+                    candidates.extend(
+                        (str(entity_key), value)
+                        for entity_key, value in collection.items()
+                        if isinstance(value, dict)
+                    )
+                elif isinstance(collection, list):
+                    candidates.extend(
+                        (str(index), value)
+                        for index, value in enumerate(collection)
+                        if isinstance(value, dict)
+                    )
+        if not candidates:
+            candidates.append((str(tool_id), result if isinstance(result, dict) else {}))
+
+        for entity_key, value in candidates:
+            entity_id = str(
+                value.get("entity_id")
+                or value.get("route_id")
+                or value.get("equipment_id")
+                or value.get("resource_id")
+                or value.get("sensor_id")
+                or entity_key
+            ).strip()
+            state_id = str(value.get("state_id") or "").strip() or _stable_id(
+                "STATE",
+                [tool_id, entity_id, value.get("observed_at") or value.get("updated_at")],
+            )
+            states.append(
+                {
+                    "state_id": state_id,
+                    "entity_id": entity_id,
+                    "entity_type": value.get("entity_type") or str(tool_id).removesuffix("_status"),
+                    "title": entity_id,
+                    "status": value.get("status"),
+                    "timestamp": value.get("observed_at") or value.get("updated_at"),
+                    "received_at": value.get("received_at"),
+                    "ttl_seconds": value.get("ttl_seconds"),
+                    "confidence": value.get("confidence"),
+                    "source": value.get("source") or state_source,
+                    "review_status": value.get("review_status") or "unverified",
+                    "is_stale": bool(value.get("is_stale", False)),
+                    "conflicts_with": _safe_list(value.get("conflicts_with")),
+                    "topics": [],
+                    "risk_signals": dynamic_signals,
+                    "score": value.get("confidence"),
+                    "provenance": "dynamic_state_layer",
+                    "source_metadata": {"tool_id": tool_id, "state_source": state_source},
+                }
+            )
+    deduplicated = {item["state_id"]: item for item in states}
+    return list(deduplicated.values())
+
+
 def build_evidence_registry(
     *,
     rule_matches: dict[str, Any] | None = None,
     evidence_results: dict[str, Any] | None = None,
     tool_results: dict[str, Any] | None = None,
+    incident: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Index retrieved rules, evidence chunks, and dynamic states."""
+    """Index retrieved rules, chunks, triples, graph paths, documents and states."""
+    from fire_agent_demo.rules.atomic import adapt_legacy_rule
+    from fire_agent_demo.rules.applicability import evaluate_rule_applicability
+
+    source_chunk_lookup = {
+        str(item.get("chunk_id") or item.get("evidence_id") or ""): item
+        for item in _safe_list(_safe_dict(evidence_results).get("matches"))
+        if isinstance(item, dict)
+    }
     rules = []
     for idx, item in enumerate(_safe_list(_safe_dict(rule_matches).get("matches"))):
         if not isinstance(item, dict):
@@ -32,6 +159,19 @@ def build_evidence_registry(
         rule_id = str(item.get("rule_id") or item.get("id") or "").strip()
         if not rule_id:
             continue
+        source_chunk_id = str(
+            item.get("source_chunk_id")
+            or _safe_dict(item.get("source")).get("source_chunk_id")
+            or ""
+        )
+        atomic_rule = adapt_legacy_rule(
+            item,
+            source_chunk=source_chunk_lookup.get(source_chunk_id),
+        )
+        applicability = evaluate_rule_applicability(
+            atomic_rule,
+            incident or {},
+        )
         rules.append(
             {
                 "rule_id": rule_id,
@@ -39,6 +179,12 @@ def build_evidence_registry(
                 "topics": _safe_list(item.get("topics") or item.get("evidence_topics")),
                 "risk_signals": _safe_list(item.get("risk_signals")),
                 "score": item.get("score"),
+                "authority": item.get("authority") or _safe_dict(item.get("source")).get("authority"),
+                "review_status": item.get("review_status") or "unreviewed",
+                "source_hash": item.get("source_hash"),
+                "source_chunk_id": source_chunk_id,
+                "atomic_rule": atomic_rule,
+                "applicability": applicability,
                 "provenance": "rule_evidence_layer",
                 "source_metadata": {
                     "source_id": item.get("source_id"),
@@ -64,6 +210,18 @@ def build_evidence_registry(
                 "topics": _safe_list(item.get("topics") or item.get("evidence_topics")),
                 "risk_signals": _safe_list(item.get("risk_signals")),
                 "score": item.get("score") or item.get("retrieval_score"),
+                "score_breakdown": {
+                    key: item.get(key)
+                    for key in ("keyword_score", "sparse_score", "dense_score", "vector_score", "kg_score", "graph_score", "reranker_score")
+                    if item.get(key) is not None
+                },
+                "source_type": item.get("source_type") or item.get("category"),
+                "review_status": item.get("review_status") or "unreviewed",
+                "authority": item.get("authority"),
+                "timestamp": item.get("timestamp") or item.get("access_date"),
+                "freshness": item.get("freshness"),
+                "source_hash": item.get("source_hash") or item.get("content_sha256"),
+                "contradiction_group": item.get("contradiction_group"),
                 "provenance": "knowledge_evidence_layer",
                 "source_metadata": {
                     "source_id": item.get("source_id"),
@@ -72,35 +230,69 @@ def build_evidence_registry(
             }
         )
 
-    states = []
     tool_payload = _safe_dict(tool_results)
-    for key, value in _safe_dict(tool_payload.get("tool_results")).items():
-        state_id = str(key)
-        states.append(
-            {
-                "state_id": state_id,
-                "title": state_id,
-                "topics": [],
-                "risk_signals": _safe_list(tool_payload.get("dynamic_risk_signals")),
-                "score": None,
-                "provenance": "dynamic_state_layer",
-                "source_metadata": {
-                    "state_source": tool_payload.get("state_source"),
-                    "payload_keys": sorted(_safe_dict(value).keys())
-                    if isinstance(value, dict)
-                    else [],
-                },
-            }
-        )
+    states = _state_records(tool_payload)
+
+    triple_matches = [
+        item
+        for item in _safe_list(_safe_dict(evidence_results).get("triple_matches"))
+        if isinstance(item, dict) and item.get("triple_id")
+    ]
+    triples = [
+        {
+            "triple_id": str(item["triple_id"]),
+            "source_chunk_id": item.get("source_chunk_id"),
+            "linked_chunk_ids": _safe_list(item.get("linked_chunk_ids")),
+            "subject": item.get("subject"),
+            "relation": item.get("relation"),
+            "object": item.get("object"),
+            "score": item.get("score"),
+            "review_status": item.get("review_status") or "unreviewed",
+            "provenance": "knowledge_evidence_layer",
+        }
+        for item in triple_matches
+    ]
+
+    graph_paths: list[dict[str, Any]] = []
+    for item in _safe_list(_safe_dict(evidence_results).get("matches")):
+        if not isinstance(item, dict):
+            continue
+        chunk_id = str(item.get("chunk_id") or "")
+        for path in _safe_list(item.get("graph_paths")):
+            if isinstance(path, dict) and chunk_id:
+                graph_paths.append(_graph_path_record(path, chunk_id))
+    graph_paths = list({item["graph_path_id"]: item for item in graph_paths}.values())
+
+    source_documents: dict[str, dict[str, Any]] = {}
+    for item in rules + evidence:
+        source_id = _source_document_id(item.get("source_metadata", {}) | item)
+        if not source_id:
+            continue
+        source_documents[source_id] = {
+            "source_document_id": source_id,
+            "source_type": item.get("source_type"),
+            "authority": item.get("authority"),
+            "review_status": item.get("review_status"),
+            "source_hash": item.get("source_hash"),
+            "provenance": item.get("provenance"),
+        }
 
     return {
-        "schema": "evidence_registry_v1",
+        "schema": "evidence_registry_v2",
+        "schema_version": "evidence-registry-v2",
         "rules": rules,
         "evidence": evidence,
+        "triples": triples,
+        "graph_paths": graph_paths,
+        "source_documents": list(source_documents.values()),
         "states": states,
         "rule_ids": [item["rule_id"] for item in rules],
         "evidence_ids": [item["evidence_id"] for item in evidence],
+        "triple_ids": [item["triple_id"] for item in triples],
+        "graph_path_ids": [item["graph_path_id"] for item in graph_paths],
+        "source_document_ids": list(source_documents),
         "state_ids": [item["state_id"] for item in states],
+        "evidence_critic": _safe_dict(_safe_dict(evidence_results).get("evidence_critic")),
     }
 
 
@@ -210,5 +402,15 @@ def select_supports_for_action(
     return {
         "supporting_rule_ids": list(dict.fromkeys(rule_ids))[:3],
         "supporting_evidence_chunk_ids": list(dict.fromkeys(evidence_ids))[:3],
+        "supporting_triple_ids": [
+            str(item.get("triple_id"))
+            for item in _safe_list(registry.get("triples"))[:3]
+            if isinstance(item, dict) and item.get("triple_id")
+        ],
+        "supporting_graph_path_ids": [
+            str(item.get("graph_path_id"))
+            for item in _safe_list(registry.get("graph_paths"))[:3]
+            if isinstance(item, dict) and item.get("graph_path_id")
+        ],
         "supporting_state_ids": list(dict.fromkeys(state_ids))[:3],
     }

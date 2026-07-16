@@ -9,6 +9,9 @@ import re
 
 from fire_agent_demo.knowledge.rule_matcher import build_match_terms
 from fire_agent_demo.paths import PROCESSED_DATA_DIR
+from fire_agent_demo.retrieval.bm25 import BM25Index
+from fire_agent_demo.retrieval.critic import critique_evidence
+from fire_agent_demo.retrieval.query import decompose_query
 
 
 DEFAULT_EVIDENCE_DIR = PROCESSED_DATA_DIR / "4B_fire_kg_graphrag"
@@ -155,11 +158,11 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 
 def find_evidence_file(evidence_dir: Path) -> Path | None:
-    return find_first_existing_file(evidence_dir, EVIDENCE_FILE_CANDIDATES)
+    return find_first_usable_jsonl_file(evidence_dir, EVIDENCE_FILE_CANDIDATES)
 
 
 def find_triple_file(evidence_dir: Path) -> Path | None:
-    return find_first_existing_file(evidence_dir, TRIPLE_FILE_CANDIDATES)
+    return find_first_usable_jsonl_file(evidence_dir, TRIPLE_FILE_CANDIDATES)
 
 
 def get_chunk_id(record: dict[str, Any]) -> str:
@@ -209,9 +212,11 @@ def get_search_text(record: dict[str, Any]) -> str:
 
 def load_evidence_chunks(
     evidence_dir: str | Path = DEFAULT_EVIDENCE_DIR,
+    *,
+    source_file: str | Path | None = None,
 ) -> list[dict[str, Any]]:
     evidence_dir = Path(evidence_dir)
-    evidence_file = find_evidence_file(evidence_dir)
+    evidence_file = Path(source_file) if source_file is not None else find_evidence_file(evidence_dir)
 
     if evidence_file is None:
         return []
@@ -364,9 +369,11 @@ def get_triple_chunk_ids(record: dict[str, Any]) -> list[str]:
 
 def load_kg_triples(
     evidence_dir: str | Path = DEFAULT_EVIDENCE_DIR,
+    *,
+    source_file: str | Path | None = None,
 ) -> list[dict[str, Any]]:
     evidence_dir = Path(evidence_dir)
-    triple_file = find_triple_file(evidence_dir)
+    triple_file = Path(source_file) if source_file is not None else find_triple_file(evidence_dir)
 
     if triple_file is None:
         return []
@@ -671,6 +678,19 @@ def retrieve_evidence(
 
     query_text = build_query_text(structured_incident, match_terms)
     query_vector = build_text_vector(query_text)
+    query_decomposition = decompose_query(structured_incident)
+    bm25_index = BM25Index(
+        chunks,
+        text_getter=lambda item: str(item.get("_search_text") or ""),
+        id_getter=lambda item: str(item.get("_chunk_id") or ""),
+    )
+    sparse_rows = bm25_index.search(query_text, top_k=max(50, top_k * 10))
+    sparse_raw = {str(item["id"]): float(item["score"]) for item in sparse_rows}
+    sparse_max = max(sparse_raw.values(), default=0.0)
+    sparse_score_by_chunk = {
+        chunk_id: round(score / sparse_max * 3.0, 6) if sparse_max else 0.0
+        for chunk_id, score in sparse_raw.items()
+    }
 
     entity_to_chunk_ids = build_entity_chunk_index(triples)
 
@@ -704,6 +724,7 @@ def retrieve_evidence(
             or triple.get("chunk_id")
             or triple.get("evidence_chunk_id"),
             "linked_chunk_ids": linked_chunk_ids,
+            "review_status": triple.get("review_status") or "unreviewed",
             "subject": stringify_value(
                 triple.get("subject")
                 or triple.get("head")
@@ -774,6 +795,10 @@ def retrieve_evidence(
             query_vector,
             vector_score_scale=vector_score_scale,
         )
+        # This compatibility score is character n-gram lexical similarity;
+        # it is deliberately not presented as a dense embedding score.
+        lexical_similarity_score = vector_score
+        sparse_score = sparse_score_by_chunk.get(str(chunk_id), 0.0)
 
         kg_score = kg_score_by_chunk.get(chunk_id, 0)
         kg_terms = sorted(kg_terms_by_chunk.get(chunk_id, set()))
@@ -785,7 +810,13 @@ def retrieve_evidence(
         if keyword_score <= 0 and vector_score < 0.5 and kg_score <= 0:
             graph_score = 0
 
-        total_score = keyword_score + kg_score + vector_score + graph_score
+        total_score = (
+            keyword_score
+            + sparse_score
+            + kg_score
+            + lexical_similarity_score
+            + graph_score
+        )
 
         if total_score < min_evidence_score:
             continue
@@ -797,7 +828,10 @@ def retrieve_evidence(
                 "chunk_id": chunk_id,
                 "score": round(total_score, 3),
                 "keyword_score": keyword_score,
-                "vector_score": vector_score,
+                "sparse_score": sparse_score,
+                "lexical_similarity_score": lexical_similarity_score,
+                "vector_score": lexical_similarity_score,
+                "dense_score": 0.0,
                 "kg_score": kg_score,
                 "graph_score": graph_score,
                 "matched_terms": matched_terms,
@@ -814,6 +848,8 @@ def retrieve_evidence(
                 "language": chunk.get("language"),
                 "page_start": chunk.get("page_start"),
                 "page_end": chunk.get("page_end"),
+                "review_status": chunk.get("review_status") or "unreviewed",
+                "content_sha256": chunk.get("content_sha256"),
             }
         )
 
@@ -837,30 +873,112 @@ def retrieve_evidence(
         reverse=True,
     )
 
+    selected_matches = matches[:top_k]
+    evidence_critic = critique_evidence(
+        selected_matches,
+        allowlisted_ids={str(item["chunk_id"]) for item in selected_matches},
+    )
     return {
-        "stage": "evidence_retriever_v3",
-        "retriever_type": "hybrid_vector_graphrag",
+        "stage": "evidence_retriever_v4",
+        "retriever_type": "hybrid_bm25_lexical_graphrag",
+        "query_decomposition": query_decomposition,
+        "sparse_backend": "bm25",
+        "sparse_index_fingerprint": bm25_index.fingerprint,
+        "dense_backend": "disabled",
+        "degraded_mode": True,
+        "degradation_reason": "dense_backend_disabled",
+        "evidence_critic": evidence_critic,
         "match_terms": match_terms,
         "loaded_chunk_count": len(chunks),
         "loaded_triple_count": len(triples),
         "match_count": len(matches),
         "triple_match_count": len(triple_matches),
         "top_k": top_k,
-        "matches": matches[:top_k],
+        "matches": selected_matches,
         "triple_matches": triple_matches[:top_k],
     }
     
     
+def inspect_jsonl_candidate(path: Path) -> dict[str, Any]:
+    """Inspect a JSONL candidate without accepting a partial/corrupt file."""
+
+    if not path.exists():
+        return {"path": path, "usable": False, "reason": "missing", "record_count": 0}
+    if not path.is_file():
+        return {"path": path, "usable": False, "reason": "not_a_file", "record_count": 0}
+    if path.stat().st_size == 0:
+        return {"path": path, "usable": False, "reason": "empty_file", "record_count": 0}
+
+    count = 0
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            for line_number, raw_line in enumerate(handle, start=1):
+                line = raw_line.strip()
+                if not line:
+                    continue
+                payload = json.loads(line)
+                if not isinstance(payload, dict):
+                    return {
+                        "path": path,
+                        "usable": False,
+                        "reason": f"record_not_object:{line_number}",
+                        "record_count": count,
+                    }
+                count += 1
+    except UnicodeDecodeError as exc:
+        return {"path": path, "usable": False, "reason": f"utf8_error:{exc.start}", "record_count": count}
+    except json.JSONDecodeError as exc:
+        return {
+            "path": path,
+            "usable": False,
+            "reason": f"json_error:{exc.lineno}:{exc.msg}",
+            "record_count": count,
+        }
+
+    if count == 0:
+        return {"path": path, "usable": False, "reason": "no_records", "record_count": 0}
+    return {"path": path, "usable": True, "reason": "ok", "record_count": count}
+
+
+def select_usable_jsonl_candidate(
+    directory: Path,
+    candidates: tuple[str, ...],
+) -> tuple[Path | None, list[dict[str, Any]]]:
+    """Select the first fully parseable non-empty candidate and record skips."""
+
+    diagnostics: list[dict[str, Any]] = []
+    for filename in candidates:
+        path = directory / filename
+        result = inspect_jsonl_candidate(path)
+        if result["usable"]:
+            return path, diagnostics
+        diagnostics.append(
+            {
+                "candidate": filename,
+                "path": path.as_posix(),
+                "reason": result["reason"],
+                "record_count": result["record_count"],
+            }
+        )
+
+    return None, diagnostics
+
+
+def find_first_usable_jsonl_file(
+    directory: Path,
+    candidates: tuple[str, ...],
+) -> Path | None:
+    selected, _ = select_usable_jsonl_candidate(directory, candidates)
+    return selected
+
+
 def find_first_existing_file(
     directory: Path,
     candidates: tuple[str, ...],
 ) -> Path | None:
-    for filename in candidates:
-        path = directory / filename
-        if path.exists():
-            return path
+    """Backward-compatible alias with content-aware JSONL validation."""
 
-    return None
+    return find_first_usable_jsonl_file(directory, candidates)
 
 
 class EvidenceRetriever:

@@ -1,0 +1,55 @@
+{
+  "blocking_errors": [],
+  "bundle_id": "fireagent_resources_default_v1",
+  "candidate_diagnostics": {
+    "evidence": [],
+    "triples": []
+  },
+  "completeness": {
+    "evidence_provenance_completeness": 1.0,
+    "page_metadata_completeness": 1.0,
+    "review_status_completeness": 0.341473,
+    "rule_provenance_completeness": 1.0,
+    "source_chunk_id_resolvable_rate": 1.0,
+    "source_hash_completeness": 1.0
+  },
+  "counts": {
+    "duplicate_id_count": 0,
+    "dynamic_state_count": 0,
+    "evidence_chunk_count": 1618,
+    "invalid_schema_count": 0,
+    "orphan_rule_count": 0,
+    "orphan_triple_count": 0,
+    "rule_count": 480,
+    "triple_count": 359
+  },
+  "duplicate_ids": {
+    "evidence_chunks": [],
+    "rules": [],
+    "triples": []
+  },
+  "expected_resource_fingerprint": null,
+  "fingerprint_matches": true,
+  "healthy_for_development": true,
+  "mode": "development",
+  "orphan_rule_ids": [],
+  "orphan_triple_ids": [],
+  "paper_eligible": false,
+  "real_world_execution_allowed": false,
+  "resource_fingerprint": "c15d412d9d615b851f87cbe45c1774baf72fef5855d5e63037acc478c1756f6b",
+  "review_counts": {
+    "adjudicated": 0,
+    "approved": 0,
+    "candidate": 839,
+    "missing": 1618,
+    "other": 0,
+    "reviewed": 0,
+    "verified": 0
+  },
+  "schema_version": "espc-resource-health-v1",
+  "warnings": [
+    "development-only 4A assets present: 480; paper_eligible=false",
+    "development-only 4B evidence assets present: 1618; paper_eligible=false",
+    "development-only 4B triple assets present: 359; paper_eligible=false"
+  ]
+}

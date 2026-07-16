@@ -198,6 +198,8 @@ def validate_rule_layer(
             "4A rule layer enabled but no rule files found "
             f"under {rule_directory.as_posix()}"
         )
+    if not rule_records:
+        errors.append("4A rule layer enabled but no valid rule records were loaded")
 
     for path in existing:
         try:
@@ -235,6 +237,11 @@ def validate_rule_layer(
         errors.append(
             "4A unreviewed assets are not allowed "
             f"(allow_unreviewed_assets=false): {unreviewed_ids[:20]}"
+        )
+    elif unreviewed_ids:
+        warnings.append(
+            f"development-only 4A assets present: {len(unreviewed_ids)}; "
+            "paper_eligible=false"
         )
 
     return {
@@ -300,6 +307,9 @@ def validate_knowledge_layer(
                 f"{exc.msg}"
             )
 
+    if not evidence_chunks:
+        errors.append("4B evidence layer enabled but no valid evidence records were loaded")
+
     chunk_ids: list[str] = []
     empty_chunk_ids: list[str] = []
     unreviewed_chunk_ids: list[str] = []
@@ -325,6 +335,11 @@ def validate_knowledge_layer(
             "4B unreviewed evidence assets are not allowed "
             f"(allow_unreviewed_assets=false): {unreviewed_chunk_ids[:20]}"
         )
+    elif unreviewed_chunk_ids:
+        warnings.append(
+            f"development-only 4B evidence assets present: {len(unreviewed_chunk_ids)}; "
+            "paper_eligible=false"
+        )
 
     if config.knowledge_layer.require_triples and (
         triple_file is None or not triple_file.is_file()
@@ -346,6 +361,9 @@ def validate_knowledge_layer(
                 f"4B triple JSONL parse error in {triple_file.name}:{line_no}: "
                 f"{exc.msg}"
             )
+
+    if config.knowledge_layer.require_triples and not kg_triples:
+        errors.append("4B triples required but no valid triple records were loaded")
 
     triple_ids: list[str] = []
     unreviewed_triple_ids: list[str] = []
@@ -375,11 +393,20 @@ def validate_knowledge_layer(
             "4B unreviewed triple assets are not allowed "
             f"(allow_unreviewed_assets=false): {unreviewed_triple_ids[:20]}"
         )
-    if dangling_triples:
+    elif unreviewed_triple_ids:
         warnings.append(
+            f"development-only 4B triple assets present: {len(unreviewed_triple_ids)}; "
+            "paper_eligible=false"
+        )
+    if dangling_triples:
+        message = (
             f"4B dangling triples reported: {len(dangling_triples)} "
             "(linked chunk IDs missing from evidence corpus)"
         )
+        if not config.safety.allow_unreviewed_assets or config.knowledge_layer.require_triples:
+            errors.append(message)
+        else:
+            warnings.append(message)
 
     return {
         "errors": errors,
@@ -492,6 +519,11 @@ def build_validation_report(
         "knowledge_layer": knowledge_report,
         "dynamic_layer": dynamic_report,
         "dangling_triples": list(knowledge_report.get("dangling_triples") or []),
+        "paper_eligible": bool(
+            not config.safety.allow_unreviewed_assets
+            and config.knowledge_layer.require_triples
+            and not errors
+        ),
     }
 
 

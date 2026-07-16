@@ -143,3 +143,6 @@ outputs/resource_admin/
 !artifacts/resource_admin_v1/
 !artifacts/resource_admin_v1/reports/
 !artifacts/resource_admin_v1/reports/*.md
+!artifacts/espc_upgrade/
+!artifacts/espc_upgrade/reports/
+!artifacts/espc_upgrade/reports/*.md

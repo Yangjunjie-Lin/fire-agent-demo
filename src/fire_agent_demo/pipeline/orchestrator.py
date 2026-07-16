@@ -36,6 +36,7 @@ TIMED_MODULE_KEYS: tuple[str, ...] = (
     "risk_assessment",
     "evidence_registry",
     "agent_brain",
+    "espc_planning",
     "graph_trace_and_bundle",
     "safety_checker",
     "hitl_gate",
@@ -129,6 +130,7 @@ def run_full_pipeline(
     cancellation_token: Any = None,
     stage_reporter: Callable[[str, str, dict[str, Any] | None], None] | None = None,
     stage_timeout_seconds: dict[str, float] | None = None,
+    espc_disabled_components: set[str] | None = None,
 ) -> dict[str, Any]:
     """Run the deterministic pipeline with one optional Agent Brain model call."""
 
@@ -309,6 +311,7 @@ def run_full_pipeline(
             rule_matches=rule_payload,
             evidence_results=evidence_payload,
             tool_results=dynamic_state,
+            incident=structured_incident,
         )
     behavior["evidence_registry"] = evidence_registry
 
@@ -350,6 +353,51 @@ def run_full_pipeline(
     )
     agent_output["risk_assessment"] = risk
     agent_output["evidence_registry"] = evidence_registry
+
+    # ESCP is a deterministic proof/plan layer inside the existing single
+    # control path. It never changes risk, HITL, or final-gate authority.
+    try:
+        from fire_agent_demo.agent.espc import run_espc
+        from fire_agent_demo.agent.espc.merger import merge_espc_result
+
+        with _timer("espc_planning"):
+            espc_result = run_espc(
+                incident=structured_incident,
+                risk_assessment=risk,
+                agent_output=agent_output,
+                evidence_registry=evidence_registry,
+                disabled_components=espc_disabled_components,
+            )
+        agent_output = merge_espc_result(agent_output, espc_result)
+    except Exception as exc:
+        # No partial acceptance: ESCP failure becomes an explicit fail-closed
+        # verifier result and forces deterministic human confirmation.
+        espc_result = {
+            "schema_version": "espc-agent-decision-v1",
+            "candidate_plans": [],
+            "selected_plan_id": None,
+            "selected_actions": [],
+            "proof_carrying_supports": [],
+            "unresolved_uncertainties": [
+                {"uncertainty_type": "espc_failure", "description": type(exc).__name__, "authoritative": True}
+            ],
+            "evidence_gaps": [],
+            "state_conflicts": [],
+            "required_confirmations": [],
+            "verification_result": {
+                "plan_valid": False,
+                "schema_valid": False,
+                "verifier_decision": "reject",
+                "requires_human_confirmation": True,
+                "real_world_execution_allowed": False,
+            },
+            "revision_count": 0,
+            "real_world_execution_allowed": False,
+        }
+        agent_output = dict(agent_output)
+        agent_output["espc_decision"] = espc_result
+        agent_output["espc_fail_closed"] = True
+        agent_output["requires_human_confirmation"] = True
 
     knowledge_executed = bool(
         safe_dict(behavior.get("selected_modules")).get(
@@ -472,6 +520,7 @@ def run_full_pipeline(
         "output_language": output_language,
         "dynamic_state_source": dynamic_state_source,
         "disabled_modules": sorted(disabled),
+        "espc_disabled_components": sorted(espc_disabled_components or ()),
         "incident_shell": incident_shell,
         "behavior": behavior,
         "execution_trace": execution_trace,
@@ -484,6 +533,7 @@ def run_full_pipeline(
         "risk_assessment": risk,
         "evidence_registry": evidence_registry,
         "agent_output": agent_output,
+        "espc_result": espc_result,
         "graph_trace_result": graph_trace,
         "evidence_bundles": safe_list(bundle_payload.get("bundles")),
         "citation_audit": safe_dict(bundle_payload.get("citation_audit")),

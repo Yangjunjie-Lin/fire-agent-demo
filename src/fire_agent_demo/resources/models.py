@@ -104,3 +104,4 @@ class LoadedResourceBundle:
     triple_file: Path | None = None
     rule_files: tuple[Path, ...] = ()
     validation_report: dict[str, Any] = field(default_factory=dict)
+    candidate_diagnostics: dict[str, list[dict[str, Any]]] = field(default_factory=dict)

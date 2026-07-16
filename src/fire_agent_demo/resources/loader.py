@@ -9,9 +9,9 @@ from typing import Any
 import yaml
 
 from fire_agent_demo.knowledge.evidence_retriever import (
-    find_first_existing_file,
     load_evidence_chunks,
     load_kg_triples,
+    select_usable_jsonl_candidate,
 )
 from fire_agent_demo.knowledge.rule_matcher import load_rule_records
 from fire_agent_demo.paths import PROJECT_ROOT
@@ -190,10 +190,10 @@ def load_resource_bundle(
         rule_directory / config.rule_layer.safety_constraints_file,
         rule_directory / config.rule_layer.sop_templates_file,
     )
-    evidence_file = find_first_existing_file(
+    evidence_file, evidence_candidate_skips = select_usable_jsonl_candidate(
         knowledge_directory, tuple(config.knowledge_layer.evidence_file_candidates)
     )
-    triple_file = find_first_existing_file(
+    triple_file, triple_candidate_skips = select_usable_jsonl_candidate(
         knowledge_directory, tuple(config.knowledge_layer.triple_file_candidates)
     )
 
@@ -206,9 +206,13 @@ def load_resource_bundle(
             rule_records = load_rule_records(rule_directory)
     if config.knowledge_layer.enabled:
         if evidence_file is not None:
-            evidence_chunks = load_evidence_chunks(knowledge_directory)
+            evidence_chunks = load_evidence_chunks(
+                knowledge_directory, source_file=evidence_file
+            )
         if triple_file is not None:
-            kg_triples = load_kg_triples(knowledge_directory)
+            kg_triples = load_kg_triples(
+                knowledge_directory, source_file=triple_file
+            )
 
     load_latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
     load_metrics = {
@@ -249,7 +253,12 @@ def load_resource_bundle(
         triple_file=triple_file,
         rule_files=tuple(path for path in rule_files if path.is_file()),
         validation_report=validation_report,
+        candidate_diagnostics={
+            "evidence": evidence_candidate_skips,
+            "triples": triple_candidate_skips,
+        },
     )
+    bundle.validation_report["candidate_diagnostics"] = bundle.candidate_diagnostics
     bundle.manifest = build_resource_manifest(bundle)
     bundle.load_metrics = {
         **load_metrics,
