@@ -148,11 +148,10 @@ jobs:
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
       - name: Compile clean checkout
         run: python -m compileall src scripts tests
-      - name: Fetch immutable integration lineage refs
+      - name: Validate versioned integration lineage
         run: |
-          git fetch --no-tags origin \
-            +refs/heads/develop:refs/remotes/origin/develop \
-            +refs/heads/codex/escp-completion:refs/remotes/origin/codex/escp-completion
+          python scripts/evaluation/escp/validate_integration_lineage.py \
+            --lineage configs/escp/integration_lineage_v1.json
       - name: Run complete pytest and generate current-source JUnit
         run: |
           mkdir -p outputs/escp_integration/testing
@@ -167,14 +166,18 @@ jobs:
         with:
           name: escp-evaluation-smoke-${{ github.sha }}
           path: outputs/escp_integration/evaluation
+      - name: Audit legacy references
+        run: python scripts/evaluation/escp/generate_legacy_reference_report.py
       - name: Generate manifest from fresh JUnit
+        env:
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: |
           python scripts/evaluation/escp/generate_manifest.py \
             --junit outputs/escp_integration/testing/junit.xml \
             --source-commit "$GITHUB_SHA" \
-            --source-develop "$(git rev-parse origin/develop)" \
-            --completion-source "$(git rev-parse origin/codex/escp-completion)" \
-            --integration-head "$GITHUB_SHA" \
+            --target-branch-sha "$GITHUB_SHA" \
+            --integration-lineage configs/escp/integration_lineage_v1.json \
             --repository-state clean \
             --output outputs/escp_integration/manifests/development_manifest.json \
             --summary-output outputs/escp_integration/testing/test_summary.json \
@@ -186,12 +189,18 @@ jobs:
           python scripts/evaluation/escp/validate_manifest.py \
             --junit outputs/escp_integration/testing/junit.xml \
             --manifest outputs/escp_integration/manifests/development_manifest.json \
+            --integration-lineage configs/escp/integration_lineage_v1.json \
             --source-commit "$GITHUB_SHA"
           python -m pytest \
             tests/reproducibility/test_manifest_generation_in_tmpdir.py \
             tests/reproducibility/test_ci_artifact_traceability.py \
             tests/reproducibility/test_no_tracked_runtime_artifacts.py \
             tests/reproducibility/test_clean_checkout_commands.py \
+            tests/reproducibility/test_integration_lineage.py \
+            tests/reproducibility/test_manifest_lineage_fields.py \
+            tests/reproducibility/test_ci_does_not_require_legacy_branch.py \
+            tests/reproducibility/test_runtime_output_roots.py \
+            tests/reproducibility/test_workflow_artifact_paths_exist.py \
             -q
       - name: Write job summary
         if: always()
@@ -233,3 +242,59 @@ jobs:
           python -m pytest tests/evaluation/test_end_to_end_functional_eval.py -q
           python scripts/evaluation/escp/generate_manifest.py --help
           python scripts/evaluation/escp/validate_manifest.py --help
+          python scripts/evaluation/escp/validate_integration_lineage.py --help
+          python scripts/evaluation/escp/validate_merge_readiness.py --help
+
+  merge-readiness:
+    if: always()
+    needs:
+      - architecture-and-unit
+      - full-pipeline-security
+      - evaluation-smoke
+      - full-tests-and-manifest
+      - windows-e2e-paths
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_NEEDS_JSON: ${{ toJSON(needs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+      - name: Download security evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: escp-security-evidence-${{ github.sha }}
+          path: outputs/escp_integration/evaluation
+      - name: Download evaluation smoke evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: escp-evaluation-smoke-${{ github.sha }}
+          path: outputs/escp_integration/evaluation
+      - name: Download JUnit and manifest evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: escp-ci-traceability-${{ github.sha }}
+          path: outputs/escp_integration
+      - name: Validate development merge readiness
+        run: |
+          python scripts/evaluation/escp/validate_merge_readiness.py \
+            --require-remote-jobs \
+            --base-branch origin/develop
+      - name: Upload merge-readiness evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: escp-merge-readiness-${{ github.sha }}
+          path: |
+            outputs/escp_integration/audit/current_readiness.json
+            outputs/escp_integration/audit/current_readiness.md
+          if-no-files-found: error
+          retention-days: 14

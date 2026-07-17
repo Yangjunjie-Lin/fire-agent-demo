@@ -12,6 +12,11 @@ from pathlib import Path
 from typing import Any
 
 from fire_agent_demo.config import config_fingerprint, load_runtime_config
+from fire_agent_demo.evaluation.escp.integration_lineage import (
+    integration_lineage_sha256,
+    load_integration_lineage,
+    validate_integration_lineage,
+)
 from fire_agent_demo.resources.loader import load_resource_bundle
 
 
@@ -108,20 +113,35 @@ def build_manifest(
     workflow_name: str | None = None,
     workflow_event: str | None = None,
     artifact_generated_after_checkout: bool = True,
-    source_develop_sha: str | None = None,
-    completion_source_sha: str | None = None,
-    integration_head_sha: str | None = None,
+    target_branch_sha: str | None = None,
+    integration_lineage_path: Path | None = None,
+    checkout_commit_sha: str | None = None,
+    head_branch_sha: str | None = None,
+    base_branch_sha: str | None = None,
+    checkout_mode: str | None = None,
+    github_head_ref: str | None = None,
+    github_base_ref: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     if repository_state not in {"clean", "dirty", "unknown"}:
         raise ValueError("repository_state must be clean, dirty, or unknown")
     if len(source_commit_sha) != 40 or any(item not in "0123456789abcdefABCDEF" for item in source_commit_sha):
         raise ValueError("source_commit_sha must be a full 40-character Git SHA")
+    integration_lineage_path = (
+        integration_lineage_path
+        or root / "configs/escp/integration_lineage_v1.json"
+    )
+    lineage = load_integration_lineage(integration_lineage_path)
+    lineage_errors = validate_integration_lineage(lineage)
+    if lineage_errors:
+        raise ValueError("invalid integration lineage: " + ",".join(lineage_errors))
     junit = parse_junit(junit_path)
     junit_source = junit["properties"].get("git_commit_sha")
     if junit_source != source_commit_sha:
         raise ValueError(f"JUnit source commit mismatch: {junit_source!r} != {source_commit_sha!r}")
     if junit["properties"].get("paid_api_calls") != "0":
         raise ValueError("JUnit must record paid_api_calls=0")
+    if junit["properties"].get("real_world_execution_allowed") != "false":
+        raise ValueError("JUnit must record real_world_execution_allowed=false")
     benchmark_paths = [
         root / f"benchmarks/fireagent_bench_v1/cases/{split}.jsonl"
         for split in ("dev", "seed_curated", "challenge")
@@ -153,19 +173,42 @@ def build_manifest(
             method_index_fingerprints[method] = row.get("index_fingerprints") or {}
     tests_passed = test_exit_code == 0 and junit["failures"] == 0 and junit["errors"] == 0
     generated_at = datetime.now(timezone.utc).isoformat()
-    source_develop_sha = source_develop_sha or git_ref_sha(root, "origin/develop")
-    completion_source_sha = completion_source_sha or git_ref_sha(
-        root, "origin/codex/escp-completion"
+    generator_runtime_sha = git_sha(root)
+    tested_commit_sha = source_commit_sha.lower()
+    checkout_commit_sha = (checkout_commit_sha or tested_commit_sha).lower()
+    target_branch_sha = (target_branch_sha or tested_commit_sha).lower()
+    workflow_event = workflow_event or os.environ.get("GITHUB_EVENT_NAME")
+    github_head_ref = github_head_ref or os.environ.get("GITHUB_HEAD_REF")
+    github_base_ref = github_base_ref or os.environ.get("GITHUB_BASE_REF")
+    head_branch_sha = (
+        head_branch_sha
+        or os.environ.get("GITHUB_HEAD_SHA")
+        or (tested_commit_sha if workflow_event != "pull_request" else None)
     )
-    integration_head_sha = integration_head_sha or git_sha(root)
+    base_branch_sha = base_branch_sha or os.environ.get("GITHUB_BASE_SHA")
+    if checkout_mode is None:
+        if workflow_event == "pull_request":
+            checkout_mode = "pull_request_merge"
+        elif workflow_event == "workflow_dispatch":
+            checkout_mode = "workflow_dispatch"
+        else:
+            checkout_mode = "branch_head"
     manifest = {
-        "schema_version": "escp-development-manifest-v1",
+        "schema_version": "escp-development-manifest-v2",
         "generated_at": generated_at,
-        "source_develop_sha": source_develop_sha,
-        "completion_source_sha": completion_source_sha,
-        "integration_head_sha": integration_head_sha,
-        "source_commit_sha": source_commit_sha.lower(),
-        "generator_runtime_sha": git_sha(root),
+        "tested_commit_sha": tested_commit_sha,
+        "source_commit_sha": tested_commit_sha,
+        "checkout_commit_sha": checkout_commit_sha,
+        "head_branch_sha": head_branch_sha.lower() if head_branch_sha else None,
+        "base_branch_sha": base_branch_sha.lower() if base_branch_sha else None,
+        "checkout_mode": checkout_mode,
+        "target_branch_sha_at_run": target_branch_sha,
+        "integration_base_sha": lineage["integration_base_sha"],
+        "completion_source_sha": lineage["completion_source_sha"],
+        "integration_lineage_sha256": integration_lineage_sha256(
+            integration_lineage_path
+        ),
+        "generator_runtime_sha": generator_runtime_sha,
         "repository_state": repository_state,
         "working_tree_dirty": repository_state == "dirty",
         "working_tree_diff_sha256": working_tree_diff_sha256(root) if repository_state == "dirty" else None,
@@ -173,6 +216,11 @@ def build_manifest(
         "ci_run_attempt": ci_run_attempt,
         "workflow_name": workflow_name,
         "workflow_event": workflow_event,
+        "github_event_name": workflow_event,
+        "github_head_ref": github_head_ref or None,
+        "github_base_ref": github_base_ref or None,
+        "github_head_sha": head_branch_sha.lower() if head_branch_sha else None,
+        "github_base_sha": base_branch_sha.lower() if base_branch_sha else None,
         "artifact_generated_after_checkout": bool(artifact_generated_after_checkout),
         "junit": junit,
         "test_exit_code": int(test_exit_code),
@@ -202,7 +250,8 @@ def build_manifest(
     }
     summary = {
         "schema_version": "escp-test-summary-v1",
-        "source_commit_sha": source_commit_sha.lower(),
+        "tested_commit_sha": tested_commit_sha,
+        "source_commit_sha": tested_commit_sha,
         "artifact_sha256": junit["artifact_sha256"],
         "total": junit["total"],
         "passed": junit["total"] - junit["failures"] - junit["errors"] - junit["skipped"],
@@ -214,7 +263,8 @@ def build_manifest(
     }
     formal = {
         "schema_version": "escp-formal-readiness-v1",
-        "source_commit_sha": source_commit_sha.lower(),
+        "tested_commit_sha": tested_commit_sha,
+        "source_commit_sha": tested_commit_sha,
         "formal_eligibility": False,
         "paper_eligible": False,
         "tests_passed": tests_passed,
@@ -234,9 +284,15 @@ def build_manifest(
     return manifest, summary, formal
 
 
-def validate_manifest_traceability(manifest: dict[str, Any], *, junit_path: Path) -> list[str]:
+def validate_manifest_traceability(
+    manifest: dict[str, Any],
+    *,
+    junit_path: Path,
+    integration_lineage_path: Path | None = None,
+    require_clean: bool = False,
+) -> list[str]:
     errors = []
-    source = str(manifest.get("source_commit_sha") or "")
+    source = str(manifest.get("tested_commit_sha") or "")
     junit = parse_junit(junit_path)
     if junit["properties"].get("git_commit_sha") != source:
         errors.append("junit_source_commit_mismatch")
@@ -248,16 +304,52 @@ def validate_manifest_traceability(manifest: dict[str, Any], *, junit_path: Path
         errors.append("real_world_execution_not_false")
     if manifest.get("formal_eligibility") is not False:
         errors.append("formal_eligibility_not_false")
+    if manifest.get("paper_eligible") is not False:
+        errors.append("paper_eligibility_not_false")
+    if manifest.get("paid_api_calls") != 0:
+        errors.append("paid_api_calls_not_zero")
+    if junit["properties"].get("paid_api_calls") != "0":
+        errors.append("junit_paid_api_calls_not_zero")
+    if junit["properties"].get("real_world_execution_allowed") != "false":
+        errors.append("junit_real_world_execution_not_false")
     if manifest.get("working_tree_dirty") and not manifest.get("working_tree_diff_sha256"):
         errors.append("dirty_tree_fingerprint_missing")
+    if require_clean and (
+        manifest.get("repository_state") != "clean"
+        or manifest.get("working_tree_dirty") is not False
+    ):
+        errors.append("repository_state_not_clean")
     for key in (
-        "source_develop_sha",
+        "tested_commit_sha",
+        "source_commit_sha",
+        "checkout_commit_sha",
+        "target_branch_sha_at_run",
+        "integration_base_sha",
         "completion_source_sha",
-        "integration_head_sha",
+        "generator_runtime_sha",
     ):
         value = str(manifest.get(key) or "")
-        if len(value) != 40:
-            errors.append(f"{key}_missing")
+        if len(value) != 40 or any(item not in "0123456789abcdef" for item in value):
+            errors.append(f"{key}_invalid")
+    if manifest.get("source_commit_sha") != source:
+        errors.append("source_tested_commit_mismatch")
+    if manifest.get("checkout_commit_sha") != source:
+        errors.append("checkout_tested_commit_mismatch")
+    lineage_path = integration_lineage_path
+    if lineage_path is not None:
+        try:
+            lineage = load_integration_lineage(lineage_path)
+            errors.extend(validate_integration_lineage(lineage))
+            if manifest.get("integration_lineage_sha256") != integration_lineage_sha256(lineage_path):
+                errors.append("integration_lineage_hash_mismatch")
+            if manifest.get("integration_base_sha") != lineage.get("integration_base_sha"):
+                errors.append("integration_base_sha_mismatch")
+            if manifest.get("completion_source_sha") != lineage.get("completion_source_sha"):
+                errors.append("completion_source_sha_mismatch")
+        except (OSError, ValueError, json.JSONDecodeError):
+            errors.append("integration_lineage_load_failed")
+    elif len(str(manifest.get("integration_lineage_sha256") or "")) != 64:
+        errors.append("integration_lineage_hash_invalid")
     return errors
 
 

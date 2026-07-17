@@ -1,3 +1,5 @@
+Status: historical_pre_commit_local_validation
+
 # Integration strategy
 
 1. Keep `origin/develop@9797503f…` as the sole base.

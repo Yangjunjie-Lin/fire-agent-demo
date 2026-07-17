@@ -1,0 +1,24 @@
+{
+  "schema_version": "escp-integration-lineage-v1",
+  "integration_name": "escp_completion_integration",
+  "integration_base_sha": "9797503f7634c53ad1a0fb4f689021f85c61b302",
+  "completion_source_sha": "8d2c724476239a715ee6d26929a8e9b3df8de32d",
+  "completion_source_branch": "codex/escp-completion",
+  "integration_strategy": "semantic_replay_on_latest_develop",
+  "patch_equivalent_develop_commits": [
+    {
+      "completion_commit": "a8e4609",
+      "develop_commit": "8cb7138"
+    },
+    {
+      "completion_commit": "b9d8a92",
+      "develop_commit": "c92fa04"
+    },
+    {
+      "completion_commit": "4ffce8d",
+      "develop_commit": "9797503"
+    }
+  ],
+  "completion_only_delta_commit": "8d2c724476239a715ee6d26929a8e9b3df8de32d",
+  "historical_record": true
+}

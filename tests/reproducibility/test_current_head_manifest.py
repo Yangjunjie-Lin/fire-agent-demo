@@ -15,12 +15,14 @@ def test_manifest_distinguishes_tested_source_from_generator_runtime(tmp_path):
     props = ET.SubElement(suite, "properties")
     ET.SubElement(props, "property", name="git_commit_sha", value=source)
     ET.SubElement(props, "property", name="paid_api_calls", value="0")
+    ET.SubElement(props, "property", name="real_world_execution_allowed", value="false")
     ET.ElementTree(root).write(junit, encoding="utf-8", xml_declaration=True)
     manifest, summary, formal = build_manifest(
         root=ROOT, junit_path=junit, source_commit_sha=source,
         repository_state="dirty", test_exit_code=0,
     )
     assert manifest["source_commit_sha"] == source
+    assert manifest["tested_commit_sha"] == source
     assert manifest["generator_runtime_sha"] != source
     assert manifest["working_tree_dirty"] is True
     assert summary["passed"] == 1

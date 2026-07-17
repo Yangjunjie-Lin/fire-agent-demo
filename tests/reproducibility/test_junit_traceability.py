@@ -10,6 +10,7 @@ def _junit(path, sha):
     properties = ET.SubElement(suite, "properties")
     ET.SubElement(properties, "property", name="git_commit_sha", value=sha)
     ET.SubElement(properties, "property", name="paid_api_calls", value="0")
+    ET.SubElement(properties, "property", name="real_world_execution_allowed", value="false")
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 

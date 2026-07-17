@@ -1,6 +1,6 @@
 {
   "schema_version": "escp-integration-conflict-resolution-v1",
-  "source_develop_sha": "9797503f7634c53ad1a0fb4f689021f85c61b302",
+  "integration_base_sha": "9797503f7634c53ad1a0fb4f689021f85c61b302",
   "completion_source_sha": "8d2c724476239a715ee6d26929a8e9b3df8de32d",
   "resolution_method": "semantic_replay_on_origin_develop",
   "files": [
@@ -12,7 +12,7 @@
         "existing complete pytest coverage"
       ],
       "completion_behavior_preserved": [
-        "five requested jobs",
+        "versioned lineage validation and merge-readiness job",
         "read-only permissions",
         "zero-key environment",
         "JUnit-before-manifest ordering",

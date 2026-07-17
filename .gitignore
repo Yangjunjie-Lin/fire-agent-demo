@@ -154,6 +154,22 @@ artifacts/espc_upgrade/
 
 # Current ESCP runtime evidence belongs in outputs/escp_integration/. Keep only
 # stable documentation, schemas, examples, templates and directory markers.
+outputs/escp_integration/**
+!outputs/escp_integration/**/
+!outputs/escp_integration/README.md
+!outputs/escp_integration/**/.gitkeep
+outputs/escp_integration/**/current_readiness.json
+outputs/escp_integration/**/current_readiness.md
+outputs/escp_integration/**/junit.xml
+outputs/escp_integration/**/test_summary.json
+outputs/escp_integration/**/test_artifact.sha256
+outputs/escp_integration/**/development_manifest.json
+outputs/escp_integration/**/formal_readiness_report.json
+outputs/escp_integration/**/causal_ablation_*.json
+outputs/escp_integration/**/robustness_*.json
+outputs/escp_integration/**/*_metrics.json
+outputs/escp_integration/**/dense_reranker_validation.json
+outputs/escp_integration/**/checkpoint*.json
 artifacts/generated/
 outputs/evaluation_runs/
 outputs/ci_artifacts/

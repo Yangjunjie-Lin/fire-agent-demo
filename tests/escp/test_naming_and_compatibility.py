@@ -22,6 +22,8 @@ def test_active_code_has_no_dependency_on_legacy_package_spelling():
                 continue
             if path == ROOT / "src/fire_agent_demo/agent/espc/__init__.py":
                 continue
+            if path == ROOT / "scripts/evaluation/escp/generate_legacy_reference_report.py":
+                continue
             try:
                 text = path.read_text(encoding="utf-8")
             except UnicodeDecodeError:

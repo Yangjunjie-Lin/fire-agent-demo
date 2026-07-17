@@ -1,3 +1,5 @@
+Status: historical_pre_commit_local_validation
+
 # ESCP integration source references
 
 Captured after `git fetch --all --prune` on 2026-07-17 (Asia/Shanghai).

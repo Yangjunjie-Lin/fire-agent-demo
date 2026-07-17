@@ -70,6 +70,10 @@ def main() -> int:
         "schema_version": "escp-offline-provider-validation-v1",
         "production_status": {"dense": "disabled", "reranker": "disabled"},
         "experiment_provider_type": "deterministic_mock",
+        "mock_dense_status": "executed",
+        "mock_reranker_status": "executed",
+        "real_dense_status": "not_executed",
+        "real_reranker_status": "not_executed",
         "mock_dense": {
             "provider_manifest": first["dense_manifest"],
             "provider_fingerprint": first["dense_manifest"]["model_hash"],

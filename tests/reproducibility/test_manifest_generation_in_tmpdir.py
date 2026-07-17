@@ -17,6 +17,7 @@ def test_manifest_cli_generates_only_runtime_paths_and_explicit_source(tmp_path)
     props = ET.SubElement(suite, "properties")
     ET.SubElement(props, "property", name="git_commit_sha", value=source)
     ET.SubElement(props, "property", name="paid_api_calls", value="0")
+    ET.SubElement(props, "property", name="real_world_execution_allowed", value="false")
     ET.ElementTree(root).write(junit, encoding="utf-8", xml_declaration=True)
     manifest = tmp_path / "development_manifest.json"
     summary = tmp_path / "test_summary.json"
@@ -24,13 +25,15 @@ def test_manifest_cli_generates_only_runtime_paths_and_explicit_source(tmp_path)
     formal = tmp_path / "formal_readiness_report.json"
     result = subprocess.run([
         sys.executable, str(SCRIPT), "--junit", str(junit),
-        "--source-commit", source, "--repository-state", "clean",
+        "--source-commit", source, "--target-branch-sha", source,
+        "--repository-state", "clean",
         "--output", str(manifest), "--summary-output", str(summary),
         "--hash-output", str(digest), "--formal-output", str(formal),
     ], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     payload = json.loads(manifest.read_text(encoding="utf-8"))
     assert payload["source_commit_sha"] == source
+    assert payload["tested_commit_sha"] == source
     assert payload["artifact_generated_after_checkout"] is True
     assert payload["working_tree_dirty"] is False
     assert json.loads(summary.read_text(encoding="utf-8"))["source_commit_sha"] == source

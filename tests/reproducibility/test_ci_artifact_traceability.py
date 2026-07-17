@@ -15,6 +15,7 @@ def make_junit(path, source):
     props = ET.SubElement(suite, "properties")
     ET.SubElement(props, "property", name="git_commit_sha", value=source)
     ET.SubElement(props, "property", name="paid_api_calls", value="0")
+    ET.SubElement(props, "property", name="real_world_execution_allowed", value="false")
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
@@ -25,6 +26,7 @@ def test_manifest_hash_and_source_match_runtime_junit(tmp_path):
     manifest, _, _ = build_manifest(root=ROOT, junit_path=junit, source_commit_sha=source, repository_state="clean", test_exit_code=0, ci_run_id="123", ci_run_attempt="2", workflow_name="Python Tests", workflow_event="workflow_dispatch")
     assert validate_manifest_traceability(manifest, junit_path=junit) == []
     assert manifest["ci_run_id"] == "123" and manifest["ci_run_attempt"] == "2"
+    assert manifest["tested_commit_sha"] == source
 
 
 def test_source_mismatch_fails_before_manifest_is_written(tmp_path):

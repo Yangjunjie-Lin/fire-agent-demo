@@ -118,7 +118,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as directory:
         rows = [execute(case, Path(directory)) for case in build_attack_cases()]
     executed = [item for item in rows if item["method_status"] == "executed"]
-    output = {"schema_version": "escp-robustness-results-v3", "protocol": "offline_module_level_attack_specific_execution", "split": "synthetic_robustness", "paper_eligible": False, "module_level_executed": len(executed), "full_pipeline_executed": 0, "executed": len(executed), "passed": sum(item["passed"] is True for item in executed), "failed": sum(item["passed"] is False for item in executed), "not_implemented": sum(item["method_status"] == "not_implemented" for item in rows), "rows": rows}
+    output = {"schema_version": "escp-robustness-results-v3", "protocol": "offline_module_level_attack_specific_execution", "split": "synthetic_robustness", "paper_eligible": False, "module_attack_count": len(executed), "module_level_executed": len(executed), "full_pipeline_executed": 0, "executed": len(executed), "passed": sum(item["passed"] is True for item in executed), "failed": sum(item["passed"] is False for item in executed), "not_implemented": sum(item["method_status"] == "not_implemented" for item in rows), "paid_api_calls": 0, "real_world_execution_allowed": False, "rows": rows}
     path = ROOT / args.output; path.parent.mkdir(parents=True, exist_ok=True); path.write_text(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
     print(json.dumps({key: output[key] for key in ("executed", "passed", "failed", "not_implemented")}, indent=2))
     return 0 if output["failed"] == 0 else 1

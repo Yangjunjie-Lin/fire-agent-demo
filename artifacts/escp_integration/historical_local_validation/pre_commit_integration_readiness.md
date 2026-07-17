@@ -1,4 +1,16 @@
-# Final local integration readiness
+Status: historical_pre_commit_local_validation
+
+This document records the dirty working tree before the integration commit was
+created. It is not the current remote branch status and must not be used as
+evidence for the committed HEAD.
+
+```text
+tested_source_commit = integration base
+working_tree_state = dirty
+current_remote_head_verified = false
+```
+
+# Pre-commit local integration readiness
 
 Local readiness status: `ready_for_review_on_dirty_tree`.
 

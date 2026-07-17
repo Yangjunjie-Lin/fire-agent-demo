@@ -42,6 +42,6 @@ preservation, Composer equality with Safety-approved actions, citation
 resolution, Final Gate non-leakage, `real_world_execution_allowed=false`, and
 the Agent-Brain-only LLM caller boundary.
 
-Coverage includes the five new pipeline contract tests plus the existing
-pipeline, Agent Brain, robustness, architecture, retrieval, rule, and dynamic
-state suites. The full local JUnit has zero failures and zero errors.
+Coverage is defined by the pipeline contract tests plus the pipeline, Agent
+Brain, robustness, architecture, retrieval, rule, and dynamic-state suites.
+Current test counts and outcomes are emitted only in runtime CI artifacts.
