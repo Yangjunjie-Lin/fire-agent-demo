@@ -13,9 +13,19 @@ from fire_agent_demo.evaluation.escp.manifest import (
 
 ROOT = Path(__file__).resolve().parents[2]
 LINEAGE = ROOT / "configs/escp/integration_lineage_v1.json"
+GITHUB_CONTEXT_ENV = (
+    "GITHUB_EVENT_NAME",
+    "GITHUB_HEAD_REF",
+    "GITHUB_BASE_REF",
+    "GITHUB_HEAD_SHA",
+    "GITHUB_BASE_SHA",
+)
 
 
-def test_manifest_uses_versioned_historical_lineage_fields(tmp_path):
+def test_manifest_uses_versioned_historical_lineage_fields(tmp_path, monkeypatch):
+    for name in GITHUB_CONTEXT_ENV:
+        monkeypatch.delenv(name, raising=False)
+
     source = "1" * 40
     target = "2" * 40
     junit = tmp_path / "junit.xml"
