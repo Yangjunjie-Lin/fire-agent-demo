@@ -46,9 +46,17 @@ def _gate_decision(
     hitl_result: dict[str, Any],
     final_release_threshold: float,
 ) -> tuple[str, bool, str]:
-    safety_status = str(safety_result.get("status") or "unavailable")
-    if safety_status not in {"pass", "pass_with_warnings", "pass_with_human_confirmation"}:
-        return "blocked_by_safety_checker", False, "Safety Checker did not pass."
+    canonical_safety_status = safety_result.get("decision_status")
+    if canonical_safety_status is not None:
+        if canonical_safety_status not in {
+            "approved",
+            "approved_with_confirmation",
+        }:
+            return "blocked_by_safety_checker", False, "Safety Checker did not approve this action set."
+    else:
+        safety_status = str(safety_result.get("status") or "unavailable")
+        if safety_status not in {"pass", "pass_with_warnings", "pass_with_human_confirmation"}:
+            return "blocked_by_safety_checker", False, "Safety Checker did not pass."
 
     risk_level = str(risk_assessment.get("risk_level") or "unknown").lower()
     if risk_level in {"critical", "prohibited_auto", "unknown"}:

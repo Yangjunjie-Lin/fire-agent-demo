@@ -147,6 +147,25 @@ def validate_escp_stage_contract(result: dict[str, Any]) -> tuple[str, ...]:
         errors.append("ESCP proof action IDs differ from selected actions")
 
     safety = _dict(result.get("safety_result"))
+    if safety.get("schema_version") == "safety-decision-v2":
+        canonical_status = str(safety.get("decision_status") or "")
+        if canonical_status not in {
+            "approved",
+            "approved_with_confirmation",
+            "revision_required",
+            "blocked",
+            "unavailable_fail_closed",
+        }:
+            errors.append("Safety Checker decision_status is missing or invalid")
+        action_decision_ids = set(_ids(safety.get("action_decisions"), "action_id"))
+        if not action_decision_ids.issubset(selected_action_id_set):
+            errors.append("Safety action decision is not an ESCP selected action")
+        if canonical_status == "unavailable_fail_closed" and _records(
+            safety.get("approved_candidate_actions")
+        ):
+            errors.append("unavailable Safety Checker exposed approved actions")
+        if safety.get("real_world_execution_allowed") is not False:
+            errors.append("Safety Checker M2 violated real_world_execution_allowed=false")
     if safety and safety.get("action_authority_source") != (
         "escp_verified_selected_actions"
     ):
