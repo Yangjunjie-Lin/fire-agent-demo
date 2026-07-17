@@ -7,6 +7,19 @@ from fire_agent_demo.evaluation.escp.manifest import build_manifest, validate_ma
 
 
 ROOT = Path(__file__).resolve().parents[2]
+GITHUB_CONTEXT_ENV = (
+    "GITHUB_EVENT_NAME",
+    "GITHUB_HEAD_REF",
+    "GITHUB_BASE_REF",
+    "GITHUB_HEAD_SHA",
+    "GITHUB_BASE_SHA",
+)
+
+
+@pytest.fixture(autouse=True)
+def isolate_github_context(monkeypatch):
+    for name in GITHUB_CONTEXT_ENV:
+        monkeypatch.delenv(name, raising=False)
 
 
 def make_junit(path, source, metadata=None):
