@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/safety_checker_m2/safety_decision.schema.json",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version", "decision_status", "status", "allowed", "action_decisions", "safety_obligations", "unresolved_safety_issues", "release_constraints", "repair_requests", "policy_trace", "assurance_certificate", "approved_candidate_actions", "actions_requiring_revision", "blocked_actions_enforced", "required_confirmations", "requires_human_confirmation", "action_authority_source", "real_world_execution_allowed", "next_stage"],
+  "properties": {
+    "schema_version": {"const": "safety-decision-v2"},
+    "decision_status": {"enum": ["approved", "approved_with_confirmation", "revision_required", "blocked", "unavailable_fail_closed"]},
+    "status": {"enum": ["pass", "pass_with_human_confirmation", "requires_revision"]},
+    "allowed": {"type": "boolean"},
+    "action_decisions": {"type": "array", "items": {"$ref": "action_safety_decision.schema.json"}},
+    "safety_obligations": {"type": "array", "items": {"type": "object"}},
+    "unresolved_safety_issues": {"type": "array", "items": {"type": "object"}},
+    "release_constraints": {"type": "object"},
+    "repair_requests": {"type": "array", "items": {"$ref": "repair_request.schema.json"}},
+    "policy_trace": {"type": "object"},
+    "assurance_certificate": {"$ref": "assurance_certificate.schema.json"},
+    "approved_candidate_actions": {"type": "array"},
+    "actions_requiring_revision": {"type": "array", "items": {"type": "string"}},
+    "blocked_actions_enforced": {"type": "array"},
+    "required_confirmations": {"type": "array"},
+    "requires_human_confirmation": {"type": "boolean"},
+    "action_authority_source": {"enum": ["escp_verified_selected_actions", "legacy_input_adapter_unavailable_fail_closed"]},
+    "real_world_execution_allowed": {"const": false},
+    "next_stage": {"enum": ["deterministic_composer", "human_in_the_loop", "escp_revision"]}
+  }
+}

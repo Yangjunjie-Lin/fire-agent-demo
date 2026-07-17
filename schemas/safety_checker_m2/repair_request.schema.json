@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/safety_checker_m2/repair_request.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repair_request_id", "action_id", "failed_obligation_ids", "repair_type", "required_change", "prohibited_change", "required_evidence_ids", "required_state_refresh_ids", "required_confirmation_ids", "retry_budget_remaining", "target_stage", "reason_code"],
+  "properties": {
+    "repair_request_id": {"type": "string", "pattern": "^REPAIR_[A-F0-9]+$"},
+    "action_id": {"type": "string", "pattern": "^ACT_[A-Z0-9_]+$"},
+    "failed_obligation_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+    "repair_type": {"enum": ["remove_action", "replace_action_from_catalog", "reorder_plan", "refresh_state", "retrieve_evidence", "resolve_conflict", "add_confirmation_requirement", "rebind_support"]},
+    "required_change": {"type": "string", "minLength": 1},
+    "prohibited_change": {"type": "string", "minLength": 1},
+    "required_evidence_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "required_state_refresh_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "required_confirmation_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "retry_budget_remaining": {"type": "integer", "minimum": 0, "maximum": 1},
+    "target_stage": {"const": "escp_revision"},
+    "reason_code": {"type": "string", "minLength": 1}
+  }
+}
