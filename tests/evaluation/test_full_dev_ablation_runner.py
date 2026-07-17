@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "scripts/evaluation/espc/run_espc_ablations.py"
+SCRIPT = ROOT / "scripts/evaluation/escp/run_escp_ablations.py"
 
 
 def test_runner_help_declares_full_default_and_explicit_smoke_limit():

@@ -1,3 +1,3 @@
-from _espc_health_cli import main
+from _escp_health_cli import main
 
 raise SystemExit(main("4a"))

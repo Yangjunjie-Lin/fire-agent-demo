@@ -1,5 +1,5 @@
-from fire_agent_demo.agent.espc.retrieval_controller import RetrievalExecutionController
-from fire_agent_demo.agent.espc.retrieval_levels import execute_retrieval_level
+from fire_agent_demo.agent.escp.retrieval_controller import RetrievalExecutionController
+from fire_agent_demo.agent.escp.retrieval_levels import execute_retrieval_level
 
 
 CHUNKS = [

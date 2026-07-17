@@ -1,4 +1,4 @@
-schema_version: espc-retrieval-config-v1
+schema_version: escp-retrieval-config-v1
 query_decomposition: true
 sparse:
   backend: bm25

@@ -1,4 +1,4 @@
-from fire_agent_demo.agent.espc.action_support import rebind_action_supports
+from fire_agent_demo.agent.escp.action_support import rebind_action_supports
 
 
 def registry(evidence):

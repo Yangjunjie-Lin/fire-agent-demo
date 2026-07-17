@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.espc.case_metrics import evaluate_case_metrics
+from fire_agent_demo.evaluation.escp.case_metrics import evaluate_case_metrics
 from fire_agent_demo.evaluation.fireagent_bench.gold_adapter import GoldAdaptationError, adapt_gold
 
 
@@ -16,7 +16,8 @@ def first(split):
 
 def test_dev_seed_and_challenge_actual_schemas():
     dev, seed, challenge = (adapt_gold(first(name)) for name in ("dev", "seed_curated", "challenge"))
-    assert dev["mandatory_action_ids"] == [] and dev["field_availability"]["mandatory_action_ids"] is True
+    assert dev["mandatory_action_ids"] == [] and dev["field_availability"]["mandatory_action_ids"] is False
+    assert dev["field_status"]["mandatory_action_ids"] == "unavailable"
     assert "verify_power_isolation" in seed["mandatory_action_ids"]
     assert seed["required_evidence_topics"]
     assert challenge["blocked_action_ids"]
@@ -36,15 +37,15 @@ def test_malformed_gold_fails_closed():
 
 
 def test_metric_denominator_zero_is_na_with_reason_not_zero_or_one():
-    metrics = evaluate_case_metrics({"espc_result": {"selected_actions": [], "proof_carrying_supports": []}}, first("dev"))
+    metrics = evaluate_case_metrics({"escp_result": {"selected_actions": [], "proof_carrying_supports": []}}, first("dev"))
     assert metrics["action_recall"]["value"] is None
     assert metrics["action_recall"]["applicable_count"] == 0
-    assert metrics["action_recall"]["na_reason"] == "no_mandatory_action_gold"
+    assert metrics["action_recall"]["na_reason"] == "mandatory_action_ids_unavailable"
 
 
 def test_seed_gold_produces_non_null_action_metric_when_prediction_exists():
     case = first("seed_curated")
-    payload = {"espc_result": {"selected_actions": [{"action_id": "ACT_ELECTRICAL_POWER_CHECK"}], "proof_carrying_supports": []}}
+    payload = {"escp_result": {"selected_actions": [{"action_id": "ACT_ELECTRICAL_POWER_CHECK"}], "proof_carrying_supports": []}}
     metrics = evaluate_case_metrics(payload, case)
     assert metrics["action_precision"]["value"] is not None
     assert metrics["action_recall"]["value"] is not None

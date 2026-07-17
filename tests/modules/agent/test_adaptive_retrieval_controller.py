@@ -1,4 +1,4 @@
-from fire_agent_demo.agent.espc.retrieval_controller import RetrievalExecutionController
+from fire_agent_demo.agent.escp.retrieval_controller import RetrievalExecutionController
 
 
 def test_adaptive_retrieval_executes_second_round_and_replans():
@@ -38,3 +38,23 @@ def test_adaptive_retrieval_limit_fails_closed_without_improvement():
         replan=lambda *_: {"verification_result": {"plan_valid": False}},
     )
     assert result["fail_closed"] is True
+
+
+def test_structured_unresolved_critical_conflict_overrides_valid_replan():
+    result = RetrievalExecutionController(max_retrieval_rounds=1).execute(
+        initial_policy={"retrieval_level": "R5", "reason": "critical conflict"},
+        initial_registry={"evidence_ids": ["E1"]},
+        retrieve=lambda *_: {
+            "evidence_registry": {"evidence_ids": ["E1", "E2"]},
+            "retrieval_results": {
+                "conflict_resolution_status": "unresolved_equal_authority",
+                "requires_human_confirmation": True,
+                "plan_valid": False,
+            },
+        },
+        replan=lambda *_: {"verification_result": {"plan_valid": True}},
+    )
+    verification = result["plan_result"]["verification_result"]
+    assert verification["plan_valid"] is False
+    assert verification["requires_human_confirmation"] is True
+    assert result["rounds"][0]["conflict_resolution_status"] == "unresolved_equal_authority"

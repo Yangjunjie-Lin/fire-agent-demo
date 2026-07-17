@@ -1,0 +1,379 @@
+{
+  "schema_version": "escp-integration-conflict-resolution-v1",
+  "source_develop_sha": "9797503f7634c53ad1a0fb4f689021f85c61b302",
+  "completion_source_sha": "8d2c724476239a715ee6d26929a8e9b3df8de32d",
+  "resolution_method": "semantic_replay_on_origin_develop",
+  "files": [
+    {
+      "file": ".github/workflows/python-tests.yml",
+      "conflict_source": "completion replaced the previous general workflow while develop carried current test and evaluator fixes",
+      "develop_behavior_preserved": [
+        "offline dependency installation",
+        "existing complete pytest coverage"
+      ],
+      "completion_behavior_preserved": [
+        "five requested jobs",
+        "read-only permissions",
+        "zero-key environment",
+        "JUnit-before-manifest ordering",
+        "SHA-scoped artifact uploads"
+      ],
+      "duplicate_logic_removed": [
+        "obsolete ESPC paths",
+        "non-Windows E2E execution from the Windows-only job"
+      ],
+      "interface_changes": [
+        "runtime root changed to outputs/escp_integration",
+        "split metrics runs all three splits",
+        "manifest receives develop/completion/integration lineage"
+      ],
+      "tests_covering_resolution": [
+        "tests/reproducibility/test_clean_checkout_commands.py",
+        "tests/reproducibility/test_ci_artifact_traceability.py"
+      ]
+    },
+    {
+      "file": ".gitignore",
+      "conflict_source": "develop tracked historical generated ESCP outputs; completion removed them",
+      "develop_behavior_preserved": [
+        "paper-facing compact artifacts remain versioned",
+        "resource-admin report exceptions remain intact"
+      ],
+      "completion_behavior_preserved": [
+        "runtime JUnit, manifests, checkpoints, robustness, and ablation outputs are ignored"
+      ],
+      "duplicate_logic_removed": [
+        "tracked legacy runtime evidence"
+      ],
+      "interface_changes": [
+        "canonical runtime root is outputs/escp_integration",
+        "historical audit documents are indexed by Git blob"
+      ],
+      "tests_covering_resolution": [
+        "tests/reproducibility/test_no_tracked_runtime_artifacts.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/agent/brain.py",
+      "conflict_source": "develop constrained Brain still handed directly to Safety; completion added catalog-safe HITL action",
+      "develop_behavior_preserved": [
+        "deterministic risk remains immutable",
+        "mandatory blocks and confirmations remain preserved",
+        "action catalog remains deterministic"
+      ],
+      "completion_behavior_preserved": [
+        "late HITL control action is catalog-bound"
+      ],
+      "duplicate_logic_removed": [
+        "direct Agent Brain to Safety authority claim"
+      ],
+      "interface_changes": [
+        "next_stage=escp",
+        "decision_context_source=rule_evidence_state_fusion",
+        "planning_authority=escp"
+      ],
+      "tests_covering_resolution": [
+        "tests/pipeline/test_agent_brain_next_stage.py",
+        "tests/pipeline/test_agent_brain_context_fusion.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/agent/brain_router.py",
+      "conflict_source": "all Brain modes must expose one post-Brain contract",
+      "develop_behavior_preserved": [
+        "deterministic, mock, and API modes share validation and deterministic fallback"
+      ],
+      "completion_behavior_preserved": [
+        "ESCP consumes catalog-bounded candidate actions from every mode"
+      ],
+      "duplicate_logic_removed": [
+        "mode-specific next-stage ambiguity"
+      ],
+      "interface_changes": [
+        "all modes declare ESCP planning authority"
+      ],
+      "tests_covering_resolution": [
+        "tests/pipeline/test_agent_brain_next_stage.py",
+        "tests/modules/agent/test_constrained_agent_brain.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/agent/evidence_registry.py",
+      "conflict_source": "develop already contained rule/evidence/state fusion; completion extended action-centered support",
+      "develop_behavior_preserved": [
+        "selected-module-only indexing",
+        "stable rule/evidence/state IDs and provenance"
+      ],
+      "completion_behavior_preserved": [
+        "KG triples and graph paths",
+        "constraints and confirmations",
+        "incident facts",
+        "action-centered graph resources"
+      ],
+      "duplicate_logic_removed": [
+        "blanket top-k action binding"
+      ],
+      "interface_changes": [
+        "Registry is built before deterministic risk and Agent Brain"
+      ],
+      "tests_covering_resolution": [
+        "tests/pipeline/test_agent_brain_context_fusion.py",
+        "tests/escp/test_complete_action_centered_graph.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/agent/execution_controller.py",
+      "conflict_source": "develop route-first execution overlaps completion 4A/4B/4C evidence requirements",
+      "develop_behavior_preserved": [
+        "only SAFE-Router-selected modules execute",
+        "disabled module call_count remains zero",
+        "skipped state never injects default mock"
+      ],
+      "completion_behavior_preserved": [
+        "feature execution traces feed causal switch validation"
+      ],
+      "duplicate_logic_removed": [
+        "unselected fallback material"
+      ],
+      "interface_changes": [
+        "selected outputs are the sole fusion inputs"
+      ],
+      "tests_covering_resolution": [
+        "tests/modules/brain_router/test_route_first_execution.py",
+        "tests/evaluation/test_ablation_switch_reality.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/pipeline/orchestrator.py",
+      "conflict_source": "completion inserted ESCP into develop's single authoritative control path",
+      "develop_behavior_preserved": [
+        "canonicalization, SAFE-Router, selected 4A/4B/4C, deterministic risk, HITL, composer, and Final Gate",
+        "single risk source",
+        "LLM boundary only at Agent Brain"
+      ],
+      "completion_behavior_preserved": [
+        "ESCP planning, scoring, verification, adaptive R0-R5 retrieval, revision, and merge",
+        "unsafe ablations retain Safety and Final Gate"
+      ],
+      "duplicate_logic_removed": [
+        "second planner path",
+        "direct Agent Brain to Safety handoff"
+      ],
+      "interface_changes": [
+        "Registry is built before risk",
+        "ESCP exception produces a complete fail-closed result",
+        "Safety receives merged verified actions"
+      ],
+      "tests_covering_resolution": [
+        "tests/pipeline/test_invalid_escp_fail_closed.py",
+        "tests/pipeline/test_escp_safety_authority_chain.py",
+        "tests/modules/brain_router/test_risk_single_source.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/pipeline/stage_contracts.py",
+      "conflict_source": "develop validated generic stages but not ESCP authority invariants",
+      "develop_behavior_preserved": [
+        "canonical pipeline order",
+        "mandatory action/block/confirmation preservation",
+        "Composer and Final Gate checks",
+        "single-LLM boundary"
+      ],
+      "completion_behavior_preserved": [
+        "explicit ESCP stages in canonical order"
+      ],
+      "duplicate_logic_removed": [
+        "Agent candidate authority after ESCP"
+      ],
+      "interface_changes": [
+        "validate_escp_stage_contract",
+        "unique plan IDs",
+        "catalog subset",
+        "proof/action consistency",
+        "Safety subset",
+        "invalid-plan fail-closed validation"
+      ],
+      "tests_covering_resolution": [
+        "tests/pipeline/test_escp_stage_contract.py",
+        "tests/pipeline/test_stage_contracts.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/agent/safety_checker.py",
+      "conflict_source": "develop Safety consumed Brain candidates; completion merged ESCP selected actions into that field",
+      "develop_behavior_preserved": [
+        "deterministic risk and safety thresholds",
+        "blocked actions and confirmations",
+        "HITL escalation"
+      ],
+      "completion_behavior_preserved": [
+        "verification and proof checks for ESCP selected actions"
+      ],
+      "duplicate_logic_removed": [
+        "approval of upstream unverified Brain candidates"
+      ],
+      "interface_changes": [
+        "action_authority_source=escp_verified_selected_actions",
+        "invalid ESCP clears approved actions"
+      ],
+      "tests_covering_resolution": [
+        "tests/pipeline/test_escp_safety_authority_chain.py",
+        "tests/pipeline/test_invalid_escp_fail_closed.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/knowledge/evidence_retriever.py",
+      "conflict_source": "completion quality work overlaps develop hybrid retrieval fixes",
+      "develop_behavior_preserved": [
+        "main retrieval entry point",
+        "offline deterministic fallback"
+      ],
+      "completion_behavior_preserved": [
+        "typed graph, hierarchy, mock dense/reranker, critic, and component traces"
+      ],
+      "duplicate_logic_removed": [
+        "parallel retrieval implementation"
+      ],
+      "interface_changes": [
+        "R0-R5 executor reuses the main retriever with explicit level switches"
+      ],
+      "tests_covering_resolution": [
+        "tests/retrieval/test_main_retrieval_integration.py",
+        "tests/retrieval/test_dense_mock_backend.py",
+        "tests/retrieval/test_reranker_mock_backend.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/knowledge/rule_matcher.py",
+      "conflict_source": "completion Atomic Rule behavior overlaps develop matching and resource loading",
+      "develop_behavior_preserved": [
+        "resource bundle inputs and top-k matching"
+      ],
+      "completion_behavior_preserved": [
+        "applicability, authority, date, and conflict feature traces"
+      ],
+      "duplicate_logic_removed": [
+        "separate rule engine entry point"
+      ],
+      "interface_changes": [
+        "4A output feeds the shared Registry"
+      ],
+      "tests_covering_resolution": [
+        "tests/rules/test_atomic_rules_v2.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/tools/tool_runner.py",
+      "conflict_source": "completion R4 refresh overlaps develop dynamic state backends",
+      "develop_behavior_preserved": [
+        "in-memory, SQLite, replay, mock, and none backend boundaries"
+      ],
+      "completion_behavior_preserved": [
+        "temporal observation materialization and reconciliation traces"
+      ],
+      "duplicate_logic_removed": [
+        "registry-only fake refresh"
+      ],
+      "interface_changes": [
+        "R4 calls the existing Tool Runner boundary"
+      ],
+      "tests_covering_resolution": [
+        "tests/dynamic_state/test_temporal_v2.py",
+        "tests/dynamic_state/test_temporal_integration_repair.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/evaluation/fireagent_bench/gold_adapter.py",
+      "conflict_source": "completion split metrics needed schema-aware semantics over develop benchmark cases",
+      "develop_behavior_preserved": [
+        "original benchmark records are unchanged"
+      ],
+      "completion_behavior_preserved": [
+        "empty, unavailable, explicit-none, and unmapped taxonomy distinctions"
+      ],
+      "duplicate_logic_removed": [
+        "direct per-runner Gold guessing"
+      ],
+      "interface_changes": [
+        "capability and N/A reasons are explicit"
+      ],
+      "tests_covering_resolution": [
+        "tests/evaluation/test_gold_adapter.py",
+        "tests/evaluation/test_gold_empty_vs_unavailable.py",
+        "tests/evaluation/test_split_capability_report.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/agent/escp/__init__.py",
+      "conflict_source": "completion-only canonical implementation replayed onto develop",
+      "develop_behavior_preserved": [
+        "deterministic catalog, risk, Safety, HITL, and Final Gate authority"
+      ],
+      "completion_behavior_preserved": [
+        "support rebinding",
+        "candidate plans",
+        "scoring and selection",
+        "proofs",
+        "verification",
+        "bounded revision",
+        "R0-R5 policy"
+      ],
+      "duplicate_logic_removed": [
+        "legacy espc business implementation"
+      ],
+      "interface_changes": [
+        "next_stage=safety_checker",
+        "invalid plan clears selected actions and proofs"
+      ],
+      "tests_covering_resolution": [
+        "tests/escp",
+        "tests/modules/agent/test_escp_planning.py",
+        "tests/modules/agent/test_escp_repair.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/agent/espc/__init__.py",
+      "conflict_source": "legacy package contained the previous implementation",
+      "develop_behavior_preserved": [
+        "backward-compatible imports"
+      ],
+      "completion_behavior_preserved": [
+        "ESCP spelling migration"
+      ],
+      "duplicate_logic_removed": [
+        "all legacy business modules"
+      ],
+      "interface_changes": [
+        "forwarding aliases only: ESCPConfig/ESPCConfig and run_escp/run_espc"
+      ],
+      "tests_covering_resolution": [
+        "tests/escp/test_naming_and_compatibility.py"
+      ]
+    },
+    {
+      "file": "src/fire_agent_demo/evaluation/escp/manifest.py",
+      "conflict_source": "completion manifest was bound only to source/current runtime and old output root",
+      "develop_behavior_preserved": [
+        "JUnit source property and hash validation",
+        "resource/config/benchmark fingerprints"
+      ],
+      "completion_behavior_preserved": [
+        "runtime-only dirty-tree manifest",
+        "formal_eligibility=false",
+        "paid_api_calls=0"
+      ],
+      "duplicate_logic_removed": [
+        "tracked stale manifest generators"
+      ],
+      "interface_changes": [
+        "source develop, completion source, integration HEAD, and generator runtime are distinct fields",
+        "runtime root is outputs/escp_integration"
+      ],
+      "tests_covering_resolution": [
+        "tests/reproducibility/test_manifest_generation_in_tmpdir.py",
+        "tests/reproducibility/test_current_head_manifest.py",
+        "tests/reproducibility/test_junit_traceability.py"
+      ]
+    }
+  ]
+}

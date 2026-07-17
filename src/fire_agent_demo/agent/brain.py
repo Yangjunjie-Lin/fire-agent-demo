@@ -1648,6 +1648,37 @@ def run_agent_brain(
         ):
             requires_human_confirmation = False
 
+    # Missing state confirmations and deterministic blocks are evaluated after
+    # the initial candidate build. Keep the resulting HITL control action in
+    # the Agent Brain catalog so ESCP never has to synthesize an out-of-catalog
+    # action when those late safety gates become authoritative.
+    if requires_human_confirmation:
+        confirmation_action_id = "ACT_REQUEST_HUMAN_CONFIRMATION"
+        confirmation_action = {
+            "action_id": confirmation_action_id,
+            "action_type": "human_confirmation",
+            "priority": "high",
+            "title": "Request human confirmation before assistive output",
+            "description": "Route the case through human-in-the-loop confirmation before any final assistive response.",
+            "rationale": "Safety-critical uncertainty or policy requires human authority review.",
+            "targets": ["human_in_the_loop_gate"],
+            "supporting_rule_ids": list(dict.fromkeys(
+                str(item.get("rule_id")) for item in top_rules if item.get("rule_id")
+            )),
+            "supporting_evidence_chunk_ids": list(dict.fromkeys(
+                str(item.get("chunk_id") or item.get("evidence_id"))
+                for item in top_evidence
+                if item.get("chunk_id") or item.get("evidence_id")
+            )),
+            "supporting_state_ids": [],
+            "risk_signals": list(dict.fromkeys(combined_risk_signals)),
+            "requires_human_confirmation": True,
+            "confidence": None,
+        }
+        for actions in (candidate_actions, action_catalog_candidates):
+            if not any(str(item.get("action_id")) == confirmation_action_id for item in actions):
+                actions.append(deepcopy(confirmation_action))
+
     return {
         "stage": "agent_brain_v1",
         "mode": "deterministic_evidence_fusion",
@@ -1679,7 +1710,9 @@ def run_agent_brain(
             "dynamic_kg_summary": dynamic_state.get("dynamic_kg_summary", {}),
         },
         "requires_human_confirmation": requires_human_confirmation,
-        "next_stage": "safety_checker",
+        "decision_context_source": "rule_evidence_state_fusion",
+        "planning_authority": "escp",
+        "next_stage": "escp",
     }
 
 

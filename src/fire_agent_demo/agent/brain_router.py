@@ -91,6 +91,12 @@ def run_agent_brain_with_mode(
         result["risk_assessment_injected"] = True
     if evidence_registry is not None:
         result["evidence_registry"] = evidence_registry
+    # The Agent Brain proposes catalog-bounded candidates. ESCP alone owns
+    # deterministic plan generation, verification, selection, and the handoff
+    # to the Safety Checker.
+    result["decision_context_source"] = "rule_evidence_state_fusion"
+    result["planning_authority"] = "escp"
+    result["next_stage"] = "escp"
     return result
 
 

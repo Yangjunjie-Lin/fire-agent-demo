@@ -11,7 +11,7 @@ def run_switch(switch):
     return run_full_pipeline(
         "Electrical fire with heavy smoke and trapped people; power isolation unknown.",
         resource_bundle=load_resource_bundle(), runtime_config=runtime,
-        espc_disabled_components={switch}, feature_switches={switch},
+        escp_disabled_components={switch}, feature_switches={switch},
     )
 
 
@@ -23,7 +23,7 @@ def test_no_dense_and_no_reranker_have_real_zero_call_trace():
         assert trace[switch]["call_count"] == 0
 
 
-def test_rule_graph_temporal_and_espc_switches_have_real_zero_call_trace():
+def test_rule_graph_temporal_and_escp_switches_have_real_zero_call_trace():
     for switch in ("no_rule_applicability", "no_ppr", "no_hierarchical_retrieval", "no_state_reconciliation", "no_plan_verifier", "no_prompt_injection_filter"):
         payload = run_switch(switch)
         trace = {item["stage_switch"]: item for item in payload["ablation_execution_trace"]}
