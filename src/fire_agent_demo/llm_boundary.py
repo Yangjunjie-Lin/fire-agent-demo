@@ -27,7 +27,12 @@ def assert_allowed_llm_caller(caller: str) -> None:
 
 
 def record_llm_call(
-    *, caller: str, mode: str, provider: str, model: str | None
+    *,
+    caller: str,
+    mode: str,
+    adapter: str,
+    provider_id: str,
+    model: str | None,
 ) -> None:
     allowed = caller in ALLOWED_LLM_CALLERS
     trace = _TRACE.get()
@@ -36,7 +41,8 @@ def record_llm_call(
             {
                 "caller": caller,
                 "mode": mode,
-                "provider": provider,
+                "adapter": adapter,
+                "provider_id": provider_id,
                 "model": model,
                 "allowed": allowed,
                 "attempted": True,

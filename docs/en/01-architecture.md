@@ -38,3 +38,18 @@ research pipeline execution enabled
 external operational execution disabled
 real_world_execution_allowed = false
 ```
+
+## Shared chat-model layer
+
+```text
+Shared Chat Model Contracts
+├─ Generic Config Resolver
+├─ OpenAI-Compatible Adapter
+├─ Agent Brain Client Factory
+└─ DeepEval Judge Adapter (external to the online pipeline)
+```
+
+The adapter is the transport protocol; `provider_id` is the configured service
+or endpoint identity. Agent Brain remains the only model-backed online
+decision stage. DeepEval reuses the transport but cannot import or execute the
+pipeline. See [`generic_llm_interface_v1.md`](generic_llm_interface_v1.md).

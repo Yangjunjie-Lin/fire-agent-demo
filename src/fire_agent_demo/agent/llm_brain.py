@@ -6,8 +6,6 @@ import json
 import time
 from typing import Any
 
-from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAIError
-
 from fire_agent_demo.agent.action_catalog import build_decision_envelope
 from fire_agent_demo.agent.brain import run_agent_brain
 from fire_agent_demo.agent.constrained_decision import (
@@ -20,7 +18,9 @@ from fire_agent_demo.agent.decision_validator import (
     parse_and_validate_agent_decision,
     validate_agent_decision,
 )
-from fire_agent_demo.llm.client import SiliconFlowLLMClient, load_llm_config_from_env
+from fire_agent_demo.llm.config import load_chat_model_config
+from fire_agent_demo.llm.contracts import ChatModelError, redact_sensitive_text
+from fire_agent_demo.llm.factory import create_chat_model_client
 from fire_agent_demo.llm_boundary import record_llm_call
 
 
@@ -204,8 +204,12 @@ def _successful_result(
     envelope: dict[str, Any],
     decision: ValidatedAgentDecision,
     status: str,
+    adapter: str,
     provider: str,
     model: str,
+    configuration_source: str,
+    stream: bool,
+    max_retries: int,
     usage: dict[str, Any] | None,
     latency_ms: float,
 ) -> dict[str, Any]:
@@ -217,8 +221,12 @@ def _successful_result(
     result.update(
         {
             "llm_status": status,
+            "llm_adapter": adapter,
             "llm_provider": provider,
             "llm_model": model,
+            "llm_configuration_source": configuration_source,
+            "llm_stream": bool(stream),
+            "llm_max_retries": int(max_retries),
             "llm_usage": usage,
             "llm_latency_ms": round(float(latency_ms), 3),
             "llm_decision": decision.payload,
@@ -257,8 +265,12 @@ def run_llm_agent_brain(
                 "llm_status": "skipped",
                 "llm_validation_status": "not_run",
                 "fallback_used": False,
+                "llm_adapter": None,
                 "llm_provider": None,
                 "llm_model": None,
+                "llm_configuration_source": "not_requested",
+                "llm_stream": False,
+                "llm_max_retries": 0,
                 "llm_usage": None,
                 "llm_latency_ms": 0.0,
                 "real_world_execution_allowed": False,
@@ -272,7 +284,8 @@ def run_llm_agent_brain(
             record_llm_call(
                 caller="agent_brain",
                 mode="llm_mock",
-                provider="mock",
+                adapter="mock",
+                provider_id="mock",
                 model="constrained-deterministic-mock-v1",
             )
             raw_decision = build_mock_llm_decision(envelope)
@@ -282,8 +295,12 @@ def run_llm_agent_brain(
                 envelope=envelope,
                 decision=decision,
                 status="mock",
+                adapter="mock",
                 provider="mock",
                 model="constrained-deterministic-mock-v1",
+                configuration_source="built_in_mock",
+                stream=False,
+                max_retries=0,
                 usage=None,
                 latency_ms=(time.perf_counter() - started) * 1000.0,
             )
@@ -293,13 +310,15 @@ def run_llm_agent_brain(
                 envelope=envelope,
                 reason=f"mock decision validation failed: {exc}",
                 llm_status="validation_failed",
+                adapter="mock",
                 provider="mock",
                 model="constrained-deterministic-mock-v1",
+                configuration_source="built_in_mock",
                 latency_ms=(time.perf_counter() - started) * 1000.0,
             )
 
     try:
-        config = load_llm_config_from_env(runtime_config=runtime_config)
+        config = load_chat_model_config(runtime_config=runtime_config)
     except Exception as exc:
         return deterministic_fallback(
             baseline,
@@ -311,19 +330,19 @@ def run_llm_agent_brain(
         return deterministic_fallback(
             baseline,
             envelope=envelope,
-            reason="missing SILICONFLOW_API_KEY or LLM_API_KEY",
+            reason="missing generic LLM API configuration",
             llm_status="not_configured",
         )
 
     started = time.perf_counter()
     try:
-        client = SiliconFlowLLMClient(config)
+        client = create_chat_model_client(config)
         response = client.chat(
             build_llm_agent_brain_messages(decision_envelope=envelope),
             caller="agent_brain",
         )
         decision = parse_and_validate_agent_decision(
-            str(response.get("content") or ""),
+            response.content,
             envelope=envelope,
         )
         return _successful_result(
@@ -331,36 +350,39 @@ def run_llm_agent_brain(
             envelope=envelope,
             decision=decision,
             status="ok",
-            provider=str(response.get("provider") or "siliconflow"),
-            model=str(response.get("model") or config.model),
-            usage=response.get("usage"),
+            adapter=response.adapter,
+            provider=response.provider_id,
+            model=response.model,
+            configuration_source=config.configuration_source,
+            stream=response.stream,
+            max_retries=config.max_retries,
+            usage=response.usage,
             latency_ms=(time.perf_counter() - started) * 1000.0,
         )
     except AgentDecisionValidationError as exc:
         status = "validation_failed"
         reason = str(exc)
-    except APITimeoutError as exc:
-        status = "timeout"
-        reason = str(exc)
-    except APIConnectionError as exc:
-        status = "connection_error"
-        reason = str(exc)
-    except APIStatusError as exc:
-        status = "api_status_error"
-        reason = f"HTTP {exc.status_code}: {exc.response.text}"
-    except OpenAIError as exc:
-        status = "provider_error"
+    except ChatModelError as exc:
+        status = exc.status
         reason = str(exc)
     except Exception as exc:  # provider/parsing failures are fail-closed to baseline
         status = "failed"
         reason = str(exc)
+    reason = redact_sensitive_text(
+        reason,
+        secrets=(config.api_key_value(),),
+    )
     return deterministic_fallback(
         baseline,
         envelope=envelope,
         reason=reason,
         llm_status=status,
-        provider="siliconflow",
+        adapter=config.adapter,
+        provider=config.provider_id,
         model=config.model,
+        configuration_source=config.configuration_source,
+        stream=config.stream,
+        max_retries=config.max_retries,
         latency_ms=(time.perf_counter() - started) * 1000.0,
     )
 

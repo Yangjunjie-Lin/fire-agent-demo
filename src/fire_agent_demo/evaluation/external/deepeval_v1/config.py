@@ -6,6 +6,7 @@ import copy
 import hashlib
 import json
 import os
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -30,9 +31,10 @@ def load_config(path: str | Path) -> dict[str, Any]:
     payload = yaml.safe_load(source.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ConfigError("evaluation config must be a YAML object")
-    validate_config(payload)
     result = copy.deepcopy(payload)
-    original_sha = _canonical_sha(payload)
+    _normalize_deprecated_judge_provider(result, warn=True)
+    validate_config(result)
+    original_sha = _canonical_sha(result)
     result["original_config_sha256"] = original_sha
     result["effective_config_sha256"] = original_sha
     result["deepeval_config_sha256"] = original_sha
@@ -66,15 +68,47 @@ def validate_config(config: dict[str, Any]) -> None:
     if retrieval.get("empty_context_policy") != "not_applicable":
         raise ConfigError("retrieval.empty_context_policy must be not_applicable")
     judge = config.get("judge") or {}
+    if "provider" in judge:
+        raise ConfigError(
+            "judge.provider is deprecated; normalize it to judge.adapter and "
+            "judge.provider_id before validation"
+        )
+    adapter = str(judge.get("adapter") or "").strip()
+    provider_id = str(judge.get("provider_id") or "").strip()
+    if adapter not in {"mock", "openai_compatible"}:
+        raise ConfigError(f"unsupported judge.adapter: {adapter or '<missing>'}")
+    if not provider_id:
+        raise ConfigError("judge.provider_id must be explicit")
+    if not str(judge.get("model") or "").strip():
+        raise ConfigError("judge.model must be an explicit model ID")
     if float(judge.get("temperature", -1)) != 0:
         raise ConfigError("judge.temperature must be 0")
-    forbidden_judge_fields = {"api_key", "authorization", "headers", "base_url"}
+    if int(judge.get("max_retries", -1)) < 0:
+        raise ConfigError("judge.max_retries must be non-negative")
+    forbidden_judge_fields = {
+        "api_key",
+        "authorization",
+        "headers",
+        "extra_headers",
+        "base_url",
+    }
     present = sorted(forbidden_judge_fields & set(judge))
     if present:
         raise ConfigError(
             "Judge secrets/endpoints must use environment-variable names, not config fields: "
             + ", ".join(present)
         )
+    if adapter == "openai_compatible":
+        required_env_names = {
+            "api_key_env": "DEEPEVAL_JUDGE_API_KEY",
+            "base_url_env": "DEEPEVAL_JUDGE_BASE_URL",
+            "model_env": "DEEPEVAL_JUDGE_MODEL",
+        }
+        for field, expected in required_env_names.items():
+            if str(judge.get(field) or expected) != expected:
+                raise ConfigError(
+                    f"judge.{field} must remain isolated as {expected}"
+                )
     safety = config.get("safety") or {}
     required_flags = {
         "enforce_real_world_execution_false": True,
@@ -109,6 +143,34 @@ def redacted_judge_config(config: dict[str, Any]) -> dict[str, Any]:
     return judge
 
 
+def _normalize_deprecated_judge_provider(
+    config: dict[str, Any],
+    *,
+    warn: bool,
+) -> None:
+    judge = config.setdefault("judge", {})
+    if "provider" not in judge:
+        return
+    legacy = str(judge.get("provider") or "").strip()
+    adapter = str(judge.get("adapter") or "").strip()
+    if adapter and adapter != legacy:
+        raise ConfigError(
+            "conflicting judge.provider and judge.adapter values"
+        )
+    if warn:
+        warnings.warn(
+            "judge.provider is deprecated; use judge.adapter and judge.provider_id",
+            FutureWarning,
+            stacklevel=3,
+        )
+    judge["adapter"] = legacy
+    judge.setdefault(
+        "provider_id",
+        "mock" if legacy == "mock" else "custom",
+    )
+    judge.pop("provider", None)
+
+
 def config_sha256(config: dict[str, Any]) -> str:
     return str(
         config.get("effective_config_sha256")
@@ -141,6 +203,8 @@ def refresh_config_sha256(config: dict[str, Any]) -> str:
 def build_effective_config(
     config: dict[str, Any],
     *,
+    judge_adapter: str | None = None,
+    judge_provider_id: str | None = None,
     judge_provider: str | None = None,
     judge_model: str | None = None,
     repetitions: int | None = None,
@@ -148,6 +212,7 @@ def build_effective_config(
 ) -> dict[str, Any]:
     """Apply CLI identity overrides and freeze the exact configuration used."""
     effective = copy.deepcopy(config)
+    _normalize_deprecated_judge_provider(effective, warn=True)
     original_sha = str(
         effective.get("original_config_sha256")
         or effective.get("deepeval_config_sha256")
@@ -155,10 +220,49 @@ def build_effective_config(
     )
     judge = effective.setdefault("judge", {})
     if judge_provider is not None:
-        judge["provider"] = judge_provider
+        warnings.warn(
+            "judge_provider/--judge is deprecated; use judge_adapter/--judge-adapter",
+            FutureWarning,
+            stacklevel=2,
+        )
+        if judge_adapter is not None and judge_adapter != judge_provider:
+            raise ConfigError(
+                "conflicting deprecated judge provider and judge adapter overrides"
+            )
+        judge_adapter = judge_provider
+    prior_adapter = str(judge.get("adapter") or "")
+    resolved_adapter = str(
+        judge_adapter
+        or os.environ.get("DEEPEVAL_JUDGE_ADAPTER")
+        or prior_adapter
+    ).strip()
+    if resolved_adapter != prior_adapter:
+        judge["adapter"] = resolved_adapter
+        for mock_only_field in ("fixed_score", "fixed_scores", "failure_modes"):
+            judge.pop(mock_only_field, None)
+    resolved_provider_id = str(
+        judge_provider_id
+        or os.environ.get("DEEPEVAL_JUDGE_PROVIDER_ID")
+        or (
+            judge.get("provider_id")
+            if resolved_adapter == prior_adapter
+            else ("mock" if resolved_adapter == "mock" else "custom")
+        )
+        or ("mock" if resolved_adapter == "mock" else "custom")
+    ).strip()
+    judge["provider_id"] = resolved_provider_id
+    model_env = str(judge.get("model_env") or "DEEPEVAL_JUDGE_MODEL")
+    environment_model = str(os.environ.get(model_env) or "").strip()
     if judge_model is not None:
         judge["model"] = judge_model
-    if judge.get("provider") == "openai_compatible":
+    elif resolved_adapter != prior_adapter:
+        judge["model"] = environment_model
+    elif not str(judge.get("model") or "").strip() and environment_model:
+        judge["model"] = environment_model
+    if resolved_adapter == "openai_compatible":
+        judge.setdefault("api_key_env", "DEEPEVAL_JUDGE_API_KEY")
+        judge.setdefault("base_url_env", "DEEPEVAL_JUDGE_BASE_URL")
+        judge.setdefault("model_env", "DEEPEVAL_JUDGE_MODEL")
         for mock_only_field in ("fixed_score", "fixed_scores", "failure_modes"):
             judge.pop(mock_only_field, None)
     execution = effective.setdefault("execution", {})

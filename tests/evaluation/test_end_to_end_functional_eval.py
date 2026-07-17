@@ -1401,7 +1401,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertLessEqual(strict_rate, 1.0)
 
     def test_all_public_mock_entries_isolate_real_keys_and_real_client(self):
-        from fire_agent_demo.llm.client import SiliconFlowLLMClient
+        from fire_agent_demo.llm.client import OpenAICompatibleChatClient
 
         cases = load_cases(DEFAULT_CASES, max_cases=1)
         contaminated = {
@@ -1414,12 +1414,12 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         )
         with patch.dict(os.environ, contaminated, clear=False):
             with patch.object(
-                SiliconFlowLLMClient,
+                OpenAICompatibleChatClient,
                 "__init__",
                 side_effect=AssertionError("real client must not be constructed"),
             ) as init_mock:
                 with patch.object(
-                    SiliconFlowLLMClient,
+                    OpenAICompatibleChatClient,
                     "chat",
                     side_effect=AssertionError("real client must not be called"),
                 ) as chat_mock:
@@ -2450,8 +2450,8 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             )
 
     def test_client_runtime_guard_truthy_values_and_config_short_circuit(self):
-        from fire_agent_demo.llm.client import (
-            load_llm_config_from_env,
+        from fire_agent_demo.llm.config import (
+            load_chat_model_config,
             network_llm_disabled_by_runtime,
         )
 
@@ -2466,7 +2466,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
                     clear=False,
                 ):
                     self.assertTrue(network_llm_disabled_by_runtime())
-                    self.assertIsNone(load_llm_config_from_env())
+                    self.assertIsNone(load_chat_model_config())
 
     def test_fresh_process_blocks_dotenv_reinjection_and_client_construction(self):
         script = r"""
@@ -2495,11 +2495,8 @@ before = {
 }
 with evaluation_agent_brain_runtime("llm_mock"):
     import fire_agent_demo.llm.client as client_module
-    from fire_agent_demo.llm.client import (
-        LLMConfig,
-        SiliconFlowLLMClient,
-        load_llm_config_from_env,
-    )
+    from fire_agent_demo.llm.client import OpenAICompatibleChatClient
+    from fire_agent_demo.llm.config import ChatModelConfig, load_chat_model_config
     inside = {
         key: os.environ.get(key)
         for key in ("SILICONFLOW_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY")
@@ -2512,12 +2509,19 @@ with evaluation_agent_brain_runtime("llm_mock"):
     assert fake_dotenv.calls == 1
     assert os.environ["FIRE_AGENT_E2E_NETWORK_LLM_DISABLED"] == "1"
     os.environ["SILICONFLOW_API_KEY"] = "reappeared-fake-key-never-send"
-    assert load_llm_config_from_env() is None
+    assert load_chat_model_config() is None
     client_module.OpenAI = lambda *_args, **_kwargs: (
         (_ for _ in ()).throw(AssertionError("network-capable client initialized"))
     )
     try:
-        SiliconFlowLLMClient(LLMConfig(api_key="fake-test-key-never-send"))
+        OpenAICompatibleChatClient(
+            ChatModelConfig(
+                adapter="openai_compatible",
+                provider_id="custom",
+                api_key="fake-test-key-never-send",
+                model="fixture-model",
+            )
+        )
     except RuntimeError as exc:
         assert "runtime guard" in str(exc)
     else:

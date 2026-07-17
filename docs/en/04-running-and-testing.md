@@ -11,4 +11,9 @@ python -m compileall src scripts tests
 python -m pytest tests -q
 ```
 
-Effective mode precedence is explicit request override, then runtime `default_mode`, then `deterministic`. The only currently supported API provider is `siliconflow`; API, timeout, parsing, or validation failure uses deterministic fallback.
+Effective mode precedence is explicit request override, then runtime
+`default_mode`, then `deterministic`. `llm_api` uses the generic
+`openai_compatible` adapter; provider identity is configured independently
+with `LLM_PROVIDER_ID`. API, timeout, parsing, or validation failure uses the
+complete deterministic fallback. See
+[`generic_llm_interface_v1.md`](generic_llm_interface_v1.md).

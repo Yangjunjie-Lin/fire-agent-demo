@@ -14,6 +14,7 @@ from fire_agent_demo.agent.decision_validator import (
     validate_agent_decision,
 )
 from fire_agent_demo.agent.llm_brain import run_llm_agent_brain
+from fire_agent_demo.llm.contracts import ChatModelResponse
 
 
 def _baseline() -> dict:
@@ -124,18 +125,29 @@ def _valid_decision() -> dict:
 
 
 def _run_api(payload: object) -> dict:
-    response = {
-        "provider": "siliconflow",
-        "model": "test-model",
-        "usage": {"total_tokens": 10},
-        "content": payload if isinstance(payload, str) else json.dumps(payload),
-    }
+    response = ChatModelResponse(
+        status="ok",
+        adapter="openai_compatible",
+        provider_id="fixture-provider",
+        model="test-model",
+        usage={"total_tokens": 10},
+        content=payload if isinstance(payload, str) else json.dumps(payload),
+        stream=False,
+    )
     fake_client = SimpleNamespace(chat=lambda *_args, **_kwargs: response)
     with patch(
-        "fire_agent_demo.agent.llm_brain.load_llm_config_from_env",
-        return_value=SimpleNamespace(model="test-model"),
+        "fire_agent_demo.agent.llm_brain.load_chat_model_config",
+        return_value=SimpleNamespace(
+            adapter="openai_compatible",
+            provider_id="fixture-provider",
+            model="test-model",
+            configuration_source="generic_env",
+            stream=False,
+            max_retries=0,
+            api_key_value=lambda: "fixture-key-never-sent",
+        ),
     ), patch(
-        "fire_agent_demo.agent.llm_brain.SiliconFlowLLMClient",
+        "fire_agent_demo.agent.llm_brain.create_chat_model_client",
         return_value=fake_client,
     ):
         return run_llm_agent_brain(
@@ -251,3 +263,41 @@ def test_mock_and_api_share_validator_and_merger() -> None:
     assert mock["candidate_actions"] == api["candidate_actions"]
     assert mock["blocked_actions"] == api["blocked_actions"]
     assert mock["missing_confirmations"] == api["missing_confirmations"]
+
+
+def test_provider_exception_is_redacted_before_deterministic_fallback() -> None:
+    secret = "fixture-key-never-sent"
+    config = SimpleNamespace(
+        adapter="openai_compatible",
+        provider_id="fixture-provider",
+        model="test-model",
+        configuration_source="generic_env",
+        stream=False,
+        max_retries=0,
+        api_key_value=lambda: secret,
+    )
+    failing_client = SimpleNamespace(
+        chat=lambda *_args, **_kwargs: (
+            (_ for _ in ()).throw(
+                RuntimeError(
+                    f"api_key={secret} at https://fixture.invalid/v1?token={secret}"
+                )
+            )
+        )
+    )
+    with patch(
+        "fire_agent_demo.agent.llm_brain.load_chat_model_config",
+        return_value=config,
+    ), patch(
+        "fire_agent_demo.agent.llm_brain.create_chat_model_client",
+        return_value=failing_client,
+    ):
+        result = run_llm_agent_brain(
+            {"structured_incident": {}, "routing_decision": {}},
+            baseline_brain=_baseline(),
+            runtime_mode="api",
+        )
+    assert result["fallback_used"] is True
+    assert result["llm_status"] == "failed"
+    assert secret not in result["llm_error_reason"]
+    assert "token=" not in result["llm_error_reason"]

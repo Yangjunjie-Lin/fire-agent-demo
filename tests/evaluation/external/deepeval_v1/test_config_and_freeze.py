@@ -61,13 +61,15 @@ def test_effective_config_freezes_provider_model_and_repetitions() -> None:
     original = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
     effective = build_effective_config(
         original,
-        judge_provider="openai_compatible",
+        judge_adapter="openai_compatible",
+        judge_provider_id="fixture-provider",
         judge_model="fixture-model",
         repetitions=3,
         formal=True,
     )
-    assert original["judge"]["provider"] == "mock"
-    assert effective["judge"]["provider"] == "openai_compatible"
+    assert original["judge"]["adapter"] == "mock"
+    assert effective["judge"]["adapter"] == "openai_compatible"
+    assert effective["judge"]["provider_id"] == "fixture-provider"
     assert effective["judge"]["model"] == "fixture-model"
     assert effective["execution"]["execution_class"] == "formal"
     assert effective["execution"]["selected_repetitions"] == 3
@@ -89,7 +91,8 @@ def test_formal_mock_run_is_explicitly_invalid(
     )
     assert manifest["execution_class"] == "formal"
     assert manifest["repetitions"] == 3
-    assert manifest["judge_provider"] == "mock"
+    assert manifest["judge_adapter"] == "mock"
+    assert manifest["judge_provider_id"] == "mock"
     assert manifest["formal_run_valid"] is False
     assert manifest["deepeval_telemetry_opt_out"] is True
     assert manifest["deepeval_error_reporting_enabled"] is False

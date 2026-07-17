@@ -35,7 +35,8 @@ def aggregate_llm_usage(
             "timeout",
             "connection_error",
             "api_status_error",
-            "openai_sdk_error",
+            "provider_error",
+            "malformed_response",
         }
     )
     return {

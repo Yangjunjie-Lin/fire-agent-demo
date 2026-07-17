@@ -16,6 +16,16 @@
 
 架构源文档（唯一权威）：[`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md)。英文索引：[`docs/en/README.md`](docs/en/README.md)。
 
+## 通用 LLM 接口
+
+Agent Brain 通过 provider-neutral `ChatModelClient` 和
+`openai_compatible` adapter 调用模型。adapter 表示通信协议，
+`provider_id` 表示实际服务商或端点身份。OpenAI、SiliconFlow、
+OpenRouter、DeepSeek 或自建兼容端点均可通过配置接入，无需在 Agent
+Brain 中增加 provider-specific 分支。Agent Brain 与 DeepEval Judge
+使用完全独立的凭证。详见
+[Generic LLM Interface v1](docs/zh-CN/generic_llm_interface_v1.md)。
+
 ## 安全边界
 
 | 约束 | 取值 |
@@ -114,6 +124,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 | 运行与测试 | [docs/zh-CN/04-运行与测试.md](docs/zh-CN/04-运行与测试.md) |
 | 评估与复现 | [docs/zh-CN/05-评估与复现.md](docs/zh-CN/05-评估与复现.md) |
 | 资源配置与大规模实验 | [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md) |
+| 通用 LLM 接口 | [docs/zh-CN/generic_llm_interface_v1.md](docs/zh-CN/generic_llm_interface_v1.md) |
 | 脚本说明 | [scripts/README.md](scripts/README.md) |
 
 ## 就绪摘要

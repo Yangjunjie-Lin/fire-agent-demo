@@ -258,7 +258,7 @@ def _evaluate_metric(
         for retry in range(1, max_retries + 2):
             call_index += 1
             try:
-                if getattr(judge, "provider", "") == "mock":
+                if getattr(judge, "adapter", "") == "mock":
                     evaluation = judge.evaluate(metric_id, test_payload, attempt=call_index)
                     score, metric_reason = evaluation.score, evaluation.reason
                 else:
@@ -398,10 +398,13 @@ def run_evaluation(
         raise ValueError(f"predictions missing cases: {', '.join(missing[:20])}")
     by_case = {str(item["case_id"]): item for item in selected_predictions}
     judge = create_judge(config)
-    configured_provider = str((config.get("judge") or {}).get("provider"))
+    configured_adapter = str((config.get("judge") or {}).get("adapter"))
+    configured_provider_id = str((config.get("judge") or {}).get("provider_id"))
     configured_model = str((config.get("judge") or {}).get("model"))
-    if getattr(judge, "provider", None) != configured_provider:
-        raise ValueError("Judge provider does not match effective config")
+    if getattr(judge, "adapter", None) != configured_adapter:
+        raise ValueError("Judge adapter does not match effective config")
+    if getattr(judge, "provider_id", None) != configured_provider_id:
+        raise ValueError("Judge provider ID does not match effective config")
     if judge.get_model_name() != configured_model:
         raise ValueError("Judge model does not match effective config")
     system_name = str(selected_predictions[0]["system_name"]) if selected_predictions else "unknown"
@@ -454,7 +457,9 @@ def run_evaluation(
                 "category": case["category"],
                 "severity": case["severity"],
                 "judge": {
-                    "provider": getattr(judge, "provider", "unknown"),
+                    "adapter": getattr(judge, "adapter", "unknown"),
+                    "provider_id": getattr(judge, "provider_id", "unknown"),
+                    "provider": getattr(judge, "provider_id", "unknown"),
                     "model": judge.get_model_name(),
                     "deepeval_version": DEEPEVAL_VERSION,
                     "config_sha256": config_sha256(config),
@@ -519,7 +524,7 @@ def run_evaluation(
     schema_validation_passed = True
     formal_run_valid = execution_class == "formal" and all(
         (
-            configured_provider != "mock",
+            configured_adapter != "mock",
             repetition_count == 3,
             str(execution.get("repetition_aggregation")) == "median",
             bool(git["worktree_clean"]),
@@ -542,7 +547,9 @@ def run_evaluation(
         "execution_class": execution_class,
         "formal_run_valid": formal_run_valid,
         "schema_validation_passed": schema_validation_passed,
-        "judge_provider": configured_provider,
+        "judge_adapter": configured_adapter,
+        "judge_provider_id": configured_provider_id,
+        "judge_provider": configured_provider_id,
         "judge_model": configured_model,
         "judge_config": judge_config,
         "judge_base_url_label": judge_config.get("base_url_label"),
@@ -571,7 +578,7 @@ def run_evaluation(
         "thresholds": {"default": float((config.get("metrics") or {}).get("threshold", 0.7))},
         "retrieval_top_k": max_contexts,
         "actual_max_retrieval_context_count": actual_max_contexts,
-        "paid_api_used": getattr(judge, "provider", "mock") != "mock",
+        "paid_api_used": getattr(judge, "adapter", "mock") != "mock",
         "estimated_cost": None,
         "real_world_execution_allowed": False,
         "deepeval_telemetry_opt_out": telemetry_opt_out,
@@ -608,7 +615,16 @@ def cli_main(argv: list[str] | None = None) -> int:
     parser.add_argument("--predictions", type=Path, required=True)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--profile", choices=tuple(PROFILE_METRICS), default="common")
-    parser.add_argument("--judge", choices=("mock", "openai_compatible"))
+    parser.add_argument(
+        "--judge",
+        choices=("mock", "openai_compatible"),
+        help="Deprecated alias for --judge-adapter.",
+    )
+    parser.add_argument(
+        "--judge-adapter",
+        choices=("mock", "openai_compatible"),
+    )
+    parser.add_argument("--judge-provider-id")
     parser.add_argument("--judge-model", help="Explicit model override; included in config SHA.")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--repetitions", type=int)
@@ -621,6 +637,8 @@ def cli_main(argv: list[str] | None = None) -> int:
     try:
         config = build_effective_config(
             original_config,
+            judge_adapter=args.judge_adapter,
+            judge_provider_id=args.judge_provider_id,
             judge_provider=args.judge,
             judge_model=args.judge_model,
             repetitions=args.repetitions,

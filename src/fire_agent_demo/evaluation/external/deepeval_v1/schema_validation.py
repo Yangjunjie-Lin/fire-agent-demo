@@ -84,8 +84,16 @@ class ExternalEvaluationContractValidator:
         if payload["prediction_count"] != payload["case_count"]:
             raise ValidationError("prediction_count must equal case_count")
         judge_config = payload["judge_config"]
-        if judge_config["provider"] != payload["judge_provider"]:
-            raise ValidationError("judge_config.provider must match judge_provider")
+        if judge_config["adapter"] != payload["judge_adapter"]:
+            raise ValidationError("judge_config.adapter must match judge_adapter")
+        if judge_config["provider_id"] != payload["judge_provider_id"]:
+            raise ValidationError(
+                "judge_config.provider_id must match judge_provider_id"
+            )
+        if payload["judge_provider"] != payload["judge_provider_id"]:
+            raise ValidationError(
+                "deprecated judge_provider alias must match judge_provider_id"
+            )
         if judge_config["model"] != payload["judge_model"]:
             raise ValidationError("judge_config.model must match judge_model")
         if payload["judge_config_sha256"] != payload["effective_config_sha256"]:
@@ -97,7 +105,7 @@ class ExternalEvaluationContractValidator:
                 "execution_class": payload["execution_class"] == "formal",
                 "repetitions": payload["repetitions"] == 3,
                 "aggregation": payload["aggregation"] == "median",
-                "real_judge": payload["judge_provider"] != "mock",
+                "real_judge": payload["judge_adapter"] != "mock",
                 "worktree_clean": payload["worktree_clean"] is True,
                 "schema_validation_passed": payload["schema_validation_passed"] is True,
                 "telemetry_opt_out": payload["deepeval_telemetry_opt_out"] is True,

@@ -32,10 +32,11 @@ class MockEvaluation:
 
 
 class MockJudge:
-    provider = "mock"
+    adapter = "mock"
 
     def __init__(self, config: dict[str, Any] | None = None) -> None:
         self.config = dict(config or {})
+        self.provider_id = str(self.config.get("provider_id") or "mock")
         self.model = str(self.config.get("model") or "mock-judge-v1")
         self.fixed_scores = dict(self.config.get("fixed_scores") or {})
         self.failure_modes = dict(self.config.get("failure_modes") or {})

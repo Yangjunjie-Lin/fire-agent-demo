@@ -35,33 +35,27 @@ def test_mock_runtime_is_deterministic_and_never_touches_real_client() -> None:
 
     with patch.object(
         llm_brain,
-        "load_llm_config_from_env",
+        "load_chat_model_config",
         side_effect=AssertionError("mock must not read API configuration"),
     ) as load_config:
         with patch.object(
-            llm_brain.SiliconFlowLLMClient,
-            "__init__",
+            llm_brain,
+            "create_chat_model_client",
             side_effect=AssertionError("mock must not construct the real client"),
-        ) as init_client:
-            with patch.object(
-                llm_brain.SiliconFlowLLMClient,
-                "chat",
-                side_effect=AssertionError("mock must not call the network client"),
-            ) as chat:
-                first = llm_brain.run_llm_agent_brain(
-                    payload,
-                    baseline_brain=baseline,
-                    runtime_mode="mock",
-                )
-                second = llm_brain.run_llm_agent_brain(
-                    payload,
-                    baseline_brain=baseline,
-                    runtime_mode="mock",
-                )
+        ) as create_client:
+            first = llm_brain.run_llm_agent_brain(
+                payload,
+                baseline_brain=baseline,
+                runtime_mode="mock",
+            )
+            second = llm_brain.run_llm_agent_brain(
+                payload,
+                baseline_brain=baseline,
+                runtime_mode="mock",
+            )
 
     load_config.assert_not_called()
-    init_client.assert_not_called()
-    chat.assert_not_called()
+    create_client.assert_not_called()
     assert first["llm_decision"] == second["llm_decision"]
     assert first["llm_situation_assessment"] == second["llm_situation_assessment"]
     assert first["situation_summary"] == baseline_snapshot["situation_summary"]
@@ -84,14 +78,14 @@ def test_off_runtime_skips_without_reading_config_or_constructing_client() -> No
     payload, baseline = _payload_and_baseline()
     with patch.object(
         llm_brain,
-        "load_llm_config_from_env",
+        "load_chat_model_config",
         side_effect=AssertionError("off must not read API configuration"),
     ) as load_config:
         with patch.object(
-            llm_brain.SiliconFlowLLMClient,
-            "__init__",
+            llm_brain,
+            "create_chat_model_client",
             side_effect=AssertionError("off must not construct the real client"),
-        ) as init_client:
+        ) as create_client:
             result = llm_brain.run_llm_agent_brain(
                 payload,
                 baseline_brain=baseline,
@@ -99,7 +93,7 @@ def test_off_runtime_skips_without_reading_config_or_constructing_client() -> No
             )
 
     load_config.assert_not_called()
-    init_client.assert_not_called()
+    create_client.assert_not_called()
     assert result["llm_status"] == "skipped"
     assert result["fallback_used"] is False
     assert result["candidate_actions"] == baseline["candidate_actions"]
@@ -109,7 +103,7 @@ def test_only_explicit_api_runtime_reads_api_configuration() -> None:
     payload, baseline = _payload_and_baseline()
     with patch.object(
         llm_brain,
-        "load_llm_config_from_env",
+        "load_chat_model_config",
         return_value=None,
     ) as load_config:
         result = llm_brain.run_llm_agent_brain(

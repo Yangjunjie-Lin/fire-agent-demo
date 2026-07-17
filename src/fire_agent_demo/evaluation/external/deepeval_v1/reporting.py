@@ -19,7 +19,11 @@ def render_run_report(manifest: dict[str, Any], summary: dict[str, Any]) -> str:
         "",
         f"- Run: `{manifest.get('run_id')}`",
         f"- System: `{summary.get('system_name')}`",
-        f"- Judge: `{manifest.get('judge_provider')}/{manifest.get('judge_model')}`",
+        (
+            f"- Judge: adapter=`{manifest.get('judge_adapter')}`, "
+            f"provider_id=`{manifest.get('judge_provider_id')}`, "
+            f"model=`{manifest.get('judge_model')}`"
+        ),
         f"- Cases: {summary.get('case_count', 0)}",
         f"- Common Output Score: {_score((scores.get('common_output_score') or {}).get('mean'))}",
         f"- Common RAG Score: {_score((scores.get('common_rag_score') or {}).get('mean'))}",

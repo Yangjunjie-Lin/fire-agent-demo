@@ -27,6 +27,7 @@ Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent
 | — | [02 方法论与研究叙事](02-方法论与研究叙事.md) | 研究叙事（补充） |
 | — | [03 创新点与模块映射](03-创新点与模块映射.md) | 创新点叙事（补充） |
 | — | [评估文档](evaluation/README.md) | 评估中文索引 |
+| — | [Generic LLM Interface v1](generic_llm_interface_v1.md) | 通用 chat contract、adapter/provider identity 与凭证迁移 |
 | — | [专项突破日志](专项突破日志/README.md) | 历史专项记录（非主线） |
 
 ## 当前入口

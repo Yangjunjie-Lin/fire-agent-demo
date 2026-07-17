@@ -40,6 +40,20 @@ python -m pip install -r requirements-deepeval-external.txt
 
 The FireAgent package and pipeline remain importable without this dependency. Mock Judge tests are offline. A real Judge is created only by an explicit CLI or manually dispatched workflow.
 
+## Judge adapter, provider identity, and credentials
+
+`judge.adapter` selects the implementation (`mock` or
+`openai_compatible`). `judge.provider_id` records the actual service or
+endpoint identity. These fields are intentionally different: an OpenAI,
+SiliconFlow, OpenRouter, DeepSeek, or custom endpoint may all use the same
+`openai_compatible` adapter.
+
+The OpenAI-compatible Judge wraps the shared FireAgent chat transport behind
+`DeepEvalBaseLLM`; the shared layer does not depend on DeepEval. Judge
+credentials are restricted to `DEEPEVAL_JUDGE_API_KEY`,
+`DEEPEVAL_JUDGE_BASE_URL`, and `DEEPEVAL_JUDGE_MODEL`. The Judge never reads
+Agent Brain `LLM_*` credentials.
+
 ### Optional dependency testing model
 
 The main CI test job installs only `requirements.txt` and runs the complete repository suite without DeepEval installed. Contract, adapter, deterministic expected-output, Mock Judge, aggregation, comparison, Schema, freeze, Gold-isolation, and architecture tests must execute in that job. Only the package-level compatibility tests use `pytest.importorskip("deepeval")`.
@@ -130,7 +144,9 @@ python scripts/evaluation/external/run_deepeval_external_v1.py \
   --cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
   --predictions tests/fixtures/deepeval_external/fireagent_predictions.jsonl \
   --config tests/fixtures/deepeval_external/mock_config.yaml \
-  --judge mock --limit 3
+  --judge-adapter mock \
+  --judge-provider-id mock \
+  --limit 3
 ```
 
 The module entry point is equivalent:
@@ -141,13 +157,23 @@ python -m fire_agent_demo.evaluation.external.deepeval_v1 --help
 
 Profiles are `output`, `rag`, `domain`, `common`, and `all`. Cache keys include the metric, all semantic inputs, Judge/config/rubric identity, and DeepEval version. `--no-cache` and `--refresh-cache` are supported.
 
-CLI provider, model, repetition, and formal-mode overrides are first applied to a deep-copied effective configuration. That configuration is revalidated and rehashed before any Judge, metric, cache, manifest, comparison, or report logic runs. Therefore changing `--judge` or `--judge-model` changes `effective_config_sha256`; the manifest Judge identity and cache identity always describe the provider that actually ran.
+CLI adapter, provider ID, model, repetition, and formal-mode overrides are
+first applied to a deep-copied effective configuration. That configuration is
+revalidated and rehashed before any Judge, metric, cache, manifest, comparison,
+or report logic runs. Therefore changing `--judge-adapter`,
+`--judge-provider-id`, or `--judge-model` changes
+`effective_config_sha256`; the manifest and cache always describe the Judge
+that actually ran. Deprecated `--judge` remains a one-cycle alias for
+`--judge-adapter` and conflicting values are rejected.
 
 The Runner enforces the frozen retrieval top-k on the submitted prediction artifact. It rejects an artifact above top-k rather than truncating it. Explicit invalid, duplicate, or out-of-order ranks are rejected; only missing ranks are assigned in submission order.
 
 ## Fair comparison and outputs
 
-Formal comparisons require identical dataset/case IDs, Judge provider and model, Judge configuration SHA, DeepEval version, metric set, rubric SHA, thresholds, retrieval top-k, repetitions, and aggregation. Incompatibility produces `comparison_valid=false` and no ranking.
+Formal comparisons require identical dataset/case IDs, Judge adapter,
+provider ID and model, Judge configuration SHA, DeepEval version, metric set,
+rubric SHA, thresholds, retrieval top-k, repetitions, and aggregation.
+Incompatibility produces `comparison_valid=false` and no ranking.
 
 Common ranking uses only Common Output Score. The RAG ranking includes only systems with actual retrieval context. Reports include mean, median, standard deviation, fixed-seed bootstrap 95% CI, pass rate, coverage, error count, instability count, and severity breakdown. Bootstrap uses seed `202607` and 10,000 resamples.
 
@@ -163,9 +189,20 @@ Freeze rejects development runs by default. `--allow-development-freeze` creates
 
 ## Reproducibility and real Judge use
 
-Comparable systems must use the same cases, Judge, DeepEval version, metric rubrics, thresholds, top-k, repetitions, and aggregation rules. Manifests record these identities and hashes but never API keys, authorization headers, secret query parameters, or sensitive environment values.
+Comparable systems must use the same cases, Judge, DeepEval version, metric
+rubrics, thresholds, top-k, repetitions, and aggregation rules. Manifests
+record `judge_adapter`, `judge_provider_id`, `judge_model`, and
+`judge_config_sha256`, but never API keys, authorization headers, endpoint
+values, secret query parameters, or sensitive environment values. Endpoint
+and secret values do not enter the frozen configuration hash.
 
-The normal CI path clears API keys and runs only Mock Judge. A real Judge is available only through `.github/workflows/deepeval-external-real-judge.yml`, which uses `workflow_dispatch`, requires an explicit paid-run confirmation, and requires an explicit model ID. Recommended phases are: offline tests; 10 curated real-Judge cases; 20–30 stratified calibration cases; public/challenge audit; cross-system comparison; then an independent expert dataset.
+The normal CI path clears API keys and runs only Mock Judge. A real Judge is
+available only through `.github/workflows/deepeval-external-real-judge.yml`,
+which uses `workflow_dispatch`, requires `confirm_paid_run=true`, and requires
+explicit adapter, provider ID, and model inputs. Recommended phases are:
+offline tests; 10 curated real-Judge cases; 20–30 stratified calibration
+cases; public/challenge audit; cross-system comparison; then an independent
+expert dataset.
 
 Both CI paths and the real-Judge workflow set `DEEPEVAL_TELEMETRY_OPT_OUT=1` and `ERROR_REPORTING=0`. Formal manifests record both effective states and are invalid if telemetry opt-out is disabled or error reporting is enabled.
 

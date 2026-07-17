@@ -27,7 +27,8 @@ def test_forbidden_runtime_caller_is_recorded_before_rejection() -> None:
             record_llm_call(
                 caller="composer",
                 mode="llm_api",
-                provider="siliconflow",
+                adapter="openai_compatible",
+                provider_id="custom",
                 model="test-model",
             )
     summary = summarize_llm_calls(trace)
@@ -37,7 +38,8 @@ def test_forbidden_runtime_caller_is_recorded_before_rejection() -> None:
         {
             "caller": "composer",
             "mode": "llm_api",
-            "provider": "siliconflow",
+            "adapter": "openai_compatible",
+            "provider_id": "custom",
             "model": "test-model",
             "allowed": False,
             "attempted": True,
@@ -50,7 +52,8 @@ def test_agent_brain_runtime_caller_is_accepted() -> None:
         record_llm_call(
             caller="agent_brain",
             mode="llm_mock",
-            provider="mock",
+            adapter="mock",
+            provider_id="mock",
             model="test-model",
         )
     assert summarize_llm_calls(trace)["llm_boundary_status"] == "passed"

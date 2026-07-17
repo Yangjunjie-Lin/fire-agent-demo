@@ -31,7 +31,7 @@ def freeze_run(
     if is_formal:
         formal_gates = {
             "formal_run_valid": manifest.get("formal_run_valid") is True,
-            "real_judge": manifest.get("judge_provider") != "mock",
+            "real_judge": manifest.get("judge_adapter") != "mock",
             "worktree_clean": manifest.get("worktree_clean") is True,
             "schema_validation_passed": manifest.get("schema_validation_passed") is True,
             "case_prediction_count_match": manifest.get("case_count") == manifest.get("prediction_count"),
