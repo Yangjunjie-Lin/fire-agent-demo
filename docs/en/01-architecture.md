@@ -20,6 +20,13 @@ Scenario / Dataset Input
 → User-visible briefing or blocked response
 ```
 
+Safety Checker is the final assistive action-safety authority, but not an
+execution or output-release authority. It calls no LLM and consumes only ESCP
+verified selected actions. Repairable failures return to `escp_revision`;
+mandatory confirmations go to HITL; hard-blocked actions cannot be restored by
+HITL or Composer. Final Gate remains the sole output-visibility and release
+authority. See [`safety_checker_m2.md`](safety_checker_m2.md).
+
 ## Current Entrypoints
 
 ```text

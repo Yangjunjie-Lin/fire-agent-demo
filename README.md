@@ -24,6 +24,10 @@ provenance, and the single-LLM boundary; it is not an action authority.
 Canonical architecture (source of truth): [`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md). English index: [`docs/en/README.md`](docs/en/README.md).
 The frozen M1 registry and authority contracts are documented in
 [`docs/en/architecture_convergence_m1.md`](docs/en/architecture_convergence_m1.md).
+Safety Checker M2's deterministic action-level obligations, policy precedence,
+bounded ESCP repair protocol, assurance certificates, adversarial suite, and
+research limitations are documented in
+[`docs/en/safety_checker_m2.md`](docs/en/safety_checker_m2.md).
 
 ## Generic LLM interface
 
@@ -137,6 +141,7 @@ Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `
 | Evaluation | [docs/zh-CN/05-评估与复现.md](docs/zh-CN/05-评估与复现.md) |
 | Resource experiments | [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md) |
 | Generic LLM interface | [docs/en/generic_llm_interface_v1.md](docs/en/generic_llm_interface_v1.md) |
+| Safety Checker M2 | [docs/en/safety_checker_m2.md](docs/en/safety_checker_m2.md) |
 | Scripts | [scripts/README.md](scripts/README.md) |
 
 ## Readiness (short)

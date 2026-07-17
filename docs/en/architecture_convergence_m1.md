@@ -132,3 +132,13 @@ the Pipeline Supervisor trace and never receives action authority.
 
 Every authority output and the pipeline retain
 `real_world_execution_allowed=false`.
+
+## M2 refinement within the frozen boundary
+
+Safety Checker M2 refines only the internals of the frozen Safety Checker
+stage. It preserves `AUTHORITY_CHAIN_V1`, consumes only
+`escp_verified_selected_actions`, and routes bounded repairs to
+`escp_revision`. Its policy/obligation engine, temporal and conflict checks,
+action decisions, and assurance certificate add no new stage and give Composer
+no action authority. The certificate is an audit artifact, not formal proof.
+See [`safety_checker_m2.md`](safety_checker_m2.md).
