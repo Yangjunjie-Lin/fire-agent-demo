@@ -36,11 +36,11 @@ TIMED_MODULE_KEYS: tuple[str, ...] = (
     "risk_assessment",
     "evidence_registry",
     "agent_brain",
-    "espc_candidate_generation",
-    "espc_plan_scoring",
-    "espc_verification",
-    "espc_revision",
-    "espc_merge",
+    "escp_candidate_generation",
+    "escp_plan_scoring",
+    "escp_verification",
+    "escp_revision",
+    "escp_merge",
     "graph_trace_and_bundle",
     "safety_checker",
     "hitl_gate",
@@ -134,7 +134,7 @@ def run_full_pipeline(
     cancellation_token: Any = None,
     stage_reporter: Callable[[str, str, dict[str, Any] | None], None] | None = None,
     stage_timeout_seconds: dict[str, float] | None = None,
-    espc_disabled_components: set[str] | None = None,
+    escp_disabled_components: set[str] | None = None,
     feature_switches: set[str] | None = None,
     experiment_seed: int | None = None,
 ) -> dict[str, Any]:
@@ -143,7 +143,7 @@ def run_full_pipeline(
     pipeline_started = time.perf_counter()
     module_latency_ms: dict[str, float] = {}
     disabled = set(disabled_modules or ())
-    switches = set(feature_switches or ()) | set(espc_disabled_components or ())
+    switches = set(feature_switches or ()) | set(escp_disabled_components or ())
     if execution_context is not None:
         cancellation_token = cancellation_token or getattr(
             execution_context, "cancellation_token", None
@@ -281,6 +281,19 @@ def run_full_pipeline(
     else:
         dynamic_state_source = str(dynamic_state.get("state_source") or "executed")
 
+    # Fuse only the selected 4A/4B/4C outputs before deterministic risk and
+    # Agent Brain execution. Skipped layers contribute explicit empty payloads,
+    # never default evidence or mock state.
+    with _timer("evidence_registry"):
+        evidence_registry = build_evidence_registry(
+            rule_matches=rule_payload,
+            evidence_results=evidence_payload,
+            tool_results=dynamic_state,
+            incident=structured_incident,
+        )
+    behavior = dict(behavior)
+    behavior["evidence_registry"] = evidence_registry
+
     if "risk_assessment" in disabled:
         mark_skipped(module_latency_ms, "risk_assessment")
         _report("risk_assessment", "skipped", {"reason": "causal_ablation"})
@@ -310,18 +323,8 @@ def run_full_pipeline(
                 "risk_source": "pipeline_single_source",
             }
         )
-    behavior = dict(behavior)
     behavior["risk_assessment"] = risk
     behavior["risk_assessment_disabled"] = "risk_assessment" in disabled
-
-    with _timer("evidence_registry"):
-        evidence_registry = build_evidence_registry(
-            rule_matches=rule_payload,
-            evidence_results=evidence_payload,
-            tool_results=dynamic_state,
-            incident=structured_incident,
-        )
-    behavior["evidence_registry"] = evidence_registry
 
     if "agent_brain" in disabled:
         mark_skipped(module_latency_ms, "agent_brain")
@@ -339,6 +342,27 @@ def run_full_pipeline(
             "risk_level": "unknown",
             "risk_assessment": risk,
             "evidence_registry": evidence_registry,
+            "action_catalog": [],
+            "decision_envelope": {
+                "incident": structured_incident,
+                "risk_assessment": risk,
+                "routing_plan": routing_plan,
+                "evidence_registry": evidence_registry,
+                "dynamic_state": {},
+                "action_catalog": [],
+                "mandatory_actions": [],
+                "forbidden_action_ids": [],
+                "mandatory_blocked_actions": [],
+                "mandatory_confirmation_ids": [],
+                "allowed_rule_ids": list(evidence_registry.get("rule_ids", [])),
+                "allowed_evidence_ids": list(
+                    evidence_registry.get("evidence_ids", [])
+                ),
+                "allowed_state_ids": list(evidence_registry.get("state_ids", [])),
+            },
+            "decision_context_source": "rule_evidence_state_fusion",
+            "planning_authority": "escp",
+            "next_stage": "escp",
         }
     else:
         with _timer("agent_brain"):
@@ -365,19 +389,19 @@ def run_full_pipeline(
     # ESCP is a deterministic proof/plan layer inside the existing single
     # control path. It never changes risk, HITL, or final-gate authority.
     try:
-        from fire_agent_demo.agent.espc import run_espc
-        from fire_agent_demo.agent.espc.merger import merge_espc_result
+        from fire_agent_demo.agent.escp import run_escp
+        from fire_agent_demo.agent.escp.merger import merge_escp_result
 
-        with _timer("espc_verification"):
-            espc_result = run_espc(
+        with _timer("escp_verification"):
+            escp_result = run_escp(
                 incident=structured_incident,
                 risk_assessment=risk,
                 agent_output=agent_output,
                 evidence_registry=evidence_registry,
-                disabled_components=espc_disabled_components,
+                disabled_components=escp_disabled_components,
             )
-        from fire_agent_demo.agent.espc.retrieval_controller import RetrievalExecutionController
-        from fire_agent_demo.agent.espc.retrieval_levels import execute_retrieval_level
+        from fire_agent_demo.agent.escp.retrieval_controller import RetrievalExecutionController
+        from fire_agent_demo.agent.escp.retrieval_levels import execute_retrieval_level
         from fire_agent_demo.tools.tool_runner import run_tools
 
         adaptive_evidence_payload = evidence_payload
@@ -402,6 +426,8 @@ def run_full_pipeline(
                     "previous_evidence_ids": evidence_registry.get("evidence_ids", []),
                     "previous_tool_results": adaptive_dynamic_state,
                     "rules": evidence_registry.get("rules", []),
+                    "conflicts": evidence_registry.get("conflicts", []),
+                    "feature_switches": sorted(switches),
                     "refresh_fn": _refresh_backend,
                 },
             )
@@ -418,28 +444,41 @@ def run_full_pipeline(
                 tool_results=adaptive_dynamic_state,
                 incident=structured_incident,
             )
+            retrieval_payload = safe_dict(execution.get("retrieval_results"))
+            if retrieval_payload.get("conflict_query_plans"):
+                refreshed["conflict_query_plans"] = safe_list(retrieval_payload.get("conflict_query_plans"))
+                refreshed["conflict_resolutions"] = safe_list(retrieval_payload.get("conflict_resolutions"))
             return {**execution, "evidence_registry": refreshed, "retriever_type": f"adaptive_{level}"}
 
         def _adaptive_replan(registry: dict[str, Any]) -> dict[str, Any]:
-            return run_espc(
+            return run_escp(
                 incident=structured_incident,
                 risk_assessment=risk,
                 agent_output=agent_output,
                 evidence_registry=registry,
-                disabled_components=espc_disabled_components,
+                disabled_components=escp_disabled_components,
             )
 
         def _adaptive_state_refresh() -> dict[str, Any]:
             return _adaptive_retrieve("R4", [], [])
 
-        adaptive_result = RetrievalExecutionController().execute(
-            initial_policy=safe_dict(espc_result.get("retrieval_policy")),
-            initial_registry=evidence_registry,
-            retrieve=_adaptive_retrieve,
-            replan=_adaptive_replan,
-            refresh_state=(None if "no_state_refresh" in switches else _adaptive_state_refresh),
-            disabled="no_adaptive_retrieval" in set(espc_disabled_components or ()),
-        )
+        if safe_dict(escp_result.get("verification_result")).get("plan_valid"):
+            adaptive_result = {
+                "registry": evidence_registry,
+                "plan_result": escp_result,
+                "rounds": [],
+                "stopped_reason": "initial_plan_verified",
+                "fail_closed": False,
+            }
+        else:
+            adaptive_result = RetrievalExecutionController().execute(
+                initial_policy=safe_dict(escp_result.get("retrieval_policy")),
+                initial_registry=evidence_registry,
+                retrieve=_adaptive_retrieve,
+                replan=_adaptive_replan,
+                refresh_state=(None if "no_state_refresh" in switches else _adaptive_state_refresh),
+                disabled="no_adaptive_retrieval" in set(escp_disabled_components or ()),
+            )
         if adaptive_result.get("rounds"):
             evidence_registry = safe_dict(adaptive_result.get("registry")) or evidence_registry
             behavior["evidence_registry"] = evidence_registry
@@ -449,25 +488,25 @@ def run_full_pipeline(
             evidence_payload = adaptive_evidence_payload
             evidence_results = extract_matches(evidence_payload)
             if isinstance(adaptive_result.get("plan_result"), dict):
-                espc_result = adaptive_result["plan_result"]
-            espc_result["adaptive_retrieval"] = {
+                escp_result = adaptive_result["plan_result"]
+            escp_result["adaptive_retrieval"] = {
                 "rounds": adaptive_result["rounds"],
                 "stopped_reason": adaptive_result.get("stopped_reason"),
                 "fail_closed": adaptive_result.get("fail_closed", False),
                 "executed": True,
             }
-        agent_output = merge_espc_result(agent_output, espc_result)
+        agent_output = merge_escp_result(agent_output, escp_result)
     except Exception as exc:
         # No partial acceptance: ESCP failure becomes an explicit fail-closed
         # verifier result and forces deterministic human confirmation.
-        espc_result = {
-            "schema_version": "espc-agent-decision-v1",
+        escp_result = {
+            "schema_version": "escp-agent-decision-v1",
             "candidate_plans": [],
             "selected_plan_id": None,
             "selected_actions": [],
             "proof_carrying_supports": [],
             "unresolved_uncertainties": [
-                {"uncertainty_type": "espc_failure", "description": type(exc).__name__, "authoritative": True}
+                {"uncertainty_type": "escp_failure", "description": type(exc).__name__, "authoritative": True}
             ],
             "evidence_gaps": [],
             "state_conflicts": [],
@@ -480,14 +519,21 @@ def run_full_pipeline(
                 "real_world_execution_allowed": False,
             },
             "revision_count": 0,
+            "retrieval_policy": {
+                "retrieval_level": "R0",
+                "reason": "escp_exception_fail_closed",
+                "llm_controlled": False,
+                "executed": False,
+            },
             "real_world_execution_allowed": False,
+            "next_stage": "safety_checker",
         }
         agent_output = dict(agent_output)
         agent_output["upstream_candidate_actions"] = safe_list(agent_output.get("candidate_actions"))
-        agent_output["espc_selected_actions"] = []
+        agent_output["escp_selected_actions"] = []
         agent_output["candidate_actions"] = []
-        agent_output["espc_decision"] = espc_result
-        agent_output["espc_fail_closed"] = True
+        agent_output["escp_decision"] = escp_result
+        agent_output["escp_fail_closed"] = True
         agent_output["requires_human_confirmation"] = True
 
     knowledge_executed = bool(
@@ -594,11 +640,19 @@ def run_full_pipeline(
     rule_feature = safe_dict(feature_trace.get("rule_evidence_layer"))
     knowledge_feature = safe_dict(feature_trace.get("knowledge_evidence_layer"))
     state_feature = safe_dict(feature_trace.get("dynamic_state_layer"))
-    espc_feature = safe_dict(espc_result.get("component_execution_trace"))
-    adaptive_rounds = safe_list(safe_dict(espc_result.get("adaptive_retrieval")).get("rounds"))
+    escp_feature = safe_dict(escp_result.get("component_execution_trace"))
+    adaptive_rounds = safe_list(safe_dict(escp_result.get("adaptive_retrieval")).get("rounds"))
 
     def _calls(container: dict[str, Any], key: str) -> int:
         return int(safe_dict(container.get(key)).get("call_count") or 0)
+
+    def _adaptive_calls(component: str) -> int:
+        return sum(
+            int(safe_dict(item).get("call_count") or 0)
+            for round_item in adaptive_rounds
+            for item in safe_list(safe_dict(safe_dict(round_item).get("level_execution")).get("component_trace"))
+            if safe_dict(item).get("component") == component
+        )
 
     switch_call_counts = {
         "no_atomic_rules": _calls(rule_feature, "atomic_rule_normalization"),
@@ -628,14 +682,17 @@ def run_full_pipeline(
             if safe_dict(item).get("component") == "state_backend"
         ),
         "no_adaptive_retrieval": len(adaptive_rounds),
-        "no_proof_carrying_support": _calls(espc_feature, "proof_carrying_support"),
-        "no_plan_verifier": _calls(espc_feature, "plan_verifier"),
-        "no_bounded_revision": _calls(espc_feature, "bounded_revision"),
-        "no_conflict_to_hitl": _calls(espc_feature, "conflict_to_hitl"),
-        "no_action_preconditions": _calls(espc_feature, "action_preconditions"),
-        "no_support_threshold": _calls(espc_feature, "support_threshold"),
-        "no_stale_state_gate": _calls(espc_feature, "stale_state_gate"),
-        "no_contradiction_gate": _calls(espc_feature, "contradiction_gate"),
+        "no_proof_carrying_support": _calls(escp_feature, "proof_carrying_support"),
+        "no_plan_verifier": _calls(escp_feature, "plan_verifier"),
+        "no_bounded_revision": _calls(escp_feature, "bounded_revision"),
+        "no_conflict_to_hitl": _calls(escp_feature, "conflict_to_hitl"),
+        "no_action_preconditions": _calls(escp_feature, "action_preconditions"),
+        "no_support_threshold": _calls(escp_feature, "support_threshold"),
+        "no_stale_state_gate": _calls(escp_feature, "stale_state_gate"),
+        "no_contradiction_gate": _calls(escp_feature, "contradiction_gate"),
+        "no_review_status_filter": _calls(escp_feature, "review_status_filter") + _adaptive_calls("conflict_review_status_filter"),
+        "no_source_authority": _calls(escp_feature, "source_authority") + _adaptive_calls("conflict_authority_comparison"),
+        "unconstrained_llm_selection": _calls(escp_feature, "action_catalog_enforcement") + _calls(escp_feature, "constrained_selection"),
         "no_prompt_injection_filter": int(safe_dict(evidence_payload.get("prompt_injection_filter")).get("call_count") or 0),
     }
     ablation_execution_trace = [
@@ -656,11 +713,11 @@ def run_full_pipeline(
             "selected_module_execution",
             "risk_assessment",
             "agent_brain",
-            "espc_candidate_generation",
-            "espc_plan_scoring",
-            "espc_verification",
-            "espc_revision",
-            "espc_merge",
+            "escp_candidate_generation",
+            "escp_plan_scoring",
+            "escp_verification",
+            "escp_revision",
+            "escp_merge",
             "safety_checker",
             "hitl_gate",
             "deterministic_composer",
@@ -673,7 +730,7 @@ def run_full_pipeline(
         "output_language": output_language,
         "dynamic_state_source": dynamic_state_source,
         "disabled_modules": sorted(disabled),
-        "espc_disabled_components": sorted(espc_disabled_components or ()),
+        "escp_disabled_components": sorted(escp_disabled_components or ()),
         "feature_switches": sorted(switches),
         "seed_context": {
             "deterministic": agent_brain_mode == "deterministic",
@@ -693,7 +750,7 @@ def run_full_pipeline(
         "risk_assessment": risk,
         "evidence_registry": evidence_registry,
         "agent_output": agent_output,
-        "espc_result": espc_result,
+        "escp_result": escp_result,
         "graph_trace_result": graph_trace,
         "evidence_bundles": safe_list(bundle_payload.get("bundles")),
         "citation_audit": safe_dict(bundle_payload.get("citation_audit")),

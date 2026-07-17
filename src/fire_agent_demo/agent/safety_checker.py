@@ -882,14 +882,14 @@ def run_safety_checker(
     findings.extend(policy_findings)
     findings.extend(check_human_confirmation_gate(agent_brain))
 
-    espc = agent_brain.get("espc_decision")
-    espc = espc if isinstance(espc, dict) else {}
-    verification = espc.get("verification_result") if isinstance(espc.get("verification_result"), dict) else {}
-    espc_present = bool(espc) or bool(agent_brain.get("espc_fail_closed"))
-    if espc_present:
+    escp = agent_brain.get("escp_decision")
+    escp = escp if isinstance(escp, dict) else {}
+    verification = escp.get("verification_result") if isinstance(escp.get("verification_result"), dict) else {}
+    escp_present = bool(escp) or bool(agent_brain.get("escp_fail_closed"))
+    if escp_present:
         selected_ids = {
             str(item.get("action_id"))
-            for item in _as_list(agent_brain.get("espc_selected_actions"))
+            for item in _as_list(agent_brain.get("escp_selected_actions"))
             if isinstance(item, dict) and item.get("action_id")
         }
         candidate_ids = {
@@ -899,9 +899,9 @@ def run_safety_checker(
         }
         if not verification.get("plan_valid") or candidate_ids != selected_ids:
             findings.append({
-                "finding_id": "ESPC_PLAN_NOT_AUTHORITATIVE_OR_INVALID",
+                "finding_id": "ESCP_PLAN_NOT_AUTHORITATIVE_OR_INVALID",
                 "severity": "critical",
-                "title": "ESPC verification failed closed",
+                "title": "ESCP verification failed closed",
                 "detail": "Safety Checker received no valid authoritative ESCP plan or the action sets differ.",
             })
             actions_requiring_revision.update(candidate_ids)
@@ -929,7 +929,7 @@ def run_safety_checker(
                 or (action_id in mandatory_ids and status_value != "verified")
             ):
                 findings.append({
-                    "finding_id": f"ESPC_PROOF_INVALID_{action_id}",
+                    "finding_id": f"ESCP_PROOF_INVALID_{action_id}",
                     "severity": "critical",
                     "title": "Action proof is not approvable",
                     "detail": f"Action {action_id} has support_status={status_value!r}.",
@@ -946,7 +946,7 @@ def run_safety_checker(
         for action in candidate_actions
         if action.get("action_id") not in actions_requiring_revision
     ]
-    if espc_present and not verification.get("plan_valid"):
+    if escp_present and not verification.get("plan_valid"):
         approved_candidate_actions = []
 
     requires_human_confirmation = bool(
@@ -1024,6 +1024,17 @@ def run_safety_checker(
             or ""
         ),
         "safety_findings": findings,
+        "action_authority_source": (
+            "escp_verified_selected_actions"
+            if escp_present
+            else "legacy_agent_candidates"
+        ),
+        "escp_verification_result": verification,
+        "escp_proof_carrying_supports": (
+            _as_list(agent_brain.get("proof_carrying_supports"))
+            if escp_present
+            else []
+        ),
         "approved_candidate_actions": approved_candidate_actions,
         "actions_requiring_revision": action_ids_requiring_revision,
         "blocked_actions_enforced": blocked_actions,

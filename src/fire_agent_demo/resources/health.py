@@ -120,7 +120,7 @@ def build_resource_health_report(
     dynamic_observations = adapt_snapshot_to_observations(dynamic_snapshot)
 
     return {
-        "schema_version": "espc-resource-health-v1",
+        "schema_version": "escp-resource-health-v1",
         "bundle_id": bundle.config.bundle_id,
         "mode": "formal" if formal else "development",
         "paper_eligible": paper_eligible,

@@ -1,7 +1,7 @@
 from copy import deepcopy
 
-from fire_agent_demo.agent.espc.action_support import rebind_action_supports
-from fire_agent_demo.agent.espc.support_paths import build_support
+from fire_agent_demo.agent.escp.action_support import rebind_action_supports
+from fire_agent_demo.agent.escp.support_paths import build_support
 
 
 def base():

@@ -13,11 +13,11 @@ EXPECTED_PIPELINE_ORDER = (
     "selected_module_execution",
     "risk_assessment",
     "agent_brain",
-    "espc_candidate_generation",
-    "espc_plan_scoring",
-    "espc_verification",
-    "espc_revision",
-    "espc_merge",
+    "escp_candidate_generation",
+    "escp_plan_scoring",
+    "escp_verification",
+    "escp_revision",
+    "escp_merge",
     "safety_checker",
     "hitl_gate",
     "deterministic_composer",
@@ -34,6 +34,7 @@ STAGE_OUTPUTS: dict[str, tuple[str, set[str] | None]] = {
     "selected_module_execution": ("behavior", {"behavior_route_executed_v1"}),
     "risk_assessment": ("risk_assessment", None),
     "agent_brain": ("agent_output", None),
+    "escp_verification": ("escp_result", None),
     "safety_checker": ("safety_result", None),
     "hitl_gate": ("hitl_result", None),
     "deterministic_composer": (
@@ -95,6 +96,106 @@ def _require_subset(
         errors.append(message + ": " + ", ".join(sorted(subset - superset)))
 
 
+def validate_escp_stage_contract(result: dict[str, Any]) -> tuple[str, ...]:
+    """Validate the Agent Brain -> ESCP -> Safety authority handoff."""
+
+    errors: list[str] = []
+    escp = _dict(result.get("escp_result"))
+    if not escp:
+        return ("escp_result is missing",)
+    if escp.get("schema_version") != "escp-agent-decision-v1":
+        errors.append("escp_result has an invalid schema_version")
+    if escp.get("real_world_execution_allowed") is not False:
+        errors.append("ESCP violated real_world_execution_allowed=false")
+    if escp.get("next_stage") != "safety_checker":
+        errors.append("ESCP next_stage must be safety_checker")
+
+    plans = _records(escp.get("candidate_plans"))
+    plan_ids = _ids(plans, "plan_id")
+    if len(plan_ids) != len(set(plan_ids)):
+        errors.append("ESCP candidate plan IDs are not unique")
+    selected_plan_id = escp.get("selected_plan_id")
+    if selected_plan_id is not None and str(selected_plan_id) not in set(plan_ids):
+        errors.append("ESCP selected_plan_id is not present in candidate_plans")
+
+    agent = _dict(result.get("agent_output"))
+    if agent.get("next_stage") != "escp":
+        errors.append("Agent Brain next_stage must be escp")
+    if agent.get("decision_context_source") != "rule_evidence_state_fusion":
+        errors.append(
+            "Agent Brain decision_context_source must be rule_evidence_state_fusion"
+        )
+    if agent.get("planning_authority") != "escp":
+        errors.append("Agent Brain planning_authority must be escp")
+
+    catalog_ids = set(_ids(agent.get("action_catalog"), "action_id"))
+    selected_action_ids = _ids(escp.get("selected_actions"), "action_id")
+    selected_action_id_set = set(selected_action_ids)
+    _require_subset(
+        errors,
+        selected_action_id_set,
+        catalog_ids,
+        "ESCP selected action is outside action_catalog",
+    )
+    if selected_plan_id is not None:
+        selected_plan = next(
+            (
+                item
+                for item in plans
+                if str(item.get("plan_id")) == str(selected_plan_id)
+            ),
+            {},
+        )
+        ordered_ids = [
+            str(item) for item in selected_plan.get("ordered_action_ids", [])
+        ]
+        if selected_action_ids and selected_action_ids != ordered_ids:
+            errors.append(
+                "ESCP selected actions do not match selected plan ordering"
+            )
+
+    verification = _dict(escp.get("verification_result"))
+    plan_valid = verification.get("plan_valid") is True
+    if not plan_valid and selected_action_ids:
+        errors.append("invalid ESCP plan exposed selected actions")
+
+    merged_selected_ids = _ids(agent.get("escp_selected_actions"), "action_id")
+    merged_candidate_ids = _ids(agent.get("candidate_actions"), "action_id")
+    if merged_selected_ids != selected_action_ids:
+        errors.append("merged ESCP selected actions differ from escp_result")
+    if merged_candidate_ids != selected_action_ids:
+        errors.append("merged candidate actions differ from ESCP selected actions")
+
+    proof_action_ids = _ids(escp.get("proof_carrying_supports"), "action_id")
+    if proof_action_ids != selected_action_ids:
+        errors.append("ESCP proof action IDs differ from selected actions")
+
+    safety = _dict(result.get("safety_result"))
+    if safety and safety.get("action_authority_source") != (
+        "escp_verified_selected_actions"
+    ):
+        errors.append(
+            "Safety Checker action authority must be ESCP verified selected actions"
+        )
+    approved_ids = set(_ids(safety.get("approved_candidate_actions"), "action_id"))
+    _require_subset(
+        errors,
+        approved_ids,
+        selected_action_id_set,
+        "Safety-approved action is not an ESCP selected action",
+    )
+    if not plan_valid:
+        if merged_candidate_ids or approved_ids:
+            errors.append("ESCP failure did not clear downstream action authority")
+        if agent.get("requires_human_confirmation") is not True:
+            errors.append("ESCP failure did not require human confirmation")
+        final = _dict(result.get("deterministic_final_response"))
+        if final and final.get("final_response_allowed") is not False:
+            errors.append("ESCP failure did not fail closed at Final Gate")
+
+    return tuple(errors)
+
+
 def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
     errors: list[str] = []
     order = result.get("pipeline_order")
@@ -115,6 +216,9 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
             )
             continue
         validated.append(stage)
+
+    escp_contract_errors = validate_escp_stage_contract(result)
+    errors.extend(escp_contract_errors)
 
     routing = _dict(result.get("routing_plan"))
     behavior = _dict(result.get("behavior"))
@@ -165,9 +269,9 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
         for item in envelope.get("mandatory_actions", []) or []
         if item
     }
-    espc_decision = _dict(agent.get("espc_decision"))
-    espc_valid = bool(_dict(espc_decision.get("verification_result")).get("plan_valid"))
-    authoritative_candidate_ids = candidate_ids if espc_valid else upstream_candidate_ids
+    escp_decision = _dict(agent.get("escp_decision"))
+    escp_valid = bool(_dict(escp_decision.get("verification_result")).get("plan_valid"))
+    authoritative_candidate_ids = candidate_ids if escp_valid else upstream_candidate_ids
     _require_subset(
         errors,
         mandatory_actions,
@@ -208,11 +312,12 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
 
     safety = _dict(result.get("safety_result"))
     approved_ids = set(_ids(safety.get("approved_candidate_actions"), "action_id"))
+    escp_selected_ids = set(_ids(escp_decision.get("selected_actions"), "action_id"))
     _require_subset(
         errors,
         approved_ids,
-        candidate_ids,
-        "Safety-approved action is not an Agent Brain candidate",
+        escp_selected_ids,
+        "Safety-approved action is not an ESCP selected action",
     )
     safety_blocks = set(
         _ids(safety.get("blocked_actions_enforced"), "blocked_action_id", "action_id")
@@ -283,5 +388,6 @@ __all__ = [
     "EXPECTED_PIPELINE_ORDER",
     "STAGE_OUTPUTS",
     "StageContractReport",
+    "validate_escp_stage_contract",
     "validate_stage_contracts",
 ]

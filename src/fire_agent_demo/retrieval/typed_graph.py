@@ -10,19 +10,101 @@ from typing import Any
 
 NODE_TYPES = frozenset({
     "IncidentFact", "Rule", "EvidenceChunk", "KGEntity", "DynamicState",
-    "Action", "Precondition", "Constraint", "Confirmation", "SourceDocument",
+    "Action", "Precondition", "Constraint", "Confirmation", "RiskSignal",
+    "SourceDocument",
     # Retained compatibility types used by the existing retrieval projection.
     "IncidentEntity", "Hazard", "BuildingType", "Equipment",
 })
 EDGE_TYPES = frozenset({
     "supports", "contradicts", "requires", "satisfies", "violates",
     "derived_from", "governed_by", "applicable_to", "blocks", "confirms",
-    "supersedes", "mentions",
+    "supersedes", "mentions", "indicates",
     # Retained compatibility relations. They are never treated as positive
     # action proof without an action/precondition endpoint.
     "prohibits", "depends_on", "observed_at", "sourced_from", "applies_to",
     "exception_to", "requires_confirmation",
 })
+
+MAX_ENTITY_NEIGHBORS = 12
+MAX_PROOF_PATH_EDGES = 4
+POSITIVE_PROOF_EDGES = frozenset({
+    "supports", "satisfies", "governed_by", "applicable_to", "mentions",
+    "indicates", "requires", "confirms", "derived_from",
+})
+NEGATIVE_PROOF_EDGES = frozenset({
+    "contradicts", "violates", "blocks", "prohibits", "exception_to",
+})
+
+# These rules are intentionally explicit for action-centered graphs. Legacy
+# retrieval projections may use compatibility types, but cannot become an
+# action proof unless their complete path satisfies this schema.
+EDGE_ENDPOINT_RULES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
+    "supports": (
+        frozenset({"IncidentFact", "Rule", "EvidenceChunk", "KGEntity"}),
+        frozenset({"EvidenceChunk", "Precondition", "Action"}),
+    ),
+    "contradicts": (
+        frozenset({"IncidentFact", "Rule", "EvidenceChunk", "KGEntity", "DynamicState"}),
+        frozenset({"Rule", "EvidenceChunk", "Precondition", "Action"}),
+    ),
+    "requires": (
+        frozenset({"Precondition", "Constraint", "DynamicState", "RiskSignal", "Action"}),
+        frozenset({"Precondition", "Confirmation", "Action"}),
+    ),
+    "satisfies": (
+        frozenset({"DynamicState", "EvidenceChunk", "Rule"}),
+        frozenset({"Precondition", "Action"}),
+    ),
+    "violates": (
+        frozenset({"DynamicState", "EvidenceChunk", "Rule", "Constraint"}),
+        frozenset({"Precondition", "Action"}),
+    ),
+    "derived_from": (
+        frozenset({"Rule", "EvidenceChunk", "KGEntity", "DynamicState"}),
+        frozenset({"EvidenceChunk", "SourceDocument"}),
+    ),
+    "governed_by": (
+        frozenset({"Action", "Precondition", "EvidenceChunk", "Rule"}),
+        frozenset({"Rule", "Constraint"}),
+    ),
+    "applicable_to": (
+        frozenset({"Rule", "Constraint"}),
+        frozenset({"KGEntity", "Precondition", "Action"}),
+    ),
+    "blocks": (frozenset({"Constraint"}), frozenset({"Action", "Precondition"})),
+    "confirms": (frozenset({"Confirmation"}), frozenset({"Action", "Precondition"})),
+    "supersedes": (
+        frozenset({"Rule", "EvidenceChunk", "DynamicState"}),
+        frozenset({"Rule", "EvidenceChunk", "DynamicState"}),
+    ),
+    "mentions": (
+        frozenset({"IncidentFact", "Rule", "EvidenceChunk", "KGEntity", "DynamicState"}),
+        frozenset({"Rule", "EvidenceChunk", "KGEntity", "DynamicState", "Action"}),
+    ),
+    "indicates": (
+        frozenset({"IncidentFact", "DynamicState", "RiskSignal"}),
+        frozenset({"Rule", "EvidenceChunk", "KGEntity", "DynamicState", "Constraint"}),
+    ),
+    "prohibits": (frozenset({"Rule", "Constraint"}), frozenset({"Action", "Precondition"})),
+    "depends_on": (
+        frozenset({"Action", "Precondition", "KGEntity"}),
+        frozenset({"Action", "Precondition", "KGEntity", "DynamicState"}),
+    ),
+    "observed_at": (frozenset({"DynamicState"}), frozenset({"IncidentFact"})),
+    "sourced_from": (
+        frozenset({"Rule", "EvidenceChunk", "DynamicState"}),
+        frozenset({"SourceDocument"}),
+    ),
+    "applies_to": (
+        frozenset({"Rule", "Constraint"}),
+        frozenset({"Action", "Precondition", "KGEntity"}),
+    ),
+    "exception_to": (frozenset({"Rule", "Constraint"}), frozenset({"Rule", "Constraint", "Action"})),
+    "requires_confirmation": (
+        frozenset({"Constraint", "DynamicState", "RiskSignal", "Action"}),
+        frozenset({"Confirmation"}),
+    ),
+}
 
 
 def _id(prefix: str, payload: Any) -> str:
@@ -117,3 +199,150 @@ class TypedEvidenceGraph:
             "edges": [(item.edge_id, item.source_id, item.target_id, item.edge_type, item.confidence, item.supporting_chunk_ids) for item in sorted(self.edges.values(), key=lambda value: value.edge_id)],
         }
         return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _graph_payload(graph: TypedEvidenceGraph | dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    if isinstance(graph, TypedEvidenceGraph):
+        nodes = [
+            {"node_id": item.node_id, "node_type": item.node_type, **item.attributes}
+            for item in graph.nodes.values()
+        ]
+        edges = [
+            {
+                "edge_id": item.edge_id,
+                "source_id": item.source_id,
+                "target_id": item.target_id,
+                "edge_type": item.edge_type,
+                "supporting_chunk_ids": list(item.supporting_chunk_ids),
+            }
+            for item in graph.edges.values()
+        ]
+        return nodes, edges, []
+    return (
+        [dict(item) for item in graph.get("graph_nodes", []) if isinstance(item, dict)],
+        [dict(item) for item in graph.get("graph_edges", []) if isinstance(item, dict)],
+        [dict(item) for item in graph.get("graph_paths", []) if isinstance(item, dict)],
+    )
+
+
+def validate_typed_graph_schema(graph: TypedEvidenceGraph | dict[str, Any]) -> list[str]:
+    """Return deterministic schema/proof errors for an action-centered graph."""
+    nodes, edges, paths = _graph_payload(graph)
+    errors: list[str] = []
+    node_lookup: dict[str, dict[str, Any]] = {}
+    for node in nodes:
+        node_id = str(node.get("node_id") or "")
+        node_type = str(node.get("node_type") or "")
+        if not node_id:
+            errors.append("node_missing_id")
+            continue
+        if node_id in node_lookup:
+            errors.append(f"duplicate_node:{node_id}")
+        node_lookup[node_id] = node
+        if node_type not in NODE_TYPES:
+            errors.append(f"invalid_node_type:{node_id}:{node_type}")
+
+    edge_lookup: dict[str, dict[str, Any]] = {}
+    degree = {node_id: 0 for node_id in node_lookup}
+    evidence_ids = {
+        node_id for node_id, node in node_lookup.items()
+        if node.get("node_type") == "EvidenceChunk"
+    }
+    for edge in edges:
+        edge_id = str(edge.get("edge_id") or "")
+        source_id = str(edge.get("source_id") or "")
+        target_id = str(edge.get("target_id") or "")
+        edge_type = str(edge.get("edge_type") or "")
+        if not edge_id:
+            errors.append("edge_missing_id")
+            continue
+        if edge_id in edge_lookup:
+            errors.append(f"duplicate_edge:{edge_id}")
+        edge_lookup[edge_id] = edge
+        if source_id not in node_lookup or target_id not in node_lookup:
+            errors.append(f"edge_endpoint_missing:{edge_id}")
+            continue
+        degree[source_id] += 1
+        degree[target_id] += 1
+        if edge_type not in EDGE_TYPES:
+            errors.append(f"invalid_edge_type:{edge_id}:{edge_type}")
+            continue
+        allowed = EDGE_ENDPOINT_RULES.get(edge_type)
+        source_type = str(node_lookup[source_id].get("node_type"))
+        target_type = str(node_lookup[target_id].get("node_type"))
+        if allowed and (source_type not in allowed[0] or target_type not in allowed[1]):
+            errors.append(f"invalid_edge_endpoints:{edge_id}:{source_type}:{edge_type}:{target_type}")
+        for chunk_id in edge.get("supporting_chunk_ids", []) or []:
+            if str(chunk_id) not in evidence_ids:
+                errors.append(f"missing_supporting_chunk:{edge_id}:{chunk_id}")
+
+    for node_id, count in degree.items():
+        if count == 0:
+            errors.append(f"orphan_node:{node_id}")
+    for node_id, node in node_lookup.items():
+        if node.get("node_type") == "KGEntity" and count_entity_neighbors(node_id, edges) > MAX_ENTITY_NEIGHBORS:
+            errors.append(f"generic_hub_degree_exceeded:{node_id}")
+
+    for path in paths:
+        path_id = str(path.get("graph_path_id") or "")
+        node_ids = [str(item) for item in path.get("node_ids", [])]
+        edge_ids = [str(item) for item in path.get("edge_ids", [])]
+        edge_types = [str(item) for item in path.get("edge_types", [])]
+        if not path_id:
+            errors.append("path_missing_id")
+            continue
+        if len(node_ids) != len(edge_ids) + 1 or not edge_ids:
+            errors.append(f"broken_path:{path_id}")
+            continue
+        if len(edge_ids) > MAX_PROOF_PATH_EDGES:
+            errors.append(f"path_too_long:{path_id}")
+        continuity_ok = True
+        actual_types: list[str] = []
+        for index, edge_id in enumerate(edge_ids):
+            edge = edge_lookup.get(edge_id)
+            if not edge:
+                errors.append(f"path_unknown_edge:{path_id}:{edge_id}")
+                continuity_ok = False
+                continue
+            actual_types.append(str(edge.get("edge_type") or ""))
+            if str(edge.get("source_id")) != node_ids[index] or str(edge.get("target_id")) != node_ids[index + 1]:
+                continuity_ok = False
+        if not continuity_ok:
+            errors.append(f"path_not_continuous:{path_id}")
+        if edge_types and edge_types != actual_types:
+            errors.append(f"path_edge_type_mismatch:{path_id}")
+        endpoint = node_lookup.get(node_ids[-1], {})
+        endpoint_type = endpoint.get("node_type")
+        action_id = str(path.get("action_id") or "")
+        if endpoint_type not in {"Action", "Precondition"}:
+            errors.append(f"invalid_proof_endpoint:{path_id}")
+        elif str(endpoint.get("action_id") or "") != action_id:
+            errors.append(f"proof_targets_other_action:{path_id}")
+        positive = path.get("path_status") in {"verified", "partial"}
+        if positive and any(item in NEGATIVE_PROOF_EDGES for item in actual_types):
+            errors.append(f"negative_edge_in_positive_proof:{path_id}")
+        if positive and any(node_lookup.get(item, {}).get("node_type") == "Constraint" for item in node_ids):
+            errors.append(f"constraint_in_positive_proof:{path_id}")
+        if positive:
+            for node_id in node_ids:
+                node = node_lookup.get(node_id, {})
+                if node.get("node_type") == "Confirmation" and node.get("completed") is not True:
+                    errors.append(f"unconfirmed_confirmation_in_proof:{path_id}:{node_id}")
+                if node.get("node_type") == "KGEntity" and node.get("generic_hub") is True:
+                    errors.append(f"generic_hub_in_positive_proof:{path_id}:{node_id}")
+    return sorted(set(errors))
+
+
+def count_entity_neighbors(node_id: str, edges: list[dict[str, Any]]) -> int:
+    return len({
+        str(edge.get("target_id")) if str(edge.get("source_id")) == node_id else str(edge.get("source_id"))
+        for edge in edges
+        if str(edge.get("source_id")) == node_id or str(edge.get("target_id")) == node_id
+    })
+
+
+__all__ = [
+    "EDGE_ENDPOINT_RULES", "EDGE_TYPES", "MAX_ENTITY_NEIGHBORS",
+    "MAX_PROOF_PATH_EDGES", "NEGATIVE_PROOF_EDGES", "NODE_TYPES",
+    "POSITIVE_PROOF_EDGES", "TypedEvidenceGraph", "validate_typed_graph_schema",
+]
