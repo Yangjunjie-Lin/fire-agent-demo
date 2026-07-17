@@ -8,6 +8,18 @@ from fire_agent_demo.evaluation.escp.manifest import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
+GITHUB_CONTEXT_ENV = (
+    "GITHUB_EVENT_NAME",
+    "GITHUB_HEAD_REF",
+    "GITHUB_BASE_REF",
+    "GITHUB_HEAD_SHA",
+    "GITHUB_BASE_SHA",
+)
+
+
+def _clear_github_context(monkeypatch) -> None:
+    for name in GITHUB_CONTEXT_ENV:
+        monkeypatch.delenv(name, raising=False)
 
 
 def _write_junit(path: Path, source: str) -> None:
@@ -38,7 +50,8 @@ def _write_junit(path: Path, source: str) -> None:
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
-def test_branch_head_sha_equals_tested_commit(tmp_path):
+def test_branch_head_sha_equals_tested_commit(tmp_path, monkeypatch):
+    _clear_github_context(monkeypatch)
     source = "d" * 40
     junit = tmp_path / "junit.xml"
     _write_junit(junit, source)
@@ -58,7 +71,8 @@ def test_branch_head_sha_equals_tested_commit(tmp_path):
     assert validate_manifest_traceability(manifest, junit_path=junit) == []
 
 
-def test_branch_head_validator_rejects_distinct_head_sha(tmp_path):
+def test_branch_head_validator_rejects_distinct_head_sha(tmp_path, monkeypatch):
+    _clear_github_context(monkeypatch)
     source = "d" * 40
     junit = tmp_path / "junit.xml"
     _write_junit(junit, source)
