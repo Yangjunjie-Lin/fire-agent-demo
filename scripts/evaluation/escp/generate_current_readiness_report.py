@@ -47,6 +47,11 @@ def main() -> int:
         default="outputs/escp_integration/evaluation/dense_reranker_validation.json",
     )
     parser.add_argument(
+        "--legacy",
+        default="outputs/escp_integration/audit/legacy_reference_report.json",
+    )
+    parser.add_argument("--job-results-json", default=os.environ.get("GITHUB_NEEDS_JSON"))
+    parser.add_argument(
         "--remote-ci-status",
         choices=("running", "passed", "failed", "not_executed"),
         default=("running" if os.environ.get("GITHUB_ACTIONS") == "true" else "not_executed"),
@@ -71,6 +76,12 @@ def main() -> int:
         if args.validation_errors_json
         else []
     )
+    try:
+        job_results = (
+            json.loads(args.job_results_json) if args.job_results_json else None
+        )
+    except json.JSONDecodeError:
+        job_results = None
     payload = build_current_readiness(
         root=ROOT,
         base_branch=args.base_branch,
@@ -81,9 +92,12 @@ def main() -> int:
         differential_robustness_path=_path(args.differential_robustness),
         split_root=_path(args.split_root),
         provider_path=_path(args.provider),
+        legacy_path=_path(args.legacy),
         remote_ci_status=args.remote_ci_status,
-        validation_errors=errors,
+        blocking_errors=errors,
+        warnings=[],
         merge_status=args.merge_status,
+        job_results=job_results,
     )
     output = _path(args.output)
     markdown_output = _path(args.markdown_output)

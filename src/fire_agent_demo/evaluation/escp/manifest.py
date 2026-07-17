@@ -24,6 +24,11 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _valid_sha(value: Any) -> bool:
+    text = str(value or "")
+    return len(text) == 40 and all(item in "0123456789abcdef" for item in text)
+
+
 def parse_junit(path: Path) -> dict[str, Any]:
     root = ET.parse(path).getroot()
     suites = list(root.findall("testsuite")) if root.tag == "testsuites" else [root]
@@ -158,7 +163,14 @@ def build_manifest(
     runtime_artifacts = [
         path for path in output_root.rglob("*")
         if path.is_file() and path.resolve() != junit_path.resolve()
-        and path.name not in {"development_manifest.json", "formal_readiness_report.json"}
+        and path.name not in {
+            "development_manifest.json",
+            "formal_readiness_report.json",
+            "test_summary.json",
+            "test_artifact.sha256",
+            "current_readiness.json",
+            "current_readiness.md",
+        }
     ] if output_root.is_dir() else []
     provider_validation_path = output_root / "evaluation/dense_reranker_validation.json"
     provider_validation = json.loads(provider_validation_path.read_text(encoding="utf-8")) if provider_validation_path.is_file() else {}
@@ -193,6 +205,47 @@ def build_manifest(
             checkout_mode = "workflow_dispatch"
         else:
             checkout_mode = "branch_head"
+    if checkout_mode not in {
+        "pull_request_merge",
+        "branch_head",
+        "workflow_dispatch",
+    }:
+        raise ValueError("invalid checkout_mode")
+    if not _valid_sha(checkout_commit_sha):
+        raise ValueError("checkout_commit_sha must be a full Git SHA")
+    if checkout_commit_sha != tested_commit_sha:
+        raise ValueError("tested_commit_sha must equal checkout_commit_sha")
+    if not _valid_sha(target_branch_sha):
+        raise ValueError("target_branch_sha must be a full Git SHA")
+    if not _valid_sha(head_branch_sha):
+        raise ValueError("head_branch_sha must be a full Git SHA")
+    if checkout_mode == "pull_request_merge":
+        if workflow_event != "pull_request":
+            raise ValueError(
+                "pull_request_merge requires workflow_event=pull_request"
+            )
+        if not _valid_sha(base_branch_sha):
+            raise ValueError("pull_request_merge requires base_branch_sha")
+        if target_branch_sha != str(base_branch_sha).lower():
+            raise ValueError(
+                "pull_request_merge target_branch_sha must equal base_branch_sha"
+            )
+        if not github_head_ref or not github_base_ref:
+            raise ValueError("pull_request_merge requires GitHub head/base refs")
+    elif checkout_mode == "branch_head":
+        if workflow_event in {"pull_request", "workflow_dispatch"}:
+            raise ValueError("branch_head workflow_event is inconsistent")
+        if str(head_branch_sha).lower() != tested_commit_sha:
+            raise ValueError("branch_head requires head_branch_sha == tested_commit_sha")
+    elif checkout_mode == "workflow_dispatch":
+        if workflow_event != "workflow_dispatch":
+            raise ValueError(
+                "workflow_dispatch checkout requires matching workflow_event"
+            )
+        if str(head_branch_sha).lower() != tested_commit_sha:
+            raise ValueError(
+                "workflow_dispatch requires head_branch_sha == tested_commit_sha"
+            )
     manifest = {
         "schema_version": "escp-development-manifest-v2",
         "generated_at": generated_at,
@@ -329,12 +382,66 @@ def validate_manifest_traceability(
         "generator_runtime_sha",
     ):
         value = str(manifest.get(key) or "")
-        if len(value) != 40 or any(item not in "0123456789abcdef" for item in value):
+        if not _valid_sha(value):
             errors.append(f"{key}_invalid")
     if manifest.get("source_commit_sha") != source:
         errors.append("source_tested_commit_mismatch")
     if manifest.get("checkout_commit_sha") != source:
         errors.append("checkout_tested_commit_mismatch")
+    checkout_mode = manifest.get("checkout_mode")
+    if checkout_mode not in {
+        "pull_request_merge",
+        "branch_head",
+        "workflow_dispatch",
+    }:
+        errors.append("checkout_mode_invalid")
+    head_sha = str(manifest.get("head_branch_sha") or "")
+    base_sha = str(manifest.get("base_branch_sha") or "")
+    target_sha = str(manifest.get("target_branch_sha_at_run") or "")
+    if not _valid_sha(head_sha):
+        errors.append("head_branch_sha_invalid")
+    if checkout_mode == "pull_request_merge":
+        if manifest.get("workflow_event") != "pull_request":
+            errors.append("pull_request_workflow_event_mismatch")
+        if not _valid_sha(base_sha):
+            errors.append("base_branch_sha_invalid")
+        if target_sha != base_sha:
+            errors.append("pull_request_target_base_mismatch")
+        if not manifest.get("github_head_ref"):
+            errors.append("github_head_ref_missing")
+        if not manifest.get("github_base_ref"):
+            errors.append("github_base_ref_missing")
+    elif checkout_mode == "branch_head":
+        if manifest.get("workflow_event") in {"pull_request", "workflow_dispatch"}:
+            errors.append("branch_head_workflow_event_mismatch")
+        if head_sha != source:
+            errors.append("branch_head_sha_mismatch")
+    elif checkout_mode == "workflow_dispatch":
+        if manifest.get("workflow_event") != "workflow_dispatch":
+            errors.append("workflow_dispatch_event_mismatch")
+        if head_sha != source:
+            errors.append("workflow_dispatch_head_sha_mismatch")
+    junit_properties = junit.get("properties") or {}
+    junit_mode = junit_properties.get("git_checkout_mode")
+    if manifest.get("workflow_event"):
+        if junit_mode != checkout_mode:
+            errors.append("junit_checkout_mode_mismatch")
+        if junit_properties.get("git_head_branch_sha") != head_sha:
+            errors.append("junit_head_branch_sha_mismatch")
+        if junit_properties.get("git_base_branch_sha", "") != base_sha:
+            errors.append("junit_base_branch_sha_mismatch")
+        if junit_properties.get("github_event_name") != str(
+            manifest.get("github_event_name") or ""
+        ):
+            errors.append("junit_github_event_mismatch")
+        if junit_properties.get("github_head_ref") != str(
+            manifest.get("github_head_ref") or ""
+        ):
+            errors.append("junit_github_head_ref_mismatch")
+        if junit_properties.get("github_base_ref") != str(
+            manifest.get("github_base_ref") or ""
+        ):
+            errors.append("junit_github_base_ref_mismatch")
     lineage_path = integration_lineage_path
     if lineage_path is not None:
         try:

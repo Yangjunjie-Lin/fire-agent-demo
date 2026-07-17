@@ -9,20 +9,33 @@ from fire_agent_demo.evaluation.escp.manifest import build_manifest, validate_ma
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def make_junit(path, source):
+def make_junit(path, source, metadata=None):
     root = ET.Element("testsuites")
     suite = ET.SubElement(root, "testsuite", tests="1", failures="0", errors="0", skipped="0", time="0")
     props = ET.SubElement(suite, "properties")
     ET.SubElement(props, "property", name="git_commit_sha", value=source)
     ET.SubElement(props, "property", name="paid_api_calls", value="0")
     ET.SubElement(props, "property", name="real_world_execution_allowed", value="false")
+    for name, value in (metadata or {}).items():
+        ET.SubElement(props, "property", name=name, value=value)
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
 def test_manifest_hash_and_source_match_runtime_junit(tmp_path):
     source = "d" * 40
     junit = tmp_path / "junit.xml"
-    make_junit(junit, source)
+    make_junit(
+        junit,
+        source,
+        {
+            "git_checkout_mode": "workflow_dispatch",
+            "git_head_branch_sha": source,
+            "git_base_branch_sha": "",
+            "github_event_name": "workflow_dispatch",
+            "github_head_ref": "",
+            "github_base_ref": "",
+        },
+    )
     manifest, _, _ = build_manifest(root=ROOT, junit_path=junit, source_commit_sha=source, repository_state="clean", test_exit_code=0, ci_run_id="123", ci_run_attempt="2", workflow_name="Python Tests", workflow_event="workflow_dispatch")
     assert validate_manifest_traceability(manifest, junit_path=junit) == []
     assert manifest["ci_run_id"] == "123" and manifest["ci_run_attempt"] == "2"

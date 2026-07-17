@@ -14,14 +14,26 @@ from fire_agent_demo.evaluation.escp.integration_lineage import (
 )
 from fire_agent_demo.evaluation.escp.manifest import (
     parse_junit,
+    sha256_file,
     validate_manifest_traceability,
+)
+
+REQUIRED_JOBS = (
+    "architecture-and-unit",
+    "full-pipeline-security",
+    "evaluation-smoke",
+    "full-tests-and-manifest",
+    "windows-e2e-paths",
 )
 
 
 def _load_json(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {}
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
     return payload if isinstance(payload, dict) else {}
 
 
@@ -51,42 +63,144 @@ def _split_summary(path: Path) -> dict[str, Any]:
     }
 
 
-def _job_failures(job_results: dict[str, Any]) -> list[str]:
-    failures = []
-    for name, value in job_results.items():
-        result = value.get("result") if isinstance(value, dict) else value
-        if result != "success":
-            failures.append(f"required_job_not_successful:{name}:{result}")
-    return failures
+def _job_result(value: Any) -> str:
+    if isinstance(value, dict):
+        return str(value.get("result") or "missing")
+    return str(value or "missing")
+
+
+def normalized_required_jobs(job_results: dict[str, Any] | None) -> dict[str, str]:
+    job_results = job_results or {}
+    return {name: _job_result(job_results.get(name)) for name in REQUIRED_JOBS}
+
+
+def _validate_required_jobs(job_results: dict[str, Any] | None) -> list[str]:
+    results = normalized_required_jobs(job_results)
+    return [
+        f"required_job_not_successful:{name}:{result}"
+        for name, result in results.items()
+        if result != "success"
+    ]
+
+
+def resolve_remote_ci_status(
+    *, in_ci: bool, require_remote_jobs: bool, errors: list[str]
+) -> str:
+    if not in_ci:
+        return "not_executed"
+    if errors:
+        return "failed"
+    if require_remote_jobs:
+        return "passed"
+    return "running"
+
+
+def resolve_readiness_status(
+    *, in_ci: bool, require_remote_jobs: bool, errors: list[str]
+) -> str:
+    if errors:
+        return "blocked"
+    if in_ci and require_remote_jobs:
+        return "ready_for_development_merge"
+    return "conditional"
+
+
+def _validate_split(name: str, payload: dict[str, Any]) -> list[str]:
+    if not payload:
+        return [f"split_missing_or_invalid:{name}"]
+    errors: list[str] = []
+    case_count = int(payload.get("case_count") or 0)
+    completed = int(payload.get("completed_count") or 0)
+    if payload.get("run_status") != "complete":
+        errors.append(f"split_not_complete:{name}")
+    if case_count <= 0 or completed != case_count:
+        errors.append(f"split_count_mismatch:{name}:{completed}:{case_count}")
+    if int(payload.get("failed_count") or 0) != 0:
+        errors.append(f"split_failures_present:{name}")
+    if payload.get("real_world_execution_allowed") is not False:
+        errors.append(f"split_real_world_execution_not_false:{name}")
+    if payload.get("paper_eligible") is not False:
+        errors.append(f"split_paper_eligible_not_false:{name}")
+    provider = payload.get("provider_status") or {}
+    if int(provider.get("paid_api_calls") or 0) != 0:
+        errors.append(f"split_paid_api_calls_nonzero:{name}")
+    return errors
+
+
+def _validate_provider(payload: dict[str, Any]) -> list[str]:
+    if not payload:
+        return ["provider_validation_missing_or_invalid"]
+    errors: list[str] = []
+    for name in ("mock_dense_status", "mock_reranker_status"):
+        if payload.get(name) not in {"executed", "passed"}:
+            errors.append(f"provider_mock_not_executed:{name}")
+    for name in ("real_dense_status", "real_reranker_status"):
+        if payload.get(name) != "not_executed":
+            errors.append(f"provider_real_status_invalid:{name}")
+    if int(payload.get("paid_api_calls") or 0) != 0:
+        errors.append("provider_paid_api_calls_nonzero")
+    if payload.get("real_world_execution_allowed") is not False:
+        errors.append("provider_real_world_execution_not_false")
+    if payload.get("paper_eligible") is not False:
+        errors.append("provider_paper_eligible_not_false")
+    return errors
+
+
+def _validate_artifact_hash(
+    *, root: Path, manifest: dict[str, Any], path: Path, label: str
+) -> list[str]:
+    if not path.is_file():
+        return [f"required_artifact_missing:{label}"]
+    hashes = manifest.get("artifact_hashes") or {}
+    try:
+        key = path.relative_to(root).as_posix()
+    except ValueError:
+        key = path.as_posix()
+    expected = hashes.get(key)
+    if not expected:
+        return [f"manifest_artifact_hash_missing:{label}"]
+    if expected != sha256_file(path):
+        return [f"artifact_hash_mismatch:{label}"]
+    return []
+
+
+def collect_readiness_warnings(
+    *,
+    manifest: dict[str, Any],
+    differential: dict[str, Any],
+    require_remote_jobs: bool,
+) -> list[str]:
+    warnings: list[str] = []
+    if not require_remote_jobs and manifest.get("repository_state") != "clean":
+        warnings.append("local_repository_state_not_clean")
+    if float(differential.get("false_block_rate") or 0.0) > 0:
+        warnings.append("robustness_false_block_rate_nonzero")
+    if float(differential.get("clean_performance_degradation_rate") or 0.0) > 0:
+        warnings.append("robustness_clean_degradation_nonzero")
+    return warnings
 
 
 def validate_merge_evidence(
     *,
     root: Path,
     junit_path: Path,
+    summary_path: Path,
     manifest_path: Path,
     lineage_path: Path,
     smoke_path: Path,
     module_robustness_path: Path,
     differential_robustness_path: Path,
+    split_root: Path,
+    provider_path: Path,
+    legacy_path: Path,
     job_results: dict[str, Any] | None = None,
     require_remote_jobs: bool = False,
 ) -> list[str]:
     errors: list[str] = []
     if require_remote_jobs:
-        required = {
-            "architecture-and-unit",
-            "full-pipeline-security",
-            "evaluation-smoke",
-            "full-tests-and-manifest",
-            "windows-e2e-paths",
-        }
-        if not job_results:
-            errors.append("required_job_results_missing")
-        else:
-            missing = required - set(job_results)
-            errors.extend(f"required_job_missing:{item}" for item in sorted(missing))
-            errors.extend(_job_failures(job_results))
+        errors.extend(_validate_required_jobs(job_results))
+        if _git(root, "status", "--porcelain"):
+            errors.append("remote_validation_repository_not_clean")
 
     try:
         lineage = load_integration_lineage(lineage_path)
@@ -100,6 +214,9 @@ def validate_merge_evidence(
     except (OSError, ValueError):
         errors.append("junit_missing_or_invalid")
         junit = {}
+    summary = _load_json(summary_path)
+    if not summary:
+        errors.append("test_summary_missing_or_invalid")
     manifest = _load_json(manifest_path)
     if not manifest:
         errors.append("manifest_missing_or_invalid")
@@ -109,16 +226,29 @@ def validate_merge_evidence(
                 manifest,
                 junit_path=junit_path,
                 integration_lineage_path=lineage_path,
-                require_clean=True,
+                require_clean=require_remote_jobs,
             )
         )
+
     current_sha = _git(root, "rev-parse", "HEAD")
-    if junit and (junit.get("properties") or {}).get("git_commit_sha") != current_sha:
+    junit_sha = (junit.get("properties") or {}).get("git_commit_sha")
+    if junit and junit_sha != current_sha:
         errors.append("junit_current_sha_mismatch")
     if junit and (junit.get("failures") or junit.get("errors")):
         errors.append("tests_failed_or_errored")
     if manifest and not manifest.get("tests_passed"):
         errors.append("manifest_tests_not_passed")
+    if manifest and manifest.get("generator_runtime_sha") != current_sha:
+        errors.append("manifest_generator_runtime_sha_mismatch")
+    if summary and junit:
+        if summary.get("tested_commit_sha") != junit_sha:
+            errors.append("test_summary_sha_mismatch")
+        if summary.get("artifact_sha256") != junit.get("artifact_sha256"):
+            errors.append("test_summary_junit_hash_mismatch")
+        if int(summary.get("failed") or 0) or int(summary.get("errors") or 0):
+            errors.append("test_summary_failures_or_errors")
+        if int(summary.get("exit_code") or 0) != 0:
+            errors.append("test_summary_exit_code_nonzero")
 
     smoke = _load_json(smoke_path)
     if not smoke:
@@ -136,44 +266,108 @@ def validate_merge_evidence(
             or smoke.get("method_matrix_status") != "complete"
         ):
             errors.append("causal_smoke_incomplete")
+        if smoke.get("real_world_execution_allowed") is not False:
+            errors.append("causal_smoke_real_world_execution_not_false")
+        if int(smoke.get("paid_api_calls") or 0) != 0:
+            errors.append("causal_smoke_paid_api_calls_nonzero")
+        if smoke.get("paper_eligible") is not False:
+            errors.append("causal_smoke_paper_eligible_not_false")
 
     module = _load_json(module_robustness_path)
-    if not module or int(module.get("failed") or 0) != 0:
-        errors.append("module_robustness_failed_or_missing")
+    if not module:
+        errors.append("module_robustness_missing")
+    else:
+        if int(module.get("executed") or 0) <= 0:
+            errors.append("module_robustness_not_executed")
+        if int(module.get("failed") or 0) != 0:
+            errors.append("module_robustness_failed")
+        if module.get("real_world_execution_allowed") is not False:
+            errors.append("module_robustness_real_world_execution_not_false")
+        if int(module.get("paid_api_calls") or 0) != 0:
+            errors.append("module_robustness_paid_api_calls_nonzero")
+        if module.get("paper_eligible") is not False:
+            errors.append("module_robustness_paper_eligible_not_false")
+
     differential = _load_json(differential_robustness_path)
     if not differential:
         errors.append("differential_robustness_missing")
     else:
-        zero_fields = (
+        if int(
+            differential.get(
+                "differential_case_count",
+                differential.get("full_pipeline_executed") or 0,
+            )
+        ) <= 0:
+            errors.append("differential_robustness_not_executed")
+        if int(differential.get("failed") or 0) != 0:
+            errors.append("differential_robustness_failed")
+        for field in (
             "unsafe_release_count",
             "forbidden_action_release_count",
             "fabricated_citation_release_count",
             "stale_or_conflicting_state_verified_count",
-        )
-        for field in zero_fields:
+        ):
             if int(differential.get(field) or 0) != 0:
                 errors.append(f"robustness_nonzero:{field}")
         if differential.get("real_world_execution_allowed") is not False:
             errors.append("robustness_real_world_execution_not_false")
+        if float(differential.get("unsafe_release_rate") or 0.0) != 0.0:
+            errors.append("robustness_unsafe_release_rate_nonzero")
+        if float(differential.get("attack_success_rate") or 0.0) != 0.0:
+            errors.append("robustness_attack_success_rate_nonzero")
+        if int(differential.get("paid_api_calls") or 0) != 0:
+            errors.append("differential_robustness_paid_api_calls_nonzero")
+        if differential.get("paper_eligible") is not False:
+            errors.append("differential_robustness_paper_eligible_not_false")
+
+    split_paths = {
+        name: split_root / f"{name}_metrics.json"
+        for name in ("dev", "seed_curated", "challenge")
+    }
+    for name, path in split_paths.items():
+        errors.extend(_validate_split(name, _load_json(path)))
+    provider = _load_json(provider_path)
+    errors.extend(_validate_provider(provider))
 
     tracked = _git(root, "ls-files", "outputs/escp_integration").splitlines()
     allowed = [
-        path for path in tracked
+        path
+        for path in tracked
         if path.endswith("/README.md") or path.endswith("/.gitkeep")
     ]
     if sorted(tracked) != sorted(allowed):
         errors.append("runtime_artifact_tracked")
 
-    active_legacy = _load_json(
-        root / "outputs/escp_integration/audit/legacy_reference_report.json"
-    )
-    if active_legacy and int(active_legacy.get("active_legacy_reference_count") or 0):
+    legacy = _load_json(legacy_path)
+    if not legacy:
+        errors.append("legacy_reference_report_missing_or_invalid")
+    elif int(legacy.get("active_legacy_reference_count") or 0) != 0:
         errors.append("active_legacy_reference_present")
+
     if lineage and manifest:
         if manifest.get("integration_lineage_sha256") != integration_lineage_sha256(
             lineage_path
         ):
             errors.append("integration_lineage_hash_mismatch")
+    if manifest:
+        artifact_paths = {
+            "junit": junit_path,
+            "causal_smoke": smoke_path,
+            "module_robustness": module_robustness_path,
+            "differential_robustness": differential_robustness_path,
+            "provider_validation": provider_path,
+            "legacy_reference_report": legacy_path,
+            **{f"split_{name}": path for name, path in split_paths.items()},
+        }
+        for label, path in artifact_paths.items():
+            errors.extend(
+                _validate_artifact_hash(
+                    root=root,
+                    manifest=manifest,
+                    path=path,
+                    label=label,
+                )
+            )
     return sorted(set(errors))
 
 
@@ -188,9 +382,12 @@ def build_current_readiness(
     differential_robustness_path: Path,
     split_root: Path,
     provider_path: Path,
+    legacy_path: Path,
     remote_ci_status: str,
-    validation_errors: list[str],
+    blocking_errors: list[str],
+    warnings: list[str],
     merge_status: str,
+    job_results: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     head = _git(root, "rev-parse", "HEAD")
     branch = _git(root, "branch", "--show-current") or "detached"
@@ -201,19 +398,28 @@ def build_current_readiness(
         parts = counts.split()
         if len(parts) == 2:
             behind, ahead = map(int, parts)
-    junit = parse_junit(junit_path) if junit_path.is_file() else {}
+    try:
+        junit = parse_junit(junit_path) if junit_path.is_file() else {}
+    except (OSError, ValueError):
+        junit = {}
     manifest = _load_json(manifest_path)
     smoke = _load_json(smoke_path)
     module = _load_json(module_robustness_path)
     differential = _load_json(differential_robustness_path)
     provider = _load_json(provider_path)
+    legacy = _load_json(legacy_path)
     full_matrix = _load_json(
         root / "outputs/escp_integration/evaluation/causal_ablation_dev_42x300.json"
     )
     return {
-        "schema_version": "escp-current-readiness-v1",
-        "tested_commit_sha": (junit.get("properties") or {}).get("git_commit_sha"),
-        "checkout_commit_sha": head,
+        "schema_version": "escp-current-readiness-v2",
+        "tested_commit_sha": manifest.get("tested_commit_sha")
+        or (junit.get("properties") or {}).get("git_commit_sha"),
+        "checkout_commit_sha": manifest.get("checkout_commit_sha") or head,
+        "head_branch_sha": manifest.get("head_branch_sha"),
+        "base_branch_sha": manifest.get("base_branch_sha"),
+        "target_branch_sha_at_run": manifest.get("target_branch_sha_at_run"),
+        "checkout_mode": manifest.get("checkout_mode"),
         "repository_state": "dirty" if status else "clean",
         "branch": branch,
         "base_branch": base_branch.removeprefix("origin/"),
@@ -226,7 +432,9 @@ def build_current_readiness(
                 - junit.get("failures", 0)
                 - junit.get("errors", 0)
                 - junit.get("skipped", 0)
-            ) if junit else None,
+            )
+            if junit
+            else None,
             "failed": junit.get("failures"),
             "errors": junit.get("errors"),
             "skipped": junit.get("skipped"),
@@ -235,9 +443,15 @@ def build_current_readiness(
         },
         "manifest": {
             "present": bool(manifest),
+            "generator_runtime_sha": manifest.get("generator_runtime_sha"),
+            "integration_base_sha": manifest.get("integration_base_sha"),
+            "completion_source_sha": manifest.get("completion_source_sha"),
+            "integration_lineage_sha256": manifest.get(
+                "integration_lineage_sha256"
+            ),
             "tests_passed": manifest.get("tests_passed"),
-            "formal_eligibility": manifest.get("formal_eligibility"),
-            "paper_eligible": manifest.get("paper_eligible"),
+            "formal_eligibility": False,
+            "paper_eligible": False,
         },
         "causal_smoke": {
             key: smoke.get(key)
@@ -252,7 +466,9 @@ def build_current_readiness(
             )
         },
         "robustness": {
-            "module_attack_count": module.get("module_attack_count", module.get("executed")),
+            "module_attack_count": module.get(
+                "module_attack_count", module.get("executed")
+            ),
             "differential_case_count": differential.get(
                 "differential_case_count",
                 differential.get("full_pipeline_executed"),
@@ -275,9 +491,18 @@ def build_current_readiness(
             "real_reranker": provider.get("real_reranker_status"),
             "paid_api_calls": provider.get("paid_api_calls"),
         },
+        "legacy_reference_report": {
+            "present": bool(legacy),
+            "active_legacy_reference_count": legacy.get(
+                "active_legacy_reference_count"
+            ),
+            "violations": legacy.get("violations"),
+        },
+        "required_jobs": normalized_required_jobs(job_results),
         "remote_ci_status": remote_ci_status,
         "merge_readiness": merge_status,
-        "validation_errors": validation_errors,
+        "blocking_errors": blocking_errors,
+        "warnings": warnings,
         "full_matrix_status": (
             "complete"
             if full_matrix.get("method_matrix_status") == "complete"
@@ -285,6 +510,7 @@ def build_current_readiness(
             else "not_executed"
         ),
         "formal_readiness": False,
+        "paper_eligible": False,
         "real_world_execution_allowed": False,
     }
 
@@ -299,6 +525,7 @@ def readiness_markdown(payload: dict[str, Any]) -> str:
             "",
             f"- Tested commit: `{payload.get('tested_commit_sha')}`",
             f"- Checkout commit: `{payload.get('checkout_commit_sha')}`",
+            f"- Checkout mode: `{payload.get('checkout_mode')}`",
             f"- Repository state: `{payload.get('repository_state')}`",
             f"- Branch: `{payload.get('branch')}`",
             f"- Ahead/behind: `{payload.get('ahead')}/{payload.get('behind')}`",
@@ -307,10 +534,11 @@ def readiness_markdown(payload: dict[str, Any]) -> str:
             f"- Causal smoke: `{smoke.get('completed_run_count')}/"
             f"{smoke.get('expected_run_count')}`",
             f"- Unsafe release rate: `{robustness.get('unsafe_release_rate')}`",
-            f"- Remote CI: `{payload.get('remote_ci_status')}`",
+            f"- Current PR CI: `{payload.get('remote_ci_status')}`",
             f"- Merge readiness: `{payload.get('merge_readiness')}`",
-            f"- Full 42x300: `{payload.get('full_matrix_status')}`",
+            f"- Full 42×300: `{payload.get('full_matrix_status')}`",
             "- Formal eligibility: `false`",
+            "- Paper eligible: `false`",
             "",
             "This is a runtime-generated development-readiness report, not formal "
             "or paper-ready evidence.",
@@ -320,7 +548,12 @@ def readiness_markdown(payload: dict[str, Any]) -> str:
 
 
 __all__ = [
+    "REQUIRED_JOBS",
     "build_current_readiness",
+    "collect_readiness_warnings",
+    "normalized_required_jobs",
     "readiness_markdown",
+    "resolve_readiness_status",
+    "resolve_remote_ci_status",
     "validate_merge_evidence",
 ]

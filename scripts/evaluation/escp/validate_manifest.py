@@ -29,7 +29,7 @@ def main() -> int:
         manifest,
         junit_path=junit,
         integration_lineage_path=lineage_path,
-        require_clean=True,
+        require_clean=manifest.get("repository_state") == "clean",
     )
     if manifest.get("tested_commit_sha") != args.source_commit.lower():
         errors.append("manifest_source_commit_mismatch")

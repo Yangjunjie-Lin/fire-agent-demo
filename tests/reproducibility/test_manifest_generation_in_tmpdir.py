@@ -36,5 +36,15 @@ def test_manifest_cli_generates_only_runtime_paths_and_explicit_source(tmp_path)
     assert payload["tested_commit_sha"] == source
     assert payload["artifact_generated_after_checkout"] is True
     assert payload["working_tree_dirty"] is False
+    assert not any(
+        Path(path).name
+        in {
+            "test_summary.json",
+            "test_artifact.sha256",
+            "current_readiness.json",
+            "current_readiness.md",
+        }
+        for path in payload["artifact_hashes"]
+    )
     assert json.loads(summary.read_text(encoding="utf-8"))["source_commit_sha"] == source
     assert json.loads(formal.read_text(encoding="utf-8"))["formal_eligibility"] is False

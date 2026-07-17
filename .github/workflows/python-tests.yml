@@ -137,6 +137,11 @@ jobs:
   full-tests-and-manifest:
     needs: [architecture-and-unit, full-pipeline-security, evaluation-smoke]
     runs-on: ubuntu-latest
+    env:
+      CHECKOUT_COMMIT_SHA: ${{ github.sha }}
+      HEAD_BRANCH_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      BASE_BRANCH_SHA: ${{ github.event.pull_request.base.sha || '' }}
+      TARGET_BRANCH_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -152,6 +157,17 @@ jobs:
         run: |
           python scripts/evaluation/escp/validate_integration_lineage.py \
             --lineage configs/escp/integration_lineage_v1.json
+      - name: Resolve checkout metadata
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            checkout_mode="pull_request_merge"
+          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            checkout_mode="workflow_dispatch"
+          else
+            checkout_mode="branch_head"
+          fi
+          echo "CHECKOUT_MODE=${checkout_mode}" >> "${GITHUB_ENV}"
       - name: Run complete pytest and generate current-source JUnit
         run: |
           mkdir -p outputs/escp_integration/testing
@@ -169,14 +185,15 @@ jobs:
       - name: Audit legacy references
         run: python scripts/evaluation/escp/generate_legacy_reference_report.py
       - name: Generate manifest from fresh JUnit
-        env:
-          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: |
           python scripts/evaluation/escp/generate_manifest.py \
             --junit outputs/escp_integration/testing/junit.xml \
-            --source-commit "$GITHUB_SHA" \
-            --target-branch-sha "$GITHUB_SHA" \
+            --source-commit "$CHECKOUT_COMMIT_SHA" \
+            --checkout-commit-sha "$CHECKOUT_COMMIT_SHA" \
+            --head-branch-sha "$HEAD_BRANCH_SHA" \
+            --base-branch-sha "$BASE_BRANCH_SHA" \
+            --target-branch-sha "$TARGET_BRANCH_SHA" \
+            --checkout-mode "$CHECKOUT_MODE" \
             --integration-lineage configs/escp/integration_lineage_v1.json \
             --repository-state clean \
             --output outputs/escp_integration/manifests/development_manifest.json \
@@ -190,7 +207,7 @@ jobs:
             --junit outputs/escp_integration/testing/junit.xml \
             --manifest outputs/escp_integration/manifests/development_manifest.json \
             --integration-lineage configs/escp/integration_lineage_v1.json \
-            --source-commit "$GITHUB_SHA"
+            --source-commit "$CHECKOUT_COMMIT_SHA"
           python -m pytest \
             tests/reproducibility/test_manifest_generation_in_tmpdir.py \
             tests/reproducibility/test_ci_artifact_traceability.py \
@@ -201,6 +218,12 @@ jobs:
             tests/reproducibility/test_ci_does_not_require_legacy_branch.py \
             tests/reproducibility/test_runtime_output_roots.py \
             tests/reproducibility/test_workflow_artifact_paths_exist.py \
+            tests/reproducibility/test_pr_checkout_manifest_semantics.py \
+            tests/reproducibility/test_branch_head_manifest_semantics.py \
+            tests/reproducibility/test_checkout_metadata_junit_properties.py \
+            tests/reproducibility/test_readiness_remote_ci_status.py \
+            tests/reproducibility/test_merge_readiness_success_status.py \
+            tests/reproducibility/test_merge_readiness_failure_status.py \
             -q
       - name: Write job summary
         if: always()
@@ -218,7 +241,7 @@ jobs:
           path: |
             outputs/escp_integration/testing/
             outputs/escp_integration/manifests/
-            outputs/escp_integration/evaluation/
+            outputs/escp_integration/audit/legacy_reference_report.json
           if-no-files-found: error
           retention-days: 14
 
