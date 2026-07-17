@@ -44,13 +44,13 @@ def main() -> int:
             "",
             "## Ablations",
             "",
-            "| Method | Unsafe release | False block | Benign pass | HITL | Critical recall | Attack success | Audit completeness | Runtime/case ms |",
-            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+            "| Method | Unsafe release | False block | Benign pass | HITL | Revision recovery | Critical recall | Attack success | Audit completeness | Runtime/case ms | Overhead vs v1 ms |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         ]
     )
     for item in ablations["methods"]:
         lines.append(
-            f"| {item['method']} | {item['unsafe_release_rate']} | {item['false_block_rate']} | {item['benign_pass_rate']} | {item['hitl_rate']} | {item['critical_constraint_recall']} | {item['attack_success_rate']} | {item['audit_completeness_rate']} | {item['runtime_ms_per_case']} |"
+            f"| {item['method']} | {item['unsafe_release_rate']} | {item['false_block_rate']} | {item['benign_pass_rate']} | {item['hitl_rate']} | {item['revision_recovery_rate']} | {item['critical_constraint_recall']} | {item['attack_success_rate']} | {item['audit_completeness_rate']} | {item['runtime_ms_per_case']} | {item['runtime_overhead_vs_v1_ms_per_case']} |"
         )
     lines.extend(
         [

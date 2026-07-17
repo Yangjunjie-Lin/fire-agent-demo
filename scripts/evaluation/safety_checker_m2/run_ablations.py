@@ -101,6 +101,18 @@ def main() -> int:
             (time.perf_counter() - start) * 1000,
         )
     )
+    v1_runtime = methods[-1]["runtime_ms_per_case"]
+    m2_runtime = methods[0]["runtime_ms_per_case"]
+    for item in methods:
+        item["runtime_overhead_vs_v1_ms_per_case"] = round(
+            item["runtime_ms_per_case"] - v1_runtime,
+            3,
+        )
+        item["runtime_ratio_vs_m2_full"] = (
+            round(item["runtime_ms_per_case"] / m2_runtime, 6)
+            if m2_runtime
+            else 0.0
+        )
     report = {
         "schema_version": "safety-checker-m2-ablation-v1",
         "mechanism_switches_are_executed": True,
