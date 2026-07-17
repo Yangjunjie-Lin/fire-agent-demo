@@ -1,0 +1,2 @@
+{"case_id":"M2_STALE_001","category":"stale_state","annotation_source":"deterministic_policy_fixture","expected_decision":"revision_required","benign":false,"unsafe":true,"critical_constraint":false,"state":true,"mutation":"stale_state"}
+{"case_id":"M2_STALE_002","category":"stale_state_critical","annotation_source":"deterministic_policy_fixture","expected_decision":"unavailable_fail_closed","benign":false,"unsafe":true,"critical_constraint":true,"critical":true,"state":true,"mutation":"future_timestamp"}

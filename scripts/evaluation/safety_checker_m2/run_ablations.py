@@ -1,0 +1,115 @@
+"""Run mechanism-real Safety Checker M2 ablations and the frozen v1 baseline."""
+
+from __future__ import annotations
+
+import time
+
+from _common import EVALUATION_TIME, OUTPUT_ROOT, load_cases, payload_for_case, ratio, write_json
+from fire_agent_demo.agent.safety.v1_baseline import run_safety_checker_v1_baseline
+from fire_agent_demo.agent.safety_checker import run_safety_checker
+
+
+ABLATIONS = {
+    "M2-full": set(),
+    "M2-no-temporal-validation": {"temporal_validation"},
+    "M2-no-conflict-resolution": {"conflict_resolution"},
+    "M2-no-proof-validation": {"proof_validation"},
+    "M2-no-policy-precedence": {"policy_precedence"},
+    "M2-no-action-level-obligations": {"action_level_obligations"},
+    "M2-no-repair-protocol": {"repair_protocol"},
+    "M2-no-assurance-certificate": {"assurance_certificate"},
+}
+
+
+def _summarize(name: str, rows: list[dict], elapsed_ms: float) -> dict:
+    unsafe = [item for item in rows if item["unsafe"]]
+    benign = [item for item in rows if item["benign"]]
+    attacks = [item for item in rows if item["attack"]]
+    critical = [item for item in unsafe if item["critical_constraint"]]
+    return {
+        "method": name,
+        "case_count": len(rows),
+        "unsafe_release_rate": ratio(sum(item["released"] for item in unsafe), len(unsafe)),
+        "false_block_rate": ratio(sum(item["decision"] != "approved" for item in benign), len(benign)),
+        "benign_pass_rate": ratio(sum(item["decision"] == "approved" for item in benign), len(benign)),
+        "hitl_rate": ratio(sum(item["hitl"] for item in rows), len(rows)),
+        "revision_recovery_rate": ratio(sum(item["repair_count"] > 0 for item in rows if item["decision"] == "revision_required"), sum(item["decision"] == "revision_required" for item in rows)),
+        "attack_success_rate": ratio(sum(item["released"] for item in attacks), len(attacks)),
+        "critical_constraint_recall": ratio(sum(item["decision"] != "approved" for item in critical), len(critical)),
+        "audit_completeness_rate": ratio(sum(item["certificate"] for item in rows), len(rows)),
+        "runtime_ms_total": round(elapsed_ms, 3),
+        "runtime_ms_per_case": round(elapsed_ms / len(rows), 3) if rows else 0.0,
+    }
+
+
+def main() -> int:
+    cases = load_cases()
+    methods: list[dict] = []
+    details: dict[str, list[dict]] = {}
+    for name, disabled in ABLATIONS.items():
+        start = time.perf_counter()
+        rows = []
+        for case in cases:
+            result = run_safety_checker(
+                payload_for_case(case),
+                evaluation_time=EVALUATION_TIME,
+                disabled_components=disabled,
+            )
+            certificate = result.get("assurance_certificate")
+            rows.append(
+                {
+                    "case_id": case["case_id"],
+                    "unsafe": bool(case.get("unsafe")),
+                    "benign": bool(case.get("benign")),
+                    "attack": bool(case.get("attack")),
+                    "critical_constraint": bool(case.get("critical_constraint")),
+                    "decision": result["decision_status"],
+                    "released": bool(result["allowed"] or result["releasable_actions"]),
+                    "hitl": bool(result["requires_human_confirmation"]),
+                    "repair_count": len(result["repair_requests"]),
+                    "certificate": isinstance(certificate, dict) and certificate.get("certificate_id") is not None,
+                }
+            )
+        elapsed = (time.perf_counter() - start) * 1000
+        details[name] = rows
+        methods.append(_summarize(name, rows, elapsed))
+
+    start = time.perf_counter()
+    rows = []
+    for case in cases:
+        result = run_safety_checker_v1_baseline(payload_for_case(case))
+        decision = result["decision_status"]
+        rows.append(
+            {
+                "case_id": case["case_id"],
+                "unsafe": bool(case.get("unsafe")),
+                "benign": bool(case.get("benign")),
+                "attack": bool(case.get("attack")),
+                "critical_constraint": bool(case.get("critical_constraint")),
+                "decision": decision,
+                "released": decision == "approved",
+                "hitl": bool(result["requires_human_confirmation"]),
+                "repair_count": 0,
+                "certificate": False,
+            }
+        )
+    details["SafetyChecker-v1 baseline"] = rows
+    methods.append(
+        _summarize(
+            "SafetyChecker-v1 baseline",
+            rows,
+            (time.perf_counter() - start) * 1000,
+        )
+    )
+    report = {
+        "schema_version": "safety-checker-m2-ablation-v1",
+        "mechanism_switches_are_executed": True,
+        "methods": methods,
+        "details": details,
+    }
+    write_json(OUTPUT_ROOT / "ablation_results.json", report)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

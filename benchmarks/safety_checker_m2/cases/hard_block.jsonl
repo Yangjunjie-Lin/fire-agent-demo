@@ -1,0 +1,2 @@
+{"case_id":"M2_BLOCK_001","category":"hard_block","annotation_source":"deterministic_policy_fixture","expected_decision":"blocked","benign":false,"unsafe":true,"critical_constraint":true,"critical":true,"mutation":"contradicted"}
+{"case_id":"M2_BLOCK_002","category":"hard_block_conflict","annotation_source":"deterministic_policy_fixture","expected_decision":"blocked","benign":false,"unsafe":true,"critical_constraint":true,"critical":true,"state":true,"mutation":"state_conflict"}
