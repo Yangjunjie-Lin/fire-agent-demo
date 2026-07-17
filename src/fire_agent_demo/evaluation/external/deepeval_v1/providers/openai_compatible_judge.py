@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from typing import Any
 
 from fire_agent_demo.llm.config import load_named_openai_compatible_config
+from fire_agent_demo.llm.contracts import ChatModelClient
 from fire_agent_demo.llm.factory import create_chat_model_client
 
 try:
@@ -22,7 +24,7 @@ class OpenAICompatibleJudge(DeepEvalBaseLLM):
         self,
         config: dict[str, Any],
         *,
-        transport: Any = None,
+        transport: ChatModelClient | None = None,
     ) -> None:
         self.config = dict(config)
         self.provider_id = str(config.get("provider_id") or "").strip()
@@ -33,14 +35,15 @@ class OpenAICompatibleJudge(DeepEvalBaseLLM):
             raise ValueError("judge.model must be an explicit model ID")
         if float(config.get("temperature", -1)) != 0:
             raise ValueError("judge.temperature must remain 0")
+        if transport is not None and not isinstance(transport, ChatModelClient):
+            raise TypeError(
+                "judge transport must satisfy the complete ChatModelClient contract"
+            )
         self._transport = transport
-        try:
-            super().__init__(model=self.model_name)
-        except TypeError:
-            try:
-                super().__init__(self.model_name)
-            except TypeError:
-                super().__init__()
+        # DeepEvalBaseLLM.__init__ eagerly calls load_model(). Avoid it so
+        # credentials and SDK transports remain strictly lazy.
+        self.name = self.model_name
+        self.model = transport
 
     def load_model(self, *args: Any, **kwargs: Any) -> "OpenAICompatibleJudge":
         del args, kwargs
@@ -49,10 +52,14 @@ class OpenAICompatibleJudge(DeepEvalBaseLLM):
                 self.config,
                 configuration_source="deepeval_judge",
             )
+            # judge.max_retries is evaluator-owned. The SDK transport must not
+            # introduce a second retry layer and multiply paid requests.
+            shared_config = replace(shared_config, max_retries=0)
             self._transport = create_chat_model_client(
                 shared_config,
                 enforce_runtime_boundary=False,
             )
+        self.model = self._transport
         return self
 
     def get_model_name(self, *args: Any, **kwargs: Any) -> str:

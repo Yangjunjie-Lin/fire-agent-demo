@@ -52,7 +52,16 @@ The OpenAI-compatible Judge wraps the shared FireAgent chat transport behind
 `DeepEvalBaseLLM`; the shared layer does not depend on DeepEval. Judge
 credentials are restricted to `DEEPEVAL_JUDGE_API_KEY`,
 `DEEPEVAL_JUDGE_BASE_URL`, and `DEEPEVAL_JUDGE_MODEL`. The Judge never reads
-Agent Brain `LLM_*` credentials.
+Agent Brain `LLM_*` credentials. Judge construction is lazy; credentials and
+transport creation occur only when `load_model()`, `generate()`, or
+`a_generate()` is first used.
+
+`judge.max_retries` is an evaluator-level metric retry budget. The Runner owns
+retryability classification, attempts, failure artifacts, error reporting, and
+cache eligibility. The shared OpenAI-compatible transport is always created
+with `max_retries=0`, so a budget of 2 means at most three paid evaluator
+attempts, never three evaluator attempts multiplied by three SDK attempts.
+Agent Brain remains different: `LLM_MAX_RETRIES` is its transport retry.
 
 ### Optional dependency testing model
 
@@ -174,6 +183,12 @@ Formal comparisons require identical dataset/case IDs, Judge adapter,
 provider ID and model, Judge configuration SHA, DeepEval version, metric set,
 rubric SHA, thresholds, retrieval top-k, repetitions, and aggregation.
 Incompatibility produces `comparison_valid=false` and no ranking.
+
+The canonical Judge identity fields are `judge_adapter`,
+`judge_provider_id`, and `judge_model`. The v1 `judge_provider` manifest field
+is only a deprecated alias of `judge_provider_id`, must match it exactly, and
+will be removed in schema v2. Comparison and cache identity never interpret
+`judge_provider` as an adapter.
 
 Common ranking uses only Common Output Score. The RAG ranking includes only systems with actual retrieval context. Reports include mean, median, standard deviation, fixed-seed bootstrap 95% CI, pass rate, coverage, error count, instability count, and severity breakdown. Bootstrap uses seed `202607` and 10,000 resamples.
 

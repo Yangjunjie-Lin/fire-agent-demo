@@ -12,6 +12,8 @@ from typing import Any
 
 import yaml
 
+from fire_agent_demo.llm.contracts import sanitize_public_metadata
+
 from .constants import CONFIG_SCHEMA_VERSION, DEEPEVAL_VERSION
 
 
@@ -34,7 +36,7 @@ def load_config(path: str | Path) -> dict[str, Any]:
     result = copy.deepcopy(payload)
     _normalize_deprecated_judge_provider(result, warn=True)
     validate_config(result)
-    original_sha = _canonical_sha(result)
+    original_sha = _canonical_sha(_public_config_payload(result))
     result["original_config_sha256"] = original_sha
     result["effective_config_sha256"] = original_sha
     result["deepeval_config_sha256"] = original_sha
@@ -132,15 +134,13 @@ def validate_config(config: dict[str, Any]) -> None:
 
 def redacted_judge_config(config: dict[str, Any]) -> dict[str, Any]:
     judge = copy.deepcopy(config.get("judge") or {})
-    for key in list(judge):
-        lowered = key.lower()
-        if "key" in lowered or "secret" in lowered or "authorization" in lowered:
-            judge.pop(key, None)
     base_url_env = judge.pop("base_url_env", None)
     if base_url_env:
         judge["base_url_label"] = str(base_url_env)
     judge.pop("api_key_env", None)
-    return judge
+    sanitized = sanitize_public_metadata(judge)
+    assert isinstance(sanitized, dict)
+    return sanitized
 
 
 def _normalize_deprecated_judge_provider(
@@ -175,7 +175,7 @@ def config_sha256(config: dict[str, Any]) -> str:
     return str(
         config.get("effective_config_sha256")
         or config.get("deepeval_config_sha256")
-        or _canonical_sha(_config_payload(config))
+        or _canonical_sha(_public_config_payload(config))
     )
 
 
@@ -191,9 +191,15 @@ def _config_payload(config: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def _public_config_payload(config: dict[str, Any]) -> dict[str, Any]:
+    sanitized = sanitize_public_metadata(_config_payload(config))
+    assert isinstance(sanitized, dict)
+    return sanitized
+
+
 def refresh_config_sha256(config: dict[str, Any]) -> str:
     """Re-freeze an already validated effective configuration."""
-    payload = _config_payload(config)
+    payload = _public_config_payload(config)
     digest = _canonical_sha(payload)
     config["effective_config_sha256"] = digest
     config["deepeval_config_sha256"] = digest
@@ -216,20 +222,23 @@ def build_effective_config(
     original_sha = str(
         effective.get("original_config_sha256")
         or effective.get("deepeval_config_sha256")
-        or _canonical_sha(_config_payload(effective))
+        or _canonical_sha(_public_config_payload(effective))
     )
     judge = effective.setdefault("judge", {})
     if judge_provider is not None:
         warnings.warn(
-            "judge_provider/--judge is deprecated; use judge_adapter/--judge-adapter",
+            "judge_provider is a deprecated alias; use judge_provider_id",
             FutureWarning,
             stacklevel=2,
         )
-        if judge_adapter is not None and judge_adapter != judge_provider:
+        if (
+            judge_provider_id is not None
+            and judge_provider_id != judge_provider
+        ):
             raise ConfigError(
-                "conflicting deprecated judge provider and judge adapter overrides"
+                "conflicting judge_provider alias and judge_provider_id values"
             )
-        judge_adapter = judge_provider
+        judge_provider_id = judge_provider
     prior_adapter = str(judge.get("adapter") or "")
     resolved_adapter = str(
         judge_adapter
@@ -297,6 +306,6 @@ def validate_effective_config(config: dict[str, Any]) -> None:
             f"{execution_class} effective config requires "
             f"selected_repetitions={required_repetitions}"
         )
-    expected_sha = _canonical_sha(_config_payload(config))
+    expected_sha = _canonical_sha(_public_config_payload(config))
     if config.get("effective_config_sha256") != expected_sha:
         raise ConfigError("effective config SHA does not match its payload")

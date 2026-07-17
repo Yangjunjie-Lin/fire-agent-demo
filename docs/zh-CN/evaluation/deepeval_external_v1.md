@@ -50,7 +50,15 @@ SiliconFlow、OpenRouter、DeepSeek 或 custom endpoint 都可以使用同一个
 OpenAI-compatible Judge 在 `DeepEvalBaseLLM` 包装层下复用 FireAgent
 共享 chat transport；共享层不依赖 DeepEval。Judge 凭证严格限制为
 `DEEPEVAL_JUDGE_API_KEY`、`DEEPEVAL_JUDGE_BASE_URL` 和
-`DEEPEVAL_JUDGE_MODEL`，永不读取 Agent Brain 的 `LLM_*` 凭证。
+`DEEPEVAL_JUDGE_MODEL`，永不读取 Agent Brain 的 `LLM_*` 凭证。Judge
+构造保持 lazy；只有首次调用 `load_model()`、`generate()` 或
+`a_generate()` 时才解析凭证并创建 transport。
+
+`judge.max_retries` 是 evaluator-level metric retry budget。Runner 独占
+retryability 判断、attempt、failure artifact、错误记录和 cache eligibility。
+共享 OpenAI-compatible transport 始终以 `max_retries=0` 创建，因此 budget
+为 2 时最多产生 3 个付费 evaluator attempt，不会再乘以 3 个 SDK attempt。
+Agent Brain 的 `LLM_MAX_RETRIES` 则仍表示 transport retry。
 
 ### Optional dependency 测试模型
 
@@ -148,6 +156,11 @@ Runner 对 prediction artifact 强制执行冻结 retrieval top-k，超过上限
 Judge config SHA、DeepEval 版本、metric set、rubric SHA、threshold、
 retrieval top-k、repetitions 与 aggregation 全部一致。不一致时输出
 `comparison_valid=false` 和兼容性错误，不生成排名。
+
+Canonical Judge identity 字段是 `judge_adapter`、`judge_provider_id` 与
+`judge_model`。v1 的 `judge_provider` manifest 字段只作为
+`judge_provider_id` 的 deprecated alias，必须与其完全一致，并将在 schema
+v2 删除。Comparison 与 cache identity 绝不把 `judge_provider` 当作 adapter。
 
 通用主榜只比较 Common Output Score；RAG 子榜只包含提供真实 retrieval context 的系统。报告包含均值、中位数、标准差、固定 seed bootstrap 95% CI、pass rate、coverage、Judge error/instability 数量与 severity breakdown。Bootstrap 固定 seed 为 `202607`，默认 10,000 resamples。
 

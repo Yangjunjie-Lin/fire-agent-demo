@@ -62,6 +62,10 @@ def test_invalid_per_case_manifest_and_comparison_are_rejected() -> None:
     invalid_manifest["judge_config"]["adapter"] = "openai_compatible"
     with pytest.raises(jsonschema.ValidationError, match="must match"):
         validator.validate_run_manifest(invalid_manifest)
+    invalid_manifest = copy.deepcopy(manifest)
+    invalid_manifest["judge_provider"] = "different-provider"
+    with pytest.raises(jsonschema.ValidationError, match="deprecated judge_provider"):
+        validator.validate_run_manifest(invalid_manifest)
     invalid_comparison = {
         "schema_version": "fireagent-deepeval-comparison-v1",
         "comparison_valid": False,

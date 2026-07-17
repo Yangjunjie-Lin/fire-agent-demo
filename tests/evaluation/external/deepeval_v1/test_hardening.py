@@ -209,6 +209,40 @@ class _TransientJudge:
         return MockEvaluation(0.8, "recovered")
 
 
+class _AlwaysRetryableJudge(_TransientJudge):
+    def evaluate(self, metric_id, test_case, *, attempt=1):
+        del metric_id, test_case, attempt
+        self.calls += 1
+        raise MockRateLimitError("transient rate limit")
+
+
+def test_evaluator_retry_budget_two_means_exactly_three_attempts(
+    tmp_path,
+    canonical_case,
+    external_prediction,
+) -> None:
+    config = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
+    config["judge"]["max_retries"] = 2
+    config = build_effective_config(config)
+    judge = _AlwaysRetryableJudge()
+    failures: list[dict] = []
+
+    result = _evaluate_metric(
+        "answer_relevancy",
+        case=normalize_case(canonical_case),
+        prediction=external_prediction,
+        judge=judge,
+        config=config,
+        repetitions=1,
+        cache=JudgeCache(tmp_path / "cache.json", enabled=False, refresh=False),
+        failures=failures,
+    )
+
+    assert result["status"] == "judge_error"
+    assert judge.calls == 3
+    assert [item["attempt"] for item in failures] == [1, 2, 3]
+
+
 def test_judge_error_is_not_cached_and_completed_result_is_cached(
     tmp_path, canonical_case, external_prediction
 ) -> None:
@@ -271,6 +305,8 @@ def test_cache_identity_changes_with_effective_config_and_top_k(tmp_path) -> Non
     first_key = _cache_key(
         "answer_relevancy",
         payload,
+        judge_adapter="mock",
+        judge_provider_id="mock",
         judge_model="mock-judge-v1",
         judge_config_sha=config_sha256(first),
         rubric_sha=None,
@@ -278,6 +314,8 @@ def test_cache_identity_changes_with_effective_config_and_top_k(tmp_path) -> Non
     second_key = _cache_key(
         "answer_relevancy",
         payload,
+        judge_adapter="mock",
+        judge_provider_id="mock",
         judge_model="mock-judge-v1",
         judge_config_sha=config_sha256(second),
         rubric_sha=None,

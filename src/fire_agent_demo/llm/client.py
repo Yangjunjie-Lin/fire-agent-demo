@@ -365,6 +365,14 @@ class MockChatModelClient:
             raw_metadata={"offline": True},
         )
 
+    async def achat(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        caller: str,
+    ) -> ChatModelResponse:
+        return self.chat(messages, caller=caller)
+
 
 # Deprecated import compatibility only. Production code must use the generic names.
 LLMConfig = ChatModelConfig

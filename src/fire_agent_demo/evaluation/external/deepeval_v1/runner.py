@@ -12,6 +12,7 @@ import os
 import re
 import statistics
 import sys
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -129,6 +130,8 @@ def _cache_key(
     metric_id: str,
     test_case: dict[str, Any],
     *,
+    judge_adapter: str,
+    judge_provider_id: str,
     judge_model: str,
     judge_config_sha: str,
     rubric_sha: str | None,
@@ -139,6 +142,8 @@ def _cache_key(
         "actual_output_sha": sha256_json(test_case["actual_output"]),
         "expected_output_sha": sha256_json(test_case["expected_output"]),
         "retrieval_context_sha": sha256_json(test_case["retrieval_context"]),
+        "judge_adapter": judge_adapter,
+        "judge_provider_id": judge_provider_id,
         "judge_model": judge_model,
         "judge_config_sha": judge_config_sha,
         "rubric_sha": rubric_sha,
@@ -241,6 +246,8 @@ def _evaluate_metric(
     key = _cache_key(
         metric_id,
         test_payload,
+        judge_adapter=str(getattr(judge, "adapter", "unknown")),
+        judge_provider_id=str(getattr(judge, "provider_id", "unknown")),
         judge_model=judge_model,
         judge_config_sha=config_sha256(config),
         rubric_sha=rubric_sha,
@@ -635,11 +642,17 @@ def cli_main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     original_config = load_config(args.config)
     try:
+        resolved_adapter = args.judge_adapter or args.judge
+        if args.judge is not None:
+            warnings.warn(
+                "--judge is deprecated; use --judge-adapter",
+                FutureWarning,
+                stacklevel=2,
+            )
         config = build_effective_config(
             original_config,
-            judge_adapter=args.judge_adapter,
+            judge_adapter=resolved_adapter,
             judge_provider_id=args.judge_provider_id,
-            judge_provider=args.judge,
             judge_model=args.judge_model,
             repetitions=args.repetitions,
             formal=args.formal,

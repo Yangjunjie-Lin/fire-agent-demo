@@ -13,6 +13,10 @@ provider_id  = 服务商或端点身份，例如 openai、siliconflow、
                openrouter、deepseek、custom
 ```
 
+`ChatModelClient` 是完整接口：factory 返回的每个 adapter 都必须同时实现
+同步 `chat()` 与异步 `achat()`，并返回同一稳定的 `ChatModelResponse`
+结构。只实现其中一半的 adapter 不是有效 `ChatModelClient`。
+
 任何兼容 Chat Completions 的服务都可只通过配置接入，Agent Brain 不按
 provider 名称分支：
 
@@ -36,7 +40,10 @@ OpenAI SDK 默认端点时，`LLM_BASE_URL` 才可为空。缺失或非法配置
 fail closed 到确定性 Agent Brain；系统不会从模型名称猜测 provider。
 
 `LLM_ENABLE_THINKING` 与 `LLM_THINKING_BUDGET` 只是一层迁移便利映射，
-最终进入通用 `extra_body`，不会成为共享接口中的厂商专属字段。
+最终进入通用 `extra_body`，不会成为共享接口中的厂商专属字段。可复现性
+元数据会递归清理 `extra_body`：保留 `enable_thinking`、
+`thinking_budget`、`response_format`、`seed` 等安全推理参数，同时脱敏
+凭证 key、Authorization 文本、URL query、secret wrapper 与任意对象表示。
 
 Agent Brain 元数据记录 `llm_adapter`、`llm_provider`、`llm_model`、
 `llm_configuration_source`、`llm_stream` 和 `llm_max_retries`，永不记录
@@ -58,10 +65,21 @@ DEEPEVAL_JUDGE_MODEL=provider/judge-model
 
 Judge 永不读取 `LLM_API_KEY`、`LLM_BASE_URL` 或 `LLM_MODEL`。它在
 `DeepEvalBaseLLM` 包装层下复用共享 transport，并始终位于在线 pipeline
-之外。普通 CI 使用 `adapter: mock`，完全不发起网络请求。
+之外。构造过程保持 lazy：只有 `load_model()`、`generate()` 或
+`a_generate()` 才会解析 Judge 凭证并创建共享 SDK transport。普通 CI
+使用 `adapter: mock`，完全不发起网络请求。
+
+重试权责按场景严格分离。Agent Brain 的 `LLM_MAX_RETRIES` 表示有界
+SDK/transport 重试；DeepEval 的 `judge.max_retries` 表示 evaluator-level
+metric retry budget，值为 2 时最多执行 3 次 evaluator attempt。DeepEval
+创建的共享 transport 始终固定 `max_retries=0`，不存在乘法放大的 SDK
+重试层。
 
 DeepEval manifest 记录 `judge_adapter`、`judge_provider_id`、
-`judge_model` 和 `judge_config_sha256`。脱敏配置最多记录 endpoint
+`judge_model` 和 `judge_config_sha256`。v1 的 `judge_provider` manifest
+字段仅是 `judge_provider_id` 的 deprecated compatibility alias；两者不一致
+即非法，comparison 与 cache identity 均使用 `judge_provider_id`，该 alias
+将在 schema v2 删除。脱敏配置最多记录 endpoint
 环境变量标签，不记录 endpoint 实值、API key、Authorization header 或
 URL query secret；secret 与 endpoint 实值也不参与冻结配置 hash。
 

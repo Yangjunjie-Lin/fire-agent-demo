@@ -10,6 +10,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Mapping
 
+from fire_agent_demo.llm.contracts import sanitize_public_metadata
+
 
 try:
     from dotenv import load_dotenv
@@ -132,7 +134,7 @@ class ChatModelConfig:
             "write_timeout": self.write_timeout,
             "max_retries": self.max_retries,
             "stream": self.stream,
-            "extra_body": dict(self.extra_body),
+            "extra_body": sanitize_public_metadata(self.extra_body),
             "configuration_source": self.configuration_source,
         }
 
@@ -475,4 +477,5 @@ __all__ = [
     "load_named_openai_compatible_config",
     "network_llm_disabled_by_runtime",
     "safe_config_json",
+    "sanitize_public_metadata",
 ]

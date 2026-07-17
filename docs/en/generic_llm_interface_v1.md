@@ -14,6 +14,11 @@ provider_id  = endpoint or service identity, such as openai, siliconflow,
                openrouter, deepseek, or custom
 ```
 
+`ChatModelClient` is the complete interface: every factory adapter implements
+both synchronous `chat()` and asynchronous `achat()`, returning the same stable
+`ChatModelResponse` shape. An adapter that implements only one half is not a
+valid `ChatModelClient`.
+
 Any service that implements compatible Chat Completions can be selected by
 configuration. Agent Brain does not branch on provider names:
 
@@ -39,7 +44,11 @@ endpoint or model is inferred from the model name.
 
 `LLM_ENABLE_THINKING` and `LLM_THINKING_BUDGET` are compatibility conveniences.
 They are converted into `extra_body`; they are not provider-specific fields in
-the shared contract.
+the shared contract. Reproducibility metadata recursively sanitizes
+`extra_body`: safe inference controls such as `enable_thinking`,
+`thinking_budget`, `response_format`, and `seed` remain, while credential keys,
+authorization text, URL queries, secret wrappers, and arbitrary object
+representations are redacted.
 
 Agent Brain metadata records `llm_adapter`, `llm_provider`, `llm_model`,
 `llm_configuration_source`, `llm_stream`, and `llm_max_retries`. It never
@@ -61,10 +70,22 @@ DEEPEVAL_JUDGE_MODEL=provider/judge-model
 
 The Judge never reads `LLM_API_KEY`, `LLM_BASE_URL`, or `LLM_MODEL`. It wraps
 the shared transport behind `DeepEvalBaseLLM` and remains outside the online
-pipeline. Offline CI uses `adapter: mock` and performs no network calls.
+pipeline. Construction is lazy: Judge credentials and the shared SDK transport
+are resolved only by `load_model()`, `generate()`, or `a_generate()`. Offline
+CI uses `adapter: mock` and performs no network calls.
+
+Retry ownership is intentionally different by context. Agent Brain
+`LLM_MAX_RETRIES` is a bounded SDK/transport retry. DeepEval
+`judge.max_retries` is the evaluator-level metric retry budget, so a value of
+2 permits at most three evaluator attempts. The shared transport created for a
+DeepEval Judge always has `max_retries=0`; there is no multiplicative SDK retry
+layer.
 
 DeepEval manifests record `judge_adapter`, `judge_provider_id`, `judge_model`,
-and `judge_config_sha256`. Redacted config may record the environment-variable
+and `judge_config_sha256`. The v1 `judge_provider` manifest field is a
+deprecated compatibility alias of `judge_provider_id`; unequal values are
+invalid, comparison and cache identity use `judge_provider_id`, and the alias
+will be removed in schema v2. Redacted config may record the environment-variable
 label for the endpoint, but never the endpoint value, API key, Authorization
 header, or a URL query secret. Secret and endpoint values do not affect the
 frozen configuration hash.

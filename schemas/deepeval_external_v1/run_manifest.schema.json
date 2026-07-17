@@ -33,7 +33,11 @@
     "schema_validation_passed": {"type": "boolean"},
     "judge_adapter": {"enum": ["mock", "openai_compatible"]},
     "judge_provider_id": {"type": "string", "minLength": 1},
-    "judge_provider": {"type": "string", "minLength": 1},
+    "judge_provider": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Deprecated v1 alias of judge_provider_id; removed in schema v2."
+    },
     "judge_model": {"type": "string", "minLength": 1},
     "judge_config": {
       "type": "object",
@@ -49,6 +53,7 @@
         "fixed_score": {"type": "number", "minimum": 0, "maximum": 1},
         "fixed_scores": {"type": "object"},
         "failure_modes": {"type": "object"},
+        "extra_body": {"type": "object"},
         "model_env": {"type": "string"},
         "base_url_label": {"type": "string"}
       },

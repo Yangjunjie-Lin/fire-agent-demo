@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 import re
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,8 +23,8 @@ class ChatModelResponse:
     raw_metadata: dict[str, Any] = field(default_factory=dict)
 
 
-class ChatModelClient(Protocol):
-    """The only chat contract consumed by model-backed application code."""
+class SyncChatModelClient(Protocol):
+    """Synchronous half of the provider-neutral chat contract."""
 
     def chat(
         self,
@@ -32,6 +33,27 @@ class ChatModelClient(Protocol):
         caller: str,
     ) -> ChatModelResponse:
         ...
+
+
+class AsyncChatModelClient(Protocol):
+    """Asynchronous half of the provider-neutral chat contract."""
+
+    async def achat(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        caller: str,
+    ) -> ChatModelResponse:
+        ...
+
+
+@runtime_checkable
+class ChatModelClient(
+    SyncChatModelClient,
+    AsyncChatModelClient,
+    Protocol,
+):
+    """Complete sync/async contract returned by every chat-model factory."""
 
 
 class ChatModelError(RuntimeError):
@@ -97,15 +119,111 @@ def redact_sensitive_text(
     for secret in secrets:
         if secret:
             safe = safe.replace(secret, "[REDACTED]")
-    safe = re.sub(r"(https?://[^?\s]+)\?\S+", r"\1?[REDACTED]", safe)
-    return re.sub(
-        r"(?i)(authorization|api[-_ ]?key)\s*[:=]\s*\S+",
+    safe = re.sub(
+        r"(?i)\b(https?://[^\s?#]+)(?:\?[^\s#]*)?(?:#[^\s]*)?",
+        r"\1",
+        safe,
+    )
+    sensitive_label = (
+        r"authorization|api[-_ ]?key|apikey|secret|access[-_ ]?token|token|"
+        r"credential|password|cookie|session|signature"
+    )
+    safe = re.sub(
+        rf"(?i)\b({sensitive_label})\s*[:=]\s*(?:bearer\s+)?[^\s,;]+",
         r"\1=[REDACTED]",
+        safe,
+    )
+    return re.sub(
+        r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+",
+        "Bearer [REDACTED]",
         safe,
     )
 
 
+_SENSITIVE_METADATA_KEYS = frozenset(
+    {
+        "api_key",
+        "apikey",
+        "secret",
+        "token",
+        "access_token",
+        "authorization",
+        "credential",
+        "password",
+        "cookie",
+        "session",
+        "signature",
+    }
+)
+_COMPACT_SENSITIVE_METADATA_KEYS = frozenset(
+    item.replace("_", "") for item in _SENSITIVE_METADATA_KEYS
+)
+
+
+def _is_sensitive_metadata_key(value: str) -> bool:
+    normalized = re.sub(
+        r"[^a-z0-9]+",
+        "_",
+        value.strip().lower(),
+    ).strip("_")
+    return (
+        normalized in _SENSITIVE_METADATA_KEYS
+        or normalized.replace("_", "") in _COMPACT_SENSITIVE_METADATA_KEYS
+    )
+
+
+def sanitize_public_metadata(value: Any) -> Any:
+    """Recursively return JSON-safe metadata without expanding secret objects."""
+
+    seen: set[int] = set()
+
+    def sanitize(item: Any) -> Any:
+        if item is None or isinstance(item, (bool, int, float)):
+            return item
+        if isinstance(item, str):
+            return redact_sensitive_text(item)
+        if item.__class__.__name__ == "SecretValue":
+            return "[REDACTED]"
+        if isinstance(item, Mapping):
+            object_id = id(item)
+            if object_id in seen:
+                return "[RECURSIVE]"
+            seen.add(object_id)
+            try:
+                result: dict[str, Any] = {}
+                for raw_key, raw_value in item.items():
+                    key = (
+                        raw_key
+                        if isinstance(raw_key, str)
+                        else (
+                            f"<{type(raw_key).__module__}."
+                            f"{type(raw_key).__qualname__}>"
+                        )
+                    )
+                    result[key] = (
+                        "[REDACTED]"
+                        if _is_sensitive_metadata_key(key)
+                        else sanitize(raw_value)
+                    )
+                return result
+            finally:
+                seen.remove(object_id)
+        if isinstance(item, (list, tuple)):
+            object_id = id(item)
+            if object_id in seen:
+                return "[RECURSIVE]"
+            seen.add(object_id)
+            try:
+                return [sanitize(child) for child in item]
+            finally:
+                seen.remove(object_id)
+        return f"<{type(item).__module__}.{type(item).__qualname__}>"
+
+    return sanitize(value)
+
+
 __all__ = [
+    "AsyncChatModelClient",
     "ChatModelAPIStatusError",
     "ChatModelClient",
     "ChatModelConnectionError",
@@ -113,5 +231,7 @@ __all__ = [
     "ChatModelResponse",
     "ChatModelResponseError",
     "ChatModelTimeoutError",
+    "SyncChatModelClient",
     "redact_sensitive_text",
+    "sanitize_public_metadata",
 ]

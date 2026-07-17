@@ -7,6 +7,7 @@ import pytest
 
 from fire_agent_demo.llm.config import (
     ChatModelConfig,
+    SecretValue,
     load_chat_model_config,
     safe_config_json,
 )
@@ -161,3 +162,49 @@ def test_safe_serialization_never_contains_key_or_raw_endpoint() -> None:
     assert "must-not-serialize" not in serialized
     assert "api_key" not in payload
     assert "base_url" not in payload
+
+
+def test_extra_body_is_recursively_secret_safe_without_mutating_source() -> None:
+    class UnsafeObject:
+        def __repr__(self) -> str:
+            return "UnsafeObject(secret-value)"
+
+    extra_body = {
+        "enable_thinking": True,
+        "thinking_budget": 1000,
+        "response_format": {"type": "json_object"},
+        "seed": 7,
+        "nested": {
+            "api_key": "secret-value",
+            "token": "secret-token",
+            "endpoint": "https://host.invalid/v1?token=secret",
+            "authorization_text": "Authorization: Bearer bearer-secret",
+            "wrapped": SecretValue("wrapped-secret"),
+            "opaque": UnsafeObject(),
+        },
+    }
+    config = ChatModelConfig(
+        adapter="openai_compatible",
+        provider_id="custom",
+        api_key="transport-secret",
+        model="fixture-model",
+        extra_body=extra_body,
+    )
+
+    safe = config.to_safe_dict()
+    serialized = json.dumps(safe, sort_keys=True)
+
+    assert safe["extra_body"]["enable_thinking"] is True
+    assert safe["extra_body"]["thinking_budget"] == 1000
+    assert safe["extra_body"]["response_format"] == {"type": "json_object"}
+    assert safe["extra_body"]["seed"] == 7
+    assert "secret-value" not in serialized
+    assert "secret-token" not in serialized
+    assert "bearer-secret" not in serialized
+    assert "wrapped-secret" not in serialized
+    assert "?token=" not in serialized
+    assert "UnsafeObject(secret-value)" not in serialized
+    assert extra_body["nested"]["api_key"] == "secret-value"
+    assert extra_body["nested"]["endpoint"].endswith("?token=secret")
+    assert "transport-secret" not in repr(config)
+    assert "secret-value" not in safe_config_json(config)

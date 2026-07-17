@@ -9,6 +9,7 @@ from jsonschema.exceptions import ValidationError
 from fire_agent_demo.evaluation.external.deepeval_v1.config import (
     ConfigError,
     build_effective_config,
+    config_sha256,
     load_config,
     validate_config,
 )
@@ -75,6 +76,49 @@ def test_effective_config_freezes_provider_model_and_repetitions() -> None:
     assert effective["execution"]["selected_repetitions"] == 3
     assert effective["effective_config_sha256"] != original["original_config_sha256"]
     assert effective["deepeval_config_sha256"] == effective["effective_config_sha256"]
+
+
+def test_adapter_provider_and_model_are_each_part_of_frozen_identity() -> None:
+    original = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
+    base = build_effective_config(original)
+    adapter_changed = build_effective_config(
+        original,
+        judge_adapter="openai_compatible",
+        judge_provider_id="mock",
+        judge_model="mock-judge-v1",
+    )
+    provider_changed = build_effective_config(
+        original,
+        judge_provider_id="other-provider",
+    )
+    model_changed = build_effective_config(
+        original,
+        judge_model="other-model",
+    )
+
+    assert config_sha256(adapter_changed) != config_sha256(base)
+    assert config_sha256(provider_changed) != config_sha256(base)
+    assert config_sha256(model_changed) != config_sha256(base)
+
+
+def test_secrets_in_extra_body_do_not_change_frozen_identity() -> None:
+    original = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
+    first = copy.deepcopy(original)
+    second = copy.deepcopy(original)
+    first["judge"]["extra_body"] = {
+        "enable_thinking": True,
+        "api_key": "first-secret",
+        "endpoint": "https://judge.invalid/v1?token=first-secret",
+    }
+    second["judge"]["extra_body"] = {
+        "enable_thinking": True,
+        "api_key": "second-secret",
+        "endpoint": "https://judge.invalid/v1?token=second-secret",
+    }
+
+    assert config_sha256(build_effective_config(first)) == config_sha256(
+        build_effective_config(second)
+    )
 
 
 def test_formal_repetition_downgrade_is_rejected() -> None:

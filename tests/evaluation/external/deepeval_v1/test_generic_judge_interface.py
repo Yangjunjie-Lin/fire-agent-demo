@@ -111,8 +111,9 @@ def test_judge_never_falls_back_to_agent_brain_credentials(monkeypatch) -> None:
     monkeypatch.setenv("LLM_API_KEY", "agent-key-must-not-be-used")
     monkeypatch.setenv("LLM_MODEL", "agent-model-must-not-be-used")
     monkeypatch.delenv("DEEPEVAL_JUDGE_API_KEY", raising=False)
+    judge = OpenAICompatibleJudge(_judge_config())
     with pytest.raises(ValueError, match="DEEPEVAL_JUDGE_API_KEY") as captured:
-        OpenAICompatibleJudge(_judge_config())
+        judge.load_model()
     assert "agent-key-must-not-be-used" not in str(captured.value)
 
 
@@ -135,11 +136,35 @@ def test_shared_transport_receives_judge_timeout_and_retry(monkeypatch) -> None:
     judge = OpenAICompatibleJudge(_judge_config())
     judge.load_model()
     shared = captured["config"]
-    assert shared.max_retries == 2
+    assert shared.max_retries == 0
     assert shared.read_timeout == 120
     assert shared.provider_id == "judge-fixture"
     assert captured["enforce_runtime_boundary"] is False
     assert "judge-key-never-sent" not in repr(shared)
+
+
+def test_constructor_is_lazy_and_injected_transport_needs_no_credentials(
+    monkeypatch,
+) -> None:
+    monkeypatch.delenv("DEEPEVAL_JUDGE_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_API_KEY", "agent-key-must-not-be-used")
+
+    judge = OpenAICompatibleJudge(_judge_config())
+    assert judge._transport is None
+
+    injected = _Transport("fixture")
+    injected_judge = OpenAICompatibleJudge(_judge_config(), transport=injected)
+    assert injected_judge.generate("score") == "fixture"
+
+
+def test_sync_only_transport_is_not_a_valid_deepeval_transport() -> None:
+    class SyncOnly:
+        def chat(self, messages, *, caller):
+            del messages, caller
+            raise AssertionError
+
+    with pytest.raises(TypeError, match="complete ChatModelClient"):
+        OpenAICompatibleJudge(_judge_config(), transport=SyncOnly())
 
 
 def test_deprecated_config_alias_has_precedence_and_conflict_rules(
@@ -185,7 +210,7 @@ outputs: {root: outputs/deepeval_external_v1}
         with pytest.raises(ConfigError, match="conflicting"):
             build_effective_config(
                 loaded,
-                judge_adapter="mock",
+                judge_provider_id="fixture-provider",
                 judge_provider="openai_compatible",
                 judge_model="fixture",
             )

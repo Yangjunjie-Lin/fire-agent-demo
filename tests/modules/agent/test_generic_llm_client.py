@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 from typing import Any
 
@@ -10,11 +11,13 @@ from openai import APIConnectionError, APIStatusError, APITimeoutError
 from fire_agent_demo.llm.client import OpenAICompatibleChatClient
 from fire_agent_demo.llm.config import ChatModelConfig
 from fire_agent_demo.llm.contracts import (
+    ChatModelClient,
     ChatModelAPIStatusError,
     ChatModelConnectionError,
     ChatModelResponseError,
     ChatModelTimeoutError,
 )
+from fire_agent_demo.llm.factory import create_chat_model_client
 
 
 class _Completions:
@@ -155,6 +158,7 @@ def test_extra_body_and_bounded_retry_configuration_reach_sdk(monkeypatch) -> No
         config,
         enforce_runtime_boundary=False,
     )
+    assert isinstance(client, ChatModelClient)
     client.chat([{"role": "user", "content": "hello"}], caller="fixture")
     assert [item["max_retries"] for item in captured] == [2, 2]
     assert completions.calls[0]["extra_body"] == {
@@ -209,3 +213,42 @@ def test_empty_content_is_stable_but_malformed_response_fails() -> None:
             [{"role": "user", "content": "hello"}],
             caller="fixture",
         )
+
+
+def test_factory_contract_requires_sync_and_async_methods() -> None:
+    class SyncOnly:
+        def chat(self, messages, *, caller):
+            del messages, caller
+            raise AssertionError
+
+    assert not isinstance(SyncOnly(), ChatModelClient)
+
+    config = ChatModelConfig(
+        adapter="mock",
+        provider_id="offline-fixture",
+        api_key="",
+        model="mock-model",
+        extra_body={"mock_content": "stable"},
+    )
+    client = create_chat_model_client(config)
+    assert isinstance(client, ChatModelClient)
+    assert callable(client.chat)
+    assert callable(client.achat)
+
+
+def test_mock_sync_and_async_responses_are_identical() -> None:
+    config = ChatModelConfig(
+        adapter="mock",
+        provider_id="offline-fixture",
+        api_key="",
+        model="mock-model",
+        extra_body={"mock_content": "stable"},
+    )
+    client = create_chat_model_client(config)
+    messages = [{"role": "user", "content": "hello"}]
+
+    synchronous = client.chat(messages, caller="fixture")
+    asynchronous = asyncio.run(client.achat(messages, caller="fixture"))
+
+    assert synchronous == asynchronous
+    assert synchronous.content == "stable"
