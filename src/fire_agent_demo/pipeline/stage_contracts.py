@@ -5,43 +5,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-
-EXPECTED_PIPELINE_ORDER = (
-    "input_canonicalizer",
-    "incident_parsing",
-    "safe_router",
-    "selected_module_execution",
-    "risk_assessment",
-    "agent_brain",
-    "escp_candidate_generation",
-    "escp_plan_scoring",
-    "escp_verification",
-    "escp_revision",
-    "escp_merge",
-    "safety_checker",
-    "hitl_gate",
-    "deterministic_composer",
-    "final_gate",
+from fire_agent_demo.pipeline.stage_registry import (
+    AUTHORITY_CHAIN_V1,
+    CANONICAL_PIPELINE_ORDER_V1,
+    MODEL_BACKED_ONLINE_STAGES,
+    STAGE_OUTPUT_CONTRACTS_V1,
 )
 
-STAGE_OUTPUTS: dict[str, tuple[str, set[str] | None]] = {
-    "input_canonicalizer": (
-        "canonical_input",
-        {"deterministic_input_canonicalization_v1"},
-    ),
-    "incident_parsing": ("incident_shell", None),
-    "safe_router": ("routing_plan", {"safe_router_v2"}),
-    "selected_module_execution": ("behavior", {"behavior_route_executed_v1"}),
-    "risk_assessment": ("risk_assessment", None),
-    "agent_brain": ("agent_output", None),
-    "escp_verification": ("escp_result", None),
-    "safety_checker": ("safety_result", None),
-    "hitl_gate": ("hitl_result", None),
-    "deterministic_composer": (
-        "composition_result",
-        {"deterministic_natural_language_composition_v1"},
-    ),
-    "final_gate": ("deterministic_final_response", {"deterministic_final_gate_v2"}),
+# Compatibility aliases are derived from the M1 registry and are not separate
+# sources of stage order or output identity.
+EXPECTED_PIPELINE_ORDER = CANONICAL_PIPELINE_ORDER_V1
+STAGE_OUTPUTS: dict[str, tuple[str, frozenset[str] | None]] = {
+    stage: (contract.result_field, contract.accepted_stage_ids)
+    for stage, contract in STAGE_OUTPUT_CONTRACTS_V1.items()
 }
 
 TOOL_TO_MODULE = {
@@ -200,11 +176,13 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
     errors: list[str] = []
     order = result.get("pipeline_order")
     normalized_order = list(order) if isinstance(order, (list, tuple)) else []
-    if normalized_order != list(EXPECTED_PIPELINE_ORDER):
+    if normalized_order != list(CANONICAL_PIPELINE_ORDER_V1):
         errors.append("pipeline_order does not match the canonical stage order")
 
     validated: list[str] = []
-    for stage, (field, expected_stages) in STAGE_OUTPUTS.items():
+    for stage, contract in STAGE_OUTPUT_CONTRACTS_V1.items():
+        field = contract.result_field
+        expected_stages = contract.accepted_stage_ids
         payload = _dict(result.get(field))
         if not payload:
             errors.append(f"{stage} output {field} is missing")
@@ -215,6 +193,9 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
                 f"{sorted(expected_stages)!r}"
             )
             continue
+        for required in contract.required_fields:
+            if required not in payload:
+                errors.append(f"{field} missing required authority field {required}")
         validated.append(stage)
 
     escp_contract_errors = validate_escp_stage_contract(result)
@@ -244,24 +225,26 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
             errors.append(f"disabled module {module_id} has non-zero call_count")
 
     agent = _dict(result.get("agent_output"))
-    for required in (
-        "candidate_actions",
-        "blocked_actions",
-        "missing_confirmations",
-        "requires_human_confirmation",
-        "action_catalog",
-    ):
-        if required not in agent:
-            errors.append(f"agent_output missing required field {required}")
     catalog_ids = set(_ids(agent.get("action_catalog"), "action_id"))
     candidate_ids = set(_ids(agent.get("candidate_actions"), "action_id"))
-    upstream_candidate_ids = set(_ids(agent.get("upstream_candidate_actions"), "action_id")) or candidate_ids
+    upstream_candidate_ids = (
+        set(_ids(agent.get("upstream_candidate_actions"), "action_id"))
+        or candidate_ids
+    )
     _require_subset(
         errors,
         candidate_ids,
         catalog_ids,
         "Agent Brain action ID is outside action_catalog",
     )
+    _require_subset(
+        errors,
+        upstream_candidate_ids,
+        catalog_ids,
+        "Agent Brain upstream action ID is outside action_catalog",
+    )
+    if agent.get("risk_assessment") != result.get("risk_assessment"):
+        errors.append("Agent Brain changed the authoritative risk assessment")
 
     envelope = _dict(agent.get("decision_envelope"))
     mandatory_actions = {
@@ -328,12 +311,32 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
         safety_blocks,
         "Safety Checker deleted an Agent Brain block",
     )
+    if safety.get("action_authority_source") != "escp_verified_selected_actions":
+        errors.append(
+            "Safety Checker action authority must be ESCP verified selected actions"
+        )
+
+    hitl = _dict(result.get("hitl_result"))
+    hitl_action_ids = {
+        *set(_ids(hitl.get("approved_candidate_actions"), "action_id")),
+        *set(_ids(hitl.get("visible_actions"), "action_id")),
+    }
+    _require_subset(
+        errors,
+        hitl_action_ids,
+        approved_ids,
+        "HITL introduced an action outside the Safety-approved set",
+    )
 
     composition = _dict(result.get("composition_result"))
     briefing = _dict(composition.get("structured_briefing"))
     composed_action_ids = set(_ids(briefing.get("assistive_actions"), "action_id"))
     if composed_action_ids != approved_ids:
         errors.append("Composer assistive actions do not equal Safety-approved actions")
+    if _dict(briefing.get("situation_assessment")) != _dict(
+        agent.get("situation_summary")
+    ):
+        errors.append("Composer changed the authoritative situation assessment")
     composed_blocks = set(
         _ids(briefing.get("blocked_actions"), "blocked_action_id", "action_id")
     )
@@ -343,6 +346,12 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
         composed_blocks,
         "Composer deleted a Safety-enforced block",
     )
+    restored_blocks = composed_action_ids & safety_blocks
+    if restored_blocks:
+        errors.append(
+            "Composer restored a Safety-blocked action: "
+            + ", ".join(sorted(restored_blocks))
+        )
 
     registry = _dict(result.get("evidence_registry"))
     known_evidence = {
@@ -351,6 +360,8 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
         for item in registry.get(key, [])
     }
     final = _dict(result.get("deterministic_final_response"))
+    if _dict(final.get("internal_briefing")) != briefing:
+        errors.append("Final Gate changed the deterministic internal briefing")
     for citation in _records(final.get("citations")):
         evidence_id = str(citation.get("evidence_id") or citation.get("source_id") or "")
         if evidence_id not in known_evidence:
@@ -360,8 +371,31 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
         errors.append("final gate violated real_world_execution_allowed=false")
     if result.get("real_world_execution_allowed") is not False:
         errors.append("pipeline violated real_world_execution_allowed=false")
+    for stage, contract in STAGE_OUTPUT_CONTRACTS_V1.items():
+        if "real_world_execution_allowed" not in contract.required_fields:
+            continue
+        payload = _dict(result.get(contract.result_field))
+        if payload.get("real_world_execution_allowed") is not False:
+            errors.append(
+                f"{stage} violated real_world_execution_allowed=false"
+            )
+
+    visible = _dict(final.get("user_visible_response"))
+    nested_visible_ids = set(_ids(visible.get("visible_actions"), "action_id"))
+    top_level_visible_ids = set(_ids(final.get("visible_actions"), "action_id"))
+    if nested_visible_ids != top_level_visible_ids:
+        errors.append("Final Gate visible_actions compatibility views differ")
+    hitl_release_allowed = bool(
+        _dict(hitl.get("operator_decision")).get("final_response_allowed")
+    )
+    hitl_releasable_ids = approved_ids if hitl_release_allowed else set()
+    _require_subset(
+        errors,
+        nested_visible_ids,
+        approved_ids & hitl_releasable_ids,
+        "Final Gate exposed an action outside Safety and HITL release authority",
+    )
     if final.get("final_response_allowed") is False:
-        visible = _dict(final.get("user_visible_response"))
         if _records(visible.get("visible_actions")):
             errors.append("blocked Final Gate exposed user-visible actions")
         display_text = str(visible.get("display_text") or final.get("display_text") or "")
@@ -374,8 +408,17 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
             errors.append("blocked Final Gate leaked assistive action titles")
 
     callers = set(str(item) for item in result.get("llm_callers", []))
-    if not callers.issubset({"agent_brain"}):
+    if not callers.issubset(MODEL_BACKED_ONLINE_STAGES):
         errors.append("LLM callers exceed the Agent Brain boundary")
+    trace_callers = {
+        str(item.get("caller"))
+        for item in _records(result.get("llm_call_trace"))
+        if item.get("caller")
+    }
+    if "deepeval_external_judge" in trace_callers:
+        errors.append("DeepEval caller appeared in the online pipeline trace")
+    if not trace_callers.issubset(MODEL_BACKED_ONLINE_STAGES):
+        errors.append("online LLM trace contains a non-model-backed stage")
 
     return StageContractReport(
         status="passed" if not errors else "failed",
@@ -385,7 +428,10 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
 
 
 __all__ = [
+    "AUTHORITY_CHAIN_V1",
+    "CANONICAL_PIPELINE_ORDER_V1",
     "EXPECTED_PIPELINE_ORDER",
+    "STAGE_OUTPUT_CONTRACTS_V1",
     "STAGE_OUTPUTS",
     "StageContractReport",
     "validate_escp_stage_contract",

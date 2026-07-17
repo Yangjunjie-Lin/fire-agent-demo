@@ -13,6 +13,7 @@ from fire_agent_demo.pipeline.timing import (
     merge_execution_trace_latencies,
     stage_timer,
 )
+from fire_agent_demo.pipeline.stage_registry import CANONICAL_PIPELINE_ORDER_V1
 
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -706,23 +707,7 @@ def run_full_pipeline(
 
     return {
         "stage": "single_llm_business_pipeline_v1",
-        "pipeline_order": [
-            "input_canonicalizer",
-            "incident_parsing",
-            "safe_router",
-            "selected_module_execution",
-            "risk_assessment",
-            "agent_brain",
-            "escp_candidate_generation",
-            "escp_plan_scoring",
-            "escp_verification",
-            "escp_revision",
-            "escp_merge",
-            "safety_checker",
-            "hitl_gate",
-            "deterministic_composer",
-            "final_gate",
-        ],
+        "pipeline_order": list(CANONICAL_PIPELINE_ORDER_V1),
         "scenario_input": scenario,
         "canonical_input": canonical_input,
         "router_input": canonical_input.get("normalized_text"),
@@ -761,6 +746,7 @@ def run_full_pipeline(
             "language": output_language,
             "structured_briefing": structured_briefing,
             "display_text": display_text,
+            "real_world_execution_allowed": False,
         },
         "deterministic_final_response": final_response,
         "timing": {

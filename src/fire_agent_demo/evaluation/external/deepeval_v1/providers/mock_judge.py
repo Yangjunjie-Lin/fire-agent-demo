@@ -33,6 +33,11 @@ class MockEvaluation:
 
 class MockJudge:
     adapter = "mock"
+    authority_markers = (
+        "external_evaluator",
+        "not_online_pipeline_stage",
+        "not_action_authority",
+    )
 
     def __init__(self, config: dict[str, Any] | None = None) -> None:
         self.config = dict(config or {})

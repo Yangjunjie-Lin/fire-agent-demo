@@ -12,9 +12,15 @@
 
 ## 架构
 
-主线：确定性输入规范化 → SAFE-Router → 按需执行 4A/4B/4C → 风险/置信度 → Agent Brain → Safety/HITL → 确定性 Composer → Final Gate。业务流程外的确定性 `PipelineSupervisor` 负责请求、资源、阶段契约、timeout、provenance 和单 LLM 边界验证。
+权威主线：确定性输入规范化 → Incident Parsing → SAFE-Router → 按需执行
+4A/4B/4C → Evidence Registry/Fusion → 风险/置信度 → Agent Brain → ESCP
+规划与验证 → Safety Checker → HITL → 确定性 Composer → Final Gate。
+业务流程外的确定性 `PipelineSupervisor` 负责请求、资源、阶段契约、
+timeout、provenance 和单 LLM 边界验证，但不拥有行动权威。
 
 架构源文档（唯一权威）：[`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md)。英文索引：[`docs/en/README.md`](docs/en/README.md)。
+冻结后的 M1 注册表与权威契约详见
+[`docs/zh-CN/架构预收敛M1.md`](docs/zh-CN/架构预收敛M1.md)。
 
 ## 通用 LLM 接口
 
@@ -25,6 +31,8 @@ OpenRouter、DeepSeek 或自建兼容端点均可通过配置接入，无需在 
 Brain 中增加 provider-specific 分支。Agent Brain 与 DeepEval Judge
 使用完全独立的凭证。详见
 [Generic LLM Interface v1](docs/zh-CN/generic_llm_interface_v1.md)。
+Agent Brain 拥有 transport retry；DeepEval 拥有 evaluator-level retry，
+其共享 transport retry 固定为 0。
 
 ## 安全边界
 

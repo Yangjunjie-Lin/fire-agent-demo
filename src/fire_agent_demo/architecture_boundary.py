@@ -6,6 +6,8 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
+from fire_agent_demo.pipeline.stage_registry import MODEL_BACKED_ONLINE_STAGES
+
 
 PROVIDER_MODULES = (
     "openai",
@@ -103,5 +105,6 @@ def scan_single_llm_boundary(repo_root: Path) -> list[BoundaryScanFinding]:
 __all__ = [
     "ALLOWED_PROVIDER_IMPORT_PATHS",
     "BoundaryScanFinding",
+    "MODEL_BACKED_ONLINE_STAGES",
     "scan_single_llm_boundary",
 ]

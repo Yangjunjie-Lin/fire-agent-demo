@@ -19,6 +19,11 @@ except ImportError:
 
 class OpenAICompatibleJudge(DeepEvalBaseLLM):
     adapter = "openai_compatible"
+    authority_markers = (
+        "external_evaluator",
+        "not_online_pipeline_stage",
+        "not_action_authority",
+    )
 
     def __init__(
         self,

@@ -28,6 +28,7 @@ Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent
 | — | [03 创新点与模块映射](03-创新点与模块映射.md) | 创新点叙事（补充） |
 | — | [评估文档](evaluation/README.md) | 评估中文索引 |
 | — | [Generic LLM Interface v1](generic_llm_interface_v1.md) | 通用 chat contract、adapter/provider identity 与凭证迁移 |
+| — | [架构预收敛 M1](架构预收敛M1.md) | 唯一阶段注册表、权威链、职责与输出契约 |
 | — | [专项突破日志](专项突破日志/README.md) | 历史专项记录（非主线） |
 
 ## 当前入口

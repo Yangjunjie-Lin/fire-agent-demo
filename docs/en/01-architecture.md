@@ -6,12 +6,18 @@
 
 ```text
 Scenario / Dataset Input
+→ Input Canonicalization + Incident Parsing
 → SAFE-Router Stage 1–5
 → Selected 4A / 4B / 4C
+→ Evidence Registry / Fusion
 → Risk / Confidence
-→ Safety Checker + HITL
-→ Final Gated Briefing
-→ Evaluation Record
+→ Agent Brain
+→ ESCP Planning + Verification
+→ Safety Checker
+→ HITL
+→ Deterministic Composer
+→ Final Gate
+→ User-visible briefing or blocked response
 ```
 
 ## Current Entrypoints
@@ -53,3 +59,9 @@ The adapter is the transport protocol; `provider_id` is the configured service
 or endpoint identity. Agent Brain remains the only model-backed online
 decision stage. DeepEval reuses the transport but cannot import or execute the
 pipeline. See [`generic_llm_interface_v1.md`](generic_llm_interface_v1.md).
+
+The canonical execution order, business authority chain, ESCP component order,
+stage responsibilities, and critical output fields are frozen by
+[`architecture_convergence_m1.md`](architecture_convergence_m1.md). Pipeline
+Supervisor and DeepEval remain external control/evaluation planes; neither can
+authorize online actions.

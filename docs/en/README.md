@@ -21,6 +21,7 @@ This project does not train or fine-tune foundation language models. LLM APIs ar
 | — | [evaluation/fireagent_bench/](evaluation/fireagent_bench/README.md) | Detailed eval docs |
 | — | [evaluation/deepeval_external_v1.md](evaluation/deepeval_external_v1.md) | Black-box external semantic and RAG evaluation |
 | — | [generic_llm_interface_v1.md](generic_llm_interface_v1.md) | Generic chat contract, adapter/provider identity, and credential migration |
+| — | [architecture_convergence_m1.md](architecture_convergence_m1.md) | Frozen stage registry, authority chain, responsibilities, and output contracts |
 | — | [07-dynamic-reg-design.md](07-dynamic-reg-design.md) | Dynamic REG design note (separate from experiment infra) |
 
 ## Legacy aliases (kept for old links)

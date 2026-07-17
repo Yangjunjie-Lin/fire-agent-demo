@@ -14,9 +14,16 @@ The deterministic `situation_summary` remains the authoritative structured incid
 
 ## Architecture
 
-Mainline: deterministic input canonicalization → SAFE-Router → selected 4A/4B/4C modules → risk/confidence → Agent Brain → Safety/HITL → deterministic composer → final gate. An external deterministic `PipelineSupervisor` validates requests, resources, stage contracts, timeouts, provenance, and the single-LLM boundary.
+Mainline authority: deterministic input canonicalization → incident parsing →
+SAFE-Router → selected 4A/4B/4C modules → evidence registry/fusion →
+risk/confidence → Agent Brain → ESCP planning and verification → Safety
+Checker → HITL → deterministic composer → final gate. An external deterministic
+`PipelineSupervisor` validates requests, resources, stage contracts, timeouts,
+provenance, and the single-LLM boundary; it is not an action authority.
 
 Canonical architecture (source of truth): [`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md). English index: [`docs/en/README.md`](docs/en/README.md).
+The frozen M1 registry and authority contracts are documented in
+[`docs/en/architecture_convergence_m1.md`](docs/en/architecture_convergence_m1.md).
 
 ## Generic LLM interface
 
@@ -27,6 +34,8 @@ OpenRouter, DeepSeek, or a self-hosted compatible endpoint can therefore be
 selected by configuration without provider-specific Agent Brain branches.
 Agent Brain and DeepEval Judge use completely separate credentials. See
 [Generic LLM Interface v1](docs/en/generic_llm_interface_v1.md).
+Agent Brain owns transport retries; DeepEval owns evaluator-level retries and
+sets its shared transport retry count to zero.
 
 ## Safety Boundary
 

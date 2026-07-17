@@ -365,6 +365,7 @@ def run_human_in_the_loop(
         },
         "requires_human_confirmation": requires_human_confirmation,
         "hitl_required": requires_human_confirmation,
+        "real_world_execution_allowed": False,
         "hitl_escalation_threshold": hitl_escalation_threshold,
         "human_confirmation_received": status == "human_confirmed",
         "next_stage": determine_next_stage(status),

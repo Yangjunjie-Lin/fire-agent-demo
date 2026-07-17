@@ -7,7 +7,18 @@ from contextvars import ContextVar
 from typing import Any, Iterator
 
 
-ALLOWED_LLM_CALLERS = frozenset({"agent_brain"})
+def _allowed_llm_callers() -> frozenset[str]:
+    # Lazy import avoids making the low-level transport initialize the pipeline
+    # package while preserving stage_registry as the sole authority source.
+    from fire_agent_demo.pipeline.stage_registry import MODEL_BACKED_ONLINE_STAGES
+
+    return MODEL_BACKED_ONLINE_STAGES
+
+
+def __getattr__(name: str) -> Any:
+    if name == "ALLOWED_LLM_CALLERS":
+        return _allowed_llm_callers()
+    raise AttributeError(name)
 
 
 class LLMBoundaryViolation(RuntimeError):
@@ -20,7 +31,7 @@ _TRACE: ContextVar[list[dict[str, Any]] | None] = ContextVar(
 
 
 def assert_allowed_llm_caller(caller: str) -> None:
-    if caller not in ALLOWED_LLM_CALLERS:
+    if caller not in _allowed_llm_callers():
         raise LLMBoundaryViolation(
             f"LLM caller {caller!r} is forbidden; allowed callers: agent_brain"
         )
@@ -34,7 +45,7 @@ def record_llm_call(
     provider_id: str,
     model: str | None,
 ) -> None:
-    allowed = caller in ALLOWED_LLM_CALLERS
+    allowed = caller in _allowed_llm_callers()
     trace = _TRACE.get()
     if trace is not None:
         trace.append(
