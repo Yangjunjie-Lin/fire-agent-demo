@@ -5,9 +5,22 @@ from fire_agent_demo.evaluation.escp.manifest import build_manifest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+GITHUB_CONTEXT_ENV = (
+    "GITHUB_EVENT_NAME",
+    "GITHUB_HEAD_REF",
+    "GITHUB_BASE_REF",
+    "GITHUB_HEAD_SHA",
+    "GITHUB_BASE_SHA",
+)
 
 
-def test_manifest_distinguishes_tested_source_from_generator_runtime(tmp_path):
+def test_manifest_distinguishes_tested_source_from_generator_runtime(
+    tmp_path,
+    monkeypatch,
+):
+    for name in GITHUB_CONTEXT_ENV:
+        monkeypatch.delenv(name, raising=False)
+
     source = "b" * 40
     junit = tmp_path / "junit.xml"
     root = ET.Element("testsuites")
