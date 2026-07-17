@@ -49,7 +49,8 @@ def test_boundary_violation_is_reported_as_violated_on_failed_closed_result() ->
         record_llm_call(
             caller="composer",
             mode="llm_api",
-            provider="siliconflow",
+            adapter="openai_compatible",
+            provider_id="custom",
             model="test-model",
         )
         return {}

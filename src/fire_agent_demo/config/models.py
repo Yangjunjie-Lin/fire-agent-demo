@@ -82,11 +82,15 @@ class SafeRouterConfig:
 @dataclass(frozen=True, slots=True)
 class AgentBrainConfig:
     default_mode: str = "deterministic"
-    provider: str = "siliconflow"
-    model: str = "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B"
+    adapter: str = "openai_compatible"
+    provider_id: str = ""
+    base_url: str = ""
+    model: str = ""
     timeout_seconds: float = 120.0
     max_tokens: int = 1200
-    temperature: float = 0.0
+    temperature: float = 0.2
+    max_retries: int = 0
+    stream: bool = False
 
 
 @dataclass(frozen=True, slots=True)

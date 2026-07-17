@@ -36,7 +36,8 @@ def test_official_and_geval_metrics_instantiate(monkeypatch) -> None:
     config = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
     config = build_effective_config(
         config,
-        judge_provider="openai_compatible",
+        judge_adapter="openai_compatible",
+        judge_provider_id="fixture-provider",
         judge_model="fixture-model",
     )
     judge = OpenAICompatibleJudge(config["judge"])

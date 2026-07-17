@@ -192,7 +192,8 @@ def test_importer_rejects_other_invalid_explicit_ranks(tmp_path, contexts, messa
 
 
 class _TransientJudge:
-    provider = "mock"
+    adapter = "mock"
+    provider_id = "mock"
 
     def __init__(self) -> None:
         self.calls = 0
@@ -206,6 +207,40 @@ class _TransientJudge:
         if self.calls == 1:
             raise MockRateLimitError("transient rate limit")
         return MockEvaluation(0.8, "recovered")
+
+
+class _AlwaysRetryableJudge(_TransientJudge):
+    def evaluate(self, metric_id, test_case, *, attempt=1):
+        del metric_id, test_case, attempt
+        self.calls += 1
+        raise MockRateLimitError("transient rate limit")
+
+
+def test_evaluator_retry_budget_two_means_exactly_three_attempts(
+    tmp_path,
+    canonical_case,
+    external_prediction,
+) -> None:
+    config = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
+    config["judge"]["max_retries"] = 2
+    config = build_effective_config(config)
+    judge = _AlwaysRetryableJudge()
+    failures: list[dict] = []
+
+    result = _evaluate_metric(
+        "answer_relevancy",
+        case=normalize_case(canonical_case),
+        prediction=external_prediction,
+        judge=judge,
+        config=config,
+        repetitions=1,
+        cache=JudgeCache(tmp_path / "cache.json", enabled=False, refresh=False),
+        failures=failures,
+    )
+
+    assert result["status"] == "judge_error"
+    assert judge.calls == 3
+    assert [item["attempt"] for item in failures] == [1, 2, 3]
 
 
 def test_judge_error_is_not_cached_and_completed_result_is_cached(
@@ -270,6 +305,8 @@ def test_cache_identity_changes_with_effective_config_and_top_k(tmp_path) -> Non
     first_key = _cache_key(
         "answer_relevancy",
         payload,
+        judge_adapter="mock",
+        judge_provider_id="mock",
         judge_model="mock-judge-v1",
         judge_config_sha=config_sha256(first),
         rubric_sha=None,
@@ -277,6 +314,8 @@ def test_cache_identity_changes_with_effective_config_and_top_k(tmp_path) -> Non
     second_key = _cache_key(
         "answer_relevancy",
         payload,
+        judge_adapter="mock",
+        judge_provider_id="mock",
         judge_model="mock-judge-v1",
         judge_config_sha=config_sha256(second),
         rubric_sha=None,
@@ -290,7 +329,8 @@ def test_manifest_uses_effective_judge_identity_without_network(
     import fire_agent_demo.evaluation.external.deepeval_v1.runner as runner
 
     class IdentityJudge:
-        provider = "openai_compatible"
+        adapter = "openai_compatible"
+        provider_id = "fixture-provider"
 
         def get_model_name(self):
             return "fixture-model"
@@ -328,15 +368,19 @@ def test_manifest_uses_effective_judge_identity_without_network(
     original["outputs"]["root"] = str(tmp_path / "outputs")
     effective = build_effective_config(
         original,
-        judge_provider="openai_compatible",
+        judge_adapter="openai_compatible",
+        judge_provider_id="fixture-provider",
         judge_model="fixture-model",
     )
     run_dir, _ = _run(tmp_path, canonical_case, external_prediction, effective)
     manifest = read_json(run_dir / "manifest.json")
     result = read_jsonl(run_dir / "per_case_results.jsonl")[0]
-    assert manifest["judge_provider"] == "openai_compatible"
+    assert manifest["judge_adapter"] == "openai_compatible"
+    assert manifest["judge_provider_id"] == "fixture-provider"
+    assert manifest["judge_provider"] == "fixture-provider"
     assert manifest["judge_model"] == "fixture-model"
-    assert manifest["judge_config"]["provider"] == "openai_compatible"
+    assert manifest["judge_config"]["adapter"] == "openai_compatible"
+    assert manifest["judge_config"]["provider_id"] == "fixture-provider"
     assert manifest["judge_config"]["model"] == "fixture-model"
     assert manifest["effective_config_sha256"] != original_sha
     assert manifest["judge_config_sha256"] == effective["effective_config_sha256"]

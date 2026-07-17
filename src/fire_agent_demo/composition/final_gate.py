@@ -163,6 +163,7 @@ def apply_final_gate(
         "gate_reason": reason,
         "internal_briefing": briefing,
         "user_visible_response": user_visible_response,
+        "visible_actions": copy_records(user_visible_response.get("visible_actions")),
         "citations": citations,
         # Compatibility fields now point only to the safe user-visible view.
         "final_response": user_visible_response,

@@ -1,10 +1,14 @@
-"""Explicit OpenAI-compatible DeepEval Judge with secret-safe configuration."""
+"""DeepEval wrapper over the shared OpenAI-compatible chat transport."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
-import os
 from typing import Any
+
+from fire_agent_demo.llm.config import load_named_openai_compatible_config
+from fire_agent_demo.llm.contracts import ChatModelClient
+from fire_agent_demo.llm.factory import create_chat_model_client
 
 try:
     from deepeval.models import DeepEvalBaseLLM
@@ -14,54 +18,58 @@ except ImportError:
 
 
 class OpenAICompatibleJudge(DeepEvalBaseLLM):
-    provider = "openai_compatible"
+    adapter = "openai_compatible"
+    authority_markers = (
+        "external_evaluator",
+        "not_online_pipeline_stage",
+        "not_action_authority",
+    )
 
-    def __init__(self, config: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        config: dict[str, Any],
+        *,
+        transport: ChatModelClient | None = None,
+    ) -> None:
         self.config = dict(config)
+        self.provider_id = str(config.get("provider_id") or "").strip()
+        if not self.provider_id:
+            raise ValueError("judge.provider_id must be explicit")
         self.model_name = str(config.get("model") or "").strip()
         if not self.model_name:
             raise ValueError("judge.model must be an explicit model ID")
-        self.api_key_env = str(config.get("api_key_env") or "DEEPEVAL_JUDGE_API_KEY")
-        self.base_url_env = str(config.get("base_url_env") or "DEEPEVAL_JUDGE_BASE_URL")
-        self._client: Any = None
-        self._async_client: Any = None
-        try:
-            super().__init__(model=self.model_name)
-        except TypeError:
-            try:
-                super().__init__(self.model_name)
-            except TypeError:
-                super().__init__()
-
-    def _credentials(self) -> tuple[str, str | None]:
-        key = os.environ.get(self.api_key_env, "")
-        if not key:
-            raise RuntimeError(f"missing Judge API key environment variable: {self.api_key_env}")
-        return key, os.environ.get(self.base_url_env) or None
+        if float(config.get("temperature", -1)) != 0:
+            raise ValueError("judge.temperature must remain 0")
+        if transport is not None and not isinstance(transport, ChatModelClient):
+            raise TypeError(
+                "judge transport must satisfy the complete ChatModelClient contract"
+            )
+        self._transport = transport
+        # DeepEvalBaseLLM.__init__ eagerly calls load_model(). Avoid it so
+        # credentials and SDK transports remain strictly lazy.
+        self.name = self.model_name
+        self.model = transport
 
     def load_model(self, *args: Any, **kwargs: Any) -> "OpenAICompatibleJudge":
         del args, kwargs
-        try:
-            from openai import AsyncOpenAI, OpenAI
-        except ImportError as exc:
-            raise RuntimeError("the openai package is required for the configured Judge") from exc
-        key, base_url = self._credentials()
-        self._client = OpenAI(api_key=key, base_url=base_url, max_retries=0)
-        self._async_client = AsyncOpenAI(api_key=key, base_url=base_url, max_retries=0)
+        if self._transport is None:
+            shared_config = load_named_openai_compatible_config(
+                self.config,
+                configuration_source="deepeval_judge",
+            )
+            # judge.max_retries is evaluator-owned. The SDK transport must not
+            # introduce a second retry layer and multiply paid requests.
+            shared_config = replace(shared_config, max_retries=0)
+            self._transport = create_chat_model_client(
+                shared_config,
+                enforce_runtime_boundary=False,
+            )
+        self.model = self._transport
         return self
 
     def get_model_name(self, *args: Any, **kwargs: Any) -> str:
         del args, kwargs
         return self.model_name
-
-    def _request_args(self, prompt: str) -> dict[str, Any]:
-        return {
-            "model": self.model_name,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": float(self.config.get("temperature", 0)),
-            "max_tokens": int(self.config.get("max_tokens", 4096)),
-            "timeout": float(self.config.get("timeout_seconds", 120)),
-        }
 
     @staticmethod
     def _coerce(content: str, schema: Any) -> Any:
@@ -74,16 +82,28 @@ class OpenAICompatibleJudge(DeepEvalBaseLLM):
 
     def generate(self, prompt: str, schema: Any = None, **kwargs: Any) -> Any:
         del kwargs
-        if self._client is None:
+        if self._transport is None:
             self.load_model()
-        response = self._client.chat.completions.create(**self._request_args(prompt))
-        content = response.choices[0].message.content or ""
-        return self._coerce(content, schema)
+        response = self._transport.chat(
+            [{"role": "user", "content": prompt}],
+            caller="deepeval_external_judge",
+        )
+        return self._coerce(response.content, schema)
 
-    async def a_generate(self, prompt: str, schema: Any = None, **kwargs: Any) -> Any:
+    async def a_generate(
+        self,
+        prompt: str,
+        schema: Any = None,
+        **kwargs: Any,
+    ) -> Any:
         del kwargs
-        if self._async_client is None:
+        if self._transport is None:
             self.load_model()
-        response = await self._async_client.chat.completions.create(**self._request_args(prompt))
-        content = response.choices[0].message.content or ""
-        return self._coerce(content, schema)
+        response = await self._transport.achat(
+            [{"role": "user", "content": prompt}],
+            caller="deepeval_external_judge",
+        )
+        return self._coerce(response.content, schema)
+
+
+__all__ = ["OpenAICompatibleJudge"]

@@ -16,7 +16,8 @@ from .schema_validation import ExternalEvaluationContractValidator
 COMPATIBILITY_FIELDS = (
     "dataset_sha256",
     "case_ids",
-    "judge_provider",
+    "judge_adapter",
+    "judge_provider_id",
     "judge_model",
     "effective_config_sha256",
     "deepeval_version",

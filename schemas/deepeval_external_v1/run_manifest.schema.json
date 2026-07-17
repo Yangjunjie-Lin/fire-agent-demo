@@ -5,7 +5,8 @@
   "required": [
     "schema_version", "protocol", "run_id", "timestamp", "git_commit", "git_branch",
     "worktree_clean", "deepeval_version", "python_version", "run_status", "execution_class",
-    "formal_run_valid", "schema_validation_passed", "judge_provider", "judge_model",
+    "formal_run_valid", "schema_validation_passed", "judge_adapter",
+    "judge_provider_id", "judge_provider", "judge_model",
     "judge_config", "judge_base_url_label", "judge_config_sha256", "effective_config_sha256",
     "original_config_sha256", "judge_implementation_sha256", "rubric_sha256", "case_split",
     "case_ids", "case_count", "prediction_count", "system_names", "comparison_levels",
@@ -30,13 +31,20 @@
     "execution_class": {"enum": ["development", "formal"]},
     "formal_run_valid": {"type": "boolean"},
     "schema_validation_passed": {"type": "boolean"},
-    "judge_provider": {"enum": ["mock", "openai_compatible"]},
+    "judge_adapter": {"enum": ["mock", "openai_compatible"]},
+    "judge_provider_id": {"type": "string", "minLength": 1},
+    "judge_provider": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Deprecated v1 alias of judge_provider_id; removed in schema v2."
+    },
     "judge_model": {"type": "string", "minLength": 1},
     "judge_config": {
       "type": "object",
-      "required": ["provider", "model", "temperature", "max_tokens", "timeout_seconds", "max_retries"],
+      "required": ["adapter", "provider_id", "model", "temperature", "max_tokens", "timeout_seconds", "max_retries"],
       "properties": {
-        "provider": {"enum": ["mock", "openai_compatible"]},
+        "adapter": {"enum": ["mock", "openai_compatible"]},
+        "provider_id": {"type": "string", "minLength": 1},
         "model": {"type": "string", "minLength": 1},
         "temperature": {"const": 0},
         "max_tokens": {"type": "integer", "minimum": 1},
@@ -45,6 +53,8 @@
         "fixed_score": {"type": "number", "minimum": 0, "maximum": 1},
         "fixed_scores": {"type": "object"},
         "failure_modes": {"type": "object"},
+        "extra_body": {"type": "object"},
+        "model_env": {"type": "string"},
         "base_url_label": {"type": "string"}
       },
       "additionalProperties": false

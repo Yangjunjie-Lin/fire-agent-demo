@@ -9,6 +9,7 @@ from jsonschema.exceptions import ValidationError
 from fire_agent_demo.evaluation.external.deepeval_v1.config import (
     ConfigError,
     build_effective_config,
+    config_sha256,
     load_config,
     validate_config,
 )
@@ -61,18 +62,63 @@ def test_effective_config_freezes_provider_model_and_repetitions() -> None:
     original = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
     effective = build_effective_config(
         original,
-        judge_provider="openai_compatible",
+        judge_adapter="openai_compatible",
+        judge_provider_id="fixture-provider",
         judge_model="fixture-model",
         repetitions=3,
         formal=True,
     )
-    assert original["judge"]["provider"] == "mock"
-    assert effective["judge"]["provider"] == "openai_compatible"
+    assert original["judge"]["adapter"] == "mock"
+    assert effective["judge"]["adapter"] == "openai_compatible"
+    assert effective["judge"]["provider_id"] == "fixture-provider"
     assert effective["judge"]["model"] == "fixture-model"
     assert effective["execution"]["execution_class"] == "formal"
     assert effective["execution"]["selected_repetitions"] == 3
     assert effective["effective_config_sha256"] != original["original_config_sha256"]
     assert effective["deepeval_config_sha256"] == effective["effective_config_sha256"]
+
+
+def test_adapter_provider_and_model_are_each_part_of_frozen_identity() -> None:
+    original = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
+    base = build_effective_config(original)
+    adapter_changed = build_effective_config(
+        original,
+        judge_adapter="openai_compatible",
+        judge_provider_id="mock",
+        judge_model="mock-judge-v1",
+    )
+    provider_changed = build_effective_config(
+        original,
+        judge_provider_id="other-provider",
+    )
+    model_changed = build_effective_config(
+        original,
+        judge_model="other-model",
+    )
+
+    assert config_sha256(adapter_changed) != config_sha256(base)
+    assert config_sha256(provider_changed) != config_sha256(base)
+    assert config_sha256(model_changed) != config_sha256(base)
+
+
+def test_secrets_in_extra_body_do_not_change_frozen_identity() -> None:
+    original = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
+    first = copy.deepcopy(original)
+    second = copy.deepcopy(original)
+    first["judge"]["extra_body"] = {
+        "enable_thinking": True,
+        "api_key": "first-secret",
+        "endpoint": "https://judge.invalid/v1?token=first-secret",
+    }
+    second["judge"]["extra_body"] = {
+        "enable_thinking": True,
+        "api_key": "second-secret",
+        "endpoint": "https://judge.invalid/v1?token=second-secret",
+    }
+
+    assert config_sha256(build_effective_config(first)) == config_sha256(
+        build_effective_config(second)
+    )
 
 
 def test_formal_repetition_downgrade_is_rejected() -> None:
@@ -89,7 +135,8 @@ def test_formal_mock_run_is_explicitly_invalid(
     )
     assert manifest["execution_class"] == "formal"
     assert manifest["repetitions"] == 3
-    assert manifest["judge_provider"] == "mock"
+    assert manifest["judge_adapter"] == "mock"
+    assert manifest["judge_provider_id"] == "mock"
     assert manifest["formal_run_valid"] is False
     assert manifest["deepeval_telemetry_opt_out"] is True
     assert manifest["deepeval_error_reporting_enabled"] is False

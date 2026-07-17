@@ -21,6 +21,7 @@ from fire_agent_demo.llm_boundary import (
     summarize_llm_calls,
 )
 from fire_agent_demo.pipeline.stage_contracts import validate_stage_contracts
+from fire_agent_demo.pipeline.stage_registry import MODEL_BACKED_ONLINE_STAGES
 
 
 PipelineCallable = Callable[..., dict[str, Any]]
@@ -74,7 +75,7 @@ class PipelineSupervisor:
         context.record("resource_readiness", status="passed")
 
     def enforce_llm_boundary(self, context: ExecutionContext) -> None:
-        if ALLOWED_LLM_CALLERS != frozenset({"agent_brain"}):
+        if ALLOWED_LLM_CALLERS != MODEL_BACKED_ONLINE_STAGES:
             raise LLMBoundaryViolation("single-LLM caller policy was modified")
         context.record("llm_boundary_preflight", status="passed")
 

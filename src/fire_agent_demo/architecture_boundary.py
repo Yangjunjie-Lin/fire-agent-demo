@@ -6,19 +6,17 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
+from fire_agent_demo.pipeline.stage_registry import MODEL_BACKED_ONLINE_STAGES
+
 
 PROVIDER_MODULES = (
     "openai",
     "anthropic",
     "google.generativeai",
-    "fire_agent_demo.llm.client",
 )
 ALLOWED_PROVIDER_IMPORT_PATHS = frozenset(
     {
         "src/fire_agent_demo/llm/client.py",
-        "src/fire_agent_demo/agent/llm_brain.py",
-        # Separate black-box evaluation boundary; never imported by runtime code.
-        "src/fire_agent_demo/evaluation/external/deepeval_v1/providers/openai_compatible_judge.py",
     }
 )
 RUNTIME_SECRET_SCAN_PREFIXES = (
@@ -35,6 +33,10 @@ RUNTIME_SECRET_SCAN_PREFIXES = (
 FORBIDDEN_RUNTIME_STRINGS = (
     "SILICONFLOW_API_KEY",
     "LLM_API_KEY",
+    "LLM_BASE_URL",
+    "LLM_MODEL",
+    "LLM_PROVIDER_ID",
+    "DEEPEVAL_JUDGE_API_KEY",
     "OPENAI_API_KEY",
     "api.siliconflow.cn",
     "api.openai.com",
@@ -103,5 +105,6 @@ def scan_single_llm_boundary(repo_root: Path) -> list[BoundaryScanFinding]:
 __all__ = [
     "ALLOWED_PROVIDER_IMPORT_PATHS",
     "BoundaryScanFinding",
+    "MODEL_BACKED_ONLINE_STAGES",
     "scan_single_llm_boundary",
 ]
