@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -8,13 +9,43 @@ from _bootstrap import ROOT
 
 
 OUTPUT = ROOT / "outputs/escp_integration/audit/legacy_reference_report.json"
-PATTERNS = ("espc", "outputs/escp_completion", "artifacts/espc_", "codex/escp-completion")
+PATTERNS = (
+    "espc",
+    "outputs/escp_completion",
+    "artifacts/espc_",
+    "codex/escp-completion",
+)
+LEGACY_COMPLETION_BRANCH = re.compile(
+    r"codex/escp-completion(?!-integration\b)",
+    re.IGNORECASE,
+)
+
+
+def _contains_legacy_reference(text: str) -> bool:
+    """Return true only for actual legacy references, not the current integration branch."""
+
+    lowered = text.lower()
+    if any(pattern in lowered for pattern in PATTERNS[:3]):
+        return True
+    return LEGACY_COMPLETION_BRANCH.search(text) is not None
 
 
 def _tracked_matches() -> list[dict[str, object]]:
     result = subprocess.run(
-        ["git", "grep", "-n", "-i", "-e", PATTERNS[0], "-e", PATTERNS[1],
-         "-e", PATTERNS[2], "-e", PATTERNS[3]],
+        [
+            "git",
+            "grep",
+            "-n",
+            "-i",
+            "-e",
+            PATTERNS[0],
+            "-e",
+            PATTERNS[1],
+            "-e",
+            PATTERNS[2],
+            "-e",
+            PATTERNS[3],
+        ],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -23,7 +54,15 @@ def _tracked_matches() -> list[dict[str, object]]:
     matches = []
     for line in result.stdout.splitlines():
         path, number, text = line.split(":", 2)
-        matches.append({"path": path.replace("\\", "/"), "line": int(number), "text": text.strip()})
+        if not _contains_legacy_reference(text):
+            continue
+        matches.append(
+            {
+                "path": path.replace("\\", "/"),
+                "line": int(number),
+                "text": text.strip(),
+            }
+        )
     return matches
 
 
@@ -71,12 +110,20 @@ def main() -> int:
         "violations": violations,
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({
-        "active_legacy_reference_count": len(violations),
-        "compatibility_reference_count": counts["compatibility"],
-        "historical_reference_count": counts["historical"],
-    }, indent=2))
+    OUTPUT.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        json.dumps(
+            {
+                "active_legacy_reference_count": len(violations),
+                "compatibility_reference_count": counts["compatibility"],
+                "historical_reference_count": counts["historical"],
+            },
+            indent=2,
+        )
+    )
     return 1 if violations else 0
 
 
