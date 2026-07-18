@@ -187,6 +187,7 @@ def _forbidden_edge(source: Ownership, target: Ownership) -> str | None:
         ("safety_checker", "composer"): "Safety cannot depend on Composer",
         ("safety_checker", "final_gate"): "Safety cannot depend on Final Gate",
         ("composer", "agent_brain"): "Composer cannot depend on Agent Brain",
+        ("composer", "final_gate"): "Composer cannot depend on Final Gate",
         ("final_gate", "agent_brain"): "Final Gate cannot depend on Agent Brain",
     }
     return forbidden_stage_edges.get((source.stage, target.stage))
@@ -257,6 +258,171 @@ def _structured_real_world_true(path: Path) -> list[dict[str, Any]]:
 
     visit(value, "$")
     return findings
+
+
+def _collect_semantic_ownership_findings(
+    files: list[Path],
+    module_by_path: dict[str, str],
+) -> dict[str, list[dict[str, Any]]]:
+    """AST checks for presentation/release authority and runtime purity."""
+
+    composer_imports_final_gate: list[dict[str, Any]] = []
+    release_authority_outside_final_gate: list[dict[str, Any]] = []
+    presentation_authority_outside_composer: list[dict[str, Any]] = []
+    output_contract_business_logic: list[dict[str, Any]] = []
+    final_gate_action_creation: list[dict[str, Any]] = []
+    orchestrator_non_orchestration: list[dict[str, Any]] = []
+    runtime_sys_path_mutation: list[dict[str, Any]] = []
+    evaluation_imports_tests: list[dict[str, Any]] = []
+    duplicate_script_bootstrap: list[dict[str, Any]] = []
+
+    release_symbols = {
+        "ReleaseStatus",
+        "classify_release_status",
+        "select_visible_content_units",
+        "build_release_certificate",
+    }
+    presentation_symbols = {
+        "build_content_units",
+        "build_render_plan",
+        "render_from_plan",
+        "build_structured_briefing",
+    }
+    bootstrap_files = 0
+
+    for path in files:
+        relative = _relative(path)
+        module = module_by_path[relative]
+        source = path.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=str(path))
+        for imported, line in _import_names(tree, module):
+            if relative.startswith(
+                "src/fire_agent_demo/runtime/stages/output/composer/"
+            ) and (
+                imported.startswith(
+                    "fire_agent_demo.runtime.stages.output.final_gate"
+                )
+                or ".final_gate" in imported
+            ):
+                composer_imports_final_gate.append(
+                    {"path": relative, "line": line, "import": imported}
+                )
+            if relative.startswith(
+                "src/fire_agent_demo/control_planes/evaluation/"
+            ) and (
+                imported == "tests"
+                or imported.startswith("tests.")
+            ):
+                evaluation_imports_tests.append(
+                    {"path": relative, "line": line, "import": imported}
+                )
+            if relative.startswith("src/fire_agent_demo/runtime/") and (
+                imported == "sys" or imported.startswith("sys.")
+            ):
+                # Tracked via attribute mutation below.
+                pass
+
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+                if (
+                    relative.startswith("src/fire_agent_demo/runtime/")
+                    and node.value.id == "sys"
+                    and node.attr == "path"
+                ):
+                    runtime_sys_path_mutation.append(
+                        {"path": relative, "line": getattr(node, "lineno", 0)}
+                    )
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                name = node.name
+                if name in release_symbols and not relative.startswith(
+                    "src/fire_agent_demo/runtime/stages/output/final_gate/"
+                ):
+                    # Compatibility shims outside final_gate are violations.
+                    if relative.startswith(
+                        "src/fire_agent_demo/runtime/stages/output/"
+                    ):
+                        release_authority_outside_final_gate.append(
+                            {"path": relative, "line": node.lineno, "name": name}
+                        )
+                if name in presentation_symbols and relative.startswith(
+                    "src/fire_agent_demo/runtime/stages/output/final_gate/"
+                ):
+                    presentation_authority_outside_composer.append(
+                        {"path": relative, "line": node.lineno, "name": name}
+                    )
+                if relative.startswith(
+                    "src/fire_agent_demo/runtime/stages/output/contracts/"
+                ) and name in {
+                    "classify_release_status",
+                    "select_visible_content_units",
+                    "apply_final_gate",
+                    "render_from_plan",
+                }:
+                    output_contract_business_logic.append(
+                        {"path": relative, "line": node.lineno, "name": name}
+                    )
+                if relative.startswith(
+                    "src/fire_agent_demo/runtime/stages/output/final_gate/"
+                ) and name in {
+                    "create_action",
+                    "add_candidate_action",
+                    "inject_action",
+                }:
+                    final_gate_action_creation.append(
+                        {"path": relative, "line": node.lineno, "name": name}
+                    )
+
+        if relative.endswith("/orchestrator.py") and relative.startswith(
+            "src/fire_agent_demo/runtime/pipeline/"
+        ):
+            for node in tree.body:
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if node.name not in {
+                        "run_full_pipeline",
+                        "run_pipeline",
+                        "main",
+                    } and not node.name.startswith("_"):
+                        # Allow documented orchestration helpers only.
+                        if node.name not in {
+                            "build_pipeline_context",
+                            "run_stage",
+                            "run_selected_stages",
+                        }:
+                            orchestrator_non_orchestration.append(
+                                {
+                                    "path": relative,
+                                    "line": node.lineno,
+                                    "name": node.name,
+                                }
+                            )
+
+    scripts_root = REPO_ROOT / "scripts" / "evaluation" / "assurance"
+    allowed_bootstrap = {
+        "scripts/evaluation/_bootstrap.py",
+        "scripts/_bootstrap.py",
+        "scripts/evaluation/escp/_bootstrap.py",
+        "scripts/evaluation/external/_bootstrap.py",
+        "scripts/resource_admin/_bootstrap.py",
+    }
+    for path in sorted(scripts_root.rglob("*.py")):
+        relative = _relative(path)
+        if relative in allowed_bootstrap or relative.endswith("/_bootstrap.py"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "sys.path.insert" in text or "sys.path.append" in text:
+            duplicate_script_bootstrap.append({"path": relative})
+
+    return {
+        "composer_imports_final_gate": composer_imports_final_gate,
+        "release_authority_outside_final_gate": release_authority_outside_final_gate,
+        "presentation_authority_outside_composer": presentation_authority_outside_composer,
+        "output_contract_business_logic": output_contract_business_logic,
+        "final_gate_action_creation": final_gate_action_creation,
+        "orchestrator_non_orchestration": orchestrator_non_orchestration,
+        "runtime_sys_path_mutation": runtime_sys_path_mutation,
+        "evaluation_imports_tests": evaluation_imports_tests,
+        "duplicate_script_bootstrap": duplicate_script_bootstrap,
+    }
 
 
 def build_architecture_report(config_path: Path = DEFAULT_CONFIG) -> dict[str, Any]:
@@ -372,6 +538,8 @@ def build_architecture_report(config_path: Path = DEFAULT_CONFIG) -> dict[str, A
                 # safety scan deliberately reports only parsed executable values.
                 continue
 
+    semantic = _collect_semantic_ownership_findings(files, module_by_path)
+
     metrics = {
         "architecture_import_cycle_count": len(cycles),
         "forbidden_dependency_count": len(forbidden),
@@ -381,9 +549,30 @@ def build_architecture_report(config_path: Path = DEFAULT_CONFIG) -> dict[str, A
         "duplicate_stage_contract_source_count": len(duplicate_contract_sources),
         "real_world_execution_allowed_true_count": len(unsafe_true),
         "paid_api_calls": 0,
+        "composer_imports_final_gate_count": len(
+            semantic["composer_imports_final_gate"]
+        ),
+        "release_authority_outside_final_gate_count": len(
+            semantic["release_authority_outside_final_gate"]
+        ),
+        "presentation_authority_outside_composer_count": len(
+            semantic["presentation_authority_outside_composer"]
+        ),
+        "output_contract_business_logic_count": len(
+            semantic["output_contract_business_logic"]
+        ),
+        "final_gate_action_creation_count": len(
+            semantic["final_gate_action_creation"]
+        ),
+        "orchestrator_non_orchestration_function_count": len(
+            semantic["orchestrator_non_orchestration"]
+        ),
+        "runtime_sys_path_mutation_count": len(semantic["runtime_sys_path_mutation"]),
+        "evaluation_imports_tests_count": len(semantic["evaluation_imports_tests"]),
+        "duplicate_script_bootstrap_count": len(semantic["duplicate_script_bootstrap"]),
     }
     return {
-        "schema_version": "architecture-convergence-m4-report-v1",
+        "schema_version": "canonical-architecture-report-v1",
         "ownership_config": _relative(config_path),
         "production_python_file_count": len(files),
         "import_edge_count": len(edges),
@@ -396,6 +585,7 @@ def build_architecture_report(config_path: Path = DEFAULT_CONFIG) -> dict[str, A
             "ownership_issues": ownership_issues,
             "duplicate_contract_sources": duplicate_contract_sources,
             "real_world_execution_true": unsafe_true,
+            **semantic,
         },
     }
 
