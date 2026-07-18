@@ -4,7 +4,7 @@ from copy import deepcopy
 
 import pytest
 
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
 def _all_action_views(payload):

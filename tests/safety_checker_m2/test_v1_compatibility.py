@@ -1,4 +1,4 @@
-from fire_agent_demo.agent.safety_checker import SafetyChecker, run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import SafetyChecker, run_safety_checker
 
 
 def test_facade_and_legacy_fields_remain_available(safe_payload) -> None:

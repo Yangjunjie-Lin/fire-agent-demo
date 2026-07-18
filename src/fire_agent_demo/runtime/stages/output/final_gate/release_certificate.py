@@ -5,11 +5,11 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from fire_agent_demo.agent.safety.serialization import (
+from fire_agent_demo.runtime.stages.safety.checker.serialization import (
     canonical_sha256,
     normalize_unordered_safety_collections,
 )
-from fire_agent_demo.composition.models import RELEASE_CERTIFICATE_SCHEMA_VERSION
+from fire_agent_demo.runtime.stages.output.composer.models import RELEASE_CERTIFICATE_SCHEMA_VERSION
 
 
 def _certificate_id(fields: dict[str, Any]) -> str:

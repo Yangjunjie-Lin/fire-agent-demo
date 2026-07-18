@@ -1,4 +1,4 @@
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     ConflictStatus,
     FailureEffect,
     FreshnessStatus,

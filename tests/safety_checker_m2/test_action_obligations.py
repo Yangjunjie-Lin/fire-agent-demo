@@ -1,6 +1,6 @@
 from copy import deepcopy
 
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
 def test_dependency_order_violation_routes_to_escp_revision(safe_payload) -> None:

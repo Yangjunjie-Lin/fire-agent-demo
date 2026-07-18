@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     FailureEffect,
     ObligationResult,
     ObligationType,
@@ -14,7 +14,7 @@ from fire_agent_demo.agent.safety.models import (
     SupportStatus,
     ValidatedSafetyInput,
 )
-from fire_agent_demo.agent.safety.obligations import is_critical_action
+from fire_agent_demo.runtime.stages.safety.checker.obligations import is_critical_action
 
 
 def _as_ids(*values: Any) -> tuple[str, ...]:

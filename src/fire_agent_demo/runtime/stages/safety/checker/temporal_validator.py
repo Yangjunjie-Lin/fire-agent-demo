@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     FailureEffect,
     FreshnessStatus,
     ObligationResult,
@@ -15,7 +15,7 @@ from fire_agent_demo.agent.safety.models import (
     SafetyObligation,
     ValidatedSafetyInput,
 )
-from fire_agent_demo.agent.safety.obligations import is_critical_action
+from fire_agent_demo.runtime.stages.safety.checker.obligations import is_critical_action
 
 
 FRESHNESS_RANK = {

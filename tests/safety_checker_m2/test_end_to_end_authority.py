@@ -1,4 +1,4 @@
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 from fire_agent_demo.runtime.contracts.stage_registry import MODEL_BACKED_ONLINE_STAGES
 
 

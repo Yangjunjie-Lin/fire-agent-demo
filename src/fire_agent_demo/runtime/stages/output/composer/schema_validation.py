@@ -4,28 +4,26 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 import jsonschema
 from referencing import Registry, Resource
+from fire_agent_demo.shared.paths import SCHEMA_ROOT
 
 
-SCHEMA_ROOT = (
-    Path(__file__).resolve().parents[3] / "schemas" / "composer_final_gate_m3"
-)
+M3_SCHEMA_ROOT = SCHEMA_ROOT / "composer_final_gate_m3"
 
 
 @lru_cache(maxsize=8)
 def _schema(name: str) -> dict[str, Any]:
-    payload = json.loads((SCHEMA_ROOT / name).read_text(encoding="utf-8"))
-    return {**payload, "$id": (SCHEMA_ROOT / name).as_uri()}
+    payload = json.loads((M3_SCHEMA_ROOT / name).read_text(encoding="utf-8"))
+    return {**payload, "$id": (M3_SCHEMA_ROOT / name).as_uri()}
 
 
 @lru_cache(maxsize=1)
 def _registry() -> Registry:
     registry = Registry()
-    for path in sorted(SCHEMA_ROOT.glob("*.json")):
+    for path in sorted(M3_SCHEMA_ROOT.glob("*.json")):
         schema = _schema(path.name)
         registry = registry.with_resource(
             path.as_uri(), Resource.from_contents(schema)
@@ -54,4 +52,4 @@ def validate_m3_artifact(
     }
 
 
-__all__ = ["SCHEMA_ROOT", "validate_m3_artifact"]
+__all__ = ["M3_SCHEMA_ROOT", "validate_m3_artifact"]

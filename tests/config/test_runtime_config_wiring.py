@@ -5,9 +5,9 @@ from __future__ import annotations
 import copy
 
 from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
-from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
-from fire_agent_demo.agent.safety_checker import run_safety_checker
-from fire_agent_demo.composition import apply_final_gate
+from fire_agent_demo.runtime.stages.safety.hitl.service import run_human_in_the_loop
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
+from fire_agent_demo.compatibility.output import apply_final_gate
 from fire_agent_demo.config import load_runtime_config
 from fire_agent_demo.config.models import RuntimeConfig
 from fire_agent_demo.runtime.stages.input import canonicalize_input

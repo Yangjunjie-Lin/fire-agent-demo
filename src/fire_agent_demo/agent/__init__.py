@@ -14,7 +14,10 @@ from fire_agent_demo.runtime.stages.input.incident_shell import (
     RiskLevel,
     Route,
 )
-from .human_in_the_loop import HumanInTheLoop, run_human_in_the_loop
+from fire_agent_demo.runtime.stages.safety.hitl import (
+    HumanInTheLoop,
+    run_human_in_the_loop,
+)
 from .safety_checker import SafetyChecker, run_safety_checker
 
 warn_deprecated_import(

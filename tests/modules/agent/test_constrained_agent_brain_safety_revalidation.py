@@ -8,7 +8,7 @@ from fire_agent_demo.runtime.stages.decision.agent_brain.merge import (
     merge_validated_decision,
 )
 from fire_agent_demo.runtime.stages.decision.agent_brain.validator import validate_agent_decision
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
 def _action(action_id: str, *, requires_confirmation: bool = False) -> dict:

@@ -9,17 +9,17 @@ from typing import Any
 import yaml
 from jsonschema import Draft202012Validator
 
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     FailureEffect,
     PolicyBundle,
     PolicyDefinition,
 )
-from fire_agent_demo.agent.safety.serialization import canonical_sha256
+from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
+from fire_agent_demo.shared.paths import CONFIG_ROOT, SCHEMA_ROOT
 
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_POLICY_PATH = REPOSITORY_ROOT / "configs" / "safety" / "safety_policy_m2_v1.yaml"
-POLICY_SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "safety_checker_m2" / "policy.schema.json"
+DEFAULT_POLICY_PATH = CONFIG_ROOT / "safety" / "safety_policy_m2_v1.yaml"
+POLICY_SCHEMA_PATH = SCHEMA_ROOT / "safety_checker_m2" / "policy.schema.json"
 REQUIRED_POLICY_IDS = frozenset(
     {
         "POLICY_CATALOG_ALLOWLIST_M2",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     FailureEffect,
     ObligationResult,
     PolicyBundle,
@@ -12,7 +12,7 @@ from fire_agent_demo.agent.safety.models import (
     SafetyAssuranceCertificate,
     ValidatedSafetyInput,
 )
-from fire_agent_demo.agent.safety.serialization import (
+from fire_agent_demo.runtime.stages.safety.checker.serialization import (
     canonical_safety_input_projection,
     canonical_sha256,
     normalize_unordered_safety_collections,

@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 from tests.safety_checker_m2.conftest import EVALUATION_TIME, build_payload
 
 

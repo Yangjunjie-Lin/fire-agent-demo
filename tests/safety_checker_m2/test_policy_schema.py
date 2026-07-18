@@ -7,12 +7,12 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 from referencing import Registry, Resource
 
-from fire_agent_demo.agent.safety.policy import (
+from fire_agent_demo.runtime.stages.safety.checker.policy import (
     DEFAULT_POLICY_PATH,
     POLICY_SCHEMA_PATH,
     load_policy_bundle,
 )
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 from tests.safety_checker_m2.conftest import build_payload
 
 

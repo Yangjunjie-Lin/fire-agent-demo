@@ -34,7 +34,7 @@ def test_revision_action_is_never_published() -> None:
     from .conftest import _certificate
     context["safety_result"]["assurance_certificate"] = _certificate(unsigned)
     context["hitl_result"]["hitl_release_receipt"] = __import__(
-        "fire_agent_demo.composition.source_projection",
+        "fire_agent_demo.runtime.stages.output.composer.source_projection",
         fromlist=["build_hitl_release_receipt"],
     ).build_hitl_release_receipt(context["safety_result"], context["hitl_result"])
     final = run_m3(context)["final"]
@@ -45,10 +45,10 @@ def test_revision_action_is_never_published() -> None:
 def test_unsupported_language_fails_closed_without_wrong_template() -> None:
     context = make_context()
     composition = __import__(
-        "fire_agent_demo.composition", fromlist=["build_composition_result"]
+        "fire_agent_demo.runtime.stages.output.composer", fromlist=["build_composition_result"]
     ).build_composition_result(**context, output_language="fr")
     final = __import__(
-        "fire_agent_demo.composition.final_gate", fromlist=["apply_final_gate"]
+        "fire_agent_demo.runtime.stages.output.final_gate.service", fromlist=["apply_final_gate"]
     ).apply_final_gate(
         briefing=composition["structured_briefing"],
         display_text=composition["display_text"],

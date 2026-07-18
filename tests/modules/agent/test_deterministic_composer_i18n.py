@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.composition import build_structured_briefing, render_briefing
+from fire_agent_demo.runtime.stages.output.composer import build_structured_briefing, render_briefing
 
 
 def _briefing() -> dict:

@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from fire_agent_demo.agent.safety.serialization import canonical_sha256
-from fire_agent_demo.composition import build_composition_result
-from fire_agent_demo.composition.final_gate import apply_final_gate
-from fire_agent_demo.composition.policy import load_composer_policy
-from fire_agent_demo.composition.source_projection import build_hitl_release_receipt
+from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
+from fire_agent_demo.runtime.stages.output.composer import build_composition_result
+from fire_agent_demo.runtime.stages.output.final_gate.service import apply_final_gate
+from fire_agent_demo.runtime.stages.output.composer.policy import load_composer_policy
+from fire_agent_demo.runtime.stages.output.composer.source_projection import build_hitl_release_receipt
 
 from .conftest import _certificate, make_context
 

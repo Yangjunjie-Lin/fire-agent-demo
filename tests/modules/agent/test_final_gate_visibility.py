@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.composition.final_gate import apply_final_gate
+from fire_agent_demo.compatibility.output import apply_final_gate
 
 
 BRIEFING = {

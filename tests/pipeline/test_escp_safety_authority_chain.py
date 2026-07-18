@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fire_agent_demo.runtime.stages.decision.escp.merger import merge_escp_result
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 from fire_agent_demo.runtime.contracts.stage_contracts import validate_escp_stage_contract
 
 

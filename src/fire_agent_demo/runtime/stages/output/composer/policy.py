@@ -10,19 +10,12 @@ from typing import Any
 import jsonschema
 import yaml
 
-from fire_agent_demo.agent.safety.serialization import canonical_sha256
+from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
+from fire_agent_demo.shared.paths import CONFIG_ROOT, SCHEMA_ROOT
 
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_POLICY_PATH = (
-    REPOSITORY_ROOT / "configs" / "composition" / "composer_final_gate_m3_v1.yaml"
-)
-POLICY_SCHEMA_PATH = (
-    REPOSITORY_ROOT
-    / "schemas"
-    / "composer_final_gate_m3"
-    / "composer_policy.schema.json"
-)
+DEFAULT_POLICY_PATH = CONFIG_ROOT / "composition" / "composer_final_gate_m3_v1.yaml"
+POLICY_SCHEMA_PATH = SCHEMA_ROOT / "composer_final_gate_m3" / "composer_policy.schema.json"
 
 
 @lru_cache(maxsize=1)

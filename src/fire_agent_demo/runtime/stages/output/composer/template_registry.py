@@ -8,7 +8,7 @@ from typing import Any
 
 import yaml
 
-from fire_agent_demo.agent.safety.serialization import canonical_sha256
+from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
 
 
 SUPPORTED_LANGUAGES = frozenset({"zh-CN", "en"})

@@ -38,7 +38,7 @@ def test_external_evaluator_does_not_import_or_execute_pipeline() -> None:
         "fire_agent_demo.runtime.pipeline",
         "fire_agent_demo.agent",
         "fire_agent_demo.safety",
-        "fire_agent_demo.composition",
+        "fire_agent_demo.runtime.stages.output.composer",
     )
     offenders = [
         f"{path.relative_to(REPO_ROOT)}: {imported}"

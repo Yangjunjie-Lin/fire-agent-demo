@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from fire_agent_demo.composition.sanitizer import (
+from fire_agent_demo.runtime.stages.output.composer.sanitizer import (
     SanitizationError,
     sanitize_display_text,
     validate_canonical_id,

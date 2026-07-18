@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from fire_agent_demo.composition import (
-    apply_final_gate,
+from fire_agent_demo.runtime.stages.output.composer import (
     build_structured_briefing,
     render_briefing,
 )
+from fire_agent_demo.runtime.stages.output.final_gate import apply_final_gate
 from fire_agent_demo.runtime.stages.input import canonicalize_input
 
 

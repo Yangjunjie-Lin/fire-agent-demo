@@ -1,10 +1,10 @@
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     FailureEffect,
     ObligationResult,
     ObligationType,
     SafetyObligation,
 )
-from fire_agent_demo.agent.safety.precedence import decide_from_obligations
+from fire_agent_demo.runtime.stages.safety.checker.precedence import decide_from_obligations
 
 
 def _result(name: str, effect: FailureEffect, satisfied: bool = False) -> ObligationResult:

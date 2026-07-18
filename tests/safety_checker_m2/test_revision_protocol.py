@@ -1,4 +1,4 @@
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
 def test_repair_request_is_bounded_and_routes_to_escp(safe_payload) -> None:

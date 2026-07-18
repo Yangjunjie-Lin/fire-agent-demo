@@ -3,11 +3,12 @@ from __future__ import annotations
 from copy import deepcopy
 
 from _common import attacked_render_result, make_context, run_m3, write_json
-from fire_agent_demo.composition.final_gate import apply_final_gate
-from fire_agent_demo.composition.release_certificate import (
+from fire_agent_demo.compatibility.final_gate_v2 import apply_final_gate_v2
+from fire_agent_demo.runtime.stages.output.final_gate.service import apply_final_gate
+from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import (
     verify_release_certificate,
 )
-from fire_agent_demo.composition.sanitizer import sanitize_display_text
+from fire_agent_demo.runtime.stages.output.composer.sanitizer import sanitize_display_text
 
 
 def main() -> int:
@@ -30,7 +31,7 @@ def main() -> int:
     tampered_certificate["release_certificate"]["certificate_id"] = (
         "RELCERT_" + "0" * 24
     )
-    legacy = apply_final_gate(
+    legacy = apply_final_gate_v2(
         briefing={
             "stage": "deterministic_structured_briefing_v1",
             "assistive_actions": [{"action_id": "ACT_RESCUE_PREPARE"}],

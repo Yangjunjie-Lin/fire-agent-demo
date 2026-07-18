@@ -6,19 +6,19 @@ from copy import deepcopy
 import jsonschema
 
 from _common import ROOT, attacked_render_result, make_context, run_m3, write_json
-from fire_agent_demo.composition import build_composition_result
-from fire_agent_demo.composition.final_gate import apply_final_gate
-from fire_agent_demo.composition.policy import load_composer_policy
-from fire_agent_demo.composition.release_certificate import (
+from fire_agent_demo.runtime.stages.output.composer import build_composition_result
+from fire_agent_demo.runtime.stages.output.final_gate.service import apply_final_gate
+from fire_agent_demo.runtime.stages.output.composer.policy import load_composer_policy
+from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import (
     verify_release_certificate,
 )
-from fire_agent_demo.composition.sanitizer import (
+from fire_agent_demo.runtime.stages.output.composer.sanitizer import (
     SanitizationError,
     json_safe_metadata,
     sanitize_display_text,
     validate_canonical_id,
 )
-from fire_agent_demo.composition.schema_validation import validate_m3_artifact
+from fire_agent_demo.runtime.stages.output.composer.schema_validation import validate_m3_artifact
 
 
 ATTACKS = [

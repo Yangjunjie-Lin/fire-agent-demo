@@ -4,7 +4,7 @@ from fire_agent_demo.runtime.stages.decision.escp.plan_selector import select_pl
 from fire_agent_demo.runtime.stages.decision.escp.support_paths import build_support
 from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
 from fire_agent_demo.runtime.stages.decision.agent_brain.service import run_agent_brain
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 from fire_agent_demo.runtime.stages.input import canonicalize_input
 
 

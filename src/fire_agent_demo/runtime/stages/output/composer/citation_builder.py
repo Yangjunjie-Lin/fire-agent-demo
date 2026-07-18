@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.agent.safety.serialization import canonical_sha256
+from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
 
 
 def build_citations(

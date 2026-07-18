@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     FailureEffect,
     ObligationResult,
     ObligationType,

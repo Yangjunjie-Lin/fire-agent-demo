@@ -4,20 +4,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.agent.safety.serialization import canonical_sha256
-from fire_agent_demo.composition.citation_builder import build_citations
-from fire_agent_demo.composition.content_units import build_content_units
-from fire_agent_demo.composition.identifier_formatter import copy_records
-from fire_agent_demo.composition.models import STRUCTURED_BRIEFING_SCHEMA_VERSION
-from fire_agent_demo.composition.policy import load_composer_policy
-from fire_agent_demo.composition.render_plan import (
+from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
+from fire_agent_demo.runtime.stages.output.composer.citation_builder import build_citations
+from fire_agent_demo.runtime.stages.output.composer.content_units import build_content_units
+from fire_agent_demo.runtime.stages.output.composer.identifier_formatter import copy_records
+from fire_agent_demo.runtime.stages.output.composer.models import STRUCTURED_BRIEFING_SCHEMA_VERSION
+from fire_agent_demo.runtime.stages.output.composer.policy import load_composer_policy
+from fire_agent_demo.runtime.stages.output.composer.render_plan import (
     bind_rendered_text_hash,
     build_render_plan,
     enforce_output_length,
 )
-from fire_agent_demo.composition.renderer import render_from_plan
-from fire_agent_demo.composition.source_projection import project_authority
-from fire_agent_demo.composition.visibility import (
+from fire_agent_demo.runtime.stages.output.composer.renderer import render_from_plan
+from fire_agent_demo.runtime.stages.output.composer.source_projection import project_authority
+from fire_agent_demo.runtime.stages.output.composer.visibility import (
     classify_release_status,
     select_visible_content_units,
 )
@@ -93,7 +93,7 @@ def build_structured_briefing(
             "soft_release_prohibited"
         )
     ) and release_status.value in {"released", "released_with_disclosures"}:
-        from fire_agent_demo.composition.models import ReleaseStatus
+        from fire_agent_demo.runtime.stages.output.composer.models import ReleaseStatus
 
         release_status = ReleaseStatus.AWAITING_HUMAN_CONFIRMATION
     content_units = build_content_units(
@@ -116,7 +116,7 @@ def build_structured_briefing(
         if not action_ids.issubset(
             set(citation_audit["supported_action_ids"])
         ):
-            from fire_agent_demo.composition.models import ReleaseStatus
+            from fire_agent_demo.runtime.stages.output.composer.models import ReleaseStatus
 
             release_status = ReleaseStatus.ACTION_BRIEFING_WITHHELD
             content_units = build_content_units(
@@ -400,7 +400,7 @@ def build_composition_result(
         "action_briefing_withheld",
         "awaiting_human_confirmation",
     }:
-        from fire_agent_demo.composition.models import ReleaseStatus
+        from fire_agent_demo.runtime.stages.output.composer.models import ReleaseStatus
 
         status = ReleaseStatus(preliminary)
     citations = briefing["evidence_basis"]["citations"]

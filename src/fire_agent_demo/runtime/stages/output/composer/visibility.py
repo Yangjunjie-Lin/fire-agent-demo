@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.composition.models import ReleaseStatus, VisibilityClass
+from fire_agent_demo.runtime.stages.output.composer.models import ReleaseStatus, VisibilityClass
 
 
 def classify_release_status(projection: dict[str, Any]) -> ReleaseStatus:

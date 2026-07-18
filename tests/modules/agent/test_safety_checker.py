@@ -1,5 +1,5 @@
-from fire_agent_demo.agent.safety.models import SafetyDecisionStatus
-from fire_agent_demo.agent.safety_checker import SafetyChecker, run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker.models import SafetyDecisionStatus
+from fire_agent_demo.runtime.stages.safety.checker import SafetyChecker, run_safety_checker
 
 
 def test_safety_checker_facade_exports_m2_service() -> None:

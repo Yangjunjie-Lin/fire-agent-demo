@@ -6,11 +6,11 @@ from copy import deepcopy
 from datetime import datetime
 from typing import Any
 
-from fire_agent_demo.agent.safety.assurance import build_assurance_certificate
-from fire_agent_demo.agent.safety.conflict_resolver import resolve_action_conflicts
-from fire_agent_demo.agent.safety.evidence_validator import validate_action_evidence
-from fire_agent_demo.agent.safety.input_validator import validate_safety_input
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.assurance import build_assurance_certificate
+from fire_agent_demo.runtime.stages.safety.checker.conflict_resolver import resolve_action_conflicts
+from fire_agent_demo.runtime.stages.safety.checker.evidence_validator import validate_action_evidence
+from fire_agent_demo.runtime.stages.safety.checker.input_validator import validate_safety_input
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     ActionSafetyDecision,
     ConflictStatus,
     FailureEffect,
@@ -25,25 +25,25 @@ from fire_agent_demo.agent.safety.models import (
     SupportStatus,
     ValidationIssue,
 )
-from fire_agent_demo.agent.safety.obligations import (
+from fire_agent_demo.runtime.stages.safety.checker.obligations import (
     construct_action_obligations,
     evaluate_action_constraints,
     is_critical_action,
 )
-from fire_agent_demo.agent.safety.policy import PolicyBundleError, load_policy_bundle
-from fire_agent_demo.agent.safety.precedence import (
+from fire_agent_demo.runtime.stages.safety.checker.policy import PolicyBundleError, load_policy_bundle
+from fire_agent_demo.runtime.stages.safety.checker.precedence import (
     PRECEDENCE_LATTICE,
     aggregate_decision,
     decide_from_obligations,
     highest_failure_effect,
     legacy_status,
 )
-from fire_agent_demo.agent.safety.repair import build_repair_requests
-from fire_agent_demo.agent.safety.risk_confidence_validator import (
+from fire_agent_demo.runtime.stages.safety.checker.repair import build_repair_requests
+from fire_agent_demo.runtime.stages.safety.checker.risk_confidence_validator import (
     evaluate_risk_confidence,
 )
-from fire_agent_demo.agent.safety.serialization import canonical_sha256
-from fire_agent_demo.agent.safety.temporal_validator import validate_action_temporal_state
+from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
+from fire_agent_demo.runtime.stages.safety.checker.temporal_validator import validate_action_temporal_state
 
 
 SCHEMA_VERSION = "safety-decision-v2"

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.composition.identifier_formatter import identifier_for
-from fire_agent_demo.composition.template_registry import get_template
+from fire_agent_demo.runtime.stages.output.composer.identifier_formatter import identifier_for
+from fire_agent_demo.runtime.stages.output.composer.template_registry import get_template
 
 
 def _records(value: Any) -> list[dict[str, Any]]:

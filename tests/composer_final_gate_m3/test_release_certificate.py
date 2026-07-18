@@ -4,8 +4,8 @@ from copy import deepcopy
 
 import pytest
 
-from fire_agent_demo.composition.policy import load_composer_policy
-from fire_agent_demo.composition.release_certificate import (
+from fire_agent_demo.runtime.stages.output.composer.policy import load_composer_policy
+from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import (
     verify_release_certificate,
     verify_release_certificate_with_context,
 )

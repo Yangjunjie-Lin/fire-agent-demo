@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fire_agent_demo.composition.final_gate import apply_final_gate
+from fire_agent_demo.runtime.stages.output.final_gate.service import apply_final_gate
 
 from .conftest import make_context
-from fire_agent_demo.composition import build_composition_result
+from fire_agent_demo.runtime.stages.output.composer import build_composition_result
 
 
 def _gate(context: dict, composition: dict, display_text: str) -> dict:

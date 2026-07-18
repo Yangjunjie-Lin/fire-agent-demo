@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.agent.safety.serialization import canonical_sha256
-from fire_agent_demo.composition.models import RENDER_PLAN_SCHEMA_VERSION
-from fire_agent_demo.composition.template_registry import (
+from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
+from fire_agent_demo.runtime.stages.output.composer.models import RENDER_PLAN_SCHEMA_VERSION
+from fire_agent_demo.runtime.stages.output.composer.template_registry import (
     get_template_bundle_sha256,
 )
-from fire_agent_demo.composition.renderer import render_from_plan
+from fire_agent_demo.runtime.stages.output.composer.renderer import render_from_plan
 
 
 MANDATORY_CLAIM_TYPES = {

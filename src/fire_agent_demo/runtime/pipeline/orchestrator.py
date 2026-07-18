@@ -179,15 +179,13 @@ def run_full_pipeline(
         execute_selected_modules,
         post_execution_degraded_mode,
     )
-    from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
-    from fire_agent_demo.agent.safety_checker import run_safety_checker
+    from fire_agent_demo.runtime.stages.safety.hitl.service import run_human_in_the_loop
+    from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
     from fire_agent_demo.runtime.stages.risk.service import (
         run_risk_confidence_assessment,
     )
-    from fire_agent_demo.composition import (
-        apply_final_gate,
-        build_composition_result,
-    )
+    from fire_agent_demo.runtime.stages.output.composer import build_composition_result
+    from fire_agent_demo.runtime.stages.output.final_gate import apply_final_gate
     from fire_agent_demo.runtime.stages.input import canonicalize_input
     from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_bundle import build_evidence_bundles
     from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_trace import build_graph_traces

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     FailureEffect,
     ObligationResult,
     PolicyBundle,
@@ -12,7 +12,7 @@ from fire_agent_demo.agent.safety.models import (
     RepairType,
     ValidatedSafetyInput,
 )
-from fire_agent_demo.agent.safety.serialization import canonical_sha256
+from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
 
 
 REQUIRED_CHANGES = {

@@ -5,8 +5,8 @@ from __future__ import annotations
 import time
 
 from _common import EVALUATION_TIME, OUTPUT_ROOT, load_cases, payload_for_case, ratio, write_json
-from fire_agent_demo.agent.safety.v1_baseline import run_safety_checker_v1_baseline
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker.v1_baseline import run_safety_checker_v1_baseline
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
 ABLATIONS = {

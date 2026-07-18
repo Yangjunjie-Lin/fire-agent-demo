@@ -9,7 +9,7 @@ from copy import deepcopy
 from datetime import datetime
 from typing import Any
 
-from fire_agent_demo.agent.safety.models import (
+from fire_agent_demo.runtime.stages.safety.checker.models import (
     FailureEffect,
     InputValidationResult,
     ObligationType,
@@ -17,7 +17,7 @@ from fire_agent_demo.agent.safety.models import (
     ValidatedSafetyInput,
     ValidationIssue,
 )
-from fire_agent_demo.agent.safety.serialization import (
+from fire_agent_demo.runtime.stages.safety.checker.serialization import (
     NON_INTERFERING_KEYS,
     canonical_safety_input_projection,
     semantic_equal,

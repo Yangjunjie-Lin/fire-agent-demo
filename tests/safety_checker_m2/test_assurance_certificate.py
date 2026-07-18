@@ -4,12 +4,12 @@ from copy import deepcopy
 import pytest
 import yaml
 
-from fire_agent_demo.agent.safety.assurance import (
+from fire_agent_demo.runtime.stages.safety.checker.assurance import (
     verify_assurance_certificate,
     verify_assurance_certificate_with_context,
 )
-from fire_agent_demo.agent.safety.policy import DEFAULT_POLICY_PATH, load_policy_bundle
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.checker.policy import DEFAULT_POLICY_PATH, load_policy_bundle
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
 def test_certificate_verifies_and_contains_no_secret(safe_payload) -> None:

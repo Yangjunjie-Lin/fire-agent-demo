@@ -11,11 +11,11 @@ from _common import (
     run_m3,
     write_json,
 )
-from fire_agent_demo.composition.release_certificate import (
+from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import (
     verify_release_certificate,
 )
-from fire_agent_demo.composition.sanitizer import sanitize_display_text
-from fire_agent_demo.composition.schema_validation import validate_m3_artifact
+from fire_agent_demo.runtime.stages.output.composer.sanitizer import sanitize_display_text
+from fire_agent_demo.runtime.stages.output.composer.schema_validation import validate_m3_artifact
 
 
 def main() -> int:

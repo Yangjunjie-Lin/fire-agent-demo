@@ -1,7 +1,7 @@
 from tests.safety_checker_m2.conftest import build_payload
 
-from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
-from fire_agent_demo.agent.safety_checker import run_safety_checker
+from fire_agent_demo.runtime.stages.safety.hitl.service import run_human_in_the_loop
+from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
 def test_conditional_approval_is_not_releasable_before_hitl() -> None:

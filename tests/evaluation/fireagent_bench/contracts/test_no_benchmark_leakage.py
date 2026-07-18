@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fire_agent_demo.composition import build_structured_briefing, render_briefing
+from fire_agent_demo.runtime.stages.output.composer import build_structured_briefing, render_briefing
 
 
 ROOT = Path(__file__).resolve().parents[4]
