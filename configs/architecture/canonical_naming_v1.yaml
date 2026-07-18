@@ -89,3 +89,6 @@ legacy_allowlist_locations:
   - path: scripts/evaluation/assurance/safety/compare_v1_v2.py
     match: M2
     purpose: explicit_legacy_alias_declaration
+  - path: tests/architecture/test_behavior_equivalence_evidence.py
+    match: M2
+    purpose: legacy_safety_ablation_alias_regression_fixture
