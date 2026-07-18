@@ -217,7 +217,7 @@ def build_manifest(
         if entry["new_path"] is not None
     }
     return {
-        "schema_version": "architecture-convergence-m4-test-migration-v1",
+        "schema_version": "test-consolidation-manifest-v1",
         "baseline_sha": base_sha,
         "baseline_test_file_count": len(baseline_files),
         "current_test_file_count": len(current_test_files),

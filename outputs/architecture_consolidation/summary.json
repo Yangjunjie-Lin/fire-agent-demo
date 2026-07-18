@@ -1,9 +1,15 @@
 {
   "schema_version": "architecture-consolidation-summary-v1",
-  "status": "implementation_complete_local",
+  "status": "implementation_complete_remote_verification_pending",
   "gates": {
-    "naming": "pass",
-    "documentation_content": "pass",
-    "migration_manifest": "pass"
-  }
+    "ci_order": "pass",
+    "generated_evidence_untracked": "pass",
+    "composer_final_gate_authority": "pass",
+    "evaluation_fixture_isolation": "pass",
+    "migration_manifest_evidence": "pass",
+    "canonical_naming": "pass",
+    "architecture_semantic_gates": "pass"
+  },
+  "real_world_execution_allowed": false,
+  "paid_api_calls": 0
 }
