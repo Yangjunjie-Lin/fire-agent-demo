@@ -117,8 +117,6 @@ def _make_event(
         "requires_agent_rerun": True,
         "requires_human_confirmation": requires_human_confirmation,
     }
-
-
 def detect_event_candidates(
     snapshot: dict[str, Any],
     previous_snapshot: dict[str, Any] | None = None,
@@ -726,37 +724,4 @@ def build_behavior_payload_from_snapshot(
             snapshot=snapshot,
             event_candidates=event_candidates,
         ),
-    }
-
-
-def run_event_triggered_agent_demo(
-    snapshots: list[dict[str, Any]],
-    *,
-    raw_input: str | None = None,
-) -> dict[str, Any]:
-    from fire_agent_demo.runtime.stages.decision.agent_brain.service import run_agent_brain
-    from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
-
-    simulation_result = run_threshold_event_simulation(snapshots)
-    latest_snapshot = _as_dict(simulation_result.get("latest_snapshot"))
-    latest_event_candidates = _as_list(
-        simulation_result.get("latest_event_candidates")
-    )
-
-    behavior_payload = build_behavior_payload_from_snapshot(
-        snapshot=latest_snapshot,
-        event_candidates=latest_event_candidates,
-        raw_input=raw_input,
-    )
-
-    agent_brain = run_agent_brain(behavior_payload)
-    safety_checker = run_safety_checker(agent_brain)
-
-    return {
-        "stage": "threshold_event_triggered_agent_demo_v1",
-        "mode": "event_candidates_to_agent_brain_and_safety_checker",
-        "event_simulation": simulation_result,
-        "behavior_payload": behavior_payload,
-        "agent_brain": agent_brain,
-        "safety_checker": safety_checker,
     }

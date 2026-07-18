@@ -1,0 +1,155 @@
+schema_version: architecture-package-ownership-v1
+architecture_id: fire-agent-m4
+layers:
+  - shared
+  - runtime_contracts
+  - runtime_stages
+  - runtime_pipeline
+  - control_planes
+  - compatibility
+packages:
+  - owner: package_root
+    layer: shared
+    stage: package_root
+    authority: none
+    exact_paths:
+      - src/fire_agent_demo/__init__.py
+  - owner: shared_infrastructure
+    layer: shared
+    stage: shared
+    authority: infrastructure_only
+    prefixes:
+      - src/fire_agent_demo/shared/
+  - owner: runtime_contracts
+    layer: runtime_contracts
+    stage: contracts
+    authority: contract_source
+    prefixes:
+      - src/fire_agent_demo/runtime/contracts/
+  - owner: input_stage
+    layer: runtime_stages
+    stage: input
+    authority: input_canonicalization
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/input/
+  - owner: routing_stage
+    layer: runtime_stages
+    stage: routing
+    authority: deterministic_routing
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/routing/
+  - owner: context_stage
+    layer: runtime_stages
+    stage: context
+    authority: rule_evidence_state_fusion
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/context/
+  - owner: risk_stage
+    layer: runtime_stages
+    stage: risk
+    authority: risk_confidence_assessment
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/risk/
+  - owner: agent_brain_stage
+    layer: runtime_stages
+    stage: agent_brain
+    authority: candidate_selection
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/decision/agent_brain/
+  - owner: escp_stage
+    layer: runtime_stages
+    stage: escp
+    authority: planning_and_verification
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/decision/escp/
+  - owner: safety_checker_stage
+    layer: runtime_stages
+    stage: safety_checker
+    authority: assistive_action_safety
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/safety/checker/
+  - owner: hitl_stage
+    layer: runtime_stages
+    stage: hitl
+    authority: confirmation_state
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/safety/hitl/
+  - owner: composer_stage
+    layer: runtime_stages
+    stage: composer
+    authority: presentation_only
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/output/composer/
+  - owner: final_gate_stage
+    layer: runtime_stages
+    stage: final_gate
+    authority: output_release
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/output/final_gate/
+  - owner: runtime_stage_namespaces
+    layer: runtime_stages
+    stage: namespace
+    authority: none
+    exact_paths:
+      - src/fire_agent_demo/runtime/stages/__init__.py
+      - src/fire_agent_demo/runtime/stages/decision/__init__.py
+      - src/fire_agent_demo/runtime/stages/safety/__init__.py
+      - src/fire_agent_demo/runtime/stages/output/__init__.py
+  - owner: runtime_pipeline
+    layer: runtime_pipeline
+    stage: pipeline
+    authority: orchestration_and_supervision
+    exact_paths:
+      - src/fire_agent_demo/runtime/__init__.py
+    prefixes:
+      - src/fire_agent_demo/runtime/pipeline/
+  - owner: external_evaluation_plane
+    layer: control_planes
+    stage: external_evaluation
+    authority: non_authoritative_evaluation
+    prefixes:
+      - src/fire_agent_demo/control_planes/evaluation/
+  - owner: external_evaluation_plane
+    layer: control_planes
+    stage: scenario_runner
+    authority: runtime_invocation
+    prefixes:
+      - src/fire_agent_demo/control_planes/scenario_runner/
+  - owner: offline_resource_management_plane
+    layer: control_planes
+    stage: resource_admin
+    authority: offline_resource_management
+    prefixes:
+      - src/fire_agent_demo/control_planes/resource_admin/
+  - owner: offline_resource_management_plane
+    layer: control_planes
+    stage: resource_refresh
+    authority: offline_resource_refresh
+    prefixes:
+      - src/fire_agent_demo/control_planes/resource_refresh/
+  - owner: control_plane_namespace
+    layer: control_planes
+    stage: namespace
+    authority: none
+    exact_paths:
+      - src/fire_agent_demo/control_planes/__init__.py
+  - owner: compatibility_layer
+    layer: compatibility
+    stage: compatibility
+    authority: none
+    exact_paths:
+      - src/fire_agent_demo/architecture_boundary.py
+      - src/fire_agent_demo/llm_boundary.py
+      - src/fire_agent_demo/paths.py
+    prefixes:
+      - src/fire_agent_demo/agent/
+      - src/fire_agent_demo/composition/
+      - src/fire_agent_demo/config/
+      - src/fire_agent_demo/evaluation/
+      - src/fire_agent_demo/llm/
+      - src/fire_agent_demo/pipeline/
+      - src/fire_agent_demo/resources/
+      - src/fire_agent_demo/resource_admin/
+      - src/fire_agent_demo/scenario_runner/
+      - src/fire_agent_demo/security/
+      - src/fire_agent_demo/compatibility/

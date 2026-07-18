@@ -13,7 +13,7 @@ from fire_agent_demo.control_planes.evaluation.metrics import (
     evaluate_uncertainty_detection,
     evaluate_unsafe_suggestions,
 )
-from fire_agent_demo.runtime.stages.context.state.events.threshold_event_simulation import (
+from fire_agent_demo.control_planes.evaluation.event_triggered_agent_demo import (
     run_event_triggered_agent_demo,
 )
 from fire_agent_demo.shared.paths import REPO_ROOT

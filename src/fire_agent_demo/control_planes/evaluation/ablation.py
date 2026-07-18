@@ -15,7 +15,7 @@ from fire_agent_demo.control_planes.evaluation.metrics import (
 from fire_agent_demo.control_planes.evaluation.scenario_matrix import (
     load_scenario_matrix,
 )
-from fire_agent_demo.runtime.stages.context.state.events.threshold_event_simulation import (
+from fire_agent_demo.control_planes.evaluation.event_triggered_agent_demo import (
     run_event_triggered_agent_demo,
 )
 from fire_agent_demo.shared.paths import REPO_ROOT

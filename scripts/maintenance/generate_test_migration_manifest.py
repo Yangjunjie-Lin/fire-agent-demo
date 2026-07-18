@@ -211,6 +211,11 @@ def build_manifest(
     )
     baseline_total = sum(len(nodes) for nodes in baseline_nodes.values())
     current_total = sum(len(nodes) for nodes in current_nodes.values())
+    mapped_current = {
+        str(entry["new_path"])
+        for entry in entries
+        if entry["new_path"] is not None
+    }
     return {
         "schema_version": "architecture-convergence-m4-test-migration-v1",
         "baseline_sha": base_sha,
@@ -225,6 +230,7 @@ def build_manifest(
         "unmapped_deleted_test_count": unmapped_deleted,
         "critical_test_loss_count": critical_loss,
         "security_attack_case_loss_count": security_loss,
+        "new_test_files": sorted(set(current_test_files) - mapped_current),
         "entries": entries,
     }
 
@@ -275,7 +281,7 @@ def main() -> int:
         )
     )
     failures = (
-        manifest["collection_delta"],
+        manifest["collected_after"] < manifest["collected_before"],
         manifest["unmapped_deleted_test_count"],
         manifest["critical_test_loss_count"],
         manifest["security_attack_case_loss_count"],

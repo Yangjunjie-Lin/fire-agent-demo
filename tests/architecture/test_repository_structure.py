@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+from fire_agent_demo.shared.paths import REPO_ROOT
 
 FORBIDDEN_PATHS = [
     "scripts/_core_pipeline.py",
@@ -23,14 +23,14 @@ FORBIDDEN_PATHS = [
 
 REQUIRED_PATHS = [
     "scripts/run_scenario.py",
-    "src/fire_agent_demo/pipeline/orchestrator.py",
-    "src/fire_agent_demo/scenario_runner",
-    "src/fire_agent_demo/input/canonicalizer.py",
-    "src/fire_agent_demo/composition/briefing_builder.py",
-    "src/fire_agent_demo/pipeline/supervisor.py",
-    "src/fire_agent_demo/llm_boundary.py",
-    "src/fire_agent_demo/evaluation/fireagent_bench",
-    "src/fire_agent_demo/evaluation/freeze",
+    "src/fire_agent_demo/runtime/pipeline/orchestrator.py",
+    "src/fire_agent_demo/control_planes/scenario_runner",
+    "src/fire_agent_demo/runtime/stages/input/canonicalizer.py",
+    "src/fire_agent_demo/runtime/stages/output/composer/briefing_builder.py",
+    "src/fire_agent_demo/runtime/pipeline/supervisor.py",
+    "src/fire_agent_demo/runtime/contracts/invariants.py",
+    "src/fire_agent_demo/control_planes/evaluation/fireagent_bench",
+    "src/fire_agent_demo/control_planes/evaluation/freeze",
     "docs/zh-CN/01-系统架构.md",
 ]
 
