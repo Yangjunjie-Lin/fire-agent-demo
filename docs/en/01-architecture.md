@@ -1,5 +1,9 @@
 # Architecture (alias)
 
+Composer + Final Gate M3 preserves the M1 stage order while upgrading the two
+existing output stages to proof-carrying composition and selective release.
+Only Agent Brain remains model-backed.
+
 > Prefer [`01-system-architecture.md`](01-system-architecture.md). Canonical diagrams: [`../zh-CN/01-系统架构.md`](../zh-CN/01-系统架构.md).
 
 ## Mainline Summary

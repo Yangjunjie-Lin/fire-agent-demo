@@ -1,5 +1,10 @@
 # Fire Emergency Agent Research Prototype
 
+Composer + Final Gate M3 adds deterministic proof-carrying content units,
+selective visibility, render-integrity checks, and release audit certificates.
+It remains development evidence only: no LLM is used in Composer/Final Gate and
+real-world automatic execution is disabled.
+
 [中文说明](README.zh-CN.md) | English
 
 **Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent** — a research prototype for fire emergency decision support (not a production command system).

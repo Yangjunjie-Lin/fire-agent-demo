@@ -1,5 +1,8 @@
 # Safety Checker M2
 
+Composer + Final Gate M3 只消费 M2 canonical 行动分层与 assurance certificate。
+legacy `approved_candidate_actions` 仅用于一致性校验，绝不作为 M3 权威来源。
+
 Safety Checker M2 是在线研究管线中最终的辅助行动安全权威。它采用确定性逻辑，
 不调用 LLM，并且只审核 ESCP verified selected actions。它不授予现实世界执行权限，
 也不替代消防专业人员判断；`real_world_execution_allowed` 始终为 `false`。

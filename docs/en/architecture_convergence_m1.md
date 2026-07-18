@@ -1,5 +1,9 @@
 # Architecture Convergence M1
 
+M3 keeps the frozen top-level `deterministic_composer` and `final_gate` stage
+IDs. Their accepted implementations now include deterministic composition v2
+and Final Gate v3; action authority remains with Safety Checker M2.
+
 M1 is a non-breaking contract freeze. It does not move major directories,
 rewrite the orchestrator, change routing/risk/planning/safety algorithms, or
 introduce real-world execution.
