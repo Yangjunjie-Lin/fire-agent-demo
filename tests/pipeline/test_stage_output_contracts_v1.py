@@ -4,9 +4,9 @@ from copy import deepcopy
 
 import pytest
 
-from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
-from fire_agent_demo.pipeline.stage_contracts import validate_stage_contracts
-from fire_agent_demo.pipeline.stage_registry import STAGE_OUTPUT_CONTRACTS_V1
+from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
+from fire_agent_demo.runtime.contracts.stage_contracts import validate_stage_contracts
+from fire_agent_demo.runtime.contracts.stage_registry import STAGE_OUTPUT_CONTRACTS_V1
 
 
 @pytest.fixture(scope="module")

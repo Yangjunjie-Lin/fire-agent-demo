@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from fire_agent_demo.pipeline.stage_contracts import validate_escp_stage_contract
+from fire_agent_demo.runtime.contracts.stage_contracts import validate_escp_stage_contract
 
 
 def _valid_result() -> dict:

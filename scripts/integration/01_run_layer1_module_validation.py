@@ -8,7 +8,7 @@ SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.pipeline import (
+from fire_agent_demo.runtime.pipeline import (
     DEFAULT_SCENARIO,
     base_flags,
     build_dynamic_state_result,

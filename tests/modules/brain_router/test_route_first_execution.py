@@ -21,7 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _load_pipeline():
-    from fire_agent_demo.pipeline import orchestrator as module
+    from fire_agent_demo.runtime.pipeline import orchestrator as module
 
     return module
 

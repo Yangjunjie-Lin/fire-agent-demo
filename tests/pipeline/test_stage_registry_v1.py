@@ -3,16 +3,16 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from fire_agent_demo.architecture_boundary import (
+from fire_agent_demo.runtime.contracts.architecture_boundary import (
     MODEL_BACKED_ONLINE_STAGES as ARCHITECTURE_MODEL_STAGES,
 )
-from fire_agent_demo.llm_boundary import ALLOWED_LLM_CALLERS
-from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
-from fire_agent_demo.pipeline.stage_contracts import (
+from fire_agent_demo.runtime.contracts.invariants import ALLOWED_LLM_CALLERS
+from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
+from fire_agent_demo.runtime.contracts.stage_contracts import (
     EXPECTED_PIPELINE_ORDER,
     STAGE_OUTPUT_CONTRACTS_V1 as CONTRACT_OUTPUTS,
 )
-from fire_agent_demo.pipeline.stage_registry import (
+from fire_agent_demo.runtime.contracts.stage_registry import (
     CANONICAL_PIPELINE_ORDER_V1,
     EXTERNAL_CONTROL_PLANES,
     MODEL_BACKED_ONLINE_STAGES,
@@ -39,7 +39,7 @@ def test_registry_is_the_only_literal_source_of_canonical_pipeline_order() -> No
             if values == expected:
                 matches.append(path.relative_to(REPO_ROOT).as_posix())
 
-    assert matches == ["src/fire_agent_demo/pipeline/stage_registry.py"]
+    assert matches == ["src/fire_agent_demo/runtime/contracts/stage_registry.py"]
 
 
 def test_orchestrator_and_stage_contracts_share_registry_objects() -> None:

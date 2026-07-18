@@ -3,8 +3,8 @@ from __future__ import annotations
 import time
 
 from fire_agent_demo.config import load_runtime_config
-from fire_agent_demo.llm_boundary import record_llm_call
-from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest
+from fire_agent_demo.runtime.contracts.invariants import record_llm_call
+from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
 from fire_agent_demo.resources import load_resource_bundle
 
 

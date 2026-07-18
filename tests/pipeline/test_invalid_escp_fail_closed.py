@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import fire_agent_demo.agent.escp as escp_module
 from fire_agent_demo.config import load_runtime_config
-from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
-from fire_agent_demo.pipeline.stage_contracts import validate_escp_stage_contract
+from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
+from fire_agent_demo.runtime.contracts.stage_contracts import validate_escp_stage_contract
 from fire_agent_demo.resources import load_resource_bundle
 
 

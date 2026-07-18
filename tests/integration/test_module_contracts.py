@@ -15,7 +15,7 @@ for path in (SCRIPTS_DIR, SRC_DIR):
 
 
 def load_core_pipeline():
-    from fire_agent_demo.pipeline import orchestrator as module
+    from fire_agent_demo.runtime.pipeline import orchestrator as module
 
     return module
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from fire_agent_demo.pipeline.stage_registry import (
+from fire_agent_demo.runtime.contracts.stage_registry import (
     AUTHORITY_CHAIN_V1,
     CANONICAL_PIPELINE_ORDER_V1,
     MODEL_BACKED_ONLINE_STAGES,

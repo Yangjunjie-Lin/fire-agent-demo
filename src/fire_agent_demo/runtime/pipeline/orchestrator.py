@@ -8,12 +8,12 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from fire_agent_demo.pipeline.timing import (
+from fire_agent_demo.runtime.pipeline.timing import (
     mark_skipped,
     merge_execution_trace_latencies,
     stage_timer,
 )
-from fire_agent_demo.pipeline.stage_registry import CANONICAL_PIPELINE_ORDER_V1
+from fire_agent_demo.runtime.contracts.stage_registry import CANONICAL_PIPELINE_ORDER_V1
 
 
 if hasattr(sys.stdout, "reconfigure"):

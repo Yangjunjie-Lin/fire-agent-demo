@@ -17,7 +17,7 @@ from fire_agent_demo.evaluation.escp.split_metrics import (
     file_sha256,
     load_cases,
 )
-from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
+from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
 from fire_agent_demo.resources.loader import load_resource_bundle
 
 

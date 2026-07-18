@@ -13,15 +13,15 @@ from fire_agent_demo.agent.brain_router import (
     validate_agent_brain_mode,
 )
 from fire_agent_demo.input.validator import validate_raw_input
-from fire_agent_demo.pipeline.execution_context import ExecutionContext, ScenarioRequest
-from fire_agent_demo.llm_boundary import (
+from fire_agent_demo.runtime.pipeline.execution_context import ExecutionContext, ScenarioRequest
+from fire_agent_demo.runtime.contracts.invariants import (
     ALLOWED_LLM_CALLERS,
     LLMBoundaryViolation,
     capture_llm_calls,
     summarize_llm_calls,
 )
-from fire_agent_demo.pipeline.stage_contracts import validate_stage_contracts
-from fire_agent_demo.pipeline.stage_registry import MODEL_BACKED_ONLINE_STAGES
+from fire_agent_demo.runtime.contracts.stage_contracts import validate_stage_contracts
+from fire_agent_demo.runtime.contracts.stage_registry import MODEL_BACKED_ONLINE_STAGES
 
 
 PipelineCallable = Callable[..., dict[str, Any]]
@@ -32,7 +32,7 @@ class PipelineSupervisor:
 
     def __init__(self, pipeline_callable: PipelineCallable | None = None) -> None:
         if pipeline_callable is None:
-            from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
+            from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
 
             pipeline_callable = run_full_pipeline
         self.pipeline_callable = pipeline_callable

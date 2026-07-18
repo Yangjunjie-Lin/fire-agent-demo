@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.architecture_boundary import scan_single_llm_boundary
-from fire_agent_demo.llm_boundary import (
+from fire_agent_demo.runtime.contracts.architecture_boundary import scan_single_llm_boundary
+from fire_agent_demo.runtime.contracts.invariants import (
     LLMBoundaryViolation,
     capture_llm_calls,
     record_llm_call,

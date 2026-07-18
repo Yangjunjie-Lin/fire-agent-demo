@@ -1,8 +1,13 @@
-"""Business pipeline and deterministic outer control plane."""
+"""Deprecated façade for :mod:`fire_agent_demo.runtime.pipeline`."""
 
-from fire_agent_demo.pipeline.execution_context import ScenarioRequest
-from fire_agent_demo.pipeline.orchestrator import (
+from fire_agent_demo.compatibility import warn_deprecated_import
+
+warn_deprecated_import("fire_agent_demo.pipeline", "fire_agent_demo.runtime.pipeline")
+
+from fire_agent_demo.runtime.pipeline import (
     DEFAULT_SCENARIO,
+    PipelineSupervisor,
+    ScenarioRequest,
     base_flags,
     build_deterministic_composer_result,
     build_dynamic_state_result,
@@ -21,7 +26,6 @@ from fire_agent_demo.pipeline.orchestrator import (
     safe_list,
     scenario_text_from_record,
 )
-from fire_agent_demo.pipeline.supervisor import PipelineSupervisor
 
 __all__ = [
     "DEFAULT_SCENARIO",

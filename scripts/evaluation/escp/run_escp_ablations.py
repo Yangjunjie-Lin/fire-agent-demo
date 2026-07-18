@@ -20,7 +20,7 @@ from fire_agent_demo.evaluation.escp.methods import (
 )
 from fire_agent_demo.evaluation.escp.statistics import compare_paired
 from fire_agent_demo.knowledge.evidence_retriever import retrieve_evidence
-from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
+from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
 from fire_agent_demo.resources.loader import load_resource_bundle
 
 

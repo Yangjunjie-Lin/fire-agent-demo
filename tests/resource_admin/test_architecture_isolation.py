@@ -13,4 +13,4 @@ def test_resource_admin_imports_no_llm_or_pipeline_internals():
     root = PROJECT_ROOT / "src/fire_agent_demo/resource_admin"
     text = "\n".join(path.read_text(encoding="utf-8") for path in root.rglob("*.py"))
     assert "fire_agent_demo.llm" not in text
-    assert "fire_agent_demo.pipeline" not in text
+    assert "fire_agent_demo.runtime.pipeline" not in text

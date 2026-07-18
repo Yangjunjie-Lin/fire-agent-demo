@@ -35,7 +35,7 @@ def test_runtime_does_not_import_deepeval_external_evaluator() -> None:
 def test_external_evaluator_does_not_import_or_execute_pipeline() -> None:
     root = REPO_ROOT / "src/fire_agent_demo/evaluation/external/deepeval_v1"
     forbidden = (
-        "fire_agent_demo.pipeline",
+        "fire_agent_demo.runtime.pipeline",
         "fire_agent_demo.agent",
         "fire_agent_demo.safety",
         "fire_agent_demo.composition",
@@ -50,7 +50,7 @@ def test_external_evaluator_does_not_import_or_execute_pipeline() -> None:
 
 
 def test_only_shared_transport_imports_provider_sdk() -> None:
-    from fire_agent_demo.architecture_boundary import ALLOWED_PROVIDER_IMPORT_PATHS
+    from fire_agent_demo.runtime.contracts.architecture_boundary import ALLOWED_PROVIDER_IMPORT_PATHS
 
     assert ALLOWED_PROVIDER_IMPORT_PATHS == {
         "src/fire_agent_demo/llm/client.py"

@@ -6,7 +6,7 @@ from fire_agent_demo.evaluation.external.deepeval_v1.providers.mock_judge import
 from fire_agent_demo.evaluation.external.deepeval_v1.providers.openai_compatible_judge import (
     OpenAICompatibleJudge,
 )
-from fire_agent_demo.pipeline.stage_registry import (
+from fire_agent_demo.runtime.contracts.stage_registry import (
     AUTHORITY_CHAIN_V1,
     STAGE_RESPONSIBILITIES_V1,
 )

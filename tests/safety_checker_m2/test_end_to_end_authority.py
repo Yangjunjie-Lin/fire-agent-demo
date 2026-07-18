@@ -1,5 +1,5 @@
 from fire_agent_demo.agent.safety_checker import run_safety_checker
-from fire_agent_demo.pipeline.stage_registry import MODEL_BACKED_ONLINE_STAGES
+from fire_agent_demo.runtime.contracts.stage_registry import MODEL_BACKED_ONLINE_STAGES
 
 
 def test_m1_authority_and_model_boundary_remain_frozen(safe_payload) -> None:

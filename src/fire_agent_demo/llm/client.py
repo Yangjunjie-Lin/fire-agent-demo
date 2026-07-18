@@ -30,7 +30,7 @@ from fire_agent_demo.llm.contracts import (
     ChatModelTimeoutError,
     redact_sensitive_text,
 )
-from fire_agent_demo.llm_boundary import record_llm_call
+from fire_agent_demo.runtime.contracts.invariants import record_llm_call
 
 
 def _request_id(value: Any) -> str | None:

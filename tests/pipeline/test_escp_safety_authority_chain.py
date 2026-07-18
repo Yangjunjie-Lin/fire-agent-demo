@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fire_agent_demo.agent.escp.merger import merge_escp_result
 from fire_agent_demo.agent.safety_checker import run_safety_checker
-from fire_agent_demo.pipeline.stage_contracts import validate_escp_stage_contract
+from fire_agent_demo.runtime.contracts.stage_contracts import validate_escp_stage_contract
 
 
 def test_safety_approval_cannot_exceed_escp_selected_actions() -> None:

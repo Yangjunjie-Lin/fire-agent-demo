@@ -28,7 +28,7 @@ from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import 
     causal_result_metadata,
     is_causal_method,
 )
-from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest
+from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
 
 TRACE_INTERVENTION_METHODS = (
     "full_system",

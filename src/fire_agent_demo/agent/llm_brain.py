@@ -21,7 +21,7 @@ from fire_agent_demo.agent.decision_validator import (
 from fire_agent_demo.llm.config import load_chat_model_config
 from fire_agent_demo.llm.contracts import ChatModelError, redact_sensitive_text
 from fire_agent_demo.llm.factory import create_chat_model_client
-from fire_agent_demo.llm_boundary import record_llm_call
+from fire_agent_demo.runtime.contracts.invariants import record_llm_call
 
 
 LLM_AGENT_BRAIN_SYSTEM_PROMPT = """\

@@ -1201,7 +1201,7 @@ def audit_case_runtime_isolation(
 
 def load_core_pipeline():
     from fire_agent_demo.config import load_runtime_config
-    from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest
+    from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
     from fire_agent_demo.resources import load_resource_bundle
 
     resource_bundle = load_resource_bundle()

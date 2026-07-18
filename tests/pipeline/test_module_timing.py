@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from fire_agent_demo.pipeline.orchestrator import TIMED_MODULE_KEYS, run_full_pipeline
-from fire_agent_demo.pipeline.timing import stage_timer
+from fire_agent_demo.runtime.pipeline.orchestrator import TIMED_MODULE_KEYS, run_full_pipeline
+from fire_agent_demo.runtime.pipeline.timing import stage_timer
 
 
 def test_stage_timer_records_milliseconds():

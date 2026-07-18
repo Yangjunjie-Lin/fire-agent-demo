@@ -8,7 +8,7 @@ SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.pipeline import build_offline_knowledge_foundation_result, dump_json
+from fire_agent_demo.runtime.pipeline import build_offline_knowledge_foundation_result, dump_json
 
 
 def main() -> None:

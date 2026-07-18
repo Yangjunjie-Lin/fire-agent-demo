@@ -14,8 +14,8 @@ from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import 
     is_causal_method,
 )
 from fire_agent_demo.agent.brain_router import resolve_agent_brain_mode
-from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest
-from fire_agent_demo.pipeline.llm_usage import aggregate_llm_usage
+from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
+from fire_agent_demo.runtime.pipeline.llm_usage import aggregate_llm_usage
 from fire_agent_demo.scenario_runner.inputs import safe_dict
 
 SCENARIO_METHODS = ("full_system",) + tuple(

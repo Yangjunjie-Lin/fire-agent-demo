@@ -18,7 +18,7 @@ for path in (REPO_ROOT, SRC_DIR):
         sys.path.insert(0, str(path))
 
 from fire_agent_demo.config import load_runtime_config  # noqa: E402
-from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest  # noqa: E402
+from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest  # noqa: E402
 from fire_agent_demo.resources import load_resource_bundle  # noqa: E402
 
 
