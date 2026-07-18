@@ -55,16 +55,13 @@ def _apply_release_requirement_overrides(
     *,
     release_status: ReleaseStatus,
     projection: dict[str, Any],
-    briefing: dict[str, Any],
     routing_plan: dict[str, Any],
     canonical_input: dict[str, Any],
     citation_supported_action_ids: set[str],
     reason_codes: set[str],
 ) -> ReleaseStatus:
-    """Apply Final Gate-owned overrides from projection and composer requirements."""
+    """Apply Final Gate-owned overrides from authoritative runtime inputs."""
 
-    requirements = briefing.get("release_requirements")
-    requirements = requirements if isinstance(requirements, dict) else {}
     soft_release_prohibited = bool(
         (
             isinstance(routing_plan.get("degraded_mode"), dict)
@@ -76,7 +73,6 @@ def _apply_release_requirement_overrides(
                 "soft_release_prohibited"
             )
         )
-        or requirements.get("degraded_soft_release_prohibited")
     )
     if soft_release_prohibited and release_status in {
         ReleaseStatus.RELEASED,
@@ -96,10 +92,7 @@ def _apply_release_requirement_overrides(
         "critical",
         "prohibited_auto",
     }
-    citation_complete = bool(requirements.get("critical_action_citation_complete", True))
-    if critical_risk and (
-        not citation_complete or not action_ids.issubset(citation_supported_action_ids)
-    ):
+    if critical_risk and not action_ids.issubset(citation_supported_action_ids):
         reason_codes.add("critical_action_missing_resolvable_citation")
         release_status = ReleaseStatus.ACTION_BRIEFING_WITHHELD
     return release_status
@@ -226,7 +219,6 @@ def apply_final_gate(
         release_status = _apply_release_requirement_overrides(
             release_status=release_status,
             projection=projection,
-            briefing=briefing,
             routing_plan=routing_plan,
             canonical_input=canonical_input,
             citation_supported_action_ids=supported,
@@ -454,6 +446,42 @@ def apply_final_gate(
         ),
         "real_world_execution_allowed": False,
     }
+    integrity = {
+        "valid": bool(
+            input_composer_integrity.get("valid")
+            and release_plan_integrity.get("valid")
+        ),
+        "structured_text_equivalent": bool(
+            input_composer_integrity.get("structured_text_equivalent")
+            and final_render_integrity["structured_text_equivalent"]
+        ),
+        "rendered_text_hash_valid": bool(
+            input_composer_integrity.get("rendered_text_hash_valid")
+            and final_render_integrity["rendered_text_hash_valid"]
+        ),
+        "template_bundle_hash_valid": bool(
+            input_composer_integrity.get("template_bundle_hash_valid")
+            and final_render_integrity["template_bundle_hash_valid"]
+        ),
+        "content_unit_ids_resolve": bool(
+            input_composer_integrity.get("content_unit_ids_resolve")
+            and release_plan_integrity.get("content_unit_ids_resolve")
+        ),
+        "duplicate_content_unit_ids": bool(
+            input_composer_integrity.get("duplicate_content_unit_ids")
+            or release_plan_integrity.get("duplicate_content_unit_ids")
+        ),
+        "duplicate_render_plan_ids": bool(
+            input_composer_integrity.get("duplicate_render_plan_ids")
+            or release_plan_integrity.get("duplicate_render_plan_ids")
+        ),
+        "reason_codes": sorted(
+            set(input_composer_integrity.get("reason_codes", []))
+            | set(release_plan_integrity.get("reason_codes", []))
+        ),
+        "real_world_execution_allowed": False,
+        "plan_visibility_valid": plan_visibility_valid,
+    }
     user_response = build_user_visible_response(
         output_language=output_language,
         supported_languages=list(policy.get("supported_languages", [])),
@@ -499,11 +527,7 @@ def apply_final_gate(
             ),
         },
         "render_integrity_validation": {
-            **input_composer_integrity,
-            "plan_visibility_valid": plan_visibility_valid,
-            "input_composer_integrity": input_composer_integrity,
-            "release_plan_integrity": release_plan_integrity,
-            "final_render_integrity": final_render_integrity,
+            **integrity,
         },
         "citation_validation": {
             "valid": citation_valid,

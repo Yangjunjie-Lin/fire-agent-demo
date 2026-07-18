@@ -71,45 +71,6 @@ def _collect_evidence_references(
     return list(references.values())
 
 
-def _build_release_requirements(
-    *,
-    projection: dict[str, Any],
-    canonical_input: dict[str, Any],
-    routing_plan: dict[str, Any],
-    citation_audit: dict[str, Any],
-) -> dict[str, Any]:
-    """Neutral requirement facts for Final Gate. Not an authoritative release status."""
-
-    action_ids = {
-        str(item.get("action_id"))
-        for name in ("safety_approved_actions", "conditionally_approved_actions")
-        for item in projection.get(name, [])
-        if item.get("action_id")
-    }
-    supported = set(citation_audit.get("supported_action_ids") or [])
-    critical = projection.get("risk_level") in {"high", "critical", "prohibited_auto"}
-    soft_release_prohibited = bool(
-        _dict(routing_plan.get("degraded_mode")).get("soft_release_prohibited")
-        or _dict(canonical_input.get("degradation_requirements")).get(
-            "soft_release_prohibited"
-        )
-    )
-    return {
-        "authoritative": False,
-        "safety_status": projection.get("safety_decision_status"),
-        "hitl_required": bool(projection.get("conditionally_approved_actions"))
-        or str(projection.get("safety_decision_status") or "")
-        == "approved_with_confirmation",
-        "hitl_release_eligible": bool(projection.get("hitl_release_eligible")),
-        "critical_action_citation_complete": (
-            (not critical) or action_ids.issubset(supported)
-        ),
-        "degraded_soft_release_prohibited": soft_release_prohibited,
-        "authority_valid": bool(projection.get("authority_valid")),
-        "hitl_receipt_valid": bool(projection.get("hitl_receipt_valid")),
-    }
-
-
 def build_structured_briefing(
     *,
     canonical_input: dict[str, Any],
@@ -141,12 +102,6 @@ def build_structured_briefing(
     citations, citation_audit = build_citations(
         content_units,
         evidence_registry_ids=projection["evidence_registry_ids"],
-    )
-    release_requirements = _build_release_requirements(
-        projection=projection,
-        canonical_input=canonical_input,
-        routing_plan=routing_plan,
-        citation_audit=citation_audit,
     )
     section_index: dict[str, list[str]] = {}
     for unit in content_units:
@@ -187,7 +142,6 @@ def build_structured_briefing(
             if projection["canonical_available"]
             else "deterministic_structured_briefing_v1"
         ),
-        "stage_display_name": "Proof-Carrying Composer",
         "source_authority": {
             "safety_schema_version": safety_result.get("schema_version"),
             "safety_decision_status": projection["safety_decision_status"],
@@ -300,7 +254,6 @@ def build_structured_briefing(
                 ),
             },
         },
-        "release_requirements": release_requirements,
         "visibility_summary": {
             "candidate_content_unit_count": len(content_units),
             # Deprecated compatibility string only. Not an authoritative

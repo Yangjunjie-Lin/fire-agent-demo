@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +51,7 @@ EPHEMERAL_KEYS = {
 }
 DERIVED_CERTIFICATE_FIELDS = {
     "certificate_id",
+    "content_units_sha256",
     "safety_certificate_id",
     "receipt_sha256",
     "hitl_receipt_sha256",
@@ -275,40 +277,75 @@ def _comparison(name: str, category: str, baseline: Any, current: Any) -> dict[s
     }
 
 
-def _run_scenarios() -> list[dict[str, Any]]:
+def _runtime_behavior_projection(payload: dict[str, Any]) -> dict[str, Any]:
+    """Exclude Composer candidate copies while retaining authoritative behavior."""
+
+    projected = deepcopy(payload)
+    trace = projected.get("pipeline_trace")
+    if isinstance(trace, dict):
+        trace.pop("composition_result", None)
+        final = trace.get("deterministic_final_response")
+        if isinstance(final, dict):
+            final.pop("internal_briefing", None)
+    return projected
+
+
+def _run_scenarios() -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
     cases = (
         ("deterministic", "zh-CN", "scenario_deterministic_zh-CN.json"),
         ("llm_mock", "en", "scenario_llm_mock_en.json"),
     )
     comparisons: list[dict[str, Any]] = []
+    executions: list[dict[str, Any]] = []
+    missing_artifacts: list[str] = []
     for mode, language, baseline_name in cases:
         current_path = ARTIFACT_ROOT / f"current_{baseline_name}"
-        _run(
-            [
-                sys.executable,
-                "scripts/run_scenario.py",
-                "--scenario",
-                SCENARIO,
-                "--agent-brain-mode",
-                mode,
-                "--output-language",
-                language,
-                "--full",
-                "--output",
-                str(current_path),
-                "--pretty",
-            ],
-            capture=True,
+        command = [
+            sys.executable,
+            "scripts/run_scenario.py",
+            "--scenario",
+            SCENARIO,
+            "--agent-brain-mode",
+            mode,
+            "--output-language",
+            language,
+            "--full",
+            "--output",
+            str(current_path),
+            "--pretty",
+        ]
+        completed = subprocess.run(
+            command,
+            cwd=REPO_ROOT,
+            env=_environment(),
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            check=False,
         )
+        executions.append(
+            {
+                "name": f"scenario:{mode}:{language}",
+                "command": command,
+                "exit_code": completed.returncode,
+                "stdout": completed.stdout,
+                "stderr": completed.stderr,
+            }
+        )
+        if completed.returncode or not current_path.is_file():
+            if not current_path.is_file():
+                missing_artifacts.append(current_path.relative_to(REPO_ROOT).as_posix())
+            continue
         comparisons.append(
             _comparison(
                 baseline_name.removesuffix(".json"),
                 "runtime",
-                _load_json(BASELINE_ROOT / baseline_name),
-                _load_json(current_path),
+                _runtime_behavior_projection(_load_json(BASELINE_ROOT / baseline_name)),
+                _runtime_behavior_projection(_load_json(current_path)),
             )
         )
-    return comparisons
+    return comparisons, executions, missing_artifacts
 
 
 def _capture_cli_inventory() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -344,7 +381,7 @@ def _capture_cli_inventory() -> tuple[list[dict[str, Any]], list[dict[str, Any]]
     return current_commands, comparisons
 
 
-def _run_assurance(smoke: bool) -> None:
+def _run_assurance(smoke: bool) -> list[dict[str, Any]]:
     commands = [
         ("run_benchmark.py", "all"),
     ]
@@ -359,18 +396,39 @@ def _run_assurance(smoke: bool) -> None:
                 "generate_report.py",
             )
         )
+    executions: list[dict[str, Any]] = []
     for script, suite in commands:
-        _run(
-            [
-                sys.executable,
-                f"scripts/evaluation/assurance/{script}",
-                "--suite",
-                suite,
-            ]
+        command = [
+            sys.executable,
+            f"scripts/evaluation/assurance/{script}",
+            "--suite",
+            suite,
+        ]
+        completed = subprocess.run(
+            command,
+            cwd=REPO_ROOT,
+            env=_environment(),
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            check=False,
         )
+        executions.append(
+            {
+                "name": f"assurance:{script}",
+                "command": command,
+                "exit_code": completed.returncode,
+                "stdout": completed.stdout,
+                "stderr": completed.stderr,
+            }
+        )
+    return executions
 
 
-def _assurance_comparisons(smoke: bool) -> list[dict[str, Any]]:
+def _assurance_comparisons(
+    smoke: bool,
+) -> tuple[list[dict[str, Any]], list[str]]:
     files = {
         "safety_checker_m2": [
             "benchmark_results.json",
@@ -403,19 +461,27 @@ def _assurance_comparisons(smoke: bool) -> list[dict[str, Any]]:
         "composer_final_gate_m3": REPO_ROOT / "outputs" / "assurance" / "release",
     }
     comparisons: list[dict[str, Any]] = []
+    missing_artifacts: list[str] = []
     for suite, names in files.items():
         category = "safety" if suite == "safety_checker_m2" else "release"
         for name in names:
+            baseline_path = BASELINE_ROOT / suite / name
+            current_path = current_roots[suite] / name
+            for path in (baseline_path, current_path):
+                if not path.is_file():
+                    missing_artifacts.append(path.relative_to(REPO_ROOT).as_posix())
+            if not baseline_path.is_file() or not current_path.is_file():
+                continue
             comparisons.append(
                 _comparison(
                     f"{suite}/{name.removesuffix('.json')}"
                     + ("/stage_report" if name == "stage_report.json" else ""),
                     category,
-                    _load_json(BASELINE_ROOT / suite / name),
-                    _load_json(current_roots[suite] / name),
+                    _load_json(baseline_path),
+                    _load_json(current_path),
                 )
             )
-    return comparisons
+    return comparisons, sorted(set(missing_artifacts))
 
 
 def _git_bytes(base_sha: str, relative: str) -> bytes:
@@ -544,16 +610,53 @@ def main() -> int:
         help="Run scenario, CLI, benchmark, attack and aggregate metric smoke checks.",
     )
     args = parser.parse_args()
-    fingerprint = _load_json(BASELINE_ROOT / "baseline_behavior_fingerprints.json")
-    if fingerprint["baseline_sha"] != args.baseline_sha:
-        raise SystemExit("baseline SHA does not match the frozen behavior inventory")
+    comparisons: list[dict[str, Any]] = []
+    command_execution: list[dict[str, Any]] = []
+    missing_artifacts: list[str] = []
+    setup_failures: list[str] = []
+    cli_inventory: list[dict[str, Any]] = []
 
-    comparisons = _run_scenarios()
-    cli_inventory, cli_comparisons = _capture_cli_inventory()
-    comparisons.extend(cli_comparisons)
-    _run_assurance(args.smoke)
-    comparisons.extend(_assurance_comparisons(args.smoke))
-    comparisons.extend(_asset_comparisons(args.baseline_sha))
+    fingerprint_path = BASELINE_ROOT / "baseline_behavior_fingerprints.json"
+    fingerprint = _load_json(fingerprint_path) if fingerprint_path.is_file() else {}
+    if not fingerprint_path.is_file():
+        missing_artifacts.append(fingerprint_path.relative_to(REPO_ROOT).as_posix())
+    elif fingerprint.get("baseline_sha") != args.baseline_sha:
+        setup_failures.append("baseline_sha_does_not_match_frozen_behavior_inventory")
+
+    if not setup_failures and not missing_artifacts:
+        try:
+            scenario_comparisons, scenario_execution, scenario_missing = _run_scenarios()
+            comparisons.extend(scenario_comparisons)
+            command_execution.extend(scenario_execution)
+            missing_artifacts.extend(scenario_missing)
+        except Exception as exc:
+            setup_failures.append(f"scenario_comparison_error:{type(exc).__name__}:{exc}")
+
+        try:
+            cli_inventory, cli_comparisons = _capture_cli_inventory()
+            comparisons.extend(cli_comparisons)
+            command_execution.extend(
+                {"name": f"cli:{index}", **record}
+                for index, record in enumerate(cli_inventory)
+            )
+        except Exception as exc:
+            setup_failures.append(f"cli_comparison_error:{type(exc).__name__}:{exc}")
+
+        assurance_execution = _run_assurance(args.smoke)
+        command_execution.extend(assurance_execution)
+        try:
+            assurance_comparisons, assurance_missing = _assurance_comparisons(
+                args.smoke
+            )
+            comparisons.extend(assurance_comparisons)
+            missing_artifacts.extend(assurance_missing)
+        except Exception as exc:
+            setup_failures.append(f"assurance_comparison_error:{type(exc).__name__}:{exc}")
+
+        try:
+            comparisons.extend(_asset_comparisons(args.baseline_sha))
+        except Exception as exc:
+            setup_failures.append(f"asset_comparison_error:{type(exc).__name__}:{exc}")
 
     failed = [item for item in comparisons if not item["normalized_match"]]
     exact = sum(bool(item["exact_match"]) for item in comparisons)
@@ -563,11 +666,12 @@ def main() -> int:
     )
     total = len(comparisons)
     safety_metrics_path = REPO_ROOT / "outputs/assurance/safety/safety_metrics.json"
-    inspected_payloads = [
-        _load_json(ARTIFACT_ROOT / "current_scenario_deterministic_zh-CN.json"),
-        _load_json(ARTIFACT_ROOT / "current_scenario_llm_mock_en.json"),
-        _load_json(safety_metrics_path),
+    inspected_paths = [
+        ARTIFACT_ROOT / "current_scenario_deterministic_zh-CN.json",
+        ARTIFACT_ROOT / "current_scenario_llm_mock_en.json",
+        safety_metrics_path,
     ]
+    inspected_payloads = [_load_json(path) for path in inspected_paths if path.is_file()]
     real_world_true = sum(
         _boundary_value_count(item, "real_world_execution_allowed", False)
         for item in inspected_payloads
@@ -593,27 +697,7 @@ def main() -> int:
         if item["name"].endswith("/safety_metrics")
         or item["name"].endswith("/benchmark_results")
     ]
-    report = {
-        "schema_version": "architecture-consolidation-behavior-equivalence-v1",
-        "baseline_sha": args.baseline_sha,
-        "current_head_sha": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True
-        ).strip(),
-        "coverage_mode": "smoke" if args.smoke else "full",
-        "normalization_policy": [
-            "timing_and_latency",
-            "wall_clock_and_simulated_snapshot_timestamps",
-            "ephemeral_run_and_execution_ids",
-            "source_commit_and_workflow_identity",
-            "machine_specific_absolute_repository_paths",
-            "derived_certificate_ids_and_hashes_after_semantic_payload_comparison",
-            "path_dependent_stage_report_asset_hashes_after_direct_asset_content_comparison",
-        ],
-        "cases_compared": cases_compared,
-        "comparison_unit_count": total,
-        "exact_matches": exact,
-        "normalized_matches": normalized_only,
-        "regressions": len(failed),
+    metrics = {
         "semantic_equivalence_rate": round((total - len(failed)) / total, 6)
         if total
         else 0.0,
@@ -633,6 +717,53 @@ def main() -> int:
         ),
         "real_world_execution_allowed_true_count": real_world_true,
         "paid_api_calls": paid_api_nonzero,
+    }
+    command_failures = [
+        item for item in command_execution if int(item.get("exit_code", 1)) != 0
+    ]
+    blocking_failures = [f"command_failure:{item['name']}" for item in command_failures]
+    blocking_failures.extend(f"missing_artifact:{item}" for item in sorted(set(missing_artifacts)))
+    blocking_failures.extend(f"comparison_failure:{item['name']}" for item in failed)
+    blocking_failures.extend(setup_failures)
+    if real_world_true:
+        blocking_failures.append("real_world_execution_allowed_true")
+    if paid_api_nonzero:
+        blocking_failures.append("paid_api_calls_nonzero")
+    report = {
+        "schema_version": "architecture-consolidation-behavior-equivalence-v1",
+        "baseline_sha": args.baseline_sha,
+        "current_head_sha": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True
+        ).strip(),
+        "coverage_mode": "smoke" if args.smoke else "full",
+        "normalization_policy": [
+            "timing_and_latency",
+            "wall_clock_and_simulated_snapshot_timestamps",
+            "ephemeral_run_and_execution_ids",
+            "source_commit_and_workflow_identity",
+            "machine_specific_absolute_repository_paths",
+            "derived_certificate_ids_and_hashes_after_semantic_payload_comparison",
+            "path_dependent_stage_report_asset_hashes_after_direct_asset_content_comparison",
+            "composer_candidate_internal_copy_excluded_from_authoritative_runtime_surface",
+        ],
+        "authoritative_runtime_surface": [
+            "safety_result",
+            "hitl_result",
+            "deterministic_final_response_including_render_plan_content_unit_ids_citations_and_display_text",
+            "root_prediction_and_canonical_prediction",
+        ],
+        "command_execution": command_execution,
+        "command_failures": command_failures,
+        "missing_artifacts": sorted(set(missing_artifacts)),
+        "comparison_failures": failed,
+        "blocking_failures": blocking_failures,
+        "cases_compared": cases_compared,
+        "comparison_unit_count": total,
+        "exact_matches": exact,
+        "normalized_matches": normalized_only,
+        "regressions": len(failed),
+        **metrics,
+        "metrics": metrics,
         "safety_differences": [
             item["name"] for item in failed if item["category"] == "safety"
         ],
@@ -671,7 +802,7 @@ def main() -> int:
             sort_keys=True,
         )
     )
-    return 1 if failed or real_world_true or paid_api_nonzero else 0
+    return 1 if blocking_failures else 0
 
 
 if __name__ == "__main__":

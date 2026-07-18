@@ -61,7 +61,7 @@ def test_render_plan_order_tampering_is_blocked() -> None:
     final = _gate(context, composition, composition["display_text"])
     integrity = final["render_integrity_validation"]
     assert final["release_status"] == "blocked_by_integrity"
-    assert integrity["input_composer_integrity"]["valid"] is False
+    assert integrity["valid"] is False
     assert "render_plan_order_mismatch" in integrity["reason_codes"]
 
 
@@ -74,9 +74,8 @@ def test_final_gate_rebuilds_and_validates_the_filtered_plan() -> None:
     )
     final = _gate(context, composition, composition["display_text"])
     integrity = final["render_integrity_validation"]
-    assert integrity["input_composer_integrity"]["valid"] is True
-    assert integrity["release_plan_integrity"]["valid"] is True
-    assert integrity["final_render_integrity"]["valid"] is True
+    assert integrity["valid"] is True
+    assert integrity["structured_text_equivalent"] is True
     assert any(
         item["claim_type"] == "release_status_notice"
         for item in final["render_plan"]["render_items"]
