@@ -9,7 +9,7 @@ def main() -> int:
         suite=args.suite,
         scripts={
             "safety": "compare_v1_v2.py",
-            "release": "compare_m2_output_baseline.py",
+            "release": "compare_output_assurance_baseline.py",
         },
     )
 

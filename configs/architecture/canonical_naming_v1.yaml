@@ -74,11 +74,8 @@ stage_display_names:
 
 legacy_allowlist_paths:
   - docs/research/architecture-evolution-history.md
-  - docs/research/composer_final_gate_m3_human_evaluation_protocol.md
   - docs/archive/
   - tests/evaluation/data/
-  - outputs/architecture_consolidation/final_migration_manifest.json
-  - outputs/architecture_consolidation/baseline_migration_inventory.json
   - configs/architecture/canonical_naming_v1.yaml
   - configs/architecture/deprecated_imports_v1.yaml
   - tests/architecture/test_canonical_naming.py
@@ -86,3 +83,4 @@ legacy_allowlist_paths:
   - scripts/maintenance/check_canonical_naming.py
   - scripts/maintenance/compare_architecture_behavior.py
   - src/fire_agent_demo/runtime/contracts/stage_contracts.py
+  - src/fire_agent_demo/control_planes/evaluation/assurance/fixtures.py
