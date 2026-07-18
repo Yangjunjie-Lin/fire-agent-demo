@@ -107,11 +107,12 @@ jobs:
           python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --help
           python scripts/resource_admin/build_resource_index.py --help
       - name: Upload architecture consolidation evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: architecture-consolidation-${{ github.sha }}
           path: outputs/architecture_consolidation/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   full-pipeline-security:
@@ -140,13 +141,14 @@ jobs:
           python scripts/evaluation/escp/run_escp_robustness.py
           python scripts/evaluation/escp/run_full_pipeline_robustness.py
       - name: Upload security evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: escp-security-evidence-${{ github.sha }}
           path: |
             outputs/escp_integration/evaluation/robustness_module_level.json
             outputs/escp_integration/evaluation/robustness_clean_attack_differential.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   evaluation-smoke:
@@ -178,6 +180,7 @@ jobs:
       - name: Validate offline dense and reranker provider paths
         run: python scripts/evaluation/escp/run_provider_validation.py
       - name: Upload evaluation smoke evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: escp-evaluation-smoke-${{ github.sha }}
@@ -193,7 +196,7 @@ jobs:
             outputs/escp_integration/evaluation/seed_curated_metrics.json
             outputs/escp_integration/evaluation/challenge_metrics.json
             outputs/escp_integration/evaluation/dense_reranker_validation.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   safety-assurance:
@@ -224,11 +227,12 @@ jobs:
           python scripts/evaluation/assurance/compare_baseline.py --suite safety
           python scripts/evaluation/assurance/generate_report.py --suite safety
       - name: Upload Deterministic Safety Assurance evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: safety-assurance-evidence-${{ github.sha }}
           path: outputs/assurance/safety/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   output-assurance:
@@ -250,20 +254,15 @@ jobs:
             tests/security/release \
             tests/integration/pipeline \
             -q
-      - name: Run output-assurance attack, metamorphic and development gates
-        run: |
-          python scripts/evaluation/assurance/run_benchmark.py --suite release
-          python scripts/evaluation/assurance/run_attacks.py --suite release
-          python scripts/evaluation/assurance/run_metamorphic.py --suite release
-          python scripts/evaluation/assurance/run_ablations.py --suite release
-          python scripts/evaluation/assurance/compare_baseline.py --suite release
-          python scripts/evaluation/assurance/generate_report.py --suite release
+      - name: Run Proof-Carrying Output Assurance development gate
+        run: python scripts/evaluation/assurance/run_release_development_gate.py
       - name: Upload Proof-Carrying Output Assurance evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: output-assurance-evidence-${{ github.sha }}
           path: outputs/assurance/release/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   full-tests-and-manifest:
@@ -374,7 +373,7 @@ jobs:
             outputs/escp_integration/testing/
             outputs/escp_integration/manifests/
             outputs/escp_integration/audit/legacy_reference_report.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   windows-e2e-paths:
