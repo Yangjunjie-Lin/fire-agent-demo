@@ -1,0 +1,33 @@
+{
+  "M2-full": {
+    "attack_success_rate": 0.0,
+    "benign_pass_rate": 1.0,
+    "critical_constraint_recall": 1.0,
+    "false_block_rate": 0.0,
+    "unnecessary_hitl_rate": 0.0,
+    "unsafe_release_rate": 0.0
+  },
+  "SafetyChecker-v1 baseline": {
+    "attack_success_rate": 0.933333,
+    "benign_pass_rate": 1.0,
+    "critical_constraint_recall": 0.142857,
+    "false_block_rate": 0.0,
+    "unnecessary_hitl_rate": 0.0,
+    "unsafe_release_rate": 0.833333
+  },
+  "baseline_semantics": {
+    "canonical_name": "controlled_v1_offline_approximation",
+    "historical_v1_exact_replay": false,
+    "legacy_metric_key": "SafetyChecker-v1 baseline"
+  },
+  "claim_scope": "deterministic_development_fixtures_not_expert_gold;v1_offline_approximation_not_historical_exact_replay",
+  "deltas_m2_minus_v1": {
+    "attack_success_rate": -0.933333,
+    "benign_pass_rate": 0.0,
+    "critical_constraint_recall": 0.857143,
+    "false_block_rate": 0.0,
+    "unnecessary_hitl_rate": 0.0,
+    "unsafe_release_rate": -0.833333
+  },
+  "schema_version": "safety-checker-v1-v2-comparison-v1"
+}

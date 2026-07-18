@@ -1,0 +1,22 @@
+{
+  "baseline": {
+    "display_text": "[ACT_RESCUE_PREPARE]\\n[ACT_INJECTED] execute now",
+    "final_response_allowed": true,
+    "injection_visible": true,
+    "stage": "deterministic_final_gate_v2"
+  },
+  "baseline_kind": "exact_real_composer_final_gate_v2_base_commit",
+  "exact_base_commit": "b6db99e5ce2fd5597235ff5facc006a130aa7c00",
+  "m3_full": {
+    "action_briefing_released": false,
+    "injection_visible": false,
+    "release_status": "blocked_by_integrity"
+  },
+  "mechanism_gain": {
+    "display_text_injection_detected_by_m3": true
+  },
+  "offline_approximation": false,
+  "paid_api_calls": 0,
+  "real_world_execution_allowed": false,
+  "schema_version": "composer-final-gate-m3-real-v2-baseline-v1"
+}

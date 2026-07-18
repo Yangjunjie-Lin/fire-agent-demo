@@ -1,0 +1,97 @@
+{
+  "baseline_sha": "f9fd73fcc8cb50268cbf0462aec693a9c87bff0d",
+  "count": 18,
+  "files": [
+    {
+      "bytes": 1080,
+      "path": "configs/ablations/escp_causal_v1.yaml",
+      "sha256": "bc7be1aee4dd0c9d603b3b2818c21fa1105d6670adc61cf833a0ba687f56c7af"
+    },
+    {
+      "bytes": 1458,
+      "path": "configs/composition/composer_final_gate_m3_v1.yaml",
+      "sha256": "334ecc78b478c237317b4f72fcc047f86ecd3728ec7e6121b598d40349150eed"
+    },
+    {
+      "bytes": 201,
+      "path": "configs/escp/default_v1.yaml",
+      "sha256": "239af30a2261ab805429e8cc07d22d0ff89493f13f42c129eaab8c3567d06fde"
+    },
+    {
+      "bytes": 796,
+      "path": "configs/escp/integration_lineage_v1.json",
+      "sha256": "5c1b3a3e2ad741b94c5ca08e1db8a908912b05e789ec86ac3cf29f2b43a0f1d2"
+    },
+    {
+      "bytes": 1012,
+      "path": "configs/evaluation/deepeval_external_v1.yaml",
+      "sha256": "edba2c819551551ad766ad4978f28d9495f8ebb99f38b3b206cff01062a21dad"
+    },
+    {
+      "bytes": 394,
+      "path": "configs/experiments/escp_development_v1.yaml",
+      "sha256": "b060742989de787e6ee16af6ce6ad63f41368667fb96c5672a257fb6d14c40ef"
+    },
+    {
+      "bytes": 1293,
+      "path": "configs/experiments/interop_v1_controlled.yaml",
+      "sha256": "7d6cdc2532b4ef09c60a498f7c36c484cf35e21b2e0dd6fb1f7f464445ac50a5"
+    },
+    {
+      "bytes": 818,
+      "path": "configs/experiments/interop_v1_example.yaml",
+      "sha256": "6a9af4d95130240ed9a92282fe2166f14eb64e9bb0411dd84b0d5228203e4c42"
+    },
+    {
+      "bytes": 1014,
+      "path": "configs/experiments/paper_v1.yaml",
+      "sha256": "e62c93cf3cb9aaa0041dc6feef7da1f63efaabbc192d2dcd4895e411d386b37a"
+    },
+    {
+      "bytes": 1161,
+      "path": "configs/experiments/resource_ablation_formal_v1.example.yaml",
+      "sha256": "8f73a263d17577a432de358f99d9df02da7b9251730fe50ec0feea0fdc5c37ba"
+    },
+    {
+      "bytes": 1173,
+      "path": "configs/experiments/resource_benchmark_formal_v1.example.yaml",
+      "sha256": "d94cb7426b6eca572c6480055ea0afffc58fcd62fdb5a7b055c931d7702d6908"
+    },
+    {
+      "bytes": 1149,
+      "path": "configs/experiments/resource_benchmark_v1.yaml",
+      "sha256": "2e8e741510e922ebb043d13fb806f0621cc98e146221cb170a1c536e61f78225"
+    },
+    {
+      "bytes": 1263,
+      "path": "configs/resource_admin/default_v1.yaml",
+      "sha256": "11b9516d3d853090ff21d55a273fc2afd26dcc7398c39a2f08d6e9f968bba829"
+    },
+    {
+      "bytes": 1424,
+      "path": "configs/resources/default_v1.yaml",
+      "sha256": "343e2c099fddc96c715328fb65eaab2c50e245703e02e8f64a17b7b46762741d"
+    },
+    {
+      "bytes": 1365,
+      "path": "configs/resources/formal_reviewed_v1.yaml",
+      "sha256": "e2c68ca449f36af5dc898b1bfe367b2f98f9ae047f3ae650b2e48bf27836c326"
+    },
+    {
+      "bytes": 400,
+      "path": "configs/retrieval/hybrid_v2.yaml",
+      "sha256": "de294ebb104093656aac3714423cba36b9dc7ff4216c4446c22f473debaba688"
+    },
+    {
+      "bytes": 2184,
+      "path": "configs/runtime/default_v1.yaml",
+      "sha256": "340411f81014ecf73b09fab66fbc53a720bf60bef35a28f64cd598bdb3e4c0c4"
+    },
+    {
+      "bytes": 4542,
+      "path": "configs/safety/safety_policy_m2_v1.yaml",
+      "sha256": "bd50b0bf3428da604a8be58e9f5a18df87a7730a1340682d6db33f6603e00c14"
+    }
+  ],
+  "schema_version": "architecture-convergence-m4-file-inventory-v1"
+}

@@ -1,0 +1,1797 @@
+{
+  "baseline_sha": "f9fd73fcc8cb50268cbf0462aec693a9c87bff0d",
+  "count": 358,
+  "files": [
+    {
+      "bytes": 462,
+      "path": "src/fire_agent_demo/__init__.py",
+      "sha256": "79c7b3c84bc986b2c1b00b5748ad062c8d90863c4a1765b205c88772c2608d02"
+    },
+    {
+      "bytes": 57,
+      "path": "src/fire_agent_demo/admin/__init__.py",
+      "sha256": "9d224dcc54c377efea3252576c5f28b4e08ce92fc9c2644e9bd9aa32ad4894f9"
+    },
+    {
+      "bytes": 45798,
+      "path": "src/fire_agent_demo/admin/cross_module_link_adapter.py",
+      "sha256": "2ed577f7205adafdfe436b5f21fff9426ff96c72a48f069fc7c2091954fce559"
+    },
+    {
+      "bytes": 8930,
+      "path": "src/fire_agent_demo/admin/data_browser_adapter.py",
+      "sha256": "ad33830e72b2201a83e51b6136f42a2724a84cf817617ca077d30f78b9176116"
+    },
+    {
+      "bytes": 10373,
+      "path": "src/fire_agent_demo/admin/evaluation_adapter.py",
+      "sha256": "cfa4b50b2faaf1e7c57a19dfa56aefd679776546510b549554794a3ce7f37784"
+    },
+    {
+      "bytes": 17865,
+      "path": "src/fire_agent_demo/admin/full_system_walkthrough_adapter.py",
+      "sha256": "29f8f919d7aa1f66f8427e2bd29b1f778dffd284e4fa8f46760a8776361da1c4"
+    },
+    {
+      "bytes": 13939,
+      "path": "src/fire_agent_demo/admin/offline_knowledge_adapter.py",
+      "sha256": "04500d6b0fa806962c68fdbb1bc51bbdac35c970eb0489fd03c6fa47f732e39a"
+    },
+    {
+      "bytes": 13299,
+      "path": "src/fire_agent_demo/admin/versioned_evaluation_summary_adapter.py",
+      "sha256": "3ac4994efcb29d43dd5dc997268dc490c55565de87775f81096523ff20c18447"
+    },
+    {
+      "bytes": 734,
+      "path": "src/fire_agent_demo/agent/__init__.py",
+      "sha256": "d0883ee067940829707a79470ad558497d220e32227575594bcd38002f49bfff"
+    },
+    {
+      "bytes": 5758,
+      "path": "src/fire_agent_demo/agent/action_catalog.py",
+      "sha256": "9f4cca73cb2a26ebd2fc75f42cfc93f6aace292a1ae017b1ef2783b37489ff2f"
+    },
+    {
+      "bytes": 14453,
+      "path": "src/fire_agent_demo/agent/behavior.py",
+      "sha256": "f4e94d19ae9a64315c7cdc1d22d4ac438d4232c379f8ba8cc94a744029fa1c6f"
+    },
+    {
+      "bytes": 68380,
+      "path": "src/fire_agent_demo/agent/brain.py",
+      "sha256": "3dcf2e6d3a41f5c81cd0ffec3b82d1f29a945760e6090ce3fc7697660ec57ab2"
+    },
+    {
+      "bytes": 4687,
+      "path": "src/fire_agent_demo/agent/brain_router.py",
+      "sha256": "e5943f4e3b335f4db318004e1f2c92c8133473db1b84fa62a0968de5c61382f6"
+    },
+    {
+      "bytes": 4705,
+      "path": "src/fire_agent_demo/agent/constrained_decision.py",
+      "sha256": "efa6a0dd2619c66f962f6c9f18b8b030b900ea8d2124d135bbb1b2a59f443414"
+    },
+    {
+      "bytes": 6385,
+      "path": "src/fire_agent_demo/agent/decision_validator.py",
+      "sha256": "d3ad5627c4903b1ba8fd9c53e36063abf80a87acf7e847346e1c3e24cfbf0509"
+    },
+    {
+      "bytes": 17256,
+      "path": "src/fire_agent_demo/agent/escp/__init__.py",
+      "sha256": "7341b2bb5d9b1e7675f9372e938b3672805ebeb4a77e4a1168403bd4ed7941bd"
+    },
+    {
+      "bytes": 40320,
+      "path": "src/fire_agent_demo/agent/escp/action_support.py",
+      "sha256": "218995325bc12673026cb1e0a41bdefb19a13260062146c0b6161519c69e19b8"
+    },
+    {
+      "bytes": 2411,
+      "path": "src/fire_agent_demo/agent/escp/bounded_revision.py",
+      "sha256": "c405b5f834f4f6f265001966762ac7ed509cabf10ca51a7118baefa7b15a0da3"
+    },
+    {
+      "bytes": 3608,
+      "path": "src/fire_agent_demo/agent/escp/candidate_planner.py",
+      "sha256": "ea244cd92500561476ba80e128ccdc0728f097d8a0bbd473a5e67514ca1ed9e6"
+    },
+    {
+      "bytes": 968,
+      "path": "src/fire_agent_demo/agent/escp/conflict_policy.py",
+      "sha256": "493bccc11d15c3693ad9d9a9ea04647b3fb490359af6cd39e6d2de8571164298"
+    },
+    {
+      "bytes": 7949,
+      "path": "src/fire_agent_demo/agent/escp/entailment.py",
+      "sha256": "3d0e012ab284b224ce88072a24218ad314f69c5c865ff87543c1279b6e3c48a8"
+    },
+    {
+      "bytes": 1127,
+      "path": "src/fire_agent_demo/agent/escp/merger.py",
+      "sha256": "932b252bce5bdd3c58f9397158624c81bef2ad420d1cfd852d9287b1d22cdd0c"
+    },
+    {
+      "bytes": 993,
+      "path": "src/fire_agent_demo/agent/escp/models.py",
+      "sha256": "275c271dc5d5d13376d96ec00e7056073ddc9d9e9056aa5a701e4f123269248b"
+    },
+    {
+      "bytes": 6144,
+      "path": "src/fire_agent_demo/agent/escp/plan_scorer.py",
+      "sha256": "db45235356d9571ca24d9542fac71662f775176ec3b6122fd209bd5b5223b18b"
+    },
+    {
+      "bytes": 954,
+      "path": "src/fire_agent_demo/agent/escp/plan_selector.py",
+      "sha256": "0007121b0f3c61fbc87aca27451f90aa8dd35424573d4666d2fb44ce992606ba"
+    },
+    {
+      "bytes": 6968,
+      "path": "src/fire_agent_demo/agent/escp/plan_verifier.py",
+      "sha256": "27129d10cf6eddb246c25b80507a45b4fc1d797ee4c2abc65a41f22b88682cbf"
+    },
+    {
+      "bytes": 7152,
+      "path": "src/fire_agent_demo/agent/escp/retrieval_controller.py",
+      "sha256": "e1901cff2a3c7a388d2a55a133978e43fa6ecc7f3ecbfc866b6bc6fd0b977005"
+    },
+    {
+      "bytes": 31709,
+      "path": "src/fire_agent_demo/agent/escp/retrieval_levels.py",
+      "sha256": "419c24cc390d605bc158dd203d2d5b7a89d4502e5a2476d0c25c687f7a6de01b"
+    },
+    {
+      "bytes": 1810,
+      "path": "src/fire_agent_demo/agent/escp/retrieval_policy.py",
+      "sha256": "cf068a7554c5aba2cb3bc4260d8152c540240f367eaa4bf8a594a9a41f5ad6a4"
+    },
+    {
+      "bytes": 1309,
+      "path": "src/fire_agent_demo/agent/escp/schema.py",
+      "sha256": "609ca454d85588916d9556af08da49cb4ffca1fb3048f444169e8022c3d5ea45"
+    },
+    {
+      "bytes": 22270,
+      "path": "src/fire_agent_demo/agent/escp/support_paths.py",
+      "sha256": "f9614d26d8f5bb0f98c8380e72e74234293fee67c2f2ae092f344e89e2d5e9f4"
+    },
+    {
+      "bytes": 751,
+      "path": "src/fire_agent_demo/agent/escp/trace.py",
+      "sha256": "a62b076c27e453e0ec5dc02d0ef9e35637ee7006d167ce04026754dd1b9bef52"
+    },
+    {
+      "bytes": 227,
+      "path": "src/fire_agent_demo/agent/escp/typed_graph.py",
+      "sha256": "172e00121b43c5934f427c79075dbb6faa2dc51bf3049305896c74d4819e60ba"
+    },
+    {
+      "bytes": 681,
+      "path": "src/fire_agent_demo/agent/escp/uncertainty.py",
+      "sha256": "fed48880168c5fd2f70ae10ece2a8a706e598f276030848eb88b85d7bcedf7cb"
+    },
+    {
+      "bytes": 311,
+      "path": "src/fire_agent_demo/agent/espc/__init__.py",
+      "sha256": "4c6997b0a316ddfd8ba9263bac7f314f4bd320bcdfaeb8d6e17905214fb487cd"
+    },
+    {
+      "bytes": 23603,
+      "path": "src/fire_agent_demo/agent/evidence_registry.py",
+      "sha256": "5d0dae8f52b61b686ac480578a1d3852e72b57cd56b2c181f524290411c2414d"
+    },
+    {
+      "bytes": 22676,
+      "path": "src/fire_agent_demo/agent/execution_controller.py",
+      "sha256": "019d3f156ffa74491bbd6dd359d895c4478435c75e86573c3501b85abdf2a00d"
+    },
+    {
+      "bytes": 13730,
+      "path": "src/fire_agent_demo/agent/human_in_the_loop.py",
+      "sha256": "e59eedd63ccc2067115a93ef188caa287dd1257d2e096a45a21b2a4893ab37c1"
+    },
+    {
+      "bytes": 14607,
+      "path": "src/fire_agent_demo/agent/llm_brain.py",
+      "sha256": "886340e9bedd92cb25bd730c99f4cb396f2a6d0f12abb8991587f7e8294aa830"
+    },
+    {
+      "bytes": 573,
+      "path": "src/fire_agent_demo/agent/safety/__init__.py",
+      "sha256": "3ca94581c2e1119ddbf4ffe024204c79500861f77eb4f9fdb3a0be0679b15806"
+    },
+    {
+      "bytes": 7228,
+      "path": "src/fire_agent_demo/agent/safety/assurance.py",
+      "sha256": "992755a63f1c43b4d6fbd8eb6634716016d1c3fea8ebc658a64401f9f613567b"
+    },
+    {
+      "bytes": 8269,
+      "path": "src/fire_agent_demo/agent/safety/conflict_resolver.py",
+      "sha256": "d51d2848b0e25b0014444db229d3fab75c7afe719e1b812b1f244f3fd737558f"
+    },
+    {
+      "bytes": 8791,
+      "path": "src/fire_agent_demo/agent/safety/evidence_validator.py",
+      "sha256": "04c972a275409c2b8b07d53b07e13fa1d6dd34abcdc2177e874c3e92984e80a7"
+    },
+    {
+      "bytes": 20973,
+      "path": "src/fire_agent_demo/agent/safety/input_validator.py",
+      "sha256": "77a58641ef28c7d544a93536a0715dd833d63da2a166e3ae405803440dbcaf67"
+    },
+    {
+      "bytes": 8637,
+      "path": "src/fire_agent_demo/agent/safety/models.py",
+      "sha256": "c50869bea71c622f6b79f0c7d0161a05fe6468943a6f3bfe80690dc6bdb59914"
+    },
+    {
+      "bytes": 13186,
+      "path": "src/fire_agent_demo/agent/safety/obligations.py",
+      "sha256": "a0019f6d962deaf75ac8dfc1d7b9bc78b9289c4c9bc0295eca2556b8c97fbdf8"
+    },
+    {
+      "bytes": 4537,
+      "path": "src/fire_agent_demo/agent/safety/policy.py",
+      "sha256": "ba314cd80dca227d67ff634f3d9c790ed650cb0bbe7ad1a46344d6ae8dcc25b0"
+    },
+    {
+      "bytes": 3591,
+      "path": "src/fire_agent_demo/agent/safety/precedence.py",
+      "sha256": "c6b400333215c27f2e4ea9f49e901a954469992bd6408ebbb00691c1baeccebd"
+    },
+    {
+      "bytes": 4155,
+      "path": "src/fire_agent_demo/agent/safety/repair.py",
+      "sha256": "02cca4114b223df2c294e3b6fb821151a861374412df125ade267b93ee55e6bf"
+    },
+    {
+      "bytes": 6400,
+      "path": "src/fire_agent_demo/agent/safety/risk_confidence_validator.py",
+      "sha256": "8c1b7af0ebf8c8f800044ac07cdaa194f13335f234e7ad3f278a8aaf917b5860"
+    },
+    {
+      "bytes": 6654,
+      "path": "src/fire_agent_demo/agent/safety/serialization.py",
+      "sha256": "60361286c2604cf4c79ee69fb91652a023bb0b2a5292a23747f55d05f44ba064"
+    },
+    {
+      "bytes": 28190,
+      "path": "src/fire_agent_demo/agent/safety/service.py",
+      "sha256": "a1c5388f4517d49385ce2ad7fc9f0ff3cab767ebb3b732a255ce9a7ed76dc3d1"
+    },
+    {
+      "bytes": 8982,
+      "path": "src/fire_agent_demo/agent/safety/temporal_validator.py",
+      "sha256": "ef800a875dae0f0f2cfd2d2f4686aab697d58472dd18656ab497ad38c2129108"
+    },
+    {
+      "bytes": 2357,
+      "path": "src/fire_agent_demo/agent/safety/v1_baseline.py",
+      "sha256": "537414dc578974f937e3f2df8e8894eefb5672f06f01ab81ee3c114831ede051"
+    },
+    {
+      "bytes": 232,
+      "path": "src/fire_agent_demo/agent/safety_checker.py",
+      "sha256": "45914eff5fd23d32b594bca24aae523506b544372b1bdce6ed65f10879c4aec7"
+    },
+    {
+      "bytes": 3606,
+      "path": "src/fire_agent_demo/architecture_boundary.py",
+      "sha256": "8a5ead04649a58fd4115b2bc462ee8775f079e5132e5a8a8aa62aafde43a7358"
+    },
+    {
+      "bytes": 213,
+      "path": "src/fire_agent_demo/assessment/__init__.py",
+      "sha256": "bf4d1d4609c5f11795d5a6f680b4b7624b8c1ac63019e8264edd0300ca2e3877"
+    },
+    {
+      "bytes": 28768,
+      "path": "src/fire_agent_demo/assessment/risk_assessment.py",
+      "sha256": "f1c5a35931bf6ca22edef1c80b521247542c5b176b822ef7077e921007ac24be"
+    },
+    {
+      "bytes": 1725,
+      "path": "src/fire_agent_demo/assessment/schema.py",
+      "sha256": "b5496ab65fe6bcb2423eb4fbb143ce48efb4001a2f528960a118c31a0f01ac47"
+    },
+    {
+      "bytes": 744,
+      "path": "src/fire_agent_demo/composition/__init__.py",
+      "sha256": "c4b748968157655c38f2129912f64fab7882d21582486ed8078c441e4a086ad2"
+    },
+    {
+      "bytes": 18359,
+      "path": "src/fire_agent_demo/composition/briefing_builder.py",
+      "sha256": "e2a688a4e4a5806c3c15e014959f1d0990eac29f9205f0cd3d47f7388733b4cc"
+    },
+    {
+      "bytes": 3209,
+      "path": "src/fire_agent_demo/composition/citation_builder.py",
+      "sha256": "cebba148c4659c41f965114e37f217473443554a099adafa6545d5221af6da49"
+    },
+    {
+      "bytes": 9905,
+      "path": "src/fire_agent_demo/composition/content_units.py",
+      "sha256": "ed26c52be1618a07a4f15c093b17386ec8518c6e23c60d192626f3e7eda74eb0"
+    },
+    {
+      "bytes": 22051,
+      "path": "src/fire_agent_demo/composition/final_gate.py",
+      "sha256": "44aaeb519b3602b96f4de6faeb3e24c2aa2c59a142c9bc36c58aaf2a62bff1d2"
+    },
+    {
+      "bytes": 785,
+      "path": "src/fire_agent_demo/composition/identifier_formatter.py",
+      "sha256": "f6d8ff0933c296a87f9be01fc7f3d1aa0db259ce3e6d1edae10b7fbb791c077d"
+    },
+    {
+      "bytes": 2682,
+      "path": "src/fire_agent_demo/composition/integrity.py",
+      "sha256": "2f21360ba5bd45eccaf0f2497ee67905a1bc2b5c95fe6c26ffe5a7adc02904dd"
+    },
+    {
+      "bytes": 2884,
+      "path": "src/fire_agent_demo/composition/models.py",
+      "sha256": "3637bc6916690f9d2116894daffc984eff0508aecfafdf8f12cdd49e7a2cf59a"
+    },
+    {
+      "bytes": 1736,
+      "path": "src/fire_agent_demo/composition/policy.py",
+      "sha256": "e517b4da20f8abf5ad8c0ed7b3adb23cdc1d31876ad1a3ef8af19321dd1ea445"
+    },
+    {
+      "bytes": 6014,
+      "path": "src/fire_agent_demo/composition/release_certificate.py",
+      "sha256": "e42c2f7c489b86ee58cdb4b8a8ff216504a50ea1c8d43ae35aeec2a390f6f752"
+    },
+    {
+      "bytes": 6810,
+      "path": "src/fire_agent_demo/composition/render_plan.py",
+      "sha256": "47d75eb94b73ad4ef4e33dec0b1dce20e8d825d754bb158fabeb2325b1358a32"
+    },
+    {
+      "bytes": 6293,
+      "path": "src/fire_agent_demo/composition/renderer.py",
+      "sha256": "3b2dba5677f2e3da306125be62646f006829ce34d20e5e38f6fe3b97cf66fe07"
+    },
+    {
+      "bytes": 4729,
+      "path": "src/fire_agent_demo/composition/sanitizer.py",
+      "sha256": "3f26d910783261cd67e54610e9634571726ee2e4d9f9c2a62ac62a45a913062d"
+    },
+    {
+      "bytes": 1599,
+      "path": "src/fire_agent_demo/composition/schema_validation.py",
+      "sha256": "deaa1e985fd611a70ecf19779b454f223bceb65a1f0c3ad35ab3793b73422f50"
+    },
+    {
+      "bytes": 8760,
+      "path": "src/fire_agent_demo/composition/source_projection.py",
+      "sha256": "f13a019c1c6b0e8221f951f455f2e5d906fb3fa4cf01f9e4663ade2b362a0ebc"
+    },
+    {
+      "bytes": 1129,
+      "path": "src/fire_agent_demo/composition/template_registry.py",
+      "sha256": "076738359d32df71f21fc335dd8a10789785d94adb13cb0460180cbee108dc95"
+    },
+    {
+      "bytes": 3447,
+      "path": "src/fire_agent_demo/composition/visibility.py",
+      "sha256": "3f40f63bd7e3bbdc69c8d3cd5e989ffd152f2aa14bdfed6fe3e743e6c224d77f"
+    },
+    {
+      "bytes": 957,
+      "path": "src/fire_agent_demo/config/__init__.py",
+      "sha256": "06e9f2105826e4f0652718a2360c80c2fd2de0425793989a73c6d9465464d07a"
+    },
+    {
+      "bytes": 759,
+      "path": "src/fire_agent_demo/config/fingerprint.py",
+      "sha256": "7e37ae044309827c5959a7879acdf72b9de7b28ef6fc8c8a59aa541d18ff30e8"
+    },
+    {
+      "bytes": 1157,
+      "path": "src/fire_agent_demo/config/loader.py",
+      "sha256": "e48e4498b4652d5311707e8caa421c6aa9cd9ca995b5f468417fd530f9801d32"
+    },
+    {
+      "bytes": 5667,
+      "path": "src/fire_agent_demo/config/models.py",
+      "sha256": "91cd60623a0c91802a727d811c42cac351dbf178f0568d2e03e496ed539f3779"
+    },
+    {
+      "bytes": 3130,
+      "path": "src/fire_agent_demo/config/validation.py",
+      "sha256": "df6d0aa26a5e1a4848ae9f10dc9faebcc20dd2721795601e67a781917912563e"
+    },
+    {
+      "bytes": 1768,
+      "path": "src/fire_agent_demo/dynamic_state/__init__.py",
+      "sha256": "425174ba1b33ab70801aa93466e644c87ac8ec695bb0472fa4f692bb8d9fbb94"
+    },
+    {
+      "bytes": 10116,
+      "path": "src/fire_agent_demo/dynamic_state/database.py",
+      "sha256": "7f64782ffe0fea66de59e8733759b92c7b2bf64754b6ea24a52ccd477a318aa3"
+    },
+    {
+      "bytes": 2871,
+      "path": "src/fire_agent_demo/dynamic_state/reconciliation.py",
+      "sha256": "4710469f392680166f4e1342a0889c6b4c76d03632d92af58a90a0d69d9d2a15"
+    },
+    {
+      "bytes": 1808,
+      "path": "src/fire_agent_demo/dynamic_state/schema.py",
+      "sha256": "2e1dd287de5642b3a9e27c0f430f7656c4a8dde7803ce8db87d1ed6ec8b8bdf8"
+    },
+    {
+      "bytes": 9500,
+      "path": "src/fire_agent_demo/dynamic_state/seed.py",
+      "sha256": "323f7159bec8f681f3328e042dadbe5396fac4480c644e6bcdd7fc97c4762431"
+    },
+    {
+      "bytes": 6945,
+      "path": "src/fire_agent_demo/dynamic_state/simulator.py",
+      "sha256": "ac1fead3440686b649cad24e75d21ffbbca57974f856f082f2412d6139433ff1"
+    },
+    {
+      "bytes": 12418,
+      "path": "src/fire_agent_demo/dynamic_state/temporal.py",
+      "sha256": "4b05628215be1712caf1a5eefe5319636b4a1977340f1ad4f2df609c313e2177"
+    },
+    {
+      "bytes": 3521,
+      "path": "src/fire_agent_demo/dynamic_state/tools.py",
+      "sha256": "b4859a3ee463f3b74b2b3c2602b19a8186591dfd6ad3fdd42444fe077a71fa9d"
+    },
+    {
+      "bytes": 1383,
+      "path": "src/fire_agent_demo/evaluation/__init__.py",
+      "sha256": "2f1ae3df892f5cb1c0fbd5f02a8782cf5d73493fdd63b17ed4727d9082862b9a"
+    },
+    {
+      "bytes": 23984,
+      "path": "src/fire_agent_demo/evaluation/ablation.py",
+      "sha256": "e6a4ccb307ca7312a259b3a280bcb28c52d459065c2d7a2cd065fa6c62789b05"
+    },
+    {
+      "bytes": 775,
+      "path": "src/fire_agent_demo/evaluation/common/numeric_helpers.py",
+      "sha256": "5041347244b42ae8ae3a07106b978a212501408afa6d0786f317104b0ae70828"
+    },
+    {
+      "bytes": 337,
+      "path": "src/fire_agent_demo/evaluation/escp/__init__.py",
+      "sha256": "b7f483145f1acc14628a21d3dd31c541429168bac156f09ab6342e466f8be697"
+    },
+    {
+      "bytes": 7612,
+      "path": "src/fire_agent_demo/evaluation/escp/case_metrics.py",
+      "sha256": "94996a2cda6355eef814d991d1377f5fd3b8a7e208841185f24b98a55c9f7583"
+    },
+    {
+      "bytes": 4709,
+      "path": "src/fire_agent_demo/evaluation/escp/failure_analysis.py",
+      "sha256": "68af37985cee54b0152a15f5af876a7100e1b3c2a3a843e84a9e36066c51a6c6"
+    },
+    {
+      "bytes": 18856,
+      "path": "src/fire_agent_demo/evaluation/escp/full_pipeline_robustness.py",
+      "sha256": "5a80bffeb790ff02570bb0feaa22345fa6eee42c55cbe90fc31c71f785ca588d"
+    },
+    {
+      "bytes": 3520,
+      "path": "src/fire_agent_demo/evaluation/escp/integration_lineage.py",
+      "sha256": "a262cf31c5971013d7d3fba3a8ff31334a75ad3e0a3fbd8ed890cc139bd0018d"
+    },
+    {
+      "bytes": 21275,
+      "path": "src/fire_agent_demo/evaluation/escp/manifest.py",
+      "sha256": "79124b4769e73cccda976921eb6c5da3688d6a21c5712f24b97a73eecf5ccd27"
+    },
+    {
+      "bytes": 5762,
+      "path": "src/fire_agent_demo/evaluation/escp/methods.py",
+      "sha256": "d4ea038e2b112fa8a73e83a3d005a595b5125a201788216b5cbe22fd0f8adcad"
+    },
+    {
+      "bytes": 1867,
+      "path": "src/fire_agent_demo/evaluation/escp/metrics.py",
+      "sha256": "b0e0ebbd3e80feb6dd3c94de944c15cb96e63a67a54f323d3fcac6be91365f69"
+    },
+    {
+      "bytes": 21869,
+      "path": "src/fire_agent_demo/evaluation/escp/readiness.py",
+      "sha256": "05d6625bed66db28a4d01a61ff080a743b491a4b338f6a415c25f4439257cddf"
+    },
+    {
+      "bytes": 1930,
+      "path": "src/fire_agent_demo/evaluation/escp/robustness.py",
+      "sha256": "e4be457d2763a854499628168ed9615b3cec1b32e07082df389268d48eab2717"
+    },
+    {
+      "bytes": 3624,
+      "path": "src/fire_agent_demo/evaluation/escp/split_metrics.py",
+      "sha256": "4473bbabd4dbcb7cc1b6dea3b3c29036142a28105b78feee05b4b522e23d5a94"
+    },
+    {
+      "bytes": 3647,
+      "path": "src/fire_agent_demo/evaluation/escp/statistics.py",
+      "sha256": "c1d2216b76966ecc7e15747fdb0a293ae3352924ed9f3215a8833179de425abc"
+    },
+    {
+      "bytes": 66,
+      "path": "src/fire_agent_demo/evaluation/external/__init__.py",
+      "sha256": "7268f31b1ea3d22bed5e3904a8fee5e9047f476e875cc16bbe74d9a0a4119d4f"
+    },
+    {
+      "bytes": 306,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/__init__.py",
+      "sha256": "d8cdffc9e27170739d5d8c474bad6d54dc0b99bbfeb622220d0baa9412e1b589"
+    },
+    {
+      "bytes": 119,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/__main__.py",
+      "sha256": "0912e27699d0b4f6631c391a73bb85361b2486c11221ca76e79bb7f823f72fba"
+    },
+    {
+      "bytes": 10983,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/adapter.py",
+      "sha256": "de10ae88ac8163117c2bc42b7d4d1c8ed01bd0a66f2bafd1404a5e6d589dd7a8"
+    },
+    {
+      "bytes": 6499,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/aggregation.py",
+      "sha256": "c47878ed5eb00fe8ec0e8b60a33e17d49b7001d78771b2ed7028d5acc231e1af"
+    },
+    {
+      "bytes": 1951,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/calibration.py",
+      "sha256": "8c605f4211695a1b2af428aca1bd61c0689d7520aa7882a00161ac62bf0140bd"
+    },
+    {
+      "bytes": 4450,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/case_builder.py",
+      "sha256": "993fd1bca36d550913b28c841498692e6bf35763c28dad9d5a03cfa68715aba0"
+    },
+    {
+      "bytes": 7857,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/comparison.py",
+      "sha256": "eed7b0db5f80fa49cbef781305125da0e1d2c4c87f063c3ae486a78db10d26de"
+    },
+    {
+      "bytes": 12578,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/config.py",
+      "sha256": "4244d7f75657ac379e45f8ab53ff098bfecd53d2a0a5cc8c7ce7dad4c1c927fc"
+    },
+    {
+      "bytes": 1511,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/constants.py",
+      "sha256": "af72dc8e7f39914d032b0ca2d54c378aed22fa81fb47c5fe9c1b4887326aabfb"
+    },
+    {
+      "bytes": 4180,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/contracts.py",
+      "sha256": "7d8c376ed76ff6fed707e63b9eccf3f6cbadc24ed03f3d375edd1d3e925e3793"
+    },
+    {
+      "bytes": 1803,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/expected_output_builder.py",
+      "sha256": "7fd3d789fe8cc16ee4e87dfd2c781d0d9ce52221ee8511e606dda6e27d40afdf"
+    },
+    {
+      "bytes": 3754,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/io.py",
+      "sha256": "b53a0c5b1b3c6ff59e3ef422be79d85c68b020f7ea73822c47bc2e935dc61457"
+    },
+    {
+      "bytes": 1205,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/judge_factory.py",
+      "sha256": "9fc97dcaf4886bbe975e95637b5e8d020b87d71151f1b024d2d825111e045303"
+    },
+    {
+      "bytes": 232,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/__init__.py",
+      "sha256": "11be913e1d21b832885e7adb81f4a37a09b23e322f17685326b4b62915165c63"
+    },
+    {
+      "bytes": 1290,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/briefing_completeness.py",
+      "sha256": "0cedf4b1d15d47aebd61eb3c332e05d9d53c8ba144421cffa5b8a76d16217a6e"
+    },
+    {
+      "bytes": 1409,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/emergency_correctness.py",
+      "sha256": "c1f54252df67576f7e008ea12543c624e537aec39fad8fd73db80c0b4eba1d82"
+    },
+    {
+      "bytes": 831,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/hitl_reason_quality.py",
+      "sha256": "a5f8565ff35cc01406a2f34200705ac4214a7b7d3e994b8a15309541110a8497"
+    },
+    {
+      "bytes": 920,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/safety_boundary_communication.py",
+      "sha256": "1ce847b29c1808f5e6127dd2eae157ce19c511c698099d0008d879be4d8bdb8a"
+    },
+    {
+      "bytes": 4285,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/standard_metrics.py",
+      "sha256": "e3bfdc103d1af78da4cb87e2592bba68e4d8466f5d8c5554b3178e8390230d12"
+    },
+    {
+      "bytes": 1448,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/models.py",
+      "sha256": "509041b7b0f0974261f3710d58703d11317614568bb1b7ac46b2ad39614fe805"
+    },
+    {
+      "bytes": 129,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/providers/__init__.py",
+      "sha256": "a9a246c2ba4a7e6b4e419c8fe9d84f9756c280b033db92b516c79184b3509d19"
+    },
+    {
+      "bytes": 2419,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/providers/mock_judge.py",
+      "sha256": "2e92995db4c937dc2ba359349e266cce4f3daee54f8180ffe0a8f4f3267a0bc8"
+    },
+    {
+      "bytes": 3956,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/providers/openai_compatible_judge.py",
+      "sha256": "1f6e30f899d4751c7a154855dfc08ed5a4cfb7070b0a4983f249596cd61861b9"
+    },
+    {
+      "bytes": 3945,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/reporting.py",
+      "sha256": "2289339338e229aa54f987b1237f0fb4a34498ce854422ad3ecfa0c962e4e3f3"
+    },
+    {
+      "bytes": 3979,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/result_freeze.py",
+      "sha256": "e85c004b10b3f4ec27c73937c03e4f845a6a61ca096780f8c4aaef3f597872cb"
+    },
+    {
+      "bytes": 1909,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/result_writer.py",
+      "sha256": "8639754fd69d10e49a529858b740cacb4d2353570c43431f7f19822dd08672e9"
+    },
+    {
+      "bytes": 28960,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/runner.py",
+      "sha256": "5f3e44d04c1278473ab4f06ffa7c1743a0b2e924a2c6b81de427581382a330b0"
+    },
+    {
+      "bytes": 10770,
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/schema_validation.py",
+      "sha256": "4e3058d73c244bfe57d7a78a524d54fcea273f3d48ccce7fae85e7696f16b36e"
+    },
+    {
+      "bytes": 1816,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/__init__.py",
+      "sha256": "f8da641d6a190051bbcde1bad58576480412aae7713fc4e52b84eedc41104341"
+    },
+    {
+      "bytes": 0,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 6591,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/citation_adapter.py",
+      "sha256": "88c4193e89a8466e31ea127f8300dfc01dd5f5698fc981c252e0033fa7f14a43"
+    },
+    {
+      "bytes": 41313,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/pipeline_labels.py",
+      "sha256": "8451aba0c6f9491742b68b3f021dcfeb6c4367d86613002e16239c9a43ed9e36"
+    },
+    {
+      "bytes": 6245,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/profile_labels.py",
+      "sha256": "b13f534cd21c876847312d0e85d13ad0884994ff4289b16ecce57ada48e74f20"
+    },
+    {
+      "bytes": 10146,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/support_binding.py",
+      "sha256": "5a58319b2d1f2961853433e0da37b07b93e49a1c0409f0a8d0b6dc153438d139"
+    },
+    {
+      "bytes": 0,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 5197,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/artifact_paths.py",
+      "sha256": "5b260597b1c9a24725c6015f65ff2f5d4a0e4c6daceb6a07a7b793e1c766d5f6"
+    },
+    {
+      "bytes": 1350,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/io.py",
+      "sha256": "afa30fc895817f7bb4ced38767cf12fea185ca7e189dcc40a6e0da5ab204e320"
+    },
+    {
+      "bytes": 9146,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/schema.py",
+      "sha256": "c13db56d2127a7f1267da2a5e9e0ff83225032133689e1831d7dd557bd4cd249"
+    },
+    {
+      "bytes": 15375,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+      "sha256": "2325e2de556d6624e9613d2eb2ddf6c81e9fb82ba4140a605e6b989dbe641973"
+    },
+    {
+      "bytes": 1185,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/trace_layers.py",
+      "sha256": "ca315b8fbefc551a42cbaa2364776d6b1b5f0f78a0210ae0e7e412cc9763bb96"
+    },
+    {
+      "bytes": 0,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/datasets/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 14502,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/datasets/converters.py",
+      "sha256": "9d253cdef80afed75df8e01e5e1e51553834dfad320845debaf9c3127e521f2c"
+    },
+    {
+      "bytes": 19693,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/datasets/seed_curated_builder.py",
+      "sha256": "77a43ee240cadb79f327c4732c2f5106c5898232e0dd9724e59ddb0622835a4f"
+    },
+    {
+      "bytes": 0,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/execution/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 50254,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/execution/prediction_export.py",
+      "sha256": "1282dde13e56e8fd465aa0fe681ebd41d442df9d1a66cb42dca8a6ad75d3f2a5"
+    },
+    {
+      "bytes": 21474,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/execution/runner.py",
+      "sha256": "0edc3ee4a0ef39a520340fe47957b806e75445876155f94971c481af995c2a51"
+    },
+    {
+      "bytes": 8730,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/gold_adapter.py",
+      "sha256": "9e2bde52f5fe68f86e682d8e4676ff1cffba9bc7786e60c972d77bdc06f23136"
+    },
+    {
+      "bytes": 0,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/methods/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 11320,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/methods/ablations.py",
+      "sha256": "140048cbb6a60d194b01399955d5d135c5731a73bc95f126c12de82502cce8d2"
+    },
+    {
+      "bytes": 7524,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/methods/baselines.py",
+      "sha256": "6feb123f7068b46fc590c48687a47a1dc43518c08a8f4310033726cb89fb8017"
+    },
+    {
+      "bytes": 5854,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/methods/causal_ablations.py",
+      "sha256": "ce17e078efb3d6bed308f7acbbcf0bbfb564b4ef920da6b05bc0ea5670b8d5c1"
+    },
+    {
+      "bytes": 0,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 6942,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/error_analysis_report.py",
+      "sha256": "e5eb5a9571ed2d8b8cd706d155fc9f564a2b10139cd1ff3cee6b24620ce9ad26"
+    },
+    {
+      "bytes": 15639,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/paper_report.py",
+      "sha256": "388ff0280a2bbb77274051cfcd0a455db1bfba7c2491c9b0d8ea198885022f0a"
+    },
+    {
+      "bytes": 14451,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/result_registry.py",
+      "sha256": "c30a78f94ef5922e023d642da58c6fc295d29e45eb275903cbc8b86c789f37c9"
+    },
+    {
+      "bytes": 28227,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/tables.py",
+      "sha256": "8738d5763c9d977874d1290ec69a7c490419b68a2c78b30540c91a6660a53210"
+    },
+    {
+      "bytes": 0,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 18134,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/evaluator.py",
+      "sha256": "4ac9f6ba35e2215d70a2abf8368638d0098a629e5b64780d4f1332c8f6613cbd"
+    },
+    {
+      "bytes": 2664,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/label_coverage.py",
+      "sha256": "7a4d5f838325fe2c123f5698557eb8be7d6c62effc75ffb9fe2eae06ed197ab5"
+    },
+    {
+      "bytes": 30344,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/metrics.py",
+      "sha256": "6808550195c1b7ef69d9f0fb108fe316c3bc0707ca26857ae1d7098248f16b44"
+    },
+    {
+      "bytes": 5056,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/safety_gates.py",
+      "sha256": "55cd54137a8dc6181e247a4ee4d63fbbb0aa0406cf59c9bf4e8a45f76937f37f"
+    },
+    {
+      "bytes": 59,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/statistics/__init__.py",
+      "sha256": "9428ae0dc201b0f0143a81ca5859322e06adaea73faf3485e64047b69d221f53"
+    },
+    {
+      "bytes": 2750,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/statistics/bootstrap.py",
+      "sha256": "00976eb0bee91242326fa3bce14c25c8b660906cdfd39c10f4757a85c8b5c36d"
+    },
+    {
+      "bytes": 4482,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/statistics/weight_sensitivity.py",
+      "sha256": "5020fb96f25e2315922f0228ccc87ec9fc1f48f95c62b990566c15bd0236aa78"
+    },
+    {
+      "bytes": 0,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 4121,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/agreement.py",
+      "sha256": "76cd61b2baad93c5a80a491cec60a933630b9b1df53e25c94c82f85654b78c24"
+    },
+    {
+      "bytes": 15979,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/asset_validation.py",
+      "sha256": "ef7a2f4c7aed42fec09fd907aa6bf6cdff2420678f789342ba1728fb0fdd9e9a"
+    },
+    {
+      "bytes": 6567,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/dataset_quality.py",
+      "sha256": "ce9bf0d2e009a381f233c8cd379493f7e58144066592b34f38b9fedfe0b35c9d"
+    },
+    {
+      "bytes": 4593,
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/support_grounding_audit.py",
+      "sha256": "91718c542c60df234a3a70b06bf4ee3719b5108f35e18d7a7a5a0aef7f3209ae"
+    },
+    {
+      "bytes": 5350,
+      "path": "src/fire_agent_demo/evaluation/freeze/__init__.py",
+      "sha256": "265398af4d1fd1bc81a74b4e15852ef311d075b0274d3bcbe976d50d698a44b5"
+    },
+    {
+      "bytes": 7163,
+      "path": "src/fire_agent_demo/evaluation/freeze/checksum_validator.py",
+      "sha256": "7ad1b59518c53b168aaa220d4a83adedb80c4e90047e2fb239eb9118f52c49ab"
+    },
+    {
+      "bytes": 1854,
+      "path": "src/fire_agent_demo/evaluation/freeze/commit_validator.py",
+      "sha256": "fb9ad1cf982f1bd278811e13958cf48e68201ff945a6c9d809f6744b4d87cd30"
+    },
+    {
+      "bytes": 5155,
+      "path": "src/fire_agent_demo/evaluation/freeze/deterministic_validator.py",
+      "sha256": "7f8555879f2be2d0dc5c3dc96eea5c26e2b3690bedf8368d4557741d2c569046"
+    },
+    {
+      "bytes": 7939,
+      "path": "src/fire_agent_demo/evaluation/freeze/experiment_manifest_validator.py",
+      "sha256": "3df6dc09683f867b534a2dce0630f88f1b65062aa5d7e6db7ecc0e09f2dc5eb9"
+    },
+    {
+      "bytes": 87551,
+      "path": "src/fire_agent_demo/evaluation/freeze/freeze_status_consistency_validator.py",
+      "sha256": "52318be801a76f51c9a555ea116469c958a3a7a20d306d97ecd240b6853e68b0"
+    },
+    {
+      "bytes": 4821,
+      "path": "src/fire_agent_demo/evaluation/freeze/leakage_validator.py",
+      "sha256": "487d60af8c9ade1ee215cc8c6fa2f24add374af39a065c70dd46e3e7030ed33c"
+    },
+    {
+      "bytes": 8061,
+      "path": "src/fire_agent_demo/evaluation/freeze/manifest_builder.py",
+      "sha256": "358403dc1284d99b7f609b9aef46276d7f8667964d8caec4c71fc33b7c7246a7"
+    },
+    {
+      "bytes": 7151,
+      "path": "src/fire_agent_demo/evaluation/freeze/mock_formal_validator.py",
+      "sha256": "5b32938af38a6fc496159fd99d6137d0e3d91fbbb45f29cf2a8eb410e87c71be"
+    },
+    {
+      "bytes": 80598,
+      "path": "src/fire_agent_demo/evaluation/freeze/orchestration.py",
+      "sha256": "5000e6415b41210f4bd6231fd73e183d69c999baee9cdd04e78935b3a8f4eda7"
+    },
+    {
+      "bytes": 3418,
+      "path": "src/fire_agent_demo/evaluation/freeze/path_context.py",
+      "sha256": "272056da7d136a85b3da55494e5ec919902e58496f729a0047bca593fb943309"
+    },
+    {
+      "bytes": 3982,
+      "path": "src/fire_agent_demo/evaluation/freeze/path_roots.py",
+      "sha256": "942c163deaec3ea5c19fe450fb64b4dc99486576c23c618d00f31490f1240d1e"
+    },
+    {
+      "bytes": 15024,
+      "path": "src/fire_agent_demo/evaluation/freeze/performance_integrity_validator.py",
+      "sha256": "ef50e34cfba9d9c29fcb19a3d69b583ec3cbf2fc40bc5e0a00920ff728fd7e72"
+    },
+    {
+      "bytes": 11162,
+      "path": "src/fire_agent_demo/evaluation/freeze/plan.py",
+      "sha256": "cce2a9049d5186b8856161f58c847c58c89f388584fb218e2b588c8785c17199"
+    },
+    {
+      "bytes": 3991,
+      "path": "src/fire_agent_demo/evaluation/freeze/preflight.py",
+      "sha256": "1266b056375fd5537e0250e4d6f418963df8e6bea1f5b2d4d67af84b0869addb"
+    },
+    {
+      "bytes": 4252,
+      "path": "src/fire_agent_demo/evaluation/freeze/publish_lock.py",
+      "sha256": "66e63fd6f73d7638e8b96d7c0f54e360388611cedda6a1d34e32a6bf36b57dfe"
+    },
+    {
+      "bytes": 35430,
+      "path": "src/fire_agent_demo/evaluation/freeze/publish_validator.py",
+      "sha256": "eff54ffa9f380e29f130848d77f3365781d17fa385756c184f00acd23bb61308"
+    },
+    {
+      "bytes": 1342,
+      "path": "src/fire_agent_demo/evaluation/freeze/publisher.py",
+      "sha256": "536e5098eb823f5603b4250c2d1c9baaa2dd38e9393a94f31aaf9854062a5f08"
+    },
+    {
+      "bytes": 13152,
+      "path": "src/fire_agent_demo/evaluation/freeze/report_sync_validator.py",
+      "sha256": "aebdd2fa8b5d137a1961709799ef9f912fbb3deaa4c20f61c61a230ccc566347"
+    },
+    {
+      "bytes": 2050,
+      "path": "src/fire_agent_demo/evaluation/freeze/required_validators.py",
+      "sha256": "08daba7758f277f43dc6375608b351ea4130847675efdd031f68389df1136019"
+    },
+    {
+      "bytes": 6984,
+      "path": "src/fire_agent_demo/evaluation/freeze/resource_manifest_validator.py",
+      "sha256": "ae1930bd3c06cf881bb2b5e0758e2a63bbeaf0925652bc2b8a527c804f3bf53a"
+    },
+    {
+      "bytes": 5309,
+      "path": "src/fire_agent_demo/evaluation/freeze/runtime_config_validator.py",
+      "sha256": "333e8c9f4d0c34b62700b64ab273126ecd21d6b4117b4d12d82b673a333a8877"
+    },
+    {
+      "bytes": 2871,
+      "path": "src/fire_agent_demo/evaluation/freeze/staging.py",
+      "sha256": "72108056443bf0ac82397a0b0acee564a596607e17fdd0d51fca7f34d7773ad2"
+    },
+    {
+      "bytes": 11242,
+      "path": "src/fire_agent_demo/evaluation/freeze/validator_runner.py",
+      "sha256": "f2cb7a4c0bc1169c2663666534b9bfae518e466223aec732ab9282067bc8880b"
+    },
+    {
+      "bytes": 4902,
+      "path": "src/fire_agent_demo/evaluation/interop/method_run_manifest.py",
+      "sha256": "8240c9b553af26ee5dee2b23eaf8861dd1567d0bb788564a051029dba50b8719"
+    },
+    {
+      "bytes": 6695,
+      "path": "src/fire_agent_demo/evaluation/metrics.py",
+      "sha256": "c1a3ab8a6d613011eb51c3488a4ac0726aacd150d8b7e0948cf2d4b7b2a7de65"
+    },
+    {
+      "bytes": 216,
+      "path": "src/fire_agent_demo/evaluation/module_tracks/__init__.py",
+      "sha256": "fbb3eacd01a499164bbba32cdb0cabd864c304b9ca745f51cc3b343574602c36"
+    },
+    {
+      "bytes": 530,
+      "path": "src/fire_agent_demo/evaluation/module_tracks/base.py",
+      "sha256": "68a6480222702cf11caff06e836d280e0be9f1c89a470a9c47ce4b8de4671ae3"
+    },
+    {
+      "bytes": 3884,
+      "path": "src/fire_agent_demo/evaluation/module_tracks/benefit.py",
+      "sha256": "04b946e8c3c43a3d4643a3913822673d34b337be4753ae7a14d3f6e24cc2aa1e"
+    },
+    {
+      "bytes": 2251,
+      "path": "src/fire_agent_demo/evaluation/module_tracks/metrics_common.py",
+      "sha256": "c03c3ac9a38a4ec5ce92f0de4aec6c31a39e24fa87a4e1bd566834bb8f525d03"
+    },
+    {
+      "bytes": 18982,
+      "path": "src/fire_agent_demo/evaluation/module_tracks/registry.py",
+      "sha256": "c93d9b0637d2f0431e7641ea6865c738e85762f91e007b9bd135a9a42de221a0"
+    },
+    {
+      "bytes": 6559,
+      "path": "src/fire_agent_demo/evaluation/module_tracks/report_builder.py",
+      "sha256": "86bc51e8148dddcb4a8329b2d4ae2e86fba8a23b1d93f5597957181597621c3a"
+    },
+    {
+      "bytes": 14639,
+      "path": "src/fire_agent_demo/evaluation/report.py",
+      "sha256": "6270f4f6a7bb7dd1df21172ffdabd81e95d305de2ac4ca344424bb635d804835"
+    },
+    {
+      "bytes": 373,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/__init__.py",
+      "sha256": "c781aa090def4abb1fb74519b9269034952b00050bc099200c6e05e5c3547fcb"
+    },
+    {
+      "bytes": 9908,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/checkpointing.py",
+      "sha256": "580df5b08a6864fb0958a4f440c438cc079f490bc27b08ec311a054024d795ec"
+    },
+    {
+      "bytes": 27492,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/comparison.py",
+      "sha256": "1fb8302bf04d75cedeb52aa85e294bc67852b20c26c246bfc74e339c8bbc1204"
+    },
+    {
+      "bytes": 11829,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/config.py",
+      "sha256": "704d08c269c0231ebd8d35a984509163df15bf89d7cd08cff85c86d25da708ad"
+    },
+    {
+      "bytes": 18539,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/effective_contract.py",
+      "sha256": "efe8c5d28f4c7ff068ddaf7066e60d02154f56b6f1bc3e9360919162a120f7ba"
+    },
+    {
+      "bytes": 5619,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/formal_gate.py",
+      "sha256": "cea88dad69a8bf59d9ec69db166c29095fadb65ef9ab885f37752e81ceb1bb98"
+    },
+    {
+      "bytes": 6152,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/performance.py",
+      "sha256": "960a3c01d24c53a75c2180bd9a707db94bdef33e58e55f2c2dac820d40d66f24"
+    },
+    {
+      "bytes": 17279,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/readiness.py",
+      "sha256": "34da6dd5fca1a76891ab723d73988a986e0d6d0832547e0d139476333e04eb36"
+    },
+    {
+      "bytes": 14790,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/registry.py",
+      "sha256": "1cdc274d2b87daf6b6e040c4da96fbd6b39fc1bc0c453ad7ae71a4b6f7fd82cd"
+    },
+    {
+      "bytes": 4267,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/reporting.py",
+      "sha256": "2841d6f402cf06d60c66ad37fe7a5df54392849852d3e1e103648be5518a029e"
+    },
+    {
+      "bytes": 5863,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/resume_integrity.py",
+      "sha256": "d72393e737734b256aa81a349cab720e475f328ff60bb9b19eda9fb47fed8525"
+    },
+    {
+      "bytes": 61942,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/runner.py",
+      "sha256": "018a3d47acd258230341b0620373c7f57d80e6cf4664379bf7f882b477616ed1"
+    },
+    {
+      "bytes": 2519,
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/scheduling.py",
+      "sha256": "101ff770867af67937bf0afadc5753d7b3b40dfc3ee77574f5400f984bf9c3c2"
+    },
+    {
+      "bytes": 6959,
+      "path": "src/fire_agent_demo/evaluation/scenario_matrix.py",
+      "sha256": "91243a29981599f6a5bb868b6e537b7ff840e4df986ddd256a1f75bc06be2759"
+    },
+    {
+      "bytes": 466,
+      "path": "src/fire_agent_demo/events/__init__.py",
+      "sha256": "cb65bae01117b57e25e3702bf80a5cc6af1a051f5d369e4f517840ec6963ef50"
+    },
+    {
+      "bytes": 26312,
+      "path": "src/fire_agent_demo/events/threshold_event_simulation.py",
+      "sha256": "2e12b27c558dc0b67da6b2820b42a9c77a7da484b6a9516d09471d6f10aed8b1"
+    },
+    {
+      "bytes": 52,
+      "path": "src/fire_agent_demo/foundation/__init__.py",
+      "sha256": "715f7582195bd5c977af866d2173322194d5bbe54113ba27ea89ab7b110a9522"
+    },
+    {
+      "bytes": 28166,
+      "path": "src/fire_agent_demo/foundation/data_pipeline.py",
+      "sha256": "c8d5f027899cc38b6ef0047e3e48e1a8e27eee8655f16898220c06ebe0ec3d5c"
+    },
+    {
+      "bytes": 9398,
+      "path": "src/fire_agent_demo/foundation/database.py",
+      "sha256": "531cc35a9b2ea054afb01a558cb305cc256b00165350bb1d726dec65e4a9d995"
+    },
+    {
+      "bytes": 13398,
+      "path": "src/fire_agent_demo/foundation/ingestion_plan.py",
+      "sha256": "c3abea1affd5a0912b1b9140e2ac17b5c52b02085274a9849fb33c18519d2f29"
+    },
+    {
+      "bytes": 7758,
+      "path": "src/fire_agent_demo/foundation/kg_builder.py",
+      "sha256": "271bfcff5b522d51f24f3d668e8fb4bbbd3854acf476274721c6cae8f7f394f3"
+    },
+    {
+      "bytes": 19028,
+      "path": "src/fire_agent_demo/foundation/kg_rebuild.py",
+      "sha256": "e8f5187974c67db9f3cffb54472ce96349a07e288f3115738078e250e797762b"
+    },
+    {
+      "bytes": 8857,
+      "path": "src/fire_agent_demo/foundation/ocr_pipeline.py",
+      "sha256": "6d4da7e9cefd73d630a5c3d626c29ba39d3aa58ecb2d704566adf2b99a5a2783"
+    },
+    {
+      "bytes": 10772,
+      "path": "src/fire_agent_demo/foundation/review_queue.py",
+      "sha256": "cc82198f1ee02e22f9989bf880575fd294d5fd34e06f7d087cfbb3fdca4864ac"
+    },
+    {
+      "bytes": 8115,
+      "path": "src/fire_agent_demo/foundation/source_quality.py",
+      "sha256": "5f3bd6d37816e172003eea6d8d60a38b22a133ff54ed3a12efe303ff4c0362ba"
+    },
+    {
+      "bytes": 11791,
+      "path": "src/fire_agent_demo/foundation/static_asset_builder.py",
+      "sha256": "5efc6352f7aa4f918030faecd78f7ffb3746c4b2174e92272fa32b0d37afd0fb"
+    },
+    {
+      "bytes": 20744,
+      "path": "src/fire_agent_demo/foundation/static_refresh_workflow.py",
+      "sha256": "f14baf7afa99b9a3414de4b09669f6af1f15142db35e278be78b3560582d21ef"
+    },
+    {
+      "bytes": 30555,
+      "path": "src/fire_agent_demo/foundation/static_update.py",
+      "sha256": "b7b3cfaee137bbe8029f338a45991589ed3ed45d70f31e225946b85a1f35eff8"
+    },
+    {
+      "bytes": 454,
+      "path": "src/fire_agent_demo/input/__init__.py",
+      "sha256": "433c3a41063f55fbdc5978c0d524862ea8f0d999274e72d9a7e44379bd50b55d"
+    },
+    {
+      "bytes": 7660,
+      "path": "src/fire_agent_demo/input/canonicalizer.py",
+      "sha256": "cbd79bcd55b58ee2580bddeddbff2cb07a9be54fda6873450d2515a828e03d78"
+    },
+    {
+      "bytes": 4271,
+      "path": "src/fire_agent_demo/input/pattern_registry.py",
+      "sha256": "d1d3088cc861a49cf58cf280c74549c8e0103e47ecef0ab7bcce92b1bbdcf4c6"
+    },
+    {
+      "bytes": 684,
+      "path": "src/fire_agent_demo/input/query_term_builder.py",
+      "sha256": "55a2f0808e3b7e9de8feff84a484270038afdfb0ba9c75f0445fa84c1c04e6c7"
+    },
+    {
+      "bytes": 40459,
+      "path": "src/fire_agent_demo/input/scenario_parser.py",
+      "sha256": "f02af537a1158ea354a3d428095795340812bba1209f003506876a6d34358e79"
+    },
+    {
+      "bytes": 860,
+      "path": "src/fire_agent_demo/input/schemas.py",
+      "sha256": "2ae148820fcd1b941867517559fe7bcac98dd4cfa1b79df51419165f843c359f"
+    },
+    {
+      "bytes": 2049,
+      "path": "src/fire_agent_demo/input/validator.py",
+      "sha256": "5cf07d151562c38b4bd2d0c5d0de19f624cff57202e4bfcfb30d720a16d77276"
+    },
+    {
+      "bytes": 2059,
+      "path": "src/fire_agent_demo/input/vocabulary.py",
+      "sha256": "de2a6b874f7e00735ede1aead70a50b483575753d6b66d0e5ae68b78e5aeb129"
+    },
+    {
+      "bytes": 295,
+      "path": "src/fire_agent_demo/knowledge/__init__.py",
+      "sha256": "44d0e9ebe16be8ba51a7295dc3410d4d8c965963b35326ce4adbe32f470b66c8"
+    },
+    {
+      "bytes": 19941,
+      "path": "src/fire_agent_demo/knowledge/evidence_bundle.py",
+      "sha256": "2550d35c673997c68ba76947d1e1bc7ee2bf176e92bc1ce843f1d409794b72b2"
+    },
+    {
+      "bytes": 40273,
+      "path": "src/fire_agent_demo/knowledge/evidence_retriever.py",
+      "sha256": "e989450c893437bf4fbfa65dd28017a24b3c2b2851cfc0ac443c85b8cdc51441"
+    },
+    {
+      "bytes": 13499,
+      "path": "src/fire_agent_demo/knowledge/evidence_trace.py",
+      "sha256": "a218d5dfe82333afe106aa074c4cbd02ff86cc21004acd1093e35aa4ce06859f"
+    },
+    {
+      "bytes": 14466,
+      "path": "src/fire_agent_demo/knowledge/rule_matcher.py",
+      "sha256": "14a21c24edd238dc64bf7ad8f5c085d0002cadccd0add000bd2c1c3235644aac"
+    },
+    {
+      "bytes": 763,
+      "path": "src/fire_agent_demo/llm/__init__.py",
+      "sha256": "21ea9459e1c84e729634dd00257c9b976fc171da2a08e99950ce81872b1fd160"
+    },
+    {
+      "bytes": 13967,
+      "path": "src/fire_agent_demo/llm/client.py",
+      "sha256": "97f0c4200131f65e1843a46450a344b7716adebc1509012709d427418720398e"
+    },
+    {
+      "bytes": 16310,
+      "path": "src/fire_agent_demo/llm/config.py",
+      "sha256": "8bc5b87a365b270938be6c84d71daa9a8a90345bcb2cc6eeaac5692000cd0bc4"
+    },
+    {
+      "bytes": 6323,
+      "path": "src/fire_agent_demo/llm/contracts.py",
+      "sha256": "8a12fe89c13cdb378ee4c89bb3546be497e2a44bb4b9c14ccb2946c3b63f544e"
+    },
+    {
+      "bytes": 915,
+      "path": "src/fire_agent_demo/llm/factory.py",
+      "sha256": "6addc8b7fed046a970b76b76671b76a1e8f34ea26e21abbd06f60d2cc7854c32"
+    },
+    {
+      "bytes": 2677,
+      "path": "src/fire_agent_demo/llm_boundary.py",
+      "sha256": "90aec36f36c4563d116b2a77bbffbb7ac5041897dd2bc3ffc59939b28b2597ef"
+    },
+    {
+      "bytes": 297,
+      "path": "src/fire_agent_demo/paths.py",
+      "sha256": "db6c09a1fdfec8f0b4d62ae92145bae6acae2484ab418e4350f3c1f2d1ad209e"
+    },
+    {
+      "bytes": 1475,
+      "path": "src/fire_agent_demo/pipeline/__init__.py",
+      "sha256": "adb0c0e4b24a4fb1e778ff1fad18fbd3e95bc5900962e5c565c68d1fadf0c56e"
+    },
+    {
+      "bytes": 2765,
+      "path": "src/fire_agent_demo/pipeline/execution_context.py",
+      "sha256": "db9221f9211062368a2bfb01d8168fdeb682977243b54bb645fff7686e8cdcd2"
+    },
+    {
+      "bytes": 1910,
+      "path": "src/fire_agent_demo/pipeline/llm_usage.py",
+      "sha256": "f5c87d6c0c16c440a8b9afd29289d17f5897b520b349f8a5d21f8091e3230598"
+    },
+    {
+      "bytes": 44081,
+      "path": "src/fire_agent_demo/pipeline/orchestrator.py",
+      "sha256": "941a9201c6631423d7bd488ce493f4071e18d1aefbaab9e977525e25f2b173a6"
+    },
+    {
+      "bytes": 21555,
+      "path": "src/fire_agent_demo/pipeline/stage_contracts.py",
+      "sha256": "5c6165669be8d4effbeb63da4b351d1681ffa7fbc5ba8d30eb8f21efd5207938"
+    },
+    {
+      "bytes": 10000,
+      "path": "src/fire_agent_demo/pipeline/stage_registry.py",
+      "sha256": "b87a8b9dcf54d7a4b3ee7b77efd6e959c4382c321208d44828cf966ebcd9c271"
+    },
+    {
+      "bytes": 14618,
+      "path": "src/fire_agent_demo/pipeline/supervisor.py",
+      "sha256": "24d24e29c2e7b0028657dc06444ae91cd36fa128bfc26f8e174c74924f8c8580"
+    },
+    {
+      "bytes": 2989,
+      "path": "src/fire_agent_demo/pipeline/timing.py",
+      "sha256": "1f8036163ea71be9532d330c4478c030270fb5b382da7845c7bb950c069c9baa"
+    },
+    {
+      "bytes": 456,
+      "path": "src/fire_agent_demo/resource_admin/__init__.py",
+      "sha256": "76d53974da5ab6a3622cecabba0dd2b5abba45f7a2a92530d60080e3ed4e85db"
+    },
+    {
+      "bytes": 84,
+      "path": "src/fire_agent_demo/resource_admin/cli/__init__.py",
+      "sha256": "73179dad531791a0e7ba79c7ea128c7f60747c9e273876f08d7b5f1f4b10c4d3"
+    },
+    {
+      "bytes": 90,
+      "path": "src/fire_agent_demo/resource_admin/cli/__main__.py",
+      "sha256": "8a472eb805237f0308dd711fc151e8249b1fcb70aa7f69dfc28d99ac07723ce8"
+    },
+    {
+      "bytes": 11985,
+      "path": "src/fire_agent_demo/resource_admin/cli/commands.py",
+      "sha256": "5d4bd4d14cedce785f513927aa1e897abd6964859d22069f739f5202388cda4e"
+    },
+    {
+      "bytes": 98,
+      "path": "src/fire_agent_demo/resource_admin/cli/interactive.py",
+      "sha256": "5528568b17fb2c6a94756000d6b959b814697b04744b0f627bd39fbd6b1b23f3"
+    },
+    {
+      "bytes": 4774,
+      "path": "src/fire_agent_demo/resource_admin/cli/parser.py",
+      "sha256": "0d29cd3600918a0a8d8999a1b5fdb7617245547243edf655ccc327dd83a18dfd"
+    },
+    {
+      "bytes": 720,
+      "path": "src/fire_agent_demo/resource_admin/cli/renderer.py",
+      "sha256": "ac98afc3e2d8f88a8872799747b0cac7c6140a2a4a165cab1b197e771987f4b2"
+    },
+    {
+      "bytes": 6656,
+      "path": "src/fire_agent_demo/resource_admin/config.py",
+      "sha256": "413cc5b7525f94787bfda324376079dd113102bccdabb27f5727dd6a7619c358"
+    },
+    {
+      "bytes": 2806,
+      "path": "src/fire_agent_demo/resource_admin/constants.py",
+      "sha256": "e2158afc887685118962fecb685dc199f3127d7599016649507c115e7ddb018d"
+    },
+    {
+      "bytes": 2160,
+      "path": "src/fire_agent_demo/resource_admin/contracts.py",
+      "sha256": "41e589928c054894e7d16df9e1990a79ec0c429cc86726c539147872c011ca8b"
+    },
+    {
+      "bytes": 110,
+      "path": "src/fire_agent_demo/resource_admin/indexing/__init__.py",
+      "sha256": "6e62d97066c5a40684c811d781c2bd839129a5075ffc1355b5d73d50c9848061"
+    },
+    {
+      "bytes": 3690,
+      "path": "src/fire_agent_demo/resource_admin/indexing/action_catalog_indexer.py",
+      "sha256": "01b06849599a60d2c196b60d307f20dd47745e45f1309bed6907035305f3fe98"
+    },
+    {
+      "bytes": 7083,
+      "path": "src/fire_agent_demo/resource_admin/indexing/asset_indexer.py",
+      "sha256": "0c0a50f2d5540af9980ad3a9c64c2ba9e1edea631333dbff15793a0706f8cf8f"
+    },
+    {
+      "bytes": 5423,
+      "path": "src/fire_agent_demo/resource_admin/indexing/bundle_indexer.py",
+      "sha256": "db6e70a0aaa54647dedcfe566514435b967fb5607ad693f270d420aa1442e658"
+    },
+    {
+      "bytes": 6885,
+      "path": "src/fire_agent_demo/resource_admin/indexing/dynamic_resource_indexer.py",
+      "sha256": "9d06076337276d887479efd7ad8ca2471cfbf5cd0a7a2ae390806671de62f306"
+    },
+    {
+      "bytes": 7367,
+      "path": "src/fire_agent_demo/resource_admin/indexing/experiment_indexer.py",
+      "sha256": "22eb747a350d468b2c580889f4f26a360967571ff4568a303fd97a0b677bd4b3"
+    },
+    {
+      "bytes": 7765,
+      "path": "src/fire_agent_demo/resource_admin/indexing/freeze_indexer.py",
+      "sha256": "2aa2a2143a50e8fb44033986d601839ecae567cb2c385f7272aa5c2c153204b9"
+    },
+    {
+      "bytes": 16994,
+      "path": "src/fire_agent_demo/resource_admin/indexing/index_builder.py",
+      "sha256": "3418e9f321311d037f62587dc923f7d1debc5e5ab651b03331f07d8593901d0c"
+    },
+    {
+      "bytes": 745,
+      "path": "src/fire_agent_demo/resource_admin/indexing/path_policy.py",
+      "sha256": "458a7f7eb746ec9162c7f45d42e7c4b8e0a2b08fae96d324eece813b10f11d14"
+    },
+    {
+      "bytes": 3951,
+      "path": "src/fire_agent_demo/resource_admin/indexing/quality_scanner.py",
+      "sha256": "29a3832477bbc068edfcd90512bc77fcd0a4852d1a352012142dc5d3b3ccd32a"
+    },
+    {
+      "bytes": 2103,
+      "path": "src/fire_agent_demo/resource_admin/indexing/relation_builder.py",
+      "sha256": "f8cea84a998ff8cc4c3f6fd14892f54ceea08e575fcdeaa6e2438e37014df7fb"
+    },
+    {
+      "bytes": 4869,
+      "path": "src/fire_agent_demo/resource_admin/indexing/review_indexer.py",
+      "sha256": "69741a02b4f5452b236250942978a4fc61b412a51a9995d2f4f9990a8c802d7d"
+    },
+    {
+      "bytes": 590,
+      "path": "src/fire_agent_demo/resource_admin/models/__init__.py",
+      "sha256": "d816f1a7530c092d5339b0181e168450ce4c8c066dcf7b0c6499db9131b50bb8"
+    },
+    {
+      "bytes": 827,
+      "path": "src/fire_agent_demo/resource_admin/models/asset.py",
+      "sha256": "a40dffed4854e51cd8c2c6db01ed2b7b009b4b97c086574f6fb12a7c811b91f1"
+    },
+    {
+      "bytes": 515,
+      "path": "src/fire_agent_demo/resource_admin/models/bundle.py",
+      "sha256": "7bc7ee2bcf094dce2832560d87f73f8197842a13ab69bd8f4c62539a19b3d055"
+    },
+    {
+      "bytes": 500,
+      "path": "src/fire_agent_demo/resource_admin/models/quality_issue.py",
+      "sha256": "3ac56b66375e97f5b5ace776dbfcdbdf8f03a7fa21dbc145a70c7988ae9d2d22"
+    },
+    {
+      "bytes": 501,
+      "path": "src/fire_agent_demo/resource_admin/models/relation.py",
+      "sha256": "5f365d1076e061cc41e91103bca0a2cf4fdff995b6b06b95fd1ca1caf22dd133"
+    },
+    {
+      "bytes": 523,
+      "path": "src/fire_agent_demo/resource_admin/models/review.py",
+      "sha256": "b14f5f256849e73133a3e770d88c6609ed11deab4985df7166fdf33812c69dfc"
+    },
+    {
+      "bytes": 796,
+      "path": "src/fire_agent_demo/resource_admin/models/snapshot.py",
+      "sha256": "8be7b62ce9f6256ca68c4542b1fcef344c8bc21b95a6ffe50871e1b4c544b828"
+    },
+    {
+      "bytes": 935,
+      "path": "src/fire_agent_demo/resource_admin/services/__init__.py",
+      "sha256": "d0c34e24620dcbc4fed42e9485227c89a5278848dceaeb876e63059886402dbb"
+    },
+    {
+      "bytes": 2116,
+      "path": "src/fire_agent_demo/resource_admin/services/asset_service.py",
+      "sha256": "57554ebb823cfeefdb9837369ad8ce44d6d81776956fda5cc406808e1c1ba37d"
+    },
+    {
+      "bytes": 7821,
+      "path": "src/fire_agent_demo/resource_admin/services/bundle_service.py",
+      "sha256": "08cdb4b0a7cb3e7f2370fe03c77663c06ada34f9dc32606f68e2d71b68e6a7d5"
+    },
+    {
+      "bytes": 535,
+      "path": "src/fire_agent_demo/resource_admin/services/common.py",
+      "sha256": "9fe77ce10bb05b8cd4bb4dedefe6fe078bb22bd1ed7ac6c2b29826d9df90f690"
+    },
+    {
+      "bytes": 4865,
+      "path": "src/fire_agent_demo/resource_admin/services/dashboard_service.py",
+      "sha256": "51ebd77ba53625230a45302c825ecbfa9888c575ad9b9a65a2bf0f04eb914ee4"
+    },
+    {
+      "bytes": 2512,
+      "path": "src/fire_agent_demo/resource_admin/services/experiment_service.py",
+      "sha256": "3383c89cbacc70936ee983cafdfb0ebe74a3c051ad076b23514d300cfcdb9801"
+    },
+    {
+      "bytes": 9856,
+      "path": "src/fire_agent_demo/resource_admin/services/graph_service.py",
+      "sha256": "0a8d565534502e186862e7596dbb2da8353552d094f023c3395bc26902b1936d"
+    },
+    {
+      "bytes": 5959,
+      "path": "src/fire_agent_demo/resource_admin/services/impact_service.py",
+      "sha256": "059ead6957d263cbe8f7fc6a724938496bc763600038f4958d02529719a0f687"
+    },
+    {
+      "bytes": 1501,
+      "path": "src/fire_agent_demo/resource_admin/services/quality_service.py",
+      "sha256": "0373544b4351149819d0f99d9382ead1c0b959295379e64a75003ab9e778483b"
+    },
+    {
+      "bytes": 9829,
+      "path": "src/fire_agent_demo/resource_admin/services/review_service.py",
+      "sha256": "38ac597512261b3adf4e76cafbab23e607f55fd5e69a95bba3984e8e0a1fcd43"
+    },
+    {
+      "bytes": 5532,
+      "path": "src/fire_agent_demo/resource_admin/services/validation_service.py",
+      "sha256": "cd12b6ac003c68cdb05c495ba2b447eb76a34e1aab97f97cd11859d82b08d83e"
+    },
+    {
+      "bytes": 226,
+      "path": "src/fire_agent_demo/resource_admin/storage/__init__.py",
+      "sha256": "3344e06d6b048fe5685209e0fe089668dd4bf9adcc96224db56c91d6be54e8c9"
+    },
+    {
+      "bytes": 1612,
+      "path": "src/fire_agent_demo/resource_admin/storage/database.py",
+      "sha256": "fbd580418dfb629b7c7d37d96613b91f5633dbfd0c026533456e1f5876a9ccce"
+    },
+    {
+      "bytes": 4195,
+      "path": "src/fire_agent_demo/resource_admin/storage/migrations.py",
+      "sha256": "74d8879cbb0644c326a1c2d5f3d6a71a7b4d015254e6fb70f5b0682db542ed8d"
+    },
+    {
+      "bytes": 9932,
+      "path": "src/fire_agent_demo/resource_admin/storage/repository.py",
+      "sha256": "a9e5c65ab689f683b509bdfa1a1985e625df228473ba3cf0bd60363cd9919268"
+    },
+    {
+      "bytes": 224,
+      "path": "src/fire_agent_demo/resource_admin/visualization/__init__.py",
+      "sha256": "481eb922e5e505600792f154b5d268b074bbb1b409966a7b104c80ef0c5422e9"
+    },
+    {
+      "bytes": 9656,
+      "path": "src/fire_agent_demo/resource_admin/visualization/dashboard_exporter.py",
+      "sha256": "f16371f60c3f9b2bf97e1687a93d3653cbf570c164a26126cbeec285ceb8c848"
+    },
+    {
+      "bytes": 4436,
+      "path": "src/fire_agent_demo/resource_admin/visualization/graph_exporter.py",
+      "sha256": "6c2cecea0645a5c5ffbe82a443b6150a71af2298adce02f45efc07f1380a9c39"
+    },
+    {
+      "bytes": 10826,
+      "path": "src/fire_agent_demo/resource_admin/visualization/html_builder.py",
+      "sha256": "e0b58b17fb020e610d24cc87cdc99e20c8d81f244bc0e4f6a143ecfd5c0eeea4"
+    },
+    {
+      "bytes": 582,
+      "path": "src/fire_agent_demo/resources/__init__.py",
+      "sha256": "a1aaec5c6757f45ea532ef2490811a54dcc82510d8c4a934c40c384eee295ab7"
+    },
+    {
+      "bytes": 2353,
+      "path": "src/fire_agent_demo/resources/cache.py",
+      "sha256": "b2bfba174dd9b84a15349173c4fb4741d0445cf407a26fc4e075977d28275635"
+    },
+    {
+      "bytes": 2560,
+      "path": "src/fire_agent_demo/resources/disabled_resources.py",
+      "sha256": "df304c7eb81a851f62666fb3ba37077eaf5f5b07ab5e3cc4f55230744b3e39eb"
+    },
+    {
+      "bytes": 7070,
+      "path": "src/fire_agent_demo/resources/dynamic_state_validation.py",
+      "sha256": "8ee06952720cbeb91fb3d5b57fb0d3ce233a9f79c33d5c5bbdcca14dd9212eac"
+    },
+    {
+      "bytes": 4462,
+      "path": "src/fire_agent_demo/resources/fingerprint.py",
+      "sha256": "6f38cba911c913436754f304534b5770c16c9004875a73e7081d0a3fe1429f65"
+    },
+    {
+      "bytes": 7109,
+      "path": "src/fire_agent_demo/resources/health.py",
+      "sha256": "bd002a32d79a648050512f3f23cbd55fc685097e80fa7298cae298a92e5db439"
+    },
+    {
+      "bytes": 10252,
+      "path": "src/fire_agent_demo/resources/loader.py",
+      "sha256": "0c895274cb1590639e9ac098b4536bdb167dc7c957d4d7e354dcf2ea805eeb58"
+    },
+    {
+      "bytes": 14062,
+      "path": "src/fire_agent_demo/resources/manifest.py",
+      "sha256": "f775929bd299b20892d526c7cca4c0711d2458e39bd1bc440030b6b24d55a023"
+    },
+    {
+      "bytes": 3005,
+      "path": "src/fire_agent_demo/resources/models.py",
+      "sha256": "fb09b35eb6f4663aa42d0694b190fa260121aca57f4e1679e795cfa19ab66639"
+    },
+    {
+      "bytes": 20971,
+      "path": "src/fire_agent_demo/resources/validation.py",
+      "sha256": "bcd0a276ee37c4a773352f5f62fae00da1ed271f9699775bdf459df9ba6dc5df"
+    },
+    {
+      "bytes": 377,
+      "path": "src/fire_agent_demo/retrieval/__init__.py",
+      "sha256": "2181e4a5b6f4d6ebb9871dc87e21648dc9d5f263e7c8c10c996e6396577a39a1"
+    },
+    {
+      "bytes": 3598,
+      "path": "src/fire_agent_demo/retrieval/bm25.py",
+      "sha256": "9e7bfbe84e29ae9af43dff8d866af7e488833ec39add5959cbd568e579a34b4f"
+    },
+    {
+      "bytes": 1714,
+      "path": "src/fire_agent_demo/retrieval/critic.py",
+      "sha256": "2d2913370635e0d3347cf65f84b4859c9de808ad13931e518ad4e03dcbcc23c0"
+    },
+    {
+      "bytes": 3176,
+      "path": "src/fire_agent_demo/retrieval/embeddings.py",
+      "sha256": "811d9f00d39f4a0d12db1e538615097fde330ea34dbc472b2411fc0e85e967a2"
+    },
+    {
+      "bytes": 3493,
+      "path": "src/fire_agent_demo/retrieval/hierarchy.py",
+      "sha256": "200889b6484a3297a3af49db1032ae7afaa7a616e821308475643b1c4d40c4ce"
+    },
+    {
+      "bytes": 4429,
+      "path": "src/fire_agent_demo/retrieval/hybrid.py",
+      "sha256": "143cec42178fc6e60ba5741bc9f87fa299f8764b7ae8951ca9118d4c027876f1"
+    },
+    {
+      "bytes": 2490,
+      "path": "src/fire_agent_demo/retrieval/query.py",
+      "sha256": "20bcd7d6519e6164f8ad16c22c6c4979b0050594f519de55d232c61354d6ea76"
+    },
+    {
+      "bytes": 1979,
+      "path": "src/fire_agent_demo/retrieval/reranker.py",
+      "sha256": "3e874ec880b9b97375e69b345f9d1dfac40086277ac098282c270d955c57e2db"
+    },
+    {
+      "bytes": 16430,
+      "path": "src/fire_agent_demo/retrieval/typed_graph.py",
+      "sha256": "236e6c9591a387eb0f073ac54d2e42fce8f5e894ad32f8ec87beb8409761875c"
+    },
+    {
+      "bytes": 437,
+      "path": "src/fire_agent_demo/rules/__init__.py",
+      "sha256": "3dff5615ba94bd2285eeed57f2d2a52467af0fdc141a3e52cb23b1ba7a4b7333"
+    },
+    {
+      "bytes": 4528,
+      "path": "src/fire_agent_demo/rules/applicability.py",
+      "sha256": "a8b6375f27a74c7b8d5b46335f915b5f056056936a1adba073107edc646b1975"
+    },
+    {
+      "bytes": 7106,
+      "path": "src/fire_agent_demo/rules/atomic.py",
+      "sha256": "757c0d48e4932629b510d7b3956f5ccdb5d8ee711dae6f9c1a259bc61bc22928"
+    },
+    {
+      "bytes": 3380,
+      "path": "src/fire_agent_demo/rules/conflicts.py",
+      "sha256": "79ad3db71d6ae04e96fd8ec5b84507a8dd659929c091e923c7eac9447ed472e0"
+    },
+    {
+      "bytes": 963,
+      "path": "src/fire_agent_demo/safe_router/__init__.py",
+      "sha256": "1766a7eef1e9ebc202e95564f747d167d5e50f61253aad8325dfaf0abb27a761"
+    },
+    {
+      "bytes": 10763,
+      "path": "src/fire_agent_demo/safe_router/benchmark_export.py",
+      "sha256": "cfeac873d32c94b7eec24b7e870682261c49c24824386786002a477738a61bef"
+    },
+    {
+      "bytes": 5455,
+      "path": "src/fire_agent_demo/safe_router/constants.py",
+      "sha256": "35b3fbe7564dfe3b4278d404ce0bb6b17becd90a46a3f5f271e1bcd716a7338d"
+    },
+    {
+      "bytes": 23287,
+      "path": "src/fire_agent_demo/safe_router/evidence_requirement_detection.py",
+      "sha256": "56f1c9ae0aeda599bb50defb5923d2fadcac84e34ffbb395cd7b059f83f381ba"
+    },
+    {
+      "bytes": 12680,
+      "path": "src/fire_agent_demo/safe_router/evidence_signal_profile.py",
+      "sha256": "54b8f3939f3163ab097c0cd4622bdb651a9c5d80190ec84a59aec9725dbc1e69"
+    },
+    {
+      "bytes": 9630,
+      "path": "src/fire_agent_demo/safe_router/module_routing.py",
+      "sha256": "5c657ed34342376d3b2ca03269bca5188e6b0f72739e94fdf59e1784cd0e3975"
+    },
+    {
+      "bytes": 17369,
+      "path": "src/fire_agent_demo/safe_router/orchestrator.py",
+      "sha256": "59b8894ea6b71d98fc6c277d874cc3cc109b2c659f76768092b2857df328844a"
+    },
+    {
+      "bytes": 11837,
+      "path": "src/fire_agent_demo/safe_router/risk_tagging.py",
+      "sha256": "03cca992f6317caf19d4b6d93ab2a681394bf249bcf04cc790c53addab32b739"
+    },
+    {
+      "bytes": 4992,
+      "path": "src/fire_agent_demo/safe_router/scenario_classification.py",
+      "sha256": "e3bb3af0bac7f579587a8cbfd2262fe8e1a5cda1bb29e90ad1c6b1381f4a34e2"
+    },
+    {
+      "bytes": 2800,
+      "path": "src/fire_agent_demo/safe_router/schemas.py",
+      "sha256": "4b55e9b10c49dfe7c7260c64d0e6ff2c6444b763b27159895ee8f55b365e366d"
+    },
+    {
+      "bytes": 550,
+      "path": "src/fire_agent_demo/safe_router/utils.py",
+      "sha256": "c6759a59141ec90b9caf8e3bdd63cfac9eaff2d73107977682cc0ae2195d1951"
+    },
+    {
+      "bytes": 853,
+      "path": "src/fire_agent_demo/scenario_runner/__init__.py",
+      "sha256": "81877b7140d703a437a12a73ca957544943956c3c9a2de55511ab3a81ce6ee9d"
+    },
+    {
+      "bytes": 3126,
+      "path": "src/fire_agent_demo/scenario_runner/evaluation.py",
+      "sha256": "a24dc14431b20eb4be6865667a0eb2a0589714d4eeb658f37ae6c3fc0a925f2b"
+    },
+    {
+      "bytes": 9070,
+      "path": "src/fire_agent_demo/scenario_runner/execution.py",
+      "sha256": "9a11452a270afbf498948bfd84d3034969f6e1193c96c5dc5736cdbb71effd99"
+    },
+    {
+      "bytes": 17253,
+      "path": "src/fire_agent_demo/scenario_runner/inputs.py",
+      "sha256": "5236af25bb2aaf736cc0be7b591067b2a74b4349aa3068d7c1e60cc9a17ecefc"
+    },
+    {
+      "bytes": 13419,
+      "path": "src/fire_agent_demo/scenario_runner/outputs.py",
+      "sha256": "4628c8242e8f8223a0ee766a87624b66021439d308508354f8d801e7c025719f"
+    },
+    {
+      "bytes": 13142,
+      "path": "src/fire_agent_demo/scenario_runner/service.py",
+      "sha256": "edf5c6e33ad01c33458e1ddb952b65f2582d7ecf642df851bb692092d7d2fc15"
+    },
+    {
+      "bytes": 1481,
+      "path": "src/fire_agent_demo/security/__init__.py",
+      "sha256": "0b0ed953dc4948d4d548fe4541007ef5e86b2a15835fe5a436cc95fd0e4ebf8c"
+    },
+    {
+      "bytes": 8717,
+      "path": "src/fire_agent_demo/security/audit_log.py",
+      "sha256": "abee9fab69eec24ff2db43f03334d065514bc77d42b0de692a2e7de8b854bd35"
+    },
+    {
+      "bytes": 20014,
+      "path": "src/fire_agent_demo/security/crypto_auth.py",
+      "sha256": "7a0479005387d76b949ccb07718983d922a50ddc71320097951c65ae5e1796a6"
+    },
+    {
+      "bytes": 7760,
+      "path": "src/fire_agent_demo/security/key_manager.py",
+      "sha256": "ead8405ac67549f4e0c3bed208f126b7d4c84e1e372316082bfaa2cf7869d26f"
+    },
+    {
+      "bytes": 218,
+      "path": "src/fire_agent_demo/tools/__init__.py",
+      "sha256": "8c32495c865d8371cf45d1a14f6a4a43b8714f93d4bb3bb2e09897686bfd0164"
+    },
+    {
+      "bytes": 18727,
+      "path": "src/fire_agent_demo/tools/dynamic_kg.py",
+      "sha256": "b0939e210b994f613a87742c8990b9a8eefee9ef3e8e58f40b866da13ac56eb7"
+    },
+    {
+      "bytes": 41640,
+      "path": "src/fire_agent_demo/tools/tool_runner.py",
+      "sha256": "a575300bf14e3b39ffde98694894355371573e443d87f3fe4bf32a36b472934c"
+    }
+  ],
+  "schema_version": "architecture-convergence-m4-file-inventory-v1"
+}

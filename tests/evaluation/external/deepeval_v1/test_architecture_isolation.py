@@ -53,7 +53,7 @@ def test_only_shared_transport_imports_provider_sdk() -> None:
     from fire_agent_demo.runtime.contracts.architecture_boundary import ALLOWED_PROVIDER_IMPORT_PATHS
 
     assert ALLOWED_PROVIDER_IMPORT_PATHS == {
-        "src/fire_agent_demo/llm/client.py"
+        "src/fire_agent_demo/shared/llm/client.py"
     }
 
 
@@ -66,7 +66,8 @@ def test_prediction_generation_has_no_gold_builder_import() -> None:
         imports = _imports(path)
         assert not any("expected_output_builder" in item for item in imports)
     adapter_imports = _imports(
-        REPO_ROOT / "src/fire_agent_demo/evaluation/external/deepeval_v1/adapter.py"
+        REPO_ROOT
+        / "src/fire_agent_demo/control_planes/evaluation/external/deepeval_v1/adapter.py"
     )
     assert not any("expected_output_builder" in item for item in adapter_imports)
 

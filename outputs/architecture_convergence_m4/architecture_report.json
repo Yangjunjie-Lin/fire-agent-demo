@@ -1,0 +1,25 @@
+{
+  "findings": {
+    "duplicate_contract_sources": [],
+    "forbidden_dependencies": [],
+    "import_cycles": [],
+    "legacy_production_imports": [],
+    "llm_boundary_violations": [],
+    "ownership_issues": [],
+    "real_world_execution_true": []
+  },
+  "import_edge_count": 811,
+  "metrics": {
+    "architecture_import_cycle_count": 0,
+    "duplicate_stage_contract_source_count": 0,
+    "forbidden_dependency_count": 0,
+    "multi_stage_file_ownership_count": 0,
+    "non_agent_brain_online_llm_import_count": 0,
+    "paid_api_calls": 0,
+    "production_legacy_import_count": 0,
+    "real_world_execution_allowed_true_count": 0
+  },
+  "ownership_config": "configs/architecture/package_ownership_v1.yaml",
+  "production_python_file_count": 399,
+  "schema_version": "architecture-convergence-m4-report-v1"
+}

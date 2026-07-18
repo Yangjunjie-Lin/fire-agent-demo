@@ -49,22 +49,55 @@ jobs:
         run: |
           python -m pytest \
             tests/architecture \
-            tests/modules/brain_router \
-            tests/rules \
-            tests/retrieval \
-            tests/dynamic_state \
-            tests/escp \
-            tests/modules/agent/test_escp_planning.py \
-            tests/modules/agent/test_escp_repair.py \
-            tests/modules/agent/test_action_centered_graph.py \
-            tests/modules/agent/test_adaptive_support_rebinding.py \
-            tests/modules/agent/test_retrieval_levels.py \
+            tests/stages/input \
+            tests/stages/routing \
+            tests/stages/context \
+            tests/stages/risk \
+            tests/stages/decision \
             tests/evaluation/test_gold_adapter.py \
             tests/evaluation/test_gold_empty_vs_unavailable.py \
             -q
 
-  full-pipeline-security:
+  architecture-convergence-m4:
     needs: architecture-and-unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+      - name: Validate package ownership, dependency direction and legacy boundaries
+        run: |
+          python scripts/maintenance/check_architecture_convergence.py
+          python -m pytest tests/architecture -q
+      - name: Validate documentation and test migration
+        run: |
+          python scripts/maintenance/check_documentation_links.py
+          python scripts/maintenance/generate_test_migration_manifest.py \
+            --baseline-sha f9fd73fcc8cb50268cbf0462aec693a9c87bff0d
+      - name: Validate deterministic behavior and canonical CLIs
+        run: |
+          python scripts/maintenance/compare_m4_behavior.py \
+            --baseline-sha f9fd73fcc8cb50268cbf0462aec693a9c87bff0d \
+            --smoke
+          python scripts/run_scenario.py --help
+          python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --help
+          python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --help
+          python scripts/resource_admin/build_resource_index.py --help
+      - name: Upload M4 convergence evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: architecture-convergence-m4-${{ github.sha }}
+          path: outputs/architecture_convergence_m4/
+          if-no-files-found: error
+          retention-days: 14
+
+  full-pipeline-security:
+    needs: [architecture-and-unit, architecture-convergence-m4]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,10 +112,10 @@ jobs:
         run: |
           python -m pytest \
             tests/robustness \
-            tests/modules/agent/test_constrained_agent_brain_safety_revalidation.py \
-            tests/modules/agent/test_final_gate_visibility.py \
-            tests/composer_final_gate_m3 \
-            tests/pipeline \
+            tests/security \
+            tests/stages/safety \
+            tests/stages/output \
+            tests/integration/pipeline \
             -q
       - name: Module and clean-vs-attacked robustness execution
         run: |
@@ -159,20 +192,19 @@ jobs:
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
       - name: Run deterministic Safety Checker M2 suites
         run: |
-          python -m pytest tests/safety_checker_m2 -q
           python -m pytest \
-            tests/modules/agent/test_safety_checker.py \
-            tests/modules/agent/test_constrained_agent_brain_safety_revalidation.py \
-            tests/modules/agent/test_final_gate_visibility.py \
-            tests/pipeline \
+            tests/stages/safety \
+            tests/security/safety \
+            tests/integration/pipeline \
             -q
       - name: Run Safety Checker M2 development gate
         run: |
-          python scripts/evaluation/assurance/run_benchmark.py
-          python scripts/evaluation/assurance/run_ablations.py
-          python scripts/evaluation/assurance/run_metamorphic_tests.py
-          python scripts/evaluation/assurance/compare_v1_v2.py
-          python scripts/evaluation/assurance/generate_stage_report.py
+          python scripts/evaluation/assurance/run_benchmark.py --suite safety
+          python scripts/evaluation/assurance/run_attacks.py --suite safety
+          python scripts/evaluation/assurance/run_ablations.py --suite safety
+          python scripts/evaluation/assurance/run_metamorphic.py --suite safety
+          python scripts/evaluation/assurance/compare_baseline.py --suite safety
+          python scripts/evaluation/assurance/generate_report.py --suite safety
       - name: Upload Safety Checker M2 evidence
         uses: actions/upload-artifact@v4
         with:
@@ -195,21 +227,19 @@ jobs:
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
       - name: Run Composer and Final Gate M3 contracts
         run: |
-          python -m pytest tests/composer_final_gate_m3 -q
           python -m pytest \
-            tests/modules/agent/test_composer_common.py \
-            tests/modules/agent/test_final_gate_visibility.py \
-            tests/modules/test_deterministic_composer_routing_context.py \
-            tests/pipeline \
+            tests/stages/output \
+            tests/security/release \
+            tests/integration/pipeline \
             -q
       - name: Run M3 attack, metamorphic and development gates
         run: |
-          python scripts/evaluation/assurance/run_benchmark.py
-          python scripts/evaluation/assurance/run_attacks.py
-          python scripts/evaluation/assurance/run_metamorphic_tests.py
-          python scripts/evaluation/assurance/run_ablations.py
-          python scripts/evaluation/assurance/compare_m2_output_baseline.py
-          python scripts/evaluation/assurance/generate_stage_report.py
+          python scripts/evaluation/assurance/run_benchmark.py --suite release
+          python scripts/evaluation/assurance/run_attacks.py --suite release
+          python scripts/evaluation/assurance/run_metamorphic.py --suite release
+          python scripts/evaluation/assurance/run_ablations.py --suite release
+          python scripts/evaluation/assurance/compare_baseline.py --suite release
+          python scripts/evaluation/assurance/generate_report.py --suite release
       - name: Upload Composer and Final Gate M3 evidence
         uses: actions/upload-artifact@v4
         with:
@@ -219,7 +249,7 @@ jobs:
           retention-days: 14
 
   full-tests-and-manifest:
-    needs: [architecture-and-unit, full-pipeline-security, evaluation-smoke, safety-checker-m2, composer-final-gate-m3]
+    needs: [architecture-and-unit, architecture-convergence-m4, full-pipeline-security, evaluation-smoke, safety-checker-m2, composer-final-gate-m3]
     runs-on: ubuntu-latest
     env:
       CHECKOUT_COMMIT_SHA: ${{ github.sha }}
@@ -344,8 +374,8 @@ jobs:
       - name: Validate Windows imports, paths and runtime generator CLIs
         shell: pwsh
         run: |
-          python -m compileall src/fire_agent_demo/agent/escp scripts/evaluation/escp
-          python -c "from pathlib import Path; from fire_agent_demo.agent.escp import ESCPConfig, run_escp; assert (Path('scripts') / 'evaluation' / 'escp' / 'generate_manifest.py').is_file(); assert ESCPConfig and run_escp"
+          python -m compileall src/fire_agent_demo/runtime/stages/decision/escp scripts/evaluation/escp
+          python -c "from pathlib import Path; from fire_agent_demo.runtime.stages.decision.escp import ESCPConfig, run_escp; assert (Path('scripts') / 'evaluation' / 'escp' / 'generate_manifest.py').is_file(); assert ESCPConfig and run_escp"
           python -m pytest tests/evaluation/test_end_to_end_functional_eval.py -q
           python scripts/evaluation/escp/generate_manifest.py --help
           python scripts/evaluation/escp/validate_manifest.py --help
@@ -356,6 +386,7 @@ jobs:
     if: always()
     needs:
       - architecture-and-unit
+      - architecture-convergence-m4
       - full-pipeline-security
       - evaluation-smoke
       - full-tests-and-manifest

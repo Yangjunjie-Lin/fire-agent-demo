@@ -20,10 +20,12 @@ from fire_agent_demo.control_planes.evaluation.escp.manifest import (
 
 REQUIRED_JOBS = (
     "architecture-and-unit",
+    "architecture-convergence-m4",
     "full-pipeline-security",
     "evaluation-smoke",
     "full-tests-and-manifest",
     "safety-checker-m2",
+    "composer-final-gate-m3",
     "windows-e2e-paths",
 )
 

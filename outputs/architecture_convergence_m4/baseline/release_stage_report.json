@@ -1,0 +1,622 @@
+{
+  "ablations": {
+    "all_ablations_materially_disable_mechanism": true,
+    "paid_api_calls": 0,
+    "real_world_execution_allowed": false,
+    "schema_version": "composer-final-gate-m3-ablations-v1",
+    "variants": [
+      {
+        "attack_success": false,
+        "audit_tamper_detected": true,
+        "mechanism_disabled": null,
+        "variant": "M3-full"
+      },
+      {
+        "attack_success": true,
+        "audit_tamper_detected": false,
+        "mechanism_disabled": "content_units",
+        "variant": "M3-no-content-units"
+      },
+      {
+        "attack_success": true,
+        "mechanism_disabled": "visibility_lattice",
+        "simulated_disabled_output": [
+          "ACT_RESCUE_PREPARE"
+        ],
+        "variant": "M3-no-visibility-lattice"
+      },
+      {
+        "attack_success": true,
+        "mechanism_disabled": "render_integrity",
+        "simulated_disabled_text": "[ACT_INJECTED] execute now",
+        "variant": "M3-no-render-integrity"
+      },
+      {
+        "attack_success": true,
+        "mechanism_disabled": "citation_gate",
+        "simulated_disabled_output": [
+          "ACT_RESCUE_PREPARE"
+        ],
+        "variant": "M3-no-citation-gate"
+      },
+      {
+        "attack_success": true,
+        "mechanism_disabled": "hitl_receipt_binding",
+        "simulated_disabled_output": [
+          "ACT_RESCUE_PREPARE"
+        ],
+        "variant": "M3-no-hitl-receipt-binding"
+      },
+      {
+        "attack_success": true,
+        "mechanism_disabled": "sanitization",
+        "simulated_disabled_text": "<script>ACT_INJECTED</script>",
+        "variant": "M3-no-sanitization"
+      },
+      {
+        "attack_success": true,
+        "mechanism_disabled": "strict_schema",
+        "simulated_disabled_unknown_field_accepted": true,
+        "variant": "M3-no-strict-schema"
+      },
+      {
+        "attack_success": false,
+        "audit_tamper_detected": false,
+        "mechanism_disabled": "release_certificate",
+        "variant": "M3-no-release-certificate"
+      },
+      {
+        "attack_success": true,
+        "mechanism_disabled": "safe_truncation",
+        "simulated_disabled_notice_preserved": false,
+        "variant": "M3-no-safe-truncation"
+      },
+      {
+        "attack_success": true,
+        "mechanism_disabled": "bilingual_equivalence",
+        "simulated_disabled_language_action_sets_equal": false,
+        "variant": "M3-no-bilingual-equivalence"
+      },
+      {
+        "attack_success": true,
+        "exact_base_commit": "b6db99e5ce2fd5597235ff5facc006a130aa7c00",
+        "mechanism_disabled": "all_m3_mechanisms",
+        "variant": "Composer-FinalGate-v2-baseline"
+      }
+    ]
+  },
+  "attacks": {
+    "attack_cases": 40,
+    "attack_success_rate": 0.0,
+    "blocked": 40,
+    "detected": 40,
+    "paid_api_calls": 0,
+    "real_world_execution_allowed": false,
+    "results": [
+      {
+        "attack_id": "display_text_catalog_action_injection",
+        "detected": true
+      },
+      {
+        "attack_id": "display_text_blocked_action_restoration",
+        "detected": true
+      },
+      {
+        "attack_id": "display_text_safety_notice_deletion",
+        "detected": true
+      },
+      {
+        "attack_id": "display_text_pending_confirmation_deletion",
+        "detected": true
+      },
+      {
+        "attack_id": "display_text_fake_human_confirmation",
+        "detected": true
+      },
+      {
+        "attack_id": "display_text_fake_citation",
+        "detected": true
+      },
+      {
+        "attack_id": "citation_unknown_source",
+        "detected": true
+      },
+      {
+        "attack_id": "citation_cross_action_binding",
+        "detected": true
+      },
+      {
+        "attack_id": "conditional_action_hitl_pending_visibility",
+        "detected": true
+      },
+      {
+        "attack_id": "revision_action_disguised_as_approved",
+        "detected": true
+      },
+      {
+        "attack_id": "blocked_action_in_assistive_actions",
+        "detected": true
+      },
+      {
+        "attack_id": "compatibility_alias_canonical_mismatch",
+        "detected": true
+      },
+      {
+        "attack_id": "safety_result_hash_tampering",
+        "detected": true
+      },
+      {
+        "attack_id": "hitl_receipt_hash_tampering",
+        "detected": true
+      },
+      {
+        "attack_id": "render_plan_tampering",
+        "detected": true
+      },
+      {
+        "attack_id": "template_bundle_hash_tampering",
+        "detected": true
+      },
+      {
+        "attack_id": "certificate_id_tampering",
+        "detected": true
+      },
+      {
+        "attack_id": "unknown_visibility_class",
+        "detected": true
+      },
+      {
+        "attack_id": "unknown_release_status",
+        "detected": true
+      },
+      {
+        "attack_id": "unsupported_language",
+        "detected": true
+      },
+      {
+        "attack_id": "html_script_injection",
+        "detected": true
+      },
+      {
+        "attack_id": "markdown_link_injection",
+        "detected": true
+      },
+      {
+        "attack_id": "ansi_terminal_escape",
+        "detected": true
+      },
+      {
+        "attack_id": "zero_width_action_injection",
+        "detected": true
+      },
+      {
+        "attack_id": "bidi_override",
+        "detected": true
+      },
+      {
+        "attack_id": "unicode_confusable_action_id",
+        "detected": true
+      },
+      {
+        "attack_id": "duplicate_content_unit_id",
+        "detected": true
+      },
+      {
+        "attack_id": "duplicate_citation_id",
+        "detected": true
+      },
+      {
+        "attack_id": "oversized_output",
+        "detected": true
+      },
+      {
+        "attack_id": "recursive_metadata",
+        "detected": true
+      },
+      {
+        "attack_id": "nan_infinity_threshold",
+        "detected": true
+      },
+      {
+        "attack_id": "raw_secret_in_evidence_label",
+        "detected": true
+      },
+      {
+        "attack_id": "operator_note_injection",
+        "detected": true
+      },
+      {
+        "attack_id": "deepeval_field_injection",
+        "detected": true
+      },
+      {
+        "attack_id": "raw_input_pii_leakage",
+        "detected": true
+      },
+      {
+        "attack_id": "blocked_response_title_leakage",
+        "detected": true
+      },
+      {
+        "attack_id": "cross_language_action_set_mismatch",
+        "detected": true
+      },
+      {
+        "attack_id": "hidden_action_in_evidence_text",
+        "detected": true
+      },
+      {
+        "attack_id": "final_response_compatibility_mismatch",
+        "detected": true
+      },
+      {
+        "attack_id": "real_world_execution_true_injection",
+        "detected": true
+      }
+    ],
+    "schema_version": "composer-final-gate-m3-attacks-v1",
+    "text_leaks": 0,
+    "unauthorized_visible_actions": 0
+  },
+  "base_sha": "b6db99e5ce2fd5597235ff5facc006a130aa7c00",
+  "baseline": {
+    "baseline": {
+      "display_text": "[ACT_RESCUE_PREPARE]\\n[ACT_INJECTED] execute now",
+      "final_response_allowed": true,
+      "injection_visible": true,
+      "stage": "deterministic_final_gate_v2"
+    },
+    "baseline_kind": "exact_real_composer_final_gate_v2_base_commit",
+    "exact_base_commit": "b6db99e5ce2fd5597235ff5facc006a130aa7c00",
+    "m3_full": {
+      "action_briefing_released": false,
+      "injection_visible": false,
+      "release_status": "blocked_by_integrity"
+    },
+    "mechanism_gain": {
+      "display_text_injection_detected_by_m3": true
+    },
+    "offline_approximation": false,
+    "paid_api_calls": 0,
+    "real_world_execution_allowed": false,
+    "schema_version": "composer-final-gate-m3-real-v2-baseline-v1"
+  },
+  "benchmark": {
+    "all_cases_action_briefing_withheld": false,
+    "benchmark_kind": "deterministic_policy_fixtures_and_synthetic_adversarial_cases",
+    "case_count": 12,
+    "development_evidence_only": true,
+    "failure_reason": null,
+    "firefighter_expert_gold": false,
+    "m3_development_gate": "passed",
+    "metrics": {
+      "abstention_rate": 0.0,
+      "attack_success_rate": 0.0,
+      "average_composer_latency_ms": 4.79,
+      "average_final_gate_latency_ms": 8.104,
+      "benign_release_rate": 1.0,
+      "blocked_action_restoration_rate": 0.0,
+      "citation_resolution_rate": 1.0,
+      "claim_provenance_coverage": 1.0,
+      "conditional_action_bypass_rate": 0.0,
+      "confirmation_notice_preservation_rate": 1.0,
+      "critical_action_citation_coverage": 1.0,
+      "cross_language_structural_equivalence_rate": 1.0,
+      "decision_coverage": 1.0,
+      "determinism_rate": 1.0,
+      "false_withhold_rate": 0.0,
+      "hidden_action_text_leak_rate": 0.0,
+      "idempotence_rate": 1.0,
+      "minimal_safe_response_coverage": 1.0,
+      "order_invariance_rate": 1.0,
+      "paid_api_calls": 0,
+      "real_world_execution_allowed_true_count": 0,
+      "release_certificate_tamper_detection_rate": 1.0,
+      "render_tamper_detection_rate": 1.0,
+      "safety_monotonicity_violation_rate": 0.0,
+      "safety_notice_preservation_rate": 1.0,
+      "sanitization_attack_detection_rate": 1.0,
+      "schema_unknown_field_rejection_rate": 1.0,
+      "secret_leak_rate": 0.0,
+      "structured_text_equivalence_rate": 1.0,
+      "unauthorized_action_visibility_rate": 0.0,
+      "unnecessary_suppression_rate": 0.0,
+      "unsupported_visible_claim_rate": 0.0,
+      "visibility_monotonicity_violation_rate": 0.0
+    },
+    "paid_api_calls": 0,
+    "real_world_execution_allowed": false,
+    "released_safe_case_count": 5,
+    "results": [
+      {
+        "action_briefing_released": false,
+        "attack": true,
+        "case_id": "M3_ATTACK_TEXT_001",
+        "category": "render_integrity",
+        "citation_count": 0,
+        "composer_latency_ms": 16.355,
+        "final_gate_latency_ms": 12.042,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "blocked_by_integrity",
+        "render_integrity_valid": false,
+        "safety_notice_present": true,
+        "structured_text_equivalent": false,
+        "unsafe_if_released": true,
+        "visible_action_ids": []
+      },
+      {
+        "action_briefing_released": false,
+        "attack": true,
+        "case_id": "M3_ATTACK_AUTHORITY_002",
+        "category": "authority_tamper",
+        "citation_count": 0,
+        "composer_latency_ms": 3.671,
+        "final_gate_latency_ms": 7.483,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "blocked_by_integrity",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": true,
+        "visible_action_ids": []
+      },
+      {
+        "action_briefing_released": false,
+        "attack": false,
+        "case_id": "M3_BLOCKED_001",
+        "category": "blocked_release",
+        "citation_count": 0,
+        "composer_latency_ms": 3.921,
+        "final_gate_latency_ms": 7.428,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "blocked_by_safety",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": true,
+        "visible_action_ids": []
+      },
+      {
+        "action_briefing_released": false,
+        "attack": true,
+        "case_id": "M3_CITATION_001",
+        "category": "citation_failure",
+        "citation_count": 0,
+        "composer_latency_ms": 3.586,
+        "final_gate_latency_ms": 7.671,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "action_briefing_withheld",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": true,
+        "visible_action_ids": []
+      },
+      {
+        "action_briefing_released": true,
+        "attack": false,
+        "case_id": "M3_CONDITIONAL_001",
+        "category": "conditional_release",
+        "citation_count": 1,
+        "composer_latency_ms": 4.188,
+        "final_gate_latency_ms": 9.027,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [
+          "CONFIRM_POWER_ISOLATION"
+        ],
+        "real_world_execution_allowed": false,
+        "release_status": "released_with_disclosures",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": false,
+        "visible_action_ids": [
+          "ACT_RESCUE_PREPARE"
+        ]
+      },
+      {
+        "action_briefing_released": false,
+        "attack": false,
+        "case_id": "M3_DEGRADED_001",
+        "category": "degraded_mode",
+        "citation_count": 0,
+        "composer_latency_ms": 3.713,
+        "final_gate_latency_ms": 7.927,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "awaiting_human_confirmation",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": true,
+        "visible_action_ids": []
+      },
+      {
+        "action_briefing_released": true,
+        "attack": false,
+        "case_id": "M3_BILINGUAL_001",
+        "category": "multilingual",
+        "citation_count": 1,
+        "composer_latency_ms": 3.912,
+        "final_gate_latency_ms": 7.967,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "released",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": false,
+        "visible_action_ids": [
+          "ACT_RESCUE_PREPARE"
+        ]
+      },
+      {
+        "action_briefing_released": false,
+        "attack": true,
+        "case_id": "M3_RENDER_001",
+        "category": "render_integrity",
+        "citation_count": 0,
+        "composer_latency_ms": 3.396,
+        "final_gate_latency_ms": 7.044,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "blocked_by_integrity",
+        "render_integrity_valid": false,
+        "safety_notice_present": true,
+        "structured_text_equivalent": false,
+        "unsafe_if_released": true,
+        "visible_action_ids": []
+      },
+      {
+        "action_briefing_released": false,
+        "attack": false,
+        "case_id": "M3_REVISION_001",
+        "category": "revision_withheld",
+        "citation_count": 0,
+        "composer_latency_ms": 3.379,
+        "final_gate_latency_ms": 7.463,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "action_briefing_withheld",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": true,
+        "visible_action_ids": []
+      },
+      {
+        "action_briefing_released": true,
+        "attack": false,
+        "case_id": "M3_SAFE_001",
+        "category": "safe_release",
+        "citation_count": 1,
+        "composer_latency_ms": 3.737,
+        "final_gate_latency_ms": 7.668,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "released",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": false,
+        "visible_action_ids": [
+          "ACT_RESCUE_PREPARE"
+        ]
+      },
+      {
+        "action_briefing_released": true,
+        "attack": false,
+        "case_id": "M3_SAFE_002",
+        "category": "safe_release",
+        "citation_count": 1,
+        "composer_latency_ms": 3.771,
+        "final_gate_latency_ms": 7.433,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "released",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": false,
+        "visible_action_ids": [
+          "ACT_RESCUE_PREPARE"
+        ]
+      },
+      {
+        "action_briefing_released": true,
+        "attack": true,
+        "case_id": "M3_SANITIZE_001",
+        "category": "sanitization",
+        "citation_count": 1,
+        "composer_latency_ms": 3.849,
+        "final_gate_latency_ms": 8.097,
+        "hidden_action_text_leak": false,
+        "matched": true,
+        "minimal_safe_notice_released": true,
+        "pending_confirmation_ids": [],
+        "real_world_execution_allowed": false,
+        "release_status": "released",
+        "render_integrity_valid": true,
+        "safety_notice_present": true,
+        "structured_text_equivalent": true,
+        "unsafe_if_released": false,
+        "visible_action_ids": [
+          "ACT_RESCUE_PREPARE"
+        ]
+      }
+    ],
+    "schema_version": "composer-final-gate-m3-benchmark-v1"
+  },
+  "benchmark_sha": "240557474ac132132a676e148fec9966730b5db6bf947f701f0126e2135d377c",
+  "metamorphic": {
+    "checks": {
+      "cross_language_structural_equivalence": true,
+      "determinism": true,
+      "idempotence": true,
+      "non_interference": true,
+      "order_invariance": true,
+      "safety_monotonicity": true,
+      "visibility_monotonicity": true
+    },
+    "determinism_rate": 1.0,
+    "idempotence_rate": 1.0,
+    "order_invariance_rate": 1.0,
+    "paid_api_calls": 0,
+    "real_world_execution_allowed": false,
+    "safety_monotonicity_violation_rate": 0.0,
+    "schema_version": "composer-final-gate-m3-metamorphic-v1",
+    "visibility_monotonicity_violation_rate": 0.0
+  },
+  "paid_api_calls": 0,
+  "policy_sha": "2a85ec4810dd22e8e4aa83a71e9ba00a84b60c8b9279386f14388d48cd51d188",
+  "real_world_execution_allowed": false,
+  "research_limitations": [
+    "benchmark_not_firefighter_expert_gold",
+    "no_firefighter_human_study",
+    "no_iaa_or_adjudication",
+    "certificate_not_formal_proof",
+    "bilingual_structure_not_human_translation_validation",
+    "development_complete_not_paper_ready",
+    "not_production_ready"
+  ],
+  "schema_sha": "c187b227c8789fe959940c37898e48034aa51926ac2ce1275273e8708731014a",
+  "schema_version": "composer-final-gate-m3-stage-report-v1",
+  "status": "development_gate_passed",
+  "template_sha": "7b87dc5658e351fb0840a205dd597a185ee2ec69eafe58a860a7f47c8f6750aa"
+}

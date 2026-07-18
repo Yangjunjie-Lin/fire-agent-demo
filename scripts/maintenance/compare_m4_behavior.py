@@ -1,0 +1,632 @@
+"""Compare the frozen develop behavior with the converged M4 architecture."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ARTIFACT_ROOT = REPO_ROOT / "outputs" / "architecture_convergence_m4"
+BASELINE_ROOT = ARTIFACT_ROOT / "baseline"
+DEFAULT_OUTPUT = ARTIFACT_ROOT / "behavior_equivalence.json"
+SCENARIO = "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
+CLI_SCRIPTS = (
+    "scripts/run_scenario.py",
+    "scripts/evaluation/fireagent_bench/run_fireagent_bench.py",
+    "scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py",
+    "scripts/resource_admin/build_resource_index.py",
+)
+EPHEMERAL_KEYS = {
+    "run_id",
+    "execution_id",
+    "request_id",
+    "correlation_id",
+    "timestamp",
+    "timestamp_utc",
+    "updated_at",
+    "created_at",
+    "generated_at",
+    "started_at",
+    "completed_at",
+    "checked_at",
+    "audit_timestamp",
+    "source_commit",
+    "source_commit_sha",
+    "checkout_commit_sha",
+    "head_branch_sha",
+    "base_branch_sha",
+    "target_branch_sha",
+}
+DERIVED_CERTIFICATE_FIELDS = {
+    "certificate_id",
+    "safety_certificate_id",
+    "receipt_sha256",
+    "hitl_receipt_sha256",
+    "safety_result_sha256",
+    "hitl_result_sha256",
+    "decision_sha256",
+    "structured_briefing_sha256",
+    "input_sha256",
+}
+PATH_REPLACEMENTS = {
+    "schemas/safety_checker_m2/": "schemas/runtime/safety/",
+    "schemas/composer_final_gate_m3/": "schemas/runtime/output/",
+    "configs/safety/safety_policy_m2_v1.yaml": (
+        "configs/runtime/stages/safety_policy_v2.yaml"
+    ),
+    "configs/composition/composer_final_gate_m3_v1.yaml": (
+        "configs/runtime/stages/output_release_policy_v3.yaml"
+    ),
+    "benchmarks/safety_checker_m2/": "benchmarks/assurance/safety/",
+    "benchmarks/composer_final_gate_m3/": "benchmarks/assurance/release/",
+    "src/fire_agent_demo/composition/templates/": (
+        "src/fire_agent_demo/runtime/stages/output/composer/templates/"
+    ),
+}
+ASSET_FILE_MAP = {
+    "configs/safety/safety_policy_m2_v1.yaml": (
+        "configs/runtime/stages/safety_policy_v2.yaml"
+    ),
+    "configs/composition/composer_final_gate_m3_v1.yaml": (
+        "configs/runtime/stages/output_release_policy_v3.yaml"
+    ),
+}
+ASSET_DIRECTORY_MAP = {
+    "schemas/safety_checker_m2": "schemas/runtime/safety",
+    "schemas/composer_final_gate_m3": "schemas/runtime/output",
+    "benchmarks/safety_checker_m2": "benchmarks/assurance/safety",
+    "benchmarks/composer_final_gate_m3": "benchmarks/assurance/release",
+    "src/fire_agent_demo/composition/templates": (
+        "src/fire_agent_demo/runtime/stages/output/composer/templates"
+    ),
+}
+
+
+def _environment() -> dict[str, str]:
+    environment = dict(os.environ)
+    for name in (
+        "OPENAI_API_KEY",
+        "LLM_API_KEY",
+        "SILICONFLOW_API_KEY",
+        "DEEPEVAL_JUDGE_API_KEY",
+    ):
+        environment[name] = ""
+    environment["REAL_WORLD_EXECUTION_ALLOWED"] = "false"
+    environment["PAID_API_CALLS"] = "0"
+    environment["PYTHONPATH"] = os.pathsep.join(
+        item
+        for item in (
+            str(REPO_ROOT / "src"),
+            environment.get("PYTHONPATH", ""),
+        )
+        if item
+    )
+    return environment
+
+
+def _run(command: list[str], *, capture: bool = False) -> subprocess.CompletedProcess[str]:
+    completed = subprocess.run(
+        command,
+        cwd=REPO_ROOT,
+        env=_environment(),
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        capture_output=capture,
+        check=False,
+    )
+    if completed.returncode:
+        raise RuntimeError(
+            f"command failed ({completed.returncode}): {' '.join(command)}\n"
+            f"{completed.stdout or ''}\n{completed.stderr or ''}"
+        )
+    return completed
+
+
+def _load_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _normalize_path_string(value: str) -> str:
+    normalized = value.replace("\\", "/")
+    match = re.search(
+        r"(?:[A-Za-z]:)?/.+?/fire-agent-demo(?:-m4-baseline)?/(.+)",
+        normalized,
+    )
+    if match:
+        normalized = "<REPO>/" + match.group(1)
+    for old, new in PATH_REPLACEMENTS.items():
+        normalized = normalized.replace(old, new)
+    return normalized
+
+
+def _normalize(value: Any, path: str = "$") -> Any:
+    if isinstance(value, dict):
+        result: dict[str, Any] = {}
+        for key, child in value.items():
+            lowered = key.lower()
+            child_path = f"{path}.{key}"
+            if key in EPHEMERAL_KEYS:
+                continue
+            if (
+                "latency" in lowered
+                or "elapsed" in lowered
+                or lowered in {"timing", "duration_ms", "processing_time_ms"}
+                or (
+                    lowered.startswith("runtime_")
+                    and ("_ms" in lowered or "ratio" in lowered)
+                )
+            ):
+                continue
+            if key in DERIVED_CERTIFICATE_FIELDS:
+                continue
+            if (
+                key == "detail"
+                and isinstance(child, str)
+                and "elapsed_ms" in child
+            ):
+                continue
+            if (
+                path.endswith("stage_report")
+                and key in {"policy_sha", "template_sha", "schema_sha", "benchmark_sha"}
+            ):
+                continue
+            result[key] = _normalize(child, child_path)
+        return result
+    if isinstance(value, list):
+        return [_normalize(item, f"{path}[]") for item in value]
+    if isinstance(value, str):
+        return _normalize_path_string(value)
+    return value
+
+
+def _difference_paths(left: Any, right: Any, path: str = "$") -> list[str]:
+    differences: list[str] = []
+    if type(left) is not type(right):
+        return [path]
+    if isinstance(left, dict):
+        for key in sorted(set(left) | set(right)):
+            child_path = f"{path}.{key}"
+            if key not in left or key not in right:
+                differences.append(child_path)
+            else:
+                differences.extend(
+                    _difference_paths(left[key], right[key], child_path)
+                )
+    elif isinstance(left, list):
+        if len(left) != len(right):
+            differences.append(f"{path}.length")
+        for index, (left_item, right_item) in enumerate(zip(left, right)):
+            differences.extend(
+                _difference_paths(left_item, right_item, f"{path}[{index}]")
+            )
+    elif left != right:
+        differences.append(path)
+    return differences
+
+
+def _comparison(name: str, category: str, baseline: Any, current: Any) -> dict[str, Any]:
+    normalized_baseline = _normalize(baseline, name)
+    normalized_current = _normalize(current, name)
+    differences = _difference_paths(normalized_baseline, normalized_current)
+    return {
+        "name": name,
+        "category": category,
+        "exact_match": _canonical(baseline) == _canonical(current),
+        "normalized_match": not differences,
+        "difference_count": len(differences),
+        "difference_paths": differences[:50],
+    }
+
+
+def _run_scenarios() -> list[dict[str, Any]]:
+    cases = (
+        ("deterministic", "zh-CN", "scenario_deterministic_zh-CN.json"),
+        ("llm_mock", "en", "scenario_llm_mock_en.json"),
+    )
+    comparisons: list[dict[str, Any]] = []
+    for mode, language, baseline_name in cases:
+        current_path = ARTIFACT_ROOT / f"current_{baseline_name}"
+        _run(
+            [
+                sys.executable,
+                "scripts/run_scenario.py",
+                "--scenario",
+                SCENARIO,
+                "--agent-brain-mode",
+                mode,
+                "--output-language",
+                language,
+                "--full",
+                "--output",
+                str(current_path),
+                "--pretty",
+            ],
+            capture=True,
+        )
+        comparisons.append(
+            _comparison(
+                baseline_name.removesuffix(".json"),
+                "runtime",
+                _load_json(BASELINE_ROOT / baseline_name),
+                _load_json(current_path),
+            )
+        )
+    return comparisons
+
+
+def _capture_cli_inventory() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    baseline = _load_json(BASELINE_ROOT / "baseline_cli_inventory.json")
+    baseline_commands = baseline["commands"]
+    current_commands: list[dict[str, Any]] = []
+    comparisons: list[dict[str, Any]] = []
+    for index, relative in enumerate(CLI_SCRIPTS):
+        completed = subprocess.run(
+            [sys.executable, relative, "--help"],
+            cwd=REPO_ROOT,
+            env=_environment(),
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            check=False,
+        )
+        record = {
+            "command": ["<PYTHON>", relative, "--help"],
+            "exit_code": completed.returncode,
+            "stdout": completed.stdout,
+            "stderr": completed.stderr,
+        }
+        current_commands.append(record)
+        expected = dict(baseline_commands[index])
+        expected["command"] = ["<PYTHON>", *expected["command"][1:]]
+        expected.pop("stdout_sha256", None)
+        expected.pop("stderr_sha256", None)
+        comparisons.append(
+            _comparison(f"cli:{relative}", "cli", expected, record)
+        )
+    return current_commands, comparisons
+
+
+def _run_assurance(smoke: bool) -> None:
+    commands = [
+        ("run_benchmark.py", "all"),
+    ]
+    if not smoke:
+        commands.extend(
+            (name, "all")
+            for name in (
+                "run_attacks.py",
+                "run_metamorphic.py",
+                "run_ablations.py",
+                "compare_baseline.py",
+                "generate_report.py",
+            )
+        )
+    for script, suite in commands:
+        _run(
+            [
+                sys.executable,
+                f"scripts/evaluation/assurance/{script}",
+                "--suite",
+                suite,
+            ]
+        )
+
+
+def _assurance_comparisons(smoke: bool) -> list[dict[str, Any]]:
+    files = {
+        "safety_checker_m2": [
+            "benchmark_results.json",
+            "attack_results.json",
+            "safety_metrics.json",
+        ],
+        "composer_final_gate_m3": ["benchmark_results.json"],
+    }
+    if not smoke:
+        files["safety_checker_m2"].extend(
+            [
+                "ablation_results.json",
+                "failure_distribution.json",
+                "false_block_analysis.json",
+                "metamorphic_results.json",
+                "v1_v2_comparison.json",
+            ]
+        )
+        files["composer_final_gate_m3"].extend(
+            [
+                "ablation_results.json",
+                "attack_results.json",
+                "baseline_comparison.json",
+                "metamorphic_results.json",
+                "stage_report.json",
+            ]
+        )
+    comparisons: list[dict[str, Any]] = []
+    for suite, names in files.items():
+        category = "safety" if suite == "safety_checker_m2" else "release"
+        for name in names:
+            comparisons.append(
+                _comparison(
+                    f"{suite}/{name.removesuffix('.json')}"
+                    + ("/stage_report" if name == "stage_report.json" else ""),
+                    category,
+                    _load_json(BASELINE_ROOT / suite / name),
+                    _load_json(REPO_ROOT / "outputs" / suite / name),
+                )
+            )
+    return comparisons
+
+
+def _git_bytes(base_sha: str, relative: str) -> bytes:
+    completed = subprocess.run(
+        ["git", "show", f"{base_sha}:{relative}"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        check=True,
+    )
+    return completed.stdout
+
+
+def _structured_bytes(payload: bytes, suffix: str) -> Any:
+    text = payload.decode("utf-8-sig")
+    if suffix == ".json":
+        return _normalize(json.loads(text))
+    if suffix == ".jsonl":
+        return _normalize(
+            [json.loads(line) for line in text.splitlines() if line.strip()]
+        )
+    if suffix in {".yaml", ".yml"}:
+        return _normalize(yaml.safe_load(text))
+    return {"sha256": hashlib.sha256(payload).hexdigest(), "size": len(payload)}
+
+
+def _asset_comparisons(base_sha: str) -> list[dict[str, Any]]:
+    comparisons: list[dict[str, Any]] = []
+    for old, new in ASSET_FILE_MAP.items():
+        baseline = _structured_bytes(_git_bytes(base_sha, old), Path(old).suffix)
+        current = _structured_bytes((REPO_ROOT / new).read_bytes(), Path(new).suffix)
+        comparisons.append(_comparison(f"asset:{old}->{new}", "contract_asset", baseline, current))
+    for old_root, new_root in ASSET_DIRECTORY_MAP.items():
+        listing = subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", base_sha, "--", old_root],
+            cwd=REPO_ROOT,
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            check=True,
+        ).stdout.splitlines()
+        baseline_files = {
+            Path(path).relative_to(old_root).as_posix(): path for path in listing
+        }
+        current_files = {
+            path.relative_to(REPO_ROOT / new_root).as_posix(): path
+            for path in (REPO_ROOT / new_root).rglob("*")
+            if path.is_file()
+            and "__pycache__" not in path.parts
+            and path.suffix.lower() != ".md"
+        }
+        baseline_files = {
+            relative: path
+            for relative, path in baseline_files.items()
+            if Path(relative).suffix.lower() != ".md"
+        }
+        relative_names = sorted(set(baseline_files) | set(current_files))
+        for relative in relative_names:
+            if relative not in baseline_files or relative not in current_files:
+                comparisons.append(
+                    {
+                        "name": f"asset:{old_root}/{relative}->{new_root}/{relative}",
+                        "category": "contract_asset",
+                        "exact_match": False,
+                        "normalized_match": False,
+                        "difference_count": 1,
+                        "difference_paths": ["$.file_presence"],
+                    }
+                )
+                continue
+            old_path = baseline_files[relative]
+            new_path = current_files[relative]
+            baseline = _structured_bytes(
+                _git_bytes(base_sha, old_path), Path(old_path).suffix
+            )
+            current = _structured_bytes(
+                new_path.read_bytes(), new_path.suffix
+            )
+            comparisons.append(
+                _comparison(
+                    f"asset:{old_path}->{new_path.relative_to(REPO_ROOT).as_posix()}",
+                    "contract_asset",
+                    baseline,
+                    current,
+                )
+            )
+    return comparisons
+
+
+def _count_results(path: Path) -> int:
+    if not path.is_file():
+        return 0
+    payload = _load_json(path)
+    results = payload.get("results") if isinstance(payload, dict) else None
+    if isinstance(results, list):
+        return len(results)
+    records = payload.get("records") if isinstance(payload, dict) else None
+    if isinstance(records, list):
+        return len(records)
+    for key in ("case_count", "attack_cases"):
+        value = payload.get(key) if isinstance(payload, dict) else None
+        if isinstance(value, int):
+            return value
+    return 0
+
+
+def _boundary_value_count(value: Any, key: str, expected: Any) -> int:
+    count = 0
+    if isinstance(value, dict):
+        for name, child in value.items():
+            if name == key and child != expected:
+                count += 1
+            count += _boundary_value_count(child, key, expected)
+    elif isinstance(value, list):
+        for child in value:
+            count += _boundary_value_count(child, key, expected)
+    return count
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--baseline-sha", required=True)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help="Run scenario, CLI, benchmark, attack and aggregate metric smoke checks.",
+    )
+    args = parser.parse_args()
+    fingerprint = _load_json(BASELINE_ROOT / "baseline_behavior_fingerprints.json")
+    if fingerprint["baseline_sha"] != args.baseline_sha:
+        raise SystemExit("baseline SHA does not match the frozen behavior inventory")
+
+    comparisons = _run_scenarios()
+    cli_inventory, cli_comparisons = _capture_cli_inventory()
+    comparisons.extend(cli_comparisons)
+    _run_assurance(args.smoke)
+    comparisons.extend(_assurance_comparisons(args.smoke))
+    comparisons.extend(_asset_comparisons(args.baseline_sha))
+
+    failed = [item for item in comparisons if not item["normalized_match"]]
+    exact = sum(bool(item["exact_match"]) for item in comparisons)
+    normalized_only = sum(
+        bool(item["normalized_match"] and not item["exact_match"])
+        for item in comparisons
+    )
+    total = len(comparisons)
+    safety_metrics_path = REPO_ROOT / "outputs/safety_checker_m2/safety_metrics.json"
+    inspected_payloads = [
+        _load_json(ARTIFACT_ROOT / "current_scenario_deterministic_zh-CN.json"),
+        _load_json(ARTIFACT_ROOT / "current_scenario_llm_mock_en.json"),
+        _load_json(safety_metrics_path),
+    ]
+    real_world_true = sum(
+        _boundary_value_count(item, "real_world_execution_allowed", False)
+        for item in inspected_payloads
+    )
+    paid_api_nonzero = sum(
+        _boundary_value_count(item, "paid_api_calls", 0)
+        for item in inspected_payloads
+    )
+    cases_compared = 2 + len(CLI_SCRIPTS)
+    for suite, name in (
+        ("safety_checker_m2", "benchmark_results.json"),
+        ("safety_checker_m2", "attack_results.json"),
+        ("composer_final_gate_m3", "benchmark_results.json"),
+        ("composer_final_gate_m3", "attack_results.json"),
+    ):
+        if args.smoke and name == "attack_results.json" and suite.startswith("composer"):
+            continue
+        cases_compared += _count_results(REPO_ROOT / "outputs" / suite / name)
+
+    metric_failures = [
+        item
+        for item in failed
+        if item["name"].endswith("/safety_metrics")
+        or item["name"].endswith("/benchmark_results")
+    ]
+    report = {
+        "schema_version": "architecture-convergence-m4-behavior-equivalence-v1",
+        "baseline_sha": args.baseline_sha,
+        "current_head_sha": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True
+        ).strip(),
+        "coverage_mode": "smoke" if args.smoke else "full",
+        "normalization_policy": [
+            "timing_and_latency",
+            "wall_clock_and_simulated_snapshot_timestamps",
+            "ephemeral_run_and_execution_ids",
+            "source_commit_and_workflow_identity",
+            "machine_specific_absolute_repository_paths",
+            "derived_certificate_ids_and_hashes_after_semantic_payload_comparison",
+            "path_dependent_stage_report_asset_hashes_after_direct_asset_content_comparison",
+        ],
+        "cases_compared": cases_compared,
+        "comparison_unit_count": total,
+        "exact_matches": exact,
+        "normalized_matches": normalized_only,
+        "regressions": len(failed),
+        "semantic_equivalence_rate": round((total - len(failed)) / total, 6)
+        if total
+        else 0.0,
+        "runtime_output_regression_count": sum(
+            item["category"] == "runtime" for item in failed
+        ),
+        "safety_regression_count": sum(
+            item["category"] == "safety" for item in failed
+        ),
+        "release_regression_count": sum(
+            item["category"] == "release" for item in failed
+        ),
+        "metric_regression_count": len(metric_failures),
+        "cli_regression_count": sum(item["category"] == "cli" for item in failed),
+        "contract_asset_regression_count": sum(
+            item["category"] == "contract_asset" for item in failed
+        ),
+        "real_world_execution_allowed_true_count": real_world_true,
+        "paid_api_calls": paid_api_nonzero,
+        "safety_differences": [
+            item["name"] for item in failed if item["category"] == "safety"
+        ],
+        "final_gate_differences": [
+            item["name"] for item in failed if item["category"] == "release"
+        ],
+        "metric_differences": [item["name"] for item in metric_failures],
+        "cli_inventory": cli_inventory,
+        "comparisons": comparisons,
+    }
+    output = args.output.resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        json.dumps(
+            {
+                key: report[key]
+                for key in (
+                    "cases_compared",
+                    "comparison_unit_count",
+                    "semantic_equivalence_rate",
+                    "runtime_output_regression_count",
+                    "safety_regression_count",
+                    "release_regression_count",
+                    "metric_regression_count",
+                    "cli_regression_count",
+                    "contract_asset_regression_count",
+                    "real_world_execution_allowed_true_count",
+                    "paid_api_calls",
+                )
+            },
+            indent=2,
+            sort_keys=True,
+        )
+    )
+    return 1 if failed or real_world_true or paid_api_nonzero else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

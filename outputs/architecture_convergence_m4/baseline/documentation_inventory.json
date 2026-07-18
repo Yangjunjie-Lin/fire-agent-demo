@@ -1,0 +1,352 @@
+{
+  "baseline_sha": "f9fd73fcc8cb50268cbf0462aec693a9c87bff0d",
+  "count": 69,
+  "files": [
+    {
+      "bytes": 8163,
+      "path": "README.md",
+      "sha256": "aba8e49c57bcf483da1f619d23826cf994e656e9fb602e33b4c1caeba5167682"
+    },
+    {
+      "bytes": 7526,
+      "path": "README.zh-CN.md",
+      "sha256": "00c95825ffe30f93a8d44366cc84129a42d0fe7952a41b116e8ae1d9bab974bd"
+    },
+    {
+      "bytes": 2079,
+      "path": "docs/README.md",
+      "sha256": "7285fbc8ff79b1bf67f95f1273ade217b3f905a5c89fef162307a4251ec87d10"
+    },
+    {
+      "bytes": 443,
+      "path": "docs/archive/legacy_architecture/04-运行测试与下一步计划.md",
+      "sha256": "360e50365bd3e31022446e901c0cc4328a380de173fb665cd6030a274f743a5a"
+    },
+    {
+      "bytes": 10574,
+      "path": "docs/archive/legacy_architecture/09-SAFE-Router-顶会级提升方法论.md",
+      "sha256": "f668e652df4aebf8ce26e1148dcc1cd32344a5c8de3afde54c0e21bb26497e26"
+    },
+    {
+      "bytes": 7442,
+      "path": "docs/archive/legacy_architecture/10-SAFE-Router-低置信度专项提升记录.md",
+      "sha256": "8d4f88c5404e9fa7e9f68bfb12d3d30471ecc2dff4427d634b8af0cc6402742c"
+    },
+    {
+      "bytes": 591,
+      "path": "docs/archive/legacy_architecture/README.md",
+      "sha256": "def85b0153244afc21b5ca4811586aa45e5e681da7d978d3f6a283fcc39e994d"
+    },
+    {
+      "bytes": 7474,
+      "path": "docs/archive/legacy_architecture/专项突破日志/01-SAFE-Router-Supervisor-Agent-Brain-v3.md",
+      "sha256": "2b8aff90c8951cfa2bbd73b6e3a7d8cc821fc58a690f481b5572dd6fea0618fe"
+    },
+    {
+      "bytes": 7270,
+      "path": "docs/archive/legacy_architecture/专项突破日志/01-SAFE-Router.md",
+      "sha256": "23b70ea8d57b79c95b87313038231879f5322fb2b18b3812b5091325cf5aa133"
+    },
+    {
+      "bytes": 9583,
+      "path": "docs/archive/legacy_architecture/专项突破日志/02-整体流程运行核对-2026-07-06.md",
+      "sha256": "4a43c75a99f44cc91ddfa62c831a92b6b9135c3749107998edb7d1d9c454ef49"
+    },
+    {
+      "bytes": 1883,
+      "path": "docs/archive/legacy_architecture/专项突破日志/03-Scenario-Matrix-Evaluation-Scope-Note.md",
+      "sha256": "cb4ba13509fd2aee81154e18ef2394fb385512d82d18b77e1ed98a61b4c7d5ad"
+    },
+    {
+      "bytes": 8445,
+      "path": "docs/archive/legacy_architecture/专项突破日志/04-AI-Semantic-Adapter.md",
+      "sha256": "e7b9fee70e32152f4294f20bf8104faef20579155a9f4d36640ace567c35a420"
+    },
+    {
+      "bytes": 4632,
+      "path": "docs/archive/legacy_architecture/专项突破日志/05-SAFE-Router-Calibration.md",
+      "sha256": "30a4a38cea13831d5d12c6f25d4c0af8aa41ef564e59cc7eb883220e213feade"
+    },
+    {
+      "bytes": 3344,
+      "path": "docs/archive/legacy_architecture/专项突破日志/README.md",
+      "sha256": "623c83328d7b4cf13b8a575ad8f24d4730dcf09e8f1ecb0917ff2001204b61db"
+    },
+    {
+      "bytes": 822,
+      "path": "docs/en/00-overview.md",
+      "sha256": "74c51601763758d95ce9e85e767cfa7818e6955f7faf277f24d6e28f555ed2ef"
+    },
+    {
+      "bytes": 1181,
+      "path": "docs/en/00-project-overview.md",
+      "sha256": "ad879b4e1a7fb712e8efeb15ccb9cb3ca5afbec9fe670dfcb786d805a5aefd31"
+    },
+    {
+      "bytes": 2491,
+      "path": "docs/en/01-architecture.md",
+      "sha256": "0c652833d9a1e7d641536befb57ff773873f72a819d0bd5c22d9e4324ca0f80e"
+    },
+    {
+      "bytes": 2323,
+      "path": "docs/en/01-system-architecture.md",
+      "sha256": "cd71fde6fefc5d7b7e7f5e42cdbd6564bdc4d129763d6044733f19c14ba080fe"
+    },
+    {
+      "bytes": 980,
+      "path": "docs/en/02-data-and-resources.md",
+      "sha256": "e1a50140643e146badc86cb86b8ce8c51fa6668ef70c304a5c6eab905ecab856"
+    },
+    {
+      "bytes": 3633,
+      "path": "docs/en/02-data-foundation.md",
+      "sha256": "2b7b4299a69cbdddd8d395bf13c617915bcfc105ee7f7c8557309f41d53aec38"
+    },
+    {
+      "bytes": 3001,
+      "path": "docs/en/03-agent-pipeline.md",
+      "sha256": "24b7d239b689790b37667a50192d9a6347544cdab4590f925919c195292d032b"
+    },
+    {
+      "bytes": 1578,
+      "path": "docs/en/03-module-code-map.md",
+      "sha256": "96f9a8eb11eb728fd2799ebdb7f05b917f54957c97e1e4dab69784a407fb17bb"
+    },
+    {
+      "bytes": 676,
+      "path": "docs/en/04-running-and-testing.md",
+      "sha256": "f343d0d63d48b1851d2e6eec3178ec504b0efd70d53e15e3396b5ebfc926e32c"
+    },
+    {
+      "bytes": 3514,
+      "path": "docs/en/04-secure-pipeline.md",
+      "sha256": "805ea6197c73b247e24c74b5f108628ebcd1f52908e5d712bfb8884e83f48adc"
+    },
+    {
+      "bytes": 372,
+      "path": "docs/en/05-demo-guide.md",
+      "sha256": "7878ca79b4290a9b4c878c1424f4dd855c45e88fa744aa1ec320890d1ac01efa"
+    },
+    {
+      "bytes": 910,
+      "path": "docs/en/05-evaluation-and-reproducibility.md",
+      "sha256": "44ae05f0b596a24ffc6344b76675110b9fe47cb20eefa67d7d3f6115deb60bb2"
+    },
+    {
+      "bytes": 498,
+      "path": "docs/en/06-demo-and-presentation-guide.md",
+      "sha256": "e1d4425b5fc93e1a744fbf5c0931eaee5c2041d18ca49fc1e3aa52b2dd1557cb"
+    },
+    {
+      "bytes": 1976,
+      "path": "docs/en/06-development-guide.md",
+      "sha256": "0fedd2f1de43a8ead7c97ef865d5babff3bb126c3a323798891e080604ed7694"
+    },
+    {
+      "bytes": 7604,
+      "path": "docs/en/07-dynamic-reg-design.md",
+      "sha256": "4eeb46f719669797da06c3d6c3d3a4b47056f1903455518ad8c8c99639b7bd9c"
+    },
+    {
+      "bytes": 12997,
+      "path": "docs/en/07-resource-configuration-and-large-scale-experiments.md",
+      "sha256": "dd123e4aeed2a4d2ba6a3ad2e57f30a7454c2ca6a076fd763d620ac14b6f5545"
+    },
+    {
+      "bytes": 6325,
+      "path": "docs/en/08-resource-admin-control-plane.md",
+      "sha256": "85b6014e0b00eb3efb405f2005a2f559442d081e7cba08c1d201c95ed897f503"
+    },
+    {
+      "bytes": 2494,
+      "path": "docs/en/README.md",
+      "sha256": "c9a12b562fe4ed11143c74a51accd8764c11d9faf204591d2dd2fe9c3be87818"
+    },
+    {
+      "bytes": 6204,
+      "path": "docs/en/architecture_convergence_m1.md",
+      "sha256": "8598bf7ec366830711f4132cdbf3b9cf4d8afe0e38555606a2031dfbb1e30ed1"
+    },
+    {
+      "bytes": 1778,
+      "path": "docs/en/composer_final_gate_m3.md",
+      "sha256": "b9b756aa9d63bd080fdc564c054b8ce124ab4b36e3188b5b7c854d4310ff5fff"
+    },
+    {
+      "bytes": 14150,
+      "path": "docs/en/evaluation/deepeval_external_v1.md",
+      "sha256": "d6257736ec083065cc66a6cf49132ef1220ece4e5827782b2b63e069baefa7b7"
+    },
+    {
+      "bytes": 1555,
+      "path": "docs/en/evaluation/fireagent_bench/README.md",
+      "sha256": "8d170204e34694c8fc0ddb7804ea4097cb116aac672f86698afe6ef837735305"
+    },
+    {
+      "bytes": 2421,
+      "path": "docs/en/evaluation/fireagent_bench/external_baseline_comparison.md",
+      "sha256": "5c986fa3ff87d3b3e8328c2af3d16af944bf57514bba0471ad6d238595cbd233"
+    },
+    {
+      "bytes": 7605,
+      "path": "docs/en/evaluation/fireagent_bench/firebench_interop_v1.md",
+      "sha256": "510251f881838542110ea389944ecdca7030036acf824fc40dcf5f7f9b316321"
+    },
+    {
+      "bytes": 597,
+      "path": "docs/en/evaluation/fireagent_bench/module_level_evaluation.md",
+      "sha256": "9a511d3d96cb77de58a706f69e91c40cbcc3d1df1b5a5034d02305f7d27d0f8b"
+    },
+    {
+      "bytes": 1373,
+      "path": "docs/en/evaluation/fireagent_bench/paper_experiment_protocol.md",
+      "sha256": "aa31b8898f370e4d8bdf625e7d20d766d686b9b00b174943b9ef636d91a49de4"
+    },
+    {
+      "bytes": 21427,
+      "path": "docs/en/evaluation/fireagent_bench/reproducibility.md",
+      "sha256": "ec003241ca10a13c76c1898a9d45e030f9c44547c4fb12c8c4f24163d5bfcab5"
+    },
+    {
+      "bytes": 538,
+      "path": "docs/en/evaluation/fireagent_bench/research_claims_and_evidence.md",
+      "sha256": "8c118c0dfe82b67baab68b353d185494806b9bbc1f3ec1ccaab68ad92011d0d8"
+    },
+    {
+      "bytes": 14671,
+      "path": "docs/en/evaluation/fireagent_bench/top_tier_readiness_gate.md",
+      "sha256": "c8a7629cb2ca0e69596ddce2a3d0f84788f4d1101339da0bc160ed329bfe46f1"
+    },
+    {
+      "bytes": 4911,
+      "path": "docs/en/generic_llm_interface_v1.md",
+      "sha256": "59dd349ce1f3da4f7bc02cc6a4232675adecc14d471363417a36c0563c496828"
+    },
+    {
+      "bytes": 6788,
+      "path": "docs/en/safety_checker_m2.md",
+      "sha256": "e44fb009a8a6e6a6a4114f36a5e9d45800fe4ed0946eb20aaac733d5b0c04db8"
+    },
+    {
+      "bytes": 1373,
+      "path": "docs/research/composer_final_gate_m3_human_evaluation_protocol.md",
+      "sha256": "20d9a18f7f618356f8d8ef96d623cada80ca28e69f1e51e9c2b198deae5ea60a"
+    },
+    {
+      "bytes": 930,
+      "path": "docs/zh-CN/00-项目概览.md",
+      "sha256": "bcb8437d653ef6e8f8b63062c07f566733db14db30d42922c548bc2582bd5e8c"
+    },
+    {
+      "bytes": 4860,
+      "path": "docs/zh-CN/01-系统架构.md",
+      "sha256": "8b4efb760337da913d5ca4a4fb80cf2e02a40ec3abdc1101de0b49e59726505d"
+    },
+    {
+      "bytes": 1412,
+      "path": "docs/zh-CN/02-数据与资源基础.md",
+      "sha256": "5a4806c35e74d3706f03cb7a2ecf0001794e5e9f3ef350c30988f1dcb8469c22"
+    },
+    {
+      "bytes": 1364,
+      "path": "docs/zh-CN/02-方法论与研究叙事.md",
+      "sha256": "976614b996872b27091da06530c084d0a5030b5b75364109235e929511732064"
+    },
+    {
+      "bytes": 977,
+      "path": "docs/zh-CN/03-创新点与模块映射.md",
+      "sha256": "9001d673bdf985cf4a7ed40928ac9f51ea4561eef18379655176c84d778c3ff3"
+    },
+    {
+      "bytes": 1266,
+      "path": "docs/zh-CN/03-模块与代码映射.md",
+      "sha256": "458313c46f6953e6e02a9a71985e56aa46bfdf9de9688ba0c7350ea70548a803"
+    },
+    {
+      "bytes": 1041,
+      "path": "docs/zh-CN/04-运行与测试.md",
+      "sha256": "088461fdc5cc88042a109e54e0c5ecef09f8ef088972028e3cf6e42776210222"
+    },
+    {
+      "bytes": 1410,
+      "path": "docs/zh-CN/05-评估与复现.md",
+      "sha256": "f7ffca3102098dfb4f29290304340b8f9705dff4cba15310a4a15f9d8d16abae"
+    },
+    {
+      "bytes": 1284,
+      "path": "docs/zh-CN/06-演示与汇报指南.md",
+      "sha256": "fca4071c8a0badb1fe00e236b794dc952c8e9fe362ac7c5d48150812293d1986"
+    },
+    {
+      "bytes": 12156,
+      "path": "docs/zh-CN/07-资源配置与大规模实验.md",
+      "sha256": "b62b75b884304b8b5c1381773eb050e8cd602d26543e45cb3fec19acef42483f"
+    },
+    {
+      "bytes": 4347,
+      "path": "docs/zh-CN/08-资源可视化管理控制面板.md",
+      "sha256": "c96c4d2a4f796f54bdbb90057af2d960f5cbd33e5d116fc0e4272e11031fe048"
+    },
+    {
+      "bytes": 1642,
+      "path": "docs/zh-CN/Composer-Final-Gate-M3.md",
+      "sha256": "92fefd0dc5b39b1de6f6fa7214beb5a99a6f0c90f3c5a2f2ca5694db981c4532"
+    },
+    {
+      "bytes": 2621,
+      "path": "docs/zh-CN/README.md",
+      "sha256": "ffdb8e04ae8210d2e4fc1756aa78690611371256d60f78990f73106d03789350"
+    },
+    {
+      "bytes": 6403,
+      "path": "docs/zh-CN/Safety-Checker-M2.md",
+      "sha256": "2a3bc7714609fd1877e39ab3cd1fff31303164713e91a0c9fdffecb7d3a5c66c"
+    },
+    {
+      "bytes": 1844,
+      "path": "docs/zh-CN/evaluation/README.md",
+      "sha256": "80ae1b6d737c87607a499cd692f6a14f16e85b58e6482c83de37f09b1a11b013"
+    },
+    {
+      "bytes": 13037,
+      "path": "docs/zh-CN/evaluation/deepeval_external_v1.md",
+      "sha256": "049fa7fc10678f5ae57b4d381b55cb612435419afa1da8d054b03c6ae501aedf"
+    },
+    {
+      "bytes": 996,
+      "path": "docs/zh-CN/evaluation/fireagent_bench/README.md",
+      "sha256": "ba9ea7a9247c1208311a614246210d9a3d09ae381eea5083600826ab906896bb"
+    },
+    {
+      "bytes": 5122,
+      "path": "docs/zh-CN/evaluation/fireagent_bench/复现与Artifact-Freeze.md",
+      "sha256": "7c5fdfa1411d0e5b5fe5bd645c57aa36a8e675bf515a039a4e82340745fa6584"
+    },
+    {
+      "bytes": 881,
+      "path": "docs/zh-CN/evaluation/fireagent_bench/外部基线与Interop.md",
+      "sha256": "fd7f13949380897b366145d3c03acce97d4bb0363c3b14cf2d96fa29553936ab"
+    },
+    {
+      "bytes": 753,
+      "path": "docs/zh-CN/evaluation/fireagent_bench/模块级评估.md",
+      "sha256": "36031eb8d53ea1a744bf519679d5b9871c447f01d666261c9cf9870fd1f3453b"
+    },
+    {
+      "bytes": 1135,
+      "path": "docs/zh-CN/evaluation/fireagent_bench/评估协议.md",
+      "sha256": "2ad842f12961aa282702777d20ba7e2b89c8aa6c8743f4fd7ceeb6e6df84583c"
+    },
+    {
+      "bytes": 4628,
+      "path": "docs/zh-CN/generic_llm_interface_v1.md",
+      "sha256": "2ebbf3ae737e1fc8fca6400504a03b34df882391ca730dfef1945303682acd3e"
+    },
+    {
+      "bytes": 6003,
+      "path": "docs/zh-CN/架构预收敛M1.md",
+      "sha256": "98a7e280ff0c3c220083d0c64d5aabdb0437be9aeacbf829bf34f90283fa72ef"
+    }
+  ],
+  "schema_version": "architecture-convergence-m4-file-inventory-v1"
+}

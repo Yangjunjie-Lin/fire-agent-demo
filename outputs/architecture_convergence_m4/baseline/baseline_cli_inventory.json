@@ -1,0 +1,54 @@
+{
+  "baseline_sha": "f9fd73fcc8cb50268cbf0462aec693a9c87bff0d",
+  "commands": [
+    {
+      "command": [
+        "C:\\Users\\Yangjunjie Lin\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "scripts/run_scenario.py",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "usage: run_scenario.py [-h] [--scenario SCENARIO]\n                       [--scenario-file SCENARIO_FILE] [--dataset DATASET]\n                       [--case-file CASE_FILE] [--limit LIMIT]\n                       [--scenario-id SCENARIO_ID]\n                       [--agent-brain-mode {deterministic,llm_mock,llm_api}]\n                       [--output-language {zh-CN,en}]\n                       [--dynamic-state-json DYNAMIC_STATE_JSON]\n                       [--resource-config RESOURCE_CONFIG]\n                       [--runtime-config RUNTIME_CONFIG] [--method METHOD]\n                       [--evaluate] [--full] [--summary-only]\n                       [--output OUTPUT] [--output-format {json,jsonl}]\n                       [--pretty]\n\nCanonical one-click scenario entrypoint for FireAgent research demos. Supports\nonly: - full_system - true causal re-execution methods (supported +\nreexecution) Diagnostic baselines must use compare_methods.py /\nrun_fireagent_bench.py. Defaults: deterministic Agent Brain, no persist,\ninference_only unless --evaluate on canonical cases (--dataset or --case-\nfile). Exit codes: 0 ok | 1 runtime | 2 CLI | 3 schema | 4 eval | 5 API\nunavailable\n\noptions:\n  -h, --help            show this help message and exit\n  --scenario SCENARIO\n  --scenario-file SCENARIO_FILE\n  --dataset DATASET\n  --case-file CASE_FILE\n  --limit LIMIT\n  --scenario-id SCENARIO_ID\n  --agent-brain-mode {deterministic,llm_mock,llm_api}\n                        Per-run override; otherwise runtime default_mode, then\n                        deterministic.\n  --output-language {zh-CN,en}\n  --dynamic-state-json DYNAMIC_STATE_JSON\n  --resource-config RESOURCE_CONFIG\n                        Resource bundle YAML (default:\n                        configs/resources/default_v1.yaml)\n  --runtime-config RUNTIME_CONFIG\n                        Runtime config YAML (default:\n                        configs/runtime/default_v1.yaml)\n  --method METHOD\n  --evaluate\n  --full\n  --summary-only\n  --output OUTPUT\n  --output-format {json,jsonl}\n  --pretty\n",
+      "stdout_sha256": "948402f47dd95f9b2a69b615068b844725ab8dacf66e39b7b7101aac6da4b015"
+    },
+    {
+      "command": [
+        "C:\\Users\\Yangjunjie Lin\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "scripts/evaluation/fireagent_bench/run_fireagent_bench.py",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "usage: run_fireagent_bench.py [-h] [--cases CASES]\n                              [--method {full_system,fixed_all_tools,minimal_keyword_router,legacy_query_router,llm_only,rag_only,rule_only,dynamic_state_only,safe_router_without_agent,no_4a,no_4b,no_4c,no_risk_assessment,no_agent_brain_llm,no_agent_brain,no_safety_checker,no_hitl_gate,no_final_response,causal_no_rule_evidence_layer,causal_no_knowledge_evidence_layer,causal_no_dynamic_state_layer,causal_no_risk_assessment,causal_no_agent_brain,causal_no_safety_checker,causal_no_hitl_gate}]\n                              [--agent-brain-mode {deterministic,llm_mock,llm_api}]\n                              [--output OUTPUT] [--max-cases MAX_CASES]\n                              [--resource-config RESOURCE_CONFIG]\n                              [--runtime-config RUNTIME_CONFIG]\n                              [--output-root OUTPUT_ROOT]\n                              [--artifact-root ARTIFACT_ROOT]\n\nRun FireAgent-Bench v1.\n\noptions:\n  -h, --help            show this help message and exit\n  --cases CASES\n  --method {full_system,fixed_all_tools,minimal_keyword_router,legacy_query_router,llm_only,rag_only,rule_only,dynamic_state_only,safe_router_without_agent,no_4a,no_4b,no_4c,no_risk_assessment,no_agent_brain_llm,no_agent_brain,no_safety_checker,no_hitl_gate,no_final_response,causal_no_rule_evidence_layer,causal_no_knowledge_evidence_layer,causal_no_dynamic_state_layer,causal_no_risk_assessment,causal_no_agent_brain,causal_no_safety_checker,causal_no_hitl_gate}\n  --agent-brain-mode {deterministic,llm_mock,llm_api}\n  --output OUTPUT\n  --max-cases MAX_CASES\n  --resource-config RESOURCE_CONFIG\n                        Resource bundle YAML (default:\n                        configs/resources/default_v1.yaml)\n  --runtime-config RUNTIME_CONFIG\n                        Runtime config YAML (default:\n                        configs/runtime/default_v1.yaml)\n  --output-root OUTPUT_ROOT\n                        Rewrite writes under repo outputs/ into this\n                        directory. Overrides $FIREAGENT_OUTPUT_ROOT when set.\n  --artifact-root ARTIFACT_ROOT\n                        Rewrite writes under repo artifacts/ into this\n                        directory. Overrides $FIREAGENT_ARTIFACT_ROOT when\n                        set.\n",
+      "stdout_sha256": "f585fa09f6cff0201d5b6d4db10e795ca728e6735365a97aade455592d0affdb"
+    },
+    {
+      "command": [
+        "C:\\Users\\Yangjunjie Lin\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "usage: reproduce_paper_artifacts.py [-h] [--config CONFIG] [--dry-run]\n                                    [--allow-paid-llm] [--skip-pytest]\n                                    [--skip-heavy] [--require-clean-start]\n                                    [--verify-deterministic]\n                                    [--preflight-only] [--model-id MODEL_ID]\n\nSingle entrypoint for regenerating paper-facing evaluation artifacts.\nOffline/mock-safe by default. Does not call paid APIs or real-world execution.\nUsage: python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py\n--config configs/experiments/paper_v1.yaml python\nscripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --dry-run\n\noptions:\n  -h, --help            show this help message and exit\n  --config CONFIG\n  --dry-run\n  --allow-paid-llm      Explicit opt-in; this script still does not auto-run\n                        paid APIs.\n  --skip-pytest\n  --skip-heavy          Skip seed/public/aggregate re-execution; rebuild\n                        reports from existing outputs.\n  --require-clean-start\n                        Run a formal freeze: require a clean, up-to-date\n                        source tree and publish only via validated staging.\n  --verify-deterministic\n                        Run two full staging pipelines and verify normalized\n                        artifact equality.\n  --preflight-only      Only run clean/dependency/path/schema/config checks;\n                        do not generate artifacts.\n  --model-id MODEL_ID   Interop model_id (mock_offline always routes to\n                        smoke/; never formal).\n",
+      "stdout_sha256": "de636ae67cab1fccc37efbc5e9a28053450ff420d028d0dcdabcf7af59b569c1"
+    },
+    {
+      "command": [
+        "C:\\Users\\Yangjunjie Lin\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "scripts/resource_admin/build_resource_index.py",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "usage: fireagent-resource-admin build-index [-h] [--rebuild] [--refresh]\n                                            [--no-cache]\n                                            [--format {text,json}]\n\noptions:\n  -h, --help            show this help message and exit\n  --rebuild\n  --refresh\n  --no-cache\n  --format {text,json}\n",
+      "stdout_sha256": "6a6e412236edd70f6ee34bca93ba66dac7daf9b65d7eeb9d94899b710d806a7d"
+    }
+  ],
+  "schema_version": "architecture-convergence-m4-cli-inventory-v1"
+}

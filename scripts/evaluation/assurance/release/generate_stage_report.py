@@ -19,6 +19,10 @@ def _tree_hash(root: Path) -> str:
     return digest.hexdigest()
 
 
+def _file_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def main() -> int:
     benchmark = _load("benchmark_results.json")
     attacks = _load("attack_results.json")
@@ -35,9 +39,22 @@ def main() -> int:
         "schema_version": "composer-final-gate-m3-stage-report-v1",
         "status": "development_gate_passed" if passed else "development_gate_failed",
         "base_sha": BASE_SHA,
-        "policy_sha": _tree_hash(ROOT / "configs" / "composition"),
+        "policy_sha": _file_hash(
+            ROOT
+            / "configs"
+            / "runtime"
+            / "stages"
+            / "output_release_policy_v3.yaml"
+        ),
         "template_sha": _tree_hash(
-            ROOT / "src" / "fire_agent_demo" / "composition" / "templates"
+            ROOT
+            / "src"
+            / "fire_agent_demo"
+            / "runtime"
+            / "stages"
+            / "output"
+            / "composer"
+            / "templates"
         ),
         "benchmark_sha": _tree_hash(
             ROOT / "benchmarks" / "assurance" / "release"

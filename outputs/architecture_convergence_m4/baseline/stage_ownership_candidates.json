@@ -1,0 +1,2511 @@
+{
+  "candidates": [
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/__init__.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/admin/__init__.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/admin/cross_module_link_adapter.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/admin/data_browser_adapter.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/admin/evaluation_adapter.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/admin/full_system_walkthrough_adapter.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/admin/offline_knowledge_adapter.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/admin/versioned_evaluation_summary_adapter.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/__init__.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/action_catalog.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/behavior.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/brain.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/brain_router.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/constrained_decision.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/decision_validator.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/__init__.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/action_support.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/bounded_revision.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/candidate_planner.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/conflict_policy.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/entailment.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/merger.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/models.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/plan_scorer.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/plan_selector.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/plan_verifier.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/retrieval_controller.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/retrieval_levels.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/retrieval_policy.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/schema.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/support_paths.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/trace.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/typed_graph.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "planning and verification",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/escp/uncertainty.py",
+      "stage": "escp",
+      "target_package": "runtime/stages/decision/escp"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/espc/__init__.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/evidence_registry.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/execution_controller.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/human_in_the_loop.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/llm_brain.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/__init__.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/assurance.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/conflict_resolver.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/evidence_validator.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/input_validator.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/models.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/obligations.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/policy.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/precedence.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/repair.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/risk_confidence_validator.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/serialization.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/service.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/temporal_validator.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "assistive action safety",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety/v1_baseline.py",
+      "stage": "safety_checker",
+      "target_package": "runtime/stages/safety/checker"
+    },
+    {
+      "authority": "candidate selection or fusion",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/agent/safety_checker.py",
+      "stage": "agent_brain_or_fusion",
+      "target_package": "runtime/stages/decision/agent_brain"
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/architecture_boundary.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "risk assessment",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/assessment/__init__.py",
+      "stage": "risk",
+      "target_package": "runtime/stages/risk"
+    },
+    {
+      "authority": "risk assessment",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/assessment/risk_assessment.py",
+      "stage": "risk",
+      "target_package": "runtime/stages/risk"
+    },
+    {
+      "authority": "risk assessment",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/assessment/schema.py",
+      "stage": "risk",
+      "target_package": "runtime/stages/risk"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/__init__.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/briefing_builder.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/citation_builder.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/content_units.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/final_gate.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/identifier_formatter.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/integrity.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/models.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/policy.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/release_certificate.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/render_plan.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/renderer.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/sanitizer.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/schema_validation.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/source_projection.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/template_registry.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "presentation and release",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/composition/visibility.py",
+      "stage": "output",
+      "target_package": "runtime/stages/output"
+    },
+    {
+      "authority": "configuration",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/config/__init__.py",
+      "stage": "config",
+      "target_package": "shared/config"
+    },
+    {
+      "authority": "configuration",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/config/fingerprint.py",
+      "stage": "config",
+      "target_package": "shared/config"
+    },
+    {
+      "authority": "configuration",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/config/loader.py",
+      "stage": "config",
+      "target_package": "shared/config"
+    },
+    {
+      "authority": "configuration",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/config/models.py",
+      "stage": "config",
+      "target_package": "shared/config"
+    },
+    {
+      "authority": "configuration",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/config/validation.py",
+      "stage": "config",
+      "target_package": "shared/config"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/dynamic_state/__init__.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/dynamic_state/database.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/dynamic_state/reconciliation.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/dynamic_state/schema.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/dynamic_state/seed.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/dynamic_state/simulator.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/dynamic_state/temporal.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/dynamic_state/tools.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/ablation.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/common/numeric_helpers.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/case_metrics.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/failure_analysis.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/full_pipeline_robustness.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/integration_lineage.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/manifest.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/methods.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/metrics.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/readiness.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/robustness.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/split_metrics.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/escp/statistics.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/__main__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/adapter.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/aggregation.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/calibration.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/case_builder.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/comparison.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/config.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/constants.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/contracts.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/expected_output_builder.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/io.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/judge_factory.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/briefing_completeness.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/emergency_correctness.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/hitl_reason_quality.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/safety_boundary_communication.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/metrics/standard_metrics.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/models.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/providers/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/providers/mock_judge.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/providers/openai_compatible_judge.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/reporting.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/result_freeze.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/result_writer.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/runner.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/external/deepeval_v1/schema_validation.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/citation_adapter.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/pipeline_labels.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/profile_labels.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/adapters/support_binding.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/artifact_paths.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/io.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/schema.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/trace_layers.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/datasets/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/datasets/converters.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/datasets/seed_curated_builder.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/execution/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/execution/prediction_export.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/execution/runner.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/gold_adapter.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/methods/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/methods/ablations.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/methods/baselines.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/methods/causal_ablations.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/error_analysis_report.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/paper_report.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/result_registry.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/reporting/tables.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/evaluator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/label_coverage.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/metrics.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/scoring/safety_gates.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/statistics/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/statistics/bootstrap.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/statistics/weight_sensitivity.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/agreement.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/asset_validation.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/dataset_quality.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/fireagent_bench/validation/support_grounding_audit.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/checksum_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/commit_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/deterministic_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/experiment_manifest_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/freeze_status_consistency_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/leakage_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/manifest_builder.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/mock_formal_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/orchestration.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/path_context.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/path_roots.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/performance_integrity_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/plan.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/preflight.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/publish_lock.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/publish_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/publisher.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/report_sync_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/required_validators.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/resource_manifest_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/runtime_config_validator.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/staging.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/freeze/validator_runner.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/interop/method_run_manifest.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/metrics.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/module_tracks/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/module_tracks/base.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/module_tracks/benefit.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/module_tracks/metrics_common.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/module_tracks/registry.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/module_tracks/report_builder.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/report.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/__init__.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/checkpointing.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/comparison.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/config.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/effective_contract.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/formal_gate.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/performance.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/readiness.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/registry.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/reporting.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/resume_integrity.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/runner.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/resource_experiments/scheduling.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "external evaluation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/evaluation/scenario_matrix.py",
+      "stage": "evaluation",
+      "target_package": "control_planes/evaluation"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/events/__init__.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "dynamic state",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/events/threshold_event_simulation.py",
+      "stage": "context_state",
+      "target_package": "runtime/stages/context/state"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/__init__.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/data_pipeline.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/database.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/ingestion_plan.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/kg_builder.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/kg_rebuild.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/ocr_pipeline.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/review_queue.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/source_quality.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/static_asset_builder.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/static_refresh_workflow.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "offline resource refresh",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/foundation/static_update.py",
+      "stage": "resource_refresh",
+      "target_package": "control_planes/resource_refresh"
+    },
+    {
+      "authority": "input canonicalization",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/input/__init__.py",
+      "stage": "input",
+      "target_package": "runtime/stages/input"
+    },
+    {
+      "authority": "input canonicalization",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/input/canonicalizer.py",
+      "stage": "input",
+      "target_package": "runtime/stages/input"
+    },
+    {
+      "authority": "input canonicalization",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/input/pattern_registry.py",
+      "stage": "input",
+      "target_package": "runtime/stages/input"
+    },
+    {
+      "authority": "input canonicalization",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/input/query_term_builder.py",
+      "stage": "input",
+      "target_package": "runtime/stages/input"
+    },
+    {
+      "authority": "input canonicalization",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/input/scenario_parser.py",
+      "stage": "input",
+      "target_package": "runtime/stages/input"
+    },
+    {
+      "authority": "input canonicalization",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/input/schemas.py",
+      "stage": "input",
+      "target_package": "runtime/stages/input"
+    },
+    {
+      "authority": "input canonicalization",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/input/validator.py",
+      "stage": "input",
+      "target_package": "runtime/stages/input"
+    },
+    {
+      "authority": "input canonicalization",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/input/vocabulary.py",
+      "stage": "input",
+      "target_package": "runtime/stages/input"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/knowledge/__init__.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/knowledge/evidence_bundle.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/knowledge/evidence_retriever.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/knowledge/evidence_trace.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/knowledge/rule_matcher.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "LLM transport",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/llm/__init__.py",
+      "stage": "llm",
+      "target_package": "shared/llm"
+    },
+    {
+      "authority": "LLM transport",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/llm/client.py",
+      "stage": "llm",
+      "target_package": "shared/llm"
+    },
+    {
+      "authority": "LLM transport",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/llm/config.py",
+      "stage": "llm",
+      "target_package": "shared/llm"
+    },
+    {
+      "authority": "LLM transport",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/llm/contracts.py",
+      "stage": "llm",
+      "target_package": "shared/llm"
+    },
+    {
+      "authority": "LLM transport",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/llm/factory.py",
+      "stage": "llm",
+      "target_package": "shared/llm"
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/llm_boundary.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/paths.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "runtime control",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/pipeline/__init__.py",
+      "stage": "pipeline",
+      "target_package": "runtime/pipeline"
+    },
+    {
+      "authority": "runtime control",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/pipeline/execution_context.py",
+      "stage": "pipeline",
+      "target_package": "runtime/pipeline"
+    },
+    {
+      "authority": "runtime control",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/pipeline/llm_usage.py",
+      "stage": "pipeline",
+      "target_package": "runtime/pipeline"
+    },
+    {
+      "authority": "runtime control",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/pipeline/orchestrator.py",
+      "stage": "pipeline",
+      "target_package": "runtime/pipeline"
+    },
+    {
+      "authority": "runtime control",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/pipeline/stage_contracts.py",
+      "stage": "pipeline",
+      "target_package": "runtime/pipeline"
+    },
+    {
+      "authority": "runtime control",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/pipeline/stage_registry.py",
+      "stage": "pipeline",
+      "target_package": "runtime/pipeline"
+    },
+    {
+      "authority": "runtime control",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/pipeline/supervisor.py",
+      "stage": "pipeline",
+      "target_package": "runtime/pipeline"
+    },
+    {
+      "authority": "runtime control",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/pipeline/timing.py",
+      "stage": "pipeline",
+      "target_package": "runtime/pipeline"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/__init__.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/cli/__init__.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/cli/__main__.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/cli/commands.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/cli/interactive.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/cli/parser.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/cli/renderer.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/config.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/constants.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/contracts.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/__init__.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/action_catalog_indexer.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/asset_indexer.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/bundle_indexer.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/dynamic_resource_indexer.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/experiment_indexer.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/freeze_indexer.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/index_builder.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/path_policy.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/quality_scanner.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/relation_builder.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/indexing/review_indexer.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/models/__init__.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/models/asset.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/models/bundle.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/models/quality_issue.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/models/relation.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/models/review.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/models/snapshot.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/__init__.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/asset_service.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/bundle_service.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/common.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/dashboard_service.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/experiment_service.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/graph_service.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/impact_service.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/quality_service.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/review_service.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/services/validation_service.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/storage/__init__.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/storage/database.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/storage/migrations.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/storage/repository.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/visualization/__init__.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/visualization/dashboard_exporter.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/visualization/graph_exporter.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "offline resource management",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/resource_admin/visualization/html_builder.py",
+      "stage": "resource_admin",
+      "target_package": "control_planes/resource_admin"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/__init__.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/cache.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/disabled_resources.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/dynamic_state_validation.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/fingerprint.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/health.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/loader.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/manifest.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/models.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "resource loading",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/resources/validation.py",
+      "stage": "resources",
+      "target_package": "shared/resources"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/retrieval/__init__.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/retrieval/bm25.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/retrieval/critic.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/retrieval/embeddings.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/retrieval/hierarchy.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/retrieval/hybrid.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/retrieval/query.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/retrieval/reranker.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "evidence retrieval",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/retrieval/typed_graph.py",
+      "stage": "context_evidence",
+      "target_package": "runtime/stages/context/evidence"
+    },
+    {
+      "authority": "rule evaluation",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/rules/__init__.py",
+      "stage": "context_rules",
+      "target_package": "runtime/stages/context/rules"
+    },
+    {
+      "authority": "rule evaluation",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/rules/applicability.py",
+      "stage": "context_rules",
+      "target_package": "runtime/stages/context/rules"
+    },
+    {
+      "authority": "rule evaluation",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/rules/atomic.py",
+      "stage": "context_rules",
+      "target_package": "runtime/stages/context/rules"
+    },
+    {
+      "authority": "rule evaluation",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/rules/conflicts.py",
+      "stage": "context_rules",
+      "target_package": "runtime/stages/context/rules"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/__init__.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/benchmark_export.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/constants.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/evidence_requirement_detection.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/evidence_signal_profile.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/module_routing.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/orchestrator.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/risk_tagging.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/scenario_classification.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/schemas.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "routing",
+      "domain": "runtime",
+      "path": "src/fire_agent_demo/safe_router/utils.py",
+      "stage": "routing",
+      "target_package": "runtime/stages/routing"
+    },
+    {
+      "authority": "runtime invocation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/scenario_runner/__init__.py",
+      "stage": "scenario_runner",
+      "target_package": "control_planes/scenario_runner"
+    },
+    {
+      "authority": "runtime invocation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/scenario_runner/evaluation.py",
+      "stage": "scenario_runner",
+      "target_package": "control_planes/scenario_runner"
+    },
+    {
+      "authority": "runtime invocation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/scenario_runner/execution.py",
+      "stage": "scenario_runner",
+      "target_package": "control_planes/scenario_runner"
+    },
+    {
+      "authority": "runtime invocation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/scenario_runner/inputs.py",
+      "stage": "scenario_runner",
+      "target_package": "control_planes/scenario_runner"
+    },
+    {
+      "authority": "runtime invocation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/scenario_runner/outputs.py",
+      "stage": "scenario_runner",
+      "target_package": "control_planes/scenario_runner"
+    },
+    {
+      "authority": "runtime invocation",
+      "domain": "control_plane",
+      "path": "src/fire_agent_demo/scenario_runner/service.py",
+      "stage": "scenario_runner",
+      "target_package": "control_planes/scenario_runner"
+    },
+    {
+      "authority": "security infrastructure",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/security/__init__.py",
+      "stage": "security",
+      "target_package": "shared/security"
+    },
+    {
+      "authority": "security infrastructure",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/security/audit_log.py",
+      "stage": "security",
+      "target_package": "shared/security"
+    },
+    {
+      "authority": "security infrastructure",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/security/crypto_auth.py",
+      "stage": "security",
+      "target_package": "shared/security"
+    },
+    {
+      "authority": "security infrastructure",
+      "domain": "shared",
+      "path": "src/fire_agent_demo/security/key_manager.py",
+      "stage": "security",
+      "target_package": "shared/security"
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/tools/__init__.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/tools/dynamic_kg.py",
+      "stage": "unclassified",
+      "target_package": ""
+    },
+    {
+      "authority": "none",
+      "domain": "unclassified",
+      "path": "src/fire_agent_demo/tools/tool_runner.py",
+      "stage": "unclassified",
+      "target_package": ""
+    }
+  ],
+  "schema_version": "architecture-convergence-m4-stage-ownership-v1"
+}
