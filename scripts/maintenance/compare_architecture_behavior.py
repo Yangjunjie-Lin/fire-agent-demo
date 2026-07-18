@@ -165,6 +165,41 @@ LEGACY_SAFETY_ABLATION_KEY_REPLACEMENTS = {
     for key, value in LEGACY_ASSURANCE_METADATA_REPLACEMENTS.items()
     if key.startswith("M2-") and value.startswith("DETERMINISTIC_SAFETY_ASSURANCE_")
 }
+# The frozen baseline was produced from a Windows CRLF checkout, while GitHub
+# Actions hashes the same text blobs from an LF checkout. These exact aliases
+# preserve content-change detection: an unknown digest remains a mismatch.
+PLATFORM_FINGERPRINT_ALIASES = {
+    "643c9d0341dba5fb1f7aef77db864acde0d5a1e63a6180e13354a48399d452ab": (
+        "<FINGERPRINT:evidence-corpus>"
+    ),
+    "01b9efd5dbdd01538d3a26425e1389cd3111473b1b199e98b852e979ece9a0de": (
+        "<FINGERPRINT:evidence-corpus>"
+    ),
+    "21cc09b20d1235d3832efcb0a6eb778a63ba472c548b656a910e30139f316d42": (
+        "<FINGERPRINT:knowledge-triples>"
+    ),
+    "4d078f769496e79baec34a1100410886c29c9dccc56c91db177e23b7206c9db3": (
+        "<FINGERPRINT:knowledge-triples>"
+    ),
+    "c15d412d9d615b851f87cbe45c1774baf72fef5855d5e63037acc478c1756f6b": (
+        "<FINGERPRINT:resource-bundle>"
+    ),
+    "e4abc015ca4dcd9c983f0c1ee839e268835a7569f69539ab5e6f37040ae0e7a8": (
+        "<FINGERPRINT:resource-bundle>"
+    ),
+    "aecae3b20e216e455772be3907726a314634a70150f8380fe8fe31827de2f76a": (
+        "<FINGERPRINT:rule-corpus>"
+    ),
+    "eb5565588de51f8fb1e15e52d121d61f1241afc85be57f0f91b33d0095a37583": (
+        "<FINGERPRINT:rule-corpus>"
+    ),
+    "628725386f0746485e5571f5afa119936abe20b83913243e6b83685ee7793be4": (
+        "<FINGERPRINT:safety-benchmark-dataset>"
+    ),
+    "70cb60a807c43fc61b848094b2dad7d17e26b1e8a2247d5d35f82dc9114f66c7": (
+        "<FINGERPRINT:safety-benchmark-dataset>"
+    ),
+}
 ASSET_FILE_MAP = {
     "configs/safety/safety_policy_m2_v1.yaml": (
         "configs/runtime/stages/safety_policy_v2.yaml"
@@ -237,7 +272,7 @@ def _normalize_path_string(value: str) -> str:
     normalized = value.replace("\\", "/")
     normalized = LEGACY_ASSURANCE_METADATA_REPLACEMENTS.get(normalized, normalized)
     match = re.search(
-        r"(?:[A-Za-z]:)?/.+?/fire-agent-demo(?:-m4-baseline)?/(.+)",
+        r"(?:[A-Za-z]:)?/.*/fire-agent-demo(?:-m4-baseline)?/(.+)",
         normalized,
     )
     if match:
@@ -313,7 +348,8 @@ def _normalize(value: Any, path: str = "$") -> Any:
     if isinstance(value, list):
         return [_normalize(item, f"{path}[]") for item in value]
     if isinstance(value, str):
-        return _normalize_path_string(value)
+        normalized = _normalize_path_string(value)
+        return PLATFORM_FINGERPRINT_ALIASES.get(normalized, normalized)
     return value
 
 

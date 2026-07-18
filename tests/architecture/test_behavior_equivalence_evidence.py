@@ -77,3 +77,39 @@ def test_safety_ablation_detail_keys_use_exact_canonical_aliases() -> None:
             {"released": False}
         ]
     }
+
+
+def test_repository_paths_use_the_last_checkout_root() -> None:
+    module = _module()
+
+    baseline = module._normalize_path_string(
+        "D:/workspace/fire-agent-demo-m4-baseline/data/processed/evidence"
+    )
+    github = module._normalize_path_string(
+        "/home/runner/work/fire-agent-demo/fire-agent-demo/data/processed/evidence"
+    )
+
+    assert baseline == "<REPO>/data/processed/evidence"
+    assert github == baseline
+
+
+def test_frozen_cross_platform_fingerprints_have_exact_aliases() -> None:
+    module = _module()
+    aliases: dict[str, list[str]] = {}
+    for digest, alias in module.PLATFORM_FINGERPRINT_ALIASES.items():
+        aliases.setdefault(alias, []).append(digest)
+
+    assert aliases
+    assert all(len(digests) == 2 for digests in aliases.values())
+    for digests in aliases.values():
+        assert module._normalize(digests[0]) == module._normalize(digests[1])
+
+
+def test_unknown_fingerprint_remains_a_behavior_difference() -> None:
+    module = _module()
+    unknown = "f" * 64
+
+    assert module._normalize(unknown) == unknown
+    assert module._difference_paths(
+        module._normalize(unknown), module._normalize("e" * 64)
+    ) == ["$"]
