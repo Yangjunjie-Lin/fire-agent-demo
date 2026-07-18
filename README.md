@@ -1,9 +1,9 @@
 # Fire Emergency Agent Research Prototype
 
-Composer + Final Gate M3 adds deterministic proof-carrying content units,
-selective visibility, render-integrity checks, and release audit certificates.
-It remains development evidence only: no LLM is used in Composer/Final Gate and
-real-world automatic execution is disabled.
+Architecture Convergence M4 aligns the physical runtime, shared infrastructure,
+external control planes, contracts, tests, and documentation with the frozen
+authority chain. It remains development evidence only; real-world automatic
+execution is disabled.
 
 [中文说明](README.zh-CN.md) | English
 
@@ -26,13 +26,10 @@ Checker → HITL → deterministic composer → final gate. An external determin
 `PipelineSupervisor` validates requests, resources, stage contracts, timeouts,
 provenance, and the single-LLM boundary; it is not an action authority.
 
-Canonical architecture (source of truth): [`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md). English index: [`docs/en/README.md`](docs/en/README.md).
-The frozen M1 registry and authority contracts are documented in
-[`docs/en/architecture_convergence_m1.md`](docs/en/architecture_convergence_m1.md).
-Safety Checker M2's deterministic action-level obligations, policy precedence,
-bounded ESCP repair protocol, assurance certificates, adversarial suite, and
-research limitations are documented in
-[`docs/en/safety_checker_m2.md`](docs/en/safety_checker_m2.md).
+Canonical architecture: [`docs/en/01-system-architecture.md`](docs/en/01-system-architecture.md).
+Chinese equivalent: [`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md).
+Historical M1–M4 context is a brief, non-canonical summary in
+[`docs/research/architecture-convergence-milestones.md`](docs/research/architecture-convergence-milestones.md).
 
 ## Generic LLM interface
 
@@ -41,8 +38,9 @@ Agent Brain uses a provider-neutral `ChatModelClient` and the
 `provider_id` identifies the actual service or endpoint. OpenAI, SiliconFlow,
 OpenRouter, DeepSeek, or a self-hosted compatible endpoint can therefore be
 selected by configuration without provider-specific Agent Brain branches.
-Agent Brain and DeepEval Judge use completely separate credentials. See
-[Generic LLM Interface v1](docs/en/generic_llm_interface_v1.md).
+Agent Brain and DeepEval Judge use completely separate credentials. The current
+boundary is documented in the canonical
+[System Architecture](docs/en/01-system-architecture.md).
 Agent Brain owns transport retries; DeepEval owns evaluator-level retries and
 sets its shared transport retry count to zero.
 
@@ -111,7 +109,7 @@ python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
 
 ## Resource administration control plane
 
-The offline, CLI-first Resource Admin Control Plane indexes authoritative resource files into a rebuildable SQLite projection and exports a self-contained local dashboard/graph site. It is outside the online decision path and never calls an LLM. See [the Resource Admin guide](docs/en/08-resource-admin-control-plane.md).
+The offline, CLI-first Resource Admin Control Plane indexes authoritative resource files into a rebuildable SQLite projection and exports a self-contained local dashboard/graph site. It is outside the online decision path and never calls an LLM. See [resource configuration and experiments](docs/en/07-resource-configuration-and-large-scale-experiments.md).
 
 ```bash
 python scripts/resource_admin/build_resource_index.py --rebuild
@@ -145,8 +143,8 @@ Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `
 | Run & test | [docs/zh-CN/04-运行与测试.md](docs/zh-CN/04-运行与测试.md) |
 | Evaluation | [docs/zh-CN/05-评估与复现.md](docs/zh-CN/05-评估与复现.md) |
 | Resource experiments | [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md) |
-| Generic LLM interface | [docs/en/generic_llm_interface_v1.md](docs/en/generic_llm_interface_v1.md) |
-| Safety Checker M2 | [docs/en/safety_checker_m2.md](docs/en/safety_checker_m2.md) |
+| Module/code map | [docs/en/03-module-code-map.md](docs/en/03-module-code-map.md) |
+| Safety and release architecture | [docs/en/01-system-architecture.md](docs/en/01-system-architecture.md) |
 | Scripts | [scripts/README.md](scripts/README.md) |
 
 ## Readiness (short)

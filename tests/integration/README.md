@@ -4,7 +4,7 @@ This directory stores cross-module and full-pipeline integration tests.
 
 Use this directory for tests that intentionally call `run_full_pipeline()` or
 validate how module outputs are handed to downstream modules. Do not place these
-tests under `tests/modules/`, because module tests should remain focused on
+tests under `tests/stages/`, because stage tests should remain focused on
 module-internal behavior.
 
 Current entry points:

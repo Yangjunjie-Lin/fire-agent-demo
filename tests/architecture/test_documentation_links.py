@@ -5,7 +5,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+from fire_agent_demo.shared.paths import REPO_ROOT
+from scripts.maintenance.check_documentation_links import (
+    build_documentation_report,
+)
 
 FORBIDDEN_ACTIVE_REFS = [
     "scripts/_core_pipeline.py",
@@ -105,7 +108,8 @@ def test_readmes_state_no_finetuning() -> None:
 def test_architecture_source_exists() -> None:
     path = REPO_ROOT / "docs/zh-CN/01-系统架构.md"
     text = path.read_text(encoding="utf-8")
-    assert "SAFE-Router Stage 1" in text
+    assert "SAFE-Router" in text
+    assert "MODEL_BACKED_ONLINE_STAGES" in text
     assert "scripts/run_scenario.py" in text
     assert "scripts/_core_pipeline.py" not in text
 
@@ -123,3 +127,13 @@ def test_no_external_holdout_mislabel_in_active_guides() -> None:
         for match in window.finditer(text):
             snippet = match.group(0)
             assert negation.search(snippet), f"mislabel in {path}: {snippet!r}"
+
+
+def test_m4_documentation_contract() -> None:
+    report = build_documentation_report()
+    assert report["metrics"] == {
+        "architecture_diagram_drift_count": 0,
+        "broken_document_link_count": 0,
+        "duplicate_canonical_architecture_document_count": 0,
+        "stale_deleted_path_reference_count": 0,
+    }

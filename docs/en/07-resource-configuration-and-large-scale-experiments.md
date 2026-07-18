@@ -178,10 +178,10 @@ Example ablation config: `configs/experiments/resource_ablation_formal_v1.exampl
 | Resource Bundle | `src/fire_agent_demo/resources/`, `configs/resources/`, `schemas/resource_bundle_v1/` |
 | Dynamic-state validation | `src/fire_agent_demo/resources/dynamic_state_validation.py`, `schemas/dynamic_state_v1/` |
 | Runtime Config | `src/fire_agent_demo/config/`, `configs/runtime/`, `schemas/runtime_config_v1/` |
-| Resource Experiment Runner | `src/fire_agent_demo/evaluation/resource_experiments/`, `scripts/evaluation/fireagent_bench/run_resource_experiment.py` |
+| Resource Experiment Runner | `src/fire_agent_demo/control_planes/evaluation/resource_experiments/`, `scripts/evaluation/fireagent_bench/run_resource_experiment.py` |
 | Resource Comparison | `scripts/evaluation/fireagent_bench/compare_resource_bundles.py` |
-| Module timing | `src/fire_agent_demo/pipeline/timing.py` |
-| Freeze validators | `src/fire_agent_demo/evaluation/freeze/` |
+| Module timing | `src/fire_agent_demo/runtime/pipeline/timing.py` |
+| Freeze validators | `src/fire_agent_demo/control_planes/evaluation/freeze/` |
 | Scenario CLI injection | `scripts/run_scenario.py` → `scenario_runner` (`--resource-config` / `--runtime-config`) |
 | Bench CLI injection | `scripts/evaluation/fireagent_bench/run_fireagent_bench.py` |
 
@@ -194,4 +194,4 @@ Example ablation config: `configs/experiments/resource_ablation_formal_v1.exampl
 - Keep honest: `formal_reviewed_resource_ready`, `parameter_calibration_ready`, `expert_evaluation_ready`, `real_model_ready`, `paper_ready`, and `artifact_freeze_executed_on_clean_head` remain false (`external_baseline_ready` is partial).
 
 Chinese: [`../zh-CN/07-资源配置与大规模实验.md`](../zh-CN/07-资源配置与大规模实验.md).  
-Note: [`07-dynamic-reg-design.md`](07-dynamic-reg-design.md) is a separate Dynamic REG design note, not this experiment-infra guide.
+Dynamic REG runtime design belongs to the Context and Risk sections of the canonical architecture; this document covers the separate offline experiment infrastructure.

@@ -1,8 +1,8 @@
 # 消防应急智能体研究原型
 
-Composer + Final Gate M3 新增确定性 proof-carrying content units、选择性可见性、
-render integrity 验证与发布审计证书。本阶段仍仅为 development evidence；
-Composer/Final Gate 不调用 LLM，且现实世界自动执行始终关闭。
+Architecture Convergence M4 使物理 runtime、shared infrastructure、外部 control
+planes、contracts、测试与文档对齐冻结后的权威链。本阶段仍仅为 development
+evidence，现实世界自动执行始终关闭。
 
 [English](README.md) | 中文说明
 
@@ -22,12 +22,10 @@ Composer/Final Gate 不调用 LLM，且现实世界自动执行始终关闭。
 业务流程外的确定性 `PipelineSupervisor` 负责请求、资源、阶段契约、
 timeout、provenance 和单 LLM 边界验证，但不拥有行动权威。
 
-架构源文档（唯一权威）：[`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md)。英文索引：[`docs/en/README.md`](docs/en/README.md)。
-冻结后的 M1 注册表与权威契约详见
-[`docs/zh-CN/架构预收敛M1.md`](docs/zh-CN/架构预收敛M1.md)。
-Safety Checker M2 的确定性 action-level obligations、policy precedence、ESCP 有界修复协议、
-assurance certificate、攻击测试与研究限制详见
-[`docs/zh-CN/Safety-Checker-M2.md`](docs/zh-CN/Safety-Checker-M2.md)。
+canonical 架构：[`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md)；英文对等文档：
+[`docs/en/01-system-architecture.md`](docs/en/01-system-architecture.md)。M1–M4 历史仅在
+[`docs/research/architecture-convergence-milestones.md`](docs/research/architecture-convergence-milestones.md)
+保留非 canonical 简要说明。
 
 ## 通用 LLM 接口
 
@@ -36,8 +34,8 @@ Agent Brain 通过 provider-neutral `ChatModelClient` 和
 `provider_id` 表示实际服务商或端点身份。OpenAI、SiliconFlow、
 OpenRouter、DeepSeek 或自建兼容端点均可通过配置接入，无需在 Agent
 Brain 中增加 provider-specific 分支。Agent Brain 与 DeepEval Judge
-使用完全独立的凭证。详见
-[Generic LLM Interface v1](docs/zh-CN/generic_llm_interface_v1.md)。
+使用完全独立的凭证。当前边界见 canonical
+[系统架构](docs/zh-CN/01-系统架构.md)。
 Agent Brain 拥有 transport retry；DeepEval 拥有 evaluator-level retry，
 其共享 transport retry 固定为 0。
 
@@ -105,7 +103,7 @@ python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
 
 ## 资源可视化管理控制面
 
-离线、CLI-first 的 Resource Admin Control Plane 将权威资源文件索引为可重建的 SQLite 投影，并导出完全自包含的本地 Dashboard/Graph 站点。它位于在线决策链之外且不调用 LLM。详见[资源管理控制面文档](docs/zh-CN/08-资源可视化管理控制面板.md)。
+离线、CLI-first 的 Resource Admin Control Plane 将权威资源文件索引为可重建的 SQLite 投影，并导出完全自包含的本地 Dashboard/Graph 站点。它位于在线决策链之外且不调用 LLM。详见[资源配置与大规模实验](docs/zh-CN/07-资源配置与大规模实验.md)。
 
 ```bash
 python scripts/resource_admin/build_resource_index.py --rebuild
@@ -139,8 +137,8 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 | 运行与测试 | [docs/zh-CN/04-运行与测试.md](docs/zh-CN/04-运行与测试.md) |
 | 评估与复现 | [docs/zh-CN/05-评估与复现.md](docs/zh-CN/05-评估与复现.md) |
 | 资源配置与大规模实验 | [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md) |
-| 通用 LLM 接口 | [docs/zh-CN/generic_llm_interface_v1.md](docs/zh-CN/generic_llm_interface_v1.md) |
-| Safety Checker M2 | [docs/zh-CN/Safety-Checker-M2.md](docs/zh-CN/Safety-Checker-M2.md) |
+| 模块与代码映射 | [docs/zh-CN/03-模块与代码映射.md](docs/zh-CN/03-模块与代码映射.md) |
+| Safety 与 release 架构 | [docs/zh-CN/01-系统架构.md](docs/zh-CN/01-系统架构.md) |
 | 脚本说明 | [scripts/README.md](scripts/README.md) |
 
 ## 就绪摘要

@@ -1,19 +1,66 @@
 # System Architecture
 
-The canonical path is deterministic input canonicalization → deterministic SAFE-Router → selected 4A/4B/4C execution → deterministic risk/confidence → constrained Agent Brain → deterministic Safety Checker → deterministic HITL → deterministic Composer → fail-closed Final Gate.
+This is the canonical English architecture narrative. The physical package layout follows the same authority chain:
 
-The LLM Agent Brain performs constrained action selection, prioritization and evidence binding within a deterministic action and safety envelope. It cannot create unauthorized actions, remove mandatory blocks, bypass HITL, modify risk thresholds or control final release.
+```text
+Raw Scenario Input
+→ Input Canonicalization
+→ Incident Parsing
+→ SAFE-Router
+→ Selected 4A / 4B / 4C Execution
+→ Rule–Evidence–State Fusion
+→ Risk + Confidence Assessment
+→ Agent Brain
+→ ESCP Planning + Verification
+→ Safety Checker
+→ HITL Gate
+→ Deterministic Composer
+→ Final Gate
+→ User-Visible Briefing or Blocked Response
+```
 
-The deterministic `situation_summary` is the sole authoritative structured incident state for Safety Checker and HITL. Model output is isolated as a non-authoritative `llm_situation_assessment`; it cannot overwrite risk, incident classification, smoke or electrical-fire facts, routes, or dynamic state. Downstream stage contracts independently enforce retention of mandatory actions, blocks, and confirmations.
+The canonical stage order, stage IDs, responsibilities, model boundary, and required output fields have one source: `src/fire_agent_demo/runtime/contracts/stage_registry.py`. Pipeline code orchestrates these stages; it does not own their decisions.
 
-`llm_mock` and `llm_api` use the same strict JSON Schema, semantic validator, and deterministic merger. Any invalid JSON, unknown ID, authority field, missing mandatory action, weakened confirmation, or safety invariant violation causes a complete deterministic fallback.
+## Authority boundaries
 
-The external `PipelineSupervisor` validates request/config/resources, supplies cooperative cancellation and stage reporting, enforces timeouts and the single-LLM boundary, validates every canonical stage and cross-stage invariant, and emits audit/evaluation records. Python worker threads are not described as forcibly terminated.
+| Stage | Authority | Explicit non-authority |
+| --- | --- | --- |
+| SAFE-Router | deterministic classification, risk tagging, evidence requirements, and module routing | no action selection and no LLM |
+| Agent Brain | candidate selection, priority, and support binding inside the allowed action catalog | cannot invent actions, weaken mandatory blocks/confirmations, or release output |
+| ESCP | candidate planning, scoring, proof support, verification, bounded revision, and selected plan | cannot bypass Safety or HITL |
+| Safety Checker | final assistive action-safety decision | no new candidates, real-world execution, or output release |
+| HITL | human confirmation state and receipts | cannot restore blocked or revision-required actions |
+| Composer | deterministic presentation of approved source projections | cannot approve actions or alter safety state |
+| Final Gate | output visibility and release | cannot make an unsafe action safe |
 
-When the Final Gate blocks release, the complete briefing is audit-only under `internal_briefing`; the user-visible response contains no assistive actions or action titles.
+`MODEL_BACKED_ONLINE_STAGES == {"agent_brain"}`. `llm_mock` and `llm_api` use the same strict schema, semantic validation, and deterministic merger. Invalid JSON, unknown IDs, authority fields, missing mandatory actions, weakened confirmations, or other invariant failures cause a complete deterministic fallback.
 
-Only Agent Brain may call a model. `real_world_execution_allowed=false` and `allow_persist=false` are invariant.
+## Safety and proof-carrying release
 
-## External resource administration control plane
+Safety Checker consumes the verified ESCP result and independently evaluates authority, obligations, proof/evidence, temporal state, conflicts, mandatory blocks, HITL requirements, policy precedence, and risk × confidence. Its assurance certificate is a deterministic audit-integrity certificate, not a signature, formal proof, production certification, or permission for execution.
 
-Resource administration is a separate offline projection: authoritative YAML/JSONL/manifests → deterministic indexer → rebuildable SQLite metadata index → services → CLI/self-contained HTML. It does not participate in or alter the online path, and it does not call an LLM. See [Resource Admin Control Plane v1](08-resource-admin-control-plane.md).
+Composer projects only Safety-approved actions into typed content units. Final Gate checks safety, HITL state, confidence/degradation constraints, content integrity, and release policy. When release is withheld, the complete briefing remains audit-only in `internal_briefing`; user-visible content contains no assistive action titles or instructions.
+
+## Physical layers
+
+```text
+src/fire_agent_demo/
+├── runtime/          # contracts, pipeline orchestration, online stages
+├── shared/           # configuration, LLM transport, resources, security, serialization
+├── control_planes/   # scenario/evaluation and offline resource management
+└── compatibility/    # zero-business-logic deprecated import support
+```
+
+Runtime packages may depend on runtime contracts and shared infrastructure. Shared infrastructure cannot import runtime or control planes. Online runtime cannot import control planes or compatibility shims. Compatibility shims may point inward to canonical packages but never own stage logic.
+
+Pipeline Supervisor is the runtime control plane. It validates requests, configuration, resources, deadlines, cooperative cancellation, stage contracts, cross-stage invariants, and single-model-boundary records. Evaluation/DeepEval is an external evaluation plane. Resource Admin and Static Refresh form an offline resource-management plane. Neither external plane participates in online action authority.
+
+## Invariants
+
+- `real_world_execution_allowed=false`
+- `allow_persist=false`
+- `paid_api_calls=0` for development gates
+- SAFE-Router, ESCP verification, Safety, HITL, Composer, and Final Gate remain deterministic
+- model output cannot overwrite authoritative `situation_summary`, risk, evidence, state, blocks, confirmations, or release state
+
+The canonical CLI is `scripts/run_scenario.py`. See [Module-to-Code Map](03-module-code-map.md), [Running and Testing](04-running-and-testing.md), and [Evaluation and Reproducibility](05-evaluation-and-reproducibility.md).

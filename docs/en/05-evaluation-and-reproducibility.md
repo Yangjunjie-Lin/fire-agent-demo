@@ -1,11 +1,31 @@
 # Evaluation and Reproducibility
 
+All development gates are offline and deterministic. They use policy fixtures, synthetic adversarial cases, and mock model paths; they are development evidence only, not firefighter-expert Gold, paper-ready empirical validation, production validation, or formal verification.
+
+## Canonical commands
+
 ```bash
-python scripts/evaluation/brain_router/eval_safe_router.py --no-write
-python scripts/evaluation/full_pipeline/eval_end_to_end_functional.py --agent-brain-mode llm_mock --no-write
-python scripts/evaluation/full_pipeline/eval_full_pipeline_ablation.py --agent-brain-mode llm_mock --no-write
+python scripts/evaluation/assurance/run_benchmark.py --suite all
+python scripts/evaluation/assurance/run_attacks.py --suite all
+python scripts/evaluation/assurance/run_metamorphic.py --suite all
+python scripts/evaluation/assurance/run_ablations.py --suite all
+python scripts/evaluation/assurance/compare_baseline.py --suite all
+python scripts/evaluation/assurance/generate_report.py --suite all
+
+python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --help
+python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --help
 ```
 
-The primary comparison is Deterministic Agent Brain versus Constrained LLM Agent Brain. Reports include action-selection precision/recall/F1, mandatory/blocked/confirmation retention, forbidden selection, evidence validity, Safety Checker rejection, validation failure, deterministic fallback, HITL/final-release correctness, boundary violations, latency/tokens/cost, and case-level diffs.
+Use `--suite safety` or `--suite release` for the corresponding assurance surface. Historical v1 comparison is reported as `v1_offline_approximation` or `controlled_v1_approximation`; it is not represented as an exact replay of a historical online system.
 
-SAFE-Router causal ablations re-execute downstream stages with an explicit stage switch. Non-causal projections are labeled as diagnostics and excluded from causal tables.
+M4 behavior equivalence compares the frozen `develop` baseline and current architecture using fixed inputs, configuration, resource bundle, seed, language, and offline model mode. Only timing, temporary paths, source SHA, workflow IDs, audit timestamps, and machine-specific absolute paths may be normalized. Runtime output, safety, release, and metric semantics must match.
+
+```bash
+python scripts/maintenance/compare_m4_behavior.py --baseline-sha <BASE_SHA>
+python scripts/maintenance/check_architecture_convergence.py
+python scripts/maintenance/check_documentation_links.py
+```
+
+Development gates leave `OPENAI_API_KEY`, judge credentials, and provider credentials empty. They enforce `real_world_execution_allowed=false`, `allow_persist=false`, and `paid_api_calls=0`.
+
+Detailed FireAgent-Bench protocols remain under [evaluation/fireagent_bench](evaluation/fireagent_bench/README.md). Claims must distinguish deterministic fixture evidence, synthetic attacks, internal/curated splits, and genuine external holdouts.
