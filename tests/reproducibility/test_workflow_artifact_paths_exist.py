@@ -103,7 +103,8 @@ def test_merge_readiness_depends_on_every_required_job():
         "architecture-and-unit",
         "full-pipeline-security",
         "evaluation-smoke",
-        "full-tests-and-manifest",
-        "safety-checker-m2",
-        "windows-e2e-paths",
-    }
+            "full-tests-and-manifest",
+            "safety-checker-m2",
+            "composer-final-gate-m3",
+            "windows-e2e-paths",
+        }

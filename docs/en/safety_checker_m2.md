@@ -1,5 +1,9 @@
 # Safety Checker M2
 
+Composer + Final Gate M3 consumes the canonical M2 action partitions and
+assurance certificate. The legacy `approved_candidate_actions` view is checked
+for exact consistency but is never used as M3 authority.
+
 Safety Checker M2 is the final assistive action-safety authority in the online
 research pipeline. It is deterministic, does not call an LLM, and reviews only
 ESCP verified selected actions. It neither authorizes real-world execution nor

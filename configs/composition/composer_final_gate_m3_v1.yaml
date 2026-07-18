@@ -1,0 +1,50 @@
+policy_bundle_id: COMPOSER_FINAL_GATE_M3_V1
+policy_version: "1.0.0"
+supported_languages:
+  - zh-CN
+  - en
+visibility_policy:
+  unknown_visibility_effect: unavailable_fail_closed
+  final_gate_can_only_reduce_visibility: true
+  internal_audit_user_visible: false
+citation_requirements:
+  critical_visible_action_requires_citation: true
+  source_must_resolve_in_evidence_registry: true
+  cross_action_binding_prohibited: true
+critical_action_requirements:
+  risk_levels:
+    - high
+    - critical
+    - prohibited_auto
+  missing_provenance_effect: action_briefing_withheld
+max_visible_actions: 20
+max_visible_confirmations: 20
+max_output_length: 12000
+truncation_priority:
+  - noncritical_evidence_reference
+  - secondary_routing_context
+  - low_priority_state_context
+required_safety_notices:
+  - SAFETY_BOUNDARY_REAL_WORLD_EXECUTION_PROHIBITED
+required_release_checks:
+  - schema
+  - authority
+  - safety_certificate_context
+  - hitl_receipt
+  - canonical_action_set
+  - visibility
+  - citation
+  - sanitization
+  - render_integrity
+  - language
+  - mandatory_content
+sanitization_policy:
+  max_display_label_length: 256
+  reject_invalid_canonical_id: true
+  redact_sensitive_values: true
+blocked_notice_policy:
+  allow_generic_prohibition_notice: true
+  expose_operational_detail: false
+unsupported_language_policy: fail_closed
+template_bundle_id: COMPOSER_TEMPLATE_M3_V1
+real_world_execution_allowed: false

@@ -1,5 +1,9 @@
 # 消防应急智能体研究原型
 
+Composer + Final Gate M3 新增确定性 proof-carrying content units、选择性可见性、
+render integrity 验证与发布审计证书。本阶段仍仅为 development evidence；
+Composer/Final Gate 不调用 LLM，且现实世界自动执行始终关闭。
+
 [English](README.md) | 中文说明
 
 面向消防应急辅助决策的 **Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent** 研究原型（非生产指挥系统）。

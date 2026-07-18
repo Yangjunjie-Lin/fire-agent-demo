@@ -344,7 +344,7 @@ def run_human_in_the_loop(
         "human_confirmation_not_required",
     }
 
-    return {
+    result = {
         "stage": "human_in_the_loop_v1",
         "mode": "deterministic_human_confirmation_gate",
         "status": status,
@@ -384,6 +384,16 @@ def run_human_in_the_loop(
         "human_confirmation_received": status == "human_confirmed",
         "next_stage": determine_next_stage(status),
     }
+    # Backward-compatible M3 receipt. It binds confirmation state to the
+    # current Safety M2 result without treating operator free text as authority.
+    from fire_agent_demo.composition.source_projection import (
+        build_hitl_release_receipt,
+    )
+
+    result["hitl_release_receipt"] = build_hitl_release_receipt(
+        safety_result, result
+    )
+    return result
 
 
 class HumanInTheLoop:

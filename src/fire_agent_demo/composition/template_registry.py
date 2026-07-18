@@ -8,6 +8,8 @@ from typing import Any
 
 import yaml
 
+from fire_agent_demo.agent.safety.serialization import canonical_sha256
+
 
 SUPPORTED_LANGUAGES = frozenset({"zh-CN", "en"})
 TEMPLATE_DIR = Path(__file__).with_name("templates")
@@ -23,3 +25,17 @@ def get_template(language: str) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ValueError(f"invalid composition template: {language}")
     return payload
+
+
+def get_template_bundle_sha256() -> str:
+    return canonical_sha256(
+        {language: get_template(language) for language in sorted(SUPPORTED_LANGUAGES)}
+    )
+
+
+__all__ = [
+    "SUPPORTED_LANGUAGES",
+    "TEMPLATE_DIR",
+    "get_template",
+    "get_template_bundle_sha256",
+]

@@ -285,18 +285,35 @@ STAGE_OUTPUT_CONTRACTS_V1 = {
     ),
     "deterministic_composer": StageOutputContractV1(
         "composition_result",
-        frozenset({"deterministic_natural_language_composition_v1"}),
-        ("structured_briefing", "display_text", "real_world_execution_allowed"),
+        frozenset(
+            {
+                "deterministic_natural_language_composition_v1",
+                "deterministic_natural_language_composition_v2",
+            }
+        ),
+        (
+            "schema_version",
+            "structured_briefing",
+            "render_plan",
+            "rendered_views",
+            "composition_audit",
+            "real_world_execution_allowed",
+        ),
     ),
     "final_gate": StageOutputContractV1(
         "deterministic_final_response",
-        frozenset({"deterministic_final_gate_v2"}),
+        frozenset({"deterministic_final_gate_v2", "deterministic_final_gate_v3"}),
         (
-            "final_status",
-            "final_response_allowed",
+            "schema_version",
+            "release_status",
+            "action_briefing_released",
+            "minimal_safe_notice_released",
             "internal_briefing",
             "user_visible_response",
+            "visible_content_unit_ids",
             "visible_actions",
+            "citations",
+            "release_certificate",
             "real_world_execution_allowed",
         ),
     ),
