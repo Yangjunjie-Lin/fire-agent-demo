@@ -5,18 +5,18 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from fire_agent_demo.agent.escp.bounded_revision import revise_plan_once
-from fire_agent_demo.agent.escp.action_support import rebind_action_supports
-from fire_agent_demo.agent.escp.candidate_planner import generate_candidate_plans
-from fire_agent_demo.agent.escp.models import ESCPConfig
-from fire_agent_demo.agent.escp.plan_scorer import score_plan
-from fire_agent_demo.agent.escp.plan_selector import select_plan
-from fire_agent_demo.agent.escp.plan_verifier import verify_plan
-from fire_agent_demo.agent.escp.retrieval_policy import select_retrieval_level
-from fire_agent_demo.agent.escp.schema import validate_escp_decision
-from fire_agent_demo.agent.escp.support_paths import build_support
-from fire_agent_demo.agent.escp.trace import build_escp_trace
-from fire_agent_demo.agent.escp.uncertainty import collect_uncertainties
+from fire_agent_demo.runtime.stages.decision.escp.bounded_revision import revise_plan_once
+from fire_agent_demo.runtime.stages.decision.escp.action_support import rebind_action_supports
+from fire_agent_demo.runtime.stages.decision.escp.candidate_planner import generate_candidate_plans
+from fire_agent_demo.runtime.stages.decision.escp.models import ESCPConfig
+from fire_agent_demo.runtime.stages.decision.escp.plan_scorer import score_plan
+from fire_agent_demo.runtime.stages.decision.escp.plan_selector import select_plan
+from fire_agent_demo.runtime.stages.decision.escp.plan_verifier import verify_plan
+from fire_agent_demo.runtime.stages.decision.escp.retrieval_policy import select_retrieval_level
+from fire_agent_demo.runtime.stages.decision.escp.schema import validate_escp_decision
+from fire_agent_demo.runtime.stages.decision.escp.support_paths import build_support
+from fire_agent_demo.runtime.stages.decision.escp.trace import build_escp_trace
+from fire_agent_demo.runtime.stages.decision.escp.uncertainty import collect_uncertainties
 
 
 def run_escp(

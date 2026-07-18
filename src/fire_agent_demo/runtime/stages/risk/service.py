@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.assessment.schema import (
+from fire_agent_demo.runtime.stages.risk.models import (
     CONFIDENCE_LEVEL_THRESHOLDS,
     CONFIDENCE_WEIGHTS,
     RISK_LEVEL_THRESHOLDS,

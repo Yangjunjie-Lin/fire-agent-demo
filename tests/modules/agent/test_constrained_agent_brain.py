@@ -7,13 +7,13 @@ from unittest.mock import patch
 
 import pytest
 
-from fire_agent_demo.agent.action_catalog import build_decision_envelope
-from fire_agent_demo.agent.decision_validator import (
+from fire_agent_demo.runtime.stages.decision.agent_brain.catalog import build_decision_envelope
+from fire_agent_demo.runtime.stages.decision.agent_brain.validator import (
     AgentDecisionValidationError,
     extract_exact_json_object,
     validate_agent_decision,
 )
-from fire_agent_demo.agent.llm_brain import run_llm_agent_brain
+from fire_agent_demo.runtime.stages.decision.agent_brain.llm_adapter import run_llm_agent_brain
 from fire_agent_demo.llm.contracts import ChatModelResponse
 
 
@@ -136,7 +136,7 @@ def _run_api(payload: object) -> dict:
     )
     fake_client = SimpleNamespace(chat=lambda *_args, **_kwargs: response)
     with patch(
-        "fire_agent_demo.agent.llm_brain.load_chat_model_config",
+        "fire_agent_demo.runtime.stages.decision.agent_brain.llm_adapter.load_chat_model_config",
         return_value=SimpleNamespace(
             adapter="openai_compatible",
             provider_id="fixture-provider",
@@ -147,7 +147,7 @@ def _run_api(payload: object) -> dict:
             api_key_value=lambda: "fixture-key-never-sent",
         ),
     ), patch(
-        "fire_agent_demo.agent.llm_brain.create_chat_model_client",
+        "fire_agent_demo.runtime.stages.decision.agent_brain.llm_adapter.create_chat_model_client",
         return_value=fake_client,
     ):
         return run_llm_agent_brain(
@@ -251,7 +251,7 @@ def test_mock_and_api_share_validator_and_merger() -> None:
     envelope = _envelope()
     validate_agent_decision(_valid_decision(), envelope=envelope)
     with patch(
-        "fire_agent_demo.agent.llm_brain.build_mock_llm_decision",
+        "fire_agent_demo.runtime.stages.decision.agent_brain.llm_adapter.build_mock_llm_decision",
         return_value=_valid_decision(),
     ):
         mock = run_llm_agent_brain(
@@ -286,10 +286,10 @@ def test_provider_exception_is_redacted_before_deterministic_fallback() -> None:
         )
     )
     with patch(
-        "fire_agent_demo.agent.llm_brain.load_chat_model_config",
+        "fire_agent_demo.runtime.stages.decision.agent_brain.llm_adapter.load_chat_model_config",
         return_value=config,
     ), patch(
-        "fire_agent_demo.agent.llm_brain.create_chat_model_client",
+        "fire_agent_demo.runtime.stages.decision.agent_brain.llm_adapter.create_chat_model_client",
         return_value=failing_client,
     ):
         result = run_llm_agent_brain(

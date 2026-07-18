@@ -1,5 +1,5 @@
-from fire_agent_demo.agent.escp import run_escp
-from fire_agent_demo.agent.escp.action_support import rebind_action_supports
+from fire_agent_demo.runtime.stages.decision.escp import run_escp
+from fire_agent_demo.runtime.stages.decision.escp.action_support import rebind_action_supports
 from fire_agent_demo.evaluation.escp.methods import CAUSAL_ABLATIONS, IMPLEMENTED_CAUSAL_RUNNERS
 
 

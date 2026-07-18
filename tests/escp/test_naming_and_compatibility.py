@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_primary_escp_import_and_deprecated_espc_alias():
-    primary = importlib.import_module("fire_agent_demo.agent.escp")
+    primary = importlib.import_module("fire_agent_demo.runtime.stages.decision.escp")
     legacy = importlib.import_module("fire_agent_demo.agent.espc")
     assert primary.ESCPConfig is legacy.ESCPConfig
     assert primary.run_escp is legacy.run_escp
@@ -36,7 +36,9 @@ def test_active_code_has_no_dependency_on_legacy_package_spelling():
 
 
 def test_active_schema_versions_use_escp_prefix():
-    from fire_agent_demo.agent.escp import ESCPConfig
+    from fire_agent_demo.runtime.stages.decision.escp import ESCPConfig
 
     assert ESCPConfig().schema_version.startswith("escp-")
-    assert "ESCP" in (ROOT / "src/fire_agent_demo/agent/escp/__init__.py").read_text(encoding="utf-8")
+    assert "ESCP" in (
+        ROOT / "src/fire_agent_demo/runtime/stages/decision/escp/__init__.py"
+    ).read_text(encoding="utf-8")

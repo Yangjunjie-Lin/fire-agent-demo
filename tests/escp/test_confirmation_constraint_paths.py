@@ -1,4 +1,4 @@
-from fire_agent_demo.agent.escp.plan_verifier import verify_plan
+from fire_agent_demo.runtime.stages.decision.escp.plan_verifier import verify_plan
 from fire_agent_demo.runtime.stages.context.evidence.retrieval.typed_graph import validate_typed_graph_schema
 
 from .test_complete_action_centered_graph import graph_fixture

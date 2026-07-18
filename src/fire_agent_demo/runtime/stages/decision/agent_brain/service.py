@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from typing import Any
-from fire_agent_demo.assessment.risk_assessment import (
+from fire_agent_demo.runtime.stages.risk.service import (
     run_risk_confidence_assessment,
 )
 from fire_agent_demo.runtime.stages.input.scenario_parser import (

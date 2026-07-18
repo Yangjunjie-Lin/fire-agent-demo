@@ -1,6 +1,6 @@
-from fire_agent_demo.agent.escp import ESCPConfig, run_escp
-from fire_agent_demo.agent.escp.conflict_policy import map_conflict
-from fire_agent_demo.agent.escp.plan_verifier import verify_plan
+from fire_agent_demo.runtime.stages.decision.escp import ESCPConfig, run_escp
+from fire_agent_demo.runtime.stages.decision.escp.conflict_policy import map_conflict
+from fire_agent_demo.runtime.stages.decision.escp.plan_verifier import verify_plan
 
 
 def fixture():

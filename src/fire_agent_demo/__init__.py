@@ -8,7 +8,7 @@ its module packages, for example:
 - fire_agent_demo.runtime.stages.context.evidence.knowledge
 - fire_agent_demo.runtime.stages.context.state.runtime_state
 - fire_agent_demo.agent
-- fire_agent_demo.assessment
+- fire_agent_demo.runtime.stages.risk
 - fire_agent_demo.llm
 - fire_agent_demo.security
 - fire_agent_demo.evaluation

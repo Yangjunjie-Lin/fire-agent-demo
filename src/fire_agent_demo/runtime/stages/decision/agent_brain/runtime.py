@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.agent.action_catalog import build_decision_envelope
-from fire_agent_demo.agent.brain import run_agent_brain
-from fire_agent_demo.agent.llm_brain import run_llm_agent_brain
+from fire_agent_demo.runtime.stages.decision.agent_brain.catalog import build_decision_envelope
+from fire_agent_demo.runtime.stages.decision.agent_brain.service import run_agent_brain
+from fire_agent_demo.runtime.stages.decision.agent_brain.llm_adapter import run_llm_agent_brain
 
 
 SUPPORTED_AGENT_BRAIN_MODES = frozenset(

@@ -5,7 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from fire_agent_demo.agent.decision_validator import ValidatedAgentDecision
+from fire_agent_demo.runtime.stages.decision.agent_brain.validator import ValidatedAgentDecision
 
 
 def merge_validated_decision(

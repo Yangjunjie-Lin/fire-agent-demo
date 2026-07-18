@@ -15,8 +15,8 @@ if str(SRC_DIR) not in sys.path:
 
 
 from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
-from fire_agent_demo.agent.brain import run_agent_brain
-from fire_agent_demo.agent import llm_brain
+from fire_agent_demo.runtime.stages.decision.agent_brain.service import run_agent_brain
+from fire_agent_demo.runtime.stages.decision.agent_brain import llm_adapter as llm_brain
 from fire_agent_demo.runtime.stages.input import canonicalize_input
 
 

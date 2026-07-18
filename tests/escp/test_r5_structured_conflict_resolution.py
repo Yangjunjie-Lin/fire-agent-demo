@@ -1,6 +1,6 @@
 import pytest
 
-from fire_agent_demo.agent.escp.retrieval_levels import execute_retrieval_level
+from fire_agent_demo.runtime.stages.decision.escp.retrieval_levels import execute_retrieval_level
 
 
 def chunk(identifier, stance, authority_score, source, **extra):

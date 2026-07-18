@@ -6,13 +6,13 @@ import json
 import time
 from typing import Any
 
-from fire_agent_demo.agent.action_catalog import build_decision_envelope
-from fire_agent_demo.agent.brain import run_agent_brain
-from fire_agent_demo.agent.constrained_decision import (
+from fire_agent_demo.runtime.stages.decision.agent_brain.catalog import build_decision_envelope
+from fire_agent_demo.runtime.stages.decision.agent_brain.service import run_agent_brain
+from fire_agent_demo.runtime.stages.decision.agent_brain.merge import (
     deterministic_fallback,
     merge_validated_decision,
 )
-from fire_agent_demo.agent.decision_validator import (
+from fire_agent_demo.runtime.stages.decision.agent_brain.validator import (
     AgentDecisionValidationError,
     ValidatedAgentDecision,
     parse_and_validate_agent_decision,

@@ -4,16 +4,13 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator
+from fire_agent_demo.shared.paths import SCHEMA_ROOT
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-SCHEMA_PATH = (
-    REPO_ROOT / "schemas" / "agent_brain_v3" / "llm_agent_decision.schema.json"
-)
+SCHEMA_PATH = SCHEMA_ROOT / "agent_brain_v3" / "llm_agent_decision.schema.json"
 
 
 class AgentDecisionValidationError(ValueError):

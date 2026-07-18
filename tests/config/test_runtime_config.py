@@ -6,7 +6,7 @@ import copy
 
 import pytest
 
-from fire_agent_demo.assessment.schema import (
+from fire_agent_demo.runtime.stages.risk.models import (
     CONFIDENCE_LEVEL_THRESHOLDS,
     CONFIDENCE_WEIGHTS,
     RISK_LEVEL_THRESHOLDS,

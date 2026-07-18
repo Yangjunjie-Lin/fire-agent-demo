@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from contextvars import copy_context
 from typing import Any, Callable
 
-from fire_agent_demo.agent.brain_router import (
+from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import (
     resolve_agent_brain_mode,
     validate_agent_brain_mode,
 )

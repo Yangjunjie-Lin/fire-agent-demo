@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
-from fire_agent_demo.agent.brain import PROFILE_ALLOWED_ACTIONS, _infer_action_profile
+from fire_agent_demo.runtime.stages.decision.agent_brain.service import PROFILE_ALLOWED_ACTIONS, _infer_action_profile
 from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.runtime.stages.routing.benchmark_export import export_safe_router_trace
 

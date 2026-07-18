@@ -173,7 +173,7 @@ def run_full_pipeline(
             stage_reporter(stage, status, metadata)
 
     from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
-    from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
+    from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import run_agent_brain_with_mode
     from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import build_evidence_registry
     from fire_agent_demo.runtime.stages.context.execution import (
         execute_selected_modules,
@@ -181,7 +181,7 @@ def run_full_pipeline(
     )
     from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
     from fire_agent_demo.agent.safety_checker import run_safety_checker
-    from fire_agent_demo.assessment.risk_assessment import (
+    from fire_agent_demo.runtime.stages.risk.service import (
         run_risk_confidence_assessment,
     )
     from fire_agent_demo.composition import (
@@ -389,8 +389,8 @@ def run_full_pipeline(
     # ESCP is a deterministic proof/plan layer inside the existing single
     # control path. It never changes risk, HITL, or final-gate authority.
     try:
-        from fire_agent_demo.agent.escp import run_escp
-        from fire_agent_demo.agent.escp.merger import merge_escp_result
+        from fire_agent_demo.runtime.stages.decision.escp import run_escp
+        from fire_agent_demo.runtime.stages.decision.escp.merger import merge_escp_result
 
         with _timer("escp_verification"):
             escp_result = run_escp(
@@ -400,8 +400,8 @@ def run_full_pipeline(
                 evidence_registry=evidence_registry,
                 disabled_components=escp_disabled_components,
             )
-        from fire_agent_demo.agent.escp.retrieval_controller import RetrievalExecutionController
-        from fire_agent_demo.agent.escp.retrieval_levels import execute_retrieval_level
+        from fire_agent_demo.runtime.stages.decision.escp.retrieval_controller import RetrievalExecutionController
+        from fire_agent_demo.runtime.stages.decision.escp.retrieval_levels import execute_retrieval_level
         from fire_agent_demo.runtime.stages.context.tools.tool_runner import run_tools
 
         adaptive_evidence_payload = evidence_payload

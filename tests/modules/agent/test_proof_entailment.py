@@ -1,4 +1,4 @@
-from fire_agent_demo.agent.escp.support_paths import build_support
+from fire_agent_demo.runtime.stages.decision.escp.support_paths import build_support
 
 
 def proof(action, evidence, formal=False):

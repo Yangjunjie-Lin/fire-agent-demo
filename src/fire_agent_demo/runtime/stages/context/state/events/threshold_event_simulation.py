@@ -734,7 +734,7 @@ def run_event_triggered_agent_demo(
     *,
     raw_input: str | None = None,
 ) -> dict[str, Any]:
-    from fire_agent_demo.agent.brain import run_agent_brain
+    from fire_agent_demo.runtime.stages.decision.agent_brain.service import run_agent_brain
     from fire_agent_demo.agent.safety_checker import run_safety_checker
 
     simulation_result = run_threshold_event_simulation(snapshots)

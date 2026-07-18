@@ -1,4 +1,4 @@
-from fire_agent_demo.agent.escp.retrieval_controller import RetrievalExecutionController
+from fire_agent_demo.runtime.stages.decision.escp.retrieval_controller import RetrievalExecutionController
 
 
 def test_adaptive_retrieval_executes_second_round_and_replans():

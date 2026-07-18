@@ -11,8 +11,8 @@ from typing import Any
 from _bootstrap import ROOT
 
 from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import build_evidence_registry
-from fire_agent_demo.agent.escp.plan_verifier import verify_plan
-from fire_agent_demo.agent.escp.support_paths import build_support
+from fire_agent_demo.runtime.stages.decision.escp.plan_verifier import verify_plan
+from fire_agent_demo.runtime.stages.decision.escp.support_paths import build_support
 from fire_agent_demo.runtime.stages.context.state.runtime_state.temporal import validate_observation
 from fire_agent_demo.evaluation.escp.robustness import build_attack_cases
 from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import inspect_jsonl_candidate, trim_text

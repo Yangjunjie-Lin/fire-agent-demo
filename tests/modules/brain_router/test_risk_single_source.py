@@ -9,8 +9,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from fire_agent_demo.agent.brain import run_agent_brain
-from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
+from fire_agent_demo.runtime.stages.decision.agent_brain.service import run_agent_brain
+from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import run_agent_brain_with_mode
 from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
 from fire_agent_demo.runtime.stages.context.execution import execute_selected_modules
 from fire_agent_demo.runtime.stages.input import canonicalize_input
@@ -58,7 +58,7 @@ def test_agent_brain_does_not_recompute_when_risk_injected(monkeypatch: pytest.M
         }
 
     monkeypatch.setattr(
-        "fire_agent_demo.agent.brain.run_risk_confidence_assessment",
+        "fire_agent_demo.runtime.stages.decision.agent_brain.service.run_risk_confidence_assessment",
         fake_risk,
     )
     shell = _shell("商场电气间起火，浓烟较大")
@@ -82,7 +82,7 @@ def test_agent_brain_does_not_recompute_when_risk_injected(monkeypatch: pytest.M
 
 def test_agent_brain_uses_ablated_risk_without_recompute(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
-        "fire_agent_demo.agent.brain.run_risk_confidence_assessment",
+        "fire_agent_demo.runtime.stages.decision.agent_brain.service.run_risk_confidence_assessment",
         MagicMock(side_effect=AssertionError("must not recompute")),
     )
     shell = _shell("商场起火")
@@ -104,7 +104,7 @@ def test_full_pipeline_risk_called_once(monkeypatch: pytest.MonkeyPatch):
     calls = {"n": 0}
     real = None
 
-    import fire_agent_demo.assessment.risk_assessment as risk_mod
+    import fire_agent_demo.runtime.stages.risk.service as risk_mod
 
     real = risk_mod.run_risk_confidence_assessment
 
@@ -118,7 +118,7 @@ def test_full_pipeline_risk_called_once(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr(risk_mod, "run_risk_confidence_assessment", counted)
     monkeypatch.setattr(
-        "fire_agent_demo.agent.brain.run_risk_confidence_assessment",
+        "fire_agent_demo.runtime.stages.decision.agent_brain.service.run_risk_confidence_assessment",
         MagicMock(side_effect=AssertionError("brain must not call risk")),
     )
 
@@ -139,7 +139,7 @@ def test_causal_no_risk_zero_calls(monkeypatch: pytest.MonkeyPatch):
     pipeline = _load_pipeline()
     calls = {"n": 0}
 
-    import fire_agent_demo.assessment.risk_assessment as risk_mod
+    import fire_agent_demo.runtime.stages.risk.service as risk_mod
 
     def counted(behavior, **kwargs):
         calls["n"] += 1
@@ -151,7 +151,7 @@ def test_causal_no_risk_zero_calls(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr(risk_mod, "run_risk_confidence_assessment", counted)
     monkeypatch.setattr(
-        "fire_agent_demo.agent.brain.run_risk_confidence_assessment",
+        "fire_agent_demo.runtime.stages.decision.agent_brain.service.run_risk_confidence_assessment",
         MagicMock(side_effect=AssertionError("brain must not call risk")),
     )
 

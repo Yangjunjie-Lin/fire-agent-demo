@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from fire_agent_demo.agent.brain_router import (
+from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import (
     SUPPORTED_AGENT_BRAIN_MODES,
     run_agent_brain_with_mode,
     validate_agent_brain_mode,

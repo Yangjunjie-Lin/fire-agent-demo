@@ -5,7 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from fire_agent_demo.agent.brain import (
+from fire_agent_demo.runtime.stages.decision.agent_brain.service import (
     ACTION_CANONICAL_IDS,
     SAFETY_MANDATORY_ACTION_IDS,
 )

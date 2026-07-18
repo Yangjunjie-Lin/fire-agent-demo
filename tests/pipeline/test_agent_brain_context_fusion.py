@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
+from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import run_agent_brain_with_mode
 from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import build_evidence_registry
 
 

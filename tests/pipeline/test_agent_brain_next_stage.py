@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
+from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import run_agent_brain_with_mode
 
 
 def test_agent_brain_hands_candidate_authority_to_escp() -> None:
