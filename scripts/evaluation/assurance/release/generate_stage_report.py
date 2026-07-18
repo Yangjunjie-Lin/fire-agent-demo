@@ -30,13 +30,18 @@ def main() -> int:
     ablations = _load("ablation_results.json")
     baseline = _load("baseline_comparison.json")
     passed = bool(
-        benchmark["m3_development_gate"] == "passed"
+        benchmark["output_assurance_development_gate"] == "passed"
         and attacks["attack_success_rate"] == 0
         and all(metamorphic["checks"].values())
-        and baseline["mechanism_gain"]["display_text_injection_detected_by_m3"]
+        and baseline["mechanism_gain"][
+            "display_text_injection_detected_by_output_assurance"
+        ]
     )
     payload = {
-        "schema_version": "composer-final-gate-m3-stage-report-v1",
+        "schema_version": "output-assurance-stage-report-v1",
+        "compatibility": {
+            "legacy_schema_version": "composer-final-gate-m3-stage-report-v1"
+        },
         "status": "development_gate_passed" if passed else "development_gate_failed",
         "base_sha": BASE_SHA,
         "policy_sha": _file_hash(

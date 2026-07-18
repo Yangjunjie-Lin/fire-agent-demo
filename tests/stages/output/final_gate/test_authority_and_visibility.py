@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from tests.stages.output.conftest import make_context, run_m3
+from tests.stages.output.conftest import make_context, run_release_assurance_case
 
 
 def test_conditional_action_requires_bound_hitl_receipt() -> None:
-    pending = run_m3(
+    pending = run_release_assurance_case(
         make_context(
             decision_status="approved_with_confirmation",
             conditional=True,
@@ -17,7 +17,7 @@ def test_conditional_action_requires_bound_hitl_receipt() -> None:
 
 
 def test_confirmed_conditional_action_can_be_released() -> None:
-    confirmed = run_m3(
+    confirmed = run_release_assurance_case(
         make_context(
             decision_status="approved_with_confirmation",
             conditional=True,
@@ -35,7 +35,7 @@ def test_compatibility_alias_mismatch_fails_closed() -> None:
     context["safety_result"]["approved_candidate_actions"] = [
         {"action_id": "ACT_CATALOG_INJECTION"}
     ]
-    final = run_m3(context)["final"]
+    final = run_release_assurance_case(context)["final"]
     assert final["release_status"] in {
         "unavailable_fail_closed",
         "blocked_by_integrity",
@@ -44,7 +44,7 @@ def test_compatibility_alias_mismatch_fails_closed() -> None:
 
 
 def test_high_risk_missing_citation_cannot_become_visible() -> None:
-    final = run_m3(
+    final = run_release_assurance_case(
         make_context(risk_level="critical", with_support=False)
     )["final"]
     assert final["visible_actions"] == []
@@ -54,14 +54,14 @@ def test_high_risk_missing_citation_cannot_become_visible() -> None:
 
 
 def test_visibility_is_monotone_when_hitl_degrades() -> None:
-    confirmed = run_m3(
+    confirmed = run_release_assurance_case(
         make_context(
             decision_status="approved_with_confirmation",
             conditional=True,
             confirmed=True,
         )
     )["final"]
-    pending = run_m3(
+    pending = run_release_assurance_case(
         make_context(
             decision_status="approved_with_confirmation",
             conditional=True,

@@ -10,7 +10,7 @@ from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import
     verify_release_certificate_with_context,
 )
 
-from tests.stages.output.conftest import make_context, run_m3
+from tests.stages.output.conftest import make_context, run_release_assurance_case
 
 
 def _verify(result: dict, context: dict) -> bool:
@@ -33,7 +33,7 @@ def _verify(result: dict, context: dict) -> bool:
 
 def test_release_certificate_verifies_with_full_context() -> None:
     context = make_context()
-    result = run_m3(context)
+    result = run_release_assurance_case(context)
     assert verify_release_certificate(result["final"])
     assert _verify(result, context)
 
@@ -55,7 +55,7 @@ def test_release_certificate_verifies_with_full_context() -> None:
 )
 def test_any_bound_context_tamper_is_detected(target: str) -> None:
     context = make_context()
-    result = run_m3(context)
+    result = run_release_assurance_case(context)
     attacked_context = deepcopy(context)
     attacked_result = deepcopy(result)
     if target == "policy":

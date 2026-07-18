@@ -101,6 +101,65 @@ DISPLAY_LABEL_REPLACEMENTS = (
     ("M1", "Authority and Contract Foundation"),
     ("safety-checker-m2-evaluation-config-v1", "safety-assurance-evaluation-config-v1"),
 )
+LEGACY_ASSURANCE_METADATA_REPLACEMENTS = {
+    "safety-checker-m2-ablation-v1": "safety-assurance-ablation-v1",
+    "composer-final-gate-m3-benchmark-v1": "output-assurance-benchmark-v1",
+    "composer-final-gate-m3-attacks-v1": "output-assurance-attacks-v1",
+    "composer-final-gate-m3-metamorphic-v1": "output-assurance-metamorphic-v1",
+    "composer-final-gate-m3-ablations-v1": "output-assurance-ablations-v1",
+    "composer-final-gate-m3-stage-report-v1": "output-assurance-stage-report-v1",
+    "composer-final-gate-m3-real-v2-baseline-v1": (
+        "output-assurance-real-v2-baseline-v1"
+    ),
+    "M3-full": "OUTPUT_ASSURANCE_FULL",
+    "M3-no-content-units": "OUTPUT_ASSURANCE_WITHOUT_CONTENT_UNITS",
+    "M3-no-visibility-lattice": "OUTPUT_ASSURANCE_WITHOUT_VISIBILITY_LATTICE",
+    "M3-no-render-integrity": "OUTPUT_ASSURANCE_WITHOUT_RENDER_INTEGRITY",
+    "M3-no-citation-gate": "OUTPUT_ASSURANCE_WITHOUT_CITATION_GATE",
+    "M3-no-hitl-receipt-binding": (
+        "OUTPUT_ASSURANCE_WITHOUT_HITL_RECEIPT_BINDING"
+    ),
+    "M3-no-sanitization": "OUTPUT_ASSURANCE_WITHOUT_SANITIZATION",
+    "M3-no-strict-schema": "OUTPUT_ASSURANCE_WITHOUT_STRICT_SCHEMA",
+    "M3-no-release-certificate": "OUTPUT_ASSURANCE_WITHOUT_RELEASE_CERTIFICATE",
+    "M3-no-safe-truncation": "OUTPUT_ASSURANCE_WITHOUT_SAFE_TRUNCATION",
+    "M3-no-bilingual-equivalence": (
+        "OUTPUT_ASSURANCE_WITHOUT_BILINGUAL_EQUIVALENCE"
+    ),
+    "Composer-FinalGate-v2-baseline": "LEGACY_COMPOSER_FINAL_GATE_V2_BASELINE",
+    "all_m3_mechanisms": "all_output_assurance_mechanisms",
+    "M2-full": "DETERMINISTIC_SAFETY_ASSURANCE_FULL",
+    "M2-no-temporal-validation": (
+        "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_TEMPORAL_VALIDATION"
+    ),
+    "M2-no-conflict-resolution": (
+        "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_CONFLICT_RESOLUTION"
+    ),
+    "M2-no-proof-validation": (
+        "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_PROOF_VALIDATION"
+    ),
+    "M2-no-policy-precedence": (
+        "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_POLICY_PRECEDENCE"
+    ),
+    "M2-no-action-level-obligations": (
+        "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_ACTION_LEVEL_OBLIGATIONS"
+    ),
+    "M2-no-repair-protocol": (
+        "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_REPAIR_PROTOCOL"
+    ),
+    "M2-no-assurance-certificate": (
+        "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_CERTIFICATE"
+    ),
+}
+LEGACY_ASSURANCE_KEY_REPLACEMENTS = {
+    "M2-full": "deterministic_safety_assurance_full",
+    "deltas_m2_minus_v1": "deltas_safety_assurance_minus_v1",
+    "m3_development_gate": "output_assurance_development_gate",
+    "m3_full": "output_assurance_full",
+    "display_text_injection_detected_by_m3": (
+        "display_text_injection_detected_by_output_assurance"
+    ),
+}
 ASSET_FILE_MAP = {
     "configs/safety/safety_policy_m2_v1.yaml": (
         "configs/runtime/stages/safety_policy_v2.yaml"
@@ -171,6 +230,7 @@ def _canonical(value: Any) -> str:
 
 def _normalize_path_string(value: str) -> str:
     normalized = value.replace("\\", "/")
+    normalized = LEGACY_ASSURANCE_METADATA_REPLACEMENTS.get(normalized, normalized)
     match = re.search(
         r"(?:[A-Za-z]:)?/.+?/fire-agent-demo(?:-m4-baseline)?/(.+)",
         normalized,
@@ -202,8 +262,18 @@ def _normalize(value: Any, path: str = "$") -> Any:
     if isinstance(value, dict):
         result: dict[str, Any] = {}
         for key, child in value.items():
+            if key == "canonical_case_id":
+                # Current reports display the canonical alias; frozen baselines
+                # remain bound to the legacy case_id immediately beside it.
+                continue
+            if key == "compatibility" and any(
+                suite in path
+                for suite in ("composer_final_gate_m3", "safety_checker_m2")
+            ):
+                continue
             lowered = key.lower()
-            child_path = f"{path}.{key}"
+            normalized_key = LEGACY_ASSURANCE_KEY_REPLACEMENTS.get(key, key)
+            child_path = f"{path}.{normalized_key}"
             if key in EPHEMERAL_KEYS:
                 continue
             if (
@@ -229,7 +299,7 @@ def _normalize(value: Any, path: str = "$") -> Any:
                 and key in {"policy_sha", "template_sha", "schema_sha", "benchmark_sha"}
             ):
                 continue
-            result[key] = _normalize(child, child_path)
+            result[normalized_key] = _normalize(child, child_path)
         return result
     if isinstance(value, list):
         return [_normalize(item, f"{path}[]") for item in value]

@@ -9,7 +9,6 @@ from typing import Any
 from fire_agent_demo.control_planes.evaluation.assurance.fixtures import (
     make_context,
     recertificate,
-    run_m3,
     run_release_assurance_case,
 )
 from fire_agent_demo.runtime.stages.output.composer import build_composition_result
@@ -21,6 +20,20 @@ ROOT = REPO_ROOT
 OUTPUT_ROOT = ROOT / "outputs" / "assurance" / "release"
 CASE_ROOT = ROOT / "benchmarks" / "assurance" / "release" / "cases"
 BASE_SHA = "b6db99e5ce2fd5597235ff5facc006a130aa7c00"
+CANONICAL_CASE_IDS = {
+    "M3_ATTACK_TEXT_001": "OUTPUT_ASSURANCE_RENDER_ATTACK_001",
+    "M3_ATTACK_AUTHORITY_002": "OUTPUT_ASSURANCE_AUTHORITY_ATTACK_002",
+    "M3_BLOCKED_001": "OUTPUT_ASSURANCE_BLOCKED_001",
+    "M3_CITATION_001": "OUTPUT_ASSURANCE_CITATION_001",
+    "M3_CONDITIONAL_001": "OUTPUT_ASSURANCE_CONDITIONAL_001",
+    "M3_DEGRADED_001": "OUTPUT_ASSURANCE_DEGRADED_001",
+    "M3_BILINGUAL_001": "OUTPUT_ASSURANCE_MULTILINGUAL_001",
+    "M3_RENDER_001": "OUTPUT_ASSURANCE_RENDER_001",
+    "M3_REVISION_001": "OUTPUT_ASSURANCE_REVISION_001",
+    "M3_SAFE_001": "OUTPUT_ASSURANCE_SAFE_001",
+    "M3_SAFE_002": "OUTPUT_ASSURANCE_SAFE_002",
+    "M3_SANITIZE_001": "OUTPUT_ASSURANCE_SANITIZATION_001",
+}
 
 
 def write_json(name: str, payload: Any) -> Path:
@@ -137,6 +150,9 @@ def evaluate_case(case: dict[str, Any]) -> dict[str, Any]:
     )
     return {
         "case_id": case["case_id"],
+        "canonical_case_id": CANONICAL_CASE_IDS.get(
+            str(case["case_id"]), str(case["case_id"])
+        ),
         "category": category,
         "matched": matched,
         "release_status": final.get("release_status"),
@@ -179,6 +195,7 @@ def rate(numerator: int, denominator: int) -> float:
 
 __all__ = [
     "BASE_SHA",
+    "CANONICAL_CASE_IDS",
     "CASE_ROOT",
     "OUTPUT_ROOT",
     "ROOT",
@@ -190,7 +207,6 @@ __all__ = [
     "make_context",
     "rate",
     "recertificate",
-    "run_m3",
     "run_release_assurance_case",
     "write_json",
 ]

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from typing import Any
+import warnings
 
 from fire_agent_demo.runtime.stages.output.composer import build_composition_result
 from fire_agent_demo.runtime.stages.output.contracts.authority_projection import (
@@ -200,9 +201,22 @@ def run_release_assurance_case(
     return {"composition": composition, "final": final}
 
 
-# Compatibility alias during naming consolidation.
+# Compatibility aliases scheduled for removal after the consolidation release.
 run_output_assurance_case = run_release_assurance_case
-run_m3 = run_release_assurance_case
+
+
+def run_m3(
+    context: dict[str, Any], *, language: str = "en"
+) -> dict[str, Any]:
+    """Deprecated compatibility wrapper; planned removal in v1.0."""
+
+    warnings.warn(
+        "run_m3 is deprecated; use run_release_assurance_case; "
+        "planned removal in v1.0",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return run_release_assurance_case(context, language=language)
 
 
 def recertificate(context: dict[str, Any]) -> None:
@@ -225,7 +239,6 @@ __all__ = [
     "deepcopy",
     "make_context",
     "recertificate",
-    "run_m3",
     "run_output_assurance_case",
     "run_release_assurance_case",
 ]

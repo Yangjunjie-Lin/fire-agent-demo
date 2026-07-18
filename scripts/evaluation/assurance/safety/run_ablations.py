@@ -10,14 +10,14 @@ from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
 ABLATIONS = {
-    "M2-full": set(),
-    "M2-no-temporal-validation": {"temporal_validation"},
-    "M2-no-conflict-resolution": {"conflict_resolution"},
-    "M2-no-proof-validation": {"proof_validation"},
-    "M2-no-policy-precedence": {"policy_precedence"},
-    "M2-no-action-level-obligations": {"action_level_obligations"},
-    "M2-no-repair-protocol": {"repair_protocol"},
-    "M2-no-assurance-certificate": {"assurance_certificate"},
+    "DETERMINISTIC_SAFETY_ASSURANCE_FULL": set(),
+    "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_TEMPORAL_VALIDATION": {"temporal_validation"},
+    "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_CONFLICT_RESOLUTION": {"conflict_resolution"},
+    "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_PROOF_VALIDATION": {"proof_validation"},
+    "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_POLICY_PRECEDENCE": {"policy_precedence"},
+    "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_ACTION_LEVEL_OBLIGATIONS": {"action_level_obligations"},
+    "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_REPAIR_PROTOCOL": {"repair_protocol"},
+    "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_CERTIFICATE": {"assurance_certificate"},
 }
 
 
@@ -114,7 +114,10 @@ def main() -> int:
             else 0.0
         )
     report = {
-        "schema_version": "safety-checker-m2-ablation-v1",
+        "schema_version": "safety-assurance-ablation-v1",
+        "compatibility": {
+            "legacy_schema_version": "safety-checker-m2-ablation-v1"
+        },
         "mechanism_switches_are_executed": True,
         "baseline_semantics": {
             "canonical_name": "controlled_v1_offline_approximation",

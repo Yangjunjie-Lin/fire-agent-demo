@@ -81,6 +81,11 @@ legacy_allowlist_paths:
   - tests/architecture/test_canonical_naming.py
   - tests/architecture/test_deprecated_import_registry.py
   - scripts/maintenance/check_canonical_naming.py
+  - scripts/maintenance/check_documentation_links.py
   - scripts/maintenance/compare_architecture_behavior.py
   - src/fire_agent_demo/runtime/contracts/stage_contracts.py
-  - src/fire_agent_demo/control_planes/evaluation/assurance/fixtures.py
+
+legacy_allowlist_locations:
+  - path: scripts/evaluation/assurance/safety/compare_v1_v2.py
+    match: M2
+    purpose: explicit_legacy_alias_declaration

@@ -37,8 +37,8 @@ MILESTONE_PATTERNS = [
     re.compile(r"\bComposer/Final Gate M3\b"),
     re.compile(r"\bFinal Gate M3\b"),
     re.compile(r"\bComposer M3\b"),
-    # Standalone milestone tokens only; allow M3-full style variant IDs and pre-M2 compounds via hyphen.
-    re.compile(r"(?<![A-Za-z0-9_-])M[1-4](?![A-Za-z0-9_-])"),
+    # Underscore-delimited frozen IDs are identities; hyphenated active labels are not.
+    re.compile(r"(?<![A-Za-z0-9_])M[1-4](?![A-Za-z0-9_])"),
 ]
 CONTEXT_PATTERNS = [
     re.compile(r"\b4A/4B/4C\b"),
@@ -49,8 +49,19 @@ CONTEXT_PATTERNS = [
 ]
 
 
-def _load_allowlist(config: dict[str, Any]) -> set[str]:
-    return {str(item).replace("\\", "/") for item in config.get("legacy_allowlist_paths", [])}
+def _load_allowlist(
+    config: dict[str, Any],
+) -> tuple[set[str], set[tuple[str, str]]]:
+    paths = {
+        str(item).replace("\\", "/")
+        for item in config.get("legacy_allowlist_paths", [])
+    }
+    locations = {
+        (str(item.get("path", "")).replace("\\", "/"), str(item.get("match", "")))
+        for item in config.get("legacy_allowlist_locations", [])
+        if isinstance(item, dict) and item.get("purpose")
+    }
+    return paths, locations
 
 
 def _iter_files() -> list[Path]:
@@ -83,7 +94,7 @@ def _iter_files() -> list[Path]:
 
 def build_naming_report(config_path: Path = DEFAULT_NAMING) -> dict[str, Any]:
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    allow = _load_allowlist(config)
+    allow, allowed_locations = _load_allowlist(config)
     milestone_hits: list[dict[str, Any]] = []
     context_hits: list[dict[str, Any]] = []
     allowed_hits: list[dict[str, Any]] = []
@@ -101,7 +112,11 @@ def build_naming_report(config_path: Path = DEFAULT_NAMING) -> dict[str, Any]:
                     "match": match.group(0),
                     "line": text.count("\n", 0, match.start()) + 1,
                 }
-                if rel in allow or any(rel.startswith(item.rstrip("/") + "/") for item in allow):
+                if (
+                    (rel, match.group(0)) in allowed_locations
+                    or rel in allow
+                    or any(rel.startswith(item.rstrip("/") + "/") for item in allow)
+                ):
                     allowed_hits.append(record)
                 else:
                     milestone_hits.append(record)
@@ -112,7 +127,11 @@ def build_naming_report(config_path: Path = DEFAULT_NAMING) -> dict[str, Any]:
                     "match": match.group(0),
                     "line": text.count("\n", 0, match.start()) + 1,
                 }
-                if rel in allow or any(rel.startswith(item.rstrip("/") + "/") for item in allow):
+                if (
+                    (rel, match.group(0)) in allowed_locations
+                    or rel in allow
+                    or any(rel.startswith(item.rstrip("/") + "/") for item in allow)
+                ):
                     allowed_hits.append(record)
                 else:
                     context_hits.append(record)

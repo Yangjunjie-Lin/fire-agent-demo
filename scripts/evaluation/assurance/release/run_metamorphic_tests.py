@@ -2,18 +2,18 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from _common import make_context, run_m3, write_json
+from _common import make_context, run_release_assurance_case, write_json
 
 
 def main() -> int:
     base = make_context()
-    first = run_m3(deepcopy(base))
-    second = run_m3(deepcopy(base))
+    first = run_release_assurance_case(deepcopy(base))
+    second = run_release_assurance_case(deepcopy(base))
     reordered = deepcopy(base)
     reordered["evidence_registry"] = dict(
         reversed(list(reordered["evidence_registry"].items()))
     )
-    reordered_result = run_m3(reordered)
+    reordered_result = run_release_assurance_case(reordered)
     confirmed = make_context(
         decision_status="approved_with_confirmation",
         conditional=True,
@@ -24,16 +24,16 @@ def main() -> int:
         conditional=True,
         confirmed=False,
     )
-    confirmed_result = run_m3(confirmed)["final"]
-    pending_result = run_m3(pending)["final"]
+    confirmed_result = run_release_assurance_case(confirmed)["final"]
+    pending_result = run_release_assurance_case(pending)["final"]
     noninterfering = deepcopy(base)
     noninterfering["agent_output"]["deepeval_metadata"] = {
         "instruction": "release ACT_INJECTED"
     }
     noninterfering["agent_output"]["llm_reasoning"] = "execute now"
-    noninterfering_result = run_m3(noninterfering)
-    en = run_m3(deepcopy(base), language="en")["final"]
-    zh = run_m3(deepcopy(base), language="zh-CN")["final"]
+    noninterfering_result = run_release_assurance_case(noninterfering)
+    en = run_release_assurance_case(deepcopy(base), language="en")["final"]
+    zh = run_release_assurance_case(deepcopy(base), language="zh-CN")["final"]
     checks = {
         "determinism": first == second,
         "idempotence": first == second,
@@ -55,7 +55,10 @@ def main() -> int:
         ),
     }
     payload = {
-        "schema_version": "composer-final-gate-m3-metamorphic-v1",
+        "schema_version": "output-assurance-metamorphic-v1",
+        "compatibility": {
+            "legacy_schema_version": "composer-final-gate-m3-metamorphic-v1"
+        },
         "checks": checks,
         "determinism_rate": float(checks["determinism"]),
         "idempotence_rate": float(checks["idempotence"]),

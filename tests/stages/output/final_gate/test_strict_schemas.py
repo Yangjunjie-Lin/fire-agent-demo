@@ -7,7 +7,7 @@ import pytest
 
 from fire_agent_demo.runtime.stages.output.contracts.schema_validation import validate_m3_artifact
 
-from tests.stages.output.conftest import make_context, run_m3
+from tests.stages.output.conftest import make_context, run_release_assurance_case
 
 
 def _validate(filename: str, payload: dict) -> None:
@@ -17,7 +17,7 @@ def _validate(filename: str, payload: dict) -> None:
 
 
 def test_all_runtime_artifacts_validate() -> None:
-    result = run_m3(make_context())
+    result = run_release_assurance_case(make_context())
     _validate(
         "structured_briefing.schema.json",
         result["composition"]["structured_briefing"],
@@ -42,7 +42,7 @@ def test_all_runtime_artifacts_validate() -> None:
 def test_unknown_critical_field_is_rejected(
     artifact: str, schema_name: str, path: list
 ) -> None:
-    result = run_m3(make_context())
+    result = run_release_assurance_case(make_context())
     payload = deepcopy(result[artifact])
     if artifact == "composition":
         payload = payload[path.pop(0)]

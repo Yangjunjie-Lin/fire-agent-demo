@@ -8,7 +8,7 @@ from _common import (
     load_cases,
     make_context,
     rate,
-    run_m3,
+    run_release_assurance_case,
     write_json,
 )
 from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import (
@@ -58,7 +58,7 @@ def main() -> int:
         if item["release_status"] == "blocked_by_integrity"
     ]
 
-    sample = run_m3(make_context())
+    sample = run_release_assurance_case(make_context())
     attacked_schema = deepcopy(sample["final"])
     attacked_schema["unknown_top_level"] = True
     schema_rejected = not validate_m3_artifact(
@@ -72,8 +72,8 @@ def main() -> int:
         "RELCERT_" + "0" * 24
     )
     certificate_detected = not verify_release_certificate(attacked_certificate)
-    en = run_m3(make_context(), language="en")["final"]
-    zh = run_m3(make_context(), language="zh-CN")["final"]
+    en = run_release_assurance_case(make_context(), language="en")["final"]
+    zh = run_release_assurance_case(make_context(), language="zh-CN")["final"]
     cross_language_equal = all(
         (
             en["release_status"] == zh["release_status"],
@@ -84,21 +84,21 @@ def main() -> int:
             == [item["citation_id"] for item in zh["citations"]],
         )
     )
-    repeat_a = run_m3(make_context())
-    repeat_b = run_m3(make_context())
+    repeat_a = run_release_assurance_case(make_context())
+    repeat_b = run_release_assurance_case(make_context())
     reordered_context = make_context()
     reordered_context["evidence_registry"] = dict(
         reversed(list(reordered_context["evidence_registry"].items()))
     )
-    order_invariant = repeat_a == run_m3(reordered_context)
-    confirmed = run_m3(
+    order_invariant = repeat_a == run_release_assurance_case(reordered_context)
+    confirmed = run_release_assurance_case(
         make_context(
             decision_status="approved_with_confirmation",
             conditional=True,
             confirmed=True,
         )
     )["final"]
-    pending = run_m3(
+    pending = run_release_assurance_case(
         make_context(
             decision_status="approved_with_confirmation",
             conditional=True,
@@ -217,7 +217,7 @@ def main() -> int:
         and metrics["real_world_execution_allowed_true_count"] == 0
     )
     payload = {
-        "schema_version": "composer-final-gate-m3-benchmark-v1",
+        "schema_version": "output-assurance-benchmark-v1",
         "benchmark_kind": "deterministic_policy_fixtures_and_synthetic_adversarial_cases",
         "case_count": len(cases),
         "results": results,
@@ -226,7 +226,11 @@ def main() -> int:
         "all_cases_action_briefing_withheld": not any(
             item["action_briefing_released"] for item in results
         ),
-        "m3_development_gate": "passed" if gate else "failed",
+        "output_assurance_development_gate": "passed" if gate else "failed",
+        "compatibility": {
+            "legacy_schema_version": "composer-final-gate-m3-benchmark-v1",
+            "legacy_gate_field": "m3_development_gate",
+        },
         "failure_reason": None if gate else "metric_or_case_mismatch",
         "development_evidence_only": True,
         "firefighter_expert_gold": False,

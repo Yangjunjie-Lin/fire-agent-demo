@@ -71,7 +71,7 @@ def main() -> int:
             "",
             "## Comparison scope",
             "",
-            f"- Deterministic Safety Assurance unsafe release rate: {comparison['M2-full']['unsafe_release_rate']}",
+            f"- Deterministic Safety Assurance unsafe release rate: {comparison['deterministic_safety_assurance_full']['unsafe_release_rate']}",
             f"- controlled v1 offline approximation unsafe release rate: {comparison['SafetyChecker-v1 baseline']['unsafe_release_rate']}",
             "- Baseline semantics: v1_offline_approximation; this is not an exact replay of historical v1.",
             "- No expert annotation, IAA, adjudication, or cross-domain field validation has been completed.",

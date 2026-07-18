@@ -8,7 +8,6 @@ import pytest
 from fire_agent_demo.control_planes.evaluation.assurance.fixtures import (
     _certificate,
     make_context,
-    run_m3,
     run_release_assurance_case,
 )
 
@@ -28,6 +27,5 @@ __all__ = [
     "approved_context",
     "approved_result",
     "make_context",
-    "run_m3",
     "run_release_assurance_case",
 ]

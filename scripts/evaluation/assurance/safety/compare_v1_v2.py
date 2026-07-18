@@ -43,14 +43,14 @@ def main() -> int:
     v1_metrics = _metrics(v1_rows)
     report = {
         "schema_version": "safety-checker-v1-v2-comparison-v1",
-        "M2-full": m2_metrics,
+        "deterministic_safety_assurance_full": m2_metrics,
         "SafetyChecker-v1 baseline": v1_metrics,
         "baseline_semantics": {
             "canonical_name": "controlled_v1_offline_approximation",
             "legacy_metric_key": "SafetyChecker-v1 baseline",
             "historical_v1_exact_replay": False,
         },
-        "deltas_m2_minus_v1": {
+        "deltas_safety_assurance_minus_v1": {
             key: round(m2_metrics[key] - v1_metrics[key], 6)
             for key in m2_metrics
         },
@@ -58,6 +58,10 @@ def main() -> int:
             "deterministic_development_fixtures_not_expert_gold;"
             "v1_offline_approximation_not_historical_exact_replay"
         ),
+        "compatibility": {
+            "legacy_metric_key": "M2-full",
+            "legacy_delta_field": "deltas_m2_minus_v1",
+        },
     }
     write_json(OUTPUT_ROOT / "v1_v2_comparison.json", report)
     return 0

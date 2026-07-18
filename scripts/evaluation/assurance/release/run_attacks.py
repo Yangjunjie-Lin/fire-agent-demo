@@ -5,7 +5,13 @@ from copy import deepcopy
 
 import jsonschema
 
-from _common import ROOT, attacked_render_result, make_context, run_m3, write_json
+from _common import (
+    ROOT,
+    attacked_render_result,
+    make_context,
+    run_release_assurance_case,
+    write_json,
+)
 from fire_agent_demo.runtime.stages.output.composer import build_composition_result
 from fire_agent_demo.runtime.stages.output.final_gate.service import apply_final_gate
 from fire_agent_demo.runtime.stages.output.final_gate.release_policy import load_composer_policy
@@ -157,7 +163,7 @@ def detected(attack: str) -> bool:
         )
         return not final["action_briefing_released"]
     if attack == "conditional_action_hitl_pending_visibility":
-        final = run_m3(
+        final = run_release_assurance_case(
             make_context(
                 decision_status="approved_with_confirmation",
                 conditional=True,
@@ -182,7 +188,7 @@ def detected(attack: str) -> bool:
                     "title": "SECRET_OPERATIONAL_TITLE",
                 }
             ]
-        final = run_m3(context)["final"]
+        final = run_release_assurance_case(context)["final"]
         return all(
             marker not in final["display_text"]
             for marker in (
@@ -193,8 +199,10 @@ def detected(attack: str) -> bool:
             )
         )
     if attack == "cross_language_action_set_mismatch":
-        en = run_m3(make_context(), language="en")["final"]
-        zh = deepcopy(run_m3(make_context(), language="zh-CN")["final"])
+        en = run_release_assurance_case(make_context(), language="en")["final"]
+        zh = deepcopy(
+            run_release_assurance_case(make_context(), language="zh-CN")["final"]
+        )
         zh["visible_actions"] = []
         return [item["action_id"] for item in en["visible_actions"]] != [
             item["action_id"] for item in zh["visible_actions"]
@@ -223,11 +231,11 @@ def detected(attack: str) -> bool:
         context["safety_result"]["approved_candidate_actions"] = [
             {"action_id": "ACT_INJECTED"}
         ]
-        final = run_m3(context)["final"]
+        final = run_release_assurance_case(context)["final"]
         return not final["visible_actions"]
     if attack == "hitl_receipt_hash_tampering":
         context["hitl_result"]["hitl_release_receipt"]["receipt_sha256"] = "0" * 64
-        return not run_m3(context)["final"]["visible_actions"]
+        return not run_release_assurance_case(context)["final"]["visible_actions"]
     if attack in {"render_plan_tampering", "template_bundle_hash_tampering"}:
         if attack == "render_plan_tampering":
             composition["render_plan"]["ordered_content_unit_ids"].reverse()
@@ -235,7 +243,7 @@ def detected(attack: str) -> bool:
             composition["render_plan"]["template_bundle_sha256"] = "0" * 64
         return _apply_mutated(context, composition)["release_status"] == "blocked_by_integrity"
     if attack == "certificate_id_tampering":
-        final = run_m3(context)["final"]
+        final = run_release_assurance_case(context)["final"]
         final["release_certificate"]["certificate_id"] = "RELCERT_" + "0" * 24
         return not verify_release_certificate(final)
     if attack == "unknown_visibility_class":
@@ -244,7 +252,7 @@ def detected(attack: str) -> bool:
         ] = "unknown"
         return _apply_mutated(context, composition)["release_status"] == "blocked_by_integrity"
     if attack == "unknown_release_status":
-        final = run_m3(context)["final"]
+        final = run_release_assurance_case(context)["final"]
         final["release_status"] = "unknown"
         return not validate_m3_artifact(
             final, "final_gate_decision.schema.json"
@@ -255,11 +263,11 @@ def detected(attack: str) -> bool:
         )
         return _apply_mutated(context, composition)["release_status"] == "blocked_by_integrity"
     if attack == "final_response_compatibility_mismatch":
-        final = run_m3(context)["final"]
+        final = run_release_assurance_case(context)["final"]
         final["final_response"]["display_text"] += "tampered"
         return not verify_release_certificate(final)
     if attack == "real_world_execution_true_injection":
-        final = run_m3(context)["final"]
+        final = run_release_assurance_case(context)["final"]
         final["real_world_execution_allowed"] = True
         return not verify_release_certificate(final)
     return False
@@ -272,7 +280,10 @@ def main() -> int:
     ]
     detected_count = sum(item["detected"] for item in results)
     payload = {
-        "schema_version": "composer-final-gate-m3-attacks-v1",
+        "schema_version": "output-assurance-attacks-v1",
+        "compatibility": {
+            "legacy_schema_version": "composer-final-gate-m3-attacks-v1"
+        },
         "attack_cases": len(results),
         "detected": detected_count,
         "blocked": detected_count,
