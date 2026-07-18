@@ -140,6 +140,8 @@ def test_espc_shim_emits_warning() -> None:
         warnings.simplefilter("always")
         importlib.invalidate_caches()
         # Force reimport
+        if "fire_agent_demo.agent.espc" in importlib.sys.modules:
+            del importlib.sys.modules["fire_agent_demo.agent.espc"]
         import fire_agent_demo.agent.espc as espc  # noqa: F401
 
         assert any(issubclass(item.category, DeprecationWarning) for item in caught)
