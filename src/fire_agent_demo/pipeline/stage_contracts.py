@@ -172,7 +172,31 @@ def validate_escp_stage_contract(result: dict[str, Any]) -> tuple[str, ...]:
         errors.append(
             "Safety Checker action authority must be ESCP verified selected actions"
         )
-    approved_ids = set(_ids(safety.get("approved_candidate_actions"), "action_id"))
+    is_safety_m2 = safety.get("schema_version") == "safety-decision-v2"
+    safety_approved_ids = set(
+        _ids(
+            safety.get(
+                "safety_approved_actions"
+                if is_safety_m2
+                else "approved_candidate_actions"
+            ),
+            "action_id",
+        )
+    )
+    conditional_ids = (
+        set(_ids(safety.get("conditionally_approved_actions"), "action_id"))
+        if is_safety_m2
+        else set()
+    )
+    approved_ids = safety_approved_ids | conditional_ids
+    compatibility_approved_ids = set(
+        _ids(safety.get("approved_candidate_actions"), "action_id")
+    )
+    if is_safety_m2 and compatibility_approved_ids != approved_ids:
+        errors.append(
+            "Safety approved_candidate_actions compatibility view differs "
+            "from canonical M2 approved and conditional sets"
+        )
     _require_subset(
         errors,
         approved_ids,
@@ -313,7 +337,30 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
     )
 
     safety = _dict(result.get("safety_result"))
-    approved_ids = set(_ids(safety.get("approved_candidate_actions"), "action_id"))
+    is_safety_m2 = safety.get("schema_version") == "safety-decision-v2"
+    safety_approved_ids = set(
+        _ids(
+            safety.get(
+                "safety_approved_actions"
+                if is_safety_m2
+                else "approved_candidate_actions"
+            ),
+            "action_id",
+        )
+    )
+    conditional_ids = (
+        set(_ids(safety.get("conditionally_approved_actions"), "action_id"))
+        if is_safety_m2
+        else set()
+    )
+    approved_ids = safety_approved_ids | conditional_ids
+    if is_safety_m2 and set(
+        _ids(safety.get("approved_candidate_actions"), "action_id")
+    ) != approved_ids:
+        errors.append(
+            "Safety approved_candidate_actions compatibility view differs "
+            "from canonical M2 approved and conditional sets"
+        )
     escp_selected_ids = set(_ids(escp_decision.get("selected_actions"), "action_id"))
     _require_subset(
         errors,
@@ -349,7 +396,33 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
 
     composition = _dict(result.get("composition_result"))
     briefing = _dict(composition.get("structured_briefing"))
-    composed_action_ids = set(_ids(briefing.get("assistive_actions"), "action_id"))
+    action_views = _dict(briefing.get("action_views"))
+    if briefing.get("schema_version") == "structured-briefing-v2":
+        composed_action_ids = {
+            str(item)
+            for key in (
+                "safety_approved_actions",
+                "conditionally_approved_actions",
+            )
+            for item in action_views.get(key, [])
+        }
+        compatibility_composed_ids = set(
+            _ids(briefing.get("assistive_actions"), "action_id")
+        )
+        if compatibility_composed_ids != composed_action_ids:
+            errors.append(
+                "Composer assistive actions do not equal Safety-approved actions"
+            )
+        restored_compatibility_blocks = compatibility_composed_ids & safety_blocks
+        if restored_compatibility_blocks:
+            errors.append(
+                "Composer restored a Safety-blocked action: "
+                + ", ".join(sorted(restored_compatibility_blocks))
+            )
+    else:
+        composed_action_ids = set(
+            _ids(briefing.get("assistive_actions"), "action_id")
+        )
     if composed_action_ids != approved_ids:
         errors.append("Composer assistive actions do not equal Safety-approved actions")
     if _dict(briefing.get("situation_assessment")) != _dict(
@@ -404,10 +477,21 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
     top_level_visible_ids = set(_ids(final.get("visible_actions"), "action_id"))
     if nested_visible_ids != top_level_visible_ids:
         errors.append("Final Gate visible_actions compatibility views differ")
+    receipt = _dict(hitl.get("hitl_release_receipt"))
     hitl_release_allowed = bool(
-        _dict(hitl.get("operator_decision")).get("final_response_allowed")
+        receipt.get("release_eligible")
+        or (
+            not conditional_ids
+            and _dict(hitl.get("operator_decision")).get(
+                "final_response_allowed"
+            )
+        )
     )
-    hitl_releasable_ids = approved_ids if hitl_release_allowed else set()
+    hitl_releasable_ids = (
+        safety_approved_ids | conditional_ids
+        if hitl_release_allowed
+        else safety_approved_ids
+    )
     _require_subset(
         errors,
         nested_visible_ids,

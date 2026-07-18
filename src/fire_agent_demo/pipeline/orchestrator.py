@@ -186,8 +186,7 @@ def run_full_pipeline(
     )
     from fire_agent_demo.composition import (
         apply_final_gate,
-        build_structured_briefing,
-        render_briefing,
+        build_composition_result,
     )
     from fire_agent_demo.input import canonicalize_input
     from fire_agent_demo.knowledge.evidence_bundle import build_evidence_bundles
@@ -617,17 +616,21 @@ def run_full_pipeline(
             )
 
     with _timer("deterministic_composer", report_name="deterministic_composer"):
-        structured_briefing = build_structured_briefing(
+        composition_result = build_composition_result(
             canonical_input=canonical_input,
             routing_plan=routing_plan,
             agent_output=agent_output,
             safety_result=safe_dict(safety),
             hitl_result=safe_dict(hitl),
+            escp_result=safe_dict(escp_result),
+            evidence_registry=safe_dict(evidence_registry),
+            risk_assessment=safe_dict(risk),
+            output_language=output_language,
         )
-        display_text = render_briefing(
-            structured_briefing,
-            language=output_language,
+        structured_briefing = safe_dict(
+            composition_result.get("structured_briefing")
         )
+        display_text = str(composition_result.get("display_text") or "")
 
     final_release_threshold = 0.50
     if runtime_config is not None:
@@ -645,6 +648,10 @@ def run_full_pipeline(
             hitl_result=safe_dict(hitl),
             final_release_threshold=final_release_threshold,
             output_language=output_language,
+            render_plan=safe_dict(composition_result.get("render_plan")),
+            escp_result=safe_dict(escp_result),
+            evidence_registry=safe_dict(evidence_registry),
+            original_safety_input=agent_output,
         )
 
     execution_trace = safe_list(behavior.get("execution_trace"))
@@ -759,13 +766,7 @@ def run_full_pipeline(
         "citation_audit": safe_dict(bundle_payload.get("citation_audit")),
         "safety_result": safety,
         "hitl_result": hitl,
-        "composition_result": {
-            "stage": "deterministic_natural_language_composition_v1",
-            "language": output_language,
-            "structured_briefing": structured_briefing,
-            "display_text": display_text,
-            "real_world_execution_allowed": False,
-        },
+        "composition_result": composition_result,
         "deterministic_final_response": final_response,
         "timing": {
             "end_to_end_latency_ms": end_to_end_latency_ms,
