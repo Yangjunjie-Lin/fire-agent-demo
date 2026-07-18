@@ -26,7 +26,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.evaluation.interop.method_run_manifest import is_mock_method_run
+from fire_agent_demo.control_planes.evaluation.interop.method_run_manifest import is_mock_method_run
 
 IO_MACRO_COMPONENTS = (
     "risk_signals_f1",

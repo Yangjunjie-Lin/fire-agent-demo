@@ -1,6 +1,13 @@
-"""Canonical scenario runner package (full_system + true causal re-execution)."""
+"""Deprecated scenario-runner import path."""
 
-from fire_agent_demo.scenario_runner.service import (
+from fire_agent_demo.compatibility import warn_deprecated_import
+
+warn_deprecated_import(
+    "fire_agent_demo.scenario_runner",
+    "fire_agent_demo.control_planes.scenario_runner",
+)
+
+from fire_agent_demo.control_planes.scenario_runner import (
     BATCH_SCHEMA_VERSION,
     EXIT_API,
     EXIT_CLI,

@@ -1,4 +1,4 @@
-from fire_agent_demo.resource_admin.cli.commands import main
+from fire_agent_demo.control_planes.resource_admin.cli.commands import main
 
 
 def test_cli_help_and_dashboard(mini_control_plane, capsys):
@@ -30,7 +30,7 @@ safety:
   allow_review_queue_write: false
 """, encoding="utf-8")
     prefix = ["--config", str(config_path)]
-    monkeypatch.setattr("fire_agent_demo.resource_admin.cli.commands.load_config", lambda _path: mini_control_plane["config"])
+    monkeypatch.setattr("fire_agent_demo.control_planes.resource_admin.cli.commands.load_config", lambda _path: mini_control_plane["config"])
     commands = [
         ["build-index", "--rebuild", "--format", "json"],
         ["dashboard", "--format", "json"],

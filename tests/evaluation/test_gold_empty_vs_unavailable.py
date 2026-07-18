@@ -1,4 +1,4 @@
-from fire_agent_demo.evaluation.fireagent_bench.gold_adapter import adapt_gold
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.gold_adapter import adapt_gold
 
 
 def case(track_tags, *, marker=None, required_actions=None):

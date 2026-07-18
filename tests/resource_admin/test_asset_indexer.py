@@ -1,5 +1,5 @@
-from fire_agent_demo.resource_admin.services.asset_service import AssetService
-from fire_agent_demo.resource_admin.indexing.asset_indexer import AssetIndexer
+from fire_agent_demo.control_planes.resource_admin.services.asset_service import AssetService
+from fire_agent_demo.control_planes.resource_admin.indexing.asset_indexer import AssetIndexer
 import pytest
 
 

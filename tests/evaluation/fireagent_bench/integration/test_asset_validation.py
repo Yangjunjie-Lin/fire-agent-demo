@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.validation.asset_validation import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.validation.asset_validation import (
     validate_evidence_assets,
 )
-from fire_agent_demo.evaluation.fireagent_bench.execution.prediction_export import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.prediction_export import (
     export_fireagent_prediction_trace,
 )
 

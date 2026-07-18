@@ -7,7 +7,7 @@ from pathlib import Path
 
 from _bootstrap import ROOT
 
-from fire_agent_demo.evaluation.escp.readiness import (
+from fire_agent_demo.control_planes.evaluation.escp.readiness import (
     build_current_readiness,
     collect_readiness_warnings,
     readiness_markdown,

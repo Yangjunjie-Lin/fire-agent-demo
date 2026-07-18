@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from fire_agent_demo.evaluation.resource_experiments import readiness
+from fire_agent_demo.control_planes.evaluation.resource_experiments import readiness
 
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"

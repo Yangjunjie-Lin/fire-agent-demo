@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import pytest
 
-from fire_agent_demo.evaluation.resource_experiments.config import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.config import (
     ExperimentConfigError,
     RequiredLayers,
     parse_required_layers,
     resolve_required_layers,
 )
-from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.effective_contract import (
     validate_effective_experiment_contract,
 )
-from fire_agent_demo.resources.disabled_resources import normalize_disabled_resources
+from fire_agent_demo.shared.resources.disabled_resources import normalize_disabled_resources
 
 
 class _Cfg:
@@ -74,7 +74,7 @@ def test_disabled_token_sorting_and_deduplication():
 
 
 def test_unknown_token_raises_config_error():
-    from fire_agent_demo.resources.disabled_resources import DisabledResourceTokenError
+    from fire_agent_demo.shared.resources.disabled_resources import DisabledResourceTokenError
 
     with pytest.raises(DisabledResourceTokenError):
         normalize_disabled_resources(["not_a_layer"])

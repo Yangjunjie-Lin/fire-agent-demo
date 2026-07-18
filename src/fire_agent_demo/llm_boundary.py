@@ -3,7 +3,7 @@
 from fire_agent_demo.compatibility import warn_deprecated_import
 
 warn_deprecated_import(
-    "fire_agent_demo.llm_boundary",
+    "fire_agent_demo.shared.llm_boundary",
     "fire_agent_demo.runtime.contracts.invariants",
 )
 

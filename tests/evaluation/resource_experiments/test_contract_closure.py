@@ -9,34 +9,34 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from fire_agent_demo.evaluation.freeze.experiment_manifest_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.experiment_manifest_validator import (
     validate_experiment_manifest,
 )
-from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
     validate_freeze_status_consistency,
 )
-from fire_agent_demo.evaluation.freeze.publish_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.publish_validator import (
     PublishMapping,
     transactional_publish_batch,
 )
-from fire_agent_demo.evaluation.freeze.required_validators import (
+from fire_agent_demo.control_planes.evaluation.freeze.required_validators import (
     RESOURCE_EXPERIMENT_VALIDATOR_KEYS,
     resource_validators_ok,
 )
-from fire_agent_demo.evaluation.resource_experiments.config import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.config import (
     ExperimentConfigError,
     load_experiment_config,
     parse_required_layers,
     resolved_required_layers_dict,
 )
-from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.effective_contract import (
     PreExecutionContractBlockedError,
     audit_dynamic_state_coverage,
     validate_pre_execution_effective_contract,
 )
 from fire_agent_demo.shared.paths import PROJECT_ROOT
-from fire_agent_demo.resources.fingerprint import fingerprint_records
-from fire_agent_demo.resources.manifest import build_effective_resource_manifest_from_bundle
+from fire_agent_demo.shared.resources.fingerprint import fingerprint_records
+from fire_agent_demo.shared.resources.manifest import build_effective_resource_manifest_from_bundle
 
 
 def test_required_layers_schema_loader(tmp_path: Path):
@@ -285,7 +285,7 @@ def test_lock_release_failure_status(tmp_path: Path):
     dest.mkdir(parents=True)
     (dest / "old.txt").write_text("old", encoding="utf-8")
     with patch(
-        "fire_agent_demo.evaluation.freeze.publish_validator.release_publish_lock",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator.release_publish_lock",
         return_value=type(
             "R",
             (),

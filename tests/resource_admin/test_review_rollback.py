@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-import fire_agent_demo.resource_admin.services.review_service as module
-from fire_agent_demo.resource_admin.services.review_service import ReviewService
+import fire_agent_demo.control_planes.resource_admin.services.review_service as module
+from fire_agent_demo.control_planes.resource_admin.services.review_service import ReviewService
 
 
 def test_readback_failure_rolls_back_and_audits(tmp_path, monkeypatch):

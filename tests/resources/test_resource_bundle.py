@@ -14,17 +14,17 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.resources import (  # noqa: E402
+from fire_agent_demo.shared.resources import (  # noqa: E402
     build_resource_manifest,
     load_resource_bundle,
     validate_resource_bundle,
 )
-from fire_agent_demo.resources.fingerprint import (  # noqa: E402
+from fire_agent_demo.shared.resources.fingerprint import (  # noqa: E402
     fingerprint_files,
     fingerprint_resource_bundle,
     normalize_relative_path,
 )
-from fire_agent_demo.resources.loader import (  # noqa: E402
+from fire_agent_demo.shared.resources.loader import (  # noqa: E402
     load_resource_bundle_config,
     parse_resource_bundle_config,
 )

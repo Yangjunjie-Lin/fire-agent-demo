@@ -8,8 +8,8 @@ from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident
 from fire_agent_demo.runtime.stages.safety.hitl.service import run_human_in_the_loop
 from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 from fire_agent_demo.compatibility.output import apply_final_gate
-from fire_agent_demo.config import load_runtime_config
-from fire_agent_demo.config.models import RuntimeConfig
+from fire_agent_demo.shared.config import load_runtime_config
+from fire_agent_demo.shared.config.models import RuntimeConfig
 from fire_agent_demo.runtime.stages.input import canonicalize_input
 from fire_agent_demo.runtime.stages.routing import build_routing_plan
 

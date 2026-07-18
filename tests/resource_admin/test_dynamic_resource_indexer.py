@@ -1,5 +1,5 @@
 from fire_agent_demo.shared.paths import PROJECT_ROOT
-from fire_agent_demo.resource_admin.indexing.dynamic_resource_indexer import DynamicResourceIndexer
+from fire_agent_demo.control_planes.resource_admin.indexing.dynamic_resource_indexer import DynamicResourceIndexer
 
 
 def test_committed_4c_schema_snapshot_and_policy_are_indexed():

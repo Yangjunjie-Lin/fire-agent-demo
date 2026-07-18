@@ -2,8 +2,8 @@ import json
 
 from dataclasses import replace
 
-from fire_agent_demo.resource_admin.indexing.index_builder import IndexBuilder
-from fire_agent_demo.resource_admin.indexing.freeze_indexer import FreezeIndexer
+from fire_agent_demo.control_planes.resource_admin.indexing.index_builder import IndexBuilder
+from fire_agent_demo.control_planes.resource_admin.indexing.freeze_indexer import FreezeIndexer
 
 
 def test_freeze_links_only_explicit_bundle_and_run(tmp_path):

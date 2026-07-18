@@ -4,7 +4,7 @@ import shutil
 
 import pytest
 
-from fire_agent_demo.resource_admin.services.review_service import ReviewService
+from fire_agent_demo.control_planes.resource_admin.services.review_service import ReviewService
 
 
 def service(root, *, write_allowed=False):

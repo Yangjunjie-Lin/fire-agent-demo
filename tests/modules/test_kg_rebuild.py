@@ -12,12 +12,12 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.foundation.kg_rebuild import (
+from fire_agent_demo.control_planes.resource_refresh.kg_rebuild import (
     DEFAULT_RULES_PATH,
     KGRebuildError,
     rebuild_kg_from_chunks,
 )
-from fire_agent_demo.foundation.static_update import write_jsonl
+from fire_agent_demo.control_planes.resource_refresh.static_update import write_jsonl
 
 
 class TestKGRebuild(unittest.TestCase):

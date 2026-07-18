@@ -4,8 +4,10 @@ from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retrieve
     inspect_jsonl_candidate,
     select_usable_jsonl_candidate,
 )
-from fire_agent_demo.resources.health import build_resource_health_report
-from fire_agent_demo.resources.loader import load_resource_bundle
+from fire_agent_demo.control_planes.resource_admin.resource_health import (
+    build_resource_health_report,
+)
+from fire_agent_demo.shared.resources.loader import load_resource_bundle
 
 
 def test_empty_candidate_falls_through_and_records_reason(tmp_path):

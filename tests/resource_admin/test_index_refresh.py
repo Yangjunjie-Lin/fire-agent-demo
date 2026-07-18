@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from fire_agent_demo.resource_admin.indexing.index_builder import IndexBuilder
+from fire_agent_demo.control_planes.resource_admin.indexing.index_builder import IndexBuilder
 
 
 def _copy_config(mini_control_plane, tmp_path):

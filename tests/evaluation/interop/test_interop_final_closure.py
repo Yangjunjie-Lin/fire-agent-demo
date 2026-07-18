@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
 )
 
@@ -336,7 +336,7 @@ def test_comparison_missing_cfr_not_treated_as_zero():
 
 
 def test_zero_metric_not_replaced_by_or_fallback():
-    from fire_agent_demo.evaluation.fireagent_bench.reporting.error_analysis_report import (
+    from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.error_analysis_report import (
         _numeric,
     )
 

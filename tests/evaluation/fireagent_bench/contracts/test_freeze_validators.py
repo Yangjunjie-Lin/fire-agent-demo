@@ -5,19 +5,19 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from fire_agent_demo.evaluation.freeze.commit_validator import validate_head_consistency
-from fire_agent_demo.evaluation.freeze.deterministic_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.commit_validator import validate_head_consistency
+from fire_agent_demo.control_planes.evaluation.freeze.deterministic_validator import (
     compare_deterministic_trees,
 )
-from fire_agent_demo.evaluation.freeze.leakage_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.leakage_validator import (
     scan_runner_input_cases,
     validate_runner_leakage,
 )
-from fire_agent_demo.evaluation.freeze.mock_formal_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.mock_formal_validator import (
     scan_formal_tree,
     validate_mock_formal_isolation,
 )
-from fire_agent_demo.evaluation.freeze.report_sync_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.report_sync_validator import (
     extract_metrics_from_evaluation,
     validate_report_sync,
 )

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fire_agent_demo.evaluation.escp.split_metrics import build_split_capability_report, load_cases
+from fire_agent_demo.control_planes.evaluation.escp.split_metrics import build_split_capability_report, load_cases
 
 
 ROOT = Path(__file__).resolve().parents[2]

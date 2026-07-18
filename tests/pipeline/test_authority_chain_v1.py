@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.external.deepeval_v1.providers.mock_judge import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.providers.mock_judge import (
     MockJudge,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.providers.openai_compatible_judge import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.providers.openai_compatible_judge import (
     OpenAICompatibleJudge,
 )
 from fire_agent_demo.runtime.contracts.stage_registry import (

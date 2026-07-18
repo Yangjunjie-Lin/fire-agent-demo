@@ -1,6 +1,6 @@
 from fire_agent_demo.shared.paths import PROJECT_ROOT
-from fire_agent_demo.resource_admin.indexing.action_catalog_indexer import ActionCatalogIndexer
-from fire_agent_demo.resource_admin.models import Asset
+from fire_agent_demo.control_planes.resource_admin.indexing.action_catalog_indexer import ActionCatalogIndexer
+from fire_agent_demo.control_planes.resource_admin.models import Asset
 
 
 def test_action_relations_require_explicit_ids_and_never_infer_from_text():

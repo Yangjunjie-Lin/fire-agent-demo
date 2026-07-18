@@ -8,14 +8,14 @@ from unittest.mock import patch
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
     COMMITTED_PUBLISH_STATUSES,
     validate_freeze_status_consistency,
     validate_freeze_status_consistency_paths,
     write_freeze_completion_receipt,
 )
-from fire_agent_demo.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
-from fire_agent_demo.evaluation.freeze.publish_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
+from fire_agent_demo.control_planes.evaluation.freeze.publish_validator import (
     PublishMapping,
     transactional_publish_batch,
 )
@@ -507,10 +507,10 @@ def test_publisher_uses_orchestration_transaction_id(tmp_path: Path):
 def test_bundle_default_valid_does_not_raise_unbound_local_error():
     from types import SimpleNamespace
 
-    from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.effective_contract import (
         audit_dynamic_state_coverage,
     )
-    from fire_agent_demo.scenario_runner.inputs import (
+    from fire_agent_demo.control_planes.scenario_runner.inputs import (
         resolve_bundle_default_dynamic_state,
         resolve_dynamic_state,
     )

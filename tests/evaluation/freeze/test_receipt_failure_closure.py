@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
     FreezeReceiptWriteError,
     read_bound_file,
     validate_freeze_completion_receipt,
@@ -17,7 +17,7 @@ from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator impor
     write_freeze_completion_receipt,
     write_freeze_completion_receipt_validation_report,
 )
-from fire_agent_demo.evaluation.freeze.orchestration import (
+from fire_agent_demo.control_planes.evaluation.freeze.orchestration import (
     _apply_receipt_validation_outcome,
     _finalize_serialized_freeze_publish,
     _mirror_publish_fields,
@@ -136,7 +136,7 @@ def test_finalize_receipt_failure_rewrites_consistency(tmp_path: Path, monkeypat
         }
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration.validate_freeze_completion_receipt",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration.validate_freeze_completion_receipt",
         _fail_validation,
     )
     exit_code, consistency = _finalize_serialized_freeze_publish(
@@ -499,7 +499,7 @@ def _assert_failure_context_aligned(
 
 
 def _failure_report_schema_payload(paths: dict[str, Path], **overrides) -> dict:
-    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
         build_receipt_validation_report_payload,
     )
 
@@ -527,7 +527,7 @@ def _validation_report_schema_result(
     *,
     allow_legacy_report: bool = False,
 ) -> tuple[bool, list[str]]:
-    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
         _validate_validation_report_schema,
     )
 
@@ -737,7 +737,7 @@ def test_apply_outcome_report_write_failure_still_rewrites_state(tmp_path: Path,
     validation = {"validation_passed": False, "errors": ["forced failure"]}
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
         lambda *_args, **_kwargs: (False, "PermissionError: denied"),
     )
 
@@ -792,7 +792,7 @@ def test_apply_outcome_unlink_failure_still_rewrites_state(tmp_path: Path, monke
     validation = {"validation_passed": False, "errors": ["forced failure"]}
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration._safe_unlink_receipt",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration._safe_unlink_receipt",
         lambda _path: (False, "PermissionError: denied"),
     )
 
@@ -833,7 +833,7 @@ def test_formal_success_report_write_failure_fails_closed(tmp_path: Path, monkey
     assert validation["validation_passed"] is True
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
         lambda *_args, **_kwargs: (False, "PermissionError: denied"),
     )
 
@@ -881,7 +881,7 @@ def test_engineering_success_report_write_failure_allows_zero(tmp_path: Path, mo
     validation = _validate_bundle(paths)
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
         lambda *_args, **_kwargs: (False, "PermissionError: denied"),
     )
 
@@ -947,11 +947,11 @@ def test_failure_path_persists_both_auxiliary_errors_to_disk(tmp_path: Path, mon
     publish_report = _publish_status()
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration._safe_unlink_receipt",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration._safe_unlink_receipt",
         lambda _path: (False, "PermissionError: unlink denied"),
     )
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration.try_write_freeze_completion_receipt_validation_report",
         lambda *_args, **_kwargs: (False, "PermissionError: write denied"),
     )
 
@@ -1040,7 +1040,7 @@ def test_formal_success_with_evidence_bundle(tmp_path: Path):
     assert outcome["receipt_validation"]["receipt_evidence_complete"] is True
     assert outcome["receipt_validation"]["formal_receipt_evidence_complete"] is True
     assert outcome["receipt_validation"]["formal_eligible"] is True
-    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
         validate_freeze_receipt_evidence_bundle,
     )
 
@@ -1110,7 +1110,7 @@ def test_failure_path_retains_receipt_snapshot_after_deletion(tmp_path: Path):
 
 
 def test_finalize_post_receipt_and_bundle_still_valid(tmp_path: Path):
-    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
         validate_freeze_receipt_evidence_bundle,
     )
 
@@ -1181,7 +1181,7 @@ def test_finalize_post_receipt_and_bundle_still_valid(tmp_path: Path):
     ],
 )
 def test_validation_report_errors_contract(tmp_path: Path, report_patch: dict, expected_fragment: str):
-    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
         _validate_validation_report_schema,
         build_receipt_validation_report_payload,
         validate_freeze_receipt_evidence_bundle,
@@ -1500,7 +1500,7 @@ def test_final_candidate_self_certification_schema_fails(
 
 
 def test_final_validator_failure_persists_failure_closure(tmp_path: Path, monkeypatch):
-    import fire_agent_demo.evaluation.freeze.orchestration as orchestration
+    import fire_agent_demo.control_planes.evaluation.freeze.orchestration as orchestration
 
     paths = _layout(tmp_path)
     _write_success_bundle(paths)
@@ -1526,7 +1526,7 @@ def test_final_validator_failure_persists_failure_closure(tmp_path: Path, monkey
         return result
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration.validate_freeze_receipt_evidence_bundle",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration.validate_freeze_receipt_evidence_bundle",
         _fail_final_bundle,
     )
     exit_code, outcome = _apply_receipt_validation_outcome(
@@ -1595,7 +1595,7 @@ def test_failure_report_schema_errors_are_recorded(tmp_path: Path, monkeypatch):
     publish_report = _publish_status()
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration.build_receipt_validation_report_payload",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration.build_receipt_validation_report_payload",
         lambda *args, **kwargs: {
             "validation_report_type": "wrong",
             "validated_at": "not-a-date",
@@ -1634,7 +1634,7 @@ def test_failure_report_schema_errors_are_recorded(tmp_path: Path, monkeypatch):
 
 
 def test_formal_preflight_unknown_branch_sync_fails_closed(tmp_path: Path, monkeypatch, capsys):
-    import fire_agent_demo.evaluation.freeze.orchestration as orchestration
+    import fire_agent_demo.control_planes.evaluation.freeze.orchestration as orchestration
 
     monkeypatch.setattr(orchestration, "git_porcelain", lambda *, repo_root: [])
     monkeypatch.setattr(orchestration, "git_sha", lambda *, repo_root: "a" * 40)

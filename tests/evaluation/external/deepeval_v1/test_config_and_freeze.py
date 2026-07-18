@@ -6,20 +6,20 @@ from pathlib import Path
 import pytest
 from jsonschema.exceptions import ValidationError
 
-from fire_agent_demo.evaluation.external.deepeval_v1.config import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.config import (
     ConfigError,
     build_effective_config,
     config_sha256,
     load_config,
     validate_config,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.io import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.io import (
     read_json,
     write_json,
     write_jsonl,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.result_freeze import freeze_run
-from fire_agent_demo.evaluation.external.deepeval_v1.runner import run_evaluation
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.result_freeze import freeze_run
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.runner import run_evaluation
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]

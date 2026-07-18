@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from fire_agent_demo.resource_admin.config import validate_config_contract
+from fire_agent_demo.control_planes.resource_admin.config import validate_config_contract
 
 
 def test_unsupported_nondeterministic_and_external_html_modes_fail_closed(mini_control_plane):

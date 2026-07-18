@@ -1,6 +1,6 @@
-from fire_agent_demo.resource_admin.storage.database import connect_database
-from fire_agent_demo.resource_admin.storage.repository import ResourceAdminRepository
-from fire_agent_demo.resource_admin.indexing.review_indexer import ReviewIndexer
+from fire_agent_demo.control_planes.resource_admin.storage.database import connect_database
+from fire_agent_demo.control_planes.resource_admin.storage.repository import ResourceAdminRepository
+from fire_agent_demo.control_planes.resource_admin.indexing.review_indexer import ReviewIndexer
 import json
 
 

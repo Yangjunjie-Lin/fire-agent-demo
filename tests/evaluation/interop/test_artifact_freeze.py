@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.common.numeric_helpers import first_not_none
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.common.numeric_helpers import first_not_none
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
     SEED_CURATED_EVAL,
     TEST_PUBLIC_CASES,
@@ -185,7 +185,7 @@ def test_registry_commit_matches_head_when_present():
     head = git_head()
     registry_sha = str(payload.get("commit_sha") or "")
     if registry_sha != head:
-        from fire_agent_demo.evaluation.freeze.commit_validator import validate_head_consistency
+        from fire_agent_demo.control_planes.evaluation.freeze.commit_validator import validate_head_consistency
 
         result = validate_head_consistency(
             expected=head,

@@ -774,50 +774,6 @@ def run_full_pipeline(
     }
 
 
-def build_offline_knowledge_foundation_result() -> dict[str, Any]:
-    from fire_agent_demo.admin.offline_knowledge_adapter import (
-        build_offline_knowledge_dry_run,
-    )
-
-    summary = build_offline_knowledge_dry_run(REPO_ROOT)
-    source_categories = safe_list(
-        safe_dict(summary.get("source_registry_preview")).get("source_categories")
-    )
-    asset_readiness = safe_dict(summary.get("asset_readiness_summary"))
-    return module_result(
-        module_id="offline_knowledge_foundation",
-        status="completed",
-        input_summary={"repo_root": str(REPO_ROOT), "read_only": True},
-        output_summary={
-            "source_category_count": len(source_categories),
-            "asset_group_count": len(asset_readiness),
-            "automatic_ingestion_performed": False,
-            "processed_assets_modified": False,
-        },
-        ready_for_integration=True,
-    )
-
-
-def build_static_knowledge_refresh_result(
-    mode: str = "controlled_run",
-) -> dict[str, Any]:
-    foundation = build_offline_knowledge_foundation_result()
-    output = dict(foundation["output_summary"])
-    output.update({"mode": mode, "stable_processed_assets_overwritten": False})
-    return module_result(
-        module_id="static_knowledge_refresh",
-        status="completed" if mode != "confirmed_write" else "requires_confirmation",
-        input_summary={"mode": mode},
-        output_summary=output,
-        errors=(
-            []
-            if mode != "confirmed_write"
-            else ["confirmed_write is not performed by this run script"]
-        ),
-        ready_for_integration=mode != "confirmed_write",
-    )
-
-
 def build_safe_router_result(
     scenario: str = DEFAULT_SCENARIO,
     pipeline: dict[str, Any] | None = None,

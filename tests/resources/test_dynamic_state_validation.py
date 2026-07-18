@@ -10,11 +10,11 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.resources.dynamic_state_validation import (  # noqa: E402
+from fire_agent_demo.shared.resources.dynamic_state_validation import (  # noqa: E402
     DynamicStateValidationError,
     validate_dynamic_state_snapshot,
 )
-from fire_agent_demo.scenario_runner.inputs import (  # noqa: E402
+from fire_agent_demo.control_planes.scenario_runner.inputs import (  # noqa: E402
     InputError,
     resolve_dynamic_state,
 )

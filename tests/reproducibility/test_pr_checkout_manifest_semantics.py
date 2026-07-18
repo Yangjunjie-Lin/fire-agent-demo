@@ -1,7 +1,7 @@
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from fire_agent_demo.evaluation.escp.manifest import (
+from fire_agent_demo.control_planes.evaluation.escp.manifest import (
     build_manifest,
     validate_manifest_traceability,
 )

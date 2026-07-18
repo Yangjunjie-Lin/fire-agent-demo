@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.publish_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.publish_validator import (
     PublishMapping,
     _digest_path,
     transactional_publish_batch,

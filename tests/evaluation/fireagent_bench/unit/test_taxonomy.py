@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.core.taxonomy import (
+from fire_agent_demo.shared.identifiers.taxonomy import (
     CANONICAL_BLOCKED_ACTIONS,
     CANONICAL_REQUIRED_ACTIONS,
     canonical_id,

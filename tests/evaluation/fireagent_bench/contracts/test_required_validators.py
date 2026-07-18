@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.freeze.required_validators import (
+from fire_agent_demo.control_planes.evaluation.freeze.required_validators import (
     CORE_VALIDATOR_KEYS,
     RESOURCE_EXPERIMENT_VALIDATOR_KEYS,
     core_validators_ok,

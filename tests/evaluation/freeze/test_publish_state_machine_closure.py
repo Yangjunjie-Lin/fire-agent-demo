@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
     COMMITTED_PUBLISH_STATUSES,
     KNOWN_FREEZE_COMPLETION_STATUSES,
     KNOWN_FREEZE_STATUSES,
@@ -16,7 +16,7 @@ from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator impor
     validate_freeze_status_consistency,
     validate_freeze_status_consistency_paths,
 )
-from fire_agent_demo.evaluation.freeze.publish_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.publish_validator import (
     PublishMapping,
     build_publish_report,
     transactional_publish_batch,
@@ -302,7 +302,7 @@ def test_residue_delete_failure_marks_rollback_failed(tmp_path: Path):
         return []
 
     with patch(
-        "fire_agent_demo.evaluation.freeze.publish_validator._remove_path",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator._remove_path",
         side_effect=lambda path: (_ for _ in ()).throw(OSError("cannot delete"))
         if path == failed_path
         else None,
@@ -335,7 +335,7 @@ def test_rollback_failed_consistency_passes_when_mirrors_match():
 
 
 def test_rollback_failed_does_not_generate_receipt(tmp_path: Path):
-    from fire_agent_demo.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
+    from fire_agent_demo.control_planes.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
 
     paper = tmp_path / "paper_artifact_manifest.json"
     paper.write_text(json.dumps(_paper_manifest(tx="tx-old")), encoding="utf-8")
@@ -390,7 +390,7 @@ def test_build_publish_report_has_standard_fields(publish_status: str):
 
 
 def test_preparation_failed_fallback_report_passes_consistency(tmp_path: Path):
-    from fire_agent_demo.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
+    from fire_agent_demo.control_planes.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
 
     paper = tmp_path / "paper_artifact_manifest.json"
     paper.write_text(json.dumps(_paper_manifest(tx="tx-old")), encoding="utf-8")

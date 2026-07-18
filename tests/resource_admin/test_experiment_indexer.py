@@ -1,5 +1,5 @@
-from fire_agent_demo.resource_admin.services.experiment_service import ExperimentService
-from fire_agent_demo.resource_admin.indexing.experiment_indexer import ExperimentIndexer
+from fire_agent_demo.control_planes.resource_admin.services.experiment_service import ExperimentService
+from fire_agent_demo.control_planes.resource_admin.indexing.experiment_indexer import ExperimentIndexer
 import json
 
 

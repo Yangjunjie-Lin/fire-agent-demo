@@ -1,4 +1,4 @@
-from fire_agent_demo.resource_admin.indexing.index_builder import IndexBuilder
+from fire_agent_demo.control_planes.resource_admin.indexing.index_builder import IndexBuilder
 
 
 def test_clean_rebuild_is_deterministic(mini_control_plane):

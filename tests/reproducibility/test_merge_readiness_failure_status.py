@@ -1,4 +1,4 @@
-from fire_agent_demo.evaluation.escp.readiness import (
+from fire_agent_demo.control_planes.evaluation.escp.readiness import (
     _validate_artifact_hash,
     _validate_provider,
     _validate_required_jobs,

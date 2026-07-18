@@ -1,4 +1,4 @@
-from fire_agent_demo.resource_admin.visualization.dashboard_exporter import SiteExporter
+from fire_agent_demo.control_planes.resource_admin.visualization.dashboard_exporter import SiteExporter
 
 
 def test_offline_site_contains_no_external_runtime_dependency(mini_control_plane, tmp_path):

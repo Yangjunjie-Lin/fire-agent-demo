@@ -1,5 +1,5 @@
 import pytest
-from fire_agent_demo.resource_admin.services.impact_service import ImpactService
+from fire_agent_demo.control_planes.resource_admin.services.impact_service import ImpactService
 
 
 def test_impact_traverses_explicit_lineage(mini_control_plane):

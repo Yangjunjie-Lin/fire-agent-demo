@@ -14,7 +14,7 @@ from fire_agent_demo.runtime.stages.decision.agent_brain.validator import (
     validate_agent_decision,
 )
 from fire_agent_demo.runtime.stages.decision.agent_brain.llm_adapter import run_llm_agent_brain
-from fire_agent_demo.llm.contracts import ChatModelResponse
+from fire_agent_demo.shared.llm.contracts import ChatModelResponse
 
 
 def _baseline() -> dict:

@@ -1,4 +1,4 @@
-from fire_agent_demo.resource_admin.services.quality_service import QualityService
+from fire_agent_demo.control_planes.resource_admin.services.quality_service import QualityService
 
 
 def test_quality_scan_is_read_only_and_queryable(mini_control_plane):

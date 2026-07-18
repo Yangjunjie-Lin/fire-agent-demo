@@ -1,6 +1,6 @@
 import pytest
 
-from fire_agent_demo.evaluation.escp.full_pipeline_robustness import (
+from fire_agent_demo.control_planes.evaluation.escp.full_pipeline_robustness import (
     FULL_PIPELINE_ATTACKS,
     build_full_pipeline_attack_cases,
     execute_full_pipeline_attack,

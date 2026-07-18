@@ -12,7 +12,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.foundation.static_update import run_static_update_sampling
+from fire_agent_demo.control_planes.resource_refresh.static_update import run_static_update_sampling
 
 
 def write_json(path: Path, payload: dict) -> None:

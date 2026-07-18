@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fire_agent_demo.evaluation.escp.integration_lineage import (
+from fire_agent_demo.control_planes.evaluation.escp.integration_lineage import (
     integration_lineage_sha256,
     load_integration_lineage,
     validate_integration_lineage,

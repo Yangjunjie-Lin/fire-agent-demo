@@ -12,13 +12,13 @@ from fire_agent_demo.runtime.stages.risk.models import (
     RISK_LEVEL_THRESHOLDS,
     RISK_WEIGHTS,
 )
-from fire_agent_demo.config import (
+from fire_agent_demo.shared.config import (
     RuntimeConfigValidationError,
     config_fingerprint,
     load_runtime_config,
     validate_runtime_config_dict,
 )
-from fire_agent_demo.config.loader import DEFAULT_RUNTIME_CONFIG_PATH
+from fire_agent_demo.shared.config.loader import DEFAULT_RUNTIME_CONFIG_PATH
 from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import (
     GRAPH_EXPANSION_SCORE,
     MAX_GRAPH_EXPANSION_PER_ENTITY,

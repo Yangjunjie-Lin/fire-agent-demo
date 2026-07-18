@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from fire_agent_demo.config import load_runtime_config
+from fire_agent_demo.shared.config import load_runtime_config
 from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
 from fire_agent_demo.runtime.contracts.stage_contracts import validate_stage_contracts
-from fire_agent_demo.resources import load_resource_bundle
+from fire_agent_demo.shared.resources import load_resource_bundle
 
 
 def _request() -> ScenarioRequest:

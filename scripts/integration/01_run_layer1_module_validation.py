@@ -14,13 +14,15 @@ from fire_agent_demo.runtime.pipeline import (
     build_dynamic_state_result,
     build_kg_graphrag_evidence_result,
     build_deterministic_composer_result,
-    build_offline_knowledge_foundation_result,
     build_rule_evidence_state_fusion_result,
     build_safe_router_result,
     build_safety_hitl_llm_boundary_result,
-    build_static_knowledge_refresh_result,
     dump_json,
     run_full_pipeline,
+)
+from fire_agent_demo.control_planes.resource_refresh import (
+    build_offline_knowledge_foundation_result,
+    build_static_knowledge_refresh_result,
 )
 
 

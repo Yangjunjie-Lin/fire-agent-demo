@@ -25,17 +25,17 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.admin.cross_module_link_adapter import (
+from fire_agent_demo.control_planes.resource_admin.adapters.cross_module_link_adapter import (
     build_offline_data_browser_link,
     build_offline_evaluation_link,
     build_online_data_browser_link,
     build_online_evaluation_link,
 )
-from fire_agent_demo.admin.data_browser_adapter import build_data_asset_summary
-from fire_agent_demo.admin.evaluation_adapter import build_evaluation_preview
-from fire_agent_demo.admin.full_system_walkthrough_adapter import build_full_system_walkthrough_summary
-from fire_agent_demo.admin.offline_knowledge_adapter import build_offline_knowledge_dry_run
-from fire_agent_demo.admin.versioned_evaluation_summary_adapter import build_versioned_evaluation_summary
+from fire_agent_demo.control_planes.resource_admin.adapters.data_browser_adapter import build_data_asset_summary
+from fire_agent_demo.control_planes.resource_admin.adapters.evaluation_adapter import build_evaluation_preview
+from fire_agent_demo.control_planes.resource_admin.adapters.full_system_walkthrough_adapter import build_full_system_walkthrough_summary
+from fire_agent_demo.control_planes.resource_admin.adapters.offline_knowledge_adapter import build_offline_knowledge_dry_run
+from fire_agent_demo.control_planes.resource_admin.adapters.versioned_evaluation_summary_adapter import build_versioned_evaluation_summary
 
 RUNTIME_DIR = REPO_ROOT / "data" / "runtime"
 ADMIN_INCIDENTS_PATH = RUNTIME_DIR / "admin_incidents.jsonl"
@@ -222,9 +222,9 @@ def load_integrated_walkthrough_module():
 
 
 def build_admin_context_from_run_scenario_pipeline(scenario_text: str) -> dict[str, Any]:
-    from fire_agent_demo.config import load_runtime_config
+    from fire_agent_demo.shared.config import load_runtime_config
     from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
-    from fire_agent_demo.resources import load_resource_bundle
+    from fire_agent_demo.shared.resources import load_resource_bundle
 
     context = PipelineSupervisor().run(
         ScenarioRequest(

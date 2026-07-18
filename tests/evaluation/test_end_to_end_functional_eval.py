@@ -1401,7 +1401,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
         self.assertLessEqual(strict_rate, 1.0)
 
     def test_all_public_mock_entries_isolate_real_keys_and_real_client(self):
-        from fire_agent_demo.llm.client import OpenAICompatibleChatClient
+        from fire_agent_demo.shared.llm.client import OpenAICompatibleChatClient
 
         cases = load_cases(DEFAULT_CASES, max_cases=1)
         contaminated = {
@@ -2450,7 +2450,7 @@ class TestEndToEndFunctionalEval(unittest.TestCase):
             )
 
     def test_client_runtime_guard_truthy_values_and_config_short_circuit(self):
-        from fire_agent_demo.llm.config import (
+        from fire_agent_demo.shared.llm.config import (
             load_chat_model_config,
             network_llm_disabled_by_runtime,
         )
@@ -2494,9 +2494,9 @@ before = {
     for key in ("SILICONFLOW_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY")
 }
 with evaluation_agent_brain_runtime("llm_mock"):
-    import fire_agent_demo.llm.client as client_module
-    from fire_agent_demo.llm.client import OpenAICompatibleChatClient
-    from fire_agent_demo.llm.config import ChatModelConfig, load_chat_model_config
+    import fire_agent_demo.shared.llm.client as client_module
+    from fire_agent_demo.shared.llm.client import OpenAICompatibleChatClient
+    from fire_agent_demo.shared.llm.config import ChatModelConfig, load_chat_model_config
     inside = {
         key: os.environ.get(key)
         for key in ("SILICONFLOW_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY")

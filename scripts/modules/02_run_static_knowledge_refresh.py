@@ -10,8 +10,8 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from fire_agent_demo.runtime.pipeline import dump_json
-from fire_agent_demo.foundation.static_asset_builder import process_approved_static_assets
-from fire_agent_demo.foundation.static_refresh_workflow import (
+from fire_agent_demo.control_planes.resource_refresh.static_asset_builder import process_approved_static_assets
+from fire_agent_demo.control_planes.resource_refresh.static_refresh_workflow import (
     decide_review_item,
     list_review_items,
     normalize_action,

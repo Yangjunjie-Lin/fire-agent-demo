@@ -8,7 +8,7 @@ from pathlib import Path
 
 from _bootstrap import REPO_ROOT  # noqa: F401
 
-from fire_agent_demo.evaluation.external.deepeval_v1.comparison import build_comparison
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.comparison import build_comparison
 
 
 def main() -> int:

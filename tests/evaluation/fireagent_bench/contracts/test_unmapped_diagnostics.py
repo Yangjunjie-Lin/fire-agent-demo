@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.execution.prediction_export import export_fireagent_prediction_trace
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.prediction_export import export_fireagent_prediction_trace
 
 
 def test_ignored_legacy_metadata_does_not_pollute_unmapped(raw_pipeline_result):

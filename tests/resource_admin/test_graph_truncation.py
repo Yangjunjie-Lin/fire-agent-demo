@@ -1,4 +1,4 @@
-from fire_agent_demo.resource_admin.services.graph_service import GraphService
+from fire_agent_demo.control_planes.resource_admin.services.graph_service import GraphService
 
 
 def test_root_and_bundle_seed_survive_truncation(mini_control_plane):

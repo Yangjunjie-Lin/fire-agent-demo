@@ -7,9 +7,9 @@ from scripts.evaluation.full_pipeline.eval_full_pipeline_ablation import (
     load_cases,
     score_run,
 )
-from fire_agent_demo.config import load_runtime_config
+from fire_agent_demo.shared.config import load_runtime_config
 from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
-from fire_agent_demo.resources import load_resource_bundle
+from fire_agent_demo.shared.resources import load_resource_bundle
 
 
 def test_single_llm_ablation_contract() -> None:

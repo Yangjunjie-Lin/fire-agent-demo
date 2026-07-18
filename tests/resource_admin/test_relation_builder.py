@@ -1,5 +1,5 @@
-from fire_agent_demo.resource_admin.storage.database import connect_database
-from fire_agent_demo.resource_admin.storage.repository import ResourceAdminRepository
+from fire_agent_demo.control_planes.resource_admin.storage.database import connect_database
+from fire_agent_demo.control_planes.resource_admin.storage.repository import ResourceAdminRepository
 
 
 def test_explicit_relations_are_projected(mini_control_plane):

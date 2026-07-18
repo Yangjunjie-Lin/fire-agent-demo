@@ -8,16 +8,16 @@ import httpx
 import pytest
 from openai import APIConnectionError, APIStatusError, APITimeoutError
 
-from fire_agent_demo.llm.client import OpenAICompatibleChatClient
-from fire_agent_demo.llm.config import ChatModelConfig
-from fire_agent_demo.llm.contracts import (
+from fire_agent_demo.shared.llm.client import OpenAICompatibleChatClient
+from fire_agent_demo.shared.llm.config import ChatModelConfig
+from fire_agent_demo.shared.llm.contracts import (
     ChatModelClient,
     ChatModelAPIStatusError,
     ChatModelConnectionError,
     ChatModelResponseError,
     ChatModelTimeoutError,
 )
-from fire_agent_demo.llm.factory import create_chat_model_client
+from fire_agent_demo.shared.llm.factory import create_chat_model_client
 
 
 class _Completions:
@@ -144,8 +144,8 @@ def test_extra_body_and_bounded_retry_configuration_reach_sdk(monkeypatch) -> No
             captured.append(kwargs)
             self.chat = SimpleNamespace(completions=completions)
 
-    monkeypatch.setattr("fire_agent_demo.llm.client.OpenAI", Client)
-    monkeypatch.setattr("fire_agent_demo.llm.client.AsyncOpenAI", Client)
+    monkeypatch.setattr("fire_agent_demo.shared.llm.client.OpenAI", Client)
+    monkeypatch.setattr("fire_agent_demo.shared.llm.client.AsyncOpenAI", Client)
     config = ChatModelConfig(
         adapter="openai_compatible",
         provider_id="fixture-provider",

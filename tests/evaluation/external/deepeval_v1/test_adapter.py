@@ -5,13 +5,13 @@ import json
 
 import pytest
 
-from fire_agent_demo.evaluation.external.deepeval_v1.adapter import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.adapter import (
     adapt_fireagent_prediction,
     canonicalize_final_response,
     import_external_baseline,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.case_builder import normalize_case
-from fire_agent_demo.evaluation.external.deepeval_v1.contracts import ContractError
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.case_builder import normalize_case
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.contracts import ContractError
 
 
 def test_expected_output_is_stable_and_does_not_mutate_case(canonical_case: dict) -> None:

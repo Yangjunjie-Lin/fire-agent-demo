@@ -4,10 +4,10 @@ import copy
 
 import pytest
 
-from fire_agent_demo.evaluation.fireagent_bench.execution.prediction_export import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.prediction_export import (
     export_fireagent_prediction_trace,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.schema import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import (
     SchemaValidationError,
     validate_prediction,
 )

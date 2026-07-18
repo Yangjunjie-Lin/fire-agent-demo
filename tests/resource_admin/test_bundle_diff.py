@@ -1,4 +1,4 @@
-from fire_agent_demo.resource_admin.services.bundle_service import BundleService
+from fire_agent_demo.control_planes.resource_admin.services.bundle_service import BundleService
 
 
 def test_bundle_diff_contract(mini_control_plane):

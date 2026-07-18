@@ -1,4 +1,4 @@
-from fire_agent_demo.resource_admin.storage.database import connect_database
+from fire_agent_demo.control_planes.resource_admin.storage.database import connect_database
 
 
 def test_database_schema_and_pragmas(mini_control_plane):

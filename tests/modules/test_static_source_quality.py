@@ -11,8 +11,8 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.foundation.static_update import DEFAULT_WATCHLIST_PATH, load_static_watchlist
-from fire_agent_demo.foundation.source_quality import summarize_static_watchlist_quality
+from fire_agent_demo.control_planes.resource_refresh.static_update import DEFAULT_WATCHLIST_PATH, load_static_watchlist
+from fire_agent_demo.control_planes.resource_refresh.source_quality import summarize_static_watchlist_quality
 
 
 class TestStaticSourceQuality(unittest.TestCase):

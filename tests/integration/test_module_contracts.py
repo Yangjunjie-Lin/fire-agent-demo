@@ -78,12 +78,20 @@ class TestModuleContracts(unittest.TestCase):
         self.assertEqual([], offenders)
 
     def test_offline_knowledge_foundation_contract(self):
-        result = self.pipeline.build_offline_knowledge_foundation_result()
+        from fire_agent_demo.control_planes.resource_refresh import (
+            build_offline_knowledge_foundation_result,
+        )
+
+        result = build_offline_knowledge_foundation_result()
         self.check_module_result(result, "offline_knowledge_foundation")
         self.assertIn("source_category_count", result["output_summary"])
 
     def test_static_knowledge_refresh_contract(self):
-        result = self.pipeline.build_static_knowledge_refresh_result()
+        from fire_agent_demo.control_planes.resource_refresh import (
+            build_static_knowledge_refresh_result,
+        )
+
+        result = build_static_knowledge_refresh_result()
         self.check_module_result(result, "static_knowledge_refresh")
         self.assertIn("mode", result["output_summary"])
 

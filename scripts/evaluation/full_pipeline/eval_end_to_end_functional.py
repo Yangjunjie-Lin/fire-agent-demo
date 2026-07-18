@@ -707,7 +707,7 @@ def assert_case_source_binding_contract(
 
 
 def sha256_file(path: Path) -> str:
-    from fire_agent_demo.evaluation.freeze.checksum_validator import sha256_file as _sha256_file
+    from fire_agent_demo.control_planes.evaluation.freeze.checksum_validator import sha256_file as _sha256_file
 
     digest = _sha256_file(path)
     if digest is None:
@@ -1200,9 +1200,9 @@ def audit_case_runtime_isolation(
 
 
 def load_core_pipeline():
-    from fire_agent_demo.config import load_runtime_config
+    from fire_agent_demo.shared.config import load_runtime_config
     from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
-    from fire_agent_demo.resources import load_resource_bundle
+    from fire_agent_demo.shared.resources import load_resource_bundle
 
     resource_bundle = load_resource_bundle()
     runtime_config = load_runtime_config()

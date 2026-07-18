@@ -4,23 +4,23 @@ from dataclasses import dataclass
 
 import pytest
 
-from fire_agent_demo.evaluation.external.deepeval_v1.config import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.config import (
     ConfigError,
     build_effective_config,
     config_sha256,
     load_config,
     redacted_judge_config,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.judge_factory import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.judge_factory import (
     create_deepeval_judge,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.providers.mock_judge import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.providers.mock_judge import (
     MockJudge,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.providers.openai_compatible_judge import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.providers.openai_compatible_judge import (
     OpenAICompatibleJudge,
 )
-from fire_agent_demo.llm.contracts import ChatModelResponse
+from fire_agent_demo.shared.llm.contracts import ChatModelResponse
 
 
 @dataclass
@@ -129,7 +129,7 @@ def test_shared_transport_receives_judge_timeout_and_retry(monkeypatch) -> None:
         return transport
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.external.deepeval_v1.providers."
+        "fire_agent_demo.control_planes.evaluation.external.deepeval_v1.providers."
         "openai_compatible_judge.create_chat_model_client",
         fake_factory,
     )
@@ -295,7 +295,7 @@ def test_cli_deprecated_judge_alias_maps_only_to_adapter(
     monkeypatch,
     tmp_path,
 ) -> None:
-    import fire_agent_demo.evaluation.external.deepeval_v1.runner as runner
+    import fire_agent_demo.control_planes.evaluation.external.deepeval_v1.runner as runner
 
     captured = {}
     monkeypatch.setattr(runner, "read_jsonl", lambda _path: [])

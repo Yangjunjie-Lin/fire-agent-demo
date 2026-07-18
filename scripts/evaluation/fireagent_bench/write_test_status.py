@@ -22,7 +22,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.evaluation.freeze.path_roots import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (  # noqa: E402
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,

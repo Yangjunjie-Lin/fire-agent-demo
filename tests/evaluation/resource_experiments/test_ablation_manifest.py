@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.resource_experiments.runner import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (
     AblationFingerprint,
     build_effective_resource_manifest,
     compute_effective_resource_fingerprint,

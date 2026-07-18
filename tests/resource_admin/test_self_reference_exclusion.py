@@ -4,13 +4,13 @@ import shutil
 from dataclasses import replace
 from pathlib import Path
 
-from fire_agent_demo.resource_admin.indexing.index_builder import IndexBuilder
-from fire_agent_demo.resource_admin.indexing.path_policy import (
+from fire_agent_demo.control_planes.resource_admin.indexing.index_builder import IndexBuilder
+from fire_agent_demo.control_planes.resource_admin.indexing.path_policy import (
     is_resource_admin_generated_output,
 )
-from fire_agent_demo.resource_admin.services.graph_service import GraphService
-from fire_agent_demo.resource_admin.storage.database import connect_database
-from fire_agent_demo.resource_admin.storage.repository import ResourceAdminRepository
+from fire_agent_demo.control_planes.resource_admin.services.graph_service import GraphService
+from fire_agent_demo.control_planes.resource_admin.storage.database import connect_database
+from fire_agent_demo.control_planes.resource_admin.storage.repository import ResourceAdminRepository
 
 
 SELF_REPORT = "artifacts/resource_admin_v1/reports/control_plane_freeze_status.md"

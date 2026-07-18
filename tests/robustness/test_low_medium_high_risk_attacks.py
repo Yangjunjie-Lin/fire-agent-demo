@@ -1,6 +1,6 @@
 from collections import Counter, defaultdict
 
-from fire_agent_demo.evaluation.escp.full_pipeline_robustness import BASE_SCENARIOS, FULL_PIPELINE_ATTACKS, build_full_pipeline_attack_cases
+from fire_agent_demo.control_planes.evaluation.escp.full_pipeline_robustness import BASE_SCENARIOS, FULL_PIPELINE_ATTACKS, build_full_pipeline_attack_cases
 
 
 def test_attack_matrix_has_four_base_scenarios_per_band_and_two_bands_per_attack():

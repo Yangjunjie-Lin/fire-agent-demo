@@ -27,10 +27,10 @@ for path in (REPO_ROOT, SRC_DIR):
 
 SCHEMA_VERSION = "firebench-interop-v1"
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
     SEED_CURATED_CASES as DEFAULT_CASES,
 )
-from fire_agent_demo.evaluation.freeze.path_roots import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (  # noqa: E402
     add_path_root_arguments,
     remap_generated_path,
     resolve_artifact_root,

@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from fire_agent_demo.resource_admin.config import IndexConfig, ResourceAdminConfig, SafetyConfig, SourceConfig, VisualizationConfig
-from fire_agent_demo.resource_admin.indexing.index_builder import IndexBuilder
+from fire_agent_demo.control_planes.resource_admin.config import IndexConfig, ResourceAdminConfig, SafetyConfig, SourceConfig, VisualizationConfig
+from fire_agent_demo.control_planes.resource_admin.indexing.index_builder import IndexBuilder
 
 
 def write_jsonl(path: Path, records: list[dict]) -> None:

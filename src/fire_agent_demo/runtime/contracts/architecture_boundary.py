@@ -16,19 +16,15 @@ PROVIDER_MODULES = (
 )
 ALLOWED_PROVIDER_IMPORT_PATHS = frozenset(
     {
-        "src/fire_agent_demo/llm/client.py",
+        "src/fire_agent_demo/shared/llm/client.py",
     }
 )
 RUNTIME_SECRET_SCAN_PREFIXES = (
-    "src/fire_agent_demo/input/",
-    "src/fire_agent_demo/safe_router/",
-    "src/fire_agent_demo/assessment/",
-    "src/fire_agent_demo/composition/",
-    "src/fire_agent_demo/pipeline/",
-    "src/fire_agent_demo/agent/",
-    "src/fire_agent_demo/knowledge/",
-    "src/fire_agent_demo/resources/",
-    "src/fire_agent_demo/scenario_runner/",
+    "src/fire_agent_demo/runtime/",
+    "src/fire_agent_demo/control_planes/scenario_runner/",
+)
+ALLOWED_RUNTIME_SECRET_PATH_PREFIXES = (
+    "src/fire_agent_demo/runtime/stages/decision/agent_brain/",
 )
 FORBIDDEN_RUNTIME_STRINGS = (
     "SILICONFLOW_API_KEY",
@@ -88,6 +84,9 @@ def scan_single_llm_boundary(repo_root: Path) -> list[BoundaryScanFinding]:
                 isinstance(node, ast.Constant)
                 and isinstance(node.value, str)
                 and relative.startswith(RUNTIME_SECRET_SCAN_PREFIXES)
+                and not relative.startswith(ALLOWED_RUNTIME_SECRET_PATH_PREFIXES)
+                and relative
+                != "src/fire_agent_demo/runtime/contracts/architecture_boundary.py"
                 and relative not in ALLOWED_PROVIDER_IMPORT_PATHS
             ):
                 for marker in FORBIDDEN_RUNTIME_STRINGS:

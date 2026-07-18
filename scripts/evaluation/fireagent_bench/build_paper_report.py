@@ -11,7 +11,7 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     LEGACY_INTERNAL_AGGREGATE_EVAL,
     LEGACY_PUBLIC_EVAL,
     PAPER_STYLE_REPORT,
@@ -20,8 +20,8 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_PREDICTIONS,
     TEST_PUBLIC_EVAL,
 )
-from fire_agent_demo.evaluation.fireagent_bench.reporting.paper_report import build_paper_style_report
-from fire_agent_demo.evaluation.freeze.path_roots import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.paper_report import build_paper_style_report
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,

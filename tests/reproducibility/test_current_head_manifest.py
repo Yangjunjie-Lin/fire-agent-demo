@@ -1,7 +1,7 @@
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from fire_agent_demo.evaluation.escp.manifest import build_manifest
+from fire_agent_demo.control_planes.evaluation.escp.manifest import build_manifest
 
 
 ROOT = Path(__file__).resolve().parents[2]

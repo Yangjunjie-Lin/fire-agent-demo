@@ -9,7 +9,7 @@ if str(SRC) not in sys.path: sys.path.insert(0, str(SRC))
 
 
 def run(command: str) -> int:
-    from fire_agent_demo.resource_admin.cli.commands import main
+    from fire_agent_demo.control_planes.resource_admin.cli.commands import main
     args = list(sys.argv[1:]); prefix: list[str] = []
     if "--config" in args:
         index = args.index("--config")

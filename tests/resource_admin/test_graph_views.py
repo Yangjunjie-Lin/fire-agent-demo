@@ -1,5 +1,5 @@
-from fire_agent_demo.resource_admin.services.graph_service import GraphService
-from fire_agent_demo.resource_admin.visualization.dashboard_exporter import SiteExporter
+from fire_agent_demo.control_planes.resource_admin.services.graph_service import GraphService
+from fire_agent_demo.control_planes.resource_admin.visualization.dashboard_exporter import SiteExporter
 
 
 def test_per_view_graphs_and_quality_nodes_are_exported(mini_control_plane, tmp_path):

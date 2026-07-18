@@ -17,9 +17,9 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.config import load_runtime_config  # noqa: E402
+from fire_agent_demo.shared.config import load_runtime_config  # noqa: E402
 from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest  # noqa: E402
-from fire_agent_demo.resources import load_resource_bundle  # noqa: E402
+from fire_agent_demo.shared.resources import load_resource_bundle  # noqa: E402
 
 
 DEFAULT_CASES = REPO_ROOT / "tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl"

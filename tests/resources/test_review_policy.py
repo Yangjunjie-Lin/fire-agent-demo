@@ -13,8 +13,8 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.resources.loader import load_resource_bundle  # noqa: E402
-from fire_agent_demo.resources.validation import (  # noqa: E402
+from fire_agent_demo.shared.resources.loader import load_resource_bundle  # noqa: E402
+from fire_agent_demo.shared.resources.validation import (  # noqa: E402
     APPROVED_STATUSES,
     actual_review_status_from_counts,
     compute_review_counts,

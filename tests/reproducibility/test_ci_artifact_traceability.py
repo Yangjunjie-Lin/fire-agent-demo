@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.escp.manifest import build_manifest, validate_manifest_traceability
+from fire_agent_demo.control_planes.evaluation.escp.manifest import build_manifest, validate_manifest_traceability
 
 
 ROOT = Path(__file__).resolve().parents[2]

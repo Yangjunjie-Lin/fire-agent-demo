@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.resource_experiments.comparison import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.comparison import (
     ComparisonError,
     compare_and_write,
     compare_resource_runs,

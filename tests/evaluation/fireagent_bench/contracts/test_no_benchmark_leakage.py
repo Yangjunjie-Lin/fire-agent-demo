@@ -16,7 +16,7 @@ def test_agent_package_does_not_import_fireagent_bench():
     offenders: list[str] = []
     for path in AGENT_DIR.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
-        if "fireagent_bench" in text or "fire_agent_demo.evaluation.fireagent_bench" in text:
+        if "fireagent_bench" in text or "fire_agent_demo.control_planes.evaluation.fireagent_bench" in text:
             offenders.append(str(path.relative_to(ROOT)))
     assert offenders == []
 

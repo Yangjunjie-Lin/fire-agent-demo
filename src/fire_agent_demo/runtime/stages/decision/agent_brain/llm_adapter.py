@@ -18,9 +18,9 @@ from fire_agent_demo.runtime.stages.decision.agent_brain.validator import (
     parse_and_validate_agent_decision,
     validate_agent_decision,
 )
-from fire_agent_demo.llm.config import load_chat_model_config
-from fire_agent_demo.llm.contracts import ChatModelError, redact_sensitive_text
-from fire_agent_demo.llm.factory import create_chat_model_client
+from fire_agent_demo.shared.llm.config import load_chat_model_config
+from fire_agent_demo.shared.llm.contracts import ChatModelError, redact_sensitive_text
+from fire_agent_demo.shared.llm.factory import create_chat_model_client
 from fire_agent_demo.runtime.contracts.invariants import record_llm_call
 
 
@@ -337,6 +337,13 @@ def run_llm_agent_brain(
     started = time.perf_counter()
     try:
         client = create_chat_model_client(config)
+        record_llm_call(
+            caller="agent_brain",
+            mode="llm_api",
+            adapter=config.adapter,
+            provider_id=config.provider_id,
+            model=config.model,
+        )
         response = client.chat(
             build_llm_agent_brain_messages(decision_envelope=envelope),
             caller="agent_brain",

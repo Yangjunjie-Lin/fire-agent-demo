@@ -1,4 +1,4 @@
-from fire_agent_demo.resource_admin.services.dashboard_service import DashboardService
+from fire_agent_demo.control_planes.resource_admin.services.dashboard_service import DashboardService
 
 
 def test_dashboard_uses_index_data(mini_control_plane):

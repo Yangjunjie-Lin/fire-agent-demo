@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.methods.causal_ablations import (
     causal_result_metadata,
 )
-from fire_agent_demo.evaluation.module_tracks import TRACK_REGISTRY, get_track
+from fire_agent_demo.control_planes.evaluation.module_tracks import TRACK_REGISTRY, get_track
 
 
 EXPECTED_TRACKS = {

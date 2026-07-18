@@ -78,7 +78,7 @@ def test_input_package_has_no_llm_imports() -> None:
         for node in ast.walk(tree):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 text = ast.unparse(node)
-                if "fire_agent_demo.llm" in text or "openai" in text:
+                if "fire_agent_demo.shared.llm" in text or "openai" in text:
                     offenders.append(path.name)
     assert offenders == []
 

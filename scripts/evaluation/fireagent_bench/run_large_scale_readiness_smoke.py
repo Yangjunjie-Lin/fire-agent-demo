@@ -22,11 +22,11 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.resource_experiments.runner import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (  # noqa: E402
     apply_resource_ablation,
     compute_effective_resource_fingerprint,
 )
-from fire_agent_demo.resources import load_resource_bundle  # noqa: E402
+from fire_agent_demo.shared.resources import load_resource_bundle  # noqa: E402
 
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "experiments" / "resource_benchmark_v1.yaml"
 FORMAL_EXAMPLE_CONFIG = (

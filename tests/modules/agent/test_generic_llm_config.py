@@ -5,13 +5,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from fire_agent_demo.llm.config import (
+from fire_agent_demo.shared.llm.config import (
     ChatModelConfig,
     SecretValue,
     load_chat_model_config,
     safe_config_json,
 )
-from fire_agent_demo.llm.factory import create_chat_model_client
+from fire_agent_demo.shared.llm.factory import create_chat_model_client
 
 
 def _generic_env(**overrides: str) -> dict[str, str]:

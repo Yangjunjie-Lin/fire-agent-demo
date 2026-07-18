@@ -1,4 +1,4 @@
-from fire_agent_demo.resource_admin.services.graph_service import GraphService
+from fire_agent_demo.control_planes.resource_admin.services.graph_service import GraphService
 
 
 def test_graph_filters_depth_and_deterministic_truncation(mini_control_plane):
