@@ -12,7 +12,7 @@ import yaml
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
@@ -25,9 +25,9 @@ from fire_agent_demo.runtime.stages.safety.checker.policy import DEFAULT_POLICY_
 from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
-CASES_ROOT = ROOT / "benchmarks" / "safety_checker_m2" / "cases"
+CASES_ROOT = ROOT / "benchmarks" / "assurance" / "safety" / "cases"
 OUTPUT_ROOT = ROOT / "outputs" / "safety_checker_m2"
-SCHEMA_ROOT = ROOT / "schemas" / "safety_checker_m2"
+SCHEMA_ROOT = ROOT / "schemas" / "runtime" / "safety"
 EVALUATION_TIME = "2026-07-18T12:00:00+08:00"
 EVALUATION_CONFIG = {
     "schema_version": "safety-checker-m2-evaluation-config-v1",

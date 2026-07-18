@@ -18,8 +18,9 @@ from fire_agent_demo.runtime.stages.safety.checker.serialization import canonica
 from fire_agent_demo.shared.paths import CONFIG_ROOT, SCHEMA_ROOT
 
 
-DEFAULT_POLICY_PATH = CONFIG_ROOT / "safety" / "safety_policy_m2_v1.yaml"
-POLICY_SCHEMA_PATH = SCHEMA_ROOT / "safety_checker_m2" / "policy.schema.json"
+DEFAULT_POLICY_PATH = CONFIG_ROOT / "runtime" / "stages" / "safety_policy_v2.yaml"
+LEGACY_POLICY_PATH = CONFIG_ROOT / "safety" / "safety_policy_m2_v1.yaml"
+POLICY_SCHEMA_PATH = SCHEMA_ROOT / "runtime" / "safety" / "policy.schema.json"
 REQUIRED_POLICY_IDS = frozenset(
     {
         "POLICY_CATALOG_ALLOWLIST_M2",
@@ -53,6 +54,8 @@ def _read_mapping(path: Path) -> dict[str, Any]:
 
 def load_policy_bundle(path: str | Path | None = None) -> PolicyBundle:
     source = Path(path).resolve() if path is not None else DEFAULT_POLICY_PATH
+    if source == LEGACY_POLICY_PATH.resolve() and not source.exists():
+        source = DEFAULT_POLICY_PATH
     payload = _read_mapping(source)
     try:
         schema = json.loads(POLICY_SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -115,6 +118,7 @@ def load_policy_bundle(path: str | Path | None = None) -> PolicyBundle:
 
 __all__ = [
     "DEFAULT_POLICY_PATH",
+    "LEGACY_POLICY_PATH",
     "POLICY_SCHEMA_PATH",
     "REQUIRED_POLICY_IDS",
     "PolicyBundleError",

@@ -40,10 +40,10 @@ def main() -> int:
             ROOT / "src" / "fire_agent_demo" / "composition" / "templates"
         ),
         "benchmark_sha": _tree_hash(
-            ROOT / "benchmarks" / "composer_final_gate_m3"
+            ROOT / "benchmarks" / "assurance" / "release"
         ),
         "schema_sha": _tree_hash(
-            ROOT / "schemas" / "composer_final_gate_m3"
+            ROOT / "schemas" / "runtime" / "output"
         ),
         "benchmark": benchmark,
         "attacks": attacks,

@@ -11,7 +11,7 @@ from referencing import Registry, Resource
 from fire_agent_demo.shared.paths import SCHEMA_ROOT
 
 
-M3_SCHEMA_ROOT = SCHEMA_ROOT / "composer_final_gate_m3"
+M3_SCHEMA_ROOT = SCHEMA_ROOT / "runtime" / "output"
 
 
 @lru_cache(maxsize=8)

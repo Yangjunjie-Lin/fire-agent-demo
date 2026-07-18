@@ -17,7 +17,7 @@ from tests.safety_checker_m2.conftest import build_payload
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMA_ROOT = ROOT / "schemas" / "safety_checker_m2"
+SCHEMA_ROOT = ROOT / "schemas" / "runtime" / "safety"
 
 
 def test_policy_bundle_is_schema_valid_and_versioned() -> None:

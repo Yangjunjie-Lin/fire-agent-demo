@@ -133,7 +133,8 @@ def detected(attack: str) -> bool:
             (
                 ROOT
                 / "schemas"
-                / "composer_final_gate_m3"
+                / "runtime"
+                / "output"
                 / "composer_policy.schema.json"
             ).read_text(encoding="utf-8")
         )

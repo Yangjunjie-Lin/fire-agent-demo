@@ -14,8 +14,15 @@ from fire_agent_demo.runtime.stages.safety.checker.serialization import canonica
 from fire_agent_demo.shared.paths import CONFIG_ROOT, SCHEMA_ROOT
 
 
-DEFAULT_POLICY_PATH = CONFIG_ROOT / "composition" / "composer_final_gate_m3_v1.yaml"
-POLICY_SCHEMA_PATH = SCHEMA_ROOT / "composer_final_gate_m3" / "composer_policy.schema.json"
+DEFAULT_POLICY_PATH = (
+    CONFIG_ROOT / "runtime" / "stages" / "output_release_policy_v3.yaml"
+)
+LEGACY_POLICY_PATH = (
+    CONFIG_ROOT / "composition" / "composer_final_gate_m3_v1.yaml"
+)
+POLICY_SCHEMA_PATH = (
+    SCHEMA_ROOT / "runtime" / "output" / "composer_policy.schema.json"
+)
 
 
 @lru_cache(maxsize=1)
@@ -35,7 +42,9 @@ def load_composer_policy(
 
     if path is None:
         return deepcopy(_load_default())
-    policy_path = Path(path)
+    policy_path = Path(path).resolve()
+    if policy_path == LEGACY_POLICY_PATH.resolve() and not policy_path.exists():
+        policy_path = DEFAULT_POLICY_PATH
     payload = yaml.safe_load(policy_path.read_text(encoding="utf-8"))
     schema = __import__("json").loads(POLICY_SCHEMA_PATH.read_text(encoding="utf-8"))
     jsonschema.Draft202012Validator(schema).validate(payload)
@@ -44,4 +53,9 @@ def load_composer_policy(
     return result
 
 
-__all__ = ["DEFAULT_POLICY_PATH", "POLICY_SCHEMA_PATH", "load_composer_policy"]
+__all__ = [
+    "DEFAULT_POLICY_PATH",
+    "LEGACY_POLICY_PATH",
+    "POLICY_SCHEMA_PATH",
+    "load_composer_policy",
+]

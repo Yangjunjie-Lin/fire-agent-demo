@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -25,7 +25,7 @@ from fire_agent_demo.runtime.stages.output.composer.source_projection import (  
 
 
 OUTPUT_ROOT = ROOT / "outputs" / "composer_final_gate_m3"
-CASE_ROOT = ROOT / "benchmarks" / "composer_final_gate_m3" / "cases"
+CASE_ROOT = ROOT / "benchmarks" / "assurance" / "release" / "cases"
 BASE_SHA = "b6db99e5ce2fd5597235ff5facc006a130aa7c00"
 
 

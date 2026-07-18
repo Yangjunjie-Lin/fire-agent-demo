@@ -168,11 +168,11 @@ jobs:
             -q
       - name: Run Safety Checker M2 development gate
         run: |
-          python scripts/evaluation/safety_checker_m2/run_benchmark.py
-          python scripts/evaluation/safety_checker_m2/run_ablations.py
-          python scripts/evaluation/safety_checker_m2/run_metamorphic_tests.py
-          python scripts/evaluation/safety_checker_m2/compare_v1_v2.py
-          python scripts/evaluation/safety_checker_m2/generate_stage_report.py
+          python scripts/evaluation/assurance/run_benchmark.py
+          python scripts/evaluation/assurance/run_ablations.py
+          python scripts/evaluation/assurance/run_metamorphic_tests.py
+          python scripts/evaluation/assurance/compare_v1_v2.py
+          python scripts/evaluation/assurance/generate_stage_report.py
       - name: Upload Safety Checker M2 evidence
         uses: actions/upload-artifact@v4
         with:
@@ -204,12 +204,12 @@ jobs:
             -q
       - name: Run M3 attack, metamorphic and development gates
         run: |
-          python scripts/evaluation/composer_final_gate_m3/run_benchmark.py
-          python scripts/evaluation/composer_final_gate_m3/run_attacks.py
-          python scripts/evaluation/composer_final_gate_m3/run_metamorphic_tests.py
-          python scripts/evaluation/composer_final_gate_m3/run_ablations.py
-          python scripts/evaluation/composer_final_gate_m3/compare_m2_output_baseline.py
-          python scripts/evaluation/composer_final_gate_m3/generate_stage_report.py
+          python scripts/evaluation/assurance/run_benchmark.py
+          python scripts/evaluation/assurance/run_attacks.py
+          python scripts/evaluation/assurance/run_metamorphic_tests.py
+          python scripts/evaluation/assurance/run_ablations.py
+          python scripts/evaluation/assurance/compare_m2_output_baseline.py
+          python scripts/evaluation/assurance/generate_stage_report.py
       - name: Upload Composer and Final Gate M3 evidence
         uses: actions/upload-artifact@v4
         with:
