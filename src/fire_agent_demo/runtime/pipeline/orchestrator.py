@@ -172,10 +172,10 @@ def run_full_pipeline(
         if stage_reporter is not None:
             stage_reporter(stage, status, metadata)
 
-    from fire_agent_demo.agent.behavior import prepare_incident_shell
+    from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
     from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
-    from fire_agent_demo.agent.evidence_registry import build_evidence_registry
-    from fire_agent_demo.agent.execution_controller import (
+    from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import build_evidence_registry
+    from fire_agent_demo.runtime.stages.context.execution import (
         execute_selected_modules,
         post_execution_degraded_mode,
     )
@@ -188,10 +188,10 @@ def run_full_pipeline(
         apply_final_gate,
         build_composition_result,
     )
-    from fire_agent_demo.input import canonicalize_input
-    from fire_agent_demo.knowledge.evidence_bundle import build_evidence_bundles
-    from fire_agent_demo.knowledge.evidence_trace import build_graph_traces
-    from fire_agent_demo.safe_router import build_routing_plan
+    from fire_agent_demo.runtime.stages.input import canonicalize_input
+    from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_bundle import build_evidence_bundles
+    from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_trace import build_graph_traces
+    from fire_agent_demo.runtime.stages.routing import build_routing_plan
 
     parse_threshold = 0.78
     if runtime_config is not None:
@@ -402,7 +402,7 @@ def run_full_pipeline(
             )
         from fire_agent_demo.agent.escp.retrieval_controller import RetrievalExecutionController
         from fire_agent_demo.agent.escp.retrieval_levels import execute_retrieval_level
-        from fire_agent_demo.tools.tool_runner import run_tools
+        from fire_agent_demo.runtime.stages.context.tools.tool_runner import run_tools
 
         adaptive_evidence_payload = evidence_payload
         adaptive_dynamic_state = dynamic_state

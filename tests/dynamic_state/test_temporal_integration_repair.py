@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
 
-import fire_agent_demo.dynamic_state as dynamic_state
-from fire_agent_demo.dynamic_state import InMemoryObservationStore, adapt_snapshot_to_observations, materialize_current_state
-from fire_agent_demo.tools.tool_runner import run_tools
+import fire_agent_demo.runtime.stages.context.state.runtime_state as dynamic_state
+from fire_agent_demo.runtime.stages.context.state.runtime_state import InMemoryObservationStore, adapt_snapshot_to_observations, materialize_current_state
+from fire_agent_demo.runtime.stages.context.tools.tool_runner import run_tools
 
 
 def test_dynamic_state_exports_preserve_database_and_temporal_names():

@@ -14,10 +14,10 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 
-from fire_agent_demo.agent.behavior import prepare_incident_shell
+from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
 from fire_agent_demo.agent.brain import run_agent_brain
 from fire_agent_demo.agent import llm_brain
-from fire_agent_demo.input import canonicalize_input
+from fire_agent_demo.runtime.stages.input import canonicalize_input
 
 
 def _payload_and_baseline() -> tuple[dict, dict]:

@@ -8,7 +8,7 @@ from typing import Any
 
 from fire_agent_demo.resource_admin.constants import GRAPH_PREFIXES, GRAPH_SCHEMA_VERSION
 from fire_agent_demo.resource_admin.contracts import ContractValidator
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.resource_admin.services.common import open_repository
 from fire_agent_demo.resource_admin.storage.repository import canonical_json
 

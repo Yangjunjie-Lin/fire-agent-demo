@@ -14,8 +14,8 @@ from fire_agent_demo.resources.fingerprint import (
     sha256_text,
     stable_json_dumps,
 )
-from fire_agent_demo.knowledge.evidence_retriever import get_chunk_id, get_triple_id
-from fire_agent_demo.knowledge.rule_matcher import get_record_id
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import get_chunk_id, get_triple_id
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.rule_matcher import get_record_id
 from fire_agent_demo.resources.models import LoadedResourceBundle, ResourceBundleConfig
 from fire_agent_demo.resources.validation import (
     actual_review_status_from_counts,

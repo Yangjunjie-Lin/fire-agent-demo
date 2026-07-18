@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.resource_admin.contracts import ContractValidationError, ContractValidator
 from fire_agent_demo.resource_admin.services.validation_service import ValidationService
 from fire_agent_demo.resource_admin.visualization.dashboard_exporter import SiteExporter

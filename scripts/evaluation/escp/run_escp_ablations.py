@@ -19,7 +19,7 @@ from fire_agent_demo.evaluation.escp.methods import (
     validate_implemented_causal_runners,
 )
 from fire_agent_demo.evaluation.escp.statistics import compare_paired
-from fire_agent_demo.knowledge.evidence_retriever import retrieve_evidence
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import retrieve_evidence
 from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
 from fire_agent_demo.resources.loader import load_resource_bundle
 

@@ -10,15 +10,15 @@ from typing import Any
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
-from fire_agent_demo.knowledge.evidence_retriever import (
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import (
     get_chunk_id,
     get_chunk_text,
     get_triple_chunk_ids,
     get_triple_id,
     get_triple_text,
 )
-from fire_agent_demo.knowledge.rule_matcher import get_record_id, get_record_text
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.rule_matcher import get_record_id, get_record_text
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.resources.models import (
     LoadedResourceBundle,
     ResourceBundleConfig,

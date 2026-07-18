@@ -10,13 +10,13 @@ from typing import Any
 
 from _bootstrap import ROOT
 
-from fire_agent_demo.agent.evidence_registry import build_evidence_registry
+from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import build_evidence_registry
 from fire_agent_demo.agent.escp.plan_verifier import verify_plan
 from fire_agent_demo.agent.escp.support_paths import build_support
-from fire_agent_demo.dynamic_state.temporal import validate_observation
+from fire_agent_demo.runtime.stages.context.state.runtime_state.temporal import validate_observation
 from fire_agent_demo.evaluation.escp.robustness import build_attack_cases
-from fire_agent_demo.knowledge.evidence_retriever import inspect_jsonl_candidate, trim_text
-from fire_agent_demo.retrieval.typed_graph import TypedEvidenceGraph
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import inspect_jsonl_candidate, trim_text
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.typed_graph import TypedEvidenceGraph
 
 
 def digest(payload: Any) -> str:

@@ -14,7 +14,7 @@ from fire_agent_demo.evaluation.fireagent_bench.core.schema import (
     SchemaValidationError,
     validate_prediction,
 )
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.scenario_runner.evaluation import export_pipeline_prediction
 from fire_agent_demo.scenario_runner.execution import run_pipeline_execution, sha256_json
 from fire_agent_demo.scenario_runner.inputs import safe_dict, safe_list

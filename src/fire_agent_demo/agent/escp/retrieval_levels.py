@@ -8,14 +8,14 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from fire_agent_demo.dynamic_state.reconciliation import resolve_dynamic_conflict
-from fire_agent_demo.dynamic_state.temporal import materialize_current_state
-from fire_agent_demo.retrieval.bm25 import BM25Index, bilingual_tokenize
-from fire_agent_demo.retrieval.embeddings import DisabledEmbeddingProvider, MockEmbeddingProvider
-from fire_agent_demo.retrieval.hierarchy import build_hierarchy
-from fire_agent_demo.retrieval.hybrid import HybridRetriever
-from fire_agent_demo.retrieval.reranker import DisabledReranker, MockReranker
-from fire_agent_demo.retrieval.typed_graph import TypedEvidenceGraph
+from fire_agent_demo.runtime.stages.context.state.runtime_state.reconciliation import resolve_dynamic_conflict
+from fire_agent_demo.runtime.stages.context.state.runtime_state.temporal import materialize_current_state
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.bm25 import BM25Index, bilingual_tokenize
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.embeddings import DisabledEmbeddingProvider, MockEmbeddingProvider
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.hierarchy import build_hierarchy
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.hybrid import HybridRetriever
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.reranker import DisabledReranker, MockReranker
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.typed_graph import TypedEvidenceGraph
 
 
 ALL_COMPONENTS = (
@@ -303,7 +303,7 @@ def _state_refresh(incident: dict[str, Any], state_context: dict[str, Any]) -> t
             "replayed_observation_count": replayed, "tool_results": {},
         }
     else:
-        from fire_agent_demo.tools.tool_runner import run_tools
+        from fire_agent_demo.runtime.stages.context.tools.tool_runner import run_tools
 
         counts["state_backend"] += 1
         refreshed = run_tools(

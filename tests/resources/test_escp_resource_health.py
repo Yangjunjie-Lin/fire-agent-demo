@@ -1,6 +1,6 @@
 import json
 
-from fire_agent_demo.knowledge.evidence_retriever import (
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import (
     inspect_jsonl_candidate,
     select_usable_jsonl_candidate,
 )

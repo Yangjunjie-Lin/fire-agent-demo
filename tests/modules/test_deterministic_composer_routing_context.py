@@ -5,7 +5,7 @@ from fire_agent_demo.composition import (
     build_structured_briefing,
     render_briefing,
 )
-from fire_agent_demo.input import canonicalize_input
+from fire_agent_demo.runtime.stages.input import canonicalize_input
 
 
 def _routing_plan() -> dict:

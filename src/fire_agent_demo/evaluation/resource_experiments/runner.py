@@ -67,9 +67,9 @@ from fire_agent_demo.evaluation.resource_experiments.scheduling import (
     run_indexed,
     select_shard,
 )
-from fire_agent_demo.knowledge.evidence_retriever import get_chunk_id, get_triple_id
-from fire_agent_demo.knowledge.rule_matcher import get_record_id
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import get_chunk_id, get_triple_id
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.rule_matcher import get_record_id
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.resources import load_resource_bundle
 from fire_agent_demo.resources.cache import ResourceCache
 from fire_agent_demo.resources.fingerprint import sha256_text, stable_json_dumps

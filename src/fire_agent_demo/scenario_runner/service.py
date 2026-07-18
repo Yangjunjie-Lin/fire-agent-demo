@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from fire_agent_demo.evaluation.fireagent_bench.core.schema import SchemaValidationError
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.scenario_runner.evaluation import evaluate_canonical
 from fire_agent_demo.scenario_runner.execution import SCENARIO_METHODS
 from fire_agent_demo.scenario_runner.inputs import (

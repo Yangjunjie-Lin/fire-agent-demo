@@ -1,7 +1,7 @@
 from copy import deepcopy
 
 from fire_agent_demo.agent.escp.action_support import rebind_action_supports
-from fire_agent_demo.retrieval.typed_graph import validate_typed_graph_schema
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.typed_graph import validate_typed_graph_schema
 
 
 def graph_fixture(confirmation_status="confirmed"):

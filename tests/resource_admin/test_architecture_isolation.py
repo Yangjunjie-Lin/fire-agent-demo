@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 
 
 def test_online_pipeline_does_not_import_resource_admin():

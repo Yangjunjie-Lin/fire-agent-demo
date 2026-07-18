@@ -5,7 +5,7 @@ from typing import Any
 from fire_agent_demo.assessment.risk_assessment import (
     run_risk_confidence_assessment,
 )
-from fire_agent_demo.input.scenario_parser import (
+from fire_agent_demo.runtime.stages.input.scenario_parser import (
     is_alarm_equipment_query,
     is_regulatory_query,
 )
@@ -1533,7 +1533,7 @@ def run_agent_brain(
         action.setdefault("requires_human_confirmation", False)
         action.setdefault("confidence", None)
         if evidence_registry:
-            from fire_agent_demo.agent.evidence_registry import select_supports_for_action
+            from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import select_supports_for_action
 
             # Drop blanket top-k binding; re-select action-specific supports.
             action["supporting_rule_ids"] = []
@@ -1568,7 +1568,7 @@ def run_agent_brain(
         action.setdefault("requires_human_confirmation", False)
         action.setdefault("confidence", None)
         if evidence_registry:
-            from fire_agent_demo.agent.evidence_registry import select_supports_for_action
+            from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import select_supports_for_action
 
             supports = select_supports_for_action(
                 action=action,
@@ -1583,7 +1583,7 @@ def run_agent_brain(
     for action in blocked_actions:
         action.setdefault("triggering_risk_signals", [])
         if evidence_registry:
-            from fire_agent_demo.agent.evidence_registry import select_supports_for_action
+            from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import select_supports_for_action
 
             action["supporting_rule_ids"] = []
             action["supporting_evidence_chunk_ids"] = []

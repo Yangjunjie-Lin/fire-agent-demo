@@ -8,7 +8,7 @@ from typing import Any
 
 import yaml
 
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "resource_admin" / "default_v1.yaml"
 

@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from fire_agent_demo.agent.brain import PROFILE_ALLOWED_ACTIONS, _infer_action_profile
-from fire_agent_demo.paths import PROJECT_ROOT
-from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
+from fire_agent_demo.shared.paths import PROJECT_ROOT
+from fire_agent_demo.runtime.stages.routing.benchmark_export import export_safe_router_trace
 
 from fire_agent_demo.evaluation.fireagent_bench.adapters.citation_adapter import (
     adapt_final_response_citations,

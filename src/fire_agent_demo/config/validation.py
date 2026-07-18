@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
 from fire_agent_demo.config.models import RuntimeConfig
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 
 SCHEMA_PATH = (
     PROJECT_ROOT / "schemas" / "runtime_config_v1" / "runtime_config.schema.json"

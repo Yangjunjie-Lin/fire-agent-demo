@@ -1,12 +1,30 @@
-"""Shared filesystem locations for local demo assets."""
+"""Deprecated façade for :mod:`fire_agent_demo.shared.paths`."""
 
-from __future__ import annotations
+from fire_agent_demo.compatibility import warn_deprecated_import
+from fire_agent_demo.shared.paths import (
+    BENCHMARK_ROOT,
+    CONFIG_ROOT,
+    DATA_DIR,
+    OUTPUT_ROOT,
+    PACKAGE_ROOT,
+    PROCESSED_DATA_DIR,
+    PROJECT_ROOT,
+    REPO_ROOT,
+    SCHEMA_ROOT,
+    SRC_ROOT,
+)
 
-from pathlib import Path
+warn_deprecated_import("fire_agent_demo.paths", "fire_agent_demo.shared.paths")
 
-
-PACKAGE_ROOT = Path(__file__).resolve().parent
-PROJECT_ROOT = PACKAGE_ROOT.parents[1]
-DATA_DIR = PROJECT_ROOT / "data"
-PROCESSED_DATA_DIR = DATA_DIR / "processed"
-
+__all__ = [
+    "BENCHMARK_ROOT",
+    "CONFIG_ROOT",
+    "DATA_DIR",
+    "OUTPUT_ROOT",
+    "PACKAGE_ROOT",
+    "PROCESSED_DATA_DIR",
+    "PROJECT_ROOT",
+    "REPO_ROOT",
+    "SCHEMA_ROOT",
+    "SRC_ROOT",
+]

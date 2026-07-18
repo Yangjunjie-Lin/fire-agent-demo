@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import copy
 
-from fire_agent_demo.agent.behavior import prepare_incident_shell
+from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
 from fire_agent_demo.agent.human_in_the_loop import run_human_in_the_loop
 from fire_agent_demo.agent.safety_checker import run_safety_checker
 from fire_agent_demo.composition import apply_final_gate
 from fire_agent_demo.config import load_runtime_config
 from fire_agent_demo.config.models import RuntimeConfig
-from fire_agent_demo.input import canonicalize_input
-from fire_agent_demo.safe_router import build_routing_plan
+from fire_agent_demo.runtime.stages.input import canonicalize_input
+from fire_agent_demo.runtime.stages.routing import build_routing_plan
 
 
 MEDIUM_CONFIDENCE_INPUT = "出口附近好像有烟，是否还能疏散不太清楚"

@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.agent.behavior import prepare_incident_shell
-from fire_agent_demo.input import (
+from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
+from fire_agent_demo.runtime.stages.input import (
     InputValidationError,
     canonicalize_input,
 )
-from fire_agent_demo.input.validator import validate_request_mapping
-from fire_agent_demo.safe_router import build_routing_plan
+from fire_agent_demo.runtime.stages.input.validator import validate_request_mapping
+from fire_agent_demo.runtime.stages.routing import build_routing_plan
 
 
 @pytest.mark.parametrize(

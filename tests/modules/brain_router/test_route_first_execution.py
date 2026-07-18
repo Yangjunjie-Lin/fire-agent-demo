@@ -8,13 +8,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from fire_agent_demo.agent.behavior import prepare_incident_shell
-from fire_agent_demo.agent.execution_controller import (
+from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
+from fire_agent_demo.runtime.stages.context.execution import (
     execute_selected_modules,
     selected_layer_plan,
 )
-from fire_agent_demo.input import canonicalize_input
-from fire_agent_demo.safe_router import build_routing_plan
+from fire_agent_demo.runtime.stages.input import canonicalize_input
+from fire_agent_demo.runtime.stages.routing import build_routing_plan
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -76,10 +76,10 @@ def test_canonicalizer_and_router_run_before_module_execution(
         assert order.index("safe_router") < order.index("selected_module_execution")
         return execute_selected_modules(shell, plan, **kwargs)
 
-    import fire_agent_demo.input as input_package
-    import fire_agent_demo.agent.behavior as beh
-    import fire_agent_demo.safe_router as safe_router_package
-    import fire_agent_demo.agent.execution_controller as ec
+    import fire_agent_demo.runtime.stages.input as input_package
+    import fire_agent_demo.runtime.stages.input.incident_shell as beh
+    import fire_agent_demo.runtime.stages.routing as safe_router_package
+    import fire_agent_demo.runtime.stages.context.execution as ec
 
     monkeypatch.setattr(input_package, "canonicalize_input", fake_canonicalize)
     monkeypatch.setattr(beh, "prepare_incident_shell", fake_shell)

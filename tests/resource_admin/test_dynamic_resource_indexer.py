@@ -1,4 +1,4 @@
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.resource_admin.indexing.dynamic_resource_indexer import DynamicResourceIndexer
 
 

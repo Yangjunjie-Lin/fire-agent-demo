@@ -13,7 +13,7 @@ from fire_agent_demo.evaluation.metrics import (
     evaluate_uncertainty_detection,
     evaluate_unsafe_suggestions,
 )
-from fire_agent_demo.events.threshold_event_simulation import (
+from fire_agent_demo.runtime.stages.context.state.events.threshold_event_simulation import (
     run_event_triggered_agent_demo,
 )
 

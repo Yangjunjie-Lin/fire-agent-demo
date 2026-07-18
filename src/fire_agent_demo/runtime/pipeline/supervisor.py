@@ -12,7 +12,7 @@ from fire_agent_demo.agent.brain_router import (
     resolve_agent_brain_mode,
     validate_agent_brain_mode,
 )
-from fire_agent_demo.input.validator import validate_raw_input
+from fire_agent_demo.runtime.stages.input.validator import validate_raw_input
 from fire_agent_demo.runtime.pipeline.execution_context import ExecutionContext, ScenarioRequest
 from fire_agent_demo.runtime.contracts.invariants import (
     ALLOWED_LLM_CALLERS,

@@ -1,5 +1,5 @@
-from fire_agent_demo.retrieval.embeddings import MockEmbeddingProvider, cosine
-from fire_agent_demo.retrieval.hybrid import HybridRetriever
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.embeddings import MockEmbeddingProvider, cosine
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.hybrid import HybridRetriever
 
 
 def test_mock_dense_is_stable_distinct_and_really_used():

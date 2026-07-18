@@ -1,8 +1,8 @@
-from fire_agent_demo.retrieval import BM25Index, HybridRetriever, critique_evidence, decompose_query
-from fire_agent_demo.retrieval.embeddings import DisabledEmbeddingProvider, MockEmbeddingProvider
-from fire_agent_demo.retrieval.hierarchy import build_hierarchy
-from fire_agent_demo.retrieval.reranker import MockReranker
-from fire_agent_demo.retrieval.typed_graph import TypedEvidenceGraph
+from fire_agent_demo.runtime.stages.context.evidence.retrieval import BM25Index, HybridRetriever, critique_evidence, decompose_query
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.embeddings import DisabledEmbeddingProvider, MockEmbeddingProvider
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.hierarchy import build_hierarchy
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.reranker import MockReranker
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.typed_graph import TypedEvidenceGraph
 
 
 RECORDS = [

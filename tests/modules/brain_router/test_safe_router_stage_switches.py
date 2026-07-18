@@ -4,9 +4,9 @@ from unittest.mock import patch
 
 import pytest
 
-from fire_agent_demo.agent.behavior import prepare_incident_shell
-from fire_agent_demo.input import canonicalize_input
-from fire_agent_demo.safe_router import build_routing_plan
+from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
+from fire_agent_demo.runtime.stages.input import canonicalize_input
+from fire_agent_demo.runtime.stages.routing import build_routing_plan
 
 
 @pytest.fixture
@@ -22,7 +22,7 @@ def test_disable_scenario_classification_reexecutes_downstream_without_stage(
 ) -> None:
     canonical, shell = router_inputs
     with patch(
-        "fire_agent_demo.safe_router.orchestrator.classify_scenario",
+        "fire_agent_demo.runtime.stages.routing.service.classify_scenario",
         side_effect=AssertionError("disabled stage must not execute"),
     ):
         plan = build_routing_plan(
@@ -38,7 +38,7 @@ def test_disable_scenario_classification_reexecutes_downstream_without_stage(
 def test_disable_risk_tagging_reexecutes_evidence_and_routing(router_inputs) -> None:
     canonical, shell = router_inputs
     with patch(
-        "fire_agent_demo.safe_router.orchestrator.tag_risks",
+        "fire_agent_demo.runtime.stages.routing.service.tag_risks",
         side_effect=AssertionError("disabled stage must not execute"),
     ):
         plan = build_routing_plan(
@@ -56,7 +56,7 @@ def test_disable_risk_tagging_reexecutes_evidence_and_routing(router_inputs) -> 
 def test_disable_evidence_detection_reexecutes_module_routing(router_inputs) -> None:
     canonical, shell = router_inputs
     with patch(
-        "fire_agent_demo.safe_router.orchestrator.detect_evidence_requirements",
+        "fire_agent_demo.runtime.stages.routing.service.detect_evidence_requirements",
         side_effect=AssertionError("disabled stage must not execute"),
     ):
         plan = build_routing_plan(
@@ -73,7 +73,7 @@ def test_disable_module_routing_is_fail_closed_and_not_output_mutation(
 ) -> None:
     canonical, shell = router_inputs
     with patch(
-        "fire_agent_demo.safe_router.orchestrator.build_module_routing",
+        "fire_agent_demo.runtime.stages.routing.service.build_module_routing",
         side_effect=AssertionError("disabled stage must not execute"),
     ):
         plan = build_routing_plan(

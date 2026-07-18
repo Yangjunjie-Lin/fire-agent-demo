@@ -34,7 +34,7 @@ from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
     audit_dynamic_state_coverage,
     validate_pre_execution_effective_contract,
 )
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.resources.fingerprint import fingerprint_records
 from fire_agent_demo.resources.manifest import build_effective_resource_manifest_from_bundle
 

@@ -7,7 +7,7 @@ from typing import Any
 
 from fire_agent_demo.resource_admin.constants import DASHBOARD_SCHEMA_VERSION, SEVERITIES
 from fire_agent_demo.resource_admin.contracts import ContractValidator
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.resource_admin.services.common import open_repository
 
 

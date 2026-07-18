@@ -31,7 +31,7 @@ from fire_agent_demo.evaluation.resource_experiments.runner import (
     compute_effective_resource_fingerprint,
 )
 from fire_agent_demo.evaluation.resource_experiments.scheduling import select_shard
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.resources import build_resource_manifest, load_resource_bundle
 from fire_agent_demo.scenario_runner.inputs import online_input_only, resolve_dynamic_state
 

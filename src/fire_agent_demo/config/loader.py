@@ -9,7 +9,7 @@ import yaml
 
 from fire_agent_demo.config.models import RuntimeConfig
 from fire_agent_demo.config.validation import validate_runtime_config_dict
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 
 DEFAULT_RUNTIME_CONFIG_PATH = PROJECT_ROOT / "configs" / "runtime" / "default_v1.yaml"
 

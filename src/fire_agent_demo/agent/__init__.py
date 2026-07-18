@@ -1,6 +1,12 @@
 """Agent Brain, deterministic Safety Checker, and deterministic HITL gate."""
 
-from .behavior import IncidentInput, QueryDecision, QueryRouter, RiskLevel, Route
+from fire_agent_demo.runtime.stages.input.incident_shell import (
+    IncidentInput,
+    QueryDecision,
+    QueryRouter,
+    RiskLevel,
+    Route,
+)
 from .brain import AgentBrain, run_agent_brain
 from .brain_router import AgentBrainRouter, run_agent_brain_with_mode
 from .human_in_the_loop import HumanInTheLoop, run_human_in_the_loop

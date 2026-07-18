@@ -1,4 +1,4 @@
-from fire_agent_demo.knowledge.evidence_retriever import retrieve_evidence
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import retrieve_evidence
 
 
 def test_main_retriever_executes_hybrid_graph_hierarchy_and_subqueries():

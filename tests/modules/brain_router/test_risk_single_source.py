@@ -11,9 +11,9 @@ import pytest
 
 from fire_agent_demo.agent.brain import run_agent_brain
 from fire_agent_demo.agent.brain_router import run_agent_brain_with_mode
-from fire_agent_demo.agent.behavior import prepare_incident_shell
-from fire_agent_demo.agent.execution_controller import execute_selected_modules
-from fire_agent_demo.input import canonicalize_input
+from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
+from fire_agent_demo.runtime.stages.context.execution import execute_selected_modules
+from fire_agent_demo.runtime.stages.input import canonicalize_input
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]

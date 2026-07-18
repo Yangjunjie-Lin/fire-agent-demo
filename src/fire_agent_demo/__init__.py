@@ -3,10 +3,10 @@
 The package root intentionally stays minimal. Import concrete functionality from
 its module packages, for example:
 
-- fire_agent_demo.input
+- fire_agent_demo.runtime.stages.input
 - fire_agent_demo.foundation
-- fire_agent_demo.knowledge
-- fire_agent_demo.dynamic_state
+- fire_agent_demo.runtime.stages.context.evidence.knowledge
+- fire_agent_demo.runtime.stages.context.state.runtime_state
 - fire_agent_demo.agent
 - fire_agent_demo.assessment
 - fire_agent_demo.llm

@@ -15,7 +15,7 @@ from fire_agent_demo.evaluation.metrics import (
 from fire_agent_demo.evaluation.scenario_matrix import (
     load_scenario_matrix,
 )
-from fire_agent_demo.events.threshold_event_simulation import (
+from fire_agent_demo.runtime.stages.context.state.events.threshold_event_simulation import (
     run_event_triggered_agent_demo,
 )
 

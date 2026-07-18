@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from fire_agent_demo.agent.behavior import prepare_incident_shell
-from fire_agent_demo.input import canonicalize_input
-from fire_agent_demo.safe_router import build_routing_plan
+from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
+from fire_agent_demo.runtime.stages.input import canonicalize_input
+from fire_agent_demo.runtime.stages.routing import build_routing_plan
 
 
 def route(scenario: str) -> dict:

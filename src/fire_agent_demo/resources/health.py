@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from fire_agent_demo.knowledge.evidence_retriever import (
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import (
     get_chunk_id,
     get_triple_chunk_ids,
     get_triple_id,
 )
-from fire_agent_demo.knowledge.rule_matcher import get_record_id
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.rule_matcher import get_record_id
 from fire_agent_demo.resources.models import LoadedResourceBundle
 from fire_agent_demo.resources.validation import compute_review_counts
 
@@ -109,8 +109,8 @@ def build_resource_health_report(
         and sum(review_counts[key] for key in ("candidate", "missing", "other")) == 0
     )
 
-    from fire_agent_demo.dynamic_state.temporal import adapt_snapshot_to_observations
-    from fire_agent_demo.tools.tool_runner import load_dynamic_state_with_backend
+    from fire_agent_demo.runtime.stages.context.state.runtime_state.temporal import adapt_snapshot_to_observations
+    from fire_agent_demo.runtime.stages.context.tools.tool_runner import load_dynamic_state_with_backend
 
     dynamic_snapshot = load_dynamic_state_with_backend(
         backend=bundle.config.dynamic_layer.default_backend

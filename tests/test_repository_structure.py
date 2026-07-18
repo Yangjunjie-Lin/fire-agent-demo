@@ -56,9 +56,9 @@ def test_required_paths_present() -> None:
 
 
 def test_canonical_imports() -> None:
-    from fire_agent_demo.input import canonicalize_input
+    from fire_agent_demo.runtime.stages.input import canonicalize_input
     from fire_agent_demo.runtime.pipeline import PipelineSupervisor, run_full_pipeline
-    from fire_agent_demo.safe_router import build_routing_plan
+    from fire_agent_demo.runtime.stages.routing import build_routing_plan
 
     assert callable(run_full_pipeline)
     assert callable(canonicalize_input)

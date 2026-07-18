@@ -11,11 +11,11 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.safe_router.evidence_requirement_detection import detect_evidence_requirements
-from fire_agent_demo.input import canonicalize_input
-from fire_agent_demo.safe_router.module_routing import build_module_routing
-from fire_agent_demo.safe_router.risk_tagging import tag_risks
-from fire_agent_demo.safe_router.scenario_classification import classify_scenario
+from fire_agent_demo.runtime.stages.routing.requirements import detect_evidence_requirements
+from fire_agent_demo.runtime.stages.input import canonicalize_input
+from fire_agent_demo.runtime.stages.routing.module_routing import build_module_routing
+from fire_agent_demo.runtime.stages.routing.risk_tagging import tag_risks
+from fire_agent_demo.runtime.stages.routing.classification import classify_scenario
 
 
 class TestSafeRouterModularSubmodules(unittest.TestCase):

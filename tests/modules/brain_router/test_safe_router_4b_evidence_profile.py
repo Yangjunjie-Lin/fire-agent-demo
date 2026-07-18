@@ -11,9 +11,9 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.input import canonicalize_input
-from fire_agent_demo.safe_router import build_routing_plan
-from fire_agent_demo.safe_router.evidence_signal_profile import evidence_signal_profile, rule_signal_profile, safe_router_signal_profile
+from fire_agent_demo.runtime.stages.input import canonicalize_input
+from fire_agent_demo.runtime.stages.routing import build_routing_plan
+from fire_agent_demo.runtime.stages.routing.evidence_signal_profile import evidence_signal_profile, rule_signal_profile, safe_router_signal_profile
 
 
 def lightweight_behavior(scenario: str) -> dict[str, object]:

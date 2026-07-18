@@ -9,7 +9,7 @@ from copy import deepcopy
 from typing import Any
 
 from fire_agent_demo.agent.escp.entailment import DeterministicEntailmentProvider
-from fire_agent_demo.retrieval.typed_graph import (
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.typed_graph import (
     EDGE_TYPES,
     MAX_ENTITY_NEIGHBORS,
     NEGATIVE_PROOF_EDGES,

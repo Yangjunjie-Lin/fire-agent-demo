@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.safe_router.benchmark_export import export_safe_router_trace
+from fire_agent_demo.runtime.stages.routing.benchmark_export import export_safe_router_trace
 
 
 def test_safe_router_export_contract(raw_pipeline_result):

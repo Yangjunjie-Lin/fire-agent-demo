@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from fire_agent_demo.dynamic_state import (
+from fire_agent_demo.runtime.stages.context.state.runtime_state import (
     InMemoryObservationStore,
     ReplayObservationStore,
     SQLiteObservationStore,

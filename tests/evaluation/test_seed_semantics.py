@@ -1,5 +1,5 @@
 from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
-from fire_agent_demo.retrieval.embeddings import MockEmbeddingProvider
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.embeddings import MockEmbeddingProvider
 
 
 def test_deterministic_pipeline_seed_is_explicitly_not_applicable():

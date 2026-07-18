@@ -1,4 +1,4 @@
-from fire_agent_demo.rules import (
+from fire_agent_demo.runtime.stages.context.rules import (
     adapt_legacy_rule,
     evaluate_rule_applicability,
     resolve_rule_conflict,

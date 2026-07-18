@@ -2,10 +2,10 @@ from fire_agent_demo.agent.escp.bounded_revision import revise_plan_once
 from fire_agent_demo.agent.escp.merger import merge_escp_result
 from fire_agent_demo.agent.escp.plan_selector import select_plan
 from fire_agent_demo.agent.escp.support_paths import build_support
-from fire_agent_demo.agent.behavior import prepare_incident_shell
+from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
 from fire_agent_demo.agent.brain import run_agent_brain
 from fire_agent_demo.agent.safety_checker import run_safety_checker
-from fire_agent_demo.input import canonicalize_input
+from fire_agent_demo.runtime.stages.input import canonicalize_input
 
 
 def test_selector_can_choose_non_first_plan_and_is_deterministic():

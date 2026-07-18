@@ -8,13 +8,13 @@ from typing import Any
 
 import yaml
 
-from fire_agent_demo.knowledge.evidence_retriever import (
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import (
     load_evidence_chunks,
     load_kg_triples,
     select_usable_jsonl_candidate,
 )
-from fire_agent_demo.knowledge.rule_matcher import load_rule_records
-from fire_agent_demo.paths import PROJECT_ROOT
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.rule_matcher import load_rule_records
+from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.resources.manifest import build_resource_manifest
 from fire_agent_demo.resources.models import (
     CacheConfig,
