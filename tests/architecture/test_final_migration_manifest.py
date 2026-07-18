@@ -16,6 +16,24 @@ def test_manifest_head_matches_current_head() -> None:
     ).strip()
     assert manifest["head_sha"] == head
     assert manifest["metrics"]["manifest_head_mismatch_count"] == 0
+    for record in manifest["records"]:
+        assert "behavior_equivalent" not in record
+        for field in (
+            "behavior_validation",
+            "imports_validation",
+            "tests_validation",
+            "documentation_validation",
+            "ci_validation",
+        ):
+            assert set(record[field]) == {
+                "coverage",
+                "verified",
+                "evidence_path",
+                "reason",
+            }
+        assert record["behavior_validation"]["coverage"] == (
+            "global_behavior_equivalence"
+        )
 
 
 def test_manifest_does_not_hardcode_true_completion_flags() -> None:
@@ -24,8 +42,8 @@ def test_manifest_does_not_hardcode_true_completion_flags() -> None:
         / "scripts/maintenance/generate_final_migration_manifest.py"
     ).read_text(encoding="utf-8")
     assert "domain == \"test\" or True" not in source
-    assert 'behavior_equivalent": True' not in source
-    assert "imports_updated\": True," not in source or "replacement_exists" in source
+    assert '"behavior_equivalent"' not in source
+    assert '"imports_updated"' not in source
 
 
 def test_tracked_migration_summary_is_slim() -> None:
