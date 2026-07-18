@@ -24,11 +24,13 @@ DISABLED_RESOURCE_ALIASES: dict[str, str] = {
     "rules": "rule_layer",
     "rule": "rule_layer",
     "rule_layer": "rule_layer",
+    "normative_rule_context": "rule_layer",
     "4b": "knowledge_layer",
     "evidence": "evidence_layer",
     "evidence_layer": "evidence_layer",
     "evidence_chunks": "evidence_layer",
     "chunks": "evidence_layer",
+    "knowledge_evidence_context": "knowledge_layer",
     "kg": "kg_triples",
     "triples": "kg_triples",
     "kg_triples": "kg_triples",
@@ -42,6 +44,7 @@ DISABLED_RESOURCE_ALIASES: dict[str, str] = {
     "dynamic_state": "dynamic_state",
     "dynamic_snapshot": "dynamic_state",
     "dynamic_layer": "dynamic_state",
+    "operational_state_context": "dynamic_state",
 }
 
 
