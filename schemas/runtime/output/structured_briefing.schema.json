@@ -14,6 +14,21 @@
   "properties": {
     "schema_version": {"const": "structured-briefing-v2"},
     "stage": {"const": "deterministic_structured_briefing_m3"},
+    "stage_display_name": {"type": "string"},
+    "release_requirements": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "authoritative": {"const": false},
+        "safety_status": {"type": ["string", "null"]},
+        "hitl_required": {"type": "boolean"},
+        "hitl_release_eligible": {"type": "boolean"},
+        "critical_action_citation_complete": {"type": "boolean"},
+        "degraded_soft_release_prohibited": {"type": "boolean"},
+        "authority_valid": {"type": "boolean"},
+        "hitl_receipt_valid": {"type": "boolean"}
+      }
+    },
     "source_authority": {
       "type": "object", "additionalProperties": false,
       "required": ["safety_schema_version", "safety_decision_status", "safety_result_sha256", "safety_certificate_id", "hitl_status", "hitl_result_sha256", "hitl_receipt_sha256", "risk_assessment_sha256", "evidence_registry_sha256", "composer_policy_sha256"],

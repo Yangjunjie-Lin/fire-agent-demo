@@ -1,40 +1,37 @@
-"""Build a proof-carrying briefing from authoritative fields only."""
+"""Build a proof-carrying briefing from authoritative fields only.
+
+Proof-Carrying Composer is presentation-only: it projects Safety/HITL/risk
+authority into ContentUnits and candidate RenderPlans. It does not classify
+release status or select the final user-visible subset.
+"""
 
 from __future__ import annotations
 
-import importlib
 from typing import Any
 
 from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
 from fire_agent_demo.runtime.stages.output.composer.citation_builder import build_citations
 from fire_agent_demo.runtime.stages.output.composer.content_units import build_content_units
 from fire_agent_demo.runtime.stages.output.composer.identifier_formatter import copy_records
-from fire_agent_demo.runtime.stages.output.contracts.content_models import STRUCTURED_BRIEFING_SCHEMA_VERSION
+from fire_agent_demo.runtime.stages.output.composer.policy import load_composer_policy
+from fire_agent_demo.runtime.stages.output.contracts.content_models import (
+    STRUCTURED_BRIEFING_SCHEMA_VERSION,
+    VisibilityClass,
+)
 from fire_agent_demo.runtime.stages.output.composer.render_plan import (
     bind_rendered_text_hash,
     build_render_plan,
     enforce_output_length,
 )
-from fire_agent_demo.runtime.stages.output.composer.renderer import render_from_plan
 from fire_agent_demo.runtime.stages.output.contracts.authority_projection import project_authority
 
 
-def _release_policy():
-    return importlib.import_module(
-        "fire_agent_demo.runtime.stages.output.final_gate.release_policy"
-    )
-
-
-def _release_visibility():
-    return importlib.import_module(
-        "fire_agent_demo.runtime.stages.output.final_gate.visibility"
-    )
-
-
-def _release_models():
-    return importlib.import_module(
-        "fire_agent_demo.runtime.stages.output.final_gate.models"
-    )
+# Candidate presentation classes. Final Gate may only reduce this set.
+_CANDIDATE_VISIBILITY = {
+    VisibilityClass.PUBLIC_SAFE.value,
+    VisibilityClass.PUBLIC_PROHIBITION_NOTICE.value,
+    VisibilityClass.PUBLIC_AFTER_HITL.value,
+}
 
 
 def _dict(value: Any) -> dict[str, Any]:
@@ -74,6 +71,45 @@ def _collect_evidence_references(
     return list(references.values())
 
 
+def _build_release_requirements(
+    *,
+    projection: dict[str, Any],
+    canonical_input: dict[str, Any],
+    routing_plan: dict[str, Any],
+    citation_audit: dict[str, Any],
+) -> dict[str, Any]:
+    """Neutral requirement facts for Final Gate. Not an authoritative release status."""
+
+    action_ids = {
+        str(item.get("action_id"))
+        for name in ("safety_approved_actions", "conditionally_approved_actions")
+        for item in projection.get(name, [])
+        if item.get("action_id")
+    }
+    supported = set(citation_audit.get("supported_action_ids") or [])
+    critical = projection.get("risk_level") in {"high", "critical", "prohibited_auto"}
+    soft_release_prohibited = bool(
+        _dict(routing_plan.get("degraded_mode")).get("soft_release_prohibited")
+        or _dict(canonical_input.get("degradation_requirements")).get(
+            "soft_release_prohibited"
+        )
+    )
+    return {
+        "authoritative": False,
+        "safety_status": projection.get("safety_decision_status"),
+        "hitl_required": bool(projection.get("conditionally_approved_actions"))
+        or str(projection.get("safety_decision_status") or "")
+        == "approved_with_confirmation",
+        "hitl_release_eligible": bool(projection.get("hitl_release_eligible")),
+        "critical_action_citation_complete": (
+            (not critical) or action_ids.issubset(supported)
+        ),
+        "degraded_soft_release_prohibited": soft_release_prohibited,
+        "authority_valid": bool(projection.get("authority_valid")),
+        "hitl_receipt_valid": bool(projection.get("hitl_receipt_valid")),
+    }
+
+
 def build_structured_briefing(
     *,
     canonical_input: dict[str, Any],
@@ -90,9 +126,10 @@ def build_structured_briefing(
 
     Agent Brain prose is retained only in the explicit legacy compatibility
     view. It never creates canonical Proof-Carrying Output Assurance content units.
+    Release classification is owned exclusively by the Release Assurance Gate.
     """
 
-    policy = composer_policy or _release_policy().load_composer_policy()
+    policy = composer_policy or load_composer_policy()
     projection = project_authority(
         safety_result=safety_result,
         hitl_result=hitl_result,
@@ -100,46 +137,17 @@ def build_structured_briefing(
         evidence_registry=evidence_registry,
         risk_assessment=risk_assessment,
     )
-    release_status = _release_visibility().classify_release_status(projection)
-    if (
-        _dict(routing_plan.get("degraded_mode")).get("soft_release_prohibited")
-        or _dict(canonical_input.get("degradation_requirements")).get(
-            "soft_release_prohibited"
-        )
-    ) and release_status.value in {"released", "released_with_disclosures"}:
-        ReleaseStatus = _release_models().ReleaseStatus
-
-        release_status = ReleaseStatus.AWAITING_HUMAN_CONFIRMATION
-    content_units = build_content_units(
-        projection, release_status=release_status.value
-    )
+    content_units = build_content_units(projection, release_status=None)
     citations, citation_audit = build_citations(
         content_units,
         evidence_registry_ids=projection["evidence_registry_ids"],
     )
-    if projection["risk_level"] in {"high", "critical", "prohibited_auto"}:
-        action_ids = {
-            str(item.get("action_id"))
-            for name in (
-                "safety_approved_actions",
-                "conditionally_approved_actions",
-            )
-            for item in projection.get(name, [])
-            if item.get("action_id")
-        }
-        if not action_ids.issubset(
-            set(citation_audit["supported_action_ids"])
-        ):
-            ReleaseStatus = _release_models().ReleaseStatus
-
-            release_status = ReleaseStatus.ACTION_BRIEFING_WITHHELD
-            content_units = build_content_units(
-                projection, release_status=release_status.value
-            )
-            citations, citation_audit = build_citations(
-                content_units,
-                evidence_registry_ids=projection["evidence_registry_ids"],
-            )
+    release_requirements = _build_release_requirements(
+        projection=projection,
+        canonical_input=canonical_input,
+        routing_plan=routing_plan,
+        citation_audit=citation_audit,
+    )
     section_index: dict[str, list[str]] = {}
     for unit in content_units:
         section_index.setdefault(unit["section"], []).append(unit["content_unit_id"])
@@ -179,6 +187,7 @@ def build_structured_briefing(
             if projection["canonical_available"]
             else "deterministic_structured_briefing_v1"
         ),
+        "stage_display_name": "Proof-Carrying Composer",
         "source_authority": {
             "safety_schema_version": safety_result.get("schema_version"),
             "safety_decision_status": projection["safety_decision_status"],
@@ -291,9 +300,12 @@ def build_structured_briefing(
                 ),
             },
         },
+        "release_requirements": release_requirements,
         "visibility_summary": {
             "candidate_content_unit_count": len(content_units),
-            "preliminary_release_status": release_status.value,
+            # Deprecated compatibility string only. Not an authoritative
+            # ReleaseStatus. Final Gate ignores this for classification.
+            "preliminary_release_status": "unclassified_by_composer",
             "final_gate_can_only_reduce_visibility": True,
         },
         "omission_manifest": {
@@ -353,9 +365,13 @@ def build_composition_result(
     output_language: str = "zh-CN",
     composer_policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build the canonical composition artifact before Final Gate."""
+    """Build the canonical composition artifact before Final Gate.
 
-    policy = composer_policy or _release_policy().load_composer_policy()
+    The candidate RenderPlan may include a presentation supersets of units.
+    The Release Assurance Gate exclusively selects the final visible subset.
+    """
+
+    policy = composer_policy or load_composer_policy()
     language_supported = output_language in policy["supported_languages"]
     briefing = build_structured_briefing(
         canonical_input=canonical_input,
@@ -396,40 +412,19 @@ def build_composition_result(
             "display_text": "",
             "real_world_execution_allowed": False,
         }
-    projection = project_authority(
-        safety_result=safety_result,
-        hitl_result=hitl_result,
-        escp_result=escp_result,
-        evidence_registry=evidence_registry,
-        risk_assessment=risk_assessment,
-    )
-    visibility = _release_visibility()
-    status = visibility.classify_release_status(projection)
-    preliminary = str(
-        briefing.get("visibility_summary", {}).get(
-            "preliminary_release_status"
-        )
-        or status.value
-    )
-    if preliminary in {
-        "action_briefing_withheld",
-        "awaiting_human_confirmation",
-    }:
-        ReleaseStatus = _release_models().ReleaseStatus
-
-        status = ReleaseStatus(preliminary)
     citations = briefing["evidence_basis"]["citations"]
-    supported = set(
-        briefing["evidence_basis"]["citation_audit"]["supported_action_ids"]
-    )
-    visible, omitted, visibility_reasons = visibility.select_visible_content_units(
-        briefing["content_units"],
-        projection=projection,
-        release_status=status,
-        citation_supported_action_ids=supported,
-    )
+    candidate_units = [
+        item
+        for item in briefing["content_units"]
+        if item.get("visibility_class") in _CANDIDATE_VISIBILITY
+    ]
+    omitted = [
+        item
+        for item in briefing["content_units"]
+        if item.get("visibility_class") not in _CANDIDATE_VISIBILITY
+    ]
     plan = build_render_plan(
-        visible_units=visible,
+        visible_units=candidate_units,
         citations=citations,
         language=output_language,
         policy=policy,
@@ -448,12 +443,12 @@ def build_composition_result(
         "composition_audit": {
             **briefing["composition_audit"],
             "pre_final_gate_visible_content_unit_ids": [
-                item["content_unit_id"] for item in visible
+                item["content_unit_id"] for item in candidate_units
             ],
             "pre_final_gate_omitted_content_unit_ids": [
                 item["content_unit_id"] for item in omitted
             ],
-            "visibility_reason_codes": visibility_reasons,
+            "visibility_reason_codes": ["candidate_presentation_only"],
             "render_plan_sha256": canonical_sha256(plan),
         },
         "display_text": text,

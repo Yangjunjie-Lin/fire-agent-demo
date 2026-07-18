@@ -220,7 +220,7 @@ def build_content_units(
         _unit(
             claim_type=ClaimType.SAFETY_BOUNDARY_NOTICE,
             section="safety_boundary",
-            authority_stage="final_gate",
+            authority_stage="composer_policy",
             source_path="composer_policy.required_safety_notices",
             visibility=VisibilityClass.PUBLIC_SAFE,
             requirement=ReleaseRequirement.FINAL_GATE_RELEASE,
@@ -229,20 +229,42 @@ def build_content_units(
         )
     )
     if release_status:
-        units.append(
-            _unit(
-                claim_type=ClaimType.RELEASE_STATUS_NOTICE,
-                section="safety_boundary",
-                authority_stage="final_gate",
-                source_path="final_gate.release_status",
-                visibility=VisibilityClass.PUBLIC_SAFE,
-                requirement=ReleaseRequirement.FINAL_GATE_RELEASE,
-                template_key="release_status_notice",
-                template_arguments={"release_status": release_status},
-                ordering_key="8900:release-status",
-            )
-        )
+        units.append(build_release_status_notice(release_status))
     return sorted(units, key=lambda item: item["ordering_key"])
 
 
-__all__ = ["build_content_units"]
+def build_release_status_notice(release_status: str) -> dict[str, Any]:
+    """Build the release-status notice unit. Status string is Final Gate authority."""
+
+    return _unit(
+        claim_type=ClaimType.RELEASE_STATUS_NOTICE,
+        section="safety_boundary",
+        authority_stage="final_gate",
+        source_path="final_gate.release_status",
+        visibility=VisibilityClass.PUBLIC_SAFE,
+        requirement=ReleaseRequirement.FINAL_GATE_RELEASE,
+        template_key="release_status_notice",
+        template_arguments={"release_status": release_status},
+        ordering_key="8900:release-status",
+    )
+
+
+def upsert_release_status_notice(
+    units: list[dict[str, Any]], *, release_status: str
+) -> list[dict[str, Any]]:
+    """Replace or insert the authoritative release-status notice."""
+
+    retained = [
+        item
+        for item in units
+        if item.get("claim_type") != ClaimType.RELEASE_STATUS_NOTICE.value
+    ]
+    retained.append(build_release_status_notice(release_status))
+    return sorted(retained, key=lambda item: item["ordering_key"])
+
+
+__all__ = [
+    "build_content_units",
+    "build_release_status_notice",
+    "upsert_release_status_notice",
+]

@@ -11,18 +11,32 @@ from fire_agent_demo.runtime.stages.safety.checker.assurance import (
 )
 from fire_agent_demo.runtime.stages.safety.checker.policy import load_policy_bundle
 from fire_agent_demo.runtime.stages.output.composer.citation_builder import verify_citations
+from fire_agent_demo.runtime.stages.output.composer.content_units import (
+    upsert_release_status_notice,
+)
 from fire_agent_demo.runtime.stages.output.composer.integrity import verify_render_integrity
+from fire_agent_demo.runtime.stages.output.composer.policy import load_composer_policy
+from fire_agent_demo.runtime.stages.output.composer.render_plan import (
+    bind_rendered_text_hash,
+    build_render_plan,
+    enforce_output_length,
+)
 from fire_agent_demo.runtime.stages.output.contracts.content_models import (
     FINAL_GATE_SCHEMA_VERSION,
     USER_VISIBLE_RESPONSE_SCHEMA_VERSION,
 )
 from fire_agent_demo.runtime.stages.output.final_gate.models import ReleaseStatus
-from fire_agent_demo.runtime.stages.output.final_gate.release_policy import load_composer_policy
-from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import build_release_certificate
+from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import (
+    build_release_certificate,
+)
 from fire_agent_demo.runtime.stages.output.composer.renderer import render_from_plan
-from fire_agent_demo.runtime.stages.output.contracts.schema_validation import validate_m3_artifact
+from fire_agent_demo.runtime.stages.output.contracts.schema_validation import (
+    validate_m3_artifact,
+)
 from fire_agent_demo.runtime.stages.output.composer.sanitizer import audit_rendered_text
-from fire_agent_demo.runtime.stages.output.contracts.authority_projection import project_authority
+from fire_agent_demo.runtime.stages.output.contracts.authority_projection import (
+    project_authority,
+)
 from fire_agent_demo.runtime.stages.output.final_gate.visibility import (
     classify_release_status,
     select_visible_content_units,
@@ -35,6 +49,60 @@ def _records(value: Any) -> list[dict[str, Any]]:
         for item in value
         if isinstance(item, dict)
     ] if isinstance(value, list) else []
+
+
+def _apply_release_requirement_overrides(
+    *,
+    release_status: ReleaseStatus,
+    projection: dict[str, Any],
+    briefing: dict[str, Any],
+    routing_plan: dict[str, Any],
+    canonical_input: dict[str, Any],
+    citation_supported_action_ids: set[str],
+    reason_codes: set[str],
+) -> ReleaseStatus:
+    """Apply Final Gate-owned overrides from projection and composer requirements."""
+
+    requirements = briefing.get("release_requirements")
+    requirements = requirements if isinstance(requirements, dict) else {}
+    soft_release_prohibited = bool(
+        (
+            isinstance(routing_plan.get("degraded_mode"), dict)
+            and routing_plan["degraded_mode"].get("soft_release_prohibited")
+        )
+        or (
+            isinstance(canonical_input.get("degradation_requirements"), dict)
+            and canonical_input["degradation_requirements"].get(
+                "soft_release_prohibited"
+            )
+        )
+        or requirements.get("degraded_soft_release_prohibited")
+    )
+    if soft_release_prohibited and release_status in {
+        ReleaseStatus.RELEASED,
+        ReleaseStatus.RELEASED_WITH_DISCLOSURES,
+    }:
+        reason_codes.add("degraded_mode_prohibits_action_release")
+        release_status = ReleaseStatus.AWAITING_HUMAN_CONFIRMATION
+
+    action_ids = {
+        str(item.get("action_id"))
+        for name in ("safety_approved_actions", "conditionally_approved_actions")
+        for item in projection.get(name, [])
+        if item.get("action_id")
+    }
+    critical_risk = projection.get("risk_level") in {
+        "high",
+        "critical",
+        "prohibited_auto",
+    }
+    citation_complete = bool(requirements.get("critical_action_citation_complete", True))
+    if critical_risk and (
+        not citation_complete or not action_ids.issubset(citation_supported_action_ids)
+    ):
+        reason_codes.add("critical_action_missing_resolvable_citation")
+        release_status = ReleaseStatus.ACTION_BRIEFING_WITHHELD
+    return release_status
 
 
 def apply_final_gate(
@@ -64,10 +132,15 @@ def apply_final_gate(
             "policy_bundle_id": "UNAVAILABLE",
             "policy_bundle_sha256": "unavailable",
             "supported_languages": [],
+            "max_output_length": 1,
+            "max_visible_actions": 0,
+            "max_visible_confirmations": 0,
+            "template_bundle_id": "unavailable",
         }
         policy_error = True
     evidence_registry = evidence_registry or {}
     escp_result = escp_result or {}
+    original_briefing = deepcopy(briefing)
     projection = project_authority(
         safety_result=safety_result,
         hitl_result=hitl_result,
@@ -77,30 +150,6 @@ def apply_final_gate(
     )
     release_status = classify_release_status(projection)
     reason_codes: set[str] = set()
-    preliminary_status = str(
-        briefing.get("visibility_summary", {}).get(
-            "preliminary_release_status"
-        )
-        or release_status.value
-    )
-    if preliminary_status in {
-        "action_briefing_withheld",
-        "awaiting_human_confirmation",
-    }:
-        release_status = ReleaseStatus(preliminary_status)
-    if (
-        isinstance(routing_plan.get("degraded_mode"), dict)
-        and routing_plan["degraded_mode"].get("soft_release_prohibited")
-        or isinstance(canonical_input.get("degradation_requirements"), dict)
-        and canonical_input["degradation_requirements"].get(
-            "soft_release_prohibited"
-        )
-    ) and release_status in {
-        ReleaseStatus.RELEASED,
-        ReleaseStatus.RELEASED_WITH_DISCLOSURES,
-    }:
-        release_status = ReleaseStatus.AWAITING_HUMAN_CONFIRMATION
-        reason_codes.add("degraded_mode_prohibits_action_release")
     if policy_error:
         release_status = ReleaseStatus.UNAVAILABLE_FAIL_CLOSED
         reason_codes.add("composer_policy_unavailable")
@@ -169,6 +218,23 @@ def apply_final_gate(
         for item in citations
         if item.get("supports_claim") is True
     }
+    if release_status not in {
+        ReleaseStatus.UNAVAILABLE_FAIL_CLOSED,
+        ReleaseStatus.UNSUPPORTED_LANGUAGE_FAIL_CLOSED,
+        ReleaseStatus.BLOCKED_BY_INTEGRITY,
+    }:
+        release_status = _apply_release_requirement_overrides(
+            release_status=release_status,
+            projection=projection,
+            briefing=briefing,
+            routing_plan=routing_plan,
+            canonical_input=canonical_input,
+            citation_supported_action_ids=supported,
+            reason_codes=reason_codes,
+        )
+
+    units = upsert_release_status_notice(units, release_status=release_status.value)
+
     visible_units, omitted_units, visibility_reasons = select_visible_content_units(
         units,
         projection=projection,
@@ -177,13 +243,13 @@ def apply_final_gate(
     )
     reason_codes.update(visibility_reasons)
 
-    plan = deepcopy(render_plan or {})
+    caller_plan = deepcopy(render_plan or {})
     briefing_schema_audit = validate_m3_artifact(
-        briefing, "structured_briefing.schema.json"
+        original_briefing, "structured_briefing.schema.json"
     )
     plan_schema_audit = (
-        validate_m3_artifact(plan, "render_plan.schema.json")
-        if plan
+        validate_m3_artifact(caller_plan, "render_plan.schema.json")
+        if caller_plan
         else {
             "valid": False,
             "error_codes": ["schema_invalid:$"],
@@ -194,8 +260,13 @@ def apply_final_gate(
     schema_valid = bool(
         briefing_schema_audit["valid"] and plan_schema_audit["valid"]
     )
+    preserve_fail_closed_status = release_status in {
+        ReleaseStatus.UNSUPPORTED_LANGUAGE_FAIL_CLOSED,
+        ReleaseStatus.UNAVAILABLE_FAIL_CLOSED,
+    }
     if not schema_valid:
-        release_status = ReleaseStatus.BLOCKED_BY_INTEGRITY
+        if not preserve_fail_closed_status:
+            release_status = ReleaseStatus.BLOCKED_BY_INTEGRITY
         reason_codes.add("schema_validation_failed")
         visible_units = [
             item
@@ -208,22 +279,45 @@ def apply_final_gate(
                 "blocked_action_notice",
             }
         ]
-    canonical_text = ""
+
     integrity = {
         "valid": False,
         "reason_codes": ["render_plan_unavailable"],
         "real_world_execution_allowed": False,
     }
-    if plan:
-        try:
-            canonical_text = render_from_plan(plan)
-        except Exception:
-            canonical_text = ""
+    if caller_plan:
         integrity = verify_render_integrity(
-            briefing=briefing,
-            render_plan=plan,
+            briefing=original_briefing,
+            render_plan=caller_plan,
             rendered_text=display_text,
         )
+
+    plan = caller_plan
+    canonical_text = ""
+    plan_visibility_valid = False
+
+    if integrity.get("valid") and not preserve_fail_closed_status and not policy_error:
+        try:
+            plan = build_render_plan(
+                visible_units=visible_units,
+                citations=citations,
+                language=output_language,
+                policy=policy,
+            )
+            plan, canonical_text = enforce_output_length(
+                plan, max_output_length=int(policy.get("max_output_length", 0) or 1)
+            )
+            plan = bind_rendered_text_hash(plan, canonical_text)
+            plan_visibility_valid = True
+        except Exception:
+            plan_visibility_valid = False
+            reason_codes.add("release_render_plan_rebuild_failed")
+    elif caller_plan:
+        try:
+            canonical_text = render_from_plan(caller_plan)
+        except Exception:
+            canonical_text = ""
+
     expected_visible_ids = [item["content_unit_id"] for item in visible_units]
     truncation = plan.get("truncation_plan")
     truncation = truncation if isinstance(truncation, dict) else {}
@@ -246,16 +340,14 @@ def apply_final_gate(
             "evidence_gap",
         }
     }
-    plan_visibility_valid = bool(
-        plan.get("ordered_content_unit_ids") == expected_plan_ids
-        and truncated_ids.issubset(set(expected_visible_ids))
-        and not truncated_ids.intersection(mandatory_ids)
-    )
+    if not plan_visibility_valid:
+        plan_visibility_valid = bool(
+            plan.get("ordered_content_unit_ids") == expected_plan_ids
+            and truncated_ids.issubset(set(expected_visible_ids))
+            and not truncated_ids.intersection(mandatory_ids)
+        )
+
     if not integrity.get("valid") or not plan_visibility_valid:
-        preserve_fail_closed_status = release_status in {
-            ReleaseStatus.UNSUPPORTED_LANGUAGE_FAIL_CLOSED,
-            ReleaseStatus.UNAVAILABLE_FAIL_CLOSED,
-        }
         if not preserve_fail_closed_status:
             release_status = ReleaseStatus.BLOCKED_BY_INTEGRITY
         reason_codes.update(integrity.get("reason_codes", []))
@@ -426,7 +518,7 @@ def apply_final_gate(
             "valid": output_language in policy.get("supported_languages", []),
             "language": output_language,
         },
-        "internal_briefing": deepcopy(briefing),
+        "internal_briefing": deepcopy(original_briefing),
         "render_plan": plan,
         "user_visible_response": user_response,
         "visible_content_unit_ids": visible_ids,
@@ -458,7 +550,7 @@ def apply_final_gate(
         hitl_result=hitl_result,
         risk_assessment=risk_assessment,
         evidence_registry=evidence_registry,
-        structured_briefing=briefing,
+        structured_briefing=original_briefing,
         render_plan=plan,
         rendered_text=canonical_text,
         user_visible_response=user_response,

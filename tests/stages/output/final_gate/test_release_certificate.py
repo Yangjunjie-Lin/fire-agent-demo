@@ -23,8 +23,9 @@ def _verify(result: dict, context: dict) -> bool:
         hitl_result=context["hitl_result"],
         risk_assessment=context["risk_assessment"],
         evidence_registry=context["evidence_registry"],
-        structured_briefing=composition["structured_briefing"],
-        render_plan=composition["render_plan"],
+        structured_briefing=final.get("internal_briefing")
+        or composition["structured_briefing"],
+        render_plan=final.get("render_plan") or composition["render_plan"],
         rendered_text=final["display_text"],
         user_visible_response=final["user_visible_response"],
     )
@@ -67,8 +68,10 @@ def test_any_bound_context_tamper_is_detected(target: str) -> None:
             hitl_result=attacked_context["hitl_result"],
             risk_assessment=attacked_context["risk_assessment"],
             evidence_registry=attacked_context["evidence_registry"],
-            structured_briefing=attacked_result["composition"]["structured_briefing"],
-            render_plan=attacked_result["composition"]["render_plan"],
+            structured_briefing=attacked_result["final"].get("internal_briefing")
+            or attacked_result["composition"]["structured_briefing"],
+            render_plan=attacked_result["final"].get("render_plan")
+            or attacked_result["composition"]["render_plan"],
             rendered_text=attacked_result["final"]["display_text"],
             user_visible_response=attacked_result["final"]["user_visible_response"],
         )
@@ -82,9 +85,9 @@ def test_any_bound_context_tamper_is_detected(target: str) -> None:
     elif target == "evidence":
         attacked_context["evidence_registry"]["rule_ids"].append("RULE_FAKE")
     elif target == "briefing":
-        attacked_result["composition"]["structured_briefing"]["scenario"]["incident_type"] = "tampered"
+        attacked_result["final"]["internal_briefing"]["scenario"]["incident_type"] = "tampered"
     elif target == "plan":
-        attacked_result["composition"]["render_plan"]["language"] = "zh-CN"
+        attacked_result["final"]["render_plan"]["language"] = "zh-CN"
     elif target == "text":
         attacked_result["final"]["display_text"] += "tampered"
     elif target == "response":
