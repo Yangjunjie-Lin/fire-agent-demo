@@ -11,9 +11,6 @@ from fire_agent_demo.runtime.stages.safety.checker.assurance import (
 )
 from fire_agent_demo.runtime.stages.safety.checker.policy import load_policy_bundle
 from fire_agent_demo.runtime.stages.output.composer.citation_builder import verify_citations
-from fire_agent_demo.runtime.stages.output.composer.content_units import (
-    upsert_release_status_notice,
-)
 from fire_agent_demo.runtime.stages.output.composer.integrity import verify_render_integrity
 from fire_agent_demo.runtime.stages.output.composer.policy import load_composer_policy
 from fire_agent_demo.runtime.stages.output.composer.render_plan import (
@@ -23,11 +20,14 @@ from fire_agent_demo.runtime.stages.output.composer.render_plan import (
 )
 from fire_agent_demo.runtime.stages.output.contracts.content_models import (
     FINAL_GATE_SCHEMA_VERSION,
-    USER_VISIBLE_RESPONSE_SCHEMA_VERSION,
 )
 from fire_agent_demo.runtime.stages.output.final_gate.models import ReleaseStatus
 from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import (
     build_release_certificate,
+)
+from fire_agent_demo.runtime.stages.output.final_gate.response_builder import (
+    build_user_visible_response,
+    upsert_release_status_notice,
 )
 from fire_agent_demo.runtime.stages.output.composer.renderer import render_from_plan
 from fire_agent_demo.runtime.stages.output.contracts.schema_validation import (
@@ -280,13 +280,13 @@ def apply_final_gate(
             }
         ]
 
-    integrity = {
+    input_composer_integrity = {
         "valid": False,
         "reason_codes": ["render_plan_unavailable"],
         "real_world_execution_allowed": False,
     }
     if caller_plan:
-        integrity = verify_render_integrity(
+        input_composer_integrity = verify_render_integrity(
             briefing=original_briefing,
             render_plan=caller_plan,
             rendered_text=display_text,
@@ -296,7 +296,7 @@ def apply_final_gate(
     canonical_text = ""
     plan_visibility_valid = False
 
-    if integrity.get("valid") and not preserve_fail_closed_status and not policy_error:
+    if input_composer_integrity.get("valid") and not preserve_fail_closed_status and not policy_error:
         try:
             plan = build_render_plan(
                 visible_units=visible_units,
@@ -347,10 +347,10 @@ def apply_final_gate(
             and not truncated_ids.intersection(mandatory_ids)
         )
 
-    if not integrity.get("valid") or not plan_visibility_valid:
+    if not input_composer_integrity.get("valid") or not plan_visibility_valid:
         if not preserve_fail_closed_status:
             release_status = ReleaseStatus.BLOCKED_BY_INTEGRITY
-        reason_codes.update(integrity.get("reason_codes", []))
+        reason_codes.update(input_composer_integrity.get("reason_codes", []))
         if not plan_visibility_valid:
             reason_codes.add("render_plan_visibility_mismatch")
         visible_units = (
@@ -430,36 +430,41 @@ def apply_final_gate(
         for action_id in visible_action_ids
         if action_id in action_by_id
     ]
-    visible_ids = [item["content_unit_id"] for item in visible_units]
-    visible_citations = [
-        item for item in citations if item.get("content_unit_id") in set(visible_ids)
-    ]
-    user_response = {
-        "schema_version": USER_VISIBLE_RESPONSE_SCHEMA_VERSION,
-        "language": (
-            output_language
-            if output_language in policy.get("supported_languages", [])
-            else "und"
+    filtered_briefing = deepcopy(original_briefing)
+    filtered_briefing["content_units"] = units
+    release_plan_integrity = verify_render_integrity(
+        briefing=filtered_briefing,
+        render_plan=plan,
+        rendered_text=canonical_text,
+    )
+    final_render_integrity = {
+        "valid": bool(
+            release_plan_integrity.get("structured_text_equivalent")
+            and release_plan_integrity.get("rendered_text_hash_valid")
+            and release_plan_integrity.get("template_bundle_hash_valid")
         ),
-        "release_status": release_status.value,
-        "display_text": canonical_text,
-        "visible_content_unit_ids": visible_ids,
-        "visible_actions": visible_actions,
-        "visible_blocked_notices": [
-            item["blocked_action_id"]
-            for item in visible_units
-            if item.get("blocked_action_id")
-        ],
-        "pending_confirmations": [
-            item["confirmation_id"]
-            for item in visible_units
-            if item.get("confirmation_id")
-        ],
-        "citations": visible_citations,
-        "safety_notice_present": "safety_boundary_notice"
-        in {item.get("claim_type") for item in visible_units},
+        "structured_text_equivalent": release_plan_integrity.get(
+            "structured_text_equivalent", False
+        ),
+        "rendered_text_hash_valid": release_plan_integrity.get(
+            "rendered_text_hash_valid", False
+        ),
+        "template_bundle_hash_valid": release_plan_integrity.get(
+            "template_bundle_hash_valid", False
+        ),
         "real_world_execution_allowed": False,
     }
+    user_response = build_user_visible_response(
+        output_language=output_language,
+        supported_languages=list(policy.get("supported_languages", [])),
+        release_status=release_status.value,
+        display_text=canonical_text,
+        visible_units=visible_units,
+        visible_actions=visible_actions,
+        citations=citations,
+    )
+    visible_ids = user_response["visible_content_unit_ids"]
+    visible_citations = user_response["citations"]
     decision = {
         "schema_version": FINAL_GATE_SCHEMA_VERSION,
         "stage": "deterministic_final_gate_v3",
@@ -494,8 +499,11 @@ def apply_final_gate(
             ),
         },
         "render_integrity_validation": {
-            **integrity,
+            **input_composer_integrity,
             "plan_visibility_valid": plan_visibility_valid,
+            "input_composer_integrity": input_composer_integrity,
+            "release_plan_integrity": release_plan_integrity,
+            "final_render_integrity": final_render_integrity,
         },
         "citation_validation": {
             "valid": citation_valid,

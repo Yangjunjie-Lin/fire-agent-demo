@@ -54,6 +54,35 @@ def test_render_plan_tampering_is_blocked() -> None:
     assert final["release_status"] == "blocked_by_integrity"
 
 
+def test_render_plan_order_tampering_is_blocked() -> None:
+    context = make_context()
+    composition = build_composition_result(**context, output_language="en")
+    composition["render_plan"]["ordered_content_unit_ids"].reverse()
+    final = _gate(context, composition, composition["display_text"])
+    integrity = final["render_integrity_validation"]
+    assert final["release_status"] == "blocked_by_integrity"
+    assert integrity["input_composer_integrity"]["valid"] is False
+    assert "render_plan_order_mismatch" in integrity["reason_codes"]
+
+
+def test_final_gate_rebuilds_and_validates_the_filtered_plan() -> None:
+    context = make_context()
+    composition = build_composition_result(**context, output_language="en")
+    assert all(
+        item["claim_type"] != "release_status_notice"
+        for item in composition["structured_briefing"]["content_units"]
+    )
+    final = _gate(context, composition, composition["display_text"])
+    integrity = final["render_integrity_validation"]
+    assert integrity["input_composer_integrity"]["valid"] is True
+    assert integrity["release_plan_integrity"]["valid"] is True
+    assert integrity["final_render_integrity"]["valid"] is True
+    assert any(
+        item["claim_type"] == "release_status_notice"
+        for item in final["render_plan"]["render_items"]
+    )
+
+
 def test_unknown_nested_briefing_field_fails_runtime_schema_gate() -> None:
     context = make_context()
     composition = build_composition_result(**context, output_language="en")

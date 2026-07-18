@@ -49,13 +49,20 @@
     },
     "render_integrity_validation": {
       "type": "object", "additionalProperties": false,
-      "required": ["valid", "structured_text_equivalent", "rendered_text_hash_valid", "template_bundle_hash_valid", "content_unit_ids_resolve", "duplicate_content_unit_ids", "duplicate_render_plan_ids", "reason_codes", "real_world_execution_allowed", "plan_visibility_valid"],
+      "required": ["valid", "structured_text_equivalent", "rendered_text_hash_valid", "template_bundle_hash_valid", "content_unit_ids_resolve", "duplicate_content_unit_ids", "duplicate_render_plan_ids", "duplicate_render_item_ids", "ordered_render_items_match", "canonical_content_unit_order_valid", "render_item_projection_valid", "section_plan_valid", "required_notices_valid", "truncation_plan_valid", "reason_codes", "real_world_execution_allowed", "plan_visibility_valid", "input_composer_integrity", "release_plan_integrity", "final_render_integrity"],
       "properties": {
         "valid": {"type": "boolean"}, "structured_text_equivalent": {"type": "boolean"},
         "rendered_text_hash_valid": {"type": "boolean"}, "template_bundle_hash_valid": {"type": "boolean"},
         "content_unit_ids_resolve": {"type": "boolean"}, "duplicate_content_unit_ids": {"type": "boolean"},
-        "duplicate_render_plan_ids": {"type": "boolean"}, "reason_codes": {"$ref": "#/$defs/stringSet"},
-        "real_world_execution_allowed": {"const": false}, "plan_visibility_valid": {"type": "boolean"}
+        "duplicate_render_plan_ids": {"type": "boolean"}, "duplicate_render_item_ids": {"type": "boolean"},
+        "ordered_render_items_match": {"type": "boolean"}, "canonical_content_unit_order_valid": {"type": "boolean"},
+        "render_item_projection_valid": {"type": "boolean"}, "section_plan_valid": {"type": "boolean"},
+        "required_notices_valid": {"type": "boolean"}, "truncation_plan_valid": {"type": "boolean"},
+        "reason_codes": {"$ref": "#/$defs/stringSet"}, "real_world_execution_allowed": {"const": false},
+        "plan_visibility_valid": {"type": "boolean"},
+        "input_composer_integrity": {"$ref": "#/$defs/renderIntegrityAudit"},
+        "release_plan_integrity": {"$ref": "#/$defs/renderIntegrityAudit"},
+        "final_render_integrity": {"$ref": "#/$defs/finalRenderIntegrityAudit"}
       }
     },
     "citation_validation": {
@@ -110,6 +117,29 @@
   "$defs": {
     "stringSet": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
     "validOnly": {"type": "object", "additionalProperties": false, "required": ["valid"], "properties": {"valid": {"type": "boolean"}}},
+    "renderIntegrityAudit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["valid", "structured_text_equivalent", "rendered_text_hash_valid", "template_bundle_hash_valid", "content_unit_ids_resolve", "duplicate_content_unit_ids", "duplicate_render_plan_ids", "duplicate_render_item_ids", "ordered_render_items_match", "canonical_content_unit_order_valid", "render_item_projection_valid", "section_plan_valid", "required_notices_valid", "truncation_plan_valid", "reason_codes", "real_world_execution_allowed"],
+      "properties": {
+        "valid": {"type": "boolean"}, "structured_text_equivalent": {"type": "boolean"},
+        "rendered_text_hash_valid": {"type": "boolean"}, "template_bundle_hash_valid": {"type": "boolean"},
+        "content_unit_ids_resolve": {"type": "boolean"}, "duplicate_content_unit_ids": {"type": "boolean"},
+        "duplicate_render_plan_ids": {"type": "boolean"}, "duplicate_render_item_ids": {"type": "boolean"},
+        "ordered_render_items_match": {"type": "boolean"}, "canonical_content_unit_order_valid": {"type": "boolean"},
+        "render_item_projection_valid": {"type": "boolean"}, "section_plan_valid": {"type": "boolean"},
+        "required_notices_valid": {"type": "boolean"}, "truncation_plan_valid": {"type": "boolean"},
+        "reason_codes": {"$ref": "#/$defs/stringSet"}, "real_world_execution_allowed": {"const": false}
+      }
+    },
+    "finalRenderIntegrityAudit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["valid", "structured_text_equivalent", "rendered_text_hash_valid", "template_bundle_hash_valid", "real_world_execution_allowed"],
+      "properties": {
+        "valid": {"type": "boolean"}, "structured_text_equivalent": {"type": "boolean"},
+        "rendered_text_hash_valid": {"type": "boolean"}, "template_bundle_hash_valid": {"type": "boolean"},
+        "real_world_execution_allowed": {"const": false}
+      }
+    },
     "releaseStatus": {"enum": ["released", "released_with_disclosures", "action_briefing_withheld", "awaiting_human_confirmation", "blocked_by_safety", "blocked_by_integrity", "unsupported_language_fail_closed", "unavailable_fail_closed"]}
   }
 }

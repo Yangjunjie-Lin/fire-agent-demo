@@ -137,7 +137,7 @@ def build_structured_briefing(
         evidence_registry=evidence_registry,
         risk_assessment=risk_assessment,
     )
-    content_units = build_content_units(projection, release_status=None)
+    content_units = build_content_units(projection)
     citations, citation_audit = build_citations(
         content_units,
         evidence_registry_ids=projection["evidence_registry_ids"],
