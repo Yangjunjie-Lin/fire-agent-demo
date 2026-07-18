@@ -70,30 +70,38 @@ jobs:
           python-version: "3.12"
       - name: Install project test dependencies
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
-      - name: Validate package ownership, dependency direction and legacy boundaries
+      - name: Resolve develop merge-base SHA
         run: |
-          python scripts/maintenance/check_canonical_architecture.py
-          python -m pytest tests/architecture -q
-      - name: Validate documentation and test migration
-        run: |
-          python scripts/maintenance/check_documentation_links.py
-          python scripts/maintenance/check_documentation_content.py
-          python scripts/maintenance/check_canonical_naming.py
-          python scripts/maintenance/generate_final_migration_manifest.py \
-            --base origin/develop
-          python scripts/maintenance/generate_test_consolidation_manifest.py \
-            --baseline-sha f9fd73fcc8cb50268cbf0462aec693a9c87bff0d
-      - name: Restore frozen develop behavior baseline from history
+          git fetch origin develop --depth=0 || git fetch origin develop
+          echo "BASE_SHA=$(git merge-base HEAD origin/develop)" >> "$GITHUB_ENV"
+      - name: Restore frozen develop behavior baseline
         run: |
           mkdir -p outputs/architecture_consolidation
           git checkout dd83df37863b76e29ef98fb55cfaab126c817966 -- outputs/architecture_convergence_m4/baseline
           rm -rf outputs/architecture_consolidation/baseline
-          cp -a outputs/architecture_convergence_m4/baseline outputs/architecture_consolidation/baseline
-      - name: Validate deterministic behavior and canonical CLIs
+          cp -a outputs/architecture_convergence_m4/baseline \
+            outputs/architecture_consolidation/baseline
+      - name: Validate canonical architecture
         run: |
+          python scripts/maintenance/check_canonical_architecture.py
+          python -m pytest tests/architecture -q
+      - name: Validate documentation and naming
+        run: |
+          python scripts/maintenance/check_documentation_links.py
+          python scripts/maintenance/check_documentation_content.py
+          python scripts/maintenance/check_canonical_naming.py
+      - name: Validate migration and behavior equivalence
+        run: |
+          python scripts/maintenance/generate_test_consolidation_manifest.py \
+            --baseline-sha "$BASE_SHA"
           python scripts/maintenance/compare_architecture_behavior.py \
-            --baseline-sha f9fd73fcc8cb50268cbf0462aec693a9c87bff0d \
+            --baseline-sha "$BASE_SHA" \
             --smoke
+          python scripts/maintenance/generate_final_migration_manifest.py \
+            --base origin/develop \
+            --require-behavior-report
+      - name: Validate canonical CLIs
+        run: |
           python scripts/run_scenario.py --help
           python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --help
           python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --help

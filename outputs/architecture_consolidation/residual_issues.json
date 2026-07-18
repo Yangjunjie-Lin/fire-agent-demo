@@ -1,6 +1,6 @@
 {
-  "schema_version": "architecture-convergence-m4-residual-issues-v1",
-  "blocking_m4_issues": [],
+  "schema_version": "architecture-consolidation-residual-issues-v1",
+  "blocking_issues": [],
   "functional_issues_deferred": [],
   "research_and_environment_limitations": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "id": "not_paper_or_production_ready",
-      "description": "Architecture convergence and development gates do not establish paper-ready empirical validation, production certification, formal verification, or real-world readiness."
+      "description": "Architecture consolidation and development gates do not establish paper-ready empirical validation, production certification, formal verification, or real-world readiness."
     },
     {
       "id": "formal_freeze_requires_clean_head",
