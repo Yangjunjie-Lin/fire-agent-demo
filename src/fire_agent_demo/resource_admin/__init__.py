@@ -1,10 +1,16 @@
-"""Offline FireAgent resource administration control plane.
+"""Deprecated Resource Admin import path."""
 
-Authoritative YAML/JSONL files remain the source of truth.  This package only
-builds a disposable SQLite index and generated visualization projections.
-"""
+from fire_agent_demo.compatibility import warn_deprecated_import
 
-from fire_agent_demo.resource_admin.config import ResourceAdminConfig, load_config
-from fire_agent_demo.resource_admin.indexing.index_builder import IndexBuilder
+warn_deprecated_import(
+    "fire_agent_demo.resource_admin",
+    "fire_agent_demo.control_planes.resource_admin",
+)
+
+from fire_agent_demo.control_planes.resource_admin import (
+    IndexBuilder,
+    ResourceAdminConfig,
+    load_config,
+)
 
 __all__ = ["IndexBuilder", "ResourceAdminConfig", "load_config"]

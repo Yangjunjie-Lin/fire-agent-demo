@@ -6,7 +6,7 @@ from pathlib import Path
 
 from _bootstrap import ROOT
 
-from fire_agent_demo.evaluation.escp.manifest import validate_manifest_traceability
+from fire_agent_demo.control_planes.evaluation.escp.manifest import validate_manifest_traceability
 
 
 def main() -> int:

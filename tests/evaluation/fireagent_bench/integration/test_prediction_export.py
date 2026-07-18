@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.execution.prediction_export import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.prediction_export import (
     export_fireagent_prediction_trace,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.schema import validate_prediction
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import validate_prediction
 
 
 def _export(raw_pipeline_result):

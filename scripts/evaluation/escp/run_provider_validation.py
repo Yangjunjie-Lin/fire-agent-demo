@@ -9,9 +9,9 @@ from typing import Any
 
 from _bootstrap import ROOT
 
-from fire_agent_demo.retrieval.embeddings import MockEmbeddingProvider
-from fire_agent_demo.retrieval.hybrid import HybridRetriever
-from fire_agent_demo.retrieval.reranker import MockReranker
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.embeddings import MockEmbeddingProvider
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.hybrid import HybridRetriever
+from fire_agent_demo.runtime.stages.context.evidence.retrieval.reranker import MockReranker
 
 
 RECORDS = [

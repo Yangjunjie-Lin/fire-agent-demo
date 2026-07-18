@@ -16,4 +16,4 @@ Effective mode precedence is explicit request override, then runtime
 `openai_compatible` adapter; provider identity is configured independently
 with `LLM_PROVIDER_ID`. API, timeout, parsing, or validation failure uses the
 complete deterministic fallback. See
-[`generic_llm_interface_v1.md`](generic_llm_interface_v1.md).
+[`01-system-architecture.md`](01-system-architecture.md).

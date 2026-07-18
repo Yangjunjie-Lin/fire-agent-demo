@@ -8,9 +8,9 @@ from pathlib import Path
 
 from _bootstrap import REPO_ROOT  # noqa: F401
 
-from fire_agent_demo.evaluation.external.deepeval_v1.contracts import validate_prediction_set
-from fire_agent_demo.evaluation.external.deepeval_v1.io import read_json, read_jsonl
-from fire_agent_demo.evaluation.external.deepeval_v1.schema_validation import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.contracts import validate_prediction_set
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.io import read_json, read_jsonl
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.schema_validation import (
     ExternalEvaluationContractValidator,
 )
 

@@ -46,7 +46,8 @@ scripts/evaluation/interop/
 ## Current Test Entrypoints
 
 ```text
-tests/modules/
+tests/stages/
+tests/security/
 tests/integration/
 tests/evaluation/
 ```

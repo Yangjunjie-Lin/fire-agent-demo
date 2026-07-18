@@ -1,17 +1,21 @@
-"""Runtime configuration loading, validation, and fingerprinting."""
+"""Deprecated runtime-config import path."""
 
-from fire_agent_demo.config.fingerprint import canonical_config_json, config_fingerprint
-from fire_agent_demo.config.loader import DEFAULT_RUNTIME_CONFIG_PATH, load_runtime_config
-from fire_agent_demo.config.models import (
+from fire_agent_demo.compatibility import warn_deprecated_import
+
+warn_deprecated_import("fire_agent_demo.config", "fire_agent_demo.shared.config")
+
+from fire_agent_demo.shared.config import (
+    DEFAULT_RUNTIME_CONFIG_PATH,
     ExecutionConfig,
     RetrievalConfig,
     RiskConfig,
     RuntimeConfig,
+    RuntimeConfigValidationError,
     SafeRouterConfig,
     SafetyConfig,
-)
-from fire_agent_demo.config.validation import (
-    RuntimeConfigValidationError,
+    canonical_config_json,
+    config_fingerprint,
+    load_runtime_config,
     validate_runtime_config,
     validate_runtime_config_dict,
 )

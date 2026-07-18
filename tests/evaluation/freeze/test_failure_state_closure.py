@@ -8,11 +8,11 @@ from unittest.mock import patch
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
     validate_freeze_status_consistency,
 )
-from fire_agent_demo.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
-from fire_agent_demo.evaluation.freeze.publish_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
+from fire_agent_demo.control_planes.evaluation.freeze.publish_validator import (
     PublishMapping,
     transactional_publish_batch,
 )
@@ -186,7 +186,7 @@ def test_cleanup_temp_exception_returns_rollback_failed(tmp_path: Path):
         return []
 
     with patch(
-        "fire_agent_demo.evaluation.freeze.publish_validator._cleanup_temps",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator._cleanup_temps",
         side_effect=OSError("temp cleanup failed"),
     ):
         report = transactional_publish_batch(
@@ -218,7 +218,7 @@ def test_lock_release_exception_does_not_escape(tmp_path: Path, monkeypatch):
         raise RuntimeError("lock release exploded")
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.publish_validator.release_publish_lock",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator.release_publish_lock",
         _boom,
     )
     report = transactional_publish_batch(

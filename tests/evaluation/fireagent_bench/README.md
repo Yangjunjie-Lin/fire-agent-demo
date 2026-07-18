@@ -11,7 +11,7 @@ Latest local test status is recorded in
 Follow-up backlog items are tracked in
 [`artifacts/fireagent_bench_v1/paper/reports/backlog.md`](../../../../artifacts/fireagent_bench_v1/paper/reports/backlog.md).
 
-**Pipeline note (route-first):** the mainline runner now plans with SAFE-Router before executing selected 4A/4B/4C modules (`execution_controller.py`). Skipped layers keep `call_count=0` and do not fall back to default mock state.
+**Pipeline note (route-first):** the mainline runner now plans with SAFE-Router before executing selected Normative Rule Context/Knowledge-Evidence Context/Operational State Context modules (`execution_controller.py`). Skipped layers keep `call_count=0` and do not fall back to default mock state.
 
 **Interop:** external baselines should use system-neutral `firebench-interop-v1` (`docs/en/evaluation/fireagent_bench/firebench_interop_v1.md`). Track A compares shared outcomes; Track B is ours-only internals.
 
@@ -81,9 +81,9 @@ changing their upstream decision logic.
 
 Legacy shorthand mapping:
 
-- 4A = `rule_evidence_layer`
-- 4B = `knowledge_evidence_layer`
-- 4C = `dynamic_state_layer`
+- Normative Rule Context = `rule_evidence_layer`
+- Knowledge-Evidence Context = `knowledge_evidence_layer`
+- Operational State Context = `dynamic_state_layer`
 
 The benchmark keeps these shorthand names only as legacy aliases. All
 benchmark-facing schemas, prediction traces, tables, and reports use the

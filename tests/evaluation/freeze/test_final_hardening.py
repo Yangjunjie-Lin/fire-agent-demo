@@ -7,22 +7,22 @@ from unittest.mock import patch
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.publish_lock import (
+from fire_agent_demo.control_planes.evaluation.freeze.publish_lock import (
     acquire_publish_lock,
     release_publish_lock,
 )
-from fire_agent_demo.evaluation.freeze.publish_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.publish_validator import (
     PublishMapping,
     PublishItemState,
     cleanup_backups,
     digest_path,
     transactional_publish_batch,
 )
-from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.effective_contract import (
     RequiredLayersConfig,
     validate_effective_experiment_contract,
 )
-from fire_agent_demo.resources.disabled_resources import normalize_disabled_resources
+from fire_agent_demo.shared.resources.disabled_resources import normalize_disabled_resources
 
 
 def _write_dir(base: Path, name: str, content: str = "payload") -> Path:
@@ -39,7 +39,7 @@ def test_cleanup_failure_returns_passed_with_cleanup_warning(tmp_path: Path):
     (dest / "old.txt").write_text("old", encoding="utf-8")
 
     with patch(
-        "fire_agent_demo.evaluation.freeze.publish_validator._remove_path",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator._remove_path",
         side_effect=OSError("forced cleanup failure"),
     ):
         report = transactional_publish_batch(
@@ -103,7 +103,7 @@ def test_digest_mismatch_on_destination_triggers_rollback(tmp_path: Path, monkey
         return real_digest(path)
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.publish_validator.digest_path",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator.digest_path",
         fake_digest,
     )
     report = transactional_publish_batch(
@@ -116,7 +116,7 @@ def test_digest_mismatch_on_destination_triggers_rollback(tmp_path: Path, monkey
 
 def test_disabled_resource_aliases_normalize_equivalently():
     variants = [
-        ["4A"],
+        ["Normative Rule Context"],
         ["4a"],
         ["rules"],
         ["rule-layer"],
@@ -179,7 +179,7 @@ def test_cleanup_backups_retries_and_reports(tmp_path: Path):
         destination_swapped=True,
     )
     with patch(
-        "fire_agent_demo.evaluation.freeze.publish_validator._remove_path",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator._remove_path",
         side_effect=OSError("denied"),
     ):
         ok, errors = cleanup_backups([state], transaction_id="tx123", retries=2)

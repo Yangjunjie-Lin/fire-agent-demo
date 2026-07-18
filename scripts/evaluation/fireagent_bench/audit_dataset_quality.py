@@ -11,9 +11,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
-from fire_agent_demo.evaluation.fireagent_bench.validation.dataset_quality import audit_cases
-from fire_agent_demo.evaluation.freeze.path_roots import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_jsonl
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.validation.dataset_quality import audit_cases
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,

@@ -18,14 +18,14 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.interop.method_run_manifest import (
+from fire_agent_demo.control_planes.evaluation.interop.method_run_manifest import (
     build_method_run_manifest,
     controlled_metadata_complete,
     is_mock_method_run,
     sha256_file,
     write_method_run_manifest,
 )
-from fire_agent_demo.evaluation.freeze.path_roots import (
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,

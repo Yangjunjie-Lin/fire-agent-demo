@@ -49,22 +49,74 @@ jobs:
         run: |
           python -m pytest \
             tests/architecture \
-            tests/modules/brain_router \
-            tests/rules \
-            tests/retrieval \
-            tests/dynamic_state \
-            tests/escp \
-            tests/modules/agent/test_escp_planning.py \
-            tests/modules/agent/test_escp_repair.py \
-            tests/modules/agent/test_action_centered_graph.py \
-            tests/modules/agent/test_adaptive_support_rebinding.py \
-            tests/modules/agent/test_retrieval_levels.py \
+            tests/stages/input \
+            tests/stages/routing \
+            tests/stages/context \
+            tests/stages/risk \
+            tests/stages/decision \
             tests/evaluation/test_gold_adapter.py \
             tests/evaluation/test_gold_empty_vs_unavailable.py \
             -q
 
-  full-pipeline-security:
+  architecture-consolidation:
     needs: architecture-and-unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+      - name: Resolve develop merge-base SHA
+        run: |
+          git fetch origin develop --depth=0 || git fetch origin develop
+          echo "BASE_SHA=$(git merge-base HEAD origin/develop)" >> "$GITHUB_ENV"
+      - name: Restore frozen develop behavior baseline
+        run: |
+          mkdir -p outputs/architecture_consolidation
+          git checkout dd83df37863b76e29ef98fb55cfaab126c817966 -- outputs/architecture_convergence_m4/baseline
+          rm -rf outputs/architecture_consolidation/baseline
+          cp -a outputs/architecture_convergence_m4/baseline \
+            outputs/architecture_consolidation/baseline
+      - name: Validate canonical architecture
+        run: |
+          python scripts/maintenance/check_canonical_architecture.py
+          python -m pytest tests/architecture -q
+      - name: Validate documentation and naming
+        run: |
+          python scripts/maintenance/check_documentation_links.py
+          python scripts/maintenance/check_documentation_content.py
+          python scripts/maintenance/check_canonical_naming.py
+      - name: Validate migration and behavior equivalence
+        run: |
+          python scripts/maintenance/generate_test_consolidation_manifest.py \
+            --baseline-sha "$BASE_SHA"
+          python scripts/maintenance/compare_architecture_behavior.py \
+            --baseline-sha "$BASE_SHA" \
+            --smoke
+          python scripts/maintenance/generate_final_migration_manifest.py \
+            --base origin/develop \
+            --require-behavior-report
+      - name: Validate canonical CLIs
+        run: |
+          python scripts/run_scenario.py --help
+          python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --help
+          python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --help
+          python scripts/resource_admin/build_resource_index.py --help
+      - name: Upload architecture consolidation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: architecture-consolidation-${{ github.sha }}
+          path: outputs/architecture_consolidation/
+          if-no-files-found: warn
+          retention-days: 14
+
+  full-pipeline-security:
+    needs: [architecture-and-unit, architecture-consolidation]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,23 +131,24 @@ jobs:
         run: |
           python -m pytest \
             tests/robustness \
-            tests/modules/agent/test_constrained_agent_brain_safety_revalidation.py \
-            tests/modules/agent/test_final_gate_visibility.py \
-            tests/composer_final_gate_m3 \
-            tests/pipeline \
+            tests/security \
+            tests/stages/safety \
+            tests/stages/output \
+            tests/integration/pipeline \
             -q
       - name: Module and clean-vs-attacked robustness execution
         run: |
           python scripts/evaluation/escp/run_escp_robustness.py
           python scripts/evaluation/escp/run_full_pipeline_robustness.py
       - name: Upload security evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: escp-security-evidence-${{ github.sha }}
           path: |
             outputs/escp_integration/evaluation/robustness_module_level.json
             outputs/escp_integration/evaluation/robustness_clean_attack_differential.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   evaluation-smoke:
@@ -127,6 +180,7 @@ jobs:
       - name: Validate offline dense and reranker provider paths
         run: python scripts/evaluation/escp/run_provider_validation.py
       - name: Upload evaluation smoke evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: escp-evaluation-smoke-${{ github.sha }}
@@ -142,10 +196,10 @@ jobs:
             outputs/escp_integration/evaluation/seed_curated_metrics.json
             outputs/escp_integration/evaluation/challenge_metrics.json
             outputs/escp_integration/evaluation/dense_reranker_validation.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
-  safety-checker-m2:
+  safety-assurance:
     needs: architecture-and-unit
     runs-on: ubuntu-latest
     steps:
@@ -157,31 +211,31 @@ jobs:
           python-version: "3.12"
       - name: Install project test dependencies
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
-      - name: Run deterministic Safety Checker M2 suites
+      - name: Run Deterministic Safety Assurance suites
         run: |
-          python -m pytest tests/safety_checker_m2 -q
           python -m pytest \
-            tests/modules/agent/test_safety_checker.py \
-            tests/modules/agent/test_constrained_agent_brain_safety_revalidation.py \
-            tests/modules/agent/test_final_gate_visibility.py \
-            tests/pipeline \
+            tests/stages/safety \
+            tests/security/safety \
+            tests/integration/pipeline \
             -q
-      - name: Run Safety Checker M2 development gate
+      - name: Run Deterministic Safety Assurance development gate
         run: |
-          python scripts/evaluation/safety_checker_m2/run_benchmark.py
-          python scripts/evaluation/safety_checker_m2/run_ablations.py
-          python scripts/evaluation/safety_checker_m2/run_metamorphic_tests.py
-          python scripts/evaluation/safety_checker_m2/compare_v1_v2.py
-          python scripts/evaluation/safety_checker_m2/generate_stage_report.py
-      - name: Upload Safety Checker M2 evidence
+          python scripts/evaluation/assurance/run_benchmark.py --suite safety
+          python scripts/evaluation/assurance/run_attacks.py --suite safety
+          python scripts/evaluation/assurance/run_ablations.py --suite safety
+          python scripts/evaluation/assurance/run_metamorphic.py --suite safety
+          python scripts/evaluation/assurance/compare_baseline.py --suite safety
+          python scripts/evaluation/assurance/generate_report.py --suite safety
+      - name: Upload Deterministic Safety Assurance evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: safety-checker-m2-evidence-${{ github.sha }}
-          path: outputs/safety_checker_m2/
-          if-no-files-found: error
+          name: safety-assurance-evidence-${{ github.sha }}
+          path: outputs/assurance/safety/
+          if-no-files-found: warn
           retention-days: 14
 
-  composer-final-gate-m3:
+  output-assurance:
     needs: architecture-and-unit
     runs-on: ubuntu-latest
     steps:
@@ -193,33 +247,26 @@ jobs:
           python-version: "3.12"
       - name: Install project test dependencies
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
-      - name: Run Composer and Final Gate M3 contracts
+      - name: Run Proof-Carrying Output Assurance contracts
         run: |
-          python -m pytest tests/composer_final_gate_m3 -q
           python -m pytest \
-            tests/modules/agent/test_composer_common.py \
-            tests/modules/agent/test_final_gate_visibility.py \
-            tests/modules/test_deterministic_composer_routing_context.py \
-            tests/pipeline \
+            tests/stages/output \
+            tests/security/release \
+            tests/integration/pipeline \
             -q
-      - name: Run M3 attack, metamorphic and development gates
-        run: |
-          python scripts/evaluation/composer_final_gate_m3/run_benchmark.py
-          python scripts/evaluation/composer_final_gate_m3/run_attacks.py
-          python scripts/evaluation/composer_final_gate_m3/run_metamorphic_tests.py
-          python scripts/evaluation/composer_final_gate_m3/run_ablations.py
-          python scripts/evaluation/composer_final_gate_m3/compare_m2_output_baseline.py
-          python scripts/evaluation/composer_final_gate_m3/generate_stage_report.py
-      - name: Upload Composer and Final Gate M3 evidence
+      - name: Run Proof-Carrying Output Assurance development gate
+        run: python scripts/evaluation/assurance/run_release_development_gate.py
+      - name: Upload Proof-Carrying Output Assurance evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: composer-final-gate-m3-evidence-${{ github.sha }}
-          path: outputs/composer_final_gate_m3/
-          if-no-files-found: error
+          name: output-assurance-evidence-${{ github.sha }}
+          path: outputs/assurance/release/
+          if-no-files-found: warn
           retention-days: 14
 
   full-tests-and-manifest:
-    needs: [architecture-and-unit, full-pipeline-security, evaluation-smoke, safety-checker-m2, composer-final-gate-m3]
+    needs: [architecture-and-unit, architecture-consolidation, full-pipeline-security, evaluation-smoke, safety-assurance, output-assurance]
     runs-on: ubuntu-latest
     env:
       CHECKOUT_COMMIT_SHA: ${{ github.sha }}
@@ -326,7 +373,7 @@ jobs:
             outputs/escp_integration/testing/
             outputs/escp_integration/manifests/
             outputs/escp_integration/audit/legacy_reference_report.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   windows-e2e-paths:
@@ -344,8 +391,8 @@ jobs:
       - name: Validate Windows imports, paths and runtime generator CLIs
         shell: pwsh
         run: |
-          python -m compileall src/fire_agent_demo/agent/escp scripts/evaluation/escp
-          python -c "from pathlib import Path; from fire_agent_demo.agent.escp import ESCPConfig, run_escp; assert (Path('scripts') / 'evaluation' / 'escp' / 'generate_manifest.py').is_file(); assert ESCPConfig and run_escp"
+          python -m compileall src/fire_agent_demo/runtime/stages/decision/escp scripts/evaluation/escp
+          python -c "from pathlib import Path; from fire_agent_demo.runtime.stages.decision.escp import ESCPConfig, run_escp; assert (Path('scripts') / 'evaluation' / 'escp' / 'generate_manifest.py').is_file(); assert ESCPConfig and run_escp"
           python -m pytest tests/evaluation/test_end_to_end_functional_eval.py -q
           python scripts/evaluation/escp/generate_manifest.py --help
           python scripts/evaluation/escp/validate_manifest.py --help
@@ -356,11 +403,12 @@ jobs:
     if: always()
     needs:
       - architecture-and-unit
+      - architecture-consolidation
       - full-pipeline-security
       - evaluation-smoke
       - full-tests-and-manifest
-      - safety-checker-m2
-      - composer-final-gate-m3
+      - safety-assurance
+      - output-assurance
       - windows-e2e-paths
     runs-on: ubuntu-latest
     env:

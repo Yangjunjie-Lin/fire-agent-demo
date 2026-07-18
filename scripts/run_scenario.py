@@ -24,7 +24,7 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.scenario_runner import (  # noqa: E402
+from fire_agent_demo.control_planes.scenario_runner import (  # noqa: E402
     EXIT_API,
     EXIT_CLI,
     EXIT_EVAL,

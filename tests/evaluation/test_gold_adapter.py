@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.escp.case_metrics import evaluate_case_metrics
-from fire_agent_demo.evaluation.fireagent_bench.gold_adapter import GoldAdaptationError, adapt_gold
+from fire_agent_demo.control_planes.evaluation.escp.case_metrics import evaluate_case_metrics
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.gold_adapter import GoldAdaptationError, adapt_gold
 
 
 ROOT = Path(__file__).resolve().parents[2]

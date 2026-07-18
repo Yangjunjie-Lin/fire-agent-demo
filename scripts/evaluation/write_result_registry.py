@@ -13,7 +13,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
     PAPER_ARTIFACT_MANIFEST,
     PAPER_MANIFESTS_DIR,
     PAPER_REPORTS_DIR,
@@ -22,17 +22,17 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (  # 
     SEED_CURATED_EVAL,
     TEST_PUBLIC_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.reporting.result_registry import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.result_registry import (  # noqa: E402
     build_result_registry,
     git_head,
     sha256_file,
     update_summary_file,
     write_result_registry,
 )
-from fire_agent_demo.evaluation.fireagent_bench.scoring.metrics import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.metrics import (  # noqa: E402
     FIREAGENT_BENCH_METRIC_VERSION,
 )
-from fire_agent_demo.evaluation.freeze.path_roots import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (  # noqa: E402
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,

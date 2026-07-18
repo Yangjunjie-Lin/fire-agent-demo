@@ -1,4 +1,4 @@
-from fire_agent_demo.evaluation.escp.readiness import resolve_readiness_status
+from fire_agent_demo.control_planes.evaluation.escp.readiness import resolve_readiness_status
 
 
 def test_successful_required_ci_jobs_are_ready_for_development_merge():

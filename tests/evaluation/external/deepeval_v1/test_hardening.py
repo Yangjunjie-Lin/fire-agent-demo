@@ -8,25 +8,25 @@ from types import SimpleNamespace
 import pytest
 from jsonschema.exceptions import ValidationError
 
-from fire_agent_demo.evaluation.external.deepeval_v1.adapter import import_external_baseline
-from fire_agent_demo.evaluation.external.deepeval_v1.case_builder import normalize_case
-from fire_agent_demo.evaluation.external.deepeval_v1.config import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.adapter import import_external_baseline
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.case_builder import normalize_case
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.config import (
     build_effective_config,
     config_sha256,
     load_config,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.contracts import ContractError
-from fire_agent_demo.evaluation.external.deepeval_v1.io import read_json, read_jsonl, write_jsonl
-from fire_agent_demo.evaluation.external.deepeval_v1.metrics import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.contracts import ContractError
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.io import read_json, read_jsonl, write_jsonl
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.metrics import (
     get_metric_definition,
     rubric_hashes,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.models import MetricResult
-from fire_agent_demo.evaluation.external.deepeval_v1.providers.mock_judge import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.models import MetricResult
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.providers.mock_judge import (
     MockEvaluation,
     MockRateLimitError,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.runner import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.runner import (
     JudgeCache,
     _cache_key,
     _evaluate_metric,
@@ -51,7 +51,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 def test_git_state_has_stable_branch_identity_for_detached_checkout(
     tmp_path, monkeypatch, ci_environment, expected_branch
 ) -> None:
-    import fire_agent_demo.evaluation.external.deepeval_v1.io as io
+    import fire_agent_demo.control_planes.evaluation.external.deepeval_v1.io as io
 
     for name in (
         "GITHUB_HEAD_REF",
@@ -326,7 +326,7 @@ def test_cache_identity_changes_with_effective_config_and_top_k(tmp_path) -> Non
 def test_manifest_uses_effective_judge_identity_without_network(
     tmp_path, canonical_case, external_prediction, monkeypatch
 ) -> None:
-    import fire_agent_demo.evaluation.external.deepeval_v1.runner as runner
+    import fire_agent_demo.control_planes.evaluation.external.deepeval_v1.runner as runner
 
     class IdentityJudge:
         adapter = "openai_compatible"
@@ -390,7 +390,7 @@ def test_manifest_uses_effective_judge_identity_without_network(
 def test_schema_failure_writes_failed_manifest_without_completed_report(
     tmp_path, canonical_case, external_prediction, monkeypatch
 ) -> None:
-    import fire_agent_demo.evaluation.external.deepeval_v1.runner as runner
+    import fire_agent_demo.control_planes.evaluation.external.deepeval_v1.runner as runner
 
     monkeypatch.setattr(
         runner,

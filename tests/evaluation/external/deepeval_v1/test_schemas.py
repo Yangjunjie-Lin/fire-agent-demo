@@ -6,9 +6,9 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from fire_agent_demo.evaluation.external.deepeval_v1.case_builder import normalize_case
-from fire_agent_demo.evaluation.external.deepeval_v1.io import read_json, read_jsonl
-from fire_agent_demo.evaluation.external.deepeval_v1.schema_validation import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.case_builder import normalize_case
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.io import read_json, read_jsonl
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.schema_validation import (
     ExternalEvaluationContractValidator,
 )
 

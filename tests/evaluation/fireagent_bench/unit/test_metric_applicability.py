@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
 
 
 def test_empty_action_gold_is_not_applicable(valid_case, valid_prediction):

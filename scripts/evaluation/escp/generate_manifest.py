@@ -8,7 +8,7 @@ from typing import Any
 
 from _bootstrap import ROOT
 
-from fire_agent_demo.evaluation.escp.manifest import build_manifest, validate_manifest_traceability
+from fire_agent_demo.control_planes.evaluation.escp.manifest import build_manifest, validate_manifest_traceability
 
 
 def _write(path: Path, payload: Any) -> None:

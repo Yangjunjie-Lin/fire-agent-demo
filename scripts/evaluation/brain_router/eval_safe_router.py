@@ -15,9 +15,9 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.agent.behavior import prepare_incident_shell  # noqa: E402
-from fire_agent_demo.input import canonicalize_input  # noqa: E402
-from fire_agent_demo.safe_router import build_routing_plan  # noqa: E402
+from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell  # noqa: E402
+from fire_agent_demo.runtime.stages.input import canonicalize_input  # noqa: E402
+from fire_agent_demo.runtime.stages.routing import build_routing_plan  # noqa: E402
 
 
 DEFAULT_CASES = REPO_ROOT / "tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl"

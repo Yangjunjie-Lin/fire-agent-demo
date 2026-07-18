@@ -12,19 +12,19 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (  # noqa: E402
     PAPER_REPORTS_DIR,
     SEED_CURATED_CASES,
     SEED_CURATED_RESULTS_DIR,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json  # noqa: E402
-from fire_agent_demo.evaluation.module_tracks.benefit import benefit_vector  # noqa: E402
-from fire_agent_demo.evaluation.module_tracks.registry import TRACKS  # noqa: E402
-from fire_agent_demo.evaluation.module_tracks.report_builder import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_json  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.module_tracks.benefit import benefit_vector  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.module_tracks.registry import TRACKS  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.module_tracks.report_builder import (  # noqa: E402
     build_module_level_report,
     build_track_report,
 )
-from fire_agent_demo.evaluation.freeze.path_roots import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (  # noqa: E402
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     ARCHIVE_SEED_40_DIR,
     PAPER_STYLE_REPORT,
     SEED_CURATED_CASE_COUNT,
@@ -18,7 +18,7 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_RESULTS_DIR,
     SEED_CURATED_TABLES_DIR,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json, read_jsonl
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_json, read_jsonl
 
 
 def _case_count_from_eval(path: Path) -> int:

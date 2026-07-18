@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.core.taxonomy import canonicalize_gold_case
+from fire_agent_demo.shared.identifiers.taxonomy import canonicalize_gold_case
 
 
 def test_legacy_gold_labels_are_canonicalized_and_unmapped_preserved(valid_case):

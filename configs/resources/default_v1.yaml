@@ -1,4 +1,4 @@
-# Development FireAgent resource bundle for current processed 4A/4B assets.
+# Development FireAgent resource bundle for current processed normative-rule / knowledge-evidence assets.
 # Current processed rule/triple records carry review_status=candidate, so
 # allow_unreviewed_assets remains true until formal reviewed corpora land.
 # Not eligible for formal paper results. Use formal_reviewed_v1.yaml for that.

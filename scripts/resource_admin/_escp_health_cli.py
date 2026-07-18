@@ -10,8 +10,10 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from fire_agent_demo.resources.health import build_resource_health_report
-from fire_agent_demo.resources.loader import load_resource_bundle
+from fire_agent_demo.control_planes.resource_admin.resource_health import (
+    build_resource_health_report,
+)
+from fire_agent_demo.shared.resources.loader import load_resource_bundle
 
 
 def main(default_scope: str = "all") -> int:

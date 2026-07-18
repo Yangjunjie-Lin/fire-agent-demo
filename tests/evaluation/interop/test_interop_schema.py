@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
 )
 

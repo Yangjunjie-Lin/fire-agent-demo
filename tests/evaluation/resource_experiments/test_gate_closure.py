@@ -6,23 +6,23 @@ from types import SimpleNamespace
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.experiment_manifest_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.experiment_manifest_validator import (
     validate_experiment_manifest,
 )
-from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
     validate_freeze_status_consistency,
 )
-from fire_agent_demo.evaluation.freeze.performance_integrity_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.performance_integrity_validator import (
     validate_performance_integrity,
 )
-from fire_agent_demo.evaluation.resource_experiments.effective_contract import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.effective_contract import (
     audit_dynamic_state_coverage,
     build_formal_ineligibility_reasons,
     compute_final_formal_eligible,
     validate_post_execution_integrity,
 )
-from fire_agent_demo.resources.manifest import build_resource_manifest
-from fire_agent_demo.scenario_runner.inputs import (
+from fire_agent_demo.shared.resources.manifest import build_resource_manifest
+from fire_agent_demo.control_planes.scenario_runner.inputs import (
     resolve_bundle_default_dynamic_state,
 )
 
@@ -344,8 +344,8 @@ def test_failure_count_inconsistency_fails_performance_integrity():
 
 
 def test_parent_evidence_and_triple_sha_independent(tmp_path):
-    from fire_agent_demo.resources import load_resource_bundle
-    from tests.resources.test_resource_bundle import _minimal_bundle_yaml, _write_jsonl
+    from fire_agent_demo.shared.resources import load_resource_bundle
+    from tests.integration.control_planes.resources.test_resource_bundle import _minimal_bundle_yaml, _write_jsonl
     import tempfile
     from pathlib import Path
 

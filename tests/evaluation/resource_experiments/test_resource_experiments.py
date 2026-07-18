@@ -6,17 +6,17 @@ from pathlib import Path
 import pytest
 import yaml
 
-from fire_agent_demo.evaluation.resource_experiments.checkpointing import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.checkpointing import (
     ResumeMismatchError,
     build_resume_fingerprints,
     validate_resume_fingerprints,
 )
-from fire_agent_demo.evaluation.resource_experiments.config import load_experiment_config
-from fire_agent_demo.evaluation.resource_experiments.performance import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.config import load_experiment_config
+from fire_agent_demo.control_planes.evaluation.resource_experiments.performance import (
     build_performance_summary,
     percentile,
 )
-from fire_agent_demo.evaluation.resource_experiments.scheduling import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.scheduling import (
     case_shard_index,
     run_indexed,
     select_shard,
@@ -199,7 +199,7 @@ def test_max_cases_smoke(tmp_path: Path) -> None:
     }
     config_path.write_text(yaml.safe_dump(payload), encoding="utf-8")
     experiment = load_experiment_config(config_path, max_cases=3, workers=1)
-    from fire_agent_demo.evaluation.resource_experiments.runner import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (
         run_resource_experiment,
     )
 
@@ -305,15 +305,15 @@ def test_api_mode_forces_workers_one(tmp_path: Path) -> None:
 
 
 def test_resource_ablation_filters_in_memory() -> None:
-    from fire_agent_demo.evaluation.resource_experiments.config import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.config import (
         RESOURCE_ABLATION_PRESETS,
         resolve_disabled_resources,
     )
-    from fire_agent_demo.evaluation.resource_experiments.runner import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (
         apply_resource_ablation,
         compute_effective_resource_fingerprint,
     )
-    from fire_agent_demo.resources import load_resource_bundle
+    from fire_agent_demo.shared.resources import load_resource_bundle
 
     disabled = resolve_disabled_resources(
         experiment_type="resource_ablation",
@@ -388,7 +388,7 @@ def _write_tiny_experiment(
 
 
 def test_warmup_preserves_full_dataset(tmp_path: Path) -> None:
-    from fire_agent_demo.evaluation.resource_experiments.runner import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (
         build_experiment_work_items,
         run_resource_experiment,
     )
@@ -415,7 +415,7 @@ def test_warmup_preserves_full_dataset(tmp_path: Path) -> None:
 
 
 def test_warmup_not_in_predictions(tmp_path: Path) -> None:
-    from fire_agent_demo.evaluation.resource_experiments.runner import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (
         run_resource_experiment,
     )
 
@@ -449,7 +449,7 @@ def test_warmup_not_in_predictions(tmp_path: Path) -> None:
 
 
 def test_repetition_execution_ids_unique(tmp_path: Path) -> None:
-    from fire_agent_demo.evaluation.resource_experiments.runner import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (
         build_experiment_work_items,
         run_resource_experiment,
     )
@@ -500,14 +500,14 @@ def test_repetition_execution_ids_unique(tmp_path: Path) -> None:
 
 
 def test_ablation_effective_sha_differs() -> None:
-    from fire_agent_demo.evaluation.resource_experiments.config import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.config import (
         resolve_disabled_resources,
     )
-    from fire_agent_demo.evaluation.resource_experiments.runner import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (
         apply_resource_ablation,
         compute_effective_resource_fingerprint,
     )
-    from fire_agent_demo.resources import load_resource_bundle
+    from fire_agent_demo.shared.resources import load_resource_bundle
 
     bundle = load_resource_bundle(REPO_ROOT / "configs/resources/default_v1.yaml")
     parent_sha = str((bundle.manifest or {}).get("resource_bundle_sha256") or "")
@@ -546,10 +546,10 @@ def test_ablation_effective_sha_differs() -> None:
 
 
 def test_resume_uses_execution_id(tmp_path: Path) -> None:
-    from fire_agent_demo.evaluation.resource_experiments.checkpointing import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.checkpointing import (
         CheckpointStore,
     )
-    from fire_agent_demo.evaluation.resource_experiments.runner import (
+    from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (
         run_resource_experiment,
     )
 

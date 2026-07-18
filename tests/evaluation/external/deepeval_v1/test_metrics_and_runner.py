@@ -3,16 +3,16 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
-from fire_agent_demo.evaluation.external.deepeval_v1.config import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.config import (
     build_effective_config,
     load_config,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.io import read_jsonl, write_jsonl
-from fire_agent_demo.evaluation.external.deepeval_v1.metrics import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.io import read_jsonl, write_jsonl
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.metrics import (
     get_metric_definition,
     rubric_hashes,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.runner import run_evaluation
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.runner import run_evaluation
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]

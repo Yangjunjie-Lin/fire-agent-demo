@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from fire_agent_demo.evaluation.escp.case_metrics import evaluate_case_metrics
+from fire_agent_demo.control_planes.evaluation.escp.case_metrics import evaluate_case_metrics
 
 
 ROOT = Path(__file__).resolve().parents[2]

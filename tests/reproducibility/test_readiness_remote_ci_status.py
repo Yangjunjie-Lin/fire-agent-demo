@@ -1,4 +1,4 @@
-from fire_agent_demo.evaluation.escp.readiness import resolve_remote_ci_status
+from fire_agent_demo.control_planes.evaluation.escp.readiness import resolve_remote_ci_status
 
 
 def test_remote_ci_status_truth_table():

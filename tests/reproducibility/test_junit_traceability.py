@@ -1,7 +1,7 @@
 import hashlib
 import xml.etree.ElementTree as ET
 
-from fire_agent_demo.evaluation.escp.manifest import parse_junit
+from fire_agent_demo.control_planes.evaluation.escp.manifest import parse_junit
 
 
 def _junit(path, sha):

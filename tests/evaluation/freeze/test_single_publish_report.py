@@ -8,10 +8,10 @@ from unittest.mock import patch
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
     validate_freeze_status_consistency_paths,
 )
-from fire_agent_demo.evaluation.freeze.publish_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.publish_validator import (
     PublishMapping,
     transactional_publish_batch,
     transactional_publish_one,
@@ -153,7 +153,7 @@ def test_transactional_publish_one_rollback_failed_full_report(tmp_path: Path):
         return ["forced dest failure"]
 
     with patch(
-        "fire_agent_demo.evaluation.freeze.publish_validator._cleanup_temps",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator._cleanup_temps",
         side_effect=OSError("temp cleanup failed"),
     ):
         report = transactional_publish_one(src, dest, validate_dest=validate_dest, use_lock=False)
@@ -175,7 +175,7 @@ def test_transactional_publish_one_lock_warning_preserves_lock_release_error(
         raise RuntimeError("lock release exploded")
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.publish_validator.release_publish_lock",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator.release_publish_lock",
         _boom,
     )
     report = transactional_publish_one(src, dest, use_lock=True, repo_root=tmp_path)
@@ -190,7 +190,7 @@ def test_transactional_publish_one_cleanup_warning_preserves_backup_fields(tmp_p
     dest.mkdir(parents=True)
     (dest / "old.txt").write_text("old", encoding="utf-8")
     with patch(
-        "fire_agent_demo.evaluation.freeze.publish_validator._remove_path",
+        "fire_agent_demo.control_planes.evaluation.freeze.publish_validator._remove_path",
         side_effect=OSError("forced cleanup failure"),
     ):
         report = transactional_publish_one(src, dest, use_lock=False)

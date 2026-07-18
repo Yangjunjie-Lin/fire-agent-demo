@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     CHALLENGE_CASES,
     TEST_PUBLIC_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
-from fire_agent_demo.evaluation.fireagent_bench.execution.runner import run_benchmark
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_jsonl
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.runner import run_benchmark
 
 
 def test_runner_smoke_uses_real_full_pipeline():

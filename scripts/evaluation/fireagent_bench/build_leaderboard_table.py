@@ -11,12 +11,12 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     LEGACY_PUBLIC_RESULTS_DIR,
     PAPER_TABLES_DIR,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json
-from fire_agent_demo.evaluation.fireagent_bench.reporting.tables import write_table_artifacts
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_json
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.tables import write_table_artifacts
 
 
 DEFAULT_RESULTS = LEGACY_PUBLIC_RESULTS_DIR

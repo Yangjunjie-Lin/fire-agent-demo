@@ -5,7 +5,7 @@ import json
 
 from _bootstrap import ROOT
 
-from fire_agent_demo.evaluation.escp.full_pipeline_robustness import (
+from fire_agent_demo.control_planes.evaluation.escp.full_pipeline_robustness import (
     build_full_pipeline_attack_cases,
     execute_full_pipeline_attack,
 )

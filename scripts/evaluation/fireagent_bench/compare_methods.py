@@ -11,21 +11,21 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     LEGACY_PUBLIC_RESULTS_DIR,
     PAPER_TABLES_DIR,
     TEST_PUBLIC_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json, read_jsonl, write_json
-from fire_agent_demo.evaluation.fireagent_bench.execution.runner import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_json, read_jsonl, write_json
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.runner import (
     SUPPORTED_METHODS,
     run_methods,
 )
-from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import is_causal_method
-from fire_agent_demo.evaluation.fireagent_bench.reporting.result_registry import attach_causal_reference
-from fire_agent_demo.evaluation.fireagent_bench.reporting.tables import write_table_artifacts
-from fire_agent_demo.evaluation.freeze.path_roots import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.methods.causal_ablations import is_causal_method
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.result_registry import attach_causal_reference
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.tables import write_table_artifacts
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,

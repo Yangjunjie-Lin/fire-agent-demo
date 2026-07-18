@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fire_agent_demo.evaluation.escp.integration_lineage import (
+from fire_agent_demo.control_planes.evaluation.escp.integration_lineage import (
     integration_lineage_sha256,
     load_integration_lineage,
     validate_integration_lineage,
@@ -43,7 +43,8 @@ def test_historical_lineage_does_not_require_git_object_database_access():
     payload = load_integration_lineage(LINEAGE)
     assert validate_integration_lineage(payload) == []
     source = (
-        ROOT / "src/fire_agent_demo/evaluation/escp/integration_lineage.py"
+        ROOT
+        / "src/fire_agent_demo/control_planes/evaluation/escp/integration_lineage.py"
     ).read_text(encoding="utf-8")
     assert "subprocess" not in source
     assert "git cat-file" not in source

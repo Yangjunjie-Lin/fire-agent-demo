@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.execution.runner import extract_prediction_trace
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.runner import extract_prediction_trace
 
 
 SEED = SEED_CURATED_CASES

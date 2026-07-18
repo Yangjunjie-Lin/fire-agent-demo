@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.methods.baselines import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.methods.baselines import (
     BASELINE_METHODS,
     baseline_metadata,
 )

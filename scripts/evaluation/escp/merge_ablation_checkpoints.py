@@ -8,7 +8,7 @@ from typing import Any
 
 from _bootstrap import ROOT
 
-from fire_agent_demo.evaluation.escp.methods import IMPLEMENTED_CAUSAL_RUNNERS
+from fire_agent_demo.control_planes.evaluation.escp.methods import IMPLEMENTED_CAUSAL_RUNNERS
 
 
 def _fingerprint(payload: Any) -> str:

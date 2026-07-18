@@ -9,16 +9,16 @@ from typing import Any
 
 from _bootstrap import ROOT
 
-from fire_agent_demo.config import config_fingerprint, load_runtime_config
-from fire_agent_demo.evaluation.escp.case_metrics import evaluate_case_metrics
-from fire_agent_demo.evaluation.escp.split_metrics import (
+from fire_agent_demo.shared.config import config_fingerprint, load_runtime_config
+from fire_agent_demo.control_planes.evaluation.escp.case_metrics import evaluate_case_metrics
+from fire_agent_demo.control_planes.evaluation.escp.split_metrics import (
     aggregate_metrics,
     build_split_capability_report,
     file_sha256,
     load_cases,
 )
-from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
-from fire_agent_demo.resources.loader import load_resource_bundle
+from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
+from fire_agent_demo.shared.resources.loader import load_resource_bundle
 
 
 def _write(path: Path, payload: Any) -> None:

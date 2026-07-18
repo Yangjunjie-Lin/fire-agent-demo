@@ -1,16 +1,23 @@
-"""FireAgent Resource Bundle infrastructure."""
+"""Deprecated resource-bundle import path."""
 
-from __future__ import annotations
+from fire_agent_demo.compatibility import warn_deprecated_import
 
-from fire_agent_demo.resources.loader import load_resource_bundle
-from fire_agent_demo.resources.manifest import build_resource_manifest
-from fire_agent_demo.resources.health import assert_resource_health, build_resource_health_report
-from fire_agent_demo.resources.validation import validate_resource_bundle
+warn_deprecated_import("fire_agent_demo.resources", "fire_agent_demo.shared.resources")
+
+from fire_agent_demo.shared.resources import (
+    build_resource_manifest,
+    load_resource_bundle,
+    validate_resource_bundle,
+)
+from fire_agent_demo.control_planes.resource_admin.resource_health import (
+    assert_resource_health,
+    build_resource_health_report,
+)
 
 __all__ = [
-    "build_resource_manifest",
-    "build_resource_health_report",
     "assert_resource_health",
+    "build_resource_health_report",
+    "build_resource_manifest",
     "load_resource_bundle",
     "validate_resource_bundle",
 ]

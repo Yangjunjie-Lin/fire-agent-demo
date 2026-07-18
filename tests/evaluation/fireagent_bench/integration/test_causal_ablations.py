@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.methods.causal_ablations import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.methods.causal_ablations import (
     CAUSAL_METHOD_IDS,
     causal_result_metadata,
     is_causal_method,
 )
-from fire_agent_demo.evaluation.fireagent_bench.execution.runner import SUPPORTED_METHODS
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.runner import SUPPORTED_METHODS
 
 
 def test_causal_methods_are_registered_separately_from_trace_intervention():

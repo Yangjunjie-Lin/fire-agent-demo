@@ -13,5 +13,8 @@ def test_ci_validates_checked_in_lineage_without_fetching_legacy_branch():
 
 
 def test_manifest_runtime_does_not_resolve_legacy_remote_branch():
-    source = (ROOT / "src/fire_agent_demo/evaluation/escp/manifest.py").read_text(encoding="utf-8")
+    source = (
+        ROOT
+        / "src/fire_agent_demo/control_planes/evaluation/escp/manifest.py"
+    ).read_text(encoding="utf-8")
     assert "origin/codex/escp-completion" not in source

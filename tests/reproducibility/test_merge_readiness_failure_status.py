@@ -1,4 +1,4 @@
-from fire_agent_demo.evaluation.escp.readiness import (
+from fire_agent_demo.control_planes.evaluation.escp.readiness import (
     _validate_artifact_hash,
     _validate_provider,
     _validate_required_jobs,
@@ -29,10 +29,12 @@ def test_missing_skipped_and_unknown_jobs_are_never_success():
         }
     )
     assert results["architecture-and-unit"] == "success"
+    assert results["architecture-consolidation"] == "missing"
     assert results["full-pipeline-security"] == "skipped"
     assert results["evaluation-smoke"] == "unknown"
     assert results["full-tests-and-manifest"] == "cancelled"
-    assert results["safety-checker-m2"] == "missing"
+    assert results["safety-assurance"] == "missing"
+    assert results["output-assurance"] == "missing"
     assert results["windows-e2e-paths"] == "missing"
     errors = _validate_required_jobs(
         {

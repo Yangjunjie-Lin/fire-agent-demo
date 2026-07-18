@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
     TEST_PUBLIC_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.scoring.label_coverage import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.label_coverage import (
     compare_label_coverage,
 )
-from fire_agent_demo.evaluation.fireagent_bench.validation.support_grounding_audit import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.validation.support_grounding_audit import (
     support_grounding_audit,
 )
 
@@ -62,7 +62,7 @@ def test_support_grounding_audit_reports_aggregate_metrics():
 
 
 def test_label_coverage_compare_separates_splits():
-    from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
+    from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_jsonl
 
     legacy = read_jsonl(TEST_PUBLIC_CASES)
     seed = read_jsonl(SEED_CURATED_CASES)

@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.checksum_validator import sha256_file
-from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.checksum_validator import sha256_file
+from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
     FreezeReceiptWriteError,
     validate_freeze_completion_receipt,
     write_freeze_completion_receipt,
 )
-from fire_agent_demo.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
+from fire_agent_demo.control_planes.evaluation.freeze.orchestration import _finalize_serialized_freeze_publish
 
 
 def _publish_status(*, tx: str = "tx1") -> dict:
@@ -444,7 +444,7 @@ def test_finalize_receipt_validation_failure_returns_nonzero(tmp_path: Path, mon
         }
 
     monkeypatch.setattr(
-        "fire_agent_demo.evaluation.freeze.orchestration.validate_freeze_completion_receipt",
+        "fire_agent_demo.control_planes.evaluation.freeze.orchestration.validate_freeze_completion_receipt",
         _fail_validation,
     )
     exit_code, consistency = _finalize_serialized_freeze_publish(
@@ -692,7 +692,7 @@ def test_missing_freeze_run_status_transaction_id_fails(tmp_path: Path):
 
 
 def _write_validation_report(paths: dict[str, Path], validation: dict) -> Path:
-    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
         build_receipt_validation_report_payload,
         write_freeze_completion_receipt_validation_report,
     )
@@ -713,7 +713,7 @@ def _write_validation_report(paths: dict[str, Path], validation: dict) -> Path:
 
 
 def test_evidence_bundle_valid_on_success(tmp_path: Path):
-    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
         validate_freeze_receipt_evidence_bundle,
     )
 
@@ -738,7 +738,7 @@ def test_evidence_bundle_valid_on_success(tmp_path: Path):
 
 
 def test_evidence_bundle_fails_when_receipt_tampered(tmp_path: Path):
-    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
         validate_freeze_receipt_evidence_bundle,
     )
 
@@ -805,7 +805,7 @@ def test_receipt_created_at_mismatch_fails_header_schema(tmp_path: Path):
 
 
 def test_failure_diagnostic_bundle_not_valid_even_when_flags_match(tmp_path: Path):
-    from fire_agent_demo.evaluation.freeze.freeze_status_consistency_validator import (
+    from fire_agent_demo.control_planes.evaluation.freeze.freeze_status_consistency_validator import (
         build_receipt_validation_report_payload,
         validate_freeze_receipt_evidence_bundle,
         write_freeze_completion_receipt_validation_report,

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from fire_agent_demo.evaluation.resource_experiments.resume_integrity import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.resume_integrity import (
     ResumeIntegrityError,
     validate_resume_integrity,
 )

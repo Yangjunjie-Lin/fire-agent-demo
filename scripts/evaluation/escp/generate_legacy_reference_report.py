@@ -70,8 +70,11 @@ def _category(path: str) -> str:
     if path.startswith("artifacts/escp_integration/historical_"):
         return "historical"
     if path in {
+        "configs/architecture/deprecated_imports_v1.yaml",
         "src/fire_agent_demo/agent/espc/__init__.py",
-        "tests/escp/test_naming_and_compatibility.py",
+        "tests/architecture/test_canonical_naming.py",
+        "tests/architecture/test_deprecated_import_registry.py",
+        "tests/stages/decision/escp/test_naming_and_compatibility.py",
         "tests/reproducibility/test_ci_does_not_require_legacy_branch.py",
         "tests/reproducibility/test_runtime_output_roots.py",
         "tests/reproducibility/test_workflow_artifact_paths_exist.py",

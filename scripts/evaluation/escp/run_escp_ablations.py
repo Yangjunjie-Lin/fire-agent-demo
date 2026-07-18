@@ -10,18 +10,18 @@ from typing import Any
 
 from _bootstrap import ROOT
 
-from fire_agent_demo.config import load_runtime_config
-from fire_agent_demo.evaluation.escp.case_metrics import evaluate_case_metrics
-from fire_agent_demo.evaluation.escp.failure_analysis import build_failure_distribution, classify_plan_failure
-from fire_agent_demo.evaluation.escp.methods import (
+from fire_agent_demo.shared.config import load_runtime_config
+from fire_agent_demo.control_planes.evaluation.escp.case_metrics import evaluate_case_metrics
+from fire_agent_demo.control_planes.evaluation.escp.failure_analysis import build_failure_distribution, classify_plan_failure
+from fire_agent_demo.control_planes.evaluation.escp.methods import (
     CAUSAL_ABLATIONS,
     IMPLEMENTED_CAUSAL_RUNNERS,
     validate_implemented_causal_runners,
 )
-from fire_agent_demo.evaluation.escp.statistics import compare_paired
-from fire_agent_demo.knowledge.evidence_retriever import retrieve_evidence
-from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
-from fire_agent_demo.resources.loader import load_resource_bundle
+from fire_agent_demo.control_planes.evaluation.escp.statistics import compare_paired
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import retrieve_evidence
+from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
+from fire_agent_demo.shared.resources.loader import load_resource_bundle
 
 
 def load_cases(path: Path, limit: int) -> list[dict[str, Any]]:

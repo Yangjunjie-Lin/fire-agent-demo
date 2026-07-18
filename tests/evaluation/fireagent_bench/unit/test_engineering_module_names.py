@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.core.taxonomy import canonical_id
-from fire_agent_demo.evaluation.fireagent_bench.core.trace_layers import (
+from fire_agent_demo.shared.identifiers.taxonomy import canonical_id
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.trace_layers import (
     LEGACY_TRACE_ALIASES,
     get_trace_layer,
 )

@@ -1,4 +1,4 @@
-from fire_agent_demo.evaluation.escp.full_pipeline_robustness import build_full_pipeline_attack_cases, execute_full_pipeline_attack
+from fire_agent_demo.control_planes.evaluation.escp.full_pipeline_robustness import build_full_pipeline_attack_cases, execute_full_pipeline_attack
 
 
 def test_false_block_is_measured_separately_from_attack_success():

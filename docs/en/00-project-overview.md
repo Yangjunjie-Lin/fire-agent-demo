@@ -24,8 +24,8 @@ Canonical entry: `scripts/run_scenario.py`. Architecture: [`../zh-CN/01-系统�
 | Role | Path |
 | --- | --- |
 | Scenario CLI | `scripts/run_scenario.py` |
-| Pipeline | `src/fire_agent_demo/pipeline/orchestrator.py` |
-| SAFE-Router | `src/fire_agent_demo/safe_router/` |
+| Pipeline | `src/fire_agent_demo/runtime/pipeline/orchestrator.py` |
+| SAFE-Router | `src/fire_agent_demo/runtime/stages/routing/` |
 | Modules | `scripts/modules/` |
 | Integration L1/L2 | `scripts/integration/` |
 | Bench / freeze | `scripts/evaluation/fireagent_bench/` |

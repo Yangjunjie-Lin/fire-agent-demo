@@ -7,15 +7,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from fire_agent_demo.evaluation.external.deepeval_v1.aggregation import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.aggregation import (
     aggregate_results,
     bootstrap_ci,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.comparison import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.comparison import (
     build_comparison,
     compatibility_errors,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.io import read_json, read_jsonl
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.io import read_json, read_jsonl
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -66,7 +66,7 @@ def test_invalid_comparison_has_no_rankings_and_cli_returns_two(tmp_path) -> Non
     manifest = read_json(second / "manifest.json")
     manifest["judge_model"] = "different-judge"
     manifest["judge_config"]["model"] = "different-judge"
-    from fire_agent_demo.evaluation.external.deepeval_v1.io import write_json
+    from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.io import write_json
 
     write_json(second / "manifest.json", manifest)
     output = tmp_path / "invalid"
