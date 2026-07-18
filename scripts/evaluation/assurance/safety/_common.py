@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sys
 from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
@@ -12,10 +11,9 @@ import yaml
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
-ROOT = Path(__file__).resolve().parents[4]
-SRC = ROOT / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+from fire_agent_demo.shared.paths import REPO_ROOT
+
+ROOT = REPO_ROOT
 
 from fire_agent_demo.runtime.stages.safety.checker.assurance import (
     verify_assurance_certificate,

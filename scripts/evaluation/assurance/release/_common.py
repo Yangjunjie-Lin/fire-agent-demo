@@ -1,29 +1,23 @@
 from __future__ import annotations
 
 import json
-import sys
 import time
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
-
-ROOT = Path(__file__).resolve().parents[4]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from tests.stages.output.conftest import (  # noqa: E402
-    _certificate,
+from fire_agent_demo.control_planes.evaluation.assurance.fixtures import (
     make_context,
+    recertificate,
     run_m3,
+    run_release_assurance_case,
 )
-from fire_agent_demo.runtime.stages.output.composer import build_composition_result  # noqa: E402
-from fire_agent_demo.runtime.stages.output.final_gate.service import apply_final_gate  # noqa: E402
-from fire_agent_demo.runtime.stages.output.contracts.authority_projection import (  # noqa: E402
-    build_hitl_release_receipt,
-)
+from fire_agent_demo.runtime.stages.output.composer import build_composition_result
+from fire_agent_demo.runtime.stages.output.final_gate.service import apply_final_gate
+from fire_agent_demo.shared.paths import REPO_ROOT
 
 
+ROOT = REPO_ROOT
 OUTPUT_ROOT = ROOT / "outputs" / "assurance" / "release"
 CASE_ROOT = ROOT / "benchmarks" / "assurance" / "release" / "cases"
 BASE_SHA = "b6db99e5ce2fd5597235ff5facc006a130aa7c00"
@@ -46,16 +40,6 @@ def load_cases() -> list[dict[str, Any]]:
             if line.strip():
                 cases.append(json.loads(line))
     return cases
-
-
-def recertificate(context: dict[str, Any]) -> None:
-    safety = context["safety_result"]
-    unsigned = dict(safety)
-    unsigned.pop("assurance_certificate", None)
-    safety["assurance_certificate"] = _certificate(unsigned)
-    context["hitl_result"]["hitl_release_receipt"] = build_hitl_release_receipt(
-        safety, context["hitl_result"]
-    )
 
 
 def context_for(category: str) -> dict[str, Any]:
@@ -207,5 +191,6 @@ __all__ = [
     "rate",
     "recertificate",
     "run_m3",
+    "run_release_assurance_case",
     "write_json",
 ]
