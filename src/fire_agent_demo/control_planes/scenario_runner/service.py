@@ -338,6 +338,9 @@ def run_cli(args: argparse.Namespace) -> int:
             )
         )
     else:
+        reconfigure = getattr(sys.stdout, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8")
         sys.stdout.write(payload_text)
 
     if any(r.get("status") != "ok" for r in records):
