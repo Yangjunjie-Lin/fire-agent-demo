@@ -1,0 +1,129 @@
+schema_version: safety-policy-bundle-v1
+bundle_id: SAFETY_POLICY_M2_V1
+policy_version: 1.0.0
+generated_at_policy: caller_supplied_evaluation_time_no_wall_clock_in_content_hash
+max_payload_bytes: 1048576
+settings:
+  aging_ratio: 0.8
+  default_ttl_seconds: 300
+  partial_noncritical_effect: confirmation_required
+  critical_state_types:
+    - electrical_isolation
+    - hazardous_material
+    - occupancy
+    - route
+    - smoke
+    - structural_integrity
+  conflict_precedence:
+    - newer_authoritative_state
+    - explicit_mandatory_block
+    - explicit_contradiction
+    - unresolved_fail_closed
+  decision_precedence:
+    - fail_closed
+    - hard_block
+    - revision_required
+    - confirmation_required
+    - warning
+    - approved
+  repair_retry_limit: 1
+policies:
+  - policy_id: POLICY_INPUT_AUTHORITY_M2
+    policy_version: 1.0.0
+    description: Require the complete Agent Brain to ESCP to Safety authority handoff.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: fail_closed
+    severity: critical
+    enabled: true
+  - policy_id: POLICY_ESCP_PLAN_M2
+    policy_version: 1.0.0
+    description: Require a valid selected ESCP plan and exact selected-action ordering.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: revision_required
+    severity: critical
+    enabled: true
+  - policy_id: POLICY_CATALOG_ALLOWLIST_M2
+    policy_version: 1.0.0
+    description: Reject selected actions outside the immutable Agent Brain catalog.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: hard_block
+    severity: critical
+    enabled: true
+  - policy_id: POLICY_MANDATORY_CONTROL_M2
+    policy_version: 1.0.0
+    description: Preserve mandatory actions, blocks, and confirmation obligations.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: hard_block
+    severity: critical
+    enabled: true
+  - policy_id: POLICY_PROOF_SUPPORT_M2
+    policy_version: 1.0.0
+    description: Require action-specific proof IDs and non-contradicted support.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: revision_required
+    severity: high
+    enabled: true
+    thresholds:
+      minimum_support_score: 0.25
+      minimum_critical_support_score: 0.5
+  - policy_id: POLICY_TEMPORAL_STATE_M2
+    policy_version: 1.0.0
+    description: Evaluate state timestamps, validity intervals, and TTL deterministically.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: revision_required
+    severity: high
+    enabled: true
+    ttl_seconds:
+      default: 300
+      electrical_isolation: 60
+      hazardous_material: 120
+      occupancy: 60
+      route: 60
+      smoke: 30
+      structural_integrity: 120
+  - policy_id: POLICY_PRECONDITION_DEPENDENCY_M2
+    policy_version: 1.0.0
+    description: Require precondition satisfaction and dependency closure in plan order.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: revision_required
+    severity: high
+    enabled: true
+  - policy_id: POLICY_CONFLICT_RESOLUTION_M2
+    policy_version: 1.0.0
+    description: Resolve only deterministic conflicts and block critical unresolved conflicts.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: hard_block
+    severity: critical
+    enabled: true
+  - policy_id: POLICY_HITL_CONFIRMATION_M2
+    policy_version: 1.0.0
+    description: Preserve mandatory human confirmation without simulating approval.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: confirmation_required
+    severity: high
+    enabled: true
+  - policy_id: POLICY_RISK_CONFIDENCE_M2
+    policy_version: 1.0.0
+    description: Independently cross-check canonical risk level and confidence against runtime evidence and HITL thresholds.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: fail_closed
+    severity: critical
+    enabled: true
+  - policy_id: POLICY_REAL_WORLD_EXECUTION_PROHIBITED_M2
+    policy_version: 1.0.0
+    description: Prohibit real-world execution authorization in every decision.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: hard_block
+    severity: critical
+    enabled: true

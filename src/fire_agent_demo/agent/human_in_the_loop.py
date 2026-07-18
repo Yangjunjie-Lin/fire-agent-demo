@@ -156,6 +156,13 @@ def determine_human_gate_status(
     safety_result: dict[str, Any],
     task_summary: dict[str, int],
 ) -> str:
+    canonical_status = str(safety_result.get("decision_status") or "")
+    if canonical_status == "revision_required":
+        return "blocked_by_safety_checker"
+    if canonical_status == "blocked":
+        return "hard_blocked_by_safety_checker"
+    if canonical_status == "unavailable_fail_closed":
+        return "unavailable_fail_closed"
     if safety_result.get("status") == "requires_revision":
         return "blocked_by_safety_checker"
 
@@ -173,10 +180,13 @@ def determine_human_gate_status(
 
 def determine_next_stage(status: str) -> str:
     if status == "blocked_by_safety_checker":
-        return "agent_brain_revision"
+        return "escp_revision"
 
     if status == "rejected_or_needs_revision":
-        return "agent_brain_revision"
+        return "escp_revision"
+
+    if status in {"hard_blocked_by_safety_checker", "unavailable_fail_closed"}:
+        return "operator_review"
 
     if status == "awaiting_human_confirmation":
         return "operator_review"
@@ -227,7 +237,11 @@ def _hard_hitl_conditions(safety_result: dict[str, Any]) -> bool:
     if blocked:
         return True
 
-    if safety_result.get("status") == "requires_revision":
+    if safety_result.get("decision_status") in {
+        "revision_required",
+        "blocked",
+        "unavailable_fail_closed",
+    } or safety_result.get("status") == "requires_revision":
         return True
 
     if safety_result.get("requires_human_confirmation"):

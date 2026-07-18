@@ -21,6 +21,9 @@ timeout、provenance 和单 LLM 边界验证，但不拥有行动权威。
 架构源文档（唯一权威）：[`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md)。英文索引：[`docs/en/README.md`](docs/en/README.md)。
 冻结后的 M1 注册表与权威契约详见
 [`docs/zh-CN/架构预收敛M1.md`](docs/zh-CN/架构预收敛M1.md)。
+Safety Checker M2 的确定性 action-level obligations、policy precedence、ESCP 有界修复协议、
+assurance certificate、攻击测试与研究限制详见
+[`docs/zh-CN/Safety-Checker-M2.md`](docs/zh-CN/Safety-Checker-M2.md)。
 
 ## 通用 LLM 接口
 
@@ -133,6 +136,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 | 评估与复现 | [docs/zh-CN/05-评估与复现.md](docs/zh-CN/05-评估与复现.md) |
 | 资源配置与大规模实验 | [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md) |
 | 通用 LLM 接口 | [docs/zh-CN/generic_llm_interface_v1.md](docs/zh-CN/generic_llm_interface_v1.md) |
+| Safety Checker M2 | [docs/zh-CN/Safety-Checker-M2.md](docs/zh-CN/Safety-Checker-M2.md) |
 | 脚本说明 | [scripts/README.md](scripts/README.md) |
 
 ## 就绪摘要

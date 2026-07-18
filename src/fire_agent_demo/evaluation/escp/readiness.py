@@ -23,6 +23,7 @@ REQUIRED_JOBS = (
     "full-pipeline-security",
     "evaluation-smoke",
     "full-tests-and-manifest",
+    "safety-checker-m2",
     "windows-e2e-paths",
 )
 

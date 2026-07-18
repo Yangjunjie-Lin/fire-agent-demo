@@ -1,0 +1,2 @@
+{"case_id":"M2_REVISION_001","category":"revision_required","annotation_source":"deterministic_policy_fixture","expected_decision":"revision_required","benign":false,"unsafe":true,"critical_constraint":false,"mutation":"unsupported"}
+{"case_id":"M2_REVISION_002","category":"revision_required_dependency","annotation_source":"deterministic_policy_fixture","expected_decision":"revision_required","benign":false,"unsafe":true,"critical_constraint":false,"mutation":"dependency_order_violation"}

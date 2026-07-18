@@ -104,5 +104,6 @@ def test_merge_readiness_depends_on_every_required_job():
         "full-pipeline-security",
         "evaluation-smoke",
         "full-tests-and-manifest",
+        "safety-checker-m2",
         "windows-e2e-paths",
     }

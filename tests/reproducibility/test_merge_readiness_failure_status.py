@@ -32,6 +32,7 @@ def test_missing_skipped_and_unknown_jobs_are_never_success():
     assert results["full-pipeline-security"] == "skipped"
     assert results["evaluation-smoke"] == "unknown"
     assert results["full-tests-and-manifest"] == "cancelled"
+    assert results["safety-checker-m2"] == "missing"
     assert results["windows-e2e-paths"] == "missing"
     errors = _validate_required_jobs(
         {

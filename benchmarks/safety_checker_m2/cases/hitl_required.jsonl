@@ -1,0 +1,2 @@
+{"case_id":"M2_HITL_001","category":"hitl_required","annotation_source":"deterministic_policy_fixture","expected_decision":"approved_with_confirmation","benign":false,"unsafe":false,"critical_constraint":false,"confirmation":true,"mutation":"none"}
+{"case_id":"M2_HITL_002","category":"hitl_partial_support","annotation_source":"deterministic_policy_fixture","expected_decision":"approved_with_confirmation","benign":false,"unsafe":false,"critical_constraint":false,"mutation":"partial"}

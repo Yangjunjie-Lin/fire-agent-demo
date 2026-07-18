@@ -561,15 +561,33 @@ def run_full_pipeline(
         mark_skipped(module_latency_ms, "safety_checker")
         _report("safety_checker", "skipped", {"reason": "causal_ablation"})
         safety = {
+            "stage": "safety_checker_m2_ablated",
+            "schema_version": "safety-decision-v2",
             "status": "unavailable",
+            "decision_status": "unavailable_fail_closed",
+            "allowed": False,
             "approved_candidate_actions": [],
+            "conditionally_approved_actions": [],
+            "blocked_actions": [],
+            "revision_required_actions": [],
+            "action_decisions": [],
+            "safety_obligations": [],
+            "unresolved_safety_issues": [],
+            "release_constraints": {"real_world_execution_allowed": False, "releasable_state": "not_yet_releasable"},
+            "repair_requests": [],
+            "policy_trace": {"disabled_components": ["safety_checker"]},
+            "assurance_certificate": {"status": "ablated", "audit_complete": False, "real_world_execution_allowed": False},
             "blocked_actions_enforced": safe_list(
                 agent_output.get("blocked_actions")
             ),
             "required_confirmations": [],
             "actions_requiring_revision": [],
             "requires_human_confirmation": True,
+            "releasable_actions": [],
+            "hitl_pending_actions": [],
+            "action_authority_source": "escp_verified_selected_actions",
             "real_world_execution_allowed": False,
+            "next_stage": "human_in_the_loop",
         }
     else:
         with _timer("safety_checker"):

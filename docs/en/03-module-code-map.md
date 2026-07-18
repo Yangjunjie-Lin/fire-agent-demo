@@ -9,6 +9,11 @@
 | Action catalog/envelope | `src/fire_agent_demo/agent/action_catalog.py` |
 | Strict decision validation/merge | `decision_validator.py`, `constrained_decision.py` |
 | Model boundary | `src/fire_agent_demo/agent/llm_brain.py` |
-| Safety/HITL | `safety_checker.py`, `human_in_the_loop.py` |
+| Safety M2 facade | `src/fire_agent_demo/agent/safety_checker.py` |
+| Safety M2 models/orchestration | `src/fire_agent_demo/agent/safety/models.py`, `service.py` |
+| Safety policy/obligations | `src/fire_agent_demo/agent/safety/policy.py`, `obligations.py`, `precedence.py` |
+| Safety evidence/state/conflict | `evidence_validator.py`, `temporal_validator.py`, `conflict_resolver.py` |
+| Safety repair/assurance | `repair.py`, `assurance.py`, `serialization.py` |
+| HITL | `src/fire_agent_demo/agent/human_in_the_loop.py` |
 | Composer/Final Gate | `src/fire_agent_demo/composition/` |
 | Supervisor/contracts | `src/fire_agent_demo/pipeline/` |
