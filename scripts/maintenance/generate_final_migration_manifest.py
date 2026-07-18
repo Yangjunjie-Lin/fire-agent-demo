@@ -261,8 +261,12 @@ def build_manifest(base: str = DEFAULT_BASE) -> dict[str, Any]:
     behavior = _load_json(BEHAVIOR_REPORT)
     behavior_metrics = behavior.get("metrics", {}) if behavior else {}
     behavior_rate = behavior_metrics.get("semantic_equivalence_rate")
+    behavior_head_matches = bool(
+        behavior and behavior.get("current_head_sha") == head_sha
+    )
     behavior_ok = bool(
         behavior
+        and behavior_head_matches
         and behavior_rate in {1, 1.0}
         and not behavior.get("blocking_failures")
     )
@@ -352,7 +356,12 @@ def build_manifest(base: str = DEFAULT_BASE) -> dict[str, Any]:
         for item in records
         if item.get("behavior_validation", {}).get("verified") is not True
     )
-    manifest_head_mismatch = 0 if head_sha == _git("rev-parse", "HEAD").strip() else 1
+    manifest_head_mismatch = (
+        0
+        if head_sha == _git("rev-parse", "HEAD").strip()
+        and behavior_head_matches
+        else 1
+    )
 
     metrics = {
         "record_count": len(records),
