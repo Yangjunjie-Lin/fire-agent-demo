@@ -33,6 +33,7 @@ def _mapped_line(
 
 
 def render_briefing(briefing: dict[str, Any], *, language: str = "zh-CN") -> str:
+    """Legacy v1 renderer retained as a compatibility façade."""
     template = get_template(language)
     situation = briefing.get("situation_assessment")
     situation = situation if isinstance(situation, dict) else {}
@@ -113,3 +114,57 @@ def render_briefing(briefing: dict[str, Any], *, language: str = "zh-CN") -> str
         ]
     )
     return "\n".join(lines)
+
+
+def render_from_plan(render_plan: dict[str, Any]) -> str:
+    """Render exclusively from a validated M3 render plan."""
+
+    language = str(render_plan.get("language") or "")
+    template = get_template(language)
+    section_labels = template["m3_sections"]
+    templates = template["m3_templates"]
+    action_titles = template["action_titles"]
+    confirmation_questions = template["confirmation_questions"]
+    lines = [f"# {template['title']}"]
+    current_section: str | None = None
+    for item in render_plan.get("render_items", []):
+        if not isinstance(item, dict):
+            raise ValueError("render plan item must be an object")
+        section = str(item.get("section") or "")
+        if section not in section_labels:
+            raise ValueError("unknown render section")
+        if section != current_section:
+            lines.append(f"## {section_labels[section]}")
+            current_section = section
+        key = str(item.get("template_key") or "")
+        if key not in templates:
+            raise ValueError("unknown render template")
+        arguments = item.get("template_arguments")
+        if not isinstance(arguments, dict):
+            raise ValueError("template arguments must be an object")
+        safe_args = {
+            "risk_level": str(arguments.get("risk_level") or "unknown"),
+            "release_status": str(arguments.get("release_status") or ""),
+            "action_id": str(arguments.get("action_id") or ""),
+            "blocked_action_id": str(arguments.get("blocked_action_id") or ""),
+            "confirmation_id": str(arguments.get("confirmation_id") or ""),
+        }
+        safe_args["action_label"] = action_titles.get(
+            safe_args["action_id"], safe_args["action_id"]
+        )
+        safe_args["confirmation_label"] = confirmation_questions.get(
+            safe_args["confirmation_id"], safe_args["confirmation_id"]
+        )
+        text = templates[key].format(**safe_args)
+        citations = [
+            str(value)
+            for value in item.get("citation_ids", [])
+            if isinstance(value, str)
+        ]
+        if citations:
+            text += " " + " ".join(f"[{citation}]" for citation in citations)
+        lines.append(f"- {text}")
+    return "\n".join(lines)
+
+
+__all__ = ["render_briefing", "render_from_plan"]

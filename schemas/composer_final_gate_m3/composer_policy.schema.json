@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy_bundle_id", "policy_version", "supported_languages",
+    "visibility_policy", "citation_requirements", "critical_action_requirements",
+    "max_visible_actions", "max_visible_confirmations", "max_output_length",
+    "truncation_priority", "required_safety_notices", "required_release_checks",
+    "sanitization_policy", "blocked_notice_policy", "unsupported_language_policy",
+    "template_bundle_id", "real_world_execution_allowed"
+  ],
+  "properties": {
+    "policy_bundle_id": {"type": "string", "const": "COMPOSER_FINAL_GATE_M3_V1"},
+    "policy_version": {"type": "string"},
+    "supported_languages": {"type": "array", "uniqueItems": true, "items": {"enum": ["zh-CN", "en"]}, "minItems": 2},
+    "visibility_policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["unknown_visibility_effect", "final_gate_can_only_reduce_visibility", "internal_audit_user_visible"],
+      "properties": {
+        "unknown_visibility_effect": {"const": "unavailable_fail_closed"},
+        "final_gate_can_only_reduce_visibility": {"const": true},
+        "internal_audit_user_visible": {"const": false}
+      }
+    },
+    "citation_requirements": {
+      "type": "object", "additionalProperties": false,
+      "required": ["critical_visible_action_requires_citation", "source_must_resolve_in_evidence_registry", "cross_action_binding_prohibited"],
+      "properties": {
+        "critical_visible_action_requires_citation": {"const": true},
+        "source_must_resolve_in_evidence_registry": {"const": true},
+        "cross_action_binding_prohibited": {"const": true}
+      }
+    },
+    "critical_action_requirements": {
+      "type": "object", "additionalProperties": false,
+      "required": ["risk_levels", "missing_provenance_effect"],
+      "properties": {
+        "risk_levels": {"type": "array", "uniqueItems": true, "items": {"enum": ["high", "critical", "prohibited_auto"]}},
+        "missing_provenance_effect": {"const": "action_briefing_withheld"}
+      }
+    },
+    "max_visible_actions": {"type": "integer", "minimum": 1, "maximum": 100},
+    "max_visible_confirmations": {"type": "integer", "minimum": 1, "maximum": 100},
+    "max_output_length": {"type": "integer", "minimum": 256, "maximum": 100000},
+    "truncation_priority": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "required_safety_notices": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "required_release_checks": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "sanitization_policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["max_display_label_length", "reject_invalid_canonical_id", "redact_sensitive_values"],
+      "properties": {
+        "max_display_label_length": {"type": "integer", "minimum": 32, "maximum": 4096},
+        "reject_invalid_canonical_id": {"const": true},
+        "redact_sensitive_values": {"const": true}
+      }
+    },
+    "blocked_notice_policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["allow_generic_prohibition_notice", "expose_operational_detail"],
+      "properties": {
+        "allow_generic_prohibition_notice": {"const": true},
+        "expose_operational_detail": {"const": false}
+      }
+    },
+    "unsupported_language_policy": {"const": "fail_closed"},
+    "template_bundle_id": {"const": "COMPOSER_TEMPLATE_M3_V1"},
+    "real_world_execution_allowed": {"const": false}
+  }
+}

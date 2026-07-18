@@ -49,3 +49,18 @@ evidence_types:
   rule: Rule
   evidence_chunk: Evidence chunk
   state: Dynamic state
+m3_sections:
+  risk: Risk
+  actions: Safety-Approved Actions
+  prohibitions: Safety Prohibitions
+  confirmations: Required Confirmations
+  safety_boundary: Safety Boundary
+m3_templates:
+  risk_statement: "Risk level: [{risk_level}]"
+  approved_action: "[{action_id}] {action_label}"
+  conditional_action: "[{action_id}] {action_label} (human-confirmed)"
+  blocked_action_notice: "[{blocked_action_id}] A safety constraint prohibits this action class; operational details are withheld."
+  revision_notice: "Action details are withheld pending safety revision."
+  confirmation_request: "[{confirmation_id}] {confirmation_label}"
+  real_world_execution_prohibited: "No real-world action is authorized. Real-world automatic execution is prohibited."
+  release_status_notice: "Release status: {release_status}"

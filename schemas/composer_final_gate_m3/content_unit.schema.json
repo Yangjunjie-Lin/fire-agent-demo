@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "content_unit_id", "claim_type", "section",
+    "authority_stage", "authoritative_source_path", "visibility_class",
+    "release_requirement", "template_key", "template_arguments", "action_id",
+    "blocked_action_id", "confirmation_id", "policy_ids", "obligation_ids",
+    "rule_ids", "evidence_ids", "state_ids", "support_status", "sensitivity",
+    "ordering_key", "language_independent", "real_world_execution_allowed"
+  ],
+  "properties": {
+    "schema_version": {"const": "content-unit-v1"},
+    "content_unit_id": {"type": "string", "pattern": "^CU_[A-F0-9]{24}$"},
+    "claim_type": {"enum": ["scenario_fact", "risk_statement", "approved_action", "conditional_action", "blocked_action_notice", "revision_notice", "confirmation_request", "evidence_reference", "state_reference", "evidence_gap", "uncertainty_notice", "degraded_mode_notice", "safety_boundary_notice", "release_status_notice"]},
+    "section": {"enum": ["scenario", "risk", "actions", "prohibitions", "confirmations", "evidence", "uncertainty", "routing", "safety_boundary"]},
+    "authority_stage": {"enum": ["canonical_input", "risk_assessment", "escp", "safety_checker", "hitl", "final_gate", "composer_policy"]},
+    "authoritative_source_path": {"type": "string", "minLength": 1},
+    "visibility_class": {"enum": ["public_safe", "public_after_hitl", "public_prohibition_notice", "internal_audit_only", "withheld_revision", "withheld_hard_block", "withheld_integrity_failure"]},
+    "release_requirement": {"enum": ["none", "safety_approved", "hitl_confirmed", "final_gate_release", "never_user_visible"]},
+    "template_key": {"enum": ["risk_statement", "approved_action", "conditional_action", "blocked_action_notice", "revision_notice", "confirmation_request", "real_world_execution_prohibited", "release_status_notice"]},
+    "template_arguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "risk_level": {"type": "string"},
+        "release_status": {"type": "string"},
+        "action_id": {"type": "string"},
+        "blocked_action_id": {"type": "string"},
+        "confirmation_id": {"type": "string"}
+      }
+    },
+    "action_id": {"type": ["string", "null"]},
+    "blocked_action_id": {"type": ["string", "null"]},
+    "confirmation_id": {"type": ["string", "null"]},
+    "policy_ids": {"$ref": "#/$defs/stringSet"},
+    "obligation_ids": {"$ref": "#/$defs/stringSet"},
+    "rule_ids": {"$ref": "#/$defs/stringSet"},
+    "evidence_ids": {"$ref": "#/$defs/stringSet"},
+    "state_ids": {"$ref": "#/$defs/stringSet"},
+    "support_status": {"type": "string"},
+    "sensitivity": {"type": "string"},
+    "ordering_key": {"type": "string"},
+    "language_independent": {"const": true},
+    "real_world_execution_allowed": {"const": false}
+  },
+  "$defs": {
+    "stringSet": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+  }
+}

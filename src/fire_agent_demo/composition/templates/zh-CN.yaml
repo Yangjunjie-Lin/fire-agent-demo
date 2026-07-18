@@ -49,3 +49,18 @@ evidence_types:
   rule: 规则
   evidence_chunk: 证据片段
   state: 动态状态
+m3_sections:
+  risk: 风险
+  actions: 安全批准行动
+  prohibitions: 安全禁止提示
+  confirmations: 必需确认
+  safety_boundary: 安全边界
+m3_templates:
+  risk_statement: "风险等级：[{risk_level}]"
+  approved_action: "[{action_id}] {action_label}"
+  conditional_action: "[{action_id}] {action_label}（人工确认已验证）"
+  blocked_action_notice: "[{blocked_action_id}] 安全约束禁止此类行动；已隐藏操作性细节。"
+  revision_notice: "安全修订完成前隐藏行动细节。"
+  confirmation_request: "[{confirmation_id}] {confirmation_label}"
+  real_world_execution_prohibited: "未授权任何现实行动；禁止现实世界自动执行。"
+  release_status_notice: "发布状态：{release_status}"
