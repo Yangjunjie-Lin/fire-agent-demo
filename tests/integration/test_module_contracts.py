@@ -117,7 +117,7 @@ class TestModuleContracts(unittest.TestCase):
         )
         self.check_module_result(result, "deterministic_composer")
         self.assertEqual(
-            "deterministic_natural_language_composition_v1",
+            "deterministic_natural_language_composition_v2",
             result["output_summary"].get("composition_stage"),
         )
         self.assertFalse(result["output_summary"].get("real_world_execution_allowed"))
