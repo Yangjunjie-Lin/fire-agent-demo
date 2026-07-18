@@ -160,6 +160,11 @@ LEGACY_ASSURANCE_KEY_REPLACEMENTS = {
         "display_text_injection_detected_by_output_assurance"
     ),
 }
+LEGACY_SAFETY_ABLATION_KEY_REPLACEMENTS = {
+    key: value
+    for key, value in LEGACY_ASSURANCE_METADATA_REPLACEMENTS.items()
+    if key.startswith("M2-") and value.startswith("DETERMINISTIC_SAFETY_ASSURANCE_")
+}
 ASSET_FILE_MAP = {
     "configs/safety/safety_policy_m2_v1.yaml": (
         "configs/runtime/stages/safety_policy_v2.yaml"
@@ -272,7 +277,11 @@ def _normalize(value: Any, path: str = "$") -> Any:
             ):
                 continue
             lowered = key.lower()
-            normalized_key = LEGACY_ASSURANCE_KEY_REPLACEMENTS.get(key, key)
+            normalized_key = (
+                LEGACY_SAFETY_ABLATION_KEY_REPLACEMENTS.get(key, key)
+                if path.endswith(".details")
+                else LEGACY_ASSURANCE_KEY_REPLACEMENTS.get(key, key)
+            )
             child_path = f"{path}.{normalized_key}"
             if key in EPHEMERAL_KEYS:
                 continue

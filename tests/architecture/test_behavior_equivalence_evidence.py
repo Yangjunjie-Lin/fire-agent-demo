@@ -64,3 +64,16 @@ def test_assurance_execution_records_all_commands_after_failure(monkeypatch) -> 
     assert len(calls) == 6
     assert len(records) == 6
     assert [record["exit_code"] for record in records] == [0, 1, 0, 0, 0, 0]
+
+
+def test_safety_ablation_detail_keys_use_exact_canonical_aliases() -> None:
+    module = _module()
+    normalized = module._normalize(
+        {"M2-no-proof-validation": [{"released": False}]},
+        "safety_checker_m2/ablation_results.details",
+    )
+    assert normalized == {
+        "DETERMINISTIC_SAFETY_ASSURANCE_WITHOUT_PROOF_VALIDATION": [
+            {"released": False}
+        ]
+    }
