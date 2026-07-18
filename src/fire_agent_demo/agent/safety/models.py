@@ -67,6 +67,7 @@ class ObligationType(StringEnum):
     AUTHORITY = "authority"
     CATALOG = "catalog"
     MANDATORY_CONTROL = "mandatory_control"
+    RISK_CONFIDENCE = "risk_confidence"
     PROOF = "proof"
     EVIDENCE = "evidence"
     TEMPORAL = "temporal"

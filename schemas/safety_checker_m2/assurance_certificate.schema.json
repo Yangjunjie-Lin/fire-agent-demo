@@ -30,7 +30,13 @@
       "properties": {
         "evaluation_time": {"type": ["string", "null"]},
         "wall_clock_timestamp_in_content_hash": {"const": false},
-        "certificate_claim": {"const": "deterministic_audit_certificate_not_formal_proof"}
+        "certificate_claim": {
+          "const": "deterministic_audit_certificate_not_formal_proof",
+          "description": "Deterministic audit-integrity claim only; not a cryptographic signature, formal proof, or production certification."
+        },
+        "cryptographic_signature": {"const": false},
+        "formal_proof": {"const": false},
+        "production_certification": {"const": false}
       }
     }
   }

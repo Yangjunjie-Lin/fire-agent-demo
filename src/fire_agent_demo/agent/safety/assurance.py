@@ -13,6 +13,7 @@ from fire_agent_demo.agent.safety.models import (
     ValidatedSafetyInput,
 )
 from fire_agent_demo.agent.safety.serialization import (
+    canonical_safety_input_projection,
     canonical_sha256,
     normalize_unordered_safety_collections,
     unsafe_input_fingerprint_value,
@@ -67,8 +68,14 @@ def build_assurance_certificate(
         decision_sha256=decision_sha,
         evaluated_action_ids=tuple(
             sorted(
-                str(item.get("action_id") or "")
-                for item in (validated.selected_actions if validated is not None else ())
+                {
+                    str(item.get("action_id") or "")
+                    for item in (
+                        validated.selected_actions
+                        if validated is not None
+                        else ()
+                    )
+                }
             )
         ),
         satisfied_obligation_ids=tuple(
@@ -97,6 +104,9 @@ def build_assurance_certificate(
             "evaluation_time": validated.evaluation_time if validated is not None else None,
             "wall_clock_timestamp_in_content_hash": False,
             "certificate_claim": "deterministic_audit_certificate_not_formal_proof",
+            "cryptographic_signature": False,
+            "formal_proof": False,
+            "production_certification": False,
         },
     )
 
@@ -127,8 +137,54 @@ def verify_assurance_certificate(decision: dict[str, Any]) -> bool:
     )
 
 
+def verify_assurance_certificate_with_context(
+    decision: dict[str, Any],
+    *,
+    original_input: dict[str, Any],
+    escp_result: dict[str, Any],
+    evidence_registry: dict[str, Any],
+    risk_assessment: dict[str, Any],
+    policy_bundle: PolicyBundle | dict[str, Any],
+) -> bool:
+    """Verify every bound context hash; this is not signature verification."""
+
+    if not verify_assurance_certificate(decision):
+        return False
+    certificate = decision["assurance_certificate"]
+    if isinstance(policy_bundle, PolicyBundle):
+        policy_sha = policy_bundle.sha256
+    elif isinstance(policy_bundle, dict):
+        policy_sha = canonical_sha256(policy_bundle)
+    else:
+        return False
+
+    canonical_authority = (
+        decision.get("action_authority_source") == "escp_verified_selected_actions"
+    )
+    input_fingerprint = (
+        normalize_unordered_safety_collections(
+            canonical_safety_input_projection(original_input)
+        )
+        if canonical_authority
+        else unsafe_input_fingerprint_value(original_input)
+    )
+    expected = {
+        "policy_bundle_sha256": policy_sha,
+        "input_sha256": canonical_sha256(input_fingerprint),
+        "escp_result_sha256": canonical_sha256(
+            normalize_unordered_safety_collections(escp_result)
+        ),
+        "evidence_registry_sha256": canonical_sha256(
+            normalize_unordered_safety_collections(evidence_registry)
+        ),
+        "risk_assessment_sha256": canonical_sha256(risk_assessment),
+    }
+    return all(certificate.get(key) == value for key, value in expected.items())
+
+
 __all__ = [
     "CERTIFICATE_SCHEMA_VERSION",
     "build_assurance_certificate",
     "verify_assurance_certificate",
+    "verify_assurance_certificate_with_context",
 ]

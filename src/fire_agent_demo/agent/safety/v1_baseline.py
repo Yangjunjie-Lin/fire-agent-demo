@@ -1,4 +1,4 @@
-"""Frozen offline approximation of the pre-M2 Safety Checker decision surface."""
+"""Controlled offline approximation of the pre-M2 decision surface."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Any
 
 
 def run_safety_checker_v1_baseline(payload: dict[str, Any]) -> dict[str, Any]:
-    """Evaluate the legacy set-of-rules behavior for controlled comparison only."""
+    """Evaluate a v1 offline approximation, never an exact historical replay."""
 
     candidates = [
         item for item in payload.get("candidate_actions", []) if isinstance(item, dict)

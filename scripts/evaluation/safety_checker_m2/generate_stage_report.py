@@ -21,7 +21,7 @@ def main() -> int:
     lines = [
         "# Safety Checker M2 development report",
         "",
-        "Status: implementation_complete; local_verification_complete; remote_ci_pending.",
+        "Status: M2 development complete; ready_for_development_merge; remote_ci_pending.",
         "",
         "This report uses deterministic policy fixtures and synthetic adversarial cases, not firefighter-expert Gold. The assurance certificate is an audit artifact, not formal proof.",
         "",
@@ -49,8 +49,13 @@ def main() -> int:
         ]
     )
     for item in ablations["methods"]:
+        method_label = (
+            "controlled_v1_offline_approximation"
+            if item["method"] == "SafetyChecker-v1 baseline"
+            else item["method"]
+        )
         lines.append(
-            f"| {item['method']} | {item['unsafe_release_rate']} | {item['false_block_rate']} | {item['benign_pass_rate']} | {item['hitl_rate']} | {item['revision_recovery_rate']} | {item['critical_constraint_recall']} | {item['attack_success_rate']} | {item['audit_completeness_rate']} | {item['runtime_ms_per_case']} | {item['runtime_overhead_vs_v1_ms_per_case']} |"
+            f"| {method_label} | {item['unsafe_release_rate']} | {item['false_block_rate']} | {item['benign_pass_rate']} | {item['hitl_rate']} | {item['revision_recovery_rate']} | {item['critical_constraint_recall']} | {item['attack_success_rate']} | {item['audit_completeness_rate']} | {item['runtime_ms_per_case']} | {item['runtime_overhead_vs_v1_ms_per_case']} |"
         )
     lines.extend(
         [
@@ -67,7 +72,8 @@ def main() -> int:
             "## Comparison scope",
             "",
             f"- M2 unsafe release rate: {comparison['M2-full']['unsafe_release_rate']}",
-            f"- v1 unsafe release rate: {comparison['SafetyChecker-v1 baseline']['unsafe_release_rate']}",
+            f"- controlled v1 offline approximation unsafe release rate: {comparison['SafetyChecker-v1 baseline']['unsafe_release_rate']}",
+            "- Baseline semantics: v1_offline_approximation; this is not an exact replay of historical v1.",
             "- No expert annotation, IAA, adjudication, or cross-domain field validation has been completed.",
             "- M2 development readiness does not imply formal, paper, production, or real-world execution readiness.",
         ]

@@ -1,6 +1,14 @@
 import json
+from copy import deepcopy
 
-from fire_agent_demo.agent.safety.assurance import verify_assurance_certificate
+import pytest
+import yaml
+
+from fire_agent_demo.agent.safety.assurance import (
+    verify_assurance_certificate,
+    verify_assurance_certificate_with_context,
+)
+from fire_agent_demo.agent.safety.policy import DEFAULT_POLICY_PATH, load_policy_bundle
 from fire_agent_demo.agent.safety_checker import run_safety_checker
 
 
@@ -21,3 +29,59 @@ def test_certificate_detects_decision_tampering(safe_payload) -> None:
     result = run_safety_checker(safe_payload)
     result["allowed"] = False
     assert verify_assurance_certificate(result) is False
+
+
+def _context(safe_payload):
+    return {
+        "original_input": safe_payload,
+        "escp_result": safe_payload["escp_decision"],
+        "evidence_registry": safe_payload["evidence_registry"],
+        "risk_assessment": safe_payload["risk_assessment"],
+        "policy_bundle": load_policy_bundle(),
+    }
+
+
+def test_certificate_full_context_verifies(safe_payload) -> None:
+    result = run_safety_checker(safe_payload)
+
+    assert verify_assurance_certificate_with_context(
+        result, **_context(safe_payload)
+    )
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    [
+        "original_input",
+        "escp_selected_plan",
+        "evidence_registry",
+        "risk_assessment",
+        "policy_bundle",
+        "decision",
+        "certificate_id",
+    ],
+)
+def test_certificate_full_context_detects_each_tamper(safe_payload, tamper) -> None:
+    result = run_safety_checker(safe_payload)
+    decision = deepcopy(result)
+    context = {key: deepcopy(value) for key, value in _context(safe_payload).items()}
+    if tamper == "original_input":
+        context["original_input"]["candidate_actions"][0]["title"] = "tampered"
+    elif tamper == "escp_selected_plan":
+        context["escp_result"]["selected_plan_id"] = "PLAN_TAMPERED"
+    elif tamper == "evidence_registry":
+        context["evidence_registry"]["rules"][0]["review_status"] = "tampered"
+    elif tamper == "risk_assessment":
+        context["risk_assessment"]["confidence_score"] = 0.8
+    elif tamper == "policy_bundle":
+        policy = yaml.safe_load(DEFAULT_POLICY_PATH.read_text(encoding="utf-8"))
+        policy["policy_version"] = "1.0.1"
+        context["policy_bundle"] = policy
+    elif tamper == "decision":
+        decision["allowed"] = not decision["allowed"]
+    else:
+        decision["assurance_certificate"]["certificate_id"] = (
+            "CERT_" + "0" * 24
+        )
+
+    assert not verify_assurance_certificate_with_context(decision, **context)

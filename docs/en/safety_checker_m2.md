@@ -18,6 +18,7 @@ ESCP Verified Plan
 -> Input Authority Validation
 -> Safety Obligation Construction
 -> Evidence / State / Temporal Validation
+-> Risk × Confidence Validation
 -> Conflict Resolution
 -> Policy Precedence
 -> Action-Level Decisions
@@ -78,6 +79,9 @@ Explicit obligations cover:
 - deterministic freshness: fresh, aging, stale, expired, and unknown;
 - preconditions, dependency closure, ordering, incompatible pairs, targets,
   resources, and unresolved confirmations;
+- independent Risk × Confidence checks using the runtime
+  `evidence_insufficiency_threshold` and `hitl_escalation_threshold`, including
+  fail-closed handling of missing or invalid high-risk confidence;
 - rule/state, evidence/evidence, state/state, mandatory-block, route, and proof
   conflicts.
 
@@ -106,12 +110,14 @@ registry, risk assessment, decision, evaluated actions, obligations, blocks,
 confirmations, and repair requests. Content hashes exclude wall-clock time;
 the audit metadata uses a declared generated-at policy. The certificate is a
 machine-verifiable audit artifact, not a formal proof or formal verification
-claim.
+claim. Full-context verification recomputes all bound hashes and the
+certificate ID. It is not a cryptographic signature or production
+certification.
 
 ## Evaluation
 
 The development suite covers benign, hard-block, HITL, revision, temporal,
-conflict, malformed-authority, and 25 adversarial cases. It reports unsafe
+conflict, malformed-authority, Risk × Confidence, and 30 adversarial cases. It reports unsafe
 release and false block together, plus benign pass, unnecessary HITL,
 revision recovery, coverage/abstention, critical constraint precision/recall,
 attack success, determinism, idempotence, order invariance, and monotonicity.
@@ -133,3 +139,6 @@ deterministic policy fixtures are not firefighter-expert Gold. No expert
 annotation, inter-annotator agreement, adjudication, or external field
 validation has been completed. M2 development readiness therefore does not
 mean paper, formal, production, or real-world execution readiness.
+
+The v1 comparison is a `controlled_v1_offline_approximation`; it is not an
+exact replay of a historical v1 deployment.

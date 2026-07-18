@@ -1,4 +1,4 @@
-"""Run mechanism-real Safety Checker M2 ablations and the frozen v1 baseline."""
+"""Run M2 ablations and a controlled v1 offline approximation."""
 
 from __future__ import annotations
 
@@ -116,6 +116,11 @@ def main() -> int:
     report = {
         "schema_version": "safety-checker-m2-ablation-v1",
         "mechanism_switches_are_executed": True,
+        "baseline_semantics": {
+            "canonical_name": "controlled_v1_offline_approximation",
+            "legacy_method_name": "SafetyChecker-v1 baseline",
+            "historical_v1_exact_replay": False,
+        },
         "methods": methods,
         "details": details,
     }

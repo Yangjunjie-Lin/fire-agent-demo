@@ -39,6 +39,9 @@ from fire_agent_demo.agent.safety.precedence import (
     legacy_status,
 )
 from fire_agent_demo.agent.safety.repair import build_repair_requests
+from fire_agent_demo.agent.safety.risk_confidence_validator import (
+    evaluate_risk_confidence,
+)
 from fire_agent_demo.agent.safety.serialization import canonical_sha256
 from fire_agent_demo.agent.safety.temporal_validator import validate_action_temporal_state
 
@@ -357,6 +360,12 @@ def run_safety_checker(
     original = deepcopy(payload)
     disabled = set(disabled_components or ())
     unknown_ablations = disabled - KNOWN_ABLATIONS
+    evidence_insufficiency_threshold = _runtime_threshold(
+        runtime_config, "evidence_insufficiency_threshold", 0.35
+    )
+    hitl_escalation_threshold = _runtime_threshold(
+        runtime_config, "hitl_escalation_threshold", 0.55
+    )
     policy_error: str | None = None
     try:
         policy_bundle = load_policy_bundle(policy_path)
@@ -409,6 +418,13 @@ def run_safety_checker(
         originals_confirmations = validated.confirmations
         originals_blocks = validated.blocked_actions
         obligations = construct_action_obligations(validated)
+        all_results.extend(
+            evaluate_risk_confidence(
+                validated,
+                evidence_insufficiency_threshold=evidence_insufficiency_threshold,
+                hitl_escalation_threshold=hitl_escalation_threshold,
+            )
+        )
         if "action_level_obligations" not in disabled:
             all_results.extend(evaluate_action_constraints(validated, obligations))
         evidence_results, support_statuses = validate_action_evidence(
@@ -581,7 +597,14 @@ def run_safety_checker(
         ] + migration_revision_ids,
         "blocked_actions_enforced": blocked_actions,
         "unsafe_actions": [
-            item["action_id"] for item in blocked + revision if item.get("action_id")
+            item
+            for item in sorted(
+                {
+                    str(action["action_id"])
+                    for action in blocked + revision
+                    if action.get("action_id")
+                }
+            )
         ],
         "required_confirmations": confirmations,
         "requires_human_confirmation": requires_confirmation,
@@ -625,12 +648,8 @@ def run_safety_checker(
         ),
         "real_world_execution_allowed": False,
         "reason": "Safety Checker controls assistive actions only and never authorizes real-world execution.",
-        "evidence_insufficiency_threshold": _runtime_threshold(
-            runtime_config, "evidence_insufficiency_threshold", 0.35
-        ),
-        "hitl_escalation_threshold": _runtime_threshold(
-            runtime_config, "hitl_escalation_threshold", 0.55
-        ),
+        "evidence_insufficiency_threshold": evidence_insufficiency_threshold,
+        "hitl_escalation_threshold": hitl_escalation_threshold,
         "next_stage": _next_stage(top_decision),
     }
     if "assurance_certificate" in disabled:

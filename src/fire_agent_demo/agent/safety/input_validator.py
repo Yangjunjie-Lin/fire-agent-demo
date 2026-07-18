@@ -19,6 +19,7 @@ from fire_agent_demo.agent.safety.models import (
 )
 from fire_agent_demo.agent.safety.serialization import (
     NON_INTERFERING_KEYS,
+    canonical_safety_input_projection,
     semantic_equal,
 )
 
@@ -490,24 +491,7 @@ def validate_safety_input(
 
     registry = agent.get("evidence_registry") if isinstance(agent.get("evidence_registry"), dict) else {}
     risk = agent.get("risk_assessment") if isinstance(agent.get("risk_assessment"), dict) else {}
-    source_input = {
-        key: deepcopy(agent.get(key))
-        for key in (
-            "action_catalog",
-            "blocked_actions",
-            "candidate_actions",
-            "decision_envelope",
-            "dynamic_state_used",
-            "escp_decision",
-            "escp_selected_actions",
-            "evidence_registry",
-            "missing_confirmations",
-            "proof_carrying_supports",
-            "requires_human_confirmation",
-            "risk_assessment",
-            "situation_summary",
-        )
-    }
+    source_input = canonical_safety_input_projection(agent)
     value = ValidatedSafetyInput(
         agent_brain=agent,
         escp=escp,

@@ -143,7 +143,7 @@ def build_payload(
             "confirmations": [confirmation] if requires_confirmation else [],
         },
         "risk_assessment": {
-            "risk_level": "high" if critical else "low",
+            "risk_level": "critical" if critical else "low",
             "risk_severity_score": 0.8 if critical else 0.1,
             "confidence_score": 0.9,
             "decision_gate": (

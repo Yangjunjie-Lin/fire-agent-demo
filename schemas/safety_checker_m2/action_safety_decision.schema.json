@@ -5,9 +5,17 @@
   "additionalProperties": false,
   "required": ["action_id", "decision", "severity", "hard_blocked", "requires_confirmation", "requires_revision", "policy_ids", "obligation_ids", "satisfied_obligations", "failed_obligations", "support_status", "supporting_rule_ids", "supporting_evidence_ids", "supporting_state_ids", "freshness_status", "conflict_status", "failed_preconditions", "required_confirmation_ids", "repair_request_ids", "rationale_code", "real_world_execution_allowed"],
   "properties": {
-    "action_id": {"type": "string", "pattern": "^ACT_[A-Z0-9_]+$"},
+    "action_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Audited ESCP action identifier. A non-canonical value remains representable only so its fail-closed decision can be machine-validated."
+    },
     "decision": {"enum": ["approved", "approved_with_confirmation", "revision_required", "blocked", "unavailable_fail_closed"]},
-    "severity": {"enum": ["low", "medium", "high", "critical"]},
+    "severity": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Audited upstream severity. Unknown values remain representable in unavailable_fail_closed decisions."
+    },
     "hard_blocked": {"type": "boolean"},
     "requires_confirmation": {"type": "boolean"},
     "requires_revision": {"type": "boolean"},

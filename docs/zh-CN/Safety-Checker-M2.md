@@ -14,6 +14,7 @@ ESCP Verified Plan
 -> Input Authority Validation
 -> Safety Obligation Construction
 -> Evidence / State / Temporal Validation
+-> Risk × Confidence Validation
 -> Conflict Resolution
 -> Policy Precedence
 -> Action-Level Decisions
@@ -109,3 +110,12 @@ python scripts/evaluation/safety_checker_m2/generate_stage_report.py
 所有 fixture 都声明 annotation source。synthetic adversarial case 与 deterministic policy
 fixture 不等于消防专家 Gold。当前尚未完成专家标注、IAA、adjudication 或外部现场验证。
 因此 M2 development ready 不等于 paper ready、formal ready、production ready 或现实执行就绪。
+
+本阶段另行冻结以下研究边界：
+
+- Safety Checker 使用 runtime `evidence_insufficiency_threshold` 与
+  `hitl_escalation_threshold` 独立评估 Risk × Confidence obligation；
+- 完整上下文 certificate verification 会重新计算 input、ESCP、evidence、
+  risk、policy、decision 与 certificate ID，但 certificate 不是 cryptographic
+  signature、formal proof 或 production certification；
+- v1 对照仅为 `controlled_v1_offline_approximation`，不是历史 v1 的精确复跑。

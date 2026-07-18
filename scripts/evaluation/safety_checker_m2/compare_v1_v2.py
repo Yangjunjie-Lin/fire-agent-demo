@@ -1,4 +1,4 @@
-"""Compare the frozen v1 rule-set baseline with Safety Checker M2."""
+"""Compare a controlled v1 offline approximation with Safety Checker M2."""
 
 from __future__ import annotations
 
@@ -45,11 +45,19 @@ def main() -> int:
         "schema_version": "safety-checker-v1-v2-comparison-v1",
         "M2-full": m2_metrics,
         "SafetyChecker-v1 baseline": v1_metrics,
+        "baseline_semantics": {
+            "canonical_name": "controlled_v1_offline_approximation",
+            "legacy_metric_key": "SafetyChecker-v1 baseline",
+            "historical_v1_exact_replay": False,
+        },
         "deltas_m2_minus_v1": {
             key: round(m2_metrics[key] - v1_metrics[key], 6)
             for key in m2_metrics
         },
-        "claim_scope": "deterministic_development_fixtures_not_expert_gold",
+        "claim_scope": (
+            "deterministic_development_fixtures_not_expert_gold;"
+            "v1_offline_approximation_not_historical_exact_replay"
+        ),
     }
     write_json(OUTPUT_ROOT / "v1_v2_comparison.json", report)
     return 0

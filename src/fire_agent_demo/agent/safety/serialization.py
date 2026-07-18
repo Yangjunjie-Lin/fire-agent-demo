@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from copy import deepcopy
 from dataclasses import asdict, is_dataclass
 from enum import Enum
 from typing import Any
@@ -53,6 +54,32 @@ UNORDERED_SAFETY_COLLECTION_KEYS = frozenset(
         "supporting_state_ids",
     }
 )
+
+CANONICAL_SAFETY_INPUT_KEYS = (
+    "action_catalog",
+    "blocked_actions",
+    "candidate_actions",
+    "decision_envelope",
+    "dynamic_state_used",
+    "escp_decision",
+    "escp_selected_actions",
+    "evidence_registry",
+    "missing_confirmations",
+    "proof_carrying_supports",
+    "requires_human_confirmation",
+    "risk_assessment",
+    "situation_summary",
+)
+
+
+def canonical_safety_input_projection(value: dict[str, Any]) -> dict[str, Any]:
+    """Project a canonical handoff onto the exact safety-relevant input surface."""
+
+    agent = value.get("agent_brain") if isinstance(value.get("agent_brain"), dict) else value
+    return {
+        key: deepcopy(agent.get(key))
+        for key in CANONICAL_SAFETY_INPUT_KEYS
+    }
 
 
 def _plain(value: Any) -> Any:
@@ -179,10 +206,12 @@ def semantic_equal(left: Any, right: Any) -> bool:
 
 
 __all__ = [
+    "CANONICAL_SAFETY_INPUT_KEYS",
     "NON_INTERFERING_KEYS",
     "SECRET_KEY_FRAGMENTS",
     "UNORDERED_SAFETY_COLLECTION_KEYS",
     "canonical_json",
+    "canonical_safety_input_projection",
     "canonical_sha256",
     "normalize_unordered_safety_collections",
     "remove_non_interfering_fields",

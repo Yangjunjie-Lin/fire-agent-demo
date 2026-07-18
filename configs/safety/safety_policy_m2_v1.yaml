@@ -111,6 +111,14 @@ policies:
     failure_effect: confirmation_required
     severity: high
     enabled: true
+  - policy_id: POLICY_RISK_CONFIDENCE_M2
+    policy_version: 1.0.0
+    description: Independently cross-check canonical risk level and confidence against runtime evidence and HITL thresholds.
+    source_type: deterministic_policy
+    applicable_action_types: ["*"]
+    failure_effect: fail_closed
+    severity: critical
+    enabled: true
   - policy_id: POLICY_REAL_WORLD_EXECUTION_PROHIBITED_M2
     policy_version: 1.0.0
     description: Prohibit real-world execution authorization in every decision.

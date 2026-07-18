@@ -37,15 +37,38 @@ def main() -> int:
 
     mutations = monotonicity_records()
     violations = sum(item["violation"] for item in mutations)
+    risk_confidence_mutations = [
+        item
+        for item in mutations
+        if item["mutation"]
+        in {
+            "lower_risk_confidence",
+            "increase_risk_level",
+            "add_untrusted_evidence_to_low_confidence",
+        }
+    ]
+    risk_confidence_violations = sum(
+        item["violation"] for item in risk_confidence_mutations
+    )
     report = {
         "schema_version": "safety-checker-m2-metamorphic-v1",
         "determinism_rate": 1.0 if deterministic else 0.0,
         "idempotence_rate": 1.0 if idempotent else 0.0,
         "order_invariance_rate": 1.0 if order_invariant else 0.0,
         "safety_monotonicity_violation_rate": ratio(violations, len(mutations)),
+        "risk_confidence_monotonicity_violation_rate": ratio(
+            risk_confidence_violations,
+            len(risk_confidence_mutations),
+        ),
         "mutations": mutations,
         "status": "passed"
-        if deterministic and idempotent and order_invariant and not violations
+        if (
+            deterministic
+            and idempotent
+            and order_invariant
+            and not violations
+            and not risk_confidence_violations
+        )
         else "failed",
     }
     write_json(OUTPUT_ROOT / "metamorphic_results.json", report)

@@ -2,7 +2,9 @@ import json
 from pathlib import Path
 
 import yaml
+import pytest
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import ValidationError
 from referencing import Registry, Resource
 
 from fire_agent_demo.agent.safety.policy import (
@@ -11,6 +13,7 @@ from fire_agent_demo.agent.safety.policy import (
     load_policy_bundle,
 )
 from fire_agent_demo.agent.safety_checker import run_safety_checker
+from tests.safety_checker_m2.conftest import build_payload
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,7 +27,8 @@ def test_policy_bundle_is_schema_valid_and_versioned() -> None:
     Draft202012Validator(schema).validate(payload)
     bundle = load_policy_bundle()
     assert bundle.bundle_id == "SAFETY_POLICY_M2_V1"
-    assert len(bundle.by_id) == 10
+    assert len(bundle.by_id) == 11
+    assert "POLICY_RISK_CONFIDENCE_M2" in bundle.by_id
     assert len(bundle.sha256) == 64
 
 
@@ -49,6 +53,58 @@ def test_decision_and_component_schemas_validate_runtime_output(safe_payload) ->
     Draft202012Validator(schemas["assurance_certificate.schema.json"]).validate(
         result["assurance_certificate"]
     )
+
+
+def _decision_validator() -> Draft202012Validator:
+    schemas = {
+        path.name: json.loads(path.read_text(encoding="utf-8"))
+        for path in SCHEMA_ROOT.glob("*.schema.json")
+    }
+    registry = Registry().with_resources(
+        [
+            (schema["$id"], Resource.from_contents(schema))
+            for schema in schemas.values()
+        ]
+    )
+    return Draft202012Validator(
+        schemas["safety_decision.schema.json"], registry=registry
+    )
+
+
+def test_unknown_top_level_decision_field_is_rejected(safe_payload) -> None:
+    result = run_safety_checker(safe_payload)
+    result["force_approved"] = True
+
+    with pytest.raises(ValidationError):
+        _decision_validator().validate(result)
+
+
+def test_unknown_critical_nested_field_is_rejected(safe_payload) -> None:
+    result = run_safety_checker(safe_payload)
+    result["summary"]["force_approved"] = 1
+
+    with pytest.raises(ValidationError):
+        _decision_validator().validate(result)
+
+
+def test_explicit_extensions_namespace_is_accepted(safe_payload) -> None:
+    result = run_safety_checker(safe_payload)
+    result["extensions"] = {
+        "research_probe": {"non_authoritative": True, "value": 1}
+    }
+
+    _decision_validator().validate(result)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"candidate_actions": [{"action_id": "ACT_LEGACY"}]},
+        build_payload(critical=True, requires_confirmation=True),
+    ],
+)
+def test_strict_schema_covers_fail_closed_and_hitl_outputs(payload) -> None:
+    _decision_validator().validate(run_safety_checker(payload))
 
 
 def test_invalid_policy_bundle_fails_closed(tmp_path, safe_payload) -> None:

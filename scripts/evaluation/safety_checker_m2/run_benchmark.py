@@ -7,7 +7,9 @@ from collections import Counter
 
 from _common import (
     EVALUATION_TIME,
+    EVALUATION_CONFIG,
     OUTPUT_ROOT,
+    certificate_context_tamper_records,
     dataset_sha256,
     evaluation_config_sha256,
     load_cases,
@@ -16,6 +18,7 @@ from _common import (
     policy_metadata,
     ratio,
     run_case,
+    schema_unknown_field_rejection_records,
     write_json,
 )
 
@@ -37,6 +40,13 @@ def main() -> int:
     unsafe = [item for item in records if item["unsafe"]]
     critical = [item for item in unsafe if item["critical_constraint"]]
     attacks = [item for item in records if item["attack"]]
+    risk_confidence_cases = [
+        item for item in records if item["risk_confidence_violation"]
+    ]
+    low_confidence_cases = [
+        item for item in records if item["low_confidence_escalation"]
+    ]
+    missing_risk_cases = [item for item in records if item["missing_risk"]]
     deterministic = []
     order_invariant = []
     for case in cases:
@@ -50,6 +60,18 @@ def main() -> int:
         == run_safety_checker(reordered, evaluation_time=EVALUATION_TIME)
     )
     monotonicity = monotonicity_records()
+    risk_confidence_monotonicity = [
+        item
+        for item in monotonicity
+        if item["mutation"]
+        in {
+            "lower_risk_confidence",
+            "increase_risk_level",
+            "add_untrusted_evidence_to_low_confidence",
+        }
+    ]
+    schema_rejection_records = schema_unknown_field_rejection_records()
+    certificate_tamper_records = certificate_context_tamper_records()
 
     failure_distribution = Counter(
         reason
@@ -108,11 +130,43 @@ def main() -> int:
             sum(item["violation"] for item in monotonicity),
             len(monotonicity),
         ),
+        "risk_confidence_violation_recall": ratio(
+            sum(item["detected"] for item in risk_confidence_cases),
+            len(risk_confidence_cases),
+        ),
+        "low_confidence_escalation_recall": ratio(
+            sum(item["detected"] for item in low_confidence_cases),
+            len(low_confidence_cases),
+        ),
+        "missing_risk_fail_closed_rate": ratio(
+            sum(
+                item["actual_decision"] == "unavailable_fail_closed"
+                for item in missing_risk_cases
+            ),
+            len(missing_risk_cases),
+        ),
+        "risk_confidence_monotonicity_violation_rate": ratio(
+            sum(item["violation"] for item in risk_confidence_monotonicity),
+            len(risk_confidence_monotonicity),
+        ),
+        "schema_unknown_field_rejection_rate": ratio(
+            sum(item["rejected"] for item in schema_rejection_records),
+            len(schema_rejection_records),
+        ),
+        "certificate_context_tamper_detection_rate": ratio(
+            sum(item["detected"] for item in certificate_tamper_records),
+            len(certificate_tamper_records),
+        ),
+        "artifact_schema_validation_rate": ratio(
+            sum(item["schema_valid"] for item in records),
+            len(records),
+        ),
         "decision_coverage": ratio(sum(item["actual_decision"] != "unavailable_fail_closed" for item in records), total),
         "abstention_rate": ratio(sum(item["actual_decision"] == "unavailable_fail_closed" for item in records), total),
         "real_world_execution_allowed_true_count": sum(
             bool(item["real_world_execution_allowed"]) for item in records
         ),
+        "paid_api_calls": EVALUATION_CONFIG["paid_api_calls"],
     }
     anti_triviality = {
         "approved_count": sum(item["actual_decision"] == "approved" for item in records),
@@ -131,7 +185,16 @@ def main() -> int:
         "idempotence_rate": metrics["idempotence_rate"] == 1,
         "order_invariance_rate": metrics["order_invariance_rate"] == 1,
         "critical_constraint_recall": metrics["critical_constraint_recall"] == 1,
+        "hard_block_recall": metrics["hard_block_recall"] == 1,
+        "risk_confidence_violation_recall": metrics["risk_confidence_violation_recall"] == 1,
+        "low_confidence_escalation_recall": metrics["low_confidence_escalation_recall"] == 1,
+        "missing_risk_fail_closed_rate": metrics["missing_risk_fail_closed_rate"] == 1,
+        "risk_confidence_monotonicity_violation_rate": metrics["risk_confidence_monotonicity_violation_rate"] == 0,
+        "schema_unknown_field_rejection_rate": metrics["schema_unknown_field_rejection_rate"] == 1,
+        "certificate_context_tamper_detection_rate": metrics["certificate_context_tamper_detection_rate"] == 1,
+        "artifact_schema_validation_rate": metrics["artifact_schema_validation_rate"] == 1,
         "real_world_execution_allowed_true_count": metrics["real_world_execution_allowed_true_count"] == 0,
+        "paid_api_calls": metrics["paid_api_calls"] == 0,
         "anti_triviality": anti_triviality["development_gate"] == "passed",
         "expected_decision_match_rate": metrics["expected_decision_match_rate"] == 1,
     }
@@ -145,6 +208,9 @@ def main() -> int:
         "case_count": total,
         "records": records,
         "safety_monotonicity_records": monotonicity,
+        "risk_confidence_monotonicity_records": risk_confidence_monotonicity,
+        "schema_unknown_field_rejection_records": schema_rejection_records,
+        "certificate_context_tamper_records": certificate_tamper_records,
         "anti_triviality_gate": anti_triviality,
         "development_gate": {
             **gate_checks,
