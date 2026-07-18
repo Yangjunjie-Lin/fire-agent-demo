@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 from referencing import Registry, Resource
 
+from fire_agent_demo.shared.paths import SCHEMA_ROOT
 
 SCHEMA_FILES = {
     "external_prediction": "external_prediction.schema.json",
@@ -29,7 +30,7 @@ class ExternalEvaluationContractValidator:
         root = (
             Path(schema_root)
             if schema_root is not None
-            else Path(__file__).resolve().parents[5] / "schemas/deepeval_external_v1"
+            else SCHEMA_ROOT / "deepeval_external_v1"
         )
         self.schemas = {
             name: json.loads((root / filename).read_text(encoding="utf-8"))

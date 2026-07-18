@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from fire_agent_demo.shared.paths import REPO_ROOT
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_EVALUATION_OUTPUT_DIR = (
     REPO_ROOT / "data" / "processed" / "evaluation"
 )

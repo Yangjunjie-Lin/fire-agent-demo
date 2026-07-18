@@ -203,7 +203,7 @@ Stage-1-specific checks are currently covered by module tests rather than top-le
 
 ```text
 tests/modules/test_semantic_adapter.py
-tests/modules/brain_router/test_safe_router_stage1_integration.py
+tests/stages/routing/test_safe_router_contract.py
 ```
 
 ## Review path
@@ -212,7 +212,7 @@ tests/modules/brain_router/test_safe_router_stage1_integration.py
 2. Run `python -m compileall src scripts tests`.
 3. Run `python -m unittest tests.modules.test_semantic_adapter -v`.
 4. Run `python -m unittest tests.modules.brain_router.test_safe_router_stage1_integration -v`.
-5. Run `python -m unittest discover tests/modules/brain_router -v`.
+5. Run `python -m pytest tests/stages/routing -q`.
 6. Run `python scripts/evaluation/brain_router/eval_safe_router.py --input-llm-mode off`.
 7. Optionally compare with `--input-llm-mode mock`.
 8. Inspect the regenerated `safe_router_eval_results.json`.

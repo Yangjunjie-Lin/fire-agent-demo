@@ -17,8 +17,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from fire_agent_demo.shared.paths import REPO_ROOT
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_RULES_PATH = REPO_ROOT / "data" / "sources" / "kg_extraction_rules.json"
 DEFAULT_CHUNKS_PATH = (
     REPO_ROOT / "data" / "interim" / "cleaned_chunks" / "chunks.jsonl"

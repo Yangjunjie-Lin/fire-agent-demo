@@ -14,6 +14,7 @@ from fire_agent_demo.runtime.pipeline.timing import (
     stage_timer,
 )
 from fire_agent_demo.runtime.contracts.stage_registry import CANONICAL_PIPELINE_ORDER_V1
+from fire_agent_demo.shared.paths import REPO_ROOT
 
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -22,7 +23,6 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 SRC_DIR = REPO_ROOT / "src"
 DEFAULT_SCENARIO = "购物中心三楼电气间起火，浓烟较大，疑似有人被困。"
 

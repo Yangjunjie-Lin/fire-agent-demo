@@ -345,7 +345,7 @@ def test_failure_count_inconsistency_fails_performance_integrity():
 
 def test_parent_evidence_and_triple_sha_independent(tmp_path):
     from fire_agent_demo.shared.resources import load_resource_bundle
-    from tests.resources.test_resource_bundle import _minimal_bundle_yaml, _write_jsonl
+    from tests.integration.control_planes.resources.test_resource_bundle import _minimal_bundle_yaml, _write_jsonl
     import tempfile
     from pathlib import Path
 

@@ -12,9 +12,8 @@ from fire_agent_demo.control_planes.resource_refresh.data_pipeline import (
     normalize_text,
     sha256_file,
 )
+from fire_agent_demo.shared.paths import REPO_ROOT
 
-
-REPO_ROOT = Path(__file__).resolve().parents[3]
 
 DEFAULT_WATCHLIST_PATH = REPO_ROOT / "data" / "sources" / "static_watchlist.json"
 DEFAULT_RAW_ROOT = REPO_ROOT / "data" / "raw"

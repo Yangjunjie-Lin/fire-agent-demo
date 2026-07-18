@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[5]
+from fire_agent_demo.shared.paths import REPO_ROOT
 
 # Fixed benchmark assets (versioned)
 BENCHMARK_ROOT = REPO_ROOT / "benchmarks" / "fireagent_bench_v1"

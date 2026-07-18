@@ -18,9 +18,9 @@ from fire_agent_demo.control_planes.evaluation.scenario_matrix import (
 from fire_agent_demo.runtime.stages.context.state.events.threshold_event_simulation import (
     run_event_triggered_agent_demo,
 )
+from fire_agent_demo.shared.paths import REPO_ROOT
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SCENARIO_MATRIX_V2_PATH = (
     REPO_ROOT / "data" / "examples" / "scenario_matrix_v2.json"
 )

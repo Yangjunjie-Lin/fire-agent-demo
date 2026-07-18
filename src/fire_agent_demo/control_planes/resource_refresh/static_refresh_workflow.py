@@ -28,9 +28,9 @@ from fire_agent_demo.control_planes.resource_refresh.static_update import (
     write_json,
     write_jsonl,
 )
+from fire_agent_demo.shared.paths import REPO_ROOT
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRAPER_PROJECT_DIR = REPO_ROOT / "scrapers" / "fire_scraper"
 
 DEFAULT_AUDIT_LOG_PATH = REPO_ROOT / "data" / "runtime" / "audit" / "static_knowledge_refresh_audit.jsonl"

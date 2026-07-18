@@ -16,6 +16,8 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+from fire_agent_demo.shared.paths import REPO_ROOT
+
 from .case_builder import (
     build_deepeval_test_case,
     build_test_case_payload,
@@ -668,7 +670,7 @@ def cli_main(argv: list[str] | None = None) -> int:
         f"Plan: cases={planned_cases} metrics={len(PROFILE_METRICS[args.profile])} "
         f"repetitions={planned_repetitions} estimated_judge_calls={estimated_calls}"
     )
-    repo_root = Path(__file__).resolve().parents[5]
+    repo_root = REPO_ROOT
     run_dir, summary = run_evaluation(
         cases=cases,
         predictions=predictions,

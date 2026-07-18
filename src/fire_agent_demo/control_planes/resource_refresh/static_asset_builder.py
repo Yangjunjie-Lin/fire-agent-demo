@@ -19,9 +19,9 @@ from fire_agent_demo.control_planes.resource_refresh.data_pipeline import (
 from fire_agent_demo.control_planes.resource_refresh.static_refresh_workflow import (
     DEFAULT_APPROVED_ITEMS_PATH,
 )
+from fire_agent_demo.shared.paths import REPO_ROOT
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_RAW_ROOT = REPO_ROOT / "data" / "raw"
 DEFAULT_BUILD_ROOT = REPO_ROOT / "data" / "interim" / "approved_static_ingestion_build"
 DEFAULT_PROCESSED_4B_DIR = REPO_ROOT / "data" / "processed" / "4B_fire_kg_graphrag"

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Any, Mapping
 
 from fire_agent_demo.shared.llm.contracts import sanitize_public_metadata
+from fire_agent_demo.shared.paths import REPO_ROOT
 
 
 try:
@@ -19,7 +20,6 @@ except ImportError:
     load_dotenv = None
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 OPENAI_COMPATIBLE_ADAPTER = "openai_compatible"
 MOCK_ADAPTER = "mock"
 _E2E_RUNTIME_GUARD_ENV = "FIRE_AGENT_E2E_NETWORK_LLM_DISABLED"

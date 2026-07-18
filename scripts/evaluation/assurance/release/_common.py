@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[4]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tests.composer_final_gate_m3.conftest import (  # noqa: E402
+from tests.stages.output.conftest import (  # noqa: E402
     _certificate,
     make_context,
     run_m3,
