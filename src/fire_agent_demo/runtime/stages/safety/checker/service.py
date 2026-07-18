@@ -1,4 +1,4 @@
-"""Pure orchestration service for the deterministic Safety Checker M2."""
+"""Pure orchestration service for the deterministic Deterministic Safety Assurance."""
 
 from __future__ import annotations
 

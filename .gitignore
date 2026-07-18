@@ -48,6 +48,10 @@ outputs/**
 !outputs/**/
 !outputs/**/README.md
 !outputs/**/.gitkeep
+!outputs/architecture_consolidation/summary.json
+!outputs/architecture_consolidation/final_migration_manifest.json
+!outputs/architecture_consolidation/residual_issues.json
+!outputs/architecture_consolidation/baseline_migration_inventory.json
 reports/
 # Paper-facing compact artifacts are versioned under artifacts/
 !artifacts/fireagent_bench_v1/paper/
@@ -172,7 +176,21 @@ outputs/escp_integration/**/dense_reranker_validation.json
 outputs/escp_integration/**/checkpoint*.json
 artifacts/generated/
 outputs/evaluation_runs/
-outputs/ci_artifacts/
+# Regenerable architecture consolidation evidence (keep summary stubs only).
+outputs/architecture_consolidation/generated/
+outputs/architecture_consolidation/baseline/
+outputs/architecture_consolidation/import_graph.json
+outputs/architecture_consolidation/behavior_equivalence.json
+outputs/architecture_consolidation/architecture_report.json
+outputs/architecture_consolidation/documentation_report.json
+outputs/architecture_consolidation/documentation_content_report.json
+outputs/architecture_consolidation/naming_report.json
+outputs/architecture_consolidation/test_migration_manifest.json
+outputs/architecture_convergence_m4/
+
+# Assurance evaluation evidence is CI-generated.
+outputs/assurance/
+
 artifacts/**/junit.xml
 artifacts/**/test_summary.json
 artifacts/**/test_artifact.sha256

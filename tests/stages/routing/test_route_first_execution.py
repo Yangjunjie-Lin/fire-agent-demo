@@ -1,4 +1,4 @@
-"""Call-spy tests: SAFE-Router must gate real 4A/4B/4C module execution."""
+"""Call-spy tests: SAFE-Router must gate real Normative Rule / Knowledge-Evidence / Operational State module execution."""
 
 from __future__ import annotations
 
@@ -21,8 +21,12 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _load_pipeline():
-    from fire_agent_demo.runtime.pipeline import orchestrator as module
+    from fire_agent_demo.control_planes.scenario_runner import result_views as module
+    from fire_agent_demo.runtime.pipeline import orchestrator as _orch
 
+    module.run_full_pipeline = _orch.run_full_pipeline
+    module.DEFAULT_SCENARIO = _orch.DEFAULT_SCENARIO
+    module.TIMED_MODULE_KEYS = getattr(_orch, "TIMED_MODULE_KEYS", ())
     return module
 
 

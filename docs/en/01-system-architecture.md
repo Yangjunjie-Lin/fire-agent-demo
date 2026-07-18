@@ -7,7 +7,7 @@ Raw Scenario Input
 → Input Canonicalization
 → Incident Parsing
 → SAFE-Router
-→ Selected 4A / 4B / 4C Execution
+→ Selected Normative Rule Context / Knowledge-Evidence Context / Operational State Context Execution
 → Rule–Evidence–State Fusion
 → Risk + Confidence Assessment
 → Agent Brain

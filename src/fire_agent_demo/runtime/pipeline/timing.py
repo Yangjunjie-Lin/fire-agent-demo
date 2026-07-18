@@ -66,7 +66,7 @@ def merge_execution_trace_latencies(
     module_latency_ms: dict[str, float],
     execution_trace: list[Any],
 ) -> None:
-    """Merge 4A/4B/4C latencies from ``execution_trace`` into ``module_latency_ms``."""
+    """Merge Normative Rule / Knowledge-Evidence / Operational State latencies from ``execution_trace`` into ``module_latency_ms``."""
     for entry in execution_trace:
         if not isinstance(entry, dict):
             continue

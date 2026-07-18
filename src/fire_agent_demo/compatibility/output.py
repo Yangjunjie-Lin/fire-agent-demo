@@ -8,7 +8,7 @@ from fire_agent_demo.compatibility.final_gate_v2 import apply_final_gate_v2
 
 
 def apply_final_gate(**kwargs: Any) -> dict[str, Any]:
-    """Dispatch legacy v2 payloads; canonical M3 payloads use the runtime API."""
+    """Dispatch legacy v2 payloads; canonical Proof-Carrying Output Assurance payloads use the runtime API."""
 
     briefing = kwargs.get("briefing")
     if (

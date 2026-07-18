@@ -1,10 +1,11 @@
-"""Closed visibility and release lattice for M3."""
+"""Release visibility lattice owned by the Release Assurance Gate."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from fire_agent_demo.runtime.stages.output.composer.models import ReleaseStatus, VisibilityClass
+from fire_agent_demo.runtime.stages.output.contracts.content_models import VisibilityClass
+from fire_agent_demo.runtime.stages.output.final_gate.models import ReleaseStatus
 
 
 def classify_release_status(projection: dict[str, Any]) -> ReleaseStatus:

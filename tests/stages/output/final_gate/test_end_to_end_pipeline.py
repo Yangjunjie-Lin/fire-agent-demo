@@ -34,7 +34,7 @@ def test_revision_action_is_never_published() -> None:
     from tests.stages.output.conftest import _certificate
     context["safety_result"]["assurance_certificate"] = _certificate(unsigned)
     context["hitl_result"]["hitl_release_receipt"] = __import__(
-        "fire_agent_demo.runtime.stages.output.composer.source_projection",
+        "fire_agent_demo.runtime.stages.output.contracts.authority_projection",
         fromlist=["build_hitl_release_receipt"],
     ).build_hitl_release_receipt(context["safety_result"], context["hitl_result"])
     final = run_m3(context)["final"]

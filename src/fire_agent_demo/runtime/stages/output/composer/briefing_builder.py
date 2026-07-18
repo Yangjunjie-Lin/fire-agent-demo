@@ -1,26 +1,40 @@
-"""Build a proof-carrying M3 briefing from authoritative fields only."""
+"""Build a proof-carrying briefing from authoritative fields only."""
 
 from __future__ import annotations
 
+import importlib
 from typing import Any
 
 from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
 from fire_agent_demo.runtime.stages.output.composer.citation_builder import build_citations
 from fire_agent_demo.runtime.stages.output.composer.content_units import build_content_units
 from fire_agent_demo.runtime.stages.output.composer.identifier_formatter import copy_records
-from fire_agent_demo.runtime.stages.output.composer.models import STRUCTURED_BRIEFING_SCHEMA_VERSION
-from fire_agent_demo.runtime.stages.output.composer.policy import load_composer_policy
+from fire_agent_demo.runtime.stages.output.contracts.content_models import STRUCTURED_BRIEFING_SCHEMA_VERSION
 from fire_agent_demo.runtime.stages.output.composer.render_plan import (
     bind_rendered_text_hash,
     build_render_plan,
     enforce_output_length,
 )
 from fire_agent_demo.runtime.stages.output.composer.renderer import render_from_plan
-from fire_agent_demo.runtime.stages.output.composer.source_projection import project_authority
-from fire_agent_demo.runtime.stages.output.composer.visibility import (
-    classify_release_status,
-    select_visible_content_units,
-)
+from fire_agent_demo.runtime.stages.output.contracts.authority_projection import project_authority
+
+
+def _release_policy():
+    return importlib.import_module(
+        "fire_agent_demo.runtime.stages.output.final_gate.release_policy"
+    )
+
+
+def _release_visibility():
+    return importlib.import_module(
+        "fire_agent_demo.runtime.stages.output.final_gate.visibility"
+    )
+
+
+def _release_models():
+    return importlib.import_module(
+        "fire_agent_demo.runtime.stages.output.final_gate.models"
+    )
 
 
 def _dict(value: Any) -> dict[str, Any]:
@@ -72,13 +86,13 @@ def build_structured_briefing(
     risk_assessment: dict[str, Any] | None = None,
     composer_policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Project M2 authority into language-independent content units.
+    """Project Deterministic Safety Assurance authority into language-independent content units.
 
     Agent Brain prose is retained only in the explicit legacy compatibility
-    view. It never creates canonical M3 content units.
+    view. It never creates canonical Proof-Carrying Output Assurance content units.
     """
 
-    policy = composer_policy or load_composer_policy()
+    policy = composer_policy or _release_policy().load_composer_policy()
     projection = project_authority(
         safety_result=safety_result,
         hitl_result=hitl_result,
@@ -86,14 +100,14 @@ def build_structured_briefing(
         evidence_registry=evidence_registry,
         risk_assessment=risk_assessment,
     )
-    release_status = classify_release_status(projection)
+    release_status = _release_visibility().classify_release_status(projection)
     if (
         _dict(routing_plan.get("degraded_mode")).get("soft_release_prohibited")
         or _dict(canonical_input.get("degradation_requirements")).get(
             "soft_release_prohibited"
         )
     ) and release_status.value in {"released", "released_with_disclosures"}:
-        from fire_agent_demo.runtime.stages.output.composer.models import ReleaseStatus
+        ReleaseStatus = _release_models().ReleaseStatus
 
         release_status = ReleaseStatus.AWAITING_HUMAN_CONFIRMATION
     content_units = build_content_units(
@@ -116,7 +130,7 @@ def build_structured_briefing(
         if not action_ids.issubset(
             set(citation_audit["supported_action_ids"])
         ):
-            from fire_agent_demo.runtime.stages.output.composer.models import ReleaseStatus
+            ReleaseStatus = _release_models().ReleaseStatus
 
             release_status = ReleaseStatus.ACTION_BRIEFING_WITHHELD
             content_units = build_content_units(
@@ -136,7 +150,7 @@ def build_structured_briefing(
     canonical_revision = copy_records(projection["revision_required_actions"])
     confirmations = copy_records(projection["required_confirmations"])
     # Legacy tests and adapters may still read these compatibility views. They
-    # are never used as canonical M3 action authority.
+    # are never used as canonical Proof-Carrying Output Assurance action authority.
     legacy_approved = copy_records(safety_result.get("approved_candidate_actions"))
     approved_compat = (
         canonical_approved + canonical_conditional
@@ -304,7 +318,7 @@ def build_structured_briefing(
         },
         "real_world_execution_allowed": False,
         # Legacy compatibility fields. They are intentionally excluded from
-        # M3 authority projection and described as such in the strict schema.
+        # Proof-Carrying Output Assurance authority projection and described as such in the strict schema.
         "situation_assessment": dict(situation),
         "assistive_actions": approved_compat,
         "blocked_actions": blocked_compat,
@@ -341,7 +355,7 @@ def build_composition_result(
 ) -> dict[str, Any]:
     """Build the canonical composition artifact before Final Gate."""
 
-    policy = composer_policy or load_composer_policy()
+    policy = composer_policy or _release_policy().load_composer_policy()
     language_supported = output_language in policy["supported_languages"]
     briefing = build_structured_briefing(
         canonical_input=canonical_input,
@@ -389,7 +403,8 @@ def build_composition_result(
         evidence_registry=evidence_registry,
         risk_assessment=risk_assessment,
     )
-    status = classify_release_status(projection)
+    visibility = _release_visibility()
+    status = visibility.classify_release_status(projection)
     preliminary = str(
         briefing.get("visibility_summary", {}).get(
             "preliminary_release_status"
@@ -400,14 +415,14 @@ def build_composition_result(
         "action_briefing_withheld",
         "awaiting_human_confirmation",
     }:
-        from fire_agent_demo.runtime.stages.output.composer.models import ReleaseStatus
+        ReleaseStatus = _release_models().ReleaseStatus
 
         status = ReleaseStatus(preliminary)
     citations = briefing["evidence_basis"]["citations"]
     supported = set(
         briefing["evidence_basis"]["citation_audit"]["supported_action_ids"]
     )
-    visible, omitted, visibility_reasons = select_visible_content_units(
+    visible, omitted, visibility_reasons = visibility.select_visible_content_units(
         briefing["content_units"],
         projection=projection,
         release_status=status,

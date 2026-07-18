@@ -1,4 +1,4 @@
-"""Resource Bundle schema and 4A/4B/4C validation."""
+"""Resource Bundle schema and Normative Rule / Knowledge-Evidence / Operational State validation."""
 
 from __future__ import annotations
 
@@ -190,17 +190,17 @@ def validate_rule_layer(
         return {"errors": errors, "warnings": warnings, "duplicate_ids": []}
 
     if not rule_directory.is_dir():
-        errors.append(f"4A rule directory missing: {rule_directory.as_posix()}")
+        errors.append(f"Normative Rule Context rule directory missing: {rule_directory.as_posix()}")
         return {"errors": errors, "warnings": warnings, "duplicate_ids": []}
 
     existing = [path for path in rule_files if path.is_file()]
     if not existing:
         errors.append(
-            "4A rule layer enabled but no rule files found "
+            "Normative Rule Context rule layer enabled but no rule files found "
             f"under {rule_directory.as_posix()}"
         )
     if not rule_records:
-        errors.append("4A rule layer enabled but no valid rule records were loaded")
+        errors.append("Normative Rule Context rule layer enabled but no valid rule records were loaded")
 
     for path in existing:
         try:
@@ -211,7 +211,7 @@ def validate_rule_layer(
                     continue
                 json.loads(line)
         except json.JSONDecodeError as exc:
-            errors.append(f"4A JSONL parse error in {path.name}:{line_no}: {exc.msg}")
+            errors.append(f"Normative Rule Context JSONL parse error in {path.name}:{line_no}: {exc.msg}")
 
     empty_text_ids: list[str] = []
     record_ids: list[str] = []
@@ -231,17 +231,17 @@ def validate_rule_layer(
 
     duplicates = _duplicate_ids(record_ids)
     if duplicates:
-        errors.append(f"4A duplicate rule IDs: {duplicates[:20]}")
+        errors.append(f"Normative Rule Context duplicate rule IDs: {duplicates[:20]}")
     if empty_text_ids:
-        errors.append(f"4A records with empty text: {empty_text_ids[:20]}")
+        errors.append(f"Normative Rule Context records with empty text: {empty_text_ids[:20]}")
     if unreviewed_ids and not config.safety.allow_unreviewed_assets:
         errors.append(
-            "4A unreviewed assets are not allowed "
+            "Normative Rule Context unreviewed assets are not allowed "
             f"(allow_unreviewed_assets=false): {unreviewed_ids[:20]}"
         )
     elif unreviewed_ids:
         warnings.append(
-            f"development-only 4A assets present: {len(unreviewed_ids)}; "
+            f"development-only Normative Rule Context assets present: {len(unreviewed_ids)}; "
             "paper_eligible=false"
         )
 
@@ -278,7 +278,7 @@ def validate_knowledge_layer(
 
     if not knowledge_directory.is_dir():
         errors.append(
-            f"4B knowledge directory missing: {knowledge_directory.as_posix()}"
+            f"Knowledge-Evidence Context knowledge directory missing: {knowledge_directory.as_posix()}"
         )
         return {
             "errors": errors,
@@ -290,7 +290,7 @@ def validate_knowledge_layer(
 
     if evidence_file is None or not evidence_file.is_file():
         errors.append(
-            "4B evidence file missing; checked candidates "
+            "Knowledge-Evidence Context evidence file missing; checked candidates "
             f"{list(config.knowledge_layer.evidence_file_candidates)} under "
             f"{knowledge_directory.as_posix()}"
         )
@@ -304,12 +304,12 @@ def validate_knowledge_layer(
                 json.loads(line)
         except json.JSONDecodeError as exc:
             errors.append(
-                f"4B evidence JSONL parse error in {evidence_file.name}:{line_no}: "
+                f"Knowledge-Evidence Context evidence JSONL parse error in {evidence_file.name}:{line_no}: "
                 f"{exc.msg}"
             )
 
     if not evidence_chunks:
-        errors.append("4B evidence layer enabled but no valid evidence records were loaded")
+        errors.append("Knowledge-Evidence Context evidence layer enabled but no valid evidence records were loaded")
 
     chunk_ids: list[str] = []
     empty_chunk_ids: list[str] = []
@@ -328,17 +328,17 @@ def validate_knowledge_layer(
 
     duplicate_chunk_ids = _duplicate_ids(chunk_ids)
     if duplicate_chunk_ids:
-        errors.append(f"4B duplicate evidence chunk IDs: {duplicate_chunk_ids[:20]}")
+        errors.append(f"Knowledge-Evidence Context duplicate evidence chunk IDs: {duplicate_chunk_ids[:20]}")
     if empty_chunk_ids:
-        errors.append(f"4B evidence chunks with empty text: {empty_chunk_ids[:20]}")
+        errors.append(f"Knowledge-Evidence Context evidence chunks with empty text: {empty_chunk_ids[:20]}")
     if unreviewed_chunk_ids and not config.safety.allow_unreviewed_assets:
         errors.append(
-            "4B unreviewed evidence assets are not allowed "
+            "Knowledge-Evidence Context unreviewed evidence assets are not allowed "
             f"(allow_unreviewed_assets=false): {unreviewed_chunk_ids[:20]}"
         )
     elif unreviewed_chunk_ids:
         warnings.append(
-            f"development-only 4B evidence assets present: {len(unreviewed_chunk_ids)}; "
+            f"development-only Knowledge-Evidence Context evidence assets present: {len(unreviewed_chunk_ids)}; "
             "paper_eligible=false"
         )
 
@@ -346,7 +346,7 @@ def validate_knowledge_layer(
         triple_file is None or not triple_file.is_file()
     ):
         errors.append(
-            "4B triples required (require_triples=true) but no triple file found; "
+            "Knowledge-Evidence Context triples required (require_triples=true) but no triple file found; "
             f"checked {list(config.knowledge_layer.triple_file_candidates)}"
         )
     elif triple_file is not None and triple_file.is_file():
@@ -359,12 +359,12 @@ def validate_knowledge_layer(
                 json.loads(line)
         except json.JSONDecodeError as exc:
             errors.append(
-                f"4B triple JSONL parse error in {triple_file.name}:{line_no}: "
+                f"Knowledge-Evidence Context triple JSONL parse error in {triple_file.name}:{line_no}: "
                 f"{exc.msg}"
             )
 
     if config.knowledge_layer.require_triples and not kg_triples:
-        errors.append("4B triples required but no valid triple records were loaded")
+        errors.append("Knowledge-Evidence Context triples required but no valid triple records were loaded")
 
     triple_ids: list[str] = []
     unreviewed_triple_ids: list[str] = []
@@ -388,20 +388,20 @@ def validate_knowledge_layer(
 
     duplicate_triple_ids = _duplicate_ids(triple_ids)
     if duplicate_triple_ids:
-        errors.append(f"4B duplicate triple IDs: {duplicate_triple_ids[:20]}")
+        errors.append(f"Knowledge-Evidence Context duplicate triple IDs: {duplicate_triple_ids[:20]}")
     if unreviewed_triple_ids and not config.safety.allow_unreviewed_assets:
         errors.append(
-            "4B unreviewed triple assets are not allowed "
+            "Knowledge-Evidence Context unreviewed triple assets are not allowed "
             f"(allow_unreviewed_assets=false): {unreviewed_triple_ids[:20]}"
         )
     elif unreviewed_triple_ids:
         warnings.append(
-            f"development-only 4B triple assets present: {len(unreviewed_triple_ids)}; "
+            f"development-only Knowledge-Evidence Context triple assets present: {len(unreviewed_triple_ids)}; "
             "paper_eligible=false"
         )
     if dangling_triples:
         message = (
-            f"4B dangling triples reported: {len(dangling_triples)} "
+            f"Knowledge-Evidence Context dangling triples reported: {len(dangling_triples)} "
             "(linked chunk IDs missing from evidence corpus)"
         )
         if not config.safety.allow_unreviewed_assets or config.knowledge_layer.require_triples:
@@ -435,7 +435,7 @@ def validate_dynamic_layer(
 
     if dynamic.default_backend == "default_mock" and not dynamic.allow_default_mock:
         errors.append(
-            "4C default_backend=default_mock is not allowed when "
+            "Operational State Context default_backend=default_mock is not allowed when "
             "allow_default_mock=false"
         )
 
@@ -444,7 +444,7 @@ def validate_dynamic_layer(
         and not dynamic.allow_case_snapshot
     ):
         errors.append(
-            "4C default_backend=case_snapshot is not allowed when "
+            "Operational State Context default_backend=case_snapshot is not allowed when "
             "allow_case_snapshot=false"
         )
 
@@ -452,22 +452,22 @@ def validate_dynamic_layer(
         return {"errors": errors, "warnings": warnings}
 
     if not isinstance(snapshot, dict):
-        errors.append("4C snapshot must be a JSON object")
+        errors.append("Operational State Context snapshot must be a JSON object")
         return {"errors": errors, "warnings": warnings}
 
     source = snapshot.get("source")
     if not (isinstance(source, str) and source.strip()):
-        errors.append("4C snapshot missing required source field")
+        errors.append("Operational State Context snapshot missing required source field")
 
     if snapshot.get("is_realtime") is True:
-        errors.append("4C snapshot must not claim realtime (is_realtime=true)")
+        errors.append("Operational State Context snapshot must not claim realtime (is_realtime=true)")
 
     for key in ("timestamp", "captured_at", "updated_at", "as_of"):
         value = snapshot.get(key)
         if value is None:
             continue
         if not isinstance(value, str) or not ISO_TIMESTAMP_RE.match(value.strip()):
-            errors.append(f"4C snapshot timestamp field '{key}' has invalid format")
+            errors.append(f"Operational State Context snapshot timestamp field '{key}' has invalid format")
 
     return {"errors": errors, "warnings": warnings}
 
@@ -533,7 +533,7 @@ def validate_resource_bundle(
     *,
     snapshot: dict[str, Any] | None = None,
 ) -> None:
-    """Validate schema + 4A/4B/4C checks. Raises ValueError on failure."""
+    """Validate schema + Normative Rule / Knowledge-Evidence / Operational State checks. Raises ValueError on failure."""
 
     if isinstance(config_or_bundle, LoadedResourceBundle):
         report = config_or_bundle.validation_report or build_validation_report(
@@ -566,7 +566,7 @@ def validate_resource_bundle(
             and dynamic.get("allow_default_mock") is False
         ):
             raise ValueError(
-                "4C default_backend=default_mock is not allowed when "
+                "Operational State Context default_backend=default_mock is not allowed when "
                 "allow_default_mock=false"
             )
         return

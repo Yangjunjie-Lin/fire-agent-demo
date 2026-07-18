@@ -1,4 +1,4 @@
-"""Canonical Architecture Convergence M1 stage and authority contracts."""
+"""Canonical runtime stage and authority contracts."""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ STAGE_RESPONSIBILITIES_V1 = {
             "scenario_classification",
             "risk_tagging",
             "evidence_and_state_requirements",
-            "4A_4B_4C_routing",
+            "context_provider_routing",
         ),
         authority=("routing_requirements",),
         prohibited=(
@@ -107,7 +107,7 @@ STAGE_RESPONSIBILITIES_V1 = {
             "conflicts",
             "confirmations",
         ),
-        authority=("rule_evidence_state_fusion",),
+        authority=("context_assurance_fusion",),
         prohibited=("select_final_action", "modify_risk", "render_user_output"),
     ),
     "risk_assessment": StageResponsibilityV1(
@@ -320,9 +320,21 @@ STAGE_OUTPUT_CONTRACTS_V1 = {
 }
 
 
+CANONICAL_STAGE_DISPLAY_NAMES_V1 = {
+    "safe_router": "Deterministic SAFE-Router",
+    "selected_module_execution": "Context Provider Execution",
+    "evidence_registry": "Context Assurance Fusion",
+    "safety_checker": "Deterministic Safety Assurance Engine",
+    "hitl_gate": "Human Confirmation Gate",
+    "deterministic_composer": "Proof-Carrying Composer",
+    "final_gate": "Release Assurance Gate",
+}
+
+
 __all__ = [
     "AUTHORITY_CHAIN_V1",
     "CANONICAL_PIPELINE_ORDER_V1",
+    "CANONICAL_STAGE_DISPLAY_NAMES_V1",
     "ESCP_COMPONENT_ORDER_V1",
     "EXTERNAL_CONTROL_PLANES",
     "MODEL_BACKED_ONLINE_STAGES",

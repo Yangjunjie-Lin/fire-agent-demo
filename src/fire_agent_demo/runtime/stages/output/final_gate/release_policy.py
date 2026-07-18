@@ -1,4 +1,4 @@
-"""Versioned, schema-validated Composer + Final Gate M3 policy loading."""
+"""Versioned, schema-validated output release policy loading."""
 
 from __future__ import annotations
 

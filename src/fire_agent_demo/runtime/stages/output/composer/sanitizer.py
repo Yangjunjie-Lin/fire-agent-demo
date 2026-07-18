@@ -17,21 +17,10 @@ _URL_SECRET = re.compile(
 )
 _EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])")
 _PHONE = re.compile(r"(?<!\w)(?:\+?\d[\d .()-]{7,}\d)(?!\w)")
-_CANONICAL_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_.:-]{0,127}$")
-
-
-class SanitizationError(ValueError):
-    """Raised when a canonical identifier or value cannot be safely represented."""
-
-
-def validate_canonical_id(value: Any, *, field: str = "id") -> str:
-    identifier = str(value or "")
-    if not _CANONICAL_ID.fullmatch(identifier):
-        raise SanitizationError(f"invalid canonical {field}")
-    if _INVISIBLE.search(identifier) or _CONTROL.search(identifier):
-        raise SanitizationError(f"invalid canonical {field}")
-    return identifier
-
+from fire_agent_demo.runtime.stages.output.contracts.identifiers import (
+    SanitizationError,
+    validate_canonical_id,
+)
 
 def sanitize_display_text(value: Any, *, max_length: int = 256) -> tuple[str, list[str]]:
     text = str(value or "")

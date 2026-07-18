@@ -1,0 +1,25 @@
+{
+  "schema_version": "architecture-convergence-m4-residual-issues-v1",
+  "blocking_m4_issues": [],
+  "functional_issues_deferred": [],
+  "research_and_environment_limitations": [
+    {
+      "id": "development_evidence_only",
+      "description": "Assurance results use deterministic policy fixtures and synthetic adversarial cases; no firefighter-expert Gold, IAA, adjudication, or field validation is claimed."
+    },
+    {
+      "id": "not_paper_or_production_ready",
+      "description": "Architecture convergence and development gates do not establish paper-ready empirical validation, production certification, formal verification, or real-world readiness."
+    },
+    {
+      "id": "formal_freeze_requires_clean_head",
+      "description": "Formal artifact-freeze registry validation remains conditional on a clean committed HEAD and is intentionally separate from the development gate."
+    },
+    {
+      "id": "windows_symlink_capability",
+      "description": "Local Windows symlink-only tests skip when the host does not grant symlink capability; dedicated Windows path tests remain in CI."
+    }
+  ],
+  "real_world_execution_allowed": false,
+  "paid_api_calls": 0
+}

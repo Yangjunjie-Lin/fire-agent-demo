@@ -1,4 +1,4 @@
-"""Validated, declarative policy-as-code loader for Safety Checker M2."""
+"""Validated, declarative policy-as-code loader for Deterministic Safety Assurance."""
 
 from __future__ import annotations
 

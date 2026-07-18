@@ -61,7 +61,7 @@ def merge_evidence_records(
     existing_records: list[dict[str, Any]],
     new_records: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Replace refreshed sources while retaining the rest of the 4B corpus."""
+    """Replace refreshed sources while retaining the rest of the Knowledge-Evidence Context corpus."""
 
     merged: dict[str, dict[str, Any]] = {}
     refreshed_source_ids = {
@@ -181,11 +181,11 @@ def process_approved_static_assets(
     rebuild_kg: bool = True,
     approval_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build draft 4B GraphRAG-ready evidence chunks from approved static data.
+    """Build draft Knowledge-Evidence Context GraphRAG-ready evidence chunks from approved static data.
 
     This step closes the offline refresh loop without silently overwriting stable
     processed assets. By default it writes only to `data/interim`. A processed
-    4B evidence chunk file is updated only when both `promote_to_processed` and
+    Knowledge-Evidence Context evidence chunk file is updated only when both `promote_to_processed` and
     `confirm_promote` are true.
     """
     raw_root = Path(raw_root)

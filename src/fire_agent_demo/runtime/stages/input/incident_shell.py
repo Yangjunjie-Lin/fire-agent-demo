@@ -165,7 +165,7 @@ def prepare_incident_shell(
     *,
     tool_dynamic_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Parse and normalize incident input without executing 4A/4B/4C modules.
+    """Parse and normalize incident input without executing Normative Rule / Knowledge-Evidence / Operational State modules.
 
     Stage-1 corpus signal profiles (if any) remain routing signals only.
     Formal rule/evidence/dynamic retrieval happens after SAFE-Router planning.

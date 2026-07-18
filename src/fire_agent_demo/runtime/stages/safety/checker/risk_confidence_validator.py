@@ -1,4 +1,4 @@
-"""Deterministic Risk × Confidence obligation evaluation for Safety Checker M2."""
+"""Deterministic Risk × Confidence obligation evaluation for Deterministic Safety Assurance."""
 
 from __future__ import annotations
 

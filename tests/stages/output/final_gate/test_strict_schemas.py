@@ -5,7 +5,7 @@ from copy import deepcopy
 import jsonschema
 import pytest
 
-from fire_agent_demo.runtime.stages.output.composer.schema_validation import validate_m3_artifact
+from fire_agent_demo.runtime.stages.output.contracts.schema_validation import validate_m3_artifact
 
 from tests.stages.output.conftest import make_context, run_m3
 

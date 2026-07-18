@@ -18,7 +18,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --help
 
 Use `--suite safety` or `--suite release` for the corresponding assurance surface. Historical v1 comparison is reported as `v1_offline_approximation` or `controlled_v1_approximation`; it is not represented as an exact replay of a historical online system.
 
-M4 behavior equivalence compares the frozen `develop` baseline and current architecture using fixed inputs, configuration, resource bundle, seed, language, and offline model mode. Only timing, temporary paths, source SHA, workflow IDs, audit timestamps, and machine-specific absolute paths may be normalized. Runtime output, safety, release, and metric semantics must match.
+Canonical Architecture Consolidation behavior equivalence compares the frozen `develop` baseline and current architecture using fixed inputs, configuration, resource bundle, seed, language, and offline model mode. Only timing, temporary paths, source SHA, workflow IDs, audit timestamps, and machine-specific absolute paths may be normalized. Runtime output, safety, release, and metric semantics must match.
 
 ```bash
 python scripts/maintenance/compare_m4_behavior.py --baseline-sha <BASE_SHA>

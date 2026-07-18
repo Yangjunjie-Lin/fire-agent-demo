@@ -314,7 +314,7 @@ def write_approved_processed_item(
         "processed_scope": "approval_manifest_only",
         "notes": [
             "This record means the update candidate was approved by a human reviewer.",
-            "The approval workflow may now consume this manifest to rebuild 4B evidence and candidate KG triples.",
+            "The approval workflow may now consume this manifest to rebuild Knowledge-Evidence Context evidence and candidate KG triples.",
             "Source approval does not semantically validate every extracted entity or triple.",
         ],
     }

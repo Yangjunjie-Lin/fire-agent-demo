@@ -1,6 +1,6 @@
 # Fire Emergency Agent Research Prototype
 
-Architecture Convergence M4 aligns the physical runtime, shared infrastructure,
+Canonical Architecture Consolidation aligns the physical runtime, shared infrastructure,
 external control planes, contracts, tests, and documentation with the frozen
 authority chain. It remains development evidence only; real-world automatic
 execution is disabled.
@@ -20,7 +20,7 @@ The deterministic `situation_summary` remains the authoritative structured incid
 ## Architecture
 
 Mainline authority: deterministic input canonicalization → incident parsing →
-SAFE-Router → selected 4A/4B/4C modules → evidence registry/fusion →
+SAFE-Router → selected context providers modules → evidence registry/fusion →
 risk/confidence → Agent Brain → ESCP planning and verification → Safety
 Checker → HITL → deterministic composer → final gate. An external deterministic
 `PipelineSupervisor` validates requests, resources, stage contracts, timeouts,
@@ -28,8 +28,8 @@ provenance, and the single-LLM boundary; it is not an action authority.
 
 Canonical architecture: [`docs/en/01-system-architecture.md`](docs/en/01-system-architecture.md).
 Chinese equivalent: [`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md).
-Historical M1–M4 context is a brief, non-canonical summary in
-[`docs/research/architecture-convergence-milestones.md`](docs/research/architecture-convergence-milestones.md).
+Historical Authority and Contract Foundation–Canonical Architecture Consolidation context is a brief, non-canonical summary in
+[`docs/research/architecture-evolution-history.md`](docs/research/architecture-evolution-history.md).
 
 ## Generic LLM interface
 
@@ -80,7 +80,7 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
 
 ## Resource experiments
 
-Pin 4A/4B resources and runtime parameters, then batch-run and compare (evaluation control plane — not online decision modules). Details: [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md).
+Pin Normative Rule / Knowledge-Evidence resources and runtime parameters, then batch-run and compare (evaluation control plane — not online decision modules). Details: [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md).
 
 Fixed semantics (engineering infra):
 

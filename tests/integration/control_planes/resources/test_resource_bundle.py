@@ -171,7 +171,7 @@ class TestResourceBundle(unittest.TestCase):
             config_path = _minimal_bundle_yaml(tmp, rule_dir="missing_rules")
             with self.assertRaises(ValueError) as ctx:
                 load_resource_bundle(config_path, repo_root=tmp)
-            self.assertIn("4A", str(ctx.exception))
+            self.assertIn("Normative Rule Context", str(ctx.exception))
 
     def test_missing_evidence_fails(self):
         with tempfile.TemporaryDirectory() as tmp_name:

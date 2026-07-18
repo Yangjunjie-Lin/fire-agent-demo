@@ -132,8 +132,8 @@ def build_plan_item(
         },
         "operator_notes": [
             "This is a dry-run plan item only.",
-            "No 4A/4B static processed assets are written by this step.",
-            "4C dynamic tools are protected and not updated by static refresh.",
+            "No Normative Rule / Knowledge-Evidence static processed assets are written by this step.",
+            "Operational State Context dynamic tools are protected and not updated by static refresh.",
             "No SQLite database update is performed by this step.",
             "No KG or GraphRAG index update is performed by this step.",
             "Actual ingestion must be implemented as a separate manual step.",
@@ -201,8 +201,8 @@ def build_approved_ingestion_plan(
             "This plan is generated from human-approved static update review items.",
             "It previews future ingestion impact but does not perform ingestion.",
             "It does not write fire_agent.db.",
-            "Future static ingestion may affect 4A/4B static processed assets.",
-            "4C dynamic tools are protected and not updated by static refresh.",
+            "Future static ingestion may affect Normative Rule / Knowledge-Evidence static processed assets.",
+            "Operational State Context dynamic tools are protected and not updated by static refresh.",
             "It does not rebuild KG or GraphRAG indexes.",
             "AI review cannot approve ingestion; only human-approved review items are included.",
         ],
@@ -222,7 +222,7 @@ def build_markdown_ingestion_plan_report(
         "",
         (
             "It does not perform ingestion, does not update `fire_agent.db`, "
-            "and does not write 4A / 4B static processed assets. 4C dynamic "
+            "and does not write Normative Rule Context / Knowledge-Evidence Context static processed assets. Operational State Context dynamic "
             "tools are protected and not updated by static refresh."
         ),
         "",
@@ -328,7 +328,7 @@ def build_markdown_ingestion_plan_report(
             "- It does not call the KG builder.",
             "- It does not rebuild GraphRAG indexes.",
             "- It does not update CAG rules.",
-            "- It does not write dynamic tools; 4C assets remain protected.",
+            "- It does not write dynamic tools; Operational State Context assets remain protected.",
             "- It does not authorize automatic ingestion.",
             "- Actual ingestion requires a separate manual implementation and operator confirmation.",
             "",

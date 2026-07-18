@@ -1,4 +1,4 @@
-"""Controlled offline approximation of the pre-M2 decision surface."""
+"""Controlled offline approximation of the pre-Deterministic-Safety-Assurance decision surface."""
 
 from __future__ import annotations
 

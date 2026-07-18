@@ -11,7 +11,7 @@ if str(SRC_DIR) not in sys.path:
 from fire_agent_demo.control_planes.resource_refresh import (
     build_offline_knowledge_foundation_result,
 )
-from fire_agent_demo.runtime.pipeline import dump_json
+from fire_agent_demo.control_planes.scenario_runner.output import dump_json
 
 
 def main() -> None:

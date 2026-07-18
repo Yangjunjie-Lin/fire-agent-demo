@@ -1,4 +1,4 @@
-"""Run the offline Safety Checker M2 development benchmark."""
+"""Run the offline Deterministic Safety Assurance development benchmark."""
 
 from __future__ import annotations
 

@@ -43,7 +43,7 @@ class AssetIndexer:
                 asset_type = INDEXED_JSONL_FILES.get(path.name)
                 if not asset_type:
                     continue
-                layer = "4A" if "4A" in path.as_posix() else "4B" if "4B" in path.as_posix() else None
+                layer = "Normative Rule Context" if "Normative Rule Context" in path.as_posix() else "Knowledge-Evidence Context" if "Knowledge-Evidence Context" in path.as_posix() else None
                 for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
                     if not line.strip():
                         continue

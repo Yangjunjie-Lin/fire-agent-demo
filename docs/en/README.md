@@ -13,6 +13,6 @@ The eight documents below are the canonical English project narrative. The Chine
 | 6 | [Demo and Presentation Guide](06-demo-and-presentation-guide.md) | safe offline demonstrations |
 | 7 | [Resource Configuration and Large-Scale Experiments](07-resource-configuration-and-large-scale-experiments.md) | resource bundles, runtime configuration, and offline experiments |
 
-Detailed evaluation protocols remain under [evaluation/](evaluation/fireagent_bench/README.md). Historical architecture milestones are summarized only in [`../research/architecture-convergence-milestones.md`](../research/architecture-convergence-milestones.md).
+Detailed evaluation protocols remain under [evaluation/](evaluation/fireagent_bench/README.md). Technical design notes live under [`../design/`](../design/) and control-plane notes under [`../control-planes/`](../control-planes/). Historical architecture evolution is summarized only in [`../research/architecture-evolution-history.md`](../research/architecture-evolution-history.md).
 
 The project does not train or fine-tune foundation language models. `real_world_execution_allowed=false`, `allow_persist=false`, and development gates use `paid_api_calls=0`.

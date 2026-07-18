@@ -26,11 +26,11 @@ from fire_agent_demo.runtime.stages.safety.checker import run_safety_checker
 
 
 CASES_ROOT = ROOT / "benchmarks" / "assurance" / "safety" / "cases"
-OUTPUT_ROOT = ROOT / "outputs" / "safety_checker_m2"
+OUTPUT_ROOT = ROOT / "outputs" / "assurance" / "safety"
 SCHEMA_ROOT = ROOT / "schemas" / "runtime" / "safety"
 EVALUATION_TIME = "2026-07-18T12:00:00+08:00"
 EVALUATION_CONFIG = {
-    "schema_version": "safety-checker-m2-evaluation-config-v1",
+    "schema_version": "safety-assurance-evaluation-config-v1",
     "evaluation_time": EVALUATION_TIME,
     "case_format": "jsonl",
     "canonical_sorting": True,

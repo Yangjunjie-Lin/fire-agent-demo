@@ -5,13 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
-from fire_agent_demo.runtime.stages.output.composer.models import (
+from fire_agent_demo.runtime.stages.output.contracts.content_models import (
     CONTENT_UNIT_SCHEMA_VERSION,
     ClaimType,
     ReleaseRequirement,
     VisibilityClass,
 )
-from fire_agent_demo.runtime.stages.output.composer.sanitizer import validate_canonical_id
+from fire_agent_demo.runtime.stages.output.contracts.identifiers import validate_canonical_id
 
 
 def _strings(value: Any) -> list[str]:

@@ -9,4 +9,4 @@ def test_committed_4c_schema_snapshot_and_policy_are_indexed():
     assert {"dynamic_state_schema", "dynamic_state_field", "dynamic_state_snapshot", "dynamic_policy"} <= types
     assert any(item["type"] == "DEFINES" for item in hints)
     assert any(item["type"] == "CONFORMS_TO" for item in hints)
-    assert all(asset.resource_layer == "4C" for asset in assets)
+    assert all(asset.resource_layer == "Operational State Context" for asset in assets)

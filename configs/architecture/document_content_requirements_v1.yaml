@@ -1,0 +1,88 @@
+schema_version: document-content-requirements-v1
+documents:
+  docs/design/dynamic-context-fusion.md:
+    required_topics:
+      - static normative rules
+      - knowledge evidence
+      - operational state
+      - temporal state
+      - event log
+      - risk hazard uncertainty metadata
+      - node types
+      - relation types
+      - stale unknown conflicted state
+      - Context Assurance Fusion
+      - Evidence Registry
+      - distinction from ordinary RAG
+      - Dynamic RES Graph
+  docs/design/generic-model-interface.md:
+    required_topics:
+      - ChatModelClient
+      - sync async contract
+      - adapter provider_id distinction
+      - OpenAI-compatible transport
+      - credential isolation
+      - Agent Brain external Judge credential isolation
+      - retry ownership
+      - lazy loading
+      - secret redaction
+      - deprecated SiliconFlow environment migration
+      - unsupported native provider API
+      - interface_version
+  docs/design/safety-and-output-assurance.md:
+    required_topics:
+      - Deterministic Safety Assurance
+      - Human Confirmation Gate
+      - Proof-Carrying Composer
+      - Release Assurance Gate
+      - presentation only
+      - release authority
+  docs/control-planes/resource-administration.md:
+    required_topics:
+      - authoritative files
+      - rebuildable SQLite projection
+      - Review Queue trust boundary
+      - atomic backup
+      - fsync
+      - rollback
+      - resource bundle membership
+      - graph index fingerprint
+      - offline site
+      - explicit relation only
+      - no text-similarity strong edge
+      - self-referential indexing prevention
+      - CLI commands
+      - real_world_execution_allowed
+  docs/control-planes/evaluation-and-artifact-freeze.md:
+    required_topics:
+      - outside online pipeline
+      - artifact freeze
+      - paid_api_calls
+      - external judge
+  docs/control-planes/controlled-resource-refresh.md:
+    required_topics:
+      - offline control plane
+      - fingerprint
+      - allow_persist
+      - real_world_execution_allowed
+  docs/zh-CN/design/动态上下文融合.md:
+    required_topics:
+      - Dynamic RES Graph
+      - Context Assurance Fusion
+  docs/zh-CN/design/通用模型接口.md:
+    required_topics:
+      - ChatModelClient
+      - interface_version
+  docs/zh-CN/design/安全与输出保证.md:
+    required_topics:
+      - 确定性安全保证
+      - 发布保证
+  docs/zh-CN/control-planes/资源管理控制面.md:
+    required_topics:
+      - real_world_execution_allowed
+  docs/zh-CN/control-planes/评估与制品冻结.md:
+    required_topics:
+      - 评估控制面
+  docs/zh-CN/control-planes/受控资源刷新.md:
+    required_topics:
+      - 离线控制面

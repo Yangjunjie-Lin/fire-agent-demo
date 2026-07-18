@@ -2,7 +2,7 @@
 
 Input canonicalization is a separate upstream stage. This module classifies the
 canonical incident, tags risk, determines evidence/state requirements, and
-selects only the 4A/4B/4C business modules.
+selects only the Normative Rule / Knowledge-Evidence / Operational State business modules.
 """
 
 from __future__ import annotations
@@ -136,7 +136,7 @@ def _stage_descriptions() -> list[dict[str, Any]]:
         {
             "stage_id": "stage_4_module_routing",
             "name": "SAFE-Router Stage 4: Module Routing",
-            "purpose": "Select required or optional 4A/4B/4C modules and expose capability gaps.",
+            "purpose": "Select required or optional Normative Rule / Knowledge-Evidence / Operational State modules and expose capability gaps.",
             "primary_outputs": [
                 "selected_tools",
                 "dependency_check",
@@ -154,7 +154,7 @@ def _report_sections(features: dict[str, Any]) -> list[str]:
         "SAFE-Router Scenario Classification",
         "SAFE-Router Risk Tagging",
         "SAFE-Router Evidence and Dynamic-State Requirements",
-        "SAFE-Router 4A/4B/4C Module Routing",
+        "SAFE-Router Normative Rule / Knowledge-Evidence / Operational State Module Routing",
         "Rule-Evidence-State Fusion",
         "Risk and Confidence Assessment",
         "Agent Brain",

@@ -9,10 +9,10 @@ SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.runtime.pipeline import (  # noqa: E402
-    DEFAULT_SCENARIO,
+from fire_agent_demo.shared.runtime_flags import DEFAULT_SCENARIO  # noqa: E402
+from fire_agent_demo.control_planes.scenario_runner.output import dump_json  # noqa: E402
+from fire_agent_demo.control_planes.scenario_runner.result_views import (  # noqa: E402
     build_deterministic_composer_result,
-    dump_json,
 )
 
 

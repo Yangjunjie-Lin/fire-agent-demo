@@ -1,4 +1,4 @@
-# Future human-evaluation protocol for Composer + Final Gate M3
+# Future human-evaluation protocol for Proof-Carrying Output Assurance
 
 This document is a protocol only. No participant data or results are claimed.
 

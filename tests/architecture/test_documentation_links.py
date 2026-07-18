@@ -129,7 +129,7 @@ def test_no_external_holdout_mislabel_in_active_guides() -> None:
             assert negation.search(snippet), f"mislabel in {path}: {snippet!r}"
 
 
-def test_m4_documentation_contract() -> None:
+def test_canonical_documentation_contract() -> None:
     report = build_documentation_report()
     assert report["metrics"] == {
         "architecture_diagram_drift_count": 0,

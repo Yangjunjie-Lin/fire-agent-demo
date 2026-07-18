@@ -207,7 +207,7 @@ def smoke_b(run_root: Path) -> dict[str, Any]:
             sys.executable,
             "scripts/run_scenario.py",
             "--scenario",
-            "A fire alarm is active and a 4C snapshot is available.",
+            "A fire alarm is active and a Operational State Context snapshot is available.",
             "--scenario-id",
             "readiness_smoke_B",
             "--agent-brain-mode",

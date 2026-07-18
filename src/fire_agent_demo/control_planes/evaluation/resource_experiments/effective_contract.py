@@ -12,11 +12,16 @@ from fire_agent_demo.control_planes.evaluation.resource_experiments.config impor
 from fire_agent_demo.shared.resources.dynamic_state_validation import (
     DynamicStateValidationError,
 )
-from fire_agent_demo.control_planes.scenario_runner.inputs import (
-    InputError,
-    resolve_bundle_default_dynamic_state,
-    resolve_dynamic_state,
+
+import importlib
+
+_scenario_inputs = importlib.import_module(
+    "fire_agent_demo.control_planes.scenario_runner.inputs"
 )
+InputError = _scenario_inputs.InputError
+resolve_bundle_default_dynamic_state = _scenario_inputs.resolve_bundle_default_dynamic_state
+resolve_dynamic_state = _scenario_inputs.resolve_dynamic_state
+
 
 
 @dataclass(frozen=True)

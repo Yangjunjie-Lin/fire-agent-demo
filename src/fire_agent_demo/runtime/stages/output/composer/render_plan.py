@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fire_agent_demo.runtime.stages.safety.checker.serialization import canonical_sha256
-from fire_agent_demo.runtime.stages.output.composer.models import RENDER_PLAN_SCHEMA_VERSION
+from fire_agent_demo.runtime.stages.output.contracts.content_models import RENDER_PLAN_SCHEMA_VERSION
 from fire_agent_demo.runtime.stages.output.composer.template_registry import (
     get_template_bundle_sha256,
 )

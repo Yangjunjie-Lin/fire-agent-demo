@@ -1,8 +1,7 @@
-"""Strongly typed constants for Composer + Final Gate M3.
+"""Shared presentation and content-unit vocabulary for Composer and Final Gate.
 
-The runtime continues to expose JSON-compatible dictionaries at the pipeline
-boundary.  These enums make the closed M3 vocabularies explicit without
-introducing mutable model state.
+These enums and schema version constants are shared contracts. They do not
+encode release decisions; release status classification lives in final_gate.
 """
 
 from __future__ import annotations
@@ -45,17 +44,6 @@ class ReleaseRequirement(str, Enum):
     NEVER_USER_VISIBLE = "never_user_visible"
 
 
-class ReleaseStatus(str, Enum):
-    RELEASED = "released"
-    RELEASED_WITH_DISCLOSURES = "released_with_disclosures"
-    ACTION_BRIEFING_WITHHELD = "action_briefing_withheld"
-    AWAITING_HUMAN_CONFIRMATION = "awaiting_human_confirmation"
-    BLOCKED_BY_SAFETY = "blocked_by_safety"
-    BLOCKED_BY_INTEGRITY = "blocked_by_integrity"
-    UNSUPPORTED_LANGUAGE_FAIL_CLOSED = "unsupported_language_fail_closed"
-    UNAVAILABLE_FAIL_CLOSED = "unavailable_fail_closed"
-
-
 CONTENT_UNIT_SCHEMA_VERSION = "content-unit-v1"
 STRUCTURED_BRIEFING_SCHEMA_VERSION = "structured-briefing-v2"
 RENDER_PLAN_SCHEMA_VERSION = "render-plan-v1"
@@ -75,6 +63,5 @@ __all__ = [
     "USER_VISIBLE_RESPONSE_SCHEMA_VERSION",
     "ClaimType",
     "ReleaseRequirement",
-    "ReleaseStatus",
     "VisibilityClass",
 ]

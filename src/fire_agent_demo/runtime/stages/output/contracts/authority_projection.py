@@ -1,4 +1,4 @@
-"""Canonical authority projection for Composer M3."""
+"""Shared authority projection for Composer and Final Gate."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from fire_agent_demo.runtime.stages.safety.hitl.receipt import (
     build_hitl_release_receipt,
     verify_hitl_release_receipt,
 )
-from fire_agent_demo.runtime.stages.output.composer.sanitizer import validate_canonical_id
+from fire_agent_demo.runtime.stages.output.contracts.identifiers import validate_canonical_id
 
 
 def _records(value: Any) -> list[dict[str, Any]]:
@@ -39,7 +39,7 @@ def project_authority(
     evidence_registry: dict[str, Any] | None = None,
     risk_assessment: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Project only M2/HITL canonical authority fields and validate aliases."""
+    """Project only Deterministic Safety Assurance/HITL canonical authority fields and validate aliases."""
 
     escp_result = escp_result or {}
     evidence_registry = evidence_registry or {}

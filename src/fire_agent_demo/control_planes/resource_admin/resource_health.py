@@ -1,4 +1,4 @@
-"""Unified deterministic resource-health audit for 4A/4B/4C bundles."""
+"""Unified deterministic resource-health audit for Normative Rule / Knowledge-Evidence / Operational State bundles."""
 
 from __future__ import annotations
 

@@ -330,7 +330,7 @@ def _profile_confidence(matched_terms: dict[str, list[str]], backed_groups: list
 
 
 def rule_signal_profile(text: str, *, rule_dir: Path | None = None) -> dict[str, Any]:
-    """Match scenario terms against 4A rule / safety corpus themes."""
+    """Match scenario terms against Normative Rule Context rule / safety corpus themes."""
 
     profile = _rule_corpus_profile(str(rule_dir or DEFAULT_4A_RULE_DIR))
     matched_terms, rule_backed_groups = _match_groups(
@@ -356,7 +356,7 @@ def rule_signal_profile(text: str, *, rule_dir: Path | None = None) -> dict[str,
 
 
 def evidence_signal_profile(text: str, *, evidence_path: Path | None = None) -> dict[str, Any]:
-    """Match scenario terms against themes confirmed in the processed 4B corpus."""
+    """Match scenario terms against themes confirmed in the processed Knowledge-Evidence Context corpus."""
 
     profile = _evidence_corpus_profile(str(evidence_path or DEFAULT_4B_EVIDENCE_PATH))
     matched_terms, evidence_backed_groups = _match_groups(

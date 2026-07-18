@@ -8,7 +8,7 @@ This project does not train or fine-tune foundation language models. LLM APIs ar
 
 ```text
 Online mainline (unchanged)
-  Scenario → SAFE-Router → 4A/4B/4C → Risk → Agent → Safety/HITL → Final Gate
+  Scenario → SAFE-Router → Normative Rule / Knowledge-Evidence / Operational State → Risk → Agent → Safety/HITL → Final Gate
   → Evaluation Record
 
 Experiment control plane (this doc)
@@ -20,7 +20,7 @@ Experiment control plane (this doc)
 
 | Component | Role |
 | --- | --- |
-| Resource Bundle | `configs/resources/*.yaml`; pins 4A rules, 4B evidence/KG, 4C policy; fingerprint `resource_bundle_sha256` |
+| Resource Bundle | `configs/resources/*.yaml`; pins Normative Rule Context rules, Knowledge-Evidence Context evidence/KG, Operational State Context policy; fingerprint `resource_bundle_sha256` |
 | Runtime Config | `configs/runtime/*.yaml`; top-k, risk weights, thresholds; fingerprint `runtime_config_sha256` |
 | Large-scale Runner | `run_resource_experiment.py`; batch execute, score, write artifacts |
 | Experiment Registry | Experiment manifest / environment / dataset·resource·runtime SHAs |
@@ -55,7 +55,7 @@ python scripts/run_scenario.py \
   --full
 ```
 
-### Scenario + 4C
+### Scenario + Operational State Context
 
 ```bash
 python scripts/run_scenario.py \
@@ -132,7 +132,7 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 
 ### 4.4 Full-module latency
 
-- Pipeline records real `module_latency_ms` (including 4A/4B/4C and surrounding modules); skipped modules are `0.0` with an explicit skip mark.
+- Pipeline records real `module_latency_ms` (including Normative Rule / Knowledge-Evidence / Operational State and surrounding modules); skipped modules are `0.0` with an explicit skip mark.
 - Performance artifacts separate warmup vs formal; do not invent fixed latencies.
 
 ### 4.5 Freeze and resource validation
@@ -146,7 +146,7 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 ### 4.6 Formal gate, throughput, resume, readiness
 
 - `formal_mode=false`: dirty / behind / candidate allowed; `execution_class=development`, `formal_eligible=false`.
-- `formal_mode=true`: gate before warmup/formal cases (clean, behind=0, approved-only, no mock, no default-mock 4C); failures write `formal_gate.json` and exit 2.
+- `formal_mode=true`: gate before warmup/formal cases (clean, behind=0, approved-only, no mock, no default-mock Operational State Context); failures write `formal_gate.json` and exit 2.
 - Formal throughput uses `formal_wall_clock_seconds`; warmup is excluded from the formal denominator; also report `total_run_cases_per_second`.
 - Resume: completed formal `execution_id`s must have predictions; missing → integrity failure (exit 4). Resource mutation blocks resume.
 - Ablation writes `parent_resource_manifest.json` + `effective_resource_manifest.json`; `resource_manifest.json` is the effective view.

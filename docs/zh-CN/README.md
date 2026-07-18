@@ -13,6 +13,6 @@
 | 6 | [演示与汇报指南](06-演示与汇报指南.md) | 安全的离线演示 |
 | 7 | [资源配置与大规模实验](07-资源配置与大规模实验.md) | resource bundle、runtime config 与离线实验 |
 
-详细评测协议保留在 [evaluation/](evaluation/README.md)。架构里程碑只在 [`../research/architecture-convergence-milestones.md`](../research/architecture-convergence-milestones.md) 中保留简要历史。
+详细评测协议保留在 [evaluation/](evaluation/README.md)。技术设计说明见 [`../design/`](../design/) 与 [`../control-planes/`](../control-planes/)；中文对等目录为 [`design/`](design/) 与 [`control-planes/`](control-planes/)。架构演进历史只在 [`../research/architecture-evolution-history.md`](../research/architecture-evolution-history.md) 中保留。
 
 本项目不训练或微调基础大语言模型。`real_world_execution_allowed=false`、`allow_persist=false`，development gate 中 `paid_api_calls=0`。

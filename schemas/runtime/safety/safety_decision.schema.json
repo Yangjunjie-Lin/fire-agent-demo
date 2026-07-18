@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fireagent.local/schemas/safety_checker_m2/safety_decision.schema.json",
-  "title": "Safety Checker M2 Decision",
-  "description": "Frozen machine-verifiable Safety Checker M2 output contract. Future fields may only appear under an explicit namespace such as extensions.",
+  "title": "Deterministic Safety Assurance Decision",
+  "description": "Frozen machine-verifiable Deterministic Safety Assurance output contract. Future fields may only appear under an explicit namespace such as extensions.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -55,7 +55,7 @@
     "schema_version": {"const": "safety-decision-v2"},
     "decision_status": {"$ref": "#/$defs/decisionStatus"},
     "status": {
-      "description": "Legacy compatibility status retained for pre-M2 Composer and Final Gate callers; decision_status is canonical.",
+      "description": "Legacy compatibility status retained for pre-Deterministic-Safety-Assurance Composer and Final Gate callers; decision_status is canonical.",
       "enum": ["pass", "pass_with_human_confirmation", "requires_revision"]
     },
     "allowed": {

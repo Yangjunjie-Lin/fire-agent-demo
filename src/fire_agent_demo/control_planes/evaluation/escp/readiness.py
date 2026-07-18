@@ -20,14 +20,21 @@ from fire_agent_demo.control_planes.evaluation.escp.manifest import (
 
 REQUIRED_JOBS = (
     "architecture-and-unit",
-    "architecture-convergence-m4",
+    "architecture-consolidation",
     "full-pipeline-security",
     "evaluation-smoke",
     "full-tests-and-manifest",
-    "safety-checker-m2",
-    "composer-final-gate-m3",
+    "safety-assurance",
+    "output-assurance",
     "windows-e2e-paths",
 )
+
+# Historical workflow job IDs accepted when validating older runs.
+HISTORICAL_JOB_ALIASES = {
+    "architecture-convergence-m4": "architecture-consolidation",
+    "safety-checker-m2": "safety-assurance",
+    "composer-final-gate-m3": "output-assurance",
+}
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -74,7 +81,16 @@ def _job_result(value: Any) -> str:
 
 def normalized_required_jobs(job_results: dict[str, Any] | None) -> dict[str, str]:
     job_results = job_results or {}
-    return {name: _job_result(job_results.get(name)) for name in REQUIRED_JOBS}
+    resolved: dict[str, Any] = {}
+    for name in REQUIRED_JOBS:
+        raw = job_results.get(name)
+        if raw is None:
+            for alias, canonical in HISTORICAL_JOB_ALIASES.items():
+                if canonical == name and alias in job_results:
+                    raw = job_results.get(alias)
+                    break
+        resolved[name] = _job_result(raw)
+    return resolved
 
 
 def _validate_required_jobs(job_results: dict[str, Any] | None) -> list[str]:
@@ -552,6 +568,7 @@ def readiness_markdown(payload: dict[str, Any]) -> str:
 
 __all__ = [
     "REQUIRED_JOBS",
+    "HISTORICAL_JOB_ALIASES",
     "build_current_readiness",
     "collect_readiness_warnings",
     "normalized_required_jobs",

@@ -143,11 +143,11 @@
       }
     },
     "real_world_execution_allowed": {"const": false},
-    "situation_assessment": {"type": "object", "description": "Legacy compatibility view; not M3 authority."},
-    "assistive_actions": {"type": "array", "description": "Legacy compatibility view; not M3 authority.", "items": {"type": "object"}},
-    "blocked_actions": {"type": "array", "description": "Legacy compatibility view; not M3 authority.", "items": {"type": "object"}},
-    "pending_confirmations": {"type": "array", "description": "Legacy compatibility view; not M3 authority.", "items": {"type": "object"}},
-    "evidence_gaps": {"type": "array", "description": "Legacy compatibility view; not M3 authority.", "items": {"type": "object"}},
+    "situation_assessment": {"type": "object", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority."},
+    "assistive_actions": {"type": "array", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority.", "items": {"type": "object"}},
+    "blocked_actions": {"type": "array", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority.", "items": {"type": "object"}},
+    "pending_confirmations": {"type": "array", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority.", "items": {"type": "object"}},
+    "evidence_gaps": {"type": "array", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority.", "items": {"type": "object"}},
     "compatibility": {"type": "object", "description": "Explicit namespace for legacy compatibility metadata."},
     "safety_boundary": {
       "type": "object", "additionalProperties": false,

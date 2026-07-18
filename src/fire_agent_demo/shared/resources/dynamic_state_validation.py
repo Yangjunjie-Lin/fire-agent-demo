@@ -1,4 +1,4 @@
-"""Validate 4C dynamic-state snapshots before pipeline execution."""
+"""Validate Operational State Context dynamic-state snapshots before pipeline execution."""
 
 from __future__ import annotations
 

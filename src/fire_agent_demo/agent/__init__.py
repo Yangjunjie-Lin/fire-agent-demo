@@ -1,4 +1,4 @@
-"""Deprecated aggregate façade for pre-M4 agent imports."""
+"""Deprecated aggregate façade for pre-consolidation agent imports."""
 
 from fire_agent_demo.compatibility import warn_deprecated_import
 from fire_agent_demo.runtime.stages.decision.agent_brain import (

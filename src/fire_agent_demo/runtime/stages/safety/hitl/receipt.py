@@ -36,7 +36,7 @@ def build_hitl_release_receipt(
     safety_result: dict[str, Any],
     hitl_result: dict[str, Any],
 ) -> dict[str, Any]:
-    """Build the unchanged M3 receipt without depending on the output stage."""
+    """Build the unchanged Proof-Carrying Output Assurance receipt without depending on the output stage."""
 
     required = sorted(
         set(

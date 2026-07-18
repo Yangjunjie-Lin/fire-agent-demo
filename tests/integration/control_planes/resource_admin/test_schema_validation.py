@@ -9,7 +9,7 @@ from fire_agent_demo.control_planes.resource_admin.visualization.dashboard_expor
 
 
 def _valid_asset():
-    return {"asset_id": "A", "asset_type": "rule", "resource_layer": "4A", "title": None, "review_status": "approved", "source_path": None, "source_id": None, "parent_asset_id": None, "language": None, "jurisdiction": None, "version": None, "sha256": "a" * 64, "content_fingerprint": None, "formal_eligible": True, "metadata": {}, "created_at": None, "updated_at": None}
+    return {"asset_id": "A", "asset_type": "rule", "resource_layer": "Normative Rule Context", "title": None, "review_status": "approved", "source_path": None, "source_id": None, "parent_asset_id": None, "language": None, "jurisdiction": None, "version": None, "sha256": "a" * 64, "content_fingerprint": None, "formal_eligible": True, "metadata": {}, "created_at": None, "updated_at": None}
 
 
 def test_all_actual_persisted_and_generated_payloads_validate(mini_control_plane):

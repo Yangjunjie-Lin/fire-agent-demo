@@ -302,7 +302,7 @@ def normalize_rule_matches(
         )
         if not raw.get("rule_id") and not raw.get("id"):
             diagnostics.setdefault("generated_ids", []).append(
-                {"layer": "4A", "index": index, "generated_id": rule_id}
+                {"layer": "Normative Rule Context", "index": index, "generated_id": rule_id}
             )
         content_hash = str(
             source_raw.get("content_hash")
@@ -399,7 +399,7 @@ def normalize_evidence_results(
         )
         if not raw.get("chunk_id"):
             diagnostics.setdefault("generated_ids", []).append(
-                {"layer": "4B", "index": index, "generated_id": chunk_id}
+                {"layer": "Knowledge-Evidence Context", "index": index, "generated_id": chunk_id}
             )
         inferred_topics = _infer_evidence_topics(title, text)
         normalized.append(

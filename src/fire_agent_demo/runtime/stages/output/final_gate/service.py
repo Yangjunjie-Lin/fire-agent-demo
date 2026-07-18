@@ -1,4 +1,4 @@
-"""Selective, fail-closed Final Gate M3."""
+"""Selective, fail-closed Release Assurance Gate."""
 
 from __future__ import annotations
 
@@ -12,18 +12,18 @@ from fire_agent_demo.runtime.stages.safety.checker.assurance import (
 from fire_agent_demo.runtime.stages.safety.checker.policy import load_policy_bundle
 from fire_agent_demo.runtime.stages.output.composer.citation_builder import verify_citations
 from fire_agent_demo.runtime.stages.output.composer.integrity import verify_render_integrity
-from fire_agent_demo.runtime.stages.output.composer.models import (
+from fire_agent_demo.runtime.stages.output.contracts.content_models import (
     FINAL_GATE_SCHEMA_VERSION,
-    ReleaseStatus,
     USER_VISIBLE_RESPONSE_SCHEMA_VERSION,
 )
-from fire_agent_demo.runtime.stages.output.composer.policy import load_composer_policy
+from fire_agent_demo.runtime.stages.output.final_gate.models import ReleaseStatus
+from fire_agent_demo.runtime.stages.output.final_gate.release_policy import load_composer_policy
 from fire_agent_demo.runtime.stages.output.final_gate.release_certificate import build_release_certificate
 from fire_agent_demo.runtime.stages.output.composer.renderer import render_from_plan
-from fire_agent_demo.runtime.stages.output.composer.schema_validation import validate_m3_artifact
+from fire_agent_demo.runtime.stages.output.contracts.schema_validation import validate_m3_artifact
 from fire_agent_demo.runtime.stages.output.composer.sanitizer import audit_rendered_text
-from fire_agent_demo.runtime.stages.output.composer.source_projection import project_authority
-from fire_agent_demo.runtime.stages.output.composer.visibility import (
+from fire_agent_demo.runtime.stages.output.contracts.authority_projection import project_authority
+from fire_agent_demo.runtime.stages.output.final_gate.visibility import (
     classify_release_status,
     select_visible_content_units,
 )
@@ -54,7 +54,7 @@ def apply_final_gate(
     original_safety_input: dict[str, Any] | None = None,
     composer_policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Validate and selectively release a canonical M3 composition."""
+    """Validate and selectively release a canonical Proof-Carrying Output Assurance composition."""
 
     policy_error = False
     try:

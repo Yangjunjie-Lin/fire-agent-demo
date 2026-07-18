@@ -122,9 +122,9 @@ class SiteExporter:
             f'<div class="card"><div class="muted">{label}</div><div class="value">{value}</div></div>'
             for label, value in (
                 ("Assets", dashboard["asset_count"]),
-                ("4A", dashboard["resource_layer_counts"].get("4A", 0)),
-                ("4B", dashboard["resource_layer_counts"].get("4B", 0)),
-                ("4C", dashboard["resource_layer_counts"].get("4C", 0)),
+                ("Normative Rule Context", dashboard["resource_layer_counts"].get("Normative Rule Context", 0)),
+                ("Knowledge-Evidence Context", dashboard["resource_layer_counts"].get("Knowledge-Evidence Context", 0)),
+                ("Operational State Context", dashboard["resource_layer_counts"].get("Operational State Context", 0)),
                 ("Critical", dashboard["quality_severity_counts"].get("critical", 0)),
                 ("Pending reviews", dashboard["pending_review"]),
                 ("Formal blockers", dashboard["formal_policy_blockers"]),

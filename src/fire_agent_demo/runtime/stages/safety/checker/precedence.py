@@ -1,4 +1,4 @@
-"""Single deterministic policy precedence lattice for Safety Checker M2."""
+"""Single deterministic policy precedence lattice for Deterministic Safety Assurance."""
 
 from __future__ import annotations
 

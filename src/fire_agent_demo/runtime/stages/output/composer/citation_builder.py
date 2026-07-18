@@ -1,4 +1,4 @@
-"""Claim-level citations bound to M2 action decisions and registry IDs."""
+"""Claim-level citations bound to Deterministic Safety Assurance action decisions and registry IDs."""
 
 from __future__ import annotations
 

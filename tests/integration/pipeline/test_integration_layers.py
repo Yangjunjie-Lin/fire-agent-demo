@@ -22,8 +22,12 @@ for path in (SCRIPTS_DIR, SRC_DIR):
 
 def load_core_pipeline():
     install_optional_llm_dependency_stubs()
-    from fire_agent_demo.runtime.pipeline import orchestrator as module
+    from fire_agent_demo.control_planes.scenario_runner import result_views as module
+    from fire_agent_demo.runtime.pipeline import orchestrator as _orch
 
+    module.run_full_pipeline = _orch.run_full_pipeline
+    module.DEFAULT_SCENARIO = _orch.DEFAULT_SCENARIO
+    module.TIMED_MODULE_KEYS = getattr(_orch, "TIMED_MODULE_KEYS", ())
     return module
 
 

@@ -1,1 +1,1 @@
-"""Safety Checker M2 research and security tests."""
+"""Deterministic Safety Assurance research and security tests."""

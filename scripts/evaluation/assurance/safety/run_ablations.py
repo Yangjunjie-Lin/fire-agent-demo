@@ -1,4 +1,4 @@
-"""Run M2 ablations and a controlled v1 offline approximation."""
+"""Run Deterministic Safety Assurance ablations and a controlled v1 offline approximation."""
 
 from __future__ import annotations
 

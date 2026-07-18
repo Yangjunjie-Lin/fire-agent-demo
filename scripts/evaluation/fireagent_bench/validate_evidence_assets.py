@@ -45,7 +45,7 @@ def _predictions(payload: Any) -> list[dict[str, Any]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Validate normalized FireAgent-Bench 4A/4B/4C assets."
+        description="Validate normalized FireAgent-Bench Normative Rule / Knowledge-Evidence / Operational State assets."
     )
     parser.add_argument(
         "--predictions", type=Path, default=DEFAULT_PREDICTIONS

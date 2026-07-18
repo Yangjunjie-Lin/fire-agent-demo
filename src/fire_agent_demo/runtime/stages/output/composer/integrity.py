@@ -1,4 +1,4 @@
-"""Structured/rendered equivalence checks for M3."""
+"""Structured/rendered equivalence checks for Proof-Carrying Output Assurance."""
 
 from __future__ import annotations
 

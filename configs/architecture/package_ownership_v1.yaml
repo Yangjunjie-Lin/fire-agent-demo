@@ -1,5 +1,5 @@
 schema_version: architecture-package-ownership-v1
-architecture_id: fire-agent-m4
+architecture_id: fire-agent-canonical
 layers:
   - shared
   - runtime_contracts
@@ -74,18 +74,41 @@ packages:
     authority: confirmation_state
     prefixes:
       - src/fire_agent_demo/runtime/stages/safety/hitl/
+  - owner: output_contracts
+    layer: runtime_stages
+    stage: output_contracts
+    authority: shared_output_contracts
+    prefixes:
+      - src/fire_agent_demo/runtime/stages/output/contracts/
+    may_depend_on:
+      - shared_infrastructure
+      - safety_checker_stage
+      - hitl_stage
+      - composer_stage
   - owner: composer_stage
     layer: runtime_stages
     stage: composer
     authority: presentation_only
     prefixes:
       - src/fire_agent_demo/runtime/stages/output/composer/
+    may_depend_on:
+      - output_contracts
+      - final_gate_stage
+      - safety_checker_stage
+      - hitl_stage
+      - shared_infrastructure
   - owner: final_gate_stage
     layer: runtime_stages
     stage: final_gate
     authority: output_release
     prefixes:
       - src/fire_agent_demo/runtime/stages/output/final_gate/
+    may_depend_on:
+      - output_contracts
+      - composer_stage
+      - safety_checker_stage
+      - hitl_stage
+      - shared_infrastructure
   - owner: runtime_stage_namespaces
     layer: runtime_stages
     stage: namespace
@@ -109,10 +132,10 @@ packages:
     authority: non_authoritative_evaluation
     prefixes:
       - src/fire_agent_demo/control_planes/evaluation/
-  - owner: external_evaluation_plane
+  - owner: scenario_invocation_control_plane
     layer: control_planes
     stage: scenario_runner
-    authority: runtime_invocation
+    authority: runtime_invocation_only
     prefixes:
       - src/fire_agent_demo/control_planes/scenario_runner/
   - owner: offline_resource_management_plane

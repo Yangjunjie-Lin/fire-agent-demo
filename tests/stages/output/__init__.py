@@ -1,1 +1,1 @@
-"""Composer + Final Gate M3 tests."""
+"""Proof-Carrying Output Assurance tests."""

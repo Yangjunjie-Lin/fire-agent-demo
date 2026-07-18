@@ -1,4 +1,4 @@
-from scripts.maintenance.check_architecture_convergence import (
+from scripts.maintenance.check_canonical_architecture import (
     build_architecture_report,
 )
 

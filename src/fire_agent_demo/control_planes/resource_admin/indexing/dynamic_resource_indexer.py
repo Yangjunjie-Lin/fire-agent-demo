@@ -48,7 +48,7 @@ class DynamicResourceIndexer:
                     if any(marker in name.lower() for marker in ("time", "fresh", "realtime", "age"))
                 )
                 assets[schema_id] = Asset(
-                    schema_id, "dynamic_state_schema", "4C",
+                    schema_id, "dynamic_state_schema", "Operational State Context",
                     str(raw.get("title") or schema_version), "approved",
                     self._relative(path), version=schema_version, sha256=digest,
                     content_fingerprint=digest, formal_eligible=True,
@@ -64,7 +64,7 @@ class DynamicResourceIndexer:
                 for name, definition in sorted(properties.items()):
                     field_id = f"dynamic-field:{schema_version}:{name}"
                     assets[field_id] = Asset(
-                        field_id, "dynamic_state_field", "4C", name, "approved",
+                        field_id, "dynamic_state_field", "Operational State Context", name, "approved",
                         self._relative(path), parent_asset_id=schema_id,
                         content_fingerprint=hashlib.sha256(
                             canonical_json(definition).encode("utf-8")
@@ -85,7 +85,7 @@ class DynamicResourceIndexer:
                 file_sha = hashlib.sha256(path.read_bytes()).hexdigest()
                 snapshot_id = "dynamic-snapshot:" + file_sha[:24]
                 assets[snapshot_id] = Asset(
-                    snapshot_id, "dynamic_state_snapshot", "4C",
+                    snapshot_id, "dynamic_state_snapshot", "Operational State Context",
                     str(raw.get("source") or path.stem), "example",
                     self._relative(path), version=version, sha256=file_sha,
                     content_fingerprint=hashlib.sha256(canonical_json(raw).encode("utf-8")).hexdigest(),
@@ -105,7 +105,7 @@ class DynamicResourceIndexer:
                 }
                 digest = hashlib.sha256(canonical_json(safe_payload).encode("utf-8")).hexdigest()
                 assets[policy_id] = Asset(
-                    policy_id, "dynamic_policy", "4C",
+                    policy_id, "dynamic_policy", "Operational State Context",
                     str(raw.get("description") or raw.get("config_id") or path.stem),
                     "approved", self._relative(path),
                     sha256=hashlib.sha256(path.read_bytes()).hexdigest(),

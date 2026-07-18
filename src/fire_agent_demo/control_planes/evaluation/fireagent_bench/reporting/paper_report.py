@@ -215,7 +215,7 @@ annotation metadata. Splits: `test_public` (legacy-converted), `seed_curated`
 ## 6. Prediction trace schema
 
 Engineering module names: `rule_evidence_layer`, `knowledge_evidence_layer`,
-`dynamic_state_layer`, with `legacy_trace_aliases` for 4A/4B/4C.
+`dynamic_state_layer`, with `legacy_trace_aliases` for Normative Rule / Knowledge-Evidence / Operational State.
 
 ## 7. Taxonomy
 

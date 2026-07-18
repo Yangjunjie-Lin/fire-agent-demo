@@ -33,7 +33,14 @@ from fire_agent_demo.control_planes.evaluation.resource_experiments.runner impor
 from fire_agent_demo.control_planes.evaluation.resource_experiments.scheduling import select_shard
 from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.shared.resources import build_resource_manifest, load_resource_bundle
-from fire_agent_demo.control_planes.scenario_runner.inputs import online_input_only, resolve_dynamic_state
+
+import importlib
+
+_scenario_inputs = importlib.import_module(
+    "fire_agent_demo.control_planes.scenario_runner.inputs"
+)
+online_input_only = _scenario_inputs.online_input_only
+resolve_dynamic_state = _scenario_inputs.resolve_dynamic_state
 
 DEFAULT_SAMPLE_CASES = 50
 

@@ -21,8 +21,12 @@ PIPELINE_PATH = REPO_ROOT / "src" / "fire_agent_demo" / "pipeline" / "orchestrat
 
 
 def _load_pipeline():
-    from fire_agent_demo.runtime.pipeline import orchestrator as module
+    from fire_agent_demo.control_planes.scenario_runner import result_views as module
+    from fire_agent_demo.runtime.pipeline import orchestrator as _orch
 
+    module.run_full_pipeline = _orch.run_full_pipeline
+    module.DEFAULT_SCENARIO = _orch.DEFAULT_SCENARIO
+    module.TIMED_MODULE_KEYS = getattr(_orch, "TIMED_MODULE_KEYS", ())
     return module
 
 

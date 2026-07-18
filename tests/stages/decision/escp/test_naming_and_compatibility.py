@@ -16,13 +16,19 @@ def test_primary_escp_import_and_deprecated_espc_alias():
 
 def test_active_code_has_no_dependency_on_legacy_package_spelling():
     offenders = []
+    allow = {
+        ROOT / "src/fire_agent_demo/agent/espc/__init__.py",
+        ROOT / "scripts/evaluation/escp/generate_legacy_reference_report.py",
+        ROOT / "configs/architecture/deprecated_imports_v1.yaml",
+        ROOT / "configs/architecture/canonical_naming_v1.yaml",
+        ROOT / "tests/architecture/test_deprecated_import_registry.py",
+        ROOT / "tests/architecture/test_canonical_naming.py",
+    }
     for base in (ROOT / "src", ROOT / "scripts", ROOT / "configs", ROOT / ".github"):
         for path in base.rglob("*"):
             if not path.is_file() or "__pycache__" in path.parts:
                 continue
-            if path == ROOT / "src/fire_agent_demo/agent/espc/__init__.py":
-                continue
-            if path == ROOT / "scripts/evaluation/escp/generate_legacy_reference_report.py":
+            if path in allow:
                 continue
             try:
                 text = path.read_text(encoding="utf-8")

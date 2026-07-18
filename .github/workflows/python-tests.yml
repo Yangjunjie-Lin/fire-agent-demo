@@ -58,7 +58,7 @@ jobs:
             tests/evaluation/test_gold_empty_vs_unavailable.py \
             -q
 
-  architecture-convergence-m4:
+  architecture-consolidation:
     needs: architecture-and-unit
     runs-on: ubuntu-latest
     steps:
@@ -72,32 +72,42 @@ jobs:
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
       - name: Validate package ownership, dependency direction and legacy boundaries
         run: |
-          python scripts/maintenance/check_architecture_convergence.py
+          python scripts/maintenance/check_canonical_architecture.py
           python -m pytest tests/architecture -q
       - name: Validate documentation and test migration
         run: |
           python scripts/maintenance/check_documentation_links.py
-          python scripts/maintenance/generate_test_migration_manifest.py \
+          python scripts/maintenance/check_documentation_content.py
+          python scripts/maintenance/check_canonical_naming.py
+          python scripts/maintenance/generate_final_migration_manifest.py \
+            --base origin/develop
+          python scripts/maintenance/generate_test_consolidation_manifest.py \
             --baseline-sha f9fd73fcc8cb50268cbf0462aec693a9c87bff0d
+      - name: Restore frozen develop behavior baseline from history
+        run: |
+          mkdir -p outputs/architecture_consolidation
+          git checkout dd83df37863b76e29ef98fb55cfaab126c817966 -- outputs/architecture_convergence_m4/baseline
+          rm -rf outputs/architecture_consolidation/baseline
+          cp -a outputs/architecture_convergence_m4/baseline outputs/architecture_consolidation/baseline
       - name: Validate deterministic behavior and canonical CLIs
         run: |
-          python scripts/maintenance/compare_m4_behavior.py \
+          python scripts/maintenance/compare_architecture_behavior.py \
             --baseline-sha f9fd73fcc8cb50268cbf0462aec693a9c87bff0d \
             --smoke
           python scripts/run_scenario.py --help
           python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --help
           python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --help
           python scripts/resource_admin/build_resource_index.py --help
-      - name: Upload M4 convergence evidence
+      - name: Upload architecture consolidation evidence
         uses: actions/upload-artifact@v4
         with:
-          name: architecture-convergence-m4-${{ github.sha }}
-          path: outputs/architecture_convergence_m4/
+          name: architecture-consolidation-${{ github.sha }}
+          path: outputs/architecture_consolidation/
           if-no-files-found: error
           retention-days: 14
 
   full-pipeline-security:
-    needs: [architecture-and-unit, architecture-convergence-m4]
+    needs: [architecture-and-unit, architecture-consolidation]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -178,7 +188,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  safety-checker-m2:
+  safety-assurance:
     needs: architecture-and-unit
     runs-on: ubuntu-latest
     steps:
@@ -190,14 +200,14 @@ jobs:
           python-version: "3.12"
       - name: Install project test dependencies
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
-      - name: Run deterministic Safety Checker M2 suites
+      - name: Run Deterministic Safety Assurance suites
         run: |
           python -m pytest \
             tests/stages/safety \
             tests/security/safety \
             tests/integration/pipeline \
             -q
-      - name: Run Safety Checker M2 development gate
+      - name: Run Deterministic Safety Assurance development gate
         run: |
           python scripts/evaluation/assurance/run_benchmark.py --suite safety
           python scripts/evaluation/assurance/run_attacks.py --suite safety
@@ -205,15 +215,15 @@ jobs:
           python scripts/evaluation/assurance/run_metamorphic.py --suite safety
           python scripts/evaluation/assurance/compare_baseline.py --suite safety
           python scripts/evaluation/assurance/generate_report.py --suite safety
-      - name: Upload Safety Checker M2 evidence
+      - name: Upload Deterministic Safety Assurance evidence
         uses: actions/upload-artifact@v4
         with:
-          name: safety-checker-m2-evidence-${{ github.sha }}
-          path: outputs/safety_checker_m2/
+          name: safety-assurance-evidence-${{ github.sha }}
+          path: outputs/assurance/safety/
           if-no-files-found: error
           retention-days: 14
 
-  composer-final-gate-m3:
+  output-assurance:
     needs: architecture-and-unit
     runs-on: ubuntu-latest
     steps:
@@ -225,14 +235,14 @@ jobs:
           python-version: "3.12"
       - name: Install project test dependencies
         run: python -m pip install -r requirements.txt "pytest>=8,<9"
-      - name: Run Composer and Final Gate M3 contracts
+      - name: Run Proof-Carrying Output Assurance contracts
         run: |
           python -m pytest \
             tests/stages/output \
             tests/security/release \
             tests/integration/pipeline \
             -q
-      - name: Run M3 attack, metamorphic and development gates
+      - name: Run output-assurance attack, metamorphic and development gates
         run: |
           python scripts/evaluation/assurance/run_benchmark.py --suite release
           python scripts/evaluation/assurance/run_attacks.py --suite release
@@ -240,16 +250,16 @@ jobs:
           python scripts/evaluation/assurance/run_ablations.py --suite release
           python scripts/evaluation/assurance/compare_baseline.py --suite release
           python scripts/evaluation/assurance/generate_report.py --suite release
-      - name: Upload Composer and Final Gate M3 evidence
+      - name: Upload Proof-Carrying Output Assurance evidence
         uses: actions/upload-artifact@v4
         with:
-          name: composer-final-gate-m3-evidence-${{ github.sha }}
-          path: outputs/composer_final_gate_m3/
+          name: output-assurance-evidence-${{ github.sha }}
+          path: outputs/assurance/release/
           if-no-files-found: error
           retention-days: 14
 
   full-tests-and-manifest:
-    needs: [architecture-and-unit, architecture-convergence-m4, full-pipeline-security, evaluation-smoke, safety-checker-m2, composer-final-gate-m3]
+    needs: [architecture-and-unit, architecture-consolidation, full-pipeline-security, evaluation-smoke, safety-assurance, output-assurance]
     runs-on: ubuntu-latest
     env:
       CHECKOUT_COMMIT_SHA: ${{ github.sha }}
@@ -386,12 +396,12 @@ jobs:
     if: always()
     needs:
       - architecture-and-unit
-      - architecture-convergence-m4
+      - architecture-consolidation
       - full-pipeline-security
       - evaluation-smoke
       - full-tests-and-manifest
-      - safety-checker-m2
-      - composer-final-gate-m3
+      - safety-assurance
+      - output-assurance
       - windows-e2e-paths
     runs-on: ubuntu-latest
     env:

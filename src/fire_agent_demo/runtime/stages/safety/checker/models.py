@@ -1,4 +1,4 @@
-"""Strongly typed, serialization-stable Safety Checker M2 models."""
+"""Strongly typed, serialization-stable Deterministic Safety Assurance models."""
 
 from __future__ import annotations
 

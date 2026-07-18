@@ -12,7 +12,7 @@ from fire_agent_demo.runtime.contracts.stage_registry import (
     STAGE_OUTPUT_CONTRACTS_V1,
 )
 
-# Compatibility aliases are derived from the M1 registry and are not separate
+# Compatibility aliases are derived from the Authority and Contract Foundation registry and are not separate
 # sources of stage order or output identity.
 EXPECTED_PIPELINE_ORDER = CANONICAL_PIPELINE_ORDER_V1
 STAGE_OUTPUTS: dict[str, tuple[str, frozenset[str] | None]] = {
@@ -165,7 +165,7 @@ def validate_escp_stage_contract(result: dict[str, Any]) -> tuple[str, ...]:
         ):
             errors.append("unavailable Safety Checker exposed approved actions")
         if safety.get("real_world_execution_allowed") is not False:
-            errors.append("Safety Checker M2 violated real_world_execution_allowed=false")
+            errors.append("Deterministic Safety Assurance violated real_world_execution_allowed=false")
     if safety and safety.get("action_authority_source") != (
         "escp_verified_selected_actions"
     ):
@@ -195,7 +195,7 @@ def validate_escp_stage_contract(result: dict[str, Any]) -> tuple[str, ...]:
     if is_safety_m2 and compatibility_approved_ids != approved_ids:
         errors.append(
             "Safety approved_candidate_actions compatibility view differs "
-            "from canonical M2 approved and conditional sets"
+            "from canonical Deterministic Safety Assurance approved and conditional sets"
         )
     _require_subset(
         errors,
@@ -359,7 +359,7 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
     ) != approved_ids:
         errors.append(
             "Safety approved_candidate_actions compatibility view differs "
-            "from canonical M2 approved and conditional sets"
+            "from canonical Deterministic Safety Assurance approved and conditional sets"
         )
     escp_selected_ids = set(_ids(escp_decision.get("selected_actions"), "action_id"))
     _require_subset(

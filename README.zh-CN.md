@@ -1,6 +1,6 @@
 # 消防应急智能体研究原型
 
-Architecture Convergence M4 使物理 runtime、shared infrastructure、外部 control
+Canonical Architecture Consolidation 使物理 runtime、shared infrastructure、外部 control
 planes、contracts、测试与文档对齐冻结后的权威链。本阶段仍仅为 development
 evidence，现实世界自动执行始终关闭。
 
@@ -17,14 +17,14 @@ evidence，现实世界自动执行始终关闭。
 ## 架构
 
 权威主线：确定性输入规范化 → Incident Parsing → SAFE-Router → 按需执行
-4A/4B/4C → Evidence Registry/Fusion → 风险/置信度 → Agent Brain → ESCP
+Normative Rule / Knowledge-Evidence / Operational State → Evidence Registry/Fusion → 风险/置信度 → Agent Brain → ESCP
 规划与验证 → Safety Checker → HITL → 确定性 Composer → Final Gate。
 业务流程外的确定性 `PipelineSupervisor` 负责请求、资源、阶段契约、
 timeout、provenance 和单 LLM 边界验证，但不拥有行动权威。
 
 canonical 架构：[`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md)；英文对等文档：
-[`docs/en/01-system-architecture.md`](docs/en/01-system-architecture.md)。M1–M4 历史仅在
-[`docs/research/architecture-convergence-milestones.md`](docs/research/architecture-convergence-milestones.md)
+[`docs/en/01-system-architecture.md`](docs/en/01-system-architecture.md)。Authority and Contract Foundation–Canonical Architecture Consolidation 历史仅在
+[`docs/research/architecture-evolution-history.md`](docs/research/architecture-evolution-history.md)
 保留非 canonical 简要说明。
 
 ## 通用 LLM 接口
@@ -74,7 +74,7 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
 
 ## 资源实验
 
-通过 Resource Bundle / Runtime Config 指定 4A/4B 资源与运行参数，再批量运行与比较（实验控制面，不属于在线决策模块）。详见 [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md)。
+通过 Resource Bundle / Runtime Config 指定 Normative Rule / Knowledge-Evidence 资源与运行参数，再批量运行与比较（实验控制面，不属于在线决策模块）。详见 [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md)。
 
 已固定语义（工程基础设施）：
 

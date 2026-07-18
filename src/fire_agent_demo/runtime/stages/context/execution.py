@@ -1,6 +1,6 @@
 """Route-first module execution controller.
 
-SAFE-Router produces an executable plan before 4A/4B/4C run. Selected modules
+SAFE-Router produces an executable plan before Normative Rule / Knowledge-Evidence / Operational State run. Selected modules
 are invoked only when required (or explicitly enabled). Skipped modules keep
 call_count=0 and do not leak default mock state into Agent Brain.
 """

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from fire_agent_demo.shared.paths import REPO_ROOT
-from scripts.maintenance.check_architecture_convergence import (
+from scripts.maintenance.check_canonical_architecture import (
     build_architecture_report,
 )
 
@@ -19,6 +19,7 @@ REQUIRED_DIRECTORIES = (
     "src/fire_agent_demo/runtime/stages/safety/hitl",
     "src/fire_agent_demo/runtime/stages/output/composer",
     "src/fire_agent_demo/runtime/stages/output/final_gate",
+    "src/fire_agent_demo/runtime/stages/output/contracts",
     "src/fire_agent_demo/shared",
     "src/fire_agent_demo/control_planes/evaluation",
     "src/fire_agent_demo/control_planes/scenario_runner",
@@ -34,7 +35,7 @@ REQUIRED_DIRECTORIES = (
 )
 
 
-def test_m4_canonical_layout_exists() -> None:
+def test_canonical_layout_exists() -> None:
     missing = [
         relative
         for relative in REQUIRED_DIRECTORIES

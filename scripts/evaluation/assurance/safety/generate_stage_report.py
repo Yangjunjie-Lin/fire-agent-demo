@@ -1,4 +1,4 @@
-"""Generate a compact development-stage report from fresh M2 artifacts."""
+"""Generate a compact development-stage report from fresh Deterministic Safety Assurance artifacts."""
 
 from __future__ import annotations
 
@@ -19,9 +19,9 @@ def main() -> int:
     metamorphic = _read("metamorphic_results.json")
     comparison = _read("v1_v2_comparison.json")
     lines = [
-        "# Safety Checker M2 development report",
+        "# Deterministic Safety Assurance development report",
         "",
-        "Status: M2 development complete; ready_for_development_merge; remote_ci_pending.",
+        "Status: Deterministic Safety Assurance development complete; ready_for_development_merge; remote_ci_pending.",
         "",
         "This report uses deterministic policy fixtures and synthetic adversarial cases, not firefighter-expert Gold. The assurance certificate is an audit artifact, not formal proof.",
         "",
@@ -71,11 +71,11 @@ def main() -> int:
             "",
             "## Comparison scope",
             "",
-            f"- M2 unsafe release rate: {comparison['M2-full']['unsafe_release_rate']}",
+            f"- Deterministic Safety Assurance unsafe release rate: {comparison['M2-full']['unsafe_release_rate']}",
             f"- controlled v1 offline approximation unsafe release rate: {comparison['SafetyChecker-v1 baseline']['unsafe_release_rate']}",
             "- Baseline semantics: v1_offline_approximation; this is not an exact replay of historical v1.",
             "- No expert annotation, IAA, adjudication, or cross-domain field validation has been completed.",
-            "- M2 development readiness does not imply formal, paper, production, or real-world execution readiness.",
+            "- Deterministic Safety Assurance development readiness does not imply formal, paper, production, or real-world execution readiness.",
         ]
     )
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)

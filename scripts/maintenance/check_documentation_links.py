@@ -1,4 +1,4 @@
-"""Validate the canonical M4 documentation narrative and repository links."""
+"""Validate the canonical Canonical Architecture Consolidation documentation narrative and repository links."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from fire_agent_demo.shared.paths import REPO_ROOT  # noqa: E402
 DEFAULT_OUTPUT = (
     REPO_ROOT
     / "outputs"
-    / "architecture_convergence_m4"
+    / "architecture_consolidation"
     / "documentation_report.json"
 )
 CANONICAL_EN = {
@@ -59,7 +59,7 @@ DELETED_DOCUMENTS = {
     "docs/zh-CN/02-方法论与研究叙事.md",
     "docs/zh-CN/03-创新点与模块映射.md",
     "docs/zh-CN/08-资源可视化管理控制面板.md",
-    "docs/zh-CN/架构预收敛M1.md",
+    "docs/zh-CN/架构预收敛Authority and Contract Foundation.md",
     "docs/zh-CN/Safety-Checker-M2.md",
     "docs/zh-CN/Composer-Final-Gate-M3.md",
     "docs/zh-CN/generic_llm_interface_v1.md",
@@ -90,7 +90,7 @@ ARCHITECTURE_SEQUENCE = (
     "Input Canonicalization",
     "Incident Parsing",
     "SAFE-Router",
-    "4A / 4B / 4C",
+    "Normative Rule Context / Knowledge-Evidence Context / Operational State Context",
     "Rule–Evidence–State Fusion",
     "Risk + Confidence Assessment",
     "Agent Brain",

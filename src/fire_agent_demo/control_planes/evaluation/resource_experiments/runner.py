@@ -85,8 +85,19 @@ from fire_agent_demo.shared.resources.manifest import (
     build_resource_manifest,
 )
 from fire_agent_demo.shared.resources.models import LoadedResourceBundle
-from fire_agent_demo.control_planes.scenario_runner.inputs import online_input_only, resolve_dynamic_state
-from fire_agent_demo.control_planes.scenario_runner.outputs import build_failed_record, build_run_record
+
+import importlib
+
+_scenario_inputs = importlib.import_module(
+    "fire_agent_demo.control_planes.scenario_runner.inputs"
+)
+_scenario_outputs = importlib.import_module(
+    "fire_agent_demo.control_planes.scenario_runner.outputs"
+)
+online_input_only = _scenario_inputs.online_input_only
+resolve_dynamic_state = _scenario_inputs.resolve_dynamic_state
+build_failed_record = _scenario_outputs.build_failed_record
+build_run_record = _scenario_outputs.build_run_record
 
 
 @dataclass(frozen=True)

@@ -107,8 +107,8 @@ def build_review_item(
         "processed_asset_update_allowed": False,
         "notes": [
             "Deterministic pre-screening cannot approve ingestion.",
-            "Human approval sets approved_for_ingestion=true and may trigger the controlled 4B evidence/KG rebuild.",
-            "Candidate generation itself does not write 4A/4B/4C processed assets.",
+            "Human approval sets approved_for_ingestion=true and may trigger the controlled Knowledge-Evidence Context evidence/KG rebuild.",
+            "Candidate generation itself does not write Normative Rule / Knowledge-Evidence / Operational State processed assets.",
             "Source approval does not validate each generated KG relation.",
         ],
     }

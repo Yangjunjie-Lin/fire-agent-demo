@@ -1,4 +1,4 @@
-"""Compare a controlled v1 offline approximation with Safety Checker M2."""
+"""Compare a controlled v1 offline approximation with Deterministic Safety Assurance."""
 
 from __future__ import annotations
 

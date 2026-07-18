@@ -116,7 +116,7 @@ def test_digest_mismatch_on_destination_triggers_rollback(tmp_path: Path, monkey
 
 def test_disabled_resource_aliases_normalize_equivalently():
     variants = [
-        ["4A"],
+        ["Normative Rule Context"],
         ["4a"],
         ["rules"],
         ["rule-layer"],

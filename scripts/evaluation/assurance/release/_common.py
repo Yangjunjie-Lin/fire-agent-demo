@@ -19,12 +19,12 @@ from tests.stages.output.conftest import (  # noqa: E402
 )
 from fire_agent_demo.runtime.stages.output.composer import build_composition_result  # noqa: E402
 from fire_agent_demo.runtime.stages.output.final_gate.service import apply_final_gate  # noqa: E402
-from fire_agent_demo.runtime.stages.output.composer.source_projection import (  # noqa: E402
+from fire_agent_demo.runtime.stages.output.contracts.authority_projection import (  # noqa: E402
     build_hitl_release_receipt,
 )
 
 
-OUTPUT_ROOT = ROOT / "outputs" / "composer_final_gate_m3"
+OUTPUT_ROOT = ROOT / "outputs" / "assurance" / "release"
 CASE_ROOT = ROOT / "benchmarks" / "assurance" / "release" / "cases"
 BASE_SHA = "b6db99e5ce2fd5597235ff5facc006a130aa7c00"
 

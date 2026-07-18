@@ -117,7 +117,7 @@ def render_briefing(briefing: dict[str, Any], *, language: str = "zh-CN") -> str
 
 
 def render_from_plan(render_plan: dict[str, Any]) -> str:
-    """Render exclusively from a validated M3 render plan."""
+    """Render exclusively from a validated Proof-Carrying Output Assurance render plan."""
 
     language = str(render_plan.get("language") or "")
     template = get_template(language)
