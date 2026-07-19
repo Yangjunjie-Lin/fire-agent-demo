@@ -8,7 +8,6 @@ Canonical entrypoints:
 
 from __future__ import annotations
 
-import sys
 import warnings
 
 warnings.warn(
@@ -18,9 +17,15 @@ warnings.warn(
     stacklevel=2,
 )
 
-print(
-    "ERROR: shared live_models runner shim refuses to dispatch mixed planes. "
-    "Use run_internal_system_evaluation.py or run_external_deepeval.py.",
-    file=sys.stderr,
-)
-raise SystemExit(2)
+
+def main(argv: list[str] | None = None) -> int:
+    print(
+        "ERROR: shared live_models runner shim refuses to dispatch mixed planes. "
+        "Use run_internal_system_evaluation.py or run_external_deepeval.py.",
+        flush=True,
+    )
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

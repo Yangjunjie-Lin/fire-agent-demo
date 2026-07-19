@@ -1,4 +1,4 @@
-from scripts.evaluation.live_models.analyze_capability_results import (
+from scripts.evaluation.internal.metrics.aggregate import (
     bootstrap_ci,
     holm_correction,
     mcnemar_exact,

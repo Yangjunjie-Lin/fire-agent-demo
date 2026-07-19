@@ -10,7 +10,6 @@ entrypoint. Call the plane-specific aggregators instead:
 
 from __future__ import annotations
 
-import sys
 import warnings
 
 warnings.warn(
@@ -21,10 +20,24 @@ warnings.warn(
     stacklevel=2,
 )
 
-print(
-    "ERROR: shared live_models analyze_capability_results shim refuses to run. "
-    "Use scripts.evaluation.internal.metrics.aggregate or "
-    "scripts.evaluation.external.deepeval.metrics.aggregate_judge_metrics.",
-    file=sys.stderr,
-)
-raise SystemExit(2)
+
+def analyze_capability_results(*args, **kwargs):  # noqa: ANN001,ANN002
+    raise RuntimeError(
+        "shared live_models analyze_capability_results shim refuses to run; "
+        "use scripts.evaluation.internal.metrics.aggregate or "
+        "scripts.evaluation.external.deepeval.metrics.aggregate_judge_metrics"
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    print(
+        "ERROR: shared live_models analyze_capability_results shim refuses to run. "
+        "Use scripts.evaluation.internal.metrics.aggregate or "
+        "scripts.evaluation.external.deepeval.metrics.aggregate_judge_metrics.",
+        flush=True,
+    )
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

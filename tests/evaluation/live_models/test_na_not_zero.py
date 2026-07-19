@@ -1,4 +1,4 @@
-from scripts.evaluation.live_models.analyze_capability_results import metric_ratio
+from scripts.evaluation.internal.metrics.aggregate import metric_ratio
 
 
 def test_all_na_metric_remains_na() -> None:

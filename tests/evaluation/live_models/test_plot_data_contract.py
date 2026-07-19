@@ -2,8 +2,8 @@ import json
 
 import pandas as pd
 
-from scripts.evaluation.live_models.analyze_capability_results import analyze_capability_results
-from scripts.evaluation.live_models.plot_capability_results import plot_capability_results
+from scripts.evaluation.internal.metrics.aggregate import analyze_capability_results
+from scripts.evaluation.internal.plotting.plot_internal_results import plot_capability_results
 
 
 def _row(case_id: str, model: str, variant: str, exact: bool) -> dict:
