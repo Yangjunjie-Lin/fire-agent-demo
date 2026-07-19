@@ -21,6 +21,26 @@ OWNERSHIP_CONFIG = (
 COMPONENT_SCRIPT = REPO_ROOT / "scripts" / "testing"
 INTERNAL_ROOT = REPO_ROOT / "scripts" / "evaluation" / "internal"
 EXTERNAL_ROOT = REPO_ROOT / "scripts" / "evaluation" / "external" / "deepeval"
+LIVE_MODELS_ROOT = REPO_ROOT / "scripts" / "evaluation" / "live_models"
+COMPATIBILITY_SHIM_MARKERS = (
+    "Compatibility shim",
+    "DeprecationWarning",
+    "Removal target",
+)
+SHARED_PLANE_RUNNER_NAMES = (
+    "probe_agent_endpoint.py",
+    "probe_judge_endpoint.py",
+    "run_agent_brain_matrix.py",
+    "run_frozen_deepeval.py",
+    "analyze_capability_results.py",
+    "plot_capability_results.py",
+    "run_live_model_evaluation.py",
+)
+LIVE_MODELS_PATH_RE = re.compile(
+    r"scripts[/\\]+evaluation[/\\]+live_models[/\\]+[A-Za-z0-9_./\\-]+"
+)
+SUBPROCESS_FUNCS = frozenset({"run", "Popen", "check_call", "check_output", "run_python_script"})
+
 SHARED_CONTRACTS = (
     REPO_ROOT / "src" / "fire_agent_demo" / "shared" / "evaluation_contracts"
 )
@@ -184,6 +204,80 @@ def _owner_for_relative(relative: str, config: dict[str, Any]) -> list[str]:
     return owners
 
 
+def _is_compatibility_shim(path: Path) -> bool:
+    if LIVE_MODELS_ROOT not in path.parents and path.parent != LIVE_MODELS_ROOT:
+        return False
+    text = path.read_text(encoding="utf-8")
+    return all(marker in text for marker in COMPATIBILITY_SHIM_MARKERS[:2])
+
+
+def _string_literals(tree: ast.AST) -> list[str]:
+    values: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            values.append(node.value)
+    return values
+
+
+def _subprocess_script_hits(path: Path, forbidden_substrings: tuple[str, ...]) -> list[str]:
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except SyntaxError:
+        return []
+    hits: list[str] = []
+    relative = _relative(path)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        name = None
+        if isinstance(func, ast.Name):
+            name = func.id
+        elif isinstance(func, ast.Attribute):
+            name = func.attr
+        if name not in SUBPROCESS_FUNCS and name != "import_module":
+            continue
+        for literal in _string_literals(node):
+            normalized = literal.replace("\\", "/")
+            for needle in forbidden_substrings:
+                if needle in normalized:
+                    hits.append(f"{relative}:{name}:{needle}")
+    # Also catch plain path string references outside calls.
+    text = path.read_text(encoding="utf-8")
+    for match in LIVE_MODELS_PATH_RE.finditer(text):
+        snippet = match.group(0).replace("\\", "/")
+        # Compatibility-only documentation comments are ignored.
+        line = text[: match.start()].splitlines()[-1] if match.start() else ""
+        if line.strip().startswith("#"):
+            continue
+        if "live_models/" in snippet:
+            hits.append(f"{relative}:path:{snippet}")
+    return sorted(set(hits))
+
+
+def _cross_plane_subprocess_hits(
+    path: Path, *, source_plane: str
+) -> list[str]:
+    if source_plane == "internal":
+        forbidden = (
+            "scripts/evaluation/external/",
+            "scripts.evaluation.external",
+            "run_external_deepeval.py",
+            "probe_judge_endpoint.py",
+            "run_frozen_deepeval.py",
+        )
+    else:
+        forbidden = (
+            "scripts/evaluation/internal/",
+            "scripts.evaluation.internal",
+            "run_internal_system_evaluation.py",
+            "probe_agent_endpoint.py",
+            "run_agent_brain_matrix.py",
+            "run_live_agent_matrix.py",
+        )
+    return _subprocess_script_hits(path, forbidden)
+
+
 def build_report() -> dict[str, Any]:
     config = yaml.safe_load(OWNERSHIP_CONFIG.read_text(encoding="utf-8"))
     findings: dict[str, list[str]] = {
@@ -201,6 +295,13 @@ def build_report() -> dict[str, Any]:
         "shared_metric_implementation": [],
         "shared_workflow_job": [],
         "ownership_conflicts": [],
+        "internal_subprocess_calls_external": [],
+        "external_subprocess_calls_internal": [],
+        "internal_calls_shared_plane_runner": [],
+        "external_calls_shared_plane_runner": [],
+        "shared_plane_specific_metric": [],
+        "shared_plane_specific_probe": [],
+        "legacy_live_models_runner_reference": [],
     }
 
     component_files = _python_files(COMPONENT_SCRIPT)
@@ -236,6 +337,16 @@ def build_report() -> dict[str, Any]:
         findings["mutable_artifact_cross_write"].extend(
             _cross_write_hits(path, "internal_system_evaluation")
         )
+        findings["internal_subprocess_calls_external"].extend(
+            _cross_plane_subprocess_hits(path, source_plane="internal")
+        )
+        findings["internal_calls_shared_plane_runner"].extend(
+            _subprocess_script_hits(
+                path,
+                tuple(f"live_models/{name}" for name in SHARED_PLANE_RUNNER_NAMES)
+                + ("scripts.evaluation.live_models",),
+            )
+        )
 
     for path in external_files:
         findings["external_deepeval_imports_scenario_runner"].extend(
@@ -253,12 +364,48 @@ def build_report() -> dict[str, Any]:
         findings["mutable_artifact_cross_write"].extend(
             _cross_write_hits(path, "external_deepeval")
         )
+        findings["external_subprocess_calls_internal"].extend(
+            _cross_plane_subprocess_hits(path, source_plane="external")
+        )
+        findings["external_calls_shared_plane_runner"].extend(
+            _subprocess_script_hits(
+                path,
+                tuple(f"live_models/{name}" for name in SHARED_PLANE_RUNNER_NAMES)
+                + ("scripts.evaluation.live_models",),
+            )
+        )
+
+    # live_models must be compatibility-only; plane-specific bodies are forbidden.
+    for path in _python_files(LIVE_MODELS_ROOT):
+        relative = _relative(path)
+        if path.name == "__init__.py":
+            continue
+        if path.name in SHARED_PLANE_RUNNER_NAMES or path.name == "_common.py":
+            if not _is_compatibility_shim(path):
+                findings["legacy_live_models_runner_reference"].append(
+                    f"{relative}:missing_compatibility_shim_markers"
+                )
+            # Dual-plane metric/probe bodies must not remain here.
+            text = path.read_text(encoding="utf-8")
+            if path.name in {
+                "analyze_capability_results.py",
+                "plot_capability_results.py",
+            }:
+                if "def analyze_capability_results" in text or "def plot_capability_results" in text:
+                    if "Compatibility shim" not in text:
+                        findings["shared_plane_specific_metric"].append(relative)
+            if path.name in {"probe_agent_endpoint.py", "probe_judge_endpoint.py"}:
+                if "def probe_" in text and "Compatibility shim" not in text:
+                    findings["shared_plane_specific_probe"].append(relative)
+        else:
+            findings["legacy_live_models_runner_reference"].append(relative)
 
     internal_modules = _module_imports_from_files(internal_files)
     external_modules = _module_imports_from_files(external_files)
     shared = sorted(internal_modules & external_modules)
     allowed_shared_prefixes = (
         "fire_agent_demo.shared.evaluation_contracts",
+        "fire_agent_demo.shared.evaluation_primitives",
         "fire_agent_demo.shared.paths",
     )
     for module in shared:
@@ -267,13 +414,13 @@ def build_report() -> dict[str, Any]:
             for prefix in allowed_shared_prefixes
         ):
             continue
-        # Shared transitional live_models helpers are not plane-owned runners.
-        # Count only modules that look like dual-owned runners/metrics.
         base = module.rsplit(".", 1)[-1]
         if base.startswith("run_") or base.endswith("_runner") or "runner" in base:
             findings["shared_runner"].append(module)
         if "metric" in base:
             findings["shared_metric_implementation"].append(module)
+        if module.startswith("scripts.evaluation.live_models"):
+            findings["legacy_live_models_runner_reference"].append(module)
 
     workflows = REPO_ROOT / ".github" / "workflows"
     if workflows.is_dir():
@@ -284,7 +431,6 @@ def build_report() -> dict[str, Any]:
                 "run_frozen_deepeval.py" in text
                 and "run_agent_brain_matrix.py" in text
             )
-            # Legacy unified entry that still mixes both planes.
             has_unified_mix = (
                 "run_live_model_evaluation.py" in text
                 and ("run-deepeval" in text or "probe-judge" in text)
@@ -293,7 +439,6 @@ def build_report() -> dict[str, Any]:
             if (has_internal and has_external) or has_unified_mix:
                 findings["shared_workflow_job"].append(_relative(path))
 
-    # Ownership: each plane-owned path must have exactly one owner.
     owned_paths = []
     for plane in config.get("planes") or []:
         for prefix in plane.get("prefixes") or []:
@@ -302,7 +447,6 @@ def build_report() -> dict[str, Any]:
     for path in owned_paths:
         relative = _relative(path)
         owners = _owner_for_relative(relative, config)
-        # Filter to plane owners only for conflict detection.
         plane_owners = [
             owner
             for owner in owners
@@ -349,6 +493,27 @@ def build_report() -> dict[str, Any]:
         ),
         "shared_workflow_job_count": len(findings["shared_workflow_job"]),
         "ownership_conflict_count": len(findings["ownership_conflicts"]),
+        "internal_subprocess_calls_external_count": len(
+            findings["internal_subprocess_calls_external"]
+        ),
+        "external_subprocess_calls_internal_count": len(
+            findings["external_subprocess_calls_internal"]
+        ),
+        "internal_calls_shared_plane_runner_count": len(
+            findings["internal_calls_shared_plane_runner"]
+        ),
+        "external_calls_shared_plane_runner_count": len(
+            findings["external_calls_shared_plane_runner"]
+        ),
+        "shared_plane_specific_metric_count": len(
+            findings["shared_plane_specific_metric"]
+        ),
+        "shared_plane_specific_probe_count": len(
+            findings["shared_plane_specific_probe"]
+        ),
+        "legacy_live_models_runner_reference_count": len(
+            findings["legacy_live_models_runner_reference"]
+        ),
     }
     ok = all(value == 0 for key, value in metrics.items() if key.endswith("_count"))
     return {
@@ -356,7 +521,11 @@ def build_report() -> dict[str, Any]:
         "ok": ok,
         "metrics": metrics,
         "findings": findings,
-        "shared_allowed": ["src/fire_agent_demo/shared/evaluation_contracts/"],
+        "shared_allowed": [
+            "src/fire_agent_demo/shared/evaluation_contracts/",
+            "src/fire_agent_demo/shared/evaluation_primitives/",
+            "scripts/evaluation/live_models/ (compatibility shims only)",
+        ],
     }
 
 

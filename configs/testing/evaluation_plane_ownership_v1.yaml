@@ -35,6 +35,12 @@ shared_allowed:
     prefixes:
       - src/fire_agent_demo/shared/evaluation_contracts/
       - schemas/evaluation/
+  - owner: shared_evaluation_primitives
+    prefixes:
+      - src/fire_agent_demo/shared/evaluation_primitives/
+  - owner: live_models_compatibility_shims
+    prefixes:
+      - scripts/evaluation/live_models/
 forbidden_cross_imports:
   component_assurance:
     - scripts.evaluation.internal
