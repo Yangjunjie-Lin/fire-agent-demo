@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from scripts.evaluation.live_models import run_frozen_deepeval as frozen_runner
+from scripts.evaluation.external.deepeval.evaluation import run_deepeval_core as frozen_runner
 
 
 def test_frozen_prediction_fixture_contains_hashes_not_raw_prompt_or_response() -> None:

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from scripts.evaluation.external.deepeval._isolation import resolve_judge_model
 from scripts.evaluation.external.deepeval.probe_judge_endpoint import main as probe_main
-from scripts.evaluation.live_models.probe_judge_endpoint import _exit_code_for_result
+from scripts.evaluation.external.deepeval.capabilities.probe_judge_endpoint import (
+    _exit_code_for_result,
+)
 
 
 def test_resolve_judge_model_unresolved_exits_two() -> None:

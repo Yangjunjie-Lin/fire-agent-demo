@@ -8,29 +8,21 @@ on:
   workflow_dispatch:
     inputs:
       bundle_path:
-        description: "Repository path to FrozenPredictionBundle JSON (preferred)"
+        description: "Repository path to FrozenPredictionBundle JSON (option A)"
         required: false
         default: ""
       source_workflow_run_id:
-        description: "Workflow run id containing a FrozenPredictionBundle artifact"
+        description: "Workflow run id containing a FrozenPredictionBundle artifact (option B)"
         required: false
         default: ""
       source_artifact_name:
-        description: "Artifact name containing the FrozenPredictionBundle"
+        description: "Artifact name containing the FrozenPredictionBundle (required with option B)"
         required: false
         default: ""
       bundle_relative_path:
         description: "Path inside downloaded artifact to the FrozenPredictionBundle JSON"
         required: false
         default: ""
-      cases_path:
-        description: "Optional cases JSONL override (otherwise derived from bundle metadata)"
-        required: false
-        default: ""
-      predictions_path:
-        description: "Fallback frozen predictions JSONL when no bundle is provided"
-        required: false
-        default: "outputs/evaluation/internal/predictions/connectivity_smoke/predictions.jsonl"
       max_requests:
         description: "Maximum paid requests for the shared workflow budget ledger"
         required: true
@@ -88,31 +80,35 @@ jobs:
             -r requirements.txt \
             -r requirements-test.txt \
             -r requirements-deepeval-external.txt
-      - name: Resolve FrozenPredictionBundle or predictions input
+      - name: Resolve FrozenPredictionBundle input
         shell: bash
         env:
           BUNDLE_PATH: ${{ inputs.bundle_path }}
           SOURCE_WORKFLOW_RUN_ID: ${{ inputs.source_workflow_run_id }}
-          PREDICTIONS_PATH: ${{ inputs.predictions_path }}
-          CASES_PATH: ${{ inputs.cases_path }}
+          SOURCE_ARTIFACT_NAME: ${{ inputs.source_artifact_name }}
+          BUNDLE_RELATIVE_PATH: ${{ inputs.bundle_relative_path }}
         run: |
           set -euo pipefail
           mkdir -p outputs/evaluation/external/deepeval/manifests
-          if [[ -n "$BUNDLE_PATH" && -n "$SOURCE_WORKFLOW_RUN_ID" ]]; then
-            echo "bundle_path and source_workflow_run_id are mutually exclusive." >&2
+          has_bundle=0
+          has_artifact=0
+          [[ -n "$BUNDLE_PATH" ]] && has_bundle=1
+          [[ -n "$SOURCE_WORKFLOW_RUN_ID" || -n "$SOURCE_ARTIFACT_NAME" || -n "$BUNDLE_RELATIVE_PATH" ]] && has_artifact=1
+          if [[ "$has_bundle" -eq 1 && "$has_artifact" -eq 1 ]]; then
+            echo "Provide either bundle_path OR source artifact inputs, not both." >&2
             exit 2
           fi
-          if [[ -n "$BUNDLE_PATH" ]]; then
+          if [[ "$has_bundle" -eq 0 && "$has_artifact" -eq 0 ]]; then
+            echo "FrozenPredictionBundle required: set bundle_path or source_workflow_run_id+source_artifact_name." >&2
+            exit 2
+          fi
+          if [[ "$has_bundle" -eq 1 ]]; then
             test -f "$BUNDLE_PATH"
             echo "BUNDLE_PATH=$BUNDLE_PATH" >> "$GITHUB_ENV"
-          elif [[ -z "$SOURCE_WORKFLOW_RUN_ID" ]]; then
-            test -f "$PREDICTIONS_PATH"
-            echo "PREDICTIONS_PATH=$PREDICTIONS_PATH" >> "$GITHUB_ENV"
-            if [[ -n "$CASES_PATH" ]]; then
-              test -f "$CASES_PATH"
-              echo "CASES_PATH=$CASES_PATH" >> "$GITHUB_ENV"
-            else
-              echo "CASES_PATH=benchmarks/live_agent_capability_v1/cases/smoke.jsonl" >> "$GITHUB_ENV"
+          else
+            if [[ -z "$SOURCE_WORKFLOW_RUN_ID" || -z "$SOURCE_ARTIFACT_NAME" ]]; then
+              echo "source_workflow_run_id and source_artifact_name are required together." >&2
+              exit 2
             fi
           fi
       - name: Download FrozenPredictionBundle artifact
@@ -144,77 +140,12 @@ jobs:
             echo "BUNDLE_PATH=$candidate" >> "$GITHUB_ENV"
           fi
       - name: Validate FrozenPredictionBundle
-        if: ${{ env.BUNDLE_PATH != '' }}
         run: |
+          test -n "${BUNDLE_PATH:-}"
           python scripts/evaluation/external/deepeval/run_external_deepeval.py \
             validate-bundle \
             --bundle "$BUNDLE_PATH" \
             --output outputs/evaluation/external/deepeval/manifests/bundle_validation.json
-      - name: Materialize predictions and cases from bundle
-        if: ${{ env.BUNDLE_PATH != '' }}
-        shell: bash
-        env:
-          CASES_OVERRIDE: ${{ inputs.cases_path }}
-        run: |
-          set -euo pipefail
-          python <<'PY'
-          import json
-          import os
-          from pathlib import Path
-
-          bundle_path = Path(os.environ["BUNDLE_PATH"])
-          payload = json.loads(bundle_path.read_text(encoding="utf-8"))
-          pred_out = Path(
-              "outputs/evaluation/external/deepeval/manifests/frozen_predictions.jsonl"
-          )
-          cases_out = Path(
-              "outputs/evaluation/external/deepeval/manifests/frozen_cases.jsonl"
-          )
-          agent_provider_id = str(payload.get("agent_provider_id") or "")
-          with pred_out.open("w", encoding="utf-8") as pred_handle, cases_out.open(
-              "w", encoding="utf-8"
-          ) as cases_handle:
-              for row in payload.get("predictions") or []:
-                  meta = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
-                  external = row.get("external_prediction")
-                  if not isinstance(external, dict):
-                      external = {
-                          "schema_version": "fireagent-external-prediction-v1",
-                          "case_id": row["case_id"],
-                          "actual_output": row.get("actual_output") or "",
-                          "metadata": {},
-                      }
-                  live_row = {
-                      "case_id": row["case_id"],
-                      "model": row["model"],
-                      "variant": row["variant"],
-                      "repetition": int(row.get("repetition") or 1),
-                      "agent_provider_id": agent_provider_id,
-                      "external_prediction": external,
-                      "real_world_execution_allowed": False,
-                      "allow_persist": False,
-                  }
-                  if "input_case" in meta:
-                      live_row["input_case"] = meta["input_case"]
-                      cases_handle.write(
-                          json.dumps(meta["input_case"], ensure_ascii=False) + "\n"
-                      )
-                  else:
-                      cases_handle.write(
-                          json.dumps({"case_id": row["case_id"]}, ensure_ascii=False)
-                          + "\n"
-                      )
-                  pred_handle.write(json.dumps(live_row, ensure_ascii=False) + "\n")
-          print(pred_out.as_posix())
-          print(cases_out.as_posix())
-          PY
-          echo "PREDICTIONS_PATH=outputs/evaluation/external/deepeval/manifests/frozen_predictions.jsonl" >> "$GITHUB_ENV"
-          if [[ -n "$CASES_OVERRIDE" ]]; then
-            test -f "$CASES_OVERRIDE"
-            echo "CASES_PATH=$CASES_OVERRIDE" >> "$GITHUB_ENV"
-          else
-            echo "CASES_PATH=outputs/evaluation/external/deepeval/manifests/frozen_cases.jsonl" >> "$GITHUB_ENV"
-          fi
       - name: Probe Judge endpoint
         env:
           DEEPEVAL_JUDGE_API_KEY: ${{ secrets.DEEPEVAL_JUDGE_API_KEY }}
@@ -230,7 +161,7 @@ jobs:
             --judge-model "$DEEPEVAL_JUDGE_MODEL" \
             --output outputs/evaluation/external/deepeval/capabilities/judge_endpoint_capabilities.json \
             --confirm-paid-run
-      - name: Score frozen predictions
+      - name: Score FrozenPredictionBundle
         env:
           DEEPEVAL_JUDGE_API_KEY: ${{ secrets.DEEPEVAL_JUDGE_API_KEY }}
           DEEPEVAL_JUDGE_BASE_URL: ${{ vars.DEEPEVAL_JUDGE_BASE_URL }}
@@ -239,12 +170,11 @@ jobs:
         run: |
           set -euo pipefail
           judge_adapter=$(python -c "import json; print(json.load(open('outputs/evaluation/external/deepeval/capabilities/judge_endpoint_capabilities.json', encoding='utf-8')).get('selected_adapter') or '')")
-          test -n "$judge_adapter" || { echo "Judge protocol unresolved"; exit 2; }
+          test -n "$judge_adapter" || { echo "Judge protocol unresolved"; exit 3; }
           python scripts/evaluation/external/deepeval/run_external_deepeval.py \
             --budget-ledger outputs/evaluation/external/deepeval/manifests/run_budget_ledger.json \
             evaluate \
-            --cases "$CASES_PATH" \
-            --predictions "$PREDICTIONS_PATH" \
+            --bundle "$BUNDLE_PATH" \
             --config configs/evaluation/external_deepeval_v1.yaml \
             --profile common \
             --judge-adapter "$judge_adapter" \
@@ -263,7 +193,7 @@ jobs:
           python scripts/evaluation/external/deepeval/run_external_deepeval.py \
             --budget-ledger outputs/evaluation/external/deepeval/manifests/run_budget_ledger.json \
             plot \
-            --input outputs/evaluation/external/deepeval/aggregate
+            --input outputs/evaluation/external/deepeval/tables
       - name: Upload redacted external DeepEval artifacts
         if: always()
         uses: actions/upload-artifact@v4
