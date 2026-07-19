@@ -71,6 +71,8 @@ def test_development_export_requires_explicit_resource_policy(tmp_path: Path) ->
 
 def test_formal_export_rejects_dirty_worktree(tmp_path: Path) -> None:
     assets = _assets(tmp_path)
+    clean_manifest = tmp_path / "working_tree.json"
+    clean_manifest.write_text('{"working_tree_clean": false}', encoding="utf-8")
     with pytest.raises(ValueError, match="working_tree_clean"):
         build_bundle_from_predictions(
             predictions_path=PREDICTIONS,
@@ -80,6 +82,7 @@ def test_formal_export_rejects_dirty_worktree(tmp_path: Path) -> None:
             prompt_source=assets["prompt"],
             capability_manifest=assets["capabilities"],
             resource_bundle_status="not_applicable",
+            working_tree_clean_manifest=clean_manifest,
             execution_class="formal",
         )
 
