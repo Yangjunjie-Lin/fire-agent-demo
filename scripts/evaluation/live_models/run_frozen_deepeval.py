@@ -87,6 +87,7 @@ def run_frozen_deepeval(
     max_total_tokens: int = 200000,
     max_concurrency: int = 1,
     stop_after_failures: int = 3,
+    output_root: str | Path | None = None,
 ) -> list[Path]:
     if max_concurrency != 1:
         raise ValueError("live Judge concurrency must remain 1")
@@ -112,6 +113,10 @@ def run_frozen_deepeval(
 
     if profile not in PROFILE_METRICS:
         raise ValueError(f"unknown profile: {profile}")
+
+    root = Path(output_root) if output_root is not None else DEFAULT_OUTPUT_ROOT
+    # Preserve legacy layout under outputs/live_model_evaluation/deepeval/.
+    run_subdir = "runs" if output_root is not None else "deepeval"
 
     cases = _read_jsonl(cases_path)
     by_case = {str(case.get("case_id")): case for case in cases}
@@ -168,7 +173,7 @@ def run_frozen_deepeval(
         int((preview.get("judge") or {}).get("max_tokens", 128)), 128
     )
 
-    index_path = DEFAULT_OUTPUT_ROOT / "manifests/deepeval_run_index.json"
+    index_path = root / "manifests/deepeval_run_index.json"
     existing_index: dict[str, Any] = {}
     if resume and index_path.exists():
         existing_index = json.loads(index_path.read_text(encoding="utf-8"))
@@ -189,7 +194,7 @@ def run_frozen_deepeval(
 
     if dry_run:
         write_json(
-            DEFAULT_OUTPUT_ROOT / "manifests/deepeval_plan.json",
+            root / "manifests/deepeval_plan.json",
             {
                 "schema_version": "live-deepeval-plan-v1",
                 "dry_run": True,
@@ -220,7 +225,7 @@ def run_frozen_deepeval(
             predictions = predictions[:limit]
         selected_cases = [by_case[str(item["case_id"])] for item in predictions]
         group_slug = f"{model.replace('/', '_')}__{variant}__r{repetition}"
-        staging = DEFAULT_OUTPUT_ROOT / "manifests/deepeval_inputs" / group_slug
+        staging = root / "manifests/deepeval_inputs" / group_slug
         staging.mkdir(parents=True, exist_ok=True)
         group_cases = staging / "cases.jsonl"
         group_predictions = staging / "predictions.jsonl"
@@ -228,7 +233,7 @@ def run_frozen_deepeval(
         write_jsonl(group_predictions, predictions)
         group_config = load_config(config_path)
         group_config.setdefault("outputs", {})["root"] = str(
-            DEFAULT_OUTPUT_ROOT / "deepeval" / group_slug
+            root / run_subdir / group_slug
         )
         effective = build_effective_config(
             group_config,
@@ -347,6 +352,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=int(os.getenv("LIVE_API_MAX_CONCURRENCY", "1")),
     )
     parser.add_argument("--stop-after-failures", type=int, default=3)
+    parser.add_argument(
+        "--output-root",
+        default=None,
+        help="override output root (defaults to outputs/live_model_evaluation)",
+    )
     return parser
 
 
@@ -370,6 +380,7 @@ def main(argv: list[str] | None = None) -> int:
         max_total_tokens=args.max_total_tokens,
         max_concurrency=args.max_concurrency,
         stop_after_failures=args.stop_after_failures,
+        output_root=args.output_root,
     )
     return 0
 

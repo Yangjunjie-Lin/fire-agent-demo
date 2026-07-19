@@ -14,7 +14,11 @@ import yaml
 
 from fire_agent_demo.shared.llm.contracts import sanitize_public_metadata
 
-from .constants import CONFIG_SCHEMA_VERSION, DEEPEVAL_VERSION
+from .constants import (
+    ACCEPTED_CONFIG_SCHEMA_VERSIONS,
+    CONFIG_SCHEMA_VERSION,
+    DEEPEVAL_VERSION,
+)
 
 
 class ConfigError(ValueError):
@@ -34,6 +38,7 @@ def load_config(path: str | Path) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ConfigError("evaluation config must be a YAML object")
     result = copy.deepcopy(payload)
+    _normalize_plane_output_root(result)
     _normalize_deprecated_judge_provider(result, warn=True)
     validate_config(result)
     original_sha = _canonical_sha(_public_config_payload(result))
@@ -44,9 +49,23 @@ def load_config(path: str | Path) -> dict[str, Any]:
     return result
 
 
+def _normalize_plane_output_root(config: dict[str, Any]) -> None:
+    """Accept plane-level ``output_root`` alongside legacy ``outputs.root``."""
+
+    outputs = config.setdefault("outputs", {})
+    if not isinstance(outputs, dict):
+        raise ConfigError("outputs must be a mapping when present")
+    if not outputs.get("root") and config.get("output_root"):
+        outputs["root"] = str(config.get("output_root"))
+
+
 def validate_config(config: dict[str, Any]) -> None:
-    if config.get("schema_version") != CONFIG_SCHEMA_VERSION:
-        raise ConfigError(f"schema_version must be {CONFIG_SCHEMA_VERSION}")
+    schema_version = str(config.get("schema_version") or "")
+    if schema_version not in ACCEPTED_CONFIG_SCHEMA_VERSIONS:
+        raise ConfigError(
+            "schema_version must be one of: "
+            + ", ".join(sorted(ACCEPTED_CONFIG_SCHEMA_VERSIONS))
+        )
     dependency = config.get("dependency") or {}
     if dependency.get("deepeval_version") != DEEPEVAL_VERSION:
         raise ConfigError(f"deepeval_version must be pinned to {DEEPEVAL_VERSION}")

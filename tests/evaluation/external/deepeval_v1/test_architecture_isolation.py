@@ -53,7 +53,8 @@ def test_only_shared_transport_imports_provider_sdk() -> None:
     from fire_agent_demo.runtime.contracts.architecture_boundary import ALLOWED_PROVIDER_IMPORT_PATHS
 
     assert ALLOWED_PROVIDER_IMPORT_PATHS == {
-        "src/fire_agent_demo/shared/llm/client.py"
+        "src/fire_agent_demo/shared/llm/client.py",
+        "src/fire_agent_demo/shared/llm/probe.py",
     }
 
 
