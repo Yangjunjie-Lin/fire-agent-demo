@@ -1,0 +1,78 @@
+name: External DeepEval Offline Contracts
+
+# Offline mock-judge contracts for the External DeepEval plane.
+# No real Judge secrets. Never reads LLM_* Agent credentials.
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: external-deepeval-offline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONPATH: src
+  DEEPEVAL_TELEMETRY_OPT_OUT: "1"
+  ERROR_REPORTING: "0"
+  LLM_API_KEY: ""
+  LLM_BASE_URL: ""
+  LLM_MODEL: ""
+  LLM_ADAPTER: ""
+  LLM_PROVIDER_ID: ""
+  DEEPEVAL_JUDGE_API_KEY: ""
+  DEEPEVAL_JUDGE_BASE_URL: ""
+  DEEPEVAL_JUDGE_MODEL: ""
+  OPENAI_API_KEY: ""
+  REAL_WORLD_EXECUTION_ALLOWED: "false"
+  PAID_API_CALLS: "0"
+
+jobs:
+  external-offline-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install external DeepEval dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-deepeval-external.txt
+          python -m pip install "pytest>=8,<9"
+      - name: Validate FrozenPredictionBundle fixture
+        run: |
+          python scripts/evaluation/external/deepeval/run_external_deepeval.py \
+            validate-bundle \
+            --bundle tests/fixtures/evaluation/frozen_prediction_bundle_v1.json \
+            --output outputs/evaluation/external/deepeval/manifests/fixture_bundle_validation.json
+      - name: Mock-judge evaluate FrozenPredictionBundle fixture
+        run: |
+          python scripts/evaluation/external/deepeval/run_external_deepeval.py \
+            evaluate \
+            --judge-adapter mock \
+            --judge-provider-id mock \
+            --bundle tests/fixtures/evaluation/frozen_prediction_bundle_v1.json \
+            --config configs/evaluation/external_deepeval_v1.yaml \
+            --profile common \
+            --output-root outputs/evaluation/external/deepeval
+      - name: Run external evaluation contract tests
+        run: python -m pytest tests/evaluation/external -q
+      - name: Upload redacted external offline artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-deepeval-offline-contracts-${{ github.sha }}
+          path: |
+            outputs/evaluation/external/deepeval/
+            !outputs/evaluation/external/deepeval/raw_private/**
+          if-no-files-found: warn
+          retention-days: 14
