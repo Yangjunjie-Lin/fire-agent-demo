@@ -1,0 +1,8 @@
+# Offline / CI test plugins only.
+# Do not install into runtime images that only need requirements.txt.
+# Component Assurance and Internal System Evaluation use this file.
+# External DeepEval offline contracts also installs requirements-deepeval-external.txt.
+
+pytest>=8,<9
+pytest-asyncio>=0.23,<1
+pytest-cov>=5,<7

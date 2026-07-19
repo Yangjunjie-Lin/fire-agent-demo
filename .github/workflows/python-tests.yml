@@ -42,7 +42,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
       - name: Compile source, scripts and tests
         run: python -m compileall src scripts tests
       - name: Evaluation plane architecture gate
@@ -71,7 +71,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
       - name: Resolve develop merge-base SHA
         run: |
           git fetch origin develop --depth=0 || git fetch origin develop
@@ -128,7 +128,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
       - name: Safety Checker, HITL, Final Gate and attack tests
         run: |
           python -m pytest \
@@ -164,7 +164,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
       - name: Validate all causal methods, switch reality and split semantics
         run: |
           python -m pytest \
@@ -212,7 +212,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
       - name: Run Deterministic Safety Assurance suites
         run: |
           python -m pytest \
@@ -248,7 +248,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
       - name: Run Proof-Carrying Output Assurance contracts
         run: |
           python -m pytest \
@@ -283,7 +283,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
       - name: Compile clean checkout
         run: python -m compileall src scripts tests
       - name: Validate versioned integration lineage
@@ -389,7 +389,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
       - name: Validate Windows imports, paths and runtime generator CLIs
         shell: pwsh
         run: |
@@ -423,7 +423,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
       - name: Download security evidence
         continue-on-error: true
         uses: actions/download-artifact@v4

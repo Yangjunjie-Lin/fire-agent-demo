@@ -71,7 +71,9 @@ jobs:
           python-version: "3.12"
       - name: Install internal evaluation dependencies
         run: |
-          python -m pip install -r requirements.txt "pytest>=8,<9"
+          python -m pip install \
+            -r requirements.txt \
+            -r requirements-test.txt
           # Intentionally NOT installing requirements-deepeval-external.txt
       - name: Validate requested model matrix
         shell: bash

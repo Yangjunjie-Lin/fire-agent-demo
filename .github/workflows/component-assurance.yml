@@ -41,7 +41,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install offline test dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
+        run: |
+          python -m pip install \
+            -r requirements.txt \
+            -r requirements-test.txt
+          # Intentionally NOT installing requirements-deepeval-external.txt
       - name: Evaluation plane architecture gate
         run: python scripts/maintenance/check_evaluation_architecture.py
       - name: Run component assurance
