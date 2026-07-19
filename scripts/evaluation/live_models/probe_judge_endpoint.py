@@ -30,7 +30,8 @@ from scripts.evaluation.live_models._common import (  # noqa: E402
 )
 
 DEFAULT_OUTPUT = DEFAULT_OUTPUT_ROOT / "capabilities/judge_endpoint_capabilities.json"
-PROBE_PROMPT = "Return only JSON: {\"score\":1,\"reason\":\"ok\"}"
+PROBE_PROMPT = 'Return only JSON: {"score":1,"reason":"ok"}'
+ADAPTER_PRIORITY = ("openai_compatible", "anthropic_compatible")
 
 
 def _protocol_spec(adapter: str, model: str, anthropic_version: str) -> tuple[str, dict[str, str], dict[str, Any]]:
@@ -71,8 +72,6 @@ def _parse_response(adapter: str, payload: Mapping[str, Any]) -> tuple[str, str 
         )
     if not isinstance(content, str) or not content.strip():
         raise ValueError("empty_content")
-    import json
-
     parsed = json.loads(content)
     if not isinstance(parsed, dict) or "score" not in parsed:
         raise ValueError("probe_json_schema_invalid")
@@ -98,6 +97,21 @@ async def _async_request(
     return response.status_code, payload, round((time.perf_counter() - started) * 1000, 3)
 
 
+def _selection_reason(
+    *,
+    selected: str | None,
+    supported_adapters: list[str],
+) -> str | None:
+    if not selected:
+        return None
+    if len(supported_adapters) > 1:
+        return (
+            f"selected_{selected}_by_priority_over_"
+            + "_and_".join(item for item in supported_adapters if item != selected)
+        )
+    return f"selected_{selected}_only_supported_adapter"
+
+
 def probe_judge_endpoint(
     *,
     output: str | Path = DEFAULT_OUTPUT,
@@ -121,20 +135,27 @@ def probe_judge_endpoint(
         "provider_id": str(env.get("DEEPEVAL_JUDGE_PROVIDER_ID") or "").strip(),
         "provider_identity_verified": False,
         "selected_adapter": None,
+        "multiple_protocols_supported": False,
+        "selection_reason": None,
         "protocol_result": "judge_model_unresolved" if not model else "pending",
         "tested_at": utc_now(),
         "records": [],
+        "exit_status": "judge_model_unresolved" if not model else "pending",
     }
     if not model:
         write_json(output, result)
         return result
-    base_value = str(env.get("DEEPEVAL_JUDGE_BASE_URL") or "")
-    key = str(env.get("DEEPEVAL_JUDGE_API_KEY") or "")
-    if dry_run and not base_value:
-        base_value = "https://redacted.invalid/v1"
-    base_url = normalize_base_url(base_value)
-    if not dry_run and not key:
-        raise ValueError("missing DEEPEVAL_JUDGE_API_KEY")
+    try:
+        base_value = str(env.get("DEEPEVAL_JUDGE_BASE_URL") or "")
+        key = str(env.get("DEEPEVAL_JUDGE_API_KEY") or "")
+        if dry_run and not base_value:
+            base_value = "https://redacted.invalid/v1"
+        base_url = normalize_base_url(base_value)
+        if not dry_run and not key:
+            raise ValueError("missing DEEPEVAL_JUDGE_API_KEY")
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"malformed judge probe configuration: {exc.__class__.__name__}") from exc
+
     if not dry_run:
         require_paid_run_confirmation(confirm_paid_run, env)
     result["endpoint_label"] = str(env.get("DEEPEVAL_JUDGE_PROVIDER_ID") or "judge_proxy")
@@ -165,7 +186,8 @@ def probe_judge_endpoint(
 
     consecutive_failures = 0
     failure_stop_triggered = False
-    for adapter in ("openai_compatible", "anthropic_compatible"):
+    authentication_failure = False
+    for adapter in ADAPTER_PRIORITY:
         if adapter in completed_adapters:
             continue
         path, metadata, body = _protocol_spec(
@@ -173,7 +195,7 @@ def probe_judge_endpoint(
             model,
             str(env.get("DEEPEVAL_JUDGE_ANTHROPIC_VERSION") or "2023-06-01"),
         )
-        record = {
+        record: dict[str, Any] = {
             "adapter_tested": adapter,
             "endpoint_path": f"/{path}",
             "authentication_scheme": metadata["authentication_scheme"],
@@ -211,8 +233,14 @@ def probe_judge_endpoint(
             record["latency_ms"] = round((time.perf_counter() - started) * 1000, 3)
             if response.status_code != 200:
                 budget.failed()
-                record["error_type"] = "http_error"
-                record["error_message_redacted"] = public_error("http_error", status_code=response.status_code)
+                if response.status_code in {401, 403}:
+                    authentication_failure = True
+                    record["error_type"] = "authentication_failure"
+                else:
+                    record["error_type"] = "http_error"
+                record["error_message_redacted"] = public_error(
+                    record["error_type"], status_code=response.status_code
+                )
                 result["records"].append(record)
                 completed_adapters.add(adapter)
                 consecutive_failures += 1
@@ -236,19 +264,32 @@ def probe_judge_endpoint(
                 record["async_supported"] = True
             else:
                 budget.failed()
-                record["error_type"] = "async_http_error"
-                record["error_message_redacted"] = public_error("async_http_error", status_code=status)
+                if status in {401, 403}:
+                    authentication_failure = True
+                    record["error_type"] = "authentication_failure"
+                else:
+                    record["error_type"] = "async_http_error"
+                record["error_message_redacted"] = public_error(
+                    record["error_type"], status_code=status
+                )
             if record["sync_supported"] and record["async_supported"] and record["schema_valid"]:
                 record["selected_adapter"] = adapter
         except (ValueError, KeyError, IndexError, TypeError):
             budget.failed()
-            record.update(error_type="malformed_judge_json", error_message_redacted="judge_response_schema_invalid")
+            record.update(
+                error_type="malformed_judge_json",
+                error_message_redacted="judge_response_schema_invalid",
+                schema_valid=False,
+            )
         except httpx.TimeoutException:
             budget.failed()
             record.update(error_type="timeout", error_message_redacted="request_timed_out")
         except httpx.HTTPError:
             budget.failed()
-            record.update(error_type="connection_failure", error_message_redacted="endpoint_connection_failed")
+            record.update(
+                error_type="connection_failure",
+                error_message_redacted="endpoint_connection_failed",
+            )
         except RuntimeError as exc:
             record.update(error_type=str(exc), error_message_redacted=str(exc))
         result["records"].append(record)
@@ -260,12 +301,36 @@ def probe_judge_endpoint(
             failure_stop_triggered = True
             break
 
+    supported_adapters = [
+        str(row["adapter_tested"])
+        for row in result["records"]
+        if row.get("sync_supported")
+        and row.get("async_supported")
+        and row.get("schema_valid")
+    ]
     selected = next(
-        (row["selected_adapter"] for row in result["records"] if row.get("selected_adapter")),
+        (adapter for adapter in ADAPTER_PRIORITY if adapter in supported_adapters),
         None,
     )
+    for row in result["records"]:
+        row["selected_adapter"] = selected if row.get("adapter_tested") == selected else None
     result["selected_adapter"] = selected
-    result["protocol_result"] = "resolved" if selected else ("dry_run" if dry_run else "unresolved")
+    result["multiple_protocols_supported"] = len(supported_adapters) > 1
+    result["selection_reason"] = _selection_reason(
+        selected=selected, supported_adapters=supported_adapters
+    )
+    if dry_run:
+        result["protocol_result"] = "dry_run"
+        result["exit_status"] = "dry_run"
+    elif selected:
+        result["protocol_result"] = "resolved"
+        result["exit_status"] = "resolved"
+    elif authentication_failure:
+        result["protocol_result"] = "authentication_failure"
+        result["exit_status"] = "authentication_failure"
+    else:
+        result["protocol_result"] = "unresolved"
+        result["exit_status"] = "both_protocols_unresolved"
     result["failure_stop_triggered"] = failure_stop_triggered
     result["budget"] = budget.to_dict()
     result["capability_manifest_sha256"] = sha256_json(result["records"])
@@ -287,17 +352,37 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _exit_code_for_result(result: Mapping[str, Any]) -> int:
+    status = str(result.get("exit_status") or result.get("protocol_result") or "")
+    if status in {"resolved", "dry_run"} or result.get("selected_adapter"):
+        return 0
+    if status == "judge_model_unresolved":
+        return 2
+    if status in {"both_protocols_unresolved", "unresolved"}:
+        return 3
+    if status == "authentication_failure":
+        return 4
+    return 3
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.max_concurrency != 1:
         raise ValueError("probe concurrency must remain 1")
-    result = probe_judge_endpoint(
-        output=args.output, judge_model=args.judge_model,
-        confirm_paid_run=args.confirm_paid_run, dry_run=args.dry_run,
-        max_requests=args.max_requests, max_total_tokens=args.max_total_tokens,
-        resume=args.resume, stop_after_failures=args.stop_after_failures,
-    )
-    return 2 if result["protocol_result"] == "judge_model_unresolved" else 0
+    try:
+        result = probe_judge_endpoint(
+            output=args.output,
+            judge_model=args.judge_model,
+            confirm_paid_run=args.confirm_paid_run,
+            dry_run=args.dry_run,
+            max_requests=args.max_requests,
+            max_total_tokens=args.max_total_tokens,
+            resume=args.resume,
+            stop_after_failures=args.stop_after_failures,
+        )
+    except ValueError:
+        return 5
+    return _exit_code_for_result(result)
 
 
 if __name__ == "__main__":

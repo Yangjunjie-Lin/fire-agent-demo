@@ -31,7 +31,8 @@ def test_judge_probe_uses_explicit_model_and_redacts_errors(tmp_path) -> None:
         },
     )
     text = json.dumps(result)
-    assert result["protocol_result"] == "unresolved"
+    assert result["protocol_result"] == "authentication_failure"
+    assert result["exit_status"] == "authentication_failure"
     assert "judge-secret-fixture" not in text
 
 
