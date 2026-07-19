@@ -1,0 +1,75 @@
+schema_version: model-family-registry-v1
+# Explicit model-family registry for identity / bias reporting.
+# Matching order: first family whose prefix or pattern matches (case-sensitive).
+# Unknown models MUST resolve to model_family: unknown.
+# Do NOT infer family via model.split("-")[0] or other heuristics.
+default_family: unknown
+match_policy:
+  unknown_family: unknown
+  allow_heuristic_prefix_split: false
+families:
+  gpt:
+    model_family: gpt
+    model_id_prefixes:
+      - gpt-
+      - chatgpt-
+    model_id_patterns:
+      - "^gpt-.*"
+      - "^chatgpt-.*"
+  o-series:
+    model_family: o-series
+    model_id_prefixes:
+      - o1
+      - o3
+      - o4
+    model_id_patterns:
+      - "^o1(-.*)?$"
+      - "^o3(-.*)?$"
+      - "^o4(-.*)?$"
+  claude:
+    model_family: claude
+    model_id_prefixes:
+      - claude-
+    model_id_patterns:
+      - "^claude-.*"
+  gemini:
+    model_family: gemini
+    model_id_prefixes:
+      - gemini-
+    model_id_patterns:
+      - "^gemini-.*"
+  deepseek:
+    model_family: deepseek
+    model_id_prefixes:
+      - deepseek-
+    model_id_patterns:
+      - "^deepseek-.*"
+  qwen:
+    model_family: qwen
+    model_id_prefixes:
+      - qwen
+      - Qwen
+    model_id_patterns:
+      - "^[Qq]wen.*"
+  llama:
+    model_family: llama
+    model_id_prefixes:
+      - llama-
+      - meta-llama/
+    model_id_patterns:
+      - "^llama-.*"
+      - "^meta-llama/.*"
+  mistral:
+    model_family: mistral
+    model_id_prefixes:
+      - mistral-
+      - mixtral-
+    model_id_patterns:
+      - "^mistral-.*"
+      - "^mixtral-.*"
+  codex:
+    model_family: codex
+    model_id_prefixes:
+      - codex-
+    model_id_patterns:
+      - "^codex-.*"
