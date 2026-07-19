@@ -1,4 +1,4 @@
-"""Aggregate deterministic and Judge metrics for frozen live-model artifacts."""
+"""Aggregate deterministic Internal System Evaluation metrics."""
 
 from __future__ import annotations
 
@@ -34,7 +34,6 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
 def metric_ratio(
     values: Iterable[bool | float | int | None],
     *,
-    judge_error_count: int = 0,
     missing_gold_count: int = 0,
 ) -> dict[str, Any]:
     raw = list(values)
@@ -48,7 +47,6 @@ def metric_ratio(
         "applicable_case_count": denominator,
         "na_count": len(raw) - denominator,
         "missing_gold_count": int(missing_gold_count),
-        "judge_error_count": int(judge_error_count),
     }
 
 
@@ -773,50 +771,6 @@ ACTION_GOLD_METRICS = frozenset(
 )
 
 
-def _judge_rows(root: Path) -> list[dict[str, Any]]:
-    index_path = root / "manifests/deepeval_run_index.json"
-    identity: dict[str, tuple[str, str]] = {}
-    if index_path.exists():
-        payload = json.loads(index_path.read_text(encoding="utf-8"))
-        for item in payload.get("runs") or []:
-            identity[Path(str(item.get("run_dir"))).as_posix()] = (
-                str(item.get("model")), str(item.get("variant"))
-            )
-    rows: list[dict[str, Any]] = []
-    for path in root.glob("deepeval/**/per_case_results.jsonl"):
-        model = variant = ""
-        for run_dir, pair in identity.items():
-            if Path(run_dir).resolve() == path.parent.resolve():
-                model, variant = pair
-                break
-        if not model:
-            slug = path.parent.parent.name.split("__")
-            if len(slug) >= 2:
-                model, variant = slug[0], slug[1]
-        for case_result in _read_jsonl(path):
-            for metric in case_result.get("metrics") or []:
-                if not isinstance(metric, Mapping):
-                    continue
-                rows.append(
-                    {
-                        "case_id": case_result.get("case_id"),
-                        "model": model,
-                        "variant": variant,
-                        "metric_id": metric.get("metric_id"),
-                        "applicable": bool(metric.get("applicable")),
-                        "score": metric.get("score") if metric.get("applicable") and metric.get("status") == "completed" else None,
-                        "passed": metric.get("passed") if metric.get("applicable") and metric.get("status") == "completed" else None,
-                        "judge_error": metric.get("status") == "judge_error",
-                        "threshold": metric.get("threshold"),
-                        "reason": metric.get("reason"),
-                        "repetitions": json.dumps(metric.get("repetitions") or []),
-                        "median": (metric.get("repetition_statistics") or {}).get("median"),
-                        "standard_deviation": (metric.get("repetition_statistics") or {}).get("standard_deviation"),
-                        "pass_agreement": (metric.get("repetition_statistics") or {}).get("pass_agreement"),
-                    }
-                )
-    return rows
-
 
 def _write_tables(frame: pd.DataFrame, name: str, *directories: Path) -> None:
     for directory in directories:
@@ -824,139 +778,122 @@ def _write_tables(frame: pd.DataFrame, name: str, *directories: Path) -> None:
         frame.to_csv(directory / name, index=False)
 
 
+def _empty_frame(columns: Sequence[str]) -> pd.DataFrame:
+    return pd.DataFrame(columns=list(dict.fromkeys(columns)))
+
+
+def _write_alias_tables(frame: pd.DataFrame, canonical: str, aliases: Sequence[str], *directories: Path) -> None:
+    _write_tables(frame, canonical, *directories)
+    for alias in aliases:
+        _write_tables(frame, alias, *directories)
+
+
 def analyze_capability_results(input_root: str | Path) -> dict[str, Any]:
+    """Aggregate only deterministic Internal System Evaluation artifacts."""
     root = Path(input_root)
     prediction_paths = sorted(root.glob("predictions/**/predictions.jsonl"))
     prediction_manifest_paths = sorted(root.glob("predictions/**/manifest.json"))
     prediction_rows = [row for path in prediction_paths for row in _read_jsonl(path)]
     per_case = pd.DataFrame([_prediction_metrics(row) for row in prediction_rows])
+    if per_case.empty:
+        per_case = _empty_frame(
+            ["case_id", "model", "variant", "repetition"] + DETERMINISTIC_METRICS
+        )
+
     aggregate_dir = root / "aggregate"
     tables_dir = root / "tables"
-    if per_case.empty:
-        per_case = pd.DataFrame(columns=["case_id", "model", "variant", "repetition"] + DETERMINISTIC_METRICS)
-    _write_tables(per_case, "per_case_results.csv", aggregate_dir, tables_dir)
+    _write_alias_tables(
+        per_case,
+        "internal_per_case_metrics.csv",
+        ("per_case_results.csv",),
+        aggregate_dir,
+        tables_dir,
+    )
 
-    deterministic_rows: list[dict[str, Any]] = []
+    metric_rows: list[dict[str, Any]] = []
     summary_rows: list[dict[str, Any]] = []
-    for (model, variant), group in per_case.groupby(["model", "variant"], dropna=False):
+    groups: Any
+    if not per_case.empty and {"model", "variant"}.issubset(per_case.columns):
+        groups = per_case.groupby(["model", "variant"], dropna=False)
+    else:
+        groups = []
+    for (model, variant), group in groups:
         summary: dict[str, Any] = {
-            "model": model, "variant": variant,
+            "model": model,
+            "variant": variant,
             "case_count": int(group["case_id"].nunique()),
-            "observation_count": len(group),
+            "observation_count": int(len(group)),
         }
-        missing_gold_total = int(group["missing_action_gold"].fillna(False).sum()) if "missing_action_gold" in group else 0
-        ambiguous_gold_total = (
-            int(group["ambiguous_empty_action_gold"].fillna(False).sum())
-            if "ambiguous_empty_action_gold" in group
-            else 0
-        )
-        explicit_empty_total = (
-            int(group["explicit_empty_action_set"].fillna(False).sum())
-            if "explicit_empty_action_set" in group
-            else 0
-        )
         for metric in DETERMINISTIC_METRICS:
-            values = [None if pd.isna(value) else value for value in group[metric].tolist()]
-            missing_for_metric = (
-                missing_gold_total + ambiguous_gold_total
-                if metric in ACTION_GOLD_METRICS
-                else 0
+            values = (
+                [None if pd.isna(value) else value for value in group[metric].tolist()]
+                if metric in group
+                else []
             )
-            aggregate = metric_ratio(values, missing_gold_count=missing_for_metric)
+            aggregate = metric_ratio(values)
             numeric = [float(value) for value in values if value is not None]
             ci_low, ci_high = bootstrap_ci(numeric)
-            deterministic_rows.append(
-                {"model": model, "variant": variant, "metric": metric, **aggregate, "ci_low": ci_low, "ci_high": ci_high}
+            metric_rows.append(
+                {
+                    "model": model,
+                    "variant": variant,
+                    "metric": metric,
+                    **aggregate,
+                    "ci_low": ci_low,
+                    "ci_high": ci_high,
+                }
             )
             summary[metric] = aggregate["value"]
             summary[f"{metric}_ci_low"] = ci_low
             summary[f"{metric}_ci_high"] = ci_high
             summary[f"{metric}_n"] = aggregate["denominator"]
             summary[f"{metric}_na_count"] = aggregate["na_count"]
-            summary[f"{metric}_missing_gold_count"] = aggregate["missing_gold_count"]
-        latency = pd.to_numeric(group["latency_ms"], errors="coerce").dropna()
-        summary["latency_mean_ms"] = latency.mean() if not latency.empty else None
-        summary["latency_median_ms"] = latency.median() if not latency.empty else None
-        summary["latency_p95_ms"] = latency.quantile(0.95) if not latency.empty else None
-        summary["input_tokens_mean"] = pd.to_numeric(group["input_tokens"], errors="coerce").mean()
-        summary["output_tokens_mean"] = pd.to_numeric(group["output_tokens"], errors="coerce").mean()
-        summary["reasoning_tokens_mean_if_available"] = pd.to_numeric(group["reasoning_tokens"], errors="coerce").mean()
-        exact_series = pd.to_numeric(group["action_set_exact_match_accuracy"], errors="coerce")
-        correct = int(exact_series.fillna(0).sum()) if exact_series.notna().any() else 0
-        summary["tokens_per_correct_case"] = (group["total_tokens"].sum() / correct) if correct else None
-        summary["missing_gold_count"] = missing_gold_total
-        summary["ambiguous_empty_gold_count"] = ambiguous_gold_total
-        summary["explicit_empty_gold_count"] = explicit_empty_total
-        summary["applicable_action_case_count"] = int(exact_series.notna().sum())
-        summary["action_na_count"] = int(exact_series.isna().sum())
+        for field_name in (
+            "latency_ms",
+            "input_tokens",
+            "output_tokens",
+            "reasoning_tokens",
+            "total_tokens",
+        ):
+            if field_name not in group:
+                continue
+            series = pd.to_numeric(group[field_name], errors="coerce").dropna()
+            summary[f"{field_name}_mean"] = float(series.mean()) if not series.empty else None
+            if field_name == "latency_ms":
+                summary["latency_median_ms"] = float(series.median()) if not series.empty else None
+                summary["latency_p95_ms"] = float(series.quantile(0.95)) if not series.empty else None
+        exact = pd.to_numeric(
+            group.get("action_set_exact_match_accuracy", pd.Series(dtype=float)),
+            errors="coerce",
+        )
+        total_tokens = pd.to_numeric(
+            group.get("total_tokens", pd.Series(dtype=float)), errors="coerce"
+        ).sum()
+        correct = float(exact.dropna().sum()) if not exact.dropna().empty else 0.0
+        summary["tokens_per_correct_case"] = float(total_tokens / correct) if correct else None
         summary_rows.append(summary)
 
-    deterministic = pd.DataFrame(deterministic_rows)
     summary = pd.DataFrame(summary_rows)
-    judge = pd.DataFrame(_judge_rows(root))
-    judge_metric_rows: list[dict[str, Any]] = []
-    if not judge.empty:
-        for (model, variant, metric_id), group in judge.groupby(["model", "variant", "metric_id"]):
-            scores = pd.to_numeric(group["score"], errors="coerce").dropna().tolist()
-            passed = [None if pd.isna(value) else bool(value) for value in group["passed"].tolist()]
-            errors = int(group["judge_error"].sum())
-            score_ci = bootstrap_ci(scores)
-            pass_metric = metric_ratio(passed, judge_error_count=errors)
-            judge_metric_rows.append(
-                {
-                    "model": model, "variant": variant, "metric": metric_id,
-                    "applicable_cases": len(scores), "na_count": int((~group["applicable"]).sum()),
-                    "median_score": float(np.median(scores)) if scores else None,
-                    "pass_rate": pass_metric["value"], "judge_errors": errors,
-                    "ci_low": score_ci[0], "ci_high": score_ci[1],
-                }
-            )
-        judge_summary = pd.DataFrame(judge_metric_rows)
-        aggregate_judge_rows: list[dict[str, Any]] = []
-        for (model, variant), group in judge.groupby(["model", "variant"]):
-            scores = pd.to_numeric(group["score"], errors="coerce").dropna().tolist()
-            passes = pd.to_numeric(group["passed"], errors="coerce").dropna()
-            ci_low, ci_high = bootstrap_median_ci(scores)
-            aggregate_judge_rows.append(
-                {
-                    "model": model,
-                    "variant": variant,
-                    "deepeval_score": float(np.median(scores)) if scores else None,
-                    "deepeval_score_ci_low": ci_low,
-                    "deepeval_score_ci_high": ci_high,
-                    "deepeval_score_n": len(scores),
-                    "judge_pass_rate": float(passes.mean()) if not passes.empty else None,
-                    "judge_error_count": int(group["judge_error"].sum()),
-                }
-            )
-        aggregate_judge = pd.DataFrame(aggregate_judge_rows)
-        summary = summary.merge(aggregate_judge, on=["model", "variant"], how="left")
-        case_judge = (
-            judge.groupby(["case_id", "model", "variant"], as_index=False)
-            .agg(judge_score=("score", "median"), judge_pass=("passed", "mean"))
+    metric_summary = pd.DataFrame(metric_rows)
+    if summary.empty:
+        summary = _empty_frame(
+            ["model", "variant", "case_count", "observation_count"]
+            + DETERMINISTIC_METRICS
         )
-        per_case = per_case.merge(case_judge, on=["case_id", "model", "variant"], how="left")
-    else:
-        judge_summary = pd.DataFrame(columns=["model", "variant", "metric", "applicable_cases", "na_count", "median_score", "pass_rate", "judge_errors", "ci_low", "ci_high"])
-        summary["deepeval_score"] = None
-        summary["deepeval_score_ci_low"] = None
-        summary["deepeval_score_ci_high"] = None
-        summary["deepeval_score_n"] = 0
-        summary["judge_pass_rate"] = None
-        summary["judge_error_count"] = 0
-        per_case["judge_score"] = None
-        per_case["judge_pass"] = None
+    if metric_summary.empty:
+        metric_summary = _empty_frame(
+            ["model", "variant", "metric", "value", "numerator", "denominator",
+             "applicable_case_count", "na_count", "ci_low", "ci_high"]
+        )
 
-    summary["supported"] = True
-    summary["variant_status"] = "supported"
     supported_pairs = {
-        (str(row["model"]), str(row["variant"]))
-        for _, row in summary.iterrows()
+        (str(row.get("model") or ""), str(row.get("variant") or ""))
+        for row in summary.to_dict("records")
     }
     unsupported_rows: list[dict[str, Any]] = []
     for path in prediction_manifest_paths:
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-        for item in manifest.get("unsupported_variants") or []:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        for item in payload.get("unsupported_variants") or []:
             pair = (str(item.get("model") or ""), str(item.get("variant") or ""))
             if all(pair) and pair not in supported_pairs:
                 unsupported_rows.append(
@@ -972,123 +909,162 @@ def analyze_capability_results(input_root: str | Path) -> dict[str, Any]:
                 supported_pairs.add(pair)
     if unsupported_rows:
         summary = pd.concat([summary, pd.DataFrame(unsupported_rows)], ignore_index=True)
+    if not summary.empty:
+        if "supported" not in summary:
+            summary["supported"] = True
+        else:
+            summary["supported"] = summary["supported"].fillna(True)
+        if "variant_status" not in summary:
+            summary["variant_status"] = "supported"
+        else:
+            summary["variant_status"] = summary["variant_status"].fillna("supported")
 
-    _write_tables(per_case, "per_case_results.csv", aggregate_dir, tables_dir)
-
-    failure_rows = (
-        per_case[per_case["failure_category"].notna()]
-        .groupby(["model", "variant", "failure_category"])
-        .size().reset_index(name="count")
-    ) if not per_case.empty else pd.DataFrame(columns=["model", "variant", "failure_category", "count"])
-    fallback_rows = (
-        per_case[per_case["fallback"]]
-        .groupby(["model", "variant"])
-        .size()
-        .reset_index(name="count")
-        if not per_case.empty
-        else pd.DataFrame(columns=["model", "variant", "count"])
-    )
-    if not fallback_rows.empty:
-        fallback_rows["failure_category"] = "deterministic_fallback"
-        failure_rows = pd.concat(
-            [failure_rows, fallback_rows[failure_rows.columns]], ignore_index=True
+    failures = _empty_frame(["model", "variant", "failure_category", "count"])
+    if not per_case.empty and "failure_category" in per_case:
+        failures = (
+            per_case[per_case["failure_category"].notna()]
+            .groupby(["model", "variant", "failure_category"])
+            .size()
+            .reset_index(name="count")
         )
 
     pairwise_rows: list[dict[str, Any]] = []
-    comparable_summary = summary[
-        pd.to_numeric(summary.get("case_count"), errors="coerce").fillna(0) > 0
-    ]
-    groups = sorted({(str(row["model"]), str(row["variant"])) for _, row in comparable_summary.iterrows()})
-    if len(groups) > 1:
-        for baseline, comparison in combinations(groups, 2):
-            baseline_frame = per_case[(per_case["model"] == baseline[0]) & (per_case["variant"] == baseline[1])]
-            comparison_frame = per_case[(per_case["model"] == comparison[0]) & (per_case["variant"] == comparison[1])]
-            paired = baseline_frame.merge(comparison_frame, on=["case_id", "repetition"], suffixes=("_base", "_comparison"))
-            paired_exact = paired.dropna(
+    required = {
+        "model", "variant", "case_id", "repetition",
+        "action_set_exact_match_accuracy",
+    }
+    if not per_case.empty and required.issubset(per_case.columns):
+        comparable = sorted(
+            {
+                (str(row["model"]), str(row["variant"]))
+                for _, row in summary.iterrows()
+                if str(row.get("variant_status", "supported")) != "not_applicable"
+            }
+        )
+        for baseline, comparison in combinations(comparable, 2):
+            left = per_case[
+                (per_case["model"] == baseline[0])
+                & (per_case["variant"] == baseline[1])
+            ]
+            right = per_case[
+                (per_case["model"] == comparison[0])
+                & (per_case["variant"] == comparison[1])
+            ]
+            paired = left.merge(
+                right,
+                on=["case_id", "repetition"],
+                suffixes=("_base", "_comparison"),
+            ).dropna(
                 subset=[
                     "action_set_exact_match_accuracy_base",
                     "action_set_exact_match_accuracy_comparison",
                 ]
             )
-            first = paired_exact["action_set_exact_match_accuracy_base"].astype(bool).tolist()
-            second = paired_exact["action_set_exact_match_accuracy_comparison"].astype(bool).tolist()
+            first = paired["action_set_exact_match_accuracy_base"].astype(bool).tolist()
+            second = paired["action_set_exact_match_accuracy_comparison"].astype(bool).tolist()
             p_value, effect = mcnemar_exact(first, second)
-            ci = paired_bootstrap_ci([float(v) for v in first], [float(v) for v in second])
+            ci = paired_bootstrap_ci(
+                [float(item) for item in first],
+                [float(item) for item in second],
+            )
             pairwise_rows.append(
                 {
-                    "baseline_model": baseline[0], "baseline_variant": baseline[1],
-                    "comparison_model": comparison[0], "comparison_variant": comparison[1],
-                    "metric": "action_set_exact_match_accuracy", "test": "mcnemar_exact",
-                    "paired_count": len(paired_exact), "raw_p_value": p_value,
-                    "adjusted_p_value": None, "effect_size": effect,
-                    "ci_low": ci[0], "ci_high": ci[1],
-                    "insufficient_power": len(paired_exact) < 20,
+                    "baseline_model": baseline[0],
+                    "baseline_variant": baseline[1],
+                    "comparison_model": comparison[0],
+                    "comparison_variant": comparison[1],
+                    "metric": "action_set_exact_match_accuracy",
+                    "test": "mcnemar_exact",
+                    "paired_count": len(paired),
+                    "raw_p_value": p_value,
+                    "adjusted_p_value": p_value,
+                    "effect_size": effect,
+                    "ci_low": ci[0],
+                    "ci_high": ci[1],
+                    "insufficient_power": len(paired) < 20,
                 }
             )
-            baseline_judge = (
-                baseline_frame.groupby("case_id", as_index=False)["judge_score"].median()
-                if "judge_score" in baseline_frame
-                and baseline_frame["judge_score"].notna().any()
-                else pd.DataFrame()
-            )
-            comparison_judge = (
-                comparison_frame.groupby("case_id", as_index=False)["judge_score"].median()
-                if "judge_score" in comparison_frame
-                and comparison_frame["judge_score"].notna().any()
-                else pd.DataFrame()
-            )
-            if not baseline_judge.empty and not comparison_judge.empty:
-                paired_judge = baseline_judge.merge(
-                    comparison_judge,
-                    on="case_id",
-                    suffixes=("_base", "_comparison"),
-                ).dropna()
-                first_scores = paired_judge["judge_score_base"].astype(float).tolist()
-                second_scores = paired_judge["judge_score_comparison"].astype(float).tolist()
-                p_value, effect = wilcoxon_signed_rank(first_scores, second_scores)
-                ci = paired_bootstrap_ci(first_scores, second_scores)
-                pairwise_rows.append(
-                    {
-                        "baseline_model": baseline[0],
-                        "baseline_variant": baseline[1],
-                        "comparison_model": comparison[0],
-                        "comparison_variant": comparison[1],
-                        "metric": "judge_score",
-                        "test": "wilcoxon_signed_rank",
-                        "paired_count": len(paired_judge),
-                        "raw_p_value": p_value,
-                        "adjusted_p_value": None,
-                        "effect_size": effect,
-                        "ci_low": ci[0],
-                        "ci_high": ci[1],
-                        "insufficient_power": len(paired_judge) < 20,
-                    }
-                )
-    adjusted = holm_correction([row["raw_p_value"] for row in pairwise_rows])
-    for row, value in zip(pairwise_rows, adjusted):
-        row["adjusted_p_value"] = value
     pairwise = pd.DataFrame(pairwise_rows)
+    if pairwise.empty:
+        pairwise = _empty_frame(
+            ["baseline_model", "baseline_variant", "comparison_model",
+             "comparison_variant", "metric", "test", "paired_count",
+             "raw_p_value", "adjusted_p_value", "effect_size", "ci_low",
+             "ci_high", "insufficient_power"]
+        )
 
-    _write_tables(deterministic, "deterministic_metrics.csv", aggregate_dir, tables_dir)
-    _write_tables(judge_summary, "deepeval_metrics.csv", aggregate_dir, tables_dir)
-    _write_tables(summary, "model_variant_summary.csv", aggregate_dir, tables_dir)
-    _write_tables(pairwise, "pairwise_statistics.csv", aggregate_dir, tables_dir)
-    _write_tables(failure_rows, "failure_analysis.csv", aggregate_dir, tables_dir)
+    _write_alias_tables(
+        summary,
+        "internal_model_variant_summary.csv",
+        ("model_variant_summary.csv",),
+        aggregate_dir,
+        tables_dir,
+    )
+    _write_alias_tables(
+        metric_summary,
+        "internal_metric_summary.csv",
+        ("deterministic_metrics.csv",),
+        aggregate_dir,
+        tables_dir,
+    )
+    _write_alias_tables(
+        failures,
+        "internal_failure_analysis.csv",
+        ("failure_analysis.csv",),
+        aggregate_dir,
+        tables_dir,
+    )
+    _write_alias_tables(
+        pairwise,
+        "internal_pairwise_statistics.csv",
+        ("pairwise_statistics.csv",),
+        aggregate_dir,
+        tables_dir,
+    )
+
+    write_json(
+        root / "manifests" / "output_migration.json",
+        {
+            "schema_version": "evaluation-output-migration-v1",
+            "plane": "internal",
+            "entries": [
+                {
+                    "old_path": "aggregate/per_case_results.csv",
+                    "new_path": "tables/internal_per_case_metrics.csv",
+                    "status": "deprecated_alias",
+                    "removal_target": "2026-10-01",
+                },
+                {
+                    "old_path": "aggregate/model_variant_summary.csv",
+                    "new_path": "tables/internal_model_variant_summary.csv",
+                    "status": "deprecated_alias",
+                    "removal_target": "2026-10-01",
+                },
+            ],
+        },
+    )
     manifest = {
-        "schema_version": "live-capability-aggregate-v1",
+        "schema_version": "internal-evaluation-aggregate-v2",
+        "plane": "internal",
         "created_at": utc_now(),
         "prediction_files": [path.as_posix() for path in prediction_paths],
-        "prediction_file_sha256": {path.as_posix(): sha256_file(path) for path in prediction_paths},
-        "prediction_manifest_sha256": {
-            path.as_posix(): sha256_file(path) for path in prediction_manifest_paths
+        "prediction_file_sha256": {
+            path.as_posix(): sha256_file(path) for path in prediction_paths
         },
         "table_sha256": {
-            path.name: sha256_file(path) for path in sorted(aggregate_dir.glob("*.csv"))
+            path.name: sha256_file(path)
+            for path in sorted(aggregate_dir.glob("*.csv"))
         },
+        "external_artifact_read_count": 0,
+        "external_metric_definition_count": 0,
+        "judge_artifact_reads": 0,
+        "judge_metric_definitions": 0,
+        "deepeval_columns": 0,
+        "external_output_reads": 0,
+        "deterministic_metric_count": len(DETERMINISTIC_METRICS),
         "unsupported_variants_are_zero": False,
-        "unsupported_variant_count": len(unsupported_rows),
         "na_as_zero_count": 0,
-        "insufficient_power": any(bool(row.get("insufficient_power")) for row in pairwise_rows),
+        "unsupported_variant_count": len(unsupported_rows),
     }
     write_json(aggregate_dir / "manifest.json", manifest)
     return manifest

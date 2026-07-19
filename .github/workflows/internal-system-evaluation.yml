@@ -26,11 +26,6 @@ env:
   LLM_MODEL: ""
   LLM_ADAPTER: ""
   LLM_PROVIDER_ID: ""
-  DEEPEVAL_JUDGE_API_KEY: ""
-  DEEPEVAL_JUDGE_BASE_URL: ""
-  DEEPEVAL_JUDGE_MODEL: ""
-  DEEPEVAL_JUDGE_ADAPTER: ""
-  DEEPEVAL_JUDGE_PROVIDER_ID: ""
   OPENAI_API_KEY: ""
   REAL_WORLD_EXECUTION_ALLOWED: "false"
   PAID_API_CALLS: "0"
@@ -58,6 +53,15 @@ jobs:
         run: |
           python scripts/evaluation/internal/validate_capability_benchmark.py \
             --root benchmarks/live_agent_capability_v1
+      - name: Aggregate Internal deterministic outputs
+        run: |
+          python scripts/evaluation/internal/run_internal_system_evaluation.py \
+            aggregate \
+            --input outputs/evaluation/internal
+      - name: Validate Internal output plane
+        run: |
+          python scripts/evaluation/internal/validate_internal_outputs.py \
+            --root outputs/evaluation/internal
       - name: Run internal evaluation contract tests
         run: python -m pytest tests/evaluation/internal -q
       - name: Upload redacted internal evaluation artifacts

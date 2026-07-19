@@ -40,3 +40,39 @@ def test_external_live_workflow_requires_bundle() -> None:
     )
     assert "predictions_path:" not in text
     assert "cases_path:" not in text
+
+
+def test_internal_has_no_judge_metric_definitions() -> None:
+    report = build_report()
+    assert report["metrics"]["internal_judge_metric_definition_count"] == 0
+    assert report["metrics"]["internal_deepeval_column_definition_count"] == 0
+
+
+def test_internal_does_not_read_external_artifacts() -> None:
+    assert build_report()["metrics"]["internal_judge_artifact_read_count"] == 0
+
+
+def test_external_has_no_internal_metric_definitions() -> None:
+    assert build_report()["metrics"]["external_internal_metric_definition_count"] == 0
+
+
+def test_external_does_not_resolve_action_gold_or_recompute_safety() -> None:
+    report = build_report()
+    assert report["metrics"]["external_action_gold_resolution_count"] == 0
+    assert report["metrics"]["external_safety_metric_recalculation_count"] == 0
+
+
+def test_plotting_is_plane_specific() -> None:
+    assert build_report()["metrics"]["cross_plane_plot_metric_definition_count"] == 0
+
+
+def test_canonical_external_cli_is_bundle_only() -> None:
+    assert build_report()["metrics"]["canonical_external_raw_input_path_count"] == 0
+
+
+def test_no_sentinel_text_provenance_hashes() -> None:
+    assert build_report()["metrics"]["sentinel_provenance_hash_count"] == 0
+
+
+def test_model_family_does_not_use_string_split_heuristic() -> None:
+    assert build_report()["metrics"]["model_family_string_heuristic_count"] == 0

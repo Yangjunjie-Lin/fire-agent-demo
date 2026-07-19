@@ -278,6 +278,58 @@ def _cross_plane_subprocess_hits(
     return _subprocess_script_hits(path, forbidden)
 
 
+def _semantic_architecture_hits(path: Path, plane: str) -> list[str]:
+    """Find executable plane-specific definitions, excluding denylist text."""
+    if path.name in {"_isolation.py", "validate_internal_outputs.py", "validate_external_outputs.py"}:
+        return []
+    text = path.read_text(encoding="utf-8")
+    hits: list[str] = []
+    if plane == "internal":
+        forbidden = (
+            "deepeval_score", "judge_pass_rate", "judge_error_count",
+            "deepeval_run_index", "per_case_results.jsonl",
+            "scripts.evaluation.external", "outputs/evaluation/external",
+        )
+        for line_no, line in enumerate(text.splitlines(), start=1):
+            stripped = line.strip()
+            if stripped.startswith("#") or "denylist" in stripped.lower():
+                continue
+            if any(token in line for token in forbidden):
+                hits.append(f"{_relative(path)}:{line_no}")
+    else:
+        forbidden = (
+            "action_set_exact_match_accuracy", "mandatory_action_recall",
+            "catalog_compliance", "safety_contract_valid_rate",
+            "final_release_status_accuracy", "_resolve_action_gold",
+            "_safety_metrics", "_prediction_metrics",
+        )
+        in_denylist = False
+        for line_no, line in enumerate(text.splitlines(), start=1):
+            stripped = line.strip()
+            if stripped.startswith("FORBIDDEN_INTERNAL_COLUMNS"):
+                in_denylist = True
+            if stripped.startswith("#") or in_denylist:
+                if in_denylist and stripped in {"})", "}"}:
+                    in_denylist = False
+                continue
+            if any(token in line for token in forbidden):
+                hits.append(f"{_relative(path)}:{line_no}")
+    return hits
+
+
+def _specific_architecture_hits(path: Path, kind: str) -> list[str]:
+    text = path.read_text(encoding="utf-8")
+    if kind == "directory_scan":
+        return [f"{_relative(path)}:directory_scan"] if "glob(\"deepeval/**/per_case_results.jsonl\")" in text else []
+    if kind == "raw_cli":
+        return [f"{_relative(path)}:raw_input_option"] if path.name == "run_deepeval.py" and ("--cases" in text or "--predictions" in text) else []
+    if kind == "sentinel":
+        return [f"{_relative(path)}:sentinel_text_hash"] if "unavailable_for_export" in text or "internal_export_default" in text else []
+    if kind == "family_heuristic":
+        return [f"{_relative(path)}:string_split_heuristic"] if "split(\"-\")" in text or "split('-')" in text else []
+    return []
+
+
 def build_report() -> dict[str, Any]:
     config = yaml.safe_load(OWNERSHIP_CONFIG.read_text(encoding="utf-8"))
     findings: dict[str, list[str]] = {
@@ -302,6 +354,18 @@ def build_report() -> dict[str, Any]:
         "shared_plane_specific_metric": [],
         "shared_plane_specific_probe": [],
         "legacy_live_models_runner_reference": [],
+        "internal_judge_artifact_read": [],
+        "internal_judge_metric_definition": [],
+        "internal_deepeval_column_definition": [],
+        "external_internal_metric_definition": [],
+        "external_internal_authority_field_evaluation": [],
+        "external_action_gold_resolution": [],
+        "external_safety_metric_recalculation": [],
+        "cross_plane_plot_metric_definition": [],
+        "external_directory_scan_instead_of_run_index": [],
+        "canonical_external_raw_input_path": [],
+        "sentinel_provenance_hash": [],
+        "model_family_string_heuristic": [],
     }
 
     component_files = _python_files(COMPONENT_SCRIPT)
@@ -347,6 +411,15 @@ def build_report() -> dict[str, Any]:
                 + ("scripts.evaluation.live_models",),
             )
         )
+        findings["internal_judge_artifact_read"].extend(
+            _semantic_architecture_hits(path, "internal")
+        )
+        findings["internal_judge_metric_definition"].extend(
+            _semantic_architecture_hits(path, "internal")
+        )
+        findings["internal_deepeval_column_definition"].extend(
+            _semantic_architecture_hits(path, "internal")
+        )
 
     for path in external_files:
         findings["external_deepeval_imports_scenario_runner"].extend(
@@ -373,6 +446,35 @@ def build_report() -> dict[str, Any]:
                 tuple(f"live_models/{name}" for name in SHARED_PLANE_RUNNER_NAMES)
                 + ("scripts.evaluation.live_models",),
             )
+        )
+        findings["external_internal_metric_definition"].extend(
+            _semantic_architecture_hits(path, "external")
+        )
+        findings["external_internal_authority_field_evaluation"].extend(
+            _semantic_architecture_hits(path, "external")
+        )
+        findings["external_action_gold_resolution"].extend(
+            _semantic_architecture_hits(path, "external")
+        )
+        findings["external_safety_metric_recalculation"].extend(
+            _semantic_architecture_hits(path, "external")
+        )
+        findings["cross_plane_plot_metric_definition"].extend(
+            _semantic_architecture_hits(path, "external")
+        )
+        findings["external_directory_scan_instead_of_run_index"].extend(
+            _specific_architecture_hits(path, "directory_scan")
+        )
+        findings["canonical_external_raw_input_path"].extend(
+            _specific_architecture_hits(path, "raw_cli")
+        )
+        findings["model_family_string_heuristic"].extend(
+            _specific_architecture_hits(path, "family_heuristic")
+        )
+
+    for path in internal_files:
+        findings["sentinel_provenance_hash"].extend(
+            _specific_architecture_hits(path, "sentinel")
         )
 
     # live_models must be compatibility-only; plane-specific bodies are forbidden.
@@ -514,6 +616,18 @@ def build_report() -> dict[str, Any]:
         "legacy_live_models_runner_reference_count": len(
             findings["legacy_live_models_runner_reference"]
         ),
+        "internal_judge_artifact_read_count": len(findings["internal_judge_artifact_read"]),
+        "internal_judge_metric_definition_count": len(findings["internal_judge_metric_definition"]),
+        "internal_deepeval_column_definition_count": len(findings["internal_deepeval_column_definition"]),
+        "external_internal_metric_definition_count": len(findings["external_internal_metric_definition"]),
+        "external_internal_authority_field_evaluation_count": len(findings["external_internal_authority_field_evaluation"]),
+        "external_action_gold_resolution_count": len(findings["external_action_gold_resolution"]),
+        "external_safety_metric_recalculation_count": len(findings["external_safety_metric_recalculation"]),
+        "cross_plane_plot_metric_definition_count": len(findings["cross_plane_plot_metric_definition"]),
+        "external_directory_scan_instead_of_run_index_count": len(findings["external_directory_scan_instead_of_run_index"]),
+        "canonical_external_raw_input_path_count": len(findings["canonical_external_raw_input_path"]),
+        "sentinel_provenance_hash_count": len(findings["sentinel_provenance_hash"]),
+        "model_family_string_heuristic_count": len(findings["model_family_string_heuristic"]),
     }
     ok = all(value == 0 for key, value in metrics.items() if key.endswith("_count"))
     return {
