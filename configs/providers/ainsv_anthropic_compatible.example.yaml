@@ -1,0 +1,14 @@
+schema_version: live-model-provider-catalog-v1
+provider:
+  provider_id: ainsv_anthropic_proxy
+  adapter: anthropic_compatible
+  base_url_env: DEEPEVAL_JUDGE_BASE_URL
+  api_key_env: DEEPEVAL_JUDGE_API_KEY
+  model_env: DEEPEVAL_JUDGE_MODEL
+  endpoint_label: ainsv_anthropic_proxy
+  anthropic_version_env: DEEPEVAL_JUDGE_ANTHROPIC_VERSION
+  storage_request:
+    store: false
+metadata_policy:
+  model_identity_status: provider_declared_unverified
+  declared_limits_are_verified: false

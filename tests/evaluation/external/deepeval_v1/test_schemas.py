@@ -40,6 +40,14 @@ def test_public_fixture_run_satisfies_strict_runtime_contracts() -> None:
         )
 
 
+def test_manifest_schema_accepts_anthropic_compatible_judge() -> None:
+    validator = ExternalEvaluationContractValidator()
+    manifest = read_json(FIXTURES / "fireagent/manifest.json")
+    manifest["judge_adapter"] = "anthropic_compatible"
+    manifest["judge_config"]["adapter"] = "anthropic_compatible"
+    validator.validate_run_manifest(manifest)
+
+
 def test_invalid_per_case_manifest_and_comparison_are_rejected() -> None:
     validator = ExternalEvaluationContractValidator()
     result = read_jsonl(FIXTURES / "fireagent/per_case_results.jsonl")[0]

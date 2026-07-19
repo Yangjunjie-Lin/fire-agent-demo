@@ -143,7 +143,25 @@
         "max_tokens": {"type": "integer", "minimum": 1},
         "temperature": {"type": "number", "minimum": 0, "maximum": 2},
         "max_retries": {"type": "integer", "minimum": 0},
-        "stream": {"type": "boolean"}
+        "stream": {"type": "boolean"},
+        "reasoning_effort": {"type": ["string", "null"]},
+        "store": {"type": "boolean", "default": false},
+        "max_completion_tokens": {"type": ["integer", "null"], "minimum": 1},
+        "token_limit_parameter": {
+          "type": "string",
+          "enum": ["auto", "max_tokens", "max_completion_tokens"]
+        },
+        "request_protocol": {
+          "type": "string",
+          "enum": ["chat_completions", "responses"]
+        },
+        "capability_profile_id": {"type": ["string", "null"]},
+        "reasoning_effort_binding": {
+          "type": ["string", "null"],
+          "enum": [null, "none", "top_level", "extra_body", "responses_reasoning"]
+        },
+        "supports_store": {"type": ["boolean", "null"]},
+        "temperature_supported": {"type": ["boolean", "null"]}
       }
     },
     "safety": {

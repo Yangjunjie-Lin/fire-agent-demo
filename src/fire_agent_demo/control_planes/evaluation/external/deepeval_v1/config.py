@@ -77,7 +77,7 @@ def validate_config(config: dict[str, Any]) -> None:
         )
     adapter = str(judge.get("adapter") or "").strip()
     provider_id = str(judge.get("provider_id") or "").strip()
-    if adapter not in {"mock", "openai_compatible"}:
+    if adapter not in {"mock", "openai_compatible", "anthropic_compatible"}:
         raise ConfigError(f"unsupported judge.adapter: {adapter or '<missing>'}")
     if not provider_id:
         raise ConfigError("judge.provider_id must be explicit")
@@ -100,7 +100,7 @@ def validate_config(config: dict[str, Any]) -> None:
             "Judge secrets/endpoints must use environment-variable names, not config fields: "
             + ", ".join(present)
         )
-    if adapter == "openai_compatible":
+    if adapter in {"openai_compatible", "anthropic_compatible"}:
         required_env_names = {
             "api_key_env": "DEEPEVAL_JUDGE_API_KEY",
             "base_url_env": "DEEPEVAL_JUDGE_BASE_URL",
@@ -268,10 +268,12 @@ def build_effective_config(
         judge["model"] = environment_model
     elif not str(judge.get("model") or "").strip() and environment_model:
         judge["model"] = environment_model
-    if resolved_adapter == "openai_compatible":
+    if resolved_adapter in {"openai_compatible", "anthropic_compatible"}:
         judge.setdefault("api_key_env", "DEEPEVAL_JUDGE_API_KEY")
         judge.setdefault("base_url_env", "DEEPEVAL_JUDGE_BASE_URL")
         judge.setdefault("model_env", "DEEPEVAL_JUDGE_MODEL")
+        if resolved_adapter == "anthropic_compatible":
+            judge.setdefault("anthropic_version_env", "DEEPEVAL_JUDGE_ANTHROPIC_VERSION")
         for mock_only_field in ("fixed_score", "fixed_scores", "failure_modes"):
             judge.pop(mock_only_field, None)
     execution = effective.setdefault("execution", {})

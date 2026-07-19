@@ -72,6 +72,17 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --agent-brain-mode llm_mock
 ```
 
+## 在线模型接入
+
+在线调用必须使用新轮换的环境变量凭证。先执行 capability probe，再冻结
+Agent Brain prediction，最后由 artifact-only DeepEval Judge 读取冻结结果。
+provider alias 不能证明官方模型身份。设计与限制见
+[`docs/zh-CN/design/在线模型接入与能力评估.md`](docs/zh-CN/design/在线模型接入与能力评估.md)。
+
+```bash
+python scripts/evaluation/live_models/run_live_model_evaluation.py --help
+```
+
 ## 资源实验
 
 通过 Resource Bundle / Runtime Config 指定 Normative Rule / Knowledge-Evidence 资源与运行参数，再批量运行与比较（实验控制面，不属于在线决策模块）。详见 [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md)。

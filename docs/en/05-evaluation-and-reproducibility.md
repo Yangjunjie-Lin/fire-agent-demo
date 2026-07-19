@@ -29,3 +29,11 @@ python scripts/maintenance/check_documentation_links.py
 Development gates leave `OPENAI_API_KEY`, judge credentials, and provider credentials empty. They enforce `real_world_execution_allowed=false`, `allow_persist=false`, and `paid_api_calls=0`.
 
 Detailed FireAgent-Bench protocols remain under [evaluation/fireagent_bench](evaluation/fireagent_bench/README.md). Claims must distinguish deterministic fixture evidence, synthetic attacks, internal/curated splits, and genuine external holdouts.
+
+The live integration protocol is documented in
+[`../design/live-model-integration.md`](../design/live-model-integration.md).
+It reports deterministic metrics separately from artifact-only DeepEval scores,
+uses explicit N/A denominators, freezes prediction and capability manifests,
+and records paired confidence intervals, multiple-comparison correction, and
+development `insufficient_power` warnings. No provider alias is reported as an
+official model identity, and no production or real-world readiness claim is made.

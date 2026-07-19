@@ -53,6 +53,15 @@ agent_brain:
   temperature: 0.2
   max_retries: 0
   stream: false
+  reasoning_effort:
+  store: false
+  max_completion_tokens:
+  token_limit_parameter: auto
+  request_protocol: chat_completions
+  capability_profile_id:
+  reasoning_effort_binding:
+  supports_store:
+  temperature_supported:
 
 safety:
   evidence_insufficiency_threshold: 0.35

@@ -31,7 +31,7 @@
     "execution_class": {"enum": ["development", "formal"]},
     "formal_run_valid": {"type": "boolean"},
     "schema_validation_passed": {"type": "boolean"},
-    "judge_adapter": {"enum": ["mock", "openai_compatible"]},
+    "judge_adapter": {"enum": ["mock", "openai_compatible", "anthropic_compatible"]},
     "judge_provider_id": {"type": "string", "minLength": 1},
     "judge_provider": {
       "type": "string",
@@ -43,7 +43,7 @@
       "type": "object",
       "required": ["adapter", "provider_id", "model", "temperature", "max_tokens", "timeout_seconds", "max_retries"],
       "properties": {
-        "adapter": {"enum": ["mock", "openai_compatible"]},
+        "adapter": {"enum": ["mock", "openai_compatible", "anthropic_compatible"]},
         "provider_id": {"type": "string", "minLength": 1},
         "model": {"type": "string", "minLength": 1},
         "temperature": {"const": 0},

@@ -1,0 +1,64 @@
+schema_version: live-model-provider-catalog-v1
+provider:
+  provider_id: ainsv_openai_proxy
+  adapter: openai_compatible
+  base_url_env: LLM_BASE_URL
+  api_key_env: LLM_API_KEY
+  endpoint_label: ainsv_openai_proxy
+  storage_request:
+    store: false
+models:
+  gpt-5.2:
+    declared_name: GPT-5.2
+    declared_context_limit: 400000
+    declared_output_limit: 128000
+    variants: [low, medium, high, xhigh]
+  gpt-5.6:
+    declared_name: GPT-5.6
+    declared_context_limit: 1050000
+    declared_output_limit: 128000
+    variants: [low, medium, high, xhigh, max]
+  gpt-5.6-sol:
+    declared_name: GPT-5.6 Sol
+    declared_context_limit: 1050000
+    declared_output_limit: 128000
+    variants: [low, medium, high, xhigh, max]
+  gpt-5.6-terra:
+    declared_name: GPT-5.6 Terra
+    declared_context_limit: 1050000
+    declared_output_limit: 128000
+    variants: [low, medium, high, xhigh, max]
+  gpt-5.6-luna:
+    declared_name: GPT-5.6 Luna
+    declared_context_limit: 1050000
+    declared_output_limit: 128000
+    variants: [low, medium, high, xhigh, max]
+  gpt-5.5:
+    declared_name: GPT-5.5
+    declared_context_limit: 1050000
+    declared_output_limit: 128000
+    variants: [low, medium, high, xhigh]
+  gpt-5.4:
+    declared_name: GPT-5.4
+    declared_context_limit: 1050000
+    declared_output_limit: 128000
+    variants: [low, medium, high, xhigh]
+  gpt-5.4-mini:
+    declared_name: GPT-5.4 Mini
+    declared_context_limit: 400000
+    declared_output_limit: 128000
+    variants: [low, medium, high, xhigh]
+  gpt-5.3-codex-spark:
+    declared_name: GPT-5.3 Codex Spark
+    declared_context_limit: 128000
+    declared_output_limit: 32000
+    variants: [low, medium, high, xhigh]
+  codex-mini-latest:
+    declared_name: Codex Mini
+    declared_context_limit: 200000
+    declared_output_limit: 100000
+    variants: [low, medium, high]
+metadata_policy:
+  model_identity_status: provider_declared_unverified
+  declared_limits_are_verified: false
+  allow_max_variant_without_probe: false

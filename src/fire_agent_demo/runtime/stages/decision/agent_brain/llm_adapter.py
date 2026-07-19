@@ -212,6 +212,7 @@ def _successful_result(
     max_retries: int,
     usage: dict[str, Any] | None,
     latency_ms: float,
+    provider_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     result = merge_validated_decision(
         deterministic_brain=deterministic_brain,
@@ -229,6 +230,7 @@ def _successful_result(
             "llm_max_retries": int(max_retries),
             "llm_usage": usage,
             "llm_latency_ms": round(float(latency_ms), 3),
+            "llm_provider_metadata": dict(provider_metadata or {}),
             "llm_decision": decision.payload,
             "next_stage": "safety_checker",
         }
@@ -335,6 +337,7 @@ def run_llm_agent_brain(
         )
 
     started = time.perf_counter()
+    failure_metadata: dict[str, Any] = {}
     try:
         client = create_chat_model_client(config)
         record_llm_call(
@@ -365,6 +368,7 @@ def run_llm_agent_brain(
             max_retries=config.max_retries,
             usage=response.usage,
             latency_ms=(time.perf_counter() - started) * 1000.0,
+            provider_metadata=response.raw_metadata,
         )
     except AgentDecisionValidationError as exc:
         status = "validation_failed"
@@ -372,6 +376,10 @@ def run_llm_agent_brain(
     except ChatModelError as exc:
         status = exc.status
         reason = str(exc)
+        failure_metadata = {
+            "http_status": exc.status_code,
+            "request_id": exc.request_id,
+        }
     except Exception as exc:  # provider/parsing failures are fail-closed to baseline
         status = "failed"
         reason = str(exc)
@@ -391,6 +399,7 @@ def run_llm_agent_brain(
         stream=config.stream,
         max_retries=config.max_retries,
         latency_ms=(time.perf_counter() - started) * 1000.0,
+        provider_metadata=failure_metadata,
     )
 
 

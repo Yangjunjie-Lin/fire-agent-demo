@@ -356,6 +356,8 @@ def build_manifest(base: str = DEFAULT_BASE) -> dict[str, Any]:
         for item in records
         if item.get("behavior_validation", {}).get("verified") is not True
     )
+    if not behavior_ok:
+        behavior_unverified = max(1, behavior_unverified)
     manifest_head_mismatch = (
         0
         if head_sha == _git("rev-parse", "HEAD").strip()
