@@ -89,11 +89,6 @@ jobs:
         run: |
           python scripts/maintenance/check_current_test_regression.py \
             --base-sha "$BASE_SHA"
-      - name: Validate behavior equivalence against merge-base
-        run: |
-          python scripts/maintenance/compare_architecture_behavior.py \
-            --baseline-sha "$BASE_SHA" \
-            --smoke
       - name: Validate canonical CLIs
         run: |
           python scripts/run_scenario.py --help

@@ -38,6 +38,11 @@ jobs:
         run: |
           python scripts/maintenance/validate_historical_architecture_migration.py \
             --architecture-migration-base-sha "${{ inputs.architecture_migration_base_sha }}"
+      - name: Validate historical behavior equivalence
+        run: |
+          python scripts/maintenance/compare_architecture_behavior.py \
+            --baseline-sha "${{ inputs.architecture_migration_base_sha }}" \
+            --smoke
       - name: Upload historical migration evidence
         if: always()
         uses: actions/upload-artifact@v4
