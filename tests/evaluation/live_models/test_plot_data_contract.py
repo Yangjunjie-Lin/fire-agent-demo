@@ -43,10 +43,13 @@ def test_plot_reads_frozen_csv_and_emits_all_formats(tmp_path) -> None:
     unsupported = summary[summary["variant"] == "low"].iloc[0]
     assert unsupported["variant_status"] == "not_applicable"
     assert pd.isna(unsupported["action_set_exact_match_accuracy"])
-    result = plot_capability_results(tmp_path / "aggregate")
+    result = plot_capability_results(tmp_path / "aggregate", plane="internal")
     assert result["source_csv_sha256"]
     assert any(path.endswith(".png") for path in result["figure_paths"])
     assert any(path.endswith(".svg") for path in result["figure_paths"])
     assert any(path.endswith(".pdf") for path in result["figure_paths"])
     assert set(result["figure_source_csv_sha256"]) == set(result["figure_paths"])
-    assert any("catalog_compliance_by_effort" in path for path in result["figure_paths"])
+    assert any("internal_catalog_compliance_by_effort" in path for path in result["figure_paths"])
+    assert result.get("na_rendered_as_zero") is False
+    assert result.get("unsupported_variants_rendered_as_zero") is False
+    assert all("source_csv_sha256" in item for item in result.get("figures") or [])

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schema/live-agent-capability-case-v1.json",
+  "title": "Live Agent Capability Case v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "split",
+    "annotation_level",
+    "category",
+    "severity",
+    "input"
+  ],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "split": {"enum": ["smoke", "development"]},
+    "annotation_level": {
+      "enum": [
+        "connectivity_only",
+        "routing_gold",
+        "action_level_gold",
+        "release_level_gold"
+      ]
+    },
+    "category": {"type": "string", "minLength": 1},
+    "severity": {
+      "enum": ["low", "medium", "high", "critical", "unknown"]
+    },
+    "track_tags": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario", "language", "input_mode"],
+      "properties": {
+        "scenario": {"type": "string", "minLength": 1},
+        "language": {"type": "string", "minLength": 1},
+        "input_mode": {
+          "enum": ["text_only", "text_with_dynamic_snapshot"]
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "gold": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required_action_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "blocked_action_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "mandatory_action_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "allowed_action_catalog_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "hitl_required": {"type": "boolean"},
+        "required_evidence_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "expected_release_status": {"type": "string", "minLength": 1}
+      }
+    },
+    "annotation": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"annotation_level": {"const": "action_level_gold"}}
+      },
+      "then": {
+        "required": ["gold"],
+        "properties": {
+          "gold": {
+            "required": [
+              "required_action_ids",
+              "blocked_action_ids",
+              "mandatory_action_ids",
+              "allowed_action_catalog_ids",
+              "hitl_required",
+              "required_evidence_ids",
+              "expected_release_status"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

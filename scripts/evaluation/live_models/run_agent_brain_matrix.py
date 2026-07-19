@@ -261,9 +261,17 @@ def run_agent_brain_matrix(
                     token_limit_parameter=str(profile.get("token_limit_parameter") or "max_tokens"),
                     request_protocol=str(profile.get("protocol") or "chat_completions"),
                     capability_profile_id=str(profile.get("capability_profile_id") or f"{model}:{variant}"),
-                    reasoning_effort_binding=str(profile.get("parameter_binding") or "none"),
+                    reasoning_effort_binding=str(
+                        profile.get("parameter_binding")
+                        or profile.get("reasoning_binding")
+                        or "none"
+                    ),
                     supports_store=bool(profile.get("supports_store", False)),
-                    temperature_supported=bool(profile.get("temperature_supported", True)),
+                    temperature_supported=bool(
+                        profile.get("temperature_supported")
+                        if "temperature_supported" in profile
+                        else profile.get("temperature_mode", "temperature=0") != "omit"
+                    ),
                 )
                 effective_runtime = replace(runtime, agent_brain=agent_config)
                 env_values = {

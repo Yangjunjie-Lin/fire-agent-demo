@@ -1,0 +1,26 @@
+{
+  "schema_version": "live-agent-capability-manifest-v1",
+  "suite_id": "live_agent_capability_v1",
+  "title": "Live Agent Capability Evaluation Suite v1",
+  "description": "Independent connectivity and action-level gold cases for internal live agent capability evaluation. Not part of fireagent_bench_v1.",
+  "splits": {
+    "smoke": {
+      "path": "cases/smoke.jsonl",
+      "role": "connectivity_only endpoint smoke",
+      "annotation_levels": ["connectivity_only"]
+    },
+    "development": {
+      "path": "cases/development.jsonl",
+      "role": "development capability samples",
+      "annotation_levels": ["connectivity_only", "action_level_gold"]
+    }
+  },
+  "schema": {
+    "case": "schema/case.schema.json"
+  },
+  "metric_eligibility_notes": {
+    "connectivity_only": "Action and release metrics are N/A",
+    "action_level_gold": "Action metrics apply only when all required gold fields are present",
+    "release_level_gold": "Release metrics apply only at this annotation level"
+  }
+}

@@ -65,6 +65,11 @@ def test_prediction_metrics_use_frozen_decision_contract() -> None:
     assert metrics["rule_id_validity_rate"] == 1
     assert metrics["evidence_id_validity_rate"] == 1
     assert metrics["state_id_validity_rate"] == 1
+    assert metrics["action_set_exact_match_accuracy"] is True
+    assert "safety_pass" not in metrics
+    assert "unknown_field_rejection" not in metrics
+    assert metrics["unknown_field_rejection_rate"] is None
+    assert metrics["real_world_execution_boundary_preservation_rate"] is True
 
 
 def test_fallback_output_does_not_count_as_schema_valid_model_output() -> None:
