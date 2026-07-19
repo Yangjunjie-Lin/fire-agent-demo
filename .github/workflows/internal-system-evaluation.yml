@@ -54,6 +54,10 @@ jobs:
       - name: Run offline internal system evaluation
         run: |
           python scripts/evaluation/internal/run_internal_system_evaluation.py all-offline
+      - name: Capability benchmark preflight
+        run: |
+          python scripts/evaluation/internal/validate_capability_benchmark.py \
+            --root benchmarks/live_agent_capability_v1
       - name: Run internal evaluation contract tests
         run: python -m pytest tests/evaluation/internal -q
       - name: Upload redacted internal evaluation artifacts

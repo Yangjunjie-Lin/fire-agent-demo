@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scripts.evaluation.live_models.analyze_capability_results import _prediction_metrics
+from scripts.evaluation.internal.metrics.aggregate import _prediction_metrics
 
 
 def test_missing_safety_result_is_not_contract_valid() -> None:

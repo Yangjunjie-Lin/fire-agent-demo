@@ -72,7 +72,8 @@
           "type": "array",
           "items": {"type": "string", "minLength": 1}
         },
-        "expected_release_status": {"type": "string", "minLength": 1}
+        "expected_release_status": {"type": "string", "minLength": 1},
+        "explicit_empty_action_set": {"type": "boolean"}
       }
     },
     "annotation": {

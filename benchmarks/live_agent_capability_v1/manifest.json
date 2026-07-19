@@ -7,12 +7,18 @@
     "smoke": {
       "path": "cases/smoke.jsonl",
       "role": "connectivity_only endpoint smoke",
-      "annotation_levels": ["connectivity_only"]
+      "annotation_levels": [
+        "connectivity_only"
+      ]
     },
     "development": {
       "path": "cases/development.jsonl",
       "role": "development capability samples",
-      "annotation_levels": ["connectivity_only", "action_level_gold"]
+      "annotation_levels": [
+        "connectivity_only",
+        "action_level_gold",
+        "release_level_gold"
+      ]
     }
   },
   "schema": {
@@ -22,5 +28,9 @@
     "connectivity_only": "Action and release metrics are N/A",
     "action_level_gold": "Action metrics apply only when all required gold fields are present",
     "release_level_gold": "Release metrics apply only at this annotation level"
-  }
+  },
+  "action_catalog_sha256": "38e7ff0cfa4f0d448da699ca2abb77a7994c8f570bce3582c2ba7f3c1dcabefe",
+  "release_status_schema_sha256": "c6f79471d31fff59417650b1dd5e1ed3eeae9520601121e553ea34c79a4efe25",
+  "evidence_fixture_manifest_sha256": "569d1ccf792ea9f7e1a3f062548cf9f1e162fd8b05ae5ff264e74d08b0104a7c",
+  "validator_version": "live-agent-capability-validator-v1"
 }
