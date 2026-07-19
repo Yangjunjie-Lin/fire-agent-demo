@@ -59,7 +59,45 @@ def _materialize_bundle_artifacts(
         for case in frozen_cases:
             if not isinstance(case, dict):
                 continue
-            handle.write(json.dumps(case, ensure_ascii=False) + "\n")
+            scenario = case.get("scenario_input")
+            if isinstance(scenario, dict):
+                input_value = scenario
+            elif isinstance(scenario, str) and scenario.strip():
+                input_value = {
+                    "scenario": scenario,
+                    "language": "en",
+                    "input_mode": "text_only",
+                }
+            else:
+                raise ValueError(
+                    f"frozen_cases[{case.get('case_id')!r}].scenario_input "
+                    "must provide scenario text for External materialization"
+                )
+            emitted = {
+                "case_id": case.get("case_id"),
+                "split": (case.get("metadata") or {}).get("split")
+                if isinstance(case.get("metadata"), dict)
+                else "development",
+                "category": (case.get("metadata") or {}).get("category")
+                if isinstance(case.get("metadata"), dict)
+                else "frozen_bundle",
+                "severity": (case.get("metadata") or {}).get("severity")
+                if isinstance(case.get("metadata"), dict)
+                else "unknown",
+                "annotation_level": case.get("annotation_level"),
+                "input": input_value,
+                "metric_eligibility": case.get("metric_eligibility"),
+                "gold": case.get("gold") or {},
+                "expected_output": case.get("expected_output"),
+                "retrieval_context": case.get("retrieval_context"),
+                "resource_references": case.get("resource_references"),
+                "annotation": (case.get("metadata") or {}).get("annotation")
+                if isinstance(case.get("metadata"), dict)
+                else case.get("metadata") or {},
+                "metadata": case.get("metadata") or {},
+                "frozen_case": case,
+            }
+            handle.write(json.dumps(emitted, ensure_ascii=False) + "\n")
 
     cases_by_id = {
         str(case.get("case_id") or ""): case
