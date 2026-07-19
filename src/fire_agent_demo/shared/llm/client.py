@@ -101,6 +101,8 @@ class OpenAICompatibleChatClient:
         enforce_runtime_boundary: bool = True,
         sync_client: Any = None,
         async_client: Any = None,
+        http_client: httpx.Client | None = None,
+        async_http_client: httpx.AsyncClient | None = None,
         capability_profile: CapabilityProfile | dict[str, Any] | None = None,
     ) -> None:
         if enforce_runtime_boundary and network_llm_disabled_by_runtime():
@@ -111,15 +113,21 @@ class OpenAICompatibleChatClient:
         if isinstance(capability_profile, dict):
             capability_profile = CapabilityProfile.from_mapping(capability_profile)
         if capability_profile is None and config.capability_profile_id:
+            token_parameter = config.token_limit_parameter
+            if token_parameter == "auto":
+                token_parameter = "max_tokens"
+            if (
+                token_parameter == "max_output_tokens"
+                and config.request_protocol != "responses"
+            ):
+                token_parameter = "max_tokens"
             capability_profile = CapabilityProfile(
                 profile_id=config.capability_profile_id,
                 model_requested=config.model,
                 variant_requested=config.reasoning_effort or "",
                 protocol=config.request_protocol,
                 parameter_binding=config.reasoning_effort_binding or "none",
-                token_limit_parameter=(
-                    "max_tokens" if config.token_limit_parameter == "auto" else config.token_limit_parameter
-                ),
+                token_limit_parameter=token_parameter,
                 supports_store=bool(config.supports_store),
                 temperature_supported=(
                     True if config.temperature_supported is None else config.temperature_supported
@@ -133,7 +141,7 @@ class OpenAICompatibleChatClient:
             write=config.write_timeout,
             pool=config.connect_timeout,
         )
-        client_args = {
+        client_args: dict[str, Any] = {
             "api_key": config.api_key_value(),
             "base_url": config.base_url,
             "timeout": timeout,
@@ -141,8 +149,14 @@ class OpenAICompatibleChatClient:
         }
         if config.extra_headers:
             client_args["default_headers"] = dict(config.extra_headers)
+        if http_client is not None:
+            client_args["http_client"] = http_client
         self.client = sync_client or OpenAI(**client_args)
-        self.async_client = async_client or AsyncOpenAI(**client_args)
+        async_args = dict(client_args)
+        async_args.pop("http_client", None)
+        if async_http_client is not None:
+            async_args["http_client"] = async_http_client
+        self.async_client = async_client or AsyncOpenAI(**async_args)
 
     def _request_args(
         self,
@@ -180,7 +194,7 @@ class OpenAICompatibleChatClient:
         return arguments
 
     def _token_value(self, token_parameter: str) -> int:
-        if token_parameter == "max_completion_tokens":
+        if token_parameter in {"max_completion_tokens", "max_output_tokens"}:
             return self.config.max_completion_tokens or self.config.max_tokens
         return self.config.max_tokens
 

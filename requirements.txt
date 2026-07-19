@@ -27,7 +27,8 @@ streamlit>=1.36,<2
 # =========================
 # LLM API
 # =========================
-openai>=1.0,<2
+# Responses API + reasoning_effort + max_completion_tokens verified present in openai 1.66.0 sources.
+openai>=1.66.0,<2
 python-dotenv>=1.0,<2
 
 # Benchmark schema validation
