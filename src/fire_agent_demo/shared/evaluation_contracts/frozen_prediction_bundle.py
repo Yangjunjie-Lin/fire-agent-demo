@@ -214,6 +214,8 @@ class FrozenPredictionBundle:
     agent_variant: str | None = None
     cases_sidecar_path: str | None = None
     cases_sidecar_sha256: str | None = None
+    working_tree_clean: bool | None = None
+    provenance_validation: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -254,6 +256,10 @@ class FrozenPredictionBundle:
             payload["cases_sidecar_path"] = self.cases_sidecar_path
         if self.cases_sidecar_sha256 is not None:
             payload["cases_sidecar_sha256"] = self.cases_sidecar_sha256
+        if self.working_tree_clean is not None:
+            payload["working_tree_clean"] = self.working_tree_clean
+        if self.provenance_validation is not None:
+            payload["provenance_validation"] = dict(self.provenance_validation)
         return payload
 
     @classmethod
@@ -311,6 +317,16 @@ class FrozenPredictionBundle:
             agent_variant=_optional_str(payload.get("agent_variant")),
             cases_sidecar_path=_optional_str(payload.get("cases_sidecar_path")),
             cases_sidecar_sha256=_optional_str(payload.get("cases_sidecar_sha256")),
+            working_tree_clean=(
+                None
+                if payload.get("working_tree_clean") is None
+                else bool(payload.get("working_tree_clean"))
+            ),
+            provenance_validation=(
+                dict(payload["provenance_validation"])
+                if isinstance(payload.get("provenance_validation"), Mapping)
+                else None
+            ),
         )
 
 
@@ -596,6 +612,13 @@ def _ensure_execution_class_policy(payload: Mapping[str, Any]) -> None:
                 "frozen_prediction_bundle.reproducibility_complete: "
                 "cannot be true while placeholder_fields is non-empty"
             )
+        if reproducibility:
+            report = payload.get("provenance_validation")
+            if not isinstance(report, Mapping) or report.get("complete") is not True:
+                raise ValueError(
+                    "frozen_prediction_bundle.provenance_validation: "
+                    "complete verified provenance report is required"
+                )
         return
 
     # formal
@@ -616,7 +639,7 @@ def _ensure_execution_class_policy(payload: Mapping[str, Any]) -> None:
             "frozen_prediction_bundle.repetitions: must be >= 3 for formal"
         )
     dirty = payload.get("working_tree_clean")
-    if dirty is False:
+    if dirty is not True:
         raise ValueError(
             "frozen_prediction_bundle.working_tree_clean: must be true for formal"
         )
@@ -625,6 +648,77 @@ def _ensure_execution_class_policy(payload: Mapping[str, Any]) -> None:
             "frozen_prediction_bundle.reproducibility_complete: "
             "must be true for formal"
         )
+    report = payload.get("provenance_validation")
+    if not isinstance(report, Mapping) or report.get("complete") is not True:
+        raise ValueError(
+            "frozen_prediction_bundle.provenance_validation: "
+            "complete verified provenance report is required for formal"
+        )
+
+
+def _ensure_provenance_validation(payload: Mapping[str, Any]) -> None:
+    report = payload.get("provenance_validation")
+    if report is None:
+        return
+    if not isinstance(report, Mapping):
+        raise ValueError("frozen_prediction_bundle.provenance_validation: must be an object")
+    complete = bool(report.get("complete"))
+    if complete != bool(payload.get("reproducibility_complete")):
+        raise ValueError(
+            "frozen_prediction_bundle.provenance_validation.complete must match "
+            "reproducibility_complete"
+        )
+    for key in ("verified_fields", "missing_fields", "placeholder_fields", "invalid_fields"):
+        if key in report and not isinstance(report[key], list):
+            raise ValueError(f"frozen_prediction_bundle.provenance_validation.{key}: must be an array")
+
+
+def evaluate_reproducibility_completeness(
+    payload: Mapping[str, Any] | FrozenPredictionBundle,
+) -> dict[str, Any]:
+    """Return an auditable completeness report for a frozen bundle."""
+    data = payload.to_dict() if isinstance(payload, FrozenPredictionBundle) else dict(payload)
+    required = set(DEVELOPMENT_REQUIRED_FINGERPRINTS)
+    verified: list[str] = []
+    missing: list[str] = []
+    invalid: list[str] = []
+    for field_name in required:
+        value = str(data.get(field_name) or "").lower()
+        expected_length = _GIT_SHA_LEN if field_name.startswith("producer_") else _SHA256_HEX_LEN
+        if len(value) != expected_length or any(ch not in "0123456789abcdef" for ch in value):
+            invalid.append(field_name)
+        elif value == "0" * expected_length:
+            missing.append(field_name)
+        else:
+            verified.append(field_name)
+    if not data.get("frozen_cases"):
+        missing.append("frozen_cases_complete")
+    if not data.get("predictions"):
+        missing.append("predictions_complete")
+    case_ids = {str(item) for item in data.get("case_ids") or ()}
+    prediction_ids = {
+        str(item.get("case_id"))
+        for item in data.get("predictions") or ()
+        if isinstance(item, Mapping)
+    }
+    if case_ids != prediction_ids:
+        invalid.append("case_prediction_sets_equal")
+    if data.get("placeholder_fields"):
+        missing.append("placeholder_fields_empty")
+    if data.get("execution_class") == "fixture":
+        missing.append("fixture_only")
+    if data.get("working_tree_clean") is False:
+        invalid.append("working_tree_policy_valid")
+    minimum_repetitions = 3 if data.get("execution_class") == "formal" else 1
+    if int(data.get("repetitions") or 0) < minimum_repetitions:
+        invalid.append("repetition_policy_valid")
+    return {
+        "complete": not missing and not invalid,
+        "verified_fields": sorted(set(verified)),
+        "missing_fields": sorted(set(missing)),
+        "placeholder_fields": sorted(str(item) for item in data.get("placeholder_fields") or ()),
+        "invalid_fields": sorted(set(invalid)),
+    }
 
 
 def validate_bundle(
@@ -663,6 +757,7 @@ def validate_bundle(
     _ensure_predictions_sha(data)
     _ensure_cases_sha(data)
     _ensure_execution_class_policy(data)
+    _ensure_provenance_validation(data)
 
     if expected_predictions_path is not None:
         verify_file_sha256(expected_predictions_path, data["predictions_sha256"])
@@ -739,4 +834,5 @@ __all__ = [
     "verify_file_sha256",
     "serialize_bundle",
     "write_bundle",
+    "evaluate_reproducibility_completeness",
 ]

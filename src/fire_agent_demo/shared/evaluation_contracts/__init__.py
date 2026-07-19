@@ -11,6 +11,7 @@ from fire_agent_demo.shared.evaluation_contracts.frozen_prediction_bundle import
     SCHEMA_VERSION,
     FrozenPredictionBundle,
     FrozenPredictionRecord,
+    evaluate_reproducibility_completeness,
     load_bundle,
     load_schema,
     serialize_bundle,
@@ -39,4 +40,5 @@ __all__ = [
     "validate_bundle",
     "verify_file_sha256",
     "write_bundle",
+    "evaluate_reproducibility_completeness",
 ]

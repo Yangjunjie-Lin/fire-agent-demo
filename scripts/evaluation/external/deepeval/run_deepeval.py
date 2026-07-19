@@ -32,6 +32,7 @@ from scripts.evaluation.external.deepeval._isolation import (
     refuse_forbidden_imports,
     resolve_judge_model,
 )
+from scripts.evaluation.external.deepeval.model_family_registry import DEFAULT_REGISTRY
 
 
 DEFAULT_OUTPUT = REPO_ROOT / "outputs" / "evaluation" / "external" / "deepeval"
@@ -121,6 +122,7 @@ def _materialize_bundle_artifacts(
                 "model": model,
                 "variant": variant,
                 "repetition": int(row.get("repetition") or 1),
+                "agent_provider_id": bundle.get("agent_provider_id"),
                 "input_case": frozen_case,
                 "external_prediction": {
                     "schema_version": "fireagent-external-prediction-v1",
@@ -156,12 +158,7 @@ def _materialize_bundle_artifacts(
 def main(argv: list[str] | None = None) -> int:
     refuse_forbidden_imports()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--bundle",
-        help="FrozenPredictionBundle path (mutually preferred over --cases/--predictions)",
-    )
-    parser.add_argument("--cases")
-    parser.add_argument("--predictions")
+    parser.add_argument("--bundle", required=True, help="FrozenPredictionBundle path")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG))
     parser.add_argument("--profile", default="common")
     parser.add_argument(
@@ -181,11 +178,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-total-tokens", type=int, default=200000)
     parser.add_argument("--max-concurrency", type=int, default=1)
     parser.add_argument("--stop-after-failures", type=int, default=3)
+    parser.add_argument(
+        "--model-family-registry",
+        default=str(DEFAULT_REGISTRY),
+    )
     parser.add_argument("--output-root", default=str(DEFAULT_OUTPUT))
     args = parser.parse_args(argv)
-
-    if not args.bundle and not (args.cases and args.predictions):
-        parser.error("provide --bundle or both --cases and --predictions")
 
     config_payload = yaml.safe_load(Path(args.config).read_text(encoding="utf-8")) or {}
     judge_cfg = dict(config_payload.get("judge") or {})
@@ -222,10 +220,6 @@ def main(argv: list[str] | None = None) -> int:
             Path(args.bundle),
             output_root,
         )
-    else:
-        cases_path = Path(args.cases)
-        predictions_path = Path(args.predictions)
-
     run_frozen_deepeval(
         cases_path=cases_path,
         predictions_path=predictions_path,
@@ -245,6 +239,7 @@ def main(argv: list[str] | None = None) -> int:
         max_concurrency=args.max_concurrency,
         stop_after_failures=args.stop_after_failures,
         output_root=output_root,
+        model_family_registry=args.model_family_registry,
     )
     if args.bundle and bundle_sha is not None:
         verify_file_sha256(Path(args.bundle), bundle_sha)

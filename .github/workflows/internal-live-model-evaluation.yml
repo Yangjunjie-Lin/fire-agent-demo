@@ -57,7 +57,6 @@ jobs:
       REQUESTED_MODELS: ${{ inputs.models }}
       REQUESTED_VARIANTS: ${{ inputs.variants }}
       # Hard isolation: never introduce Judge credentials in this job.
-      DEEPEVAL_JUDGE_API_KEY: ""
       DEEPEVAL_JUDGE_BASE_URL: ""
       DEEPEVAL_JUDGE_MODEL: ""
       DEEPEVAL_JUDGE_ADAPTER: ""

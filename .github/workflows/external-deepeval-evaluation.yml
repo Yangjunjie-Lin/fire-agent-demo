@@ -61,12 +61,6 @@ jobs:
       DEEPEVAL_TELEMETRY_OPT_OUT: "1"
       ERROR_REPORTING: "0"
       # Hard isolation: never introduce Agent credentials in this job.
-      LLM_API_KEY: ""
-      LLM_BASE_URL: ""
-      LLM_MODEL: ""
-      LLM_ADAPTER: ""
-      LLM_PROVIDER_ID: ""
-      OPENAI_API_KEY: ""
     steps:
       - uses: actions/checkout@v4
         with:

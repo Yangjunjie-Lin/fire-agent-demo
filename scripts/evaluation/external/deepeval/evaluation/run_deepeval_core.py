@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import argparse
 import json
-import os
 from pathlib import Path
 import sys
 from typing import Any
@@ -21,6 +19,11 @@ from scripts.evaluation.external.deepeval._live_common import (  # noqa: E402
     sha256_json,
     utc_now,
     write_json,
+)
+from scripts.evaluation.external.deepeval.model_family_registry import (  # noqa: E402
+    DEFAULT_REGISTRY,
+    compare_model_families,
+    load_model_family_registry,
 )
 
 
@@ -88,6 +91,7 @@ def run_frozen_deepeval(
     max_concurrency: int = 1,
     stop_after_failures: int = 3,
     output_root: str | Path | None = None,
+    model_family_registry: str | Path = DEFAULT_REGISTRY,
 ) -> list[Path]:
     if max_concurrency != 1:
         raise ValueError("live Judge concurrency must remain 1")
@@ -115,6 +119,8 @@ def run_frozen_deepeval(
         raise ValueError(f"unknown profile: {profile}")
 
     root = Path(output_root) if output_root is not None else DEFAULT_OUTPUT_ROOT
+    family_registry_path = Path(model_family_registry)
+    family_registry = load_model_family_registry(family_registry_path)
     # Preserve legacy layout under outputs/live_model_evaluation/deepeval/.
     run_subdir = "runs" if output_root is not None else "deepeval"
 
@@ -267,6 +273,7 @@ def run_frozen_deepeval(
         ):
             raise RuntimeError("frozen predictions changed during Judge evaluation")
         completed.append(run_dir)
+        family_identity = compare_model_families(model, judge_model, family_registry)
         index.append(
             {
                 "model": model,
@@ -280,11 +287,7 @@ def run_frozen_deepeval(
                 "judge_provider_id": judge_provider_id,
                 "judge_model": judge_model,
                 "same_provider": False,
-                "same_model_exact": model == judge_model,
-                "same_model_family": model.split("-")[0]
-                == judge_model.split("-")[0],
-                "same_model_family_bias_risk": model.split("-")[0]
-                == judge_model.split("-")[0],
+                **family_identity,
             }
         )
         completed_group_keys.add(group_key)
@@ -306,6 +309,8 @@ def run_frozen_deepeval(
             "judge_capability_sha256": (
                 sha256_file(capability_manifest) if capability_manifest else None
             ),
+            "model_family_registry_path": family_registry_path.as_posix(),
+            "model_family_registry_sha256": sha256_file(family_registry_path),
             "prediction_mutation_count": 0,
             "pipeline_execution_count": 0,
             "budget": budget.to_dict(),
@@ -317,72 +322,12 @@ def run_frozen_deepeval(
     return completed
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cases", required=True)
-    parser.add_argument("--predictions", required=True)
-    parser.add_argument("--config", required=True)
-    parser.add_argument("--profile", default="common")
-    parser.add_argument(
-        "--judge-adapter",
-        required=True,
-        choices=("mock", "openai_compatible", "anthropic_compatible"),
-    )
-    parser.add_argument("--judge-provider-id", required=True)
-    parser.add_argument("--judge-model", required=True)
-    parser.add_argument("--judge-capabilities")
-    parser.add_argument("--limit", type=int)
-    parser.add_argument("--formal", action="store_true")
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--confirm-paid-run", action="store_true")
-    parser.add_argument(
-        "--max-requests",
-        type=int,
-        default=int(os.getenv("LIVE_API_MAX_REQUESTS", "20")),
-    )
-    parser.add_argument(
-        "--max-total-tokens",
-        type=int,
-        default=int(os.getenv("LIVE_API_MAX_TOTAL_TOKENS", "200000")),
-    )
-    parser.add_argument(
-        "--max-concurrency",
-        type=int,
-        default=int(os.getenv("LIVE_API_MAX_CONCURRENCY", "1")),
-    )
-    parser.add_argument("--stop-after-failures", type=int, default=3)
-    parser.add_argument(
-        "--output-root",
-        default=None,
-        help="override output root (defaults to outputs/live_model_evaluation)",
-    )
-    return parser
-
-
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    run_frozen_deepeval(
-        cases_path=args.cases,
-        predictions_path=args.predictions,
-        config_path=args.config,
-        profile=args.profile,
-        judge_adapter=args.judge_adapter,
-        judge_provider_id=args.judge_provider_id,
-        judge_model=args.judge_model,
-        capability_manifest=args.judge_capabilities,
-        limit=args.limit,
-        formal=args.formal,
-        confirm_paid_run=args.confirm_paid_run,
-        dry_run=args.dry_run,
-        resume=args.resume,
-        max_requests=args.max_requests,
-        max_total_tokens=args.max_total_tokens,
-        max_concurrency=args.max_concurrency,
-        stop_after_failures=args.stop_after_failures,
-        output_root=args.output_root,
+    del argv
+    raise SystemExit(
+        "The core runner is an implementation API; use run_external_deepeval.py "
+        "with a FrozenPredictionBundle."
     )
-    return 0
 
 
 if __name__ == "__main__":

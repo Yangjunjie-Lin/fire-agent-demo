@@ -294,6 +294,27 @@
     "cases_sidecar_sha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "working_tree_clean": {
+      "type": "boolean"
+    },
+    "provenance_validation": {
+      "type": "object",
+      "required": [
+        "complete",
+        "verified_fields",
+        "missing_fields",
+        "placeholder_fields",
+        "invalid_fields"
+      ],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "verified_fields": {"type": "array", "items": {"type": "string"}},
+        "missing_fields": {"type": "array", "items": {"type": "string"}},
+        "placeholder_fields": {"type": "array", "items": {"type": "string"}},
+        "invalid_fields": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
     }
   }
 }
