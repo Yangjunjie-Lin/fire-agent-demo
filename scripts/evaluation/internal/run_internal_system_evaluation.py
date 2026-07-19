@@ -55,24 +55,25 @@ LIVE_COMMANDS = frozenset({"live-probe", "live-predictions"})
 def _plot_main(argv: list[str] | None = None) -> int:
     refuse_forbidden_imports()
     parser = argparse.ArgumentParser(description="Plot internal aggregate CSVs")
-    parser.add_argument("--input", default=str(DEFAULT_OUTPUT_ROOT / "aggregate"))
+    parser.add_argument("--input", default=str(DEFAULT_OUTPUT_ROOT / "tables"))
     args = parser.parse_args(argv)
-    script = (
-        REPO_ROOT / "scripts" / "evaluation" / "live_models" / "plot_capability_results.py"
+    from scripts.evaluation.internal.plotting.plot_internal_results import (  # noqa: WPS433
+        plot_capability_results,
     )
-    code = run_python_script(script, ["--input", args.input, "--plane", "internal"])
+
+    plot_capability_results(args.input, plane="internal")
     figures = (
         Path(args.input).parent / "figures"
-        if Path(args.input).name == "aggregate"
+        if Path(args.input).name in {"aggregate", "tables"}
         else Path(args.input) / "figures"
     )
     record_manifest(
         figures,
         command="plot",
-        exit_code=code,
-        details={"input": args.input},
+        exit_code=0,
+        details={"input": args.input, "plane": "internal"},
     )
-    return code
+    return 0
 
 
 def _extract_option(argv: list[str], option: str) -> tuple[list[str], str | None]:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aggregate internal evaluation artifacts under outputs/evaluation/internal."""
+"""Aggregate Internal System Evaluation deterministic metrics."""
 
 from __future__ import annotations
 
@@ -18,7 +18,8 @@ from pathlib import Path
 
 from scripts.evaluation.internal._bootstrap import REPO_ROOT
 from scripts.evaluation.internal._isolation import refuse_forbidden_imports
-from scripts.evaluation.internal._subprocess import record_manifest, run_python_script
+from scripts.evaluation.internal._subprocess import record_manifest
+from scripts.evaluation.internal.metrics.aggregate import analyze_capability_results
 
 
 DEFAULT_INPUT = REPO_ROOT / "outputs" / "evaluation" / "internal"
@@ -29,21 +30,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", default=str(DEFAULT_INPUT))
     args = parser.parse_args(argv)
-    script = (
-        REPO_ROOT
-        / "scripts"
-        / "evaluation"
-        / "live_models"
-        / "analyze_capability_results.py"
-    )
-    code = run_python_script(script, ["--input", args.input])
+    analyze_capability_results(args.input)
     record_manifest(
         Path(args.input) / "aggregate",
         command="aggregate",
-        exit_code=code,
-        details={"input": args.input, "delegated_script": script.as_posix()},
+        exit_code=0,
+        details={"input": args.input, "plane": "internal"},
     )
-    return code
+    return 0
 
 
 if __name__ == "__main__":
