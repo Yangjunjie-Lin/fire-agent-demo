@@ -27,6 +27,84 @@ SCHEMA_PATH = (
 
 _SHA256_HEX_LEN = 64
 _GIT_SHA_LEN = 40
+_ZERO_SHA256 = "0" * _SHA256_HEX_LEN
+_ZERO_GIT = "0" * _GIT_SHA_LEN
+
+EXECUTION_CLASSES = frozenset({"fixture", "development", "formal"})
+DEVELOPMENT_REQUIRED_FINGERPRINTS = (
+    "producer_head_sha",
+    "producer_base_sha",
+    "dataset_sha256",
+    "runtime_config_sha256",
+    "provider_catalog_sha256",
+    "capability_manifest_sha256",
+    "prompt_sha256",
+    "cases_sha256",
+    "predictions_sha256",
+)
+FROZEN_CASE_REQUIRED_FIELDS = (
+    "case_id",
+    "scenario_input",
+    "annotation_level",
+    "metric_eligibility",
+    "gold",
+    "expected_output",
+    "retrieval_context",
+    "resource_references",
+    "metadata",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class FrozenCaseRecord:
+    """Canonical case payload embedded inside a FrozenPredictionBundle."""
+
+    case_id: str
+    scenario_input: Any = None
+    annotation_level: str | None = None
+    metric_eligibility: dict[str, Any] | None = None
+    gold: dict[str, Any] | None = None
+    expected_output: Any = None
+    retrieval_context: Any = None
+    resource_references: Any = None
+    metadata: dict[str, Any] | None = None
+    extras: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "case_id": self.case_id,
+            "scenario_input": self.scenario_input,
+            "annotation_level": self.annotation_level,
+            "metric_eligibility": self.metric_eligibility,
+            "gold": self.gold,
+            "expected_output": self.expected_output,
+            "retrieval_context": self.retrieval_context,
+            "resource_references": self.resource_references,
+            "metadata": self.metadata if self.metadata is not None else {},
+        }
+        if self.extras:
+            payload.update(self.extras)
+        return payload
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> FrozenCaseRecord:
+        known = set(FROZEN_CASE_REQUIRED_FIELDS)
+        extras = {key: value for key, value in payload.items() if key not in known}
+        metric = payload.get("metric_eligibility")
+        gold = payload.get("gold")
+        metadata = payload.get("metadata")
+        return cls(
+            case_id=str(payload["case_id"]),
+            scenario_input=payload.get("scenario_input"),
+            annotation_level=_optional_str(payload.get("annotation_level")),
+            metric_eligibility=dict(metric) if isinstance(metric, Mapping) else None,
+            gold=dict(gold) if isinstance(gold, Mapping) else None,
+            expected_output=payload.get("expected_output"),
+            retrieval_context=payload.get("retrieval_context"),
+            resource_references=payload.get("resource_references"),
+            metadata=dict(metadata) if isinstance(metadata, Mapping) else {},
+            extras=extras,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,9 +204,16 @@ class FrozenPredictionBundle:
     real_world_execution_allowed: bool
     allow_persist: bool
     predictions: tuple[FrozenPredictionRecord, ...]
+    execution_class: str = "development"
+    placeholder_fields: tuple[str, ...] = ()
+    reproducibility_complete: bool = False
+    frozen_cases: tuple[FrozenCaseRecord, ...] = ()
+    resource_bundle_status: str = "not_applicable"
     agent_provider_id: str | None = None
     agent_model: str | None = None
     agent_variant: str | None = None
+    cases_sidecar_path: str | None = None
+    cases_sidecar_sha256: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -153,6 +238,11 @@ class FrozenPredictionBundle:
             "real_world_execution_allowed": self.real_world_execution_allowed,
             "allow_persist": self.allow_persist,
             "predictions": [item.to_dict() for item in self.predictions],
+            "execution_class": self.execution_class,
+            "placeholder_fields": list(self.placeholder_fields),
+            "reproducibility_complete": self.reproducibility_complete,
+            "frozen_cases": [item.to_dict() for item in self.frozen_cases],
+            "resource_bundle_status": self.resource_bundle_status,
         }
         if self.agent_provider_id is not None:
             payload["agent_provider_id"] = self.agent_provider_id
@@ -160,6 +250,10 @@ class FrozenPredictionBundle:
             payload["agent_model"] = self.agent_model
         if self.agent_variant is not None:
             payload["agent_variant"] = self.agent_variant
+        if self.cases_sidecar_path is not None:
+            payload["cases_sidecar_path"] = self.cases_sidecar_path
+        if self.cases_sidecar_sha256 is not None:
+            payload["cases_sidecar_sha256"] = self.cases_sidecar_sha256
         return payload
 
     @classmethod
@@ -169,6 +263,10 @@ class FrozenPredictionBundle:
             predictions_raw, (str, bytes)
         ):
             raise ValueError("frozen_prediction_bundle.predictions: must be an array")
+        cases_raw = payload.get("frozen_cases") or []
+        if not isinstance(cases_raw, Sequence) or isinstance(cases_raw, (str, bytes)):
+            raise ValueError("frozen_prediction_bundle.frozen_cases: must be an array")
+        placeholders = payload.get("placeholder_fields") or []
         return cls(
             schema_version=str(payload["schema_version"]),
             bundle_id=str(payload["bundle_id"]),
@@ -197,9 +295,22 @@ class FrozenPredictionBundle:
                 for item in predictions_raw
                 if isinstance(item, Mapping)
             ),
+            execution_class=str(payload.get("execution_class") or "development"),
+            placeholder_fields=tuple(str(item) for item in placeholders),
+            reproducibility_complete=bool(payload.get("reproducibility_complete", False)),
+            frozen_cases=tuple(
+                FrozenCaseRecord.from_dict(item)
+                for item in cases_raw
+                if isinstance(item, Mapping)
+            ),
+            resource_bundle_status=str(
+                payload.get("resource_bundle_status") or "not_applicable"
+            ),
             agent_provider_id=_optional_str(payload.get("agent_provider_id")),
             agent_model=_optional_str(payload.get("agent_model")),
             agent_variant=_optional_str(payload.get("agent_variant")),
+            cases_sidecar_path=_optional_str(payload.get("cases_sidecar_path")),
+            cases_sidecar_sha256=_optional_str(payload.get("cases_sidecar_sha256")),
         )
 
 
@@ -252,6 +363,10 @@ def _require_hex(value: Any, *, field: str, length: int) -> str:
             f"frozen_prediction_bundle.{field}: must be {length}-char lowercase hex"
         )
     return text
+
+
+def _is_all_zero(value: str, *, length: int) -> bool:
+    return value == ("0" * length)
 
 
 def _ensure_safety_flags(payload: Mapping[str, Any]) -> None:
@@ -343,6 +458,38 @@ def _ensure_prediction_consistency(payload: Mapping[str, Any]) -> None:
         )
 
 
+def _ensure_frozen_cases(payload: Mapping[str, Any]) -> None:
+    frozen_cases = payload.get("frozen_cases")
+    if not isinstance(frozen_cases, list) or not frozen_cases:
+        raise ValueError(
+            "frozen_prediction_bundle.frozen_cases: must be a non-empty array"
+        )
+    case_ids = {str(item) for item in payload.get("case_ids") or []}
+    observed: set[str] = set()
+    for index, row in enumerate(frozen_cases):
+        if not isinstance(row, Mapping):
+            raise ValueError(
+                f"frozen_prediction_bundle.frozen_cases[{index}]: must be an object"
+            )
+        for field_name in FROZEN_CASE_REQUIRED_FIELDS:
+            if field_name not in row:
+                raise ValueError(
+                    f"frozen_prediction_bundle.frozen_cases[{index}].{field_name}: "
+                    "required (use null when not applicable)"
+                )
+        case_id = str(row.get("case_id") or "")
+        if case_id not in case_ids:
+            raise ValueError(
+                f"frozen_prediction_bundle.frozen_cases[{index}].case_id: "
+                f"{case_id!r} not listed in case_ids"
+            )
+        observed.add(case_id)
+    if observed != case_ids:
+        raise ValueError(
+            "frozen_prediction_bundle.case_ids: must match frozen_cases.case_id set"
+        )
+
+
 def _ensure_predictions_sha(payload: Mapping[str, Any]) -> None:
     expected = _require_hex(
         payload.get("predictions_sha256"),
@@ -357,17 +504,136 @@ def _ensure_predictions_sha(payload: Mapping[str, Any]) -> None:
         )
 
 
+def _ensure_cases_sha(payload: Mapping[str, Any]) -> None:
+    expected = _require_hex(
+        payload.get("cases_sha256"),
+        field="cases_sha256",
+        length=_SHA256_HEX_LEN,
+    )
+    actual = sha256_json(payload.get("frozen_cases"))
+    if actual != expected:
+        raise ValueError(
+            "frozen_prediction_bundle.cases_sha256: "
+            f"expected {expected}, got {actual}"
+        )
+
+
+def _ensure_execution_class_policy(payload: Mapping[str, Any]) -> None:
+    execution_class = str(payload.get("execution_class") or "")
+    if execution_class not in EXECUTION_CLASSES:
+        raise ValueError(
+            "frozen_prediction_bundle.execution_class: "
+            f"must be one of {sorted(EXECUTION_CLASSES)}"
+        )
+    placeholders = [
+        str(item) for item in (payload.get("placeholder_fields") or [])
+    ]
+    reproducibility = bool(payload.get("reproducibility_complete"))
+    resource_status = str(payload.get("resource_bundle_status") or "not_applicable")
+
+    zero_fields: list[str] = []
+    for field_name in DEVELOPMENT_REQUIRED_FINGERPRINTS:
+        length = _GIT_SHA_LEN if field_name.endswith("_sha") and "producer_" in field_name else _SHA256_HEX_LEN
+        if field_name in {"producer_head_sha", "producer_base_sha"}:
+            length = _GIT_SHA_LEN
+        value = _require_hex(payload.get(field_name), field=field_name, length=length)
+        if _is_all_zero(value, length=length):
+            zero_fields.append(field_name)
+
+    resource_sha = _require_hex(
+        payload.get("resource_bundle_sha256"),
+        field="resource_bundle_sha256",
+        length=_SHA256_HEX_LEN,
+    )
+    if resource_status == "not_applicable":
+        if not _is_all_zero(resource_sha, length=_SHA256_HEX_LEN):
+            # Allow either zero or any value, but zero is preferred sentinel.
+            pass
+    elif resource_status == "placeholder":
+        zero_fields.append("resource_bundle_sha256")
+    elif resource_status == "present":
+        if _is_all_zero(resource_sha, length=_SHA256_HEX_LEN):
+            raise ValueError(
+                "frozen_prediction_bundle.resource_bundle_sha256: "
+                "must be non-zero when resource_bundle_status=present"
+            )
+    else:
+        raise ValueError(
+            "frozen_prediction_bundle.resource_bundle_status: "
+            "must be present, not_applicable, or placeholder"
+        )
+
+    if execution_class == "fixture":
+        if reproducibility:
+            raise ValueError(
+                "frozen_prediction_bundle.reproducibility_complete: "
+                "must be false for execution_class=fixture"
+            )
+        for field_name in zero_fields:
+            if field_name not in placeholders:
+                raise ValueError(
+                    "frozen_prediction_bundle.placeholder_fields: "
+                    f"must list placeholder field {field_name!r}"
+                )
+        return
+
+    if execution_class == "development":
+        disallowed_zero = [
+            field_name
+            for field_name in DEVELOPMENT_REQUIRED_FINGERPRINTS
+            if field_name in zero_fields
+        ]
+        if resource_status != "not_applicable" and "resource_bundle_sha256" in zero_fields:
+            disallowed_zero.append("resource_bundle_sha256")
+        if disallowed_zero:
+            raise ValueError(
+                "frozen_prediction_bundle: development execution_class rejects "
+                f"all-zero fingerprints: {disallowed_zero}"
+            )
+        expected_complete = not placeholders and not zero_fields
+        if reproducibility != expected_complete and reproducibility and placeholders:
+            raise ValueError(
+                "frozen_prediction_bundle.reproducibility_complete: "
+                "cannot be true while placeholder_fields is non-empty"
+            )
+        return
+
+    # formal
+    if placeholders:
+        raise ValueError(
+            "frozen_prediction_bundle.placeholder_fields: must be empty for formal"
+        )
+    if zero_fields or (
+        resource_status != "not_applicable"
+        and _is_all_zero(resource_sha, length=_SHA256_HEX_LEN)
+    ):
+        raise ValueError(
+            "frozen_prediction_bundle: formal execution_class rejects "
+            f"all-zero fingerprints: {zero_fields}"
+        )
+    if int(payload.get("repetitions") or 0) < 3:
+        raise ValueError(
+            "frozen_prediction_bundle.repetitions: must be >= 3 for formal"
+        )
+    dirty = payload.get("working_tree_clean")
+    if dirty is False:
+        raise ValueError(
+            "frozen_prediction_bundle.working_tree_clean: must be true for formal"
+        )
+    if not reproducibility:
+        raise ValueError(
+            "frozen_prediction_bundle.reproducibility_complete: "
+            "must be true for formal"
+        )
+
+
 def validate_bundle(
     payload: Mapping[str, Any] | FrozenPredictionBundle,
     *,
     expected_predictions_path: str | Path | None = None,
     cases_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Validate a FrozenPredictionBundle payload and return a normalized dict.
-
-    Checks schema, producer suite, safety consts, embedded predictions SHA,
-    case/model/variant consistency, and optional sidecar file SHAs.
-    """
+    """Validate a FrozenPredictionBundle payload and return a normalized dict."""
     if isinstance(payload, FrozenPredictionBundle):
         data = payload.to_dict()
     else:
@@ -393,12 +659,17 @@ def validate_bundle(
         _require_hex(data.get(field_name), field=field_name, length=_SHA256_HEX_LEN)
 
     _ensure_prediction_consistency(data)
+    _ensure_frozen_cases(data)
     _ensure_predictions_sha(data)
+    _ensure_cases_sha(data)
+    _ensure_execution_class_policy(data)
 
     if expected_predictions_path is not None:
         verify_file_sha256(expected_predictions_path, data["predictions_sha256"])
     if cases_path is not None:
-        verify_file_sha256(cases_path, data["cases_sha256"])
+        # Sidecar bytes are optional; canonical cases hash is frozen_cases JSON.
+        if data.get("cases_sidecar_sha256"):
+            verify_file_sha256(cases_path, data["cases_sidecar_sha256"])
 
     return data
 
@@ -459,6 +730,7 @@ __all__ = [
     "SCHEMA_PATH",
     "SCHEMA_VERSION",
     "PRODUCER_SUITE_INTERNAL",
+    "FrozenCaseRecord",
     "FrozenPredictionBundle",
     "FrozenPredictionRecord",
     "load_schema",

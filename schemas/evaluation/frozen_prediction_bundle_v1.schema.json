@@ -26,7 +26,12 @@
     "created_at",
     "real_world_execution_allowed",
     "allow_persist",
-    "predictions"
+    "predictions",
+    "execution_class",
+    "placeholder_fields",
+    "reproducibility_complete",
+    "frozen_cases",
+    "resource_bundle_status"
   ],
   "properties": {
     "schema_version": {
@@ -138,7 +143,12 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["case_id", "model", "variant", "repetition"],
+        "required": [
+          "case_id",
+          "model",
+          "variant",
+          "repetition"
+        ],
         "properties": {
           "case_id": {
             "type": "string",
@@ -174,6 +184,116 @@
         },
         "additionalProperties": true
       }
+    },
+    "execution_class": {
+      "enum": [
+        "fixture",
+        "development",
+        "formal"
+      ]
+    },
+    "placeholder_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "reproducibility_complete": {
+      "type": "boolean"
+    },
+    "resource_bundle_status": {
+      "enum": [
+        "present",
+        "not_applicable",
+        "placeholder"
+      ]
+    },
+    "frozen_cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "case_id",
+          "scenario_input",
+          "annotation_level",
+          "metric_eligibility",
+          "gold",
+          "expected_output",
+          "retrieval_context",
+          "resource_references",
+          "metadata"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenario_input": {
+            "type": [
+              "object",
+              "string",
+              "null"
+            ]
+          },
+          "annotation_level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metric_eligibility": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "gold": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "expected_output": {
+            "type": [
+              "object",
+              "string",
+              "null"
+            ]
+          },
+          "retrieval_context": {
+            "type": [
+              "array",
+              "object",
+              "null"
+            ]
+          },
+          "resource_references": {
+            "type": [
+              "array",
+              "object",
+              "null"
+            ]
+          },
+          "metadata": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "cases_sidecar_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cases_sidecar_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   }
 }

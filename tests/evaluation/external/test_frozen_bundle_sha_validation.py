@@ -46,13 +46,21 @@ def test_verify_file_sha256_mismatch(tmp_path: Path) -> None:
         verify_file_sha256(target, "f" * 64)
 
 
-def test_cases_path_sha_mismatch_fails(tmp_path: Path) -> None:
+def test_cases_sha_mismatch_against_frozen_cases_fails() -> None:
     payload = _fixture_payload()
-    cases = tmp_path / "cases.json"
-    cases.write_text('[{"case_id":"FPB_CASE_001"}]\n', encoding="utf-8")
-    assert sha256_file(cases) != payload["cases_sha256"]
+    payload["cases_sha256"] = "a" * 64
+    with pytest.raises(ValueError, match="cases_sha256"):
+        validate_bundle(payload)
+
+
+def test_cases_sidecar_sha_mismatch_fails(tmp_path: Path) -> None:
+    payload = _fixture_payload()
+    sidecar = tmp_path / "cases.jsonl"
+    sidecar.write_text('{"case_id":"FPB_CASE_001"}\n', encoding="utf-8")
+    payload["cases_sidecar_path"] = sidecar.name
+    payload["cases_sidecar_sha256"] = "f" * 64
     with pytest.raises(ValueError, match="sha256 mismatch"):
-        validate_bundle(payload, cases_path=cases)
+        validate_bundle(payload, cases_path=sidecar)
 
 
 def test_expected_predictions_path_sha_mismatch_fails(tmp_path: Path) -> None:
@@ -62,28 +70,15 @@ def test_expected_predictions_path_sha_mismatch_fails(tmp_path: Path) -> None:
         json.dumps(payload["predictions"], ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
-    # File bytes differ from canonical predictions_sha256 (embedded array hash).
     assert sha256_file(predictions_file) != payload["predictions_sha256"]
     with pytest.raises(ValueError, match="sha256 mismatch"):
         validate_bundle(payload, expected_predictions_path=predictions_file)
 
 
-def test_cases_path_accepts_matching_sha(tmp_path: Path) -> None:
+def test_cases_sha_matches_canonical_frozen_cases() -> None:
     payload = _fixture_payload()
-    cases_payload = [{"case_id": "FPB_CASE_001"}, {"case_id": "FPB_CASE_002"}]
-    cases = tmp_path / "cases.json"
-    # Write exact canonical JSON bytes so file SHA matches cases_sha256.
-    cases.write_bytes(
-        json.dumps(
-            cases_payload,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        ).encode("utf-8")
-    )
-    assert sha256_file(cases) == payload["cases_sha256"]
-    assert sha256_json(cases_payload) == payload["cases_sha256"]
-    validated = validate_bundle(payload, cases_path=cases)
+    assert sha256_json(payload["frozen_cases"]) == payload["cases_sha256"]
+    validated = validate_bundle(payload)
     assert validated["cases_sha256"] == payload["cases_sha256"]
 
 

@@ -10,7 +10,7 @@
   "provider_catalog_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
   "capability_manifest_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
   "prompt_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
-  "cases_sha256": "d22e19f76c0ae16e309df63205b7ede78c43f7736cccaebf4ac4f9af5a793446",
+  "cases_sha256": "dca983e2654afcc9e0de8100e4965bc7a5f08285850ce70e2de6aefd5e5d536f",
   "predictions_sha256": "0e89e12e42bae8db241656b43fd8894ceb7bb8b18bc788e682ce002b7fbfc36f",
   "case_ids": [
     "FPB_CASE_001",
@@ -49,5 +49,49 @@
       "real_world_execution_allowed": false,
       "allow_persist": false
     }
-  ]
+  ],
+  "frozen_cases": [
+    {
+      "case_id": "FPB_CASE_001",
+      "scenario_input": {
+        "scenario": "Fixture HITL case for bundle materialization.",
+        "language": "en"
+      },
+      "annotation_level": "connectivity_only",
+      "metric_eligibility": {
+        "action_exact_match": false
+      },
+      "gold": null,
+      "expected_output": null,
+      "retrieval_context": null,
+      "resource_references": null,
+      "metadata": {
+        "fixture": true,
+        "label_source": "synthetic_development"
+      }
+    },
+    {
+      "case_id": "FPB_CASE_002",
+      "scenario_input": {
+        "scenario": "Fixture evacuation briefing case.",
+        "language": "en"
+      },
+      "annotation_level": "connectivity_only",
+      "metric_eligibility": {
+        "action_exact_match": false
+      },
+      "gold": null,
+      "expected_output": null,
+      "retrieval_context": null,
+      "resource_references": null,
+      "metadata": {
+        "fixture": true,
+        "label_source": "synthetic_development"
+      }
+    }
+  ],
+  "execution_class": "fixture",
+  "placeholder_fields": [],
+  "reproducibility_complete": false,
+  "resource_bundle_status": "not_applicable"
 }
