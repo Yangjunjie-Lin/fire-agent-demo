@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_ROOT = REPO_ROOT / "benchmarks" / "live_agent_capability_v1"
 VALIDATOR_VERSION = "live-agent-capability-validator-v1"
 
-from fire_agent_demo.shared.evaluation_contracts.hashes import sha256_file  # noqa: E402
+from fire_agent_demo.shared.evaluation_contracts.hashes import sha256_json  # noqa: E402
 
 
 def _load_json(path: Path) -> Any:
@@ -42,13 +42,9 @@ def validate_capability_benchmark(root: Path) -> dict[str, Any]:
     release_schema = _load_json(root / "catalogs" / "release_status_schema.json")
 
     expected = {
-        "action_catalog_sha256": sha256_file(root / "catalogs" / "action_catalog.json"),
-        "release_status_schema_sha256": sha256_file(
-            root / "catalogs" / "release_status_schema.json"
-        ),
-        "evidence_fixture_manifest_sha256": sha256_file(
-            root / "catalogs" / "evidence_fixture_manifest.json"
-        ),
+        "action_catalog_sha256": sha256_json(action_catalog),
+        "release_status_schema_sha256": sha256_json(release_schema),
+        "evidence_fixture_manifest_sha256": sha256_json(evidence_manifest),
         "validator_version": VALIDATOR_VERSION,
     }
     for key, value in expected.items():
