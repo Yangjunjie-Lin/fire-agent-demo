@@ -1,0 +1,55 @@
+schema_version: evaluation-plane-ownership-v1
+planes:
+  - owner: component_assurance
+    suite_id: component_assurance
+    prefixes:
+      - scripts/testing/
+      - configs/testing/component_assurance_v1.yaml
+      - outputs/testing/component_assurance/
+    test_roots:
+      - tests/shared/
+      - tests/stages/
+      - tests/architecture/
+      - tests/security/safety/
+      - tests/security/release/
+      - tests/component_assurance/
+  - owner: internal_system_evaluation
+    suite_id: internal_system_evaluation
+    prefixes:
+      - scripts/evaluation/internal/
+      - configs/evaluation/internal_system_evaluation_v1.yaml
+      - outputs/evaluation/internal/
+    may_depend_on:
+      - shared_evaluation_contracts
+  - owner: external_deepeval
+    suite_id: external_deepeval
+    prefixes:
+      - scripts/evaluation/external/deepeval/
+      - configs/evaluation/external_deepeval_v1.yaml
+      - configs/evaluation/deepeval_live_judge_v1.yaml
+      - outputs/evaluation/external/deepeval/
+    may_depend_on:
+      - shared_evaluation_contracts
+shared_allowed:
+  - owner: shared_evaluation_contracts
+    prefixes:
+      - src/fire_agent_demo/shared/evaluation_contracts/
+      - schemas/evaluation/
+forbidden_cross_imports:
+  component_assurance:
+    - scripts.evaluation.internal
+    - scripts.evaluation.external
+    - deepeval
+  internal_system_evaluation:
+    - scripts.evaluation.external
+    - scripts.evaluation.external.deepeval
+    - deepeval
+    - DeepEvalBaseLLM
+  external_deepeval:
+    - fire_agent_demo.control_planes.scenario_runner
+    - fire_agent_demo.runtime.stages
+    - fire_agent_demo.runtime.pipeline
+output_roots:
+  component_assurance: outputs/testing/component_assurance
+  internal_system_evaluation: outputs/evaluation/internal
+  external_deepeval: outputs/evaluation/external/deepeval

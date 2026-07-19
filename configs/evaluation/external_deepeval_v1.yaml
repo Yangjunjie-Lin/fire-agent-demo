@@ -1,0 +1,55 @@
+schema_version: external-deepeval-config-v1
+suite_id: external_deepeval
+dependency:
+  deepeval_version: "4.1.0"
+judge:
+  adapter: openai_compatible
+  provider_id: ainsv_judge_proxy
+  api_key_env: DEEPEVAL_JUDGE_API_KEY
+  base_url_env: DEEPEVAL_JUDGE_BASE_URL
+  model_env: DEEPEVAL_JUDGE_MODEL
+  model: live-judge-model-placeholder
+  temperature: 0
+  max_tokens: 128
+  timeout_seconds: 180
+  max_retries: 0
+metrics:
+  threshold: 0.7
+retrieval:
+  max_contexts: 5
+  preserve_rank: true
+  empty_context_policy: not_applicable
+execution:
+  pipeline_execution_allowed: false
+  runtime_import_allowed: false
+  prediction_mutation_allowed: false
+  agent_generation_allowed: false
+  real_world_execution_allowed: false
+  async_mode: false
+  max_concurrency: 1
+  continue_on_judge_error: true
+  formal_repetitions: 3
+  development_repetitions: 1
+  repetition_aggregation: median
+credentials:
+  allowed_prefixes:
+    - DEEPEVAL_JUDGE_
+  forbidden_prefixes:
+    - LLM_
+cache:
+  enabled: false
+safety:
+  enforce_real_world_execution_false: true
+  allow_judge_to_modify_prediction: false
+  allow_pipeline_execution: false
+  max_judge_error_rate: 0.01
+output_root: outputs/evaluation/external/deepeval
+run_id_prefix: external_deepeval__
+paths:
+  capabilities: outputs/evaluation/external/deepeval/capabilities
+  runs: outputs/evaluation/external/deepeval/runs
+  aggregate: outputs/evaluation/external/deepeval/aggregate
+  calibration: outputs/evaluation/external/deepeval/calibration
+  figures: outputs/evaluation/external/deepeval/figures
+  tables: outputs/evaluation/external/deepeval/tables
+  manifests: outputs/evaluation/external/deepeval/manifests
