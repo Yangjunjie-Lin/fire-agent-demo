@@ -170,3 +170,10 @@ Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `
 | Formal artifact freeze | `reproduce_paper_artifacts.py` under `fireagent_bench/` |
 | Real-world execution | Disabled |
 | Foundation-model training | Out of scope |
+
+Evaluation planes are semantically isolated: Internal owns deterministic
+full-system metrics and FrozenPredictionBundle production; External consumes
+validated bundles and computes Judge-only metrics. Canonical External evaluation
+is Bundle-only, aggregation is run-index-only, provenance hashes are bound to
+real assets for development/formal bundles, and model-family comparisons are
+registry-derived.

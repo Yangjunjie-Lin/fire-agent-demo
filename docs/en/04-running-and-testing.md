@@ -63,3 +63,8 @@ validates and reads that bundle only on the External plane, remains outside the
 runtime authority chain, and writes to `outputs/evaluation/external/deepeval/`.
 Use `aggregate` followed by `plot` to reproduce tables and figures from frozen
 CSVs. Stages in one workflow share a `RunBudgetLedger`.
+
+The canonical External `evaluate` command accepts `--bundle` only. Raw
+`--cases`/`--predictions` inputs belong to the development fixture compatibility
+CLI and cannot select a live Judge. Run `validate_external_outputs.py` after
+aggregate and plot; run `validate_internal_outputs.py` after Internal aggregate.

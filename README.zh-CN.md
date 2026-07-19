@@ -162,3 +162,9 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 | 正式 artifact freeze | `fireagent_bench/reproduce_paper_artifacts.py` |
 | 真实世界执行 | 禁用 |
 | 基础模型训练 | 不在范围 |
+
+三套评估平面保持语义隔离：Internal 独占完整系统的确定性指标和
+`FrozenPredictionBundle` 生产；External 只消费已校验的 bundle 并计算 Judge-only
+指标。Canonical External Evaluation is Bundle-only，aggregate 只读取 run index；
+development/formal provenance hash 必须绑定真实资产，model-family 比较必须来自显式
+registry。

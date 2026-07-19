@@ -154,3 +154,11 @@ denominators; External workflows report artifact-only DeepEval Judge scores.
 Neither plane treats Judge scores as ground-truth accuracy. No provider alias is
 reported as an official model identity, and no production or real-world readiness
 claim is made.
+
+Internal aggregation owns deterministic system metrics and ignores the External
+output tree. External aggregation owns Judge-only metrics and discovers results
+only through `deepeval_run_index.json`; it cannot recompute action, Safety, HITL,
+or release correctness. The canonical External CLI is FrozenPredictionBundle-only.
+Development/formal bundles require file-bound provenance fingerprints, and model
+families are resolved from the explicit project registry rather than string
+prefix heuristics.

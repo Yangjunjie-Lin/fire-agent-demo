@@ -41,3 +41,19 @@ canonical offline assurance commands remain in
 These planes produce development and research evidence only. They are not
 firefighter-expert Gold, paper-ready empirical validation by themselves,
 production validation, or formal verification.
+
+## Final isolation rules
+
+- Internal owns full-pipeline execution, deterministic action/Safety/HITL/release
+  metrics, and FrozenPredictionBundle production. It never reads Judge artifacts.
+- External consumes a validated FrozenPredictionBundle and computes Judge-only
+  metrics. It never recomputes FireAgent action, Safety, HITL, or release decisions.
+- External aggregation resolves every run exclusively through
+  `manifests/deepeval_run_index.json`; directory discovery is not a fallback.
+- The canonical External `evaluate` command requires `--bundle`. Raw cases and
+  predictions are development fixtures only and can use only the mock Judge.
+- Development and formal bundles bind hashes to real provenance assets. A
+  non-zero digest is not sufficient when it is not derived from a real asset.
+- Model-family relationships come from
+  `configs/providers/model_family_registry_v1.yaml`; unknown or ambiguous
+  identities produce `null` comparisons rather than inferred prefixes.

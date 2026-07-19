@@ -146,3 +146,11 @@ are not fully validated; `max` is provider-specific; Judge scores are not
 firefighter-expert Gold; same-family Judge bias may remain; development runs are
 not formal experiments; live availability can change; connectivity smoke is not
 action accuracy; and no production or real-world validation is claimed.
+
+Canonical External evaluation is Bundle-only. Its evaluator validates and
+materializes read-only cases and predictions from the bundle, verifies the
+bundle again after scoring, and records runs in `deepeval_run_index.json`.
+Aggregation reads only those indexed runs. Model-family bias metadata is
+registry-derived, never inferred from model-id string prefixes. Development and
+formal exports require real runtime config, provider catalog, capability, prompt,
+and case assets; placeholder fingerprints are fixture-only.
