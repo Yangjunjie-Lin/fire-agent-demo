@@ -51,20 +51,21 @@ def _materialize_bundle_artifacts(
     cases_path = materialize_dir / "cases.jsonl"
     predictions_path = materialize_dir / "predictions.jsonl"
 
-    case_ids = list(bundle.get("case_ids") or [])
+    frozen_cases = list(bundle.get("frozen_cases") or [])
+    if not frozen_cases:
+        raise ValueError("FrozenPredictionBundle.frozen_cases is required")
+
     with cases_path.open("w", encoding="utf-8") as handle:
-        for case_id in case_ids:
-            handle.write(
-                json.dumps(
-                    {
-                        "case_id": case_id,
-                        "input": {"scenario": f"frozen_bundle_case:{case_id}"},
-                        "annotation_level": "connectivity_only",
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n"
-            )
+        for case in frozen_cases:
+            if not isinstance(case, dict):
+                continue
+            handle.write(json.dumps(case, ensure_ascii=False) + "\n")
+
+    cases_by_id = {
+        str(case.get("case_id") or ""): case
+        for case in frozen_cases
+        if isinstance(case, dict)
+    }
 
     with predictions_path.open("w", encoding="utf-8") as handle:
         for row in bundle.get("predictions") or []:
@@ -74,17 +75,15 @@ def _materialize_bundle_artifacts(
             model = str(row.get("model") or "")
             variant = str(row.get("variant") or "")
             actual_output = str(row.get("actual_output") or "")
+            frozen_case = cases_by_id.get(case_id) or {}
+            scenario = frozen_case.get("scenario_input")
             payload: dict[str, Any] = {
                 "schema_version": "live-agent-prediction-v1",
                 "case_id": case_id,
                 "model": model,
                 "variant": variant,
                 "repetition": int(row.get("repetition") or 1),
-                "input_case": {
-                    "case_id": case_id,
-                    "input": {"scenario": f"frozen_bundle_case:{case_id}"},
-                    "annotation_level": "connectivity_only",
-                },
+                "input_case": frozen_case,
                 "external_prediction": {
                     "schema_version": "fireagent-external-prediction-v1",
                     "case_id": case_id,
@@ -99,14 +98,20 @@ def _materialize_bundle_artifacts(
                     },
                     "metadata": {"producer_suite": bundle.get("producer_suite")},
                 },
-                "llm_status": str(row.get("llm_status") or "ok"),
-                "fallback_used": bool(row.get("fallback_used") or False),
+                "actual_output": actual_output,
                 "real_world_execution_allowed": False,
                 "allow_persist": False,
             }
+            if isinstance(scenario, dict):
+                payload["input_case"] = {
+                    **frozen_case,
+                    "input": scenario,
+                }
             handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
 
-    verify_file_sha256(bundle_path, start_sha)
+    end_sha = sha256_file(bundle_path)
+    if end_sha != start_sha:
+        raise ValueError("FrozenPredictionBundle mutated during materialization")
     return cases_path, predictions_path, start_sha
 
 
@@ -167,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         raise
 
-    from scripts.evaluation.live_models.run_frozen_deepeval import (  # noqa: WPS433
+    from scripts.evaluation.external.deepeval.evaluation.run_deepeval_core import (  # noqa: WPS433
         run_frozen_deepeval,
     )
 

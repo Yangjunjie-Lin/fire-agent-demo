@@ -78,26 +78,14 @@ def _apply_budget_to_argv(argv: list[str], ledger: RunBudgetLedger) -> list[str]
 def _plot_main(argv: list[str] | None = None) -> int:
     refuse_forbidden_imports()
     parser = argparse.ArgumentParser(description="Plot external aggregate CSVs")
-    parser.add_argument("--input", default=str(DEFAULT_OUTPUT_ROOT / "aggregate"))
+    parser.add_argument("--input", default=str(DEFAULT_OUTPUT_ROOT / "tables"))
     args = parser.parse_args(argv)
-    script = (
-        REPO_ROOT / "scripts" / "evaluation" / "live_models" / "plot_capability_results.py"
+    from scripts.evaluation.external.deepeval.plotting.plot_external_results import (  # noqa: WPS433
+        plot_capability_results,
     )
-    env = dict(os.environ)
-    src = str(REPO_ROOT / "src")
-    current = env.get("PYTHONPATH")
-    env["PYTHONPATH"] = (
-        os.pathsep.join((str(REPO_ROOT), src, current))
-        if current
-        else os.pathsep.join((str(REPO_ROOT), src))
-    )
-    completed = subprocess.run(
-        [sys.executable, str(script), "--input", args.input, "--plane", "external"],
-        cwd=REPO_ROOT,
-        env=env,
-        check=False,
-    )
-    return int(completed.returncode)
+
+    plot_capability_results(args.input, plane="external")
+    return 0
 
 
 def _calibrate_main(argv: list[str] | None = None) -> int:

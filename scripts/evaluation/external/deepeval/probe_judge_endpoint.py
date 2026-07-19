@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shim: Judge endpoint probe for the external DeepEval plane."""
+"""Canonical Judge endpoint probe for External DeepEval evaluation."""
 
 from __future__ import annotations
 
@@ -15,13 +15,15 @@ for _candidate in (_REPO_ROOT, _SRC_ROOT):
 
 import argparse
 from pathlib import Path
-import sys
 
 from scripts.evaluation.external.deepeval._bootstrap import REPO_ROOT
 from scripts.evaluation.external.deepeval._isolation import (
     refuse_agent_credentials,
     refuse_forbidden_imports,
     resolve_judge_model,
+)
+from scripts.evaluation.external.deepeval.capabilities.probe_judge_endpoint import (
+    probe_judge_endpoint,
 )
 
 
@@ -34,6 +36,26 @@ DEFAULT_OUTPUT = (
     / "capabilities"
     / "judge_endpoint_capabilities.json"
 )
+
+EXIT_CODE_BY_STATUS = {
+    "resolved": 0,
+    "dry_run": 0,
+    "judge_model_unresolved": 2,
+    "both_protocols_unresolved": 3,
+    "unresolved": 3,
+    "authentication_failure": 4,
+    "malformed_config": 5,
+    "budget_exhausted": 6,
+}
+
+
+def _exit_code_for_result(result: dict) -> int:
+    status = str(result.get("exit_status") or result.get("protocol_result") or "")
+    if status in EXIT_CODE_BY_STATUS:
+        return EXIT_CODE_BY_STATUS[status]
+    if result.get("selected_adapter"):
+        return 0
+    return 3
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -61,23 +83,31 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         raise
 
-    # Import only after credential/isolation checks.
-    from scripts.evaluation.live_models.probe_judge_endpoint import (  # noqa: WPS433
-        probe_judge_endpoint,
-    )
-
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    result = probe_judge_endpoint(
-        output=args.output,
-        judge_model=model,
-        dry_run=args.dry_run,
-        resume=args.resume,
-        confirm_paid_run=args.confirm_paid_run,
-        max_requests=args.max_requests,
-        max_total_tokens=args.max_total_tokens,
-        stop_after_failures=args.stop_after_failures,
-    )
-    return 2 if result.get("protocol_result") == "judge_model_unresolved" else 0
+    try:
+        result = probe_judge_endpoint(
+            output=args.output,
+            judge_model=model,
+            dry_run=args.dry_run,
+            resume=args.resume,
+            confirm_paid_run=args.confirm_paid_run,
+            max_requests=args.max_requests,
+            max_total_tokens=args.max_total_tokens,
+            stop_after_failures=args.stop_after_failures,
+        )
+    except ValueError as exc:
+        message = str(exc).lower()
+        if "malformed" in message or "configuration" in message:
+            print("malformed_config", file=sys.stderr)
+            return 5
+        raise
+    except RuntimeError as exc:
+        message = str(exc).lower()
+        if "budget" in message or "exhausted" in message:
+            print("budget_exhausted", file=sys.stderr)
+            return 6
+        raise
+    return _exit_code_for_result(result)
 
 
 if __name__ == "__main__":
