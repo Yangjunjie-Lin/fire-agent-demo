@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/evaluation/frozen_prediction_bundle_v1.schema.json",
+  "title": "Frozen Prediction Bundle v1",
+  "description": "Versioned, SHA-sealed prediction artifact bridging Internal System Evaluation to External DeepEval. Contract-only; no execution semantics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bundle_id",
+    "producer_suite",
+    "producer_head_sha",
+    "producer_base_sha",
+    "dataset_sha256",
+    "resource_bundle_sha256",
+    "runtime_config_sha256",
+    "provider_catalog_sha256",
+    "capability_manifest_sha256",
+    "prompt_sha256",
+    "cases_sha256",
+    "predictions_sha256",
+    "case_ids",
+    "models",
+    "variants",
+    "repetitions",
+    "created_at",
+    "real_world_execution_allowed",
+    "allow_persist",
+    "predictions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "frozen-prediction-bundle-v1"
+    },
+    "bundle_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "producer_suite": {
+      "const": "internal_system_evaluation",
+      "description": "Only Internal System Evaluation may produce this bundle."
+    },
+    "producer_head_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "producer_base_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "dataset_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "resource_bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "runtime_config_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "provider_catalog_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "capability_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "prompt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "cases_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "predictions_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "case_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "repetitions": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "real_world_execution_allowed": {
+      "const": false
+    },
+    "allow_persist": {
+      "const": false
+    },
+    "agent_provider_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent_model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent_variant": {
+      "type": "string",
+      "minLength": 1
+    },
+    "predictions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["case_id", "model", "variant", "repetition"],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variant": {
+            "type": "string",
+            "minLength": 1
+          },
+          "repetition": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "actual_output": {
+            "type": "string"
+          },
+          "external_prediction": {
+            "type": "object"
+          },
+          "real_world_execution_allowed": {
+            "const": false
+          },
+          "allow_persist": {
+            "const": false
+          },
+          "metadata": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}
