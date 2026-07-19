@@ -60,7 +60,7 @@ jobs:
             tests/evaluation/test_gold_empty_vs_unavailable.py \
             -q
 
-  architecture-consolidation:
+  current-feature-regression:
     needs: architecture-and-unit
     runs-on: ubuntu-latest
     steps:
@@ -76,13 +76,6 @@ jobs:
         run: |
           git fetch origin develop --depth=0 || git fetch origin develop
           echo "BASE_SHA=$(git merge-base HEAD origin/develop)" >> "$GITHUB_ENV"
-      - name: Restore frozen develop behavior baseline
-        run: |
-          mkdir -p outputs/architecture_consolidation
-          git checkout dd83df37863b76e29ef98fb55cfaab126c817966 -- outputs/architecture_convergence_m4/baseline
-          rm -rf outputs/architecture_consolidation/baseline
-          cp -a outputs/architecture_convergence_m4/baseline \
-            outputs/architecture_consolidation/baseline
       - name: Validate canonical architecture
         run: |
           python scripts/maintenance/check_canonical_architecture.py
@@ -92,33 +85,34 @@ jobs:
           python scripts/maintenance/check_documentation_links.py
           python scripts/maintenance/check_documentation_content.py
           python scripts/maintenance/check_canonical_naming.py
-      - name: Validate migration and behavior equivalence
+      - name: Current feature test regression gate
         run: |
-          python scripts/maintenance/generate_test_consolidation_manifest.py \
-            --baseline-sha "$BASE_SHA"
+          python scripts/maintenance/check_current_test_regression.py \
+            --base-sha "$BASE_SHA"
+      - name: Validate behavior equivalence against merge-base
+        run: |
           python scripts/maintenance/compare_architecture_behavior.py \
             --baseline-sha "$BASE_SHA" \
             --smoke
-          python scripts/maintenance/generate_final_migration_manifest.py \
-            --base origin/develop \
-            --require-behavior-report
       - name: Validate canonical CLIs
         run: |
           python scripts/run_scenario.py --help
           python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --help
           python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --help
           python scripts/resource_admin/build_resource_index.py --help
-      - name: Upload architecture consolidation evidence
+      - name: Upload current feature regression evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: architecture-consolidation-${{ github.sha }}
-          path: outputs/architecture_consolidation/
+          name: current-feature-regression-${{ github.sha }}
+          path: |
+            outputs/test_regression/
+            outputs/architecture_consolidation/
           if-no-files-found: warn
           retention-days: 14
 
   full-pipeline-security:
-    needs: [architecture-and-unit, architecture-consolidation]
+    needs: [architecture-and-unit, current-feature-regression]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -268,7 +262,7 @@ jobs:
           retention-days: 14
 
   full-tests-and-manifest:
-    needs: [architecture-and-unit, architecture-consolidation, full-pipeline-security, evaluation-smoke, safety-assurance, output-assurance]
+    needs: [architecture-and-unit, current-feature-regression, full-pipeline-security, evaluation-smoke, safety-assurance, output-assurance]
     runs-on: ubuntu-latest
     env:
       CHECKOUT_COMMIT_SHA: ${{ github.sha }}
@@ -405,7 +399,7 @@ jobs:
     if: always()
     needs:
       - architecture-and-unit
-      - architecture-consolidation
+      - current-feature-regression
       - full-pipeline-security
       - evaluation-smoke
       - full-tests-and-manifest
