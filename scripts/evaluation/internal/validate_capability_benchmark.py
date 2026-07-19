@@ -15,6 +15,10 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_ROOT = REPO_ROOT / "benchmarks" / "live_agent_capability_v1"
 VALIDATOR_VERSION = "live-agent-capability-validator-v1"
 
+SRC_ROOT = REPO_ROOT / "src"
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
+
 from fire_agent_demo.shared.evaluation_contracts.hashes import sha256_json  # noqa: E402
 
 
@@ -178,8 +182,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", default=str(DEFAULT_ROOT))
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
-    if str(REPO_ROOT / "src") not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT / "src"))
     report = validate_capability_benchmark(Path(args.root))
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report["ok"] else 1
