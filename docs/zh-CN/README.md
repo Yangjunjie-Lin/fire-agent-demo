@@ -15,4 +15,7 @@
 
 详细评测协议保留在 [evaluation/](evaluation/README.md)。技术设计说明见 [`../design/`](../design/) 与 [`../control-planes/`](../control-planes/)；中文对等目录为 [`design/`](design/) 与 [`control-planes/`](control-planes/)。架构演进历史只在 [`../research/architecture-evolution-history.md`](../research/architecture-evolution-history.md) 中保留。
 
+三套评估平面所有权：[`../design/three-evaluation-planes.md`](../design/three-evaluation-planes.md)。
+在线模型接入设计：[`design/在线模型接入与能力评估.md`](design/在线模型接入与能力评估.md)。
+
 本项目不训练或微调基础大语言模型。`real_world_execution_allowed=false`、`allow_persist=false`，development gate 中 `paid_api_calls=0`。

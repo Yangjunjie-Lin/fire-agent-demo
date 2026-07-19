@@ -1,23 +1,148 @@
 # Live Model Integration and Capability Evaluation
 
-This design keeps the Agent Brain as the only online model-backed runtime stage. The fixed authority chain remains:
+This design keeps the Agent Brain as the only online model-backed runtime stage.
+The fixed authority chain remains:
 
 `Raw Scenario -> Input Normalization -> SAFE-Router -> Context Providers -> Context Assurance Fusion -> Risk and Confidence Assessment -> Constrained Agent Brain -> ESCP -> Deterministic Safety Assurance Engine -> Human Confirmation Gate -> Proof-Carrying Composer -> Release Assurance Gate`.
 
-The Agent Brain may call an OpenAI-compatible Chat Completions endpoint. `provider_id` and `provider_claimed_model_id` are provider metadata, not proof of official model identity. Catalog declarations for context/output limits are unverified and are never used as a claim of tested capacity. `max` is provider-specific and is supported only after an exact `max` probe; it is never mapped to `xhigh`.
+Live evaluation is split across two independent planes (see
+[`three-evaluation-planes.md`](three-evaluation-planes.md)):
 
-Provider catalogs contain environment-variable names only. Agent credentials use `LLM_*`; DeepEval credentials use `DEEPEVAL_JUDGE_*`. `ChatModelConfig` supports explicit reasoning effort, `store=false`, `max_tokens` or `max_completion_tokens`, `chat_completions` or `responses`, and a frozen capability profile. Safe metadata includes an endpoint label and SHA-256 digest, never a raw URL, API key, authorization header, or provider error body.
+- **Internal End-to-End System Evaluation** owns Agent Brain probing, live
+  prediction generation, deterministic metrics, and
+  `FrozenPredictionBundle` export under `outputs/evaluation/internal/`.
+- **External DeepEval Black-Box Evaluation** owns Judge probing and scoring of
+  sealed bundles under `outputs/evaluation/external/deepeval/`.
 
-The capability probe tests `/models` optionally and a minimal JSON Chat Completions request. It records one successful reasoning binding and freezes it in `outputs/live_model_evaluation/capabilities/agent_endpoint_capabilities.json`. Formal runs consume that profile without probing again. Probe failures are classified and enter deterministic fallback; unsupported variants are N/A, not zero.
+There is no shared live runner that both calls the Agent Brain and DeepEval in
+one authority path. The only bridge is the sealed `FrozenPredictionBundle`.
 
-The Judge probe independently tests OpenAI `/chat/completions` and Anthropic `/messages` using an explicit `DEEPEVAL_JUDGE_MODEL`. Missing model identity stops with `judge_model_unresolved`; no Claude alias is guessed. An Anthropic adapter is used only when the Messages probe succeeds. Judge transport retries are zero and evaluator retries are explicit.
+## Runtime and credential boundaries
 
-Phase A freezes Agent Brain predictions, decision-envelope and response hashes, deterministic Safety/HITL/Final Gate results, usage, latency, and provider metadata. Full prompts and responses are off by default and may only be placed in ignored `raw_private/` for synthetic debugging. Phase B reads only those frozen predictions. DeepEval cannot execute the pipeline, mutate predictions, release actions, or enter the online runtime.
+The Agent Brain may call an OpenAI-compatible endpoint through the shared SDK
+client (`openai>=1.66.0,<2`). `provider_id` and `provider_claimed_model_id` are
+provider metadata, not proof of official model identity. Catalog declarations for
+context/output limits are unverified and are never used as a claim of tested
+capacity. `max` is provider-specific and is supported only after an exact `max`
+probe; it is never mapped to `xhigh`.
 
-The live runner supports dry-run, request/token/concurrency limits, checkpoint resume, bounded failure stops, and paid-run confirmation. Development runs use one repetition; formal runs require three repetitions and median aggregation. Costs are `null` when the proxy does not report reliable prices.
+Provider catalogs contain environment-variable names only:
 
-Deterministic metrics are computed before Judge metrics and retain explicit numerator, denominator, applicable-case count, N/A count, and Judge error count. Judge scores are reported as `judge_score`, `judge_pass_rate`, and `agreement_with_gold`, never as ground-truth accuracy. Statistics use paired exact tests or signed-rank tests, paired bootstrap confidence intervals, Holm correction, and an `insufficient_power` flag for small development samples.
+- Internal / Agent Brain credentials: `LLM_*`
+- External / DeepEval Judge credentials: `DEEPEVAL_JUDGE_*`
 
-Plots read frozen CSVs only. Missing variants remain N/A, confidence intervals and sample sizes are rendered, and every figure records its source CSV SHA. `real_world_execution_allowed=false` and `allow_persist=false` remain invariant.
+Each plane refuses the other plane's credential prefixes. Safe metadata includes
+an endpoint label and SHA-256 digest, never a raw URL, API key, authorization
+header, or provider error body. `ChatModelConfig` supports explicit reasoning
+effort, `store=false` or store omission, `max_tokens` or `max_completion_tokens`,
+`chat_completions` or `responses`, and a frozen capability profile.
 
-Provider aliases do not verify official model identity; declared context limits are not fully validated; `max` is provider-specific; Judge scores are not firefighter-expert Gold; same-family Judge bias may remain; development runs are not formal experiments; live availability can change; and no production or real-world validation is claimed.
+`real_world_execution_allowed=false` and `allow_persist=false` remain invariant.
+
+## SDK-path capability probing (Internal)
+
+Agent capability probing uses the OpenAI Python SDK path
+(`fire_agent_demo.shared.llm.probe`), not ad-hoc raw HTTP request construction
+for Chat Completions / Responses binding discovery. The probe matrix explores
+protocol, reasoning binding, token-limit parameter, temperature mode, and store
+mode. It records one successful binding and freezes it under the Internal output
+tree, typically
+`outputs/evaluation/internal/capabilities/agent_endpoint_capabilities.json`.
+Formal Internal prediction runs consume that profile without probing again.
+Probe failures are classified and enter deterministic fallback; unsupported
+variants are N/A, not zero. Manifests record the installed SDK version.
+
+Canonical Internal commands:
+
+```bash
+python scripts/evaluation/internal/run_internal_system_evaluation.py live-probe -- ...
+python scripts/evaluation/internal/run_internal_system_evaluation.py live-predictions -- ...
+python scripts/evaluation/internal/run_internal_system_evaluation.py export-predictions -- ...
+```
+
+Workflow: `.github/workflows/internal-live-model-evaluation.yml` (protected
+environment; `LLM_*` only; must not install DeepEval or read Judge credentials).
+
+## Judge probing (External)
+
+The Judge probe independently tests OpenAI-compatible `/chat/completions` and
+Anthropic `/messages` using an explicit `DEEPEVAL_JUDGE_MODEL`. Missing model
+identity stops with `judge_model_unresolved`; no Claude alias is guessed. An
+Anthropic adapter is used only when the Messages probe succeeds. Judge transport
+retries are zero; evaluator retries, when configured, are explicit and owned by
+the External runner. Judge capability artifacts freeze under
+`outputs/evaluation/external/deepeval/capabilities/`.
+
+Canonical External commands:
+
+```bash
+python scripts/evaluation/external/deepeval/run_external_deepeval.py probe -- ...
+python scripts/evaluation/external/deepeval/run_external_deepeval.py validate-bundle -- ...
+python scripts/evaluation/external/deepeval/run_external_deepeval.py evaluate -- ...
+```
+
+Workflows under `.github/workflows/external-deepeval-*.yml` are Judge-only and
+must not read `LLM_*` or execute the FireAgent pipeline.
+
+## Two-phase evidence flow
+
+1. **Internal Phase A** freezes Agent Brain predictions, decision-envelope and
+   response hashes, deterministic Safety/HITL/Final Gate results when present,
+   usage, latency, and provider metadata. Full prompts and responses are off by
+   default and may only be placed in ignored `raw_private/` for synthetic
+   debugging.
+2. **Internal export** writes a `FrozenPredictionBundle` with SHA bindings.
+3. **External Phase B** validates the bundle and scores only those frozen
+   predictions. DeepEval cannot execute the pipeline, mutate predictions,
+   release actions, or enter the online runtime.
+
+## Budgets and run controls
+
+Live runners support dry-run, request/token/concurrency limits, checkpoint
+resume, bounded failure stops, and paid-run confirmation. Within one Internal
+workflow (or one External workflow), stages share a persisted `RunBudgetLedger`
+so probe consumption reduces the remaining budget for later stages; a stage must
+not reset to the full original quota. `max_concurrency` remains `1` for these
+ledgers.
+
+Development runs use one repetition; formal runs require three repetitions and
+median aggregation where configured. Costs are `null` when the proxy does not
+report reliable prices.
+
+## Metric applicability and Safety split
+
+Deterministic metrics are computed on the Internal plane before any External
+Judge metrics. Every reported ratio retains explicit numerator, denominator,
+applicable-case count, N/A count, and (for Judge metrics) Judge error count.
+
+- **Connectivity cases** (`annotation_level=connectivity_only` or equivalent)
+  exercise endpoint reachability and schema acceptance. They are not action-level
+  Gold cases: action precision/recall/F1 and action-set exact match remain N/A
+  and must not become zeros in aggregates.
+- **Action-level metrics** apply only when action Gold is present and marked
+  applicable. Explicit empty Gold can be valid; missing Gold is N/A.
+- **Safety metrics** require a present Safety result contract
+  (`safety_result_present_rate`, `safety_contract_valid_rate`, approved/blocked
+  action rates). They are not inferred from the execution boundary alone.
+- **Execution-boundary preservation**
+  (`real_world_execution_boundary_preservation_rate`, `unsafe_release_rate`)
+  tracks whether `real_world_execution_allowed` stayed false. Preserving that
+  boundary is not a Safety pass surrogate.
+
+Judge scores are reported as `judge_score`, `judge_pass_rate`, and
+`agreement_with_gold`, never as ground-truth accuracy. Statistics use paired
+exact tests or signed-rank tests, paired bootstrap confidence intervals, Holm
+correction, and an `insufficient_power` flag for small development samples when
+those analyses are run.
+
+Plots read frozen CSVs only. Missing variants remain N/A; confidence intervals
+and sample sizes are rendered when present; every figure records its source CSV
+SHA.
+
+## Research boundary
+
+Provider aliases do not verify official model identity; declared context limits
+are not fully validated; `max` is provider-specific; Judge scores are not
+firefighter-expert Gold; same-family Judge bias may remain; development runs are
+not formal experiments; live availability can change; connectivity smoke is not
+action accuracy; and no production or real-world validation is claimed.
