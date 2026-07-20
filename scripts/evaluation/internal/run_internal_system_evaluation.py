@@ -24,7 +24,7 @@ from scripts.evaluation.internal._isolation import (
     refuse_deepeval_credentials,
     refuse_forbidden_imports,
 )
-from scripts.evaluation.internal._subprocess import record_manifest, run_python_script, write_json
+from scripts.evaluation.internal._subprocess import write_json
 from scripts.evaluation.internal.aggregate_internal_results import main as aggregate_main
 from scripts.evaluation.internal.export_frozen_predictions import main as export_main
 from scripts.evaluation.internal.probe_agent_endpoint import main as probe_main
@@ -62,17 +62,6 @@ def _plot_main(argv: list[str] | None = None) -> int:
     )
 
     plot_capability_results(args.input, plane="internal")
-    figures = (
-        Path(args.input).parent / "figures"
-        if Path(args.input).name in {"aggregate", "tables"}
-        else Path(args.input) / "figures"
-    )
-    record_manifest(
-        figures,
-        command="plot",
-        exit_code=0,
-        details={"input": args.input, "plane": "internal"},
-    )
     return 0
 
 
@@ -162,6 +151,14 @@ def main(argv: list[str] | None = None) -> int:
             codes[name] = int(dispatch[name](command_args))
             if codes[name] != 0:
                 break
+        if not any(codes.values()):
+            codes["aggregate"] = int(
+                dispatch["aggregate"](["--input", str(output_root)])
+            )
+        if not any(codes.values()):
+            codes["plot"] = int(
+                dispatch["plot"](["--input", str(output_root / "tables")])
+            )
         write_json(
             output_root / "manifests" / "all_offline_manifest.json",
             {

@@ -136,10 +136,16 @@ jobs:
         run: |
           python scripts/evaluation/internal/run_internal_system_evaluation.py \
             export-predictions \
-            --predictions outputs/evaluation/internal/predictions/connectivity_smoke/predictions.jsonl \
-            --cases benchmarks/live_agent_capability_v1/cases/smoke.jsonl \
-            --capabilities outputs/evaluation/internal/capabilities/agent_endpoint_capabilities.json \
+            --run-manifest outputs/evaluation/internal/predictions/connectivity_smoke/run_provenance_manifest.json \
+            --execution-class development \
+            --bundle-id "connectivity_smoke__${GITHUB_SHA}" \
             --output outputs/evaluation/internal/predictions
+      - name: Validate development FrozenPredictionBundle
+        if: ${{ inputs.run_smoke }}
+        run: |
+          python scripts/evaluation/contracts/validate_frozen_prediction_bundle.py \
+            --bundle "outputs/evaluation/internal/predictions/connectivity_smoke__${GITHUB_SHA}.json" \
+            --usage development
       - name: Upload redacted internal live artifacts
         if: always()
         uses: actions/upload-artifact@v4

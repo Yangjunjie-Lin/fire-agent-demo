@@ -61,12 +61,12 @@ jobs:
           python scripts/evaluation/external/deepeval/run_external_deepeval.py \
             aggregate \
             --input outputs/evaluation/external/deepeval
-      - name: Plot mock Judge results
+      - name: Plot mock Judge results with CI
         run: |
           python scripts/evaluation/external/deepeval/run_external_deepeval.py \
             plot \
             --input outputs/evaluation/external/deepeval/tables
-      - name: Validate non-empty external outputs
+      - name: Validate non-empty outputs and CI manifest
         run: |
           python scripts/evaluation/external/deepeval/validate_external_outputs.py \
             --root outputs/evaluation/external/deepeval

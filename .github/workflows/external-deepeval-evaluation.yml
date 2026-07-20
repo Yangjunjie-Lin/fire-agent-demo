@@ -133,12 +133,12 @@ jobs:
             test -f "$candidate"
             echo "BUNDLE_PATH=$candidate" >> "$GITHUB_ENV"
           fi
-      - name: Validate FrozenPredictionBundle
+      - name: Validate provenance-complete FrozenPredictionBundle
         run: |
           test -n "${BUNDLE_PATH:-}"
-          python scripts/evaluation/external/deepeval/run_external_deepeval.py \
-            validate-bundle \
+          python scripts/evaluation/contracts/validate_frozen_prediction_bundle.py \
             --bundle "$BUNDLE_PATH" \
+            --usage external-live \
             --output outputs/evaluation/external/deepeval/manifests/bundle_validation.json
       - name: Probe Judge endpoint
         env:

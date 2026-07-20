@@ -58,10 +58,31 @@ jobs:
           python scripts/evaluation/internal/run_internal_system_evaluation.py \
             aggregate \
             --input outputs/evaluation/internal
-      - name: Validate Internal output plane
+      - name: Plot Internal results with confidence intervals
+        run: |
+          python scripts/evaluation/internal/run_internal_system_evaluation.py \
+            plot \
+            --input outputs/evaluation/internal/tables
+      - name: Validate CI plot manifest
         run: |
           python scripts/evaluation/internal/validate_internal_outputs.py \
             --root outputs/evaluation/internal
+      - name: Build development provenance fixture
+        run: |
+          python scripts/evaluation/internal/build_development_provenance_fixture.py
+      - name: Export development FrozenPredictionBundle
+        run: |
+          python scripts/evaluation/internal/run_internal_system_evaluation.py \
+            export-predictions \
+            --run-manifest outputs/evaluation/internal/predictions/offline_development_contract/run_provenance_manifest.json \
+            --execution-class development \
+            --bundle-id "offline_development_contract__${GITHUB_SHA}" \
+            --output outputs/evaluation/internal/predictions
+      - name: Validate development FrozenPredictionBundle
+        run: |
+          python scripts/evaluation/contracts/validate_frozen_prediction_bundle.py \
+            --bundle "outputs/evaluation/internal/predictions/offline_development_contract__${GITHUB_SHA}.json" \
+            --usage development
       - name: Run internal evaluation contract tests
         run: python -m pytest tests/evaluation/internal -q
       - name: Upload redacted internal evaluation artifacts
