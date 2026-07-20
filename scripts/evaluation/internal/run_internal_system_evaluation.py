@@ -26,6 +26,9 @@ from scripts.evaluation.internal._isolation import (
 )
 from scripts.evaluation.internal._subprocess import write_json
 from scripts.evaluation.internal.aggregate_internal_results import main as aggregate_main
+from scripts.evaluation.internal.build_development_provenance_fixture import (
+    build_fixture as build_development_provenance_fixture,
+)
 from scripts.evaluation.internal.export_frozen_predictions import main as export_main
 from scripts.evaluation.internal.probe_agent_endpoint import main as probe_main
 from scripts.evaluation.internal.run_live_agent_matrix import main as predictions_main
@@ -151,6 +154,11 @@ def main(argv: list[str] | None = None) -> int:
             codes[name] = int(dispatch[name](command_args))
             if codes[name] != 0:
                 break
+        if not any(codes.values()):
+            build_development_provenance_fixture(
+                output_root / "predictions" / "offline_development_contract"
+            )
+            codes["development-provenance-fixture"] = 0
         if not any(codes.values()):
             codes["aggregate"] = int(
                 dispatch["aggregate"](["--input", str(output_root)])
