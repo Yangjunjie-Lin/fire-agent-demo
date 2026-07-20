@@ -127,6 +127,18 @@ def probe_agent_endpoint(
         if not dry_run and not api_key:
             raise ValueError("missing LLM_API_KEY")
         declared_models = dict(catalog.get("models") or {})
+        extra_headers = {
+            str(name): str(value)
+            for name, value in dict(provider.get("extra_headers") or {}).items()
+        }
+        forbidden_headers = {
+            "authorization",
+            "x-api-key",
+            "api-key",
+            "proxy-authorization",
+        }
+        if any(name.lower() in forbidden_headers for name in extra_headers):
+            raise ValueError("provider extra_headers must not contain credentials")
         for model in models:
             if model not in declared_models:
                 raise ValueError(f"model not present in provider catalog: {model}")
@@ -306,6 +318,7 @@ def probe_agent_endpoint(
                         base_url=base_url,
                         api_key=api_key,
                         provider_id=provider_id,
+                        extra_headers=extra_headers,
                         max_tokens=64,
                         sync_client=sync_client,
                         http_client=http_client,

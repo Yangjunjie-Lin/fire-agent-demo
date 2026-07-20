@@ -152,6 +152,18 @@ def run_agent_brain_matrix(
     provider = dict(provider_catalog.get("provider") or {})
     if provider.get("api_key_env") != "LLM_API_KEY" or provider.get("base_url_env") != "LLM_BASE_URL":
         raise ValueError("Agent Brain provider must use isolated LLM_* credentials")
+    extra_headers = {
+        str(name): str(value)
+        for name, value in dict(provider.get("extra_headers") or {}).items()
+    }
+    forbidden_headers = {
+        "authorization",
+        "x-api-key",
+        "api-key",
+        "proxy-authorization",
+    }
+    if any(name.lower() in forbidden_headers for name in extra_headers):
+        raise ValueError("Agent Brain provider extra_headers must not contain credentials")
     supported, capability_sha = _capabilities(capability_manifest)
     combinations: list[tuple[str, str, dict[str, Any]]] = []
     unsupported: list[dict[str, str]] = []
@@ -261,6 +273,7 @@ def run_agent_brain_matrix(
             default_mode="llm_api",
             adapter=str(provider.get("adapter") or runtime.agent_brain.adapter),
             provider_id=str(provider.get("provider_id") or ""),
+            extra_headers=extra_headers,
             model=model,
             reasoning_effort=variant,
             store=False,
@@ -301,7 +314,10 @@ def run_agent_brain_matrix(
             ).lower(),
         }
         with _temporary_llm_environment(env_values):
-            chat_config = load_chat_model_config(runtime_config=effective_runtime)
+            chat_config = load_chat_model_config(
+                runtime_config=effective_runtime,
+                overrides={"extra_headers": extra_headers},
+            )
         if chat_config is None:
             raise ValueError("live Agent Brain effective runtime configuration is unavailable")
         safe = chat_config.to_safe_dict()
@@ -465,6 +481,11 @@ def run_agent_brain_matrix(
                 except Exception as exc:  # The matrix checkpoints and moves on.
                     budget.failed()
                     consecutive_failures += 1
+                    error_message = (
+                        str(exc)
+                        if type(exc).__name__ == "ContractError"
+                        else "prediction_generation_failed"
+                    )
                     append_jsonl(
                         failures_path,
                         {
@@ -473,7 +494,7 @@ def run_agent_brain_matrix(
                             "variant": variant,
                             "repetition": repetition,
                             "error_type": type(exc).__name__,
-                            "error_message_redacted": "prediction_generation_failed",
+                            "error_message_redacted": error_message,
                         },
                     )
                 completed.add(key)

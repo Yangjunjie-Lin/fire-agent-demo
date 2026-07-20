@@ -100,6 +100,7 @@ class AgentBrainConfig:
     reasoning_effort_binding: str | None = None
     supports_store: bool | None = None
     temperature_supported: bool | None = None
+    extra_headers: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

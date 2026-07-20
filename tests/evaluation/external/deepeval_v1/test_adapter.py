@@ -64,6 +64,40 @@ def test_fireagent_adapter_preserves_input_rank_hashes_and_top_k() -> None:
     assert adapted["actual_output"].startswith("status: ready")
 
 
+def test_fireagent_adapter_normalizes_zero_based_retrieval_ranks() -> None:
+    source = {
+        "case_id": "CASE_001",
+        "prediction": {
+            "final_response": "safe response",
+            "retrieved_evidence": [
+                {"text": "first", "rank": 0, "chunk_id": "C1"},
+                {"text": "second", "rank": 1, "chunk_id": "C2"},
+            ],
+        },
+    }
+
+    adapted = adapt_fireagent_prediction(source)
+
+    assert [item["rank"] for item in adapted["retrieval_context"]] == [1, 2]
+
+
+def test_fireagent_adapter_normalizes_duplicate_internal_ranks() -> None:
+    source = {
+        "case_id": "CASE_001",
+        "prediction": {
+            "final_response": "safe response",
+            "retrieved_evidence": [
+                {"text": "first", "rank": 0, "chunk_id": "C1"},
+                {"text": "second", "rank": 0, "chunk_id": "C2"},
+            ],
+        },
+    }
+
+    adapted = adapt_fireagent_prediction(source)
+
+    assert [item["rank"] for item in adapted["retrieval_context"]] == [1, 2]
+
+
 @pytest.mark.parametrize("suffix", [".jsonl", ".json", ".csv"])
 def test_baseline_import_formats_and_missing_report(tmp_path, suffix: str) -> None:
     path = tmp_path / f"baseline{suffix}"

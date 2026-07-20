@@ -445,6 +445,8 @@ def load_chat_model_config(
         values, runtime, "temperature_supported", env, "LLM_TEMPERATURE_SUPPORTED", default=None
     )
 
+    extra_headers = dict(getattr(runtime, "extra_headers", {}) or {})
+    extra_headers.update(dict(values.get("extra_headers") or {}))
     extra_body = dict(values.get("extra_body") or {})
     enable_thinking = _optional_bool(
         env.get("LLM_ENABLE_THINKING"),
@@ -507,7 +509,7 @@ def load_chat_model_config(
         write_timeout=float(write_timeout),
         max_retries=int(max_retries),
         stream=_bool_value(stream, name="LLM_STREAM"),
-        extra_headers=dict(values.get("extra_headers") or {}),
+        extra_headers=extra_headers,
         extra_body=extra_body,
         reasoning_effort=_optional_text(reasoning_effort),
         store=_bool_value(store, name="LLM_STORE", default=False),

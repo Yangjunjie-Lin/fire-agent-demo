@@ -161,7 +161,11 @@
           "enum": [null, "none", "top_level", "extra_body", "responses_reasoning"]
         },
         "supports_store": {"type": ["boolean", "null"]},
-        "temperature_supported": {"type": ["boolean", "null"]}
+        "temperature_supported": {"type": ["boolean", "null"]},
+        "extra_headers": {
+          "type": "object",
+          "additionalProperties": {"type": "string"}
+        }
       }
     },
     "safety": {
