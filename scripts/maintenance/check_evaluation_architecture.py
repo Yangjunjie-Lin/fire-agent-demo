@@ -366,6 +366,14 @@ def build_report() -> dict[str, Any]:
         "canonical_external_raw_input_path": [],
         "sentinel_provenance_hash": [],
         "model_family_string_heuristic": [],
+        "internal_live_uses_fixture_bundle": [],
+        "internal_live_missing_run_manifest": [],
+        "internal_live_missing_bundle_validation": [],
+        "external_live_accepts_incomplete_bundle": [],
+        "sentinel_prompt_hash": [],
+        "sentinel_runtime_config_hash": [],
+        "sentinel_resource_hash": [],
+        "ci_manifest_hardcoded_success": [],
     }
 
     component_files = _python_files(COMPONENT_SCRIPT)
@@ -541,6 +549,49 @@ def build_report() -> dict[str, Any]:
             if (has_internal and has_external) or has_unified_mix:
                 findings["shared_workflow_job"].append(_relative(path))
 
+    internal_live = workflows / "internal-live-model-evaluation.yml"
+    if internal_live.is_file():
+        text = internal_live.read_text(encoding="utf-8")
+        if "--execution-class fixture" in text or "frozen_prediction_bundle_v1.json" in text:
+            findings["internal_live_uses_fixture_bundle"].append(_relative(internal_live))
+        if "--run-manifest" not in text or "run_provenance_manifest.json" not in text:
+            findings["internal_live_missing_run_manifest"].append(_relative(internal_live))
+        if (
+            "scripts/evaluation/contracts/validate_frozen_prediction_bundle.py" not in text
+            or "--usage development" not in text
+        ):
+            findings["internal_live_missing_bundle_validation"].append(
+                _relative(internal_live)
+            )
+    external_live = workflows / "external-deepeval-evaluation.yml"
+    if external_live.is_file():
+        text = external_live.read_text(encoding="utf-8")
+        if (
+            "scripts/evaluation/contracts/validate_frozen_prediction_bundle.py" not in text
+            or "--usage external-live" not in text
+        ):
+            findings["external_live_accepts_incomplete_bundle"].append(
+                _relative(external_live)
+            )
+
+    sentinel_patterns = {
+        "sentinel_prompt_hash": ("default_prompt", "internal_export_default"),
+        "sentinel_runtime_config_hash": ("runtime_config_unavailable",),
+        "sentinel_resource_hash": ("resource_bundle_unavailable",),
+    }
+    for path in internal_files:
+        text = path.read_text(encoding="utf-8")
+        for finding, patterns in sentinel_patterns.items():
+            for pattern in patterns:
+                if pattern in text:
+                    findings[finding].append(f"{_relative(path)}:{pattern}")
+        if re.search(r"['\"]ci_rendered['\"]\s*:\s*True\b", text):
+            findings["ci_manifest_hardcoded_success"].append(_relative(path))
+    for path in external_files:
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"['\"]ci_rendered['\"]\s*:\s*True\b", text):
+            findings["ci_manifest_hardcoded_success"].append(_relative(path))
+
     owned_paths = []
     for plane in config.get("planes") or []:
         for prefix in plane.get("prefixes") or []:
@@ -628,6 +679,14 @@ def build_report() -> dict[str, Any]:
         "canonical_external_raw_input_path_count": len(findings["canonical_external_raw_input_path"]),
         "sentinel_provenance_hash_count": len(findings["sentinel_provenance_hash"]),
         "model_family_string_heuristic_count": len(findings["model_family_string_heuristic"]),
+        "internal_live_uses_fixture_bundle_count": len(findings["internal_live_uses_fixture_bundle"]),
+        "internal_live_missing_run_manifest_count": len(findings["internal_live_missing_run_manifest"]),
+        "internal_live_missing_bundle_validation_count": len(findings["internal_live_missing_bundle_validation"]),
+        "external_live_accepts_incomplete_bundle_count": len(findings["external_live_accepts_incomplete_bundle"]),
+        "sentinel_prompt_hash_count": len(findings["sentinel_prompt_hash"]),
+        "sentinel_runtime_config_hash_count": len(findings["sentinel_runtime_config_hash"]),
+        "sentinel_resource_hash_count": len(findings["sentinel_resource_hash"]),
+        "ci_manifest_hardcoded_success_count": len(findings["ci_manifest_hardcoded_success"]),
     }
     ok = all(value == 0 for key, value in metrics.items() if key.endswith("_count"))
     return {
@@ -637,6 +696,7 @@ def build_report() -> dict[str, Any]:
         "findings": findings,
         "shared_allowed": [
             "src/fire_agent_demo/shared/evaluation_contracts/",
+            "scripts/evaluation/contracts/",
             "src/fire_agent_demo/shared/evaluation_primitives/",
             "scripts/evaluation/live_models/ (compatibility shims only)",
         ],
