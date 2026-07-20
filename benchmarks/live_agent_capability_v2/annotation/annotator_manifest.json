@@ -1,0 +1,9 @@
+{
+  "schema_version": "research-annotator-manifest-v1",
+  "status": "expert_review_pending",
+  "annotators": [],
+  "minimum_independent_annotators": 2,
+  "identity_policy": "deidentified_background_only",
+  "agent_outputs_visible_during_annotation": false,
+  "judge_outputs_visible_during_annotation": false
+}

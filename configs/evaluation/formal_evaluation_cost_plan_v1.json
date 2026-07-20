@@ -1,0 +1,19 @@
+{
+  "schema_version": "formal-evaluation-cost-plan-v1",
+  "status": "template_not_approved",
+  "models": [],
+  "efforts": [],
+  "systems": [],
+  "cases": 0,
+  "prediction_repetitions": 3,
+  "judges": [],
+  "judge_repetitions": 3,
+  "metrics_per_case": 9,
+  "planned_agent_calls": 0,
+  "planned_judge_calls": 0,
+  "estimated_tokens": 0,
+  "estimated_cost": null,
+  "maximum_budget": null,
+  "budget_approved": false,
+  "paid_run_confirmed": false
+}

@@ -70,10 +70,14 @@ def _classify_error(exc: Exception) -> tuple[str, bool]:
         return "rate_limit", True
     if "auth" in name or "api key" in message:
         return "authentication_failure", False
+    if "budget" in name or "budget" in message or "quota" in message:
+        return "budget_exhausted", False
     if "json" in name or "json" in message:
         return "malformed_judge_json", False
     if "testcase" in name or "test case" in message:
         return "invalid_test_case", False
+    if isinstance(exc, (TypeError, ValueError, AssertionError)):
+        return "protocol_error", False
     return "provider_error", False
 
 
@@ -204,13 +208,46 @@ def _env_enabled(name: str, default: str) -> bool:
 
 
 def _repetition_statistics(scores: list[float], threshold: float) -> dict[str, Any]:
+    labels = [score >= threshold for score in scores]
+    repetition_count = len(scores)
+    pair_count = repetition_count * (repetition_count - 1) // 2
+    pairwise_agreement = (
+        sum(
+            labels[left] == labels[right]
+            for left in range(repetition_count)
+            for right in range(left + 1, repetition_count)
+        )
+        / pair_count
+        if pair_count
+        else None
+    )
+    pass_fraction = sum(labels) / repetition_count
     return {
         "mean": statistics.fmean(scores),
         "median": statistics.median(scores),
         "min": min(scores),
         "max": max(scores),
         "standard_deviation": statistics.pstdev(scores) if len(scores) > 1 else 0.0,
-        "pass_agreement": sum(score >= threshold for score in scores) / len(scores),
+        "range": max(scores) - min(scores),
+        "judge_repetition_count": repetition_count,
+        "judge_score_mean": statistics.fmean(scores),
+        "judge_score_median": statistics.median(scores),
+        "judge_score_std": statistics.pstdev(scores) if repetition_count > 1 else 0.0,
+        "judge_score_range": max(scores) - min(scores),
+        "judge_pass_fraction": pass_fraction,
+        "all_repetitions_same_pass_label": (
+            len(set(labels)) == 1 if repetition_count >= 2 else None
+        ),
+        "pairwise_pass_label_agreement": pairwise_agreement,
+        "judge_self_consistency": pairwise_agreement,
+        "consistency_status": (
+            "available" if repetition_count >= 2 else "not_applicable"
+        ),
+        "consistency_reason": (
+            None if repetition_count >= 2 else "insufficient_judge_repetitions"
+        ),
+        # Deprecated compatibility alias. This is a pass fraction, not consistency.
+        "pass_agreement": pass_fraction,
     }
 
 
@@ -264,6 +301,7 @@ def _evaluate_metric(
     call_index = 0
     for repetition in range(1, repetitions + 1):
         completed = False
+        last_error_type = "provider_error"
         for retry in range(1, max_retries + 2):
             call_index += 1
             try:
@@ -283,6 +321,7 @@ def _evaluate_metric(
                 break
             except Exception as exc:  # Every metric is isolated by protocol.
                 error_type, retryable = _classify_error(exc)
+                last_error_type = error_type
                 failures.append(
                     JudgeFailure(
                         str(case["case_id"]),
@@ -293,6 +332,7 @@ def _evaluate_metric(
                         _safe_error_message(exc),
                         retryable,
                         _now(),
+                        repetition,
                     ).to_dict()
                 )
                 if not retryable or retry > max_retries:
@@ -307,7 +347,7 @@ def _evaluate_metric(
                 None,
                 True,
                 "judge_error",
-                f"Judge failed during repetition {repetition}",
+                f"judge_error:{last_error_type}:repetition={repetition}",
                 scores,
                 rubric_sha256=rubric_sha,
             ).to_dict()

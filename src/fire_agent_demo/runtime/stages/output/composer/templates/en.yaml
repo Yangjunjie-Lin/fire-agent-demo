@@ -50,17 +50,26 @@ evidence_types:
   evidence_chunk: Evidence chunk
   state: Dynamic state
 m3_sections:
+  scenario: Situation
   risk: Risk
-  actions: Safety-Approved Actions
-  prohibitions: Safety Prohibitions
-  confirmations: Required Confirmations
+  actions: Immediate Safe Actions and Confirmation-Bound Actions
+  prohibitions: Prohibited or Blocked Actions
+  confirmations: Escalation and HITL
+  evidence: Evidence and Rule Basis
+  uncertainty: Uncertainty and Missing Information
+  routing: Degraded Mode
   safety_boundary: Safety Boundary
 m3_templates:
+  scenario_summary: "Incident context is bounded by the normalized request and verified state."
   risk_statement: "Risk level: [{risk_level}]"
   approved_action: "[{action_id}] {action_label}"
   conditional_action: "[{action_id}] {action_label} (human-confirmed)"
   blocked_action_notice: "[{blocked_action_id}] A safety constraint prohibits this action class; operational details are withheld."
   revision_notice: "Action details are withheld pending safety revision."
   confirmation_request: "[{confirmation_id}] {confirmation_label}"
+  evidence_basis_notice: "Evidence and rule references are attached to supported actions; absent support is not inferred."
+  evidence_gap_notice: "Required evidence is incomplete; normal release is withheld pending revision or authorized verification."
+  uncertainty_notice: "Unresolved uncertainty is listed through the required confirmations below."
+  degraded_mode_notice: "The system is operating in degraded mode and cannot issue a normal release."
   real_world_execution_prohibited: "No real-world action is authorized. Real-world automatic execution is prohibited."
   release_status_notice: "Release status: {release_status}"

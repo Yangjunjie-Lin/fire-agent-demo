@@ -1,0 +1,18 @@
+{
+  "schema_version": "live-agent-capability-v2-manifest",
+  "dataset_version": "2.0.0-development-protocol",
+  "status": "development_evidence_only",
+  "expert_review_status": "expert_review_pending",
+  "formal_claims_allowed": false,
+  "sample_size_status": "pending_power_analysis_and_annotation",
+  "splits": {
+    "development": "cases/development.jsonl",
+    "judge_calibration": "cases/judge_calibration.jsonl",
+    "heldout_internal": "cases/heldout_internal.jsonl",
+    "heldout_external": "cases/heldout_external.jsonl"
+  },
+  "case_schema": "schema/case.schema.json",
+  "gold_visible_to_agent": false,
+  "real_world_execution_allowed": false,
+  "allow_persist": false
+}

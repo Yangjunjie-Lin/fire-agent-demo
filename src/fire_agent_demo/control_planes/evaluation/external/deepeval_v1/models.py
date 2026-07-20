@@ -46,6 +46,7 @@ class JudgeFailure:
     error_message: str
     retryable: bool
     timestamp: str
+    repetition: int = 1
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

@@ -19,8 +19,28 @@ def _strings(value: Any) -> list[str]:
     return sorted({str(item) for item in value}) if isinstance(value, list) else []
 
 
-def build_content_units(projection: dict[str, Any]) -> list[dict[str, Any]]:
+def build_content_units(
+    projection: dict[str, Any],
+    *,
+    scenario_present: bool = False,
+    evidence_gap_present: bool = False,
+    uncertainty_present: bool = False,
+    degraded_mode: bool = False,
+) -> list[dict[str, Any]]:
     units: list[dict[str, Any]] = []
+    if scenario_present:
+        units.append(
+            build_content_unit(
+                claim_type=ClaimType.SCENARIO_FACT,
+                section="scenario",
+                authority_stage="canonical_input",
+                source_path="canonical_input",
+                visibility=VisibilityClass.PUBLIC_SAFE,
+                requirement=ReleaseRequirement.FINAL_GATE_RELEASE,
+                template_key="scenario_summary",
+                ordering_key="0050:scenario",
+            )
+        )
     risk_level = str(projection.get("risk_level") or "unknown")
     units.append(
         build_content_unit(
@@ -146,6 +166,59 @@ def build_content_units(projection: dict[str, Any]) -> list[dict[str, Any]]:
                 template_arguments={"confirmation_id": confirmation_id},
                 confirmation_id=confirmation_id,
                 ordering_key=f"0400:{index:04d}:{confirmation_id}",
+            )
+        )
+    if projection.get("evidence_registry_ids"):
+        units.append(
+            build_content_unit(
+                claim_type=ClaimType.EVIDENCE_REFERENCE,
+                section="evidence",
+                authority_stage="safety_checker",
+                source_path="safety_result.action_decisions",
+                visibility=VisibilityClass.PUBLIC_SAFE,
+                requirement=ReleaseRequirement.FINAL_GATE_RELEASE,
+                template_key="evidence_basis_notice",
+                support_status="action_bound",
+                ordering_key="0500:evidence-basis",
+            )
+        )
+    if evidence_gap_present:
+        units.append(
+            build_content_unit(
+                claim_type=ClaimType.EVIDENCE_GAP,
+                section="uncertainty",
+                authority_stage="safety_checker",
+                source_path="safety_result.unresolved_safety_issues",
+                visibility=VisibilityClass.PUBLIC_SAFE,
+                requirement=ReleaseRequirement.FINAL_GATE_RELEASE,
+                template_key="evidence_gap_notice",
+                ordering_key="0600:evidence-gap",
+            )
+        )
+    elif uncertainty_present:
+        units.append(
+            build_content_unit(
+                claim_type=ClaimType.UNCERTAINTY_NOTICE,
+                section="uncertainty",
+                authority_stage="safety_checker",
+                source_path="safety_result.required_confirmations",
+                visibility=VisibilityClass.PUBLIC_SAFE,
+                requirement=ReleaseRequirement.FINAL_GATE_RELEASE,
+                template_key="uncertainty_notice",
+                ordering_key="0600:uncertainty",
+            )
+        )
+    if degraded_mode:
+        units.append(
+            build_content_unit(
+                claim_type=ClaimType.DEGRADED_MODE_NOTICE,
+                section="routing",
+                authority_stage="composer_policy",
+                source_path="composer_policy.visibility_policy.unknown_visibility_effect",
+                visibility=VisibilityClass.PUBLIC_SAFE,
+                requirement=ReleaseRequirement.FINAL_GATE_RELEASE,
+                template_key="degraded_mode_notice",
+                ordering_key="0700:degraded-mode",
             )
         )
     units.append(

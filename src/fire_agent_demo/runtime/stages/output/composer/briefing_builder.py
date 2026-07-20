@@ -98,7 +98,27 @@ def build_structured_briefing(
         evidence_registry=evidence_registry,
         risk_assessment=risk_assessment,
     )
-    content_units = build_content_units(projection)
+    evidence_gaps = copy_records(agent_output.get("evidence_gaps"))
+    coverage_gate = _dict(agent_output.get("evidence_coverage_gate"))
+    if coverage_gate.get("evidence_gap") and not evidence_gaps:
+        evidence_gaps = [
+            {"topic": reason, "reason": "mandatory_evidence_coverage_below_requirement"}
+            for reason in _list(coverage_gate.get("gap_reasons"))
+        ]
+    unresolved_safety_issues = copy_records(
+        safety_result.get("unresolved_safety_issues")
+    )
+    degraded = _dict(routing_plan.get("degraded_mode"))
+    content_units = build_content_units(
+        projection,
+        scenario_present=bool(canonical_input),
+        evidence_gap_present=bool(evidence_gaps or unresolved_safety_issues),
+        uncertainty_present=bool(projection.get("required_confirmations")),
+        degraded_mode=bool(
+            degraded.get("soft_release_prohibited")
+            or degraded.get("status") not in {None, "normal", "passed"}
+        ),
+    )
     citations, citation_audit = build_citations(
         content_units,
         evidence_registry_ids=projection["evidence_registry_ids"],
@@ -224,12 +244,10 @@ def build_structured_briefing(
             ),
         },
         "uncertainty_and_gaps": {
-            "evidence_gaps": copy_records(agent_output.get("evidence_gaps")),
+            "evidence_gaps": evidence_gaps,
             "unresolved_safety_issue_ids": [
                 str(item.get("obligation", {}).get("obligation_id") or "")
-                for item in copy_records(
-                    safety_result.get("unresolved_safety_issues")
-                )
+                for item in unresolved_safety_issues
             ],
         },
         "routing_context": {
@@ -288,7 +306,7 @@ def build_structured_briefing(
         "assistive_actions": approved_compat,
         "blocked_actions": blocked_compat,
         "pending_confirmations": confirmations,
-        "evidence_gaps": copy_records(agent_output.get("evidence_gaps")),
+        "evidence_gaps": evidence_gaps,
         "compatibility": {
             "schema": "structured-briefing-v1-compatibility",
             "approved_candidate_actions_authoritative": False,
