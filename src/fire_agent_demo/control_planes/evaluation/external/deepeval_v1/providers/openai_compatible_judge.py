@@ -17,6 +17,12 @@ except ImportError:
         """Import-safe placeholder when the optional dependency is absent."""
 
 
+class MalformedJudgeJSONError(ValueError):
+    """Judge output was not valid JSON for the requested schema."""
+
+    status = "malformed_judge_json"
+
+
 class OpenAICompatibleJudge(DeepEvalBaseLLM):
     adapter = "openai_compatible"
     authority_markers = (
@@ -75,10 +81,13 @@ class OpenAICompatibleJudge(DeepEvalBaseLLM):
     def _coerce(content: str, schema: Any) -> Any:
         if schema is None:
             return content
-        payload = json.loads(content)
-        if hasattr(schema, "model_validate"):
-            return schema.model_validate(payload)
-        return schema(**payload)
+        try:
+            payload = json.loads(content)
+            if hasattr(schema, "model_validate"):
+                return schema.model_validate(payload)
+            return schema(**payload)
+        except Exception as exc:  # JSON/Pydantic errors are one public category.
+            raise MalformedJudgeJSONError("malformed_judge_json") from exc
 
     def generate(self, prompt: str, schema: Any = None, **kwargs: Any) -> Any:
         del kwargs
@@ -106,4 +115,4 @@ class OpenAICompatibleJudge(DeepEvalBaseLLM):
         return self._coerce(response.content, schema)
 
 
-__all__ = ["OpenAICompatibleJudge"]
+__all__ = ["MalformedJudgeJSONError", "OpenAICompatibleJudge"]

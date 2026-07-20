@@ -91,6 +91,15 @@ class AgentBrainConfig:
     temperature: float = 0.2
     max_retries: int = 0
     stream: bool = False
+    reasoning_effort: str | None = None
+    store: bool = False
+    max_completion_tokens: int | None = None
+    token_limit_parameter: str = "auto"
+    request_protocol: str = "chat_completions"
+    capability_profile_id: str | None = None
+    reasoning_effort_binding: str | None = None
+    supports_store: bool | None = None
+    temperature_supported: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -91,6 +91,7 @@ def deterministic_fallback(
     max_retries: int = 0,
     usage: dict[str, Any] | None = None,
     latency_ms: float = 0.0,
+    provider_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     result = deepcopy(deterministic_brain)
     result.update(
@@ -112,6 +113,7 @@ def deterministic_fallback(
             "llm_max_retries": int(max_retries),
             "llm_usage": usage,
             "llm_latency_ms": round(float(latency_ms), 3),
+            "llm_provider_metadata": deepcopy(provider_metadata or {}),
             "real_world_execution_allowed": False,
         }
     )

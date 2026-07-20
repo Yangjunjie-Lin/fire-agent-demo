@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import warnings
 from dataclasses import dataclass, field
@@ -73,6 +74,16 @@ class ChatModelConfig:
     stream: bool = False
     extra_headers: dict[str, str] = field(default_factory=dict)
     extra_body: dict[str, Any] = field(default_factory=dict)
+    reasoning_effort: str | None = None
+    store: bool = False
+    max_completion_tokens: int | None = None
+    token_limit_parameter: str = "auto"
+    request_protocol: str = "chat_completions"
+    capability_profile_id: str | None = None
+    reasoning_effort_binding: str | None = None
+    supports_store: bool | None = None
+    temperature_supported: bool | None = None
+    endpoint_label: str | None = None
     configuration_source: str = "explicit"
 
     def __post_init__(self) -> None:
@@ -85,6 +96,10 @@ class ChatModelConfig:
         )
         model = str(self.model or "").strip()
         base_url = str(self.base_url).strip() if self.base_url else None
+        reasoning_effort = _optional_text(self.reasoning_effort)
+        token_limit_parameter = str(self.token_limit_parameter or "auto").strip().lower()
+        request_protocol = str(self.request_protocol or "chat_completions").strip().lower()
+        reasoning_binding = _optional_text(self.reasoning_effort_binding)
         if not adapter:
             raise ValueError("chat model adapter must be explicitly configured")
         if not provider_id:
@@ -96,6 +111,14 @@ class ChatModelConfig:
         _validate_ascii_secret(api_key, label="generic LLM API key")
         if int(self.max_tokens) < 1:
             raise ValueError("chat model max_tokens must be positive")
+        if self.max_completion_tokens is not None and int(self.max_completion_tokens) < 1:
+            raise ValueError("chat model max_completion_tokens must be positive")
+        if token_limit_parameter not in {"auto", "max_tokens", "max_completion_tokens"}:
+            raise ValueError("chat model token_limit_parameter must be auto, max_tokens, or max_completion_tokens")
+        if request_protocol not in {"chat_completions", "responses"}:
+            raise ValueError("chat model request_protocol must be chat_completions or responses")
+        if reasoning_binding not in {None, "none", "top_level", "extra_body", "responses_reasoning"}:
+            raise ValueError("unsupported chat model reasoning_effort_binding")
         if int(self.max_retries) < 0:
             raise ValueError("chat model max_retries must be non-negative")
         for label, value in (
@@ -110,6 +133,16 @@ class ChatModelConfig:
         object.__setattr__(self, "api_key", SecretValue(api_key))
         object.__setattr__(self, "model", model)
         object.__setattr__(self, "base_url", base_url)
+        object.__setattr__(self, "reasoning_effort", reasoning_effort)
+        object.__setattr__(self, "store", bool(self.store))
+        object.__setattr__(self, "max_completion_tokens", int(self.max_completion_tokens) if self.max_completion_tokens is not None else None)
+        object.__setattr__(self, "token_limit_parameter", token_limit_parameter)
+        object.__setattr__(self, "request_protocol", request_protocol)
+        object.__setattr__(self, "capability_profile_id", _optional_text(self.capability_profile_id))
+        object.__setattr__(self, "reasoning_effort_binding", reasoning_binding)
+        object.__setattr__(self, "supports_store", self.supports_store if self.supports_store is None else bool(self.supports_store))
+        object.__setattr__(self, "temperature_supported", self.temperature_supported if self.temperature_supported is None else bool(self.temperature_supported))
+        object.__setattr__(self, "endpoint_label", _optional_text(self.endpoint_label))
         object.__setattr__(self, "temperature", float(self.temperature))
         object.__setattr__(self, "max_tokens", int(self.max_tokens))
         object.__setattr__(self, "connect_timeout", float(self.connect_timeout))
@@ -129,6 +162,18 @@ class ChatModelConfig:
             "model": self.model,
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
+            "max_completion_tokens": self.max_completion_tokens,
+            "reasoning_effort": self.reasoning_effort,
+            "store": self.store,
+            "store_requested_false": self.store is False,
+            "token_limit_parameter": self.token_limit_parameter,
+            "request_protocol": self.request_protocol,
+            "capability_profile_id": self.capability_profile_id,
+            "reasoning_effort_binding": self.reasoning_effort_binding,
+            "supports_store": self.supports_store,
+            "temperature_supported": self.temperature_supported,
+            "endpoint_label": self.endpoint_label or self.provider_id,
+            "endpoint_sha256": _endpoint_sha256(self.base_url),
             "connect_timeout": self.connect_timeout,
             "read_timeout": self.read_timeout,
             "write_timeout": self.write_timeout,
@@ -160,6 +205,13 @@ def _optional_text(value: Any) -> str | None:
         return None
     normalized = str(value).strip()
     return normalized or None
+
+
+def _endpoint_sha256(value: str | None) -> str | None:
+    if not value:
+        return None
+    # The digest is safe reproducibility metadata; the raw URL is never emitted.
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def _bool_value(value: Any, *, name: str, default: bool = False) -> bool:
@@ -360,6 +412,38 @@ def load_chat_model_config(
         "LLM_STREAM",
         default=False,
     )
+    reasoning_effort, reasoning_source = _mapping_value(
+        values, runtime, "reasoning_effort", env, "LLM_REASONING_EFFORT", default=None
+    )
+    store, store_source = _mapping_value(
+        values, runtime, "store", env, "LLM_STORE", default=False
+    )
+    max_completion_tokens, completion_source = _mapping_value(
+        values,
+        runtime,
+        "max_completion_tokens",
+        env,
+        "LLM_MAX_COMPLETION_TOKENS",
+        default=None,
+    )
+    request_protocol, protocol_source = _mapping_value(
+        values, runtime, "request_protocol", env, "LLM_REQUEST_PROTOCOL", default="chat_completions"
+    )
+    token_limit_parameter, token_parameter_source = _mapping_value(
+        values, runtime, "token_limit_parameter", env, "LLM_TOKEN_LIMIT_PARAMETER", default="auto"
+    )
+    capability_profile_id, profile_source = _mapping_value(
+        values, runtime, "capability_profile_id", env, "LLM_CAPABILITY_PROFILE_ID", default=None
+    )
+    reasoning_effort_binding, binding_source = _mapping_value(
+        values, runtime, "reasoning_effort_binding", env, "LLM_REASONING_EFFORT_BINDING", default=None
+    )
+    supports_store, supports_store_source = _mapping_value(
+        values, runtime, "supports_store", env, "LLM_SUPPORTS_STORE", default=None
+    )
+    temperature_supported, temperature_supported_source = _mapping_value(
+        values, runtime, "temperature_supported", env, "LLM_TEMPERATURE_SUPPORTED", default=None
+    )
 
     extra_body = dict(values.get("extra_body") or {})
     enable_thinking = _optional_bool(
@@ -385,6 +469,15 @@ def load_chat_model_config(
         write_source,
         retries_source,
         stream_source,
+        reasoning_source,
+        store_source,
+        completion_source,
+        protocol_source,
+        token_parameter_source,
+        profile_source,
+        binding_source,
+        supports_store_source,
+        temperature_supported_source,
     }
     if legacy_used:
         configuration_source = "deprecated_siliconflow_env"
@@ -416,6 +509,16 @@ def load_chat_model_config(
         stream=_bool_value(stream, name="LLM_STREAM"),
         extra_headers=dict(values.get("extra_headers") or {}),
         extra_body=extra_body,
+        reasoning_effort=_optional_text(reasoning_effort),
+        store=_bool_value(store, name="LLM_STORE", default=False),
+        max_completion_tokens=(int(max_completion_tokens) if _optional_text(max_completion_tokens) else None),
+        token_limit_parameter=str(token_limit_parameter or "auto"),
+        request_protocol=str(request_protocol or "chat_completions"),
+        capability_profile_id=_optional_text(capability_profile_id),
+        reasoning_effort_binding=_optional_text(reasoning_effort_binding),
+        supports_store=(_optional_bool(supports_store, name="LLM_SUPPORTS_STORE") if supports_store is not None else None),
+        temperature_supported=(_optional_bool(temperature_supported, name="LLM_TEMPERATURE_SUPPORTED") if temperature_supported is not None else None),
+        endpoint_label=_optional_text(values.get("endpoint_label")) or str(provider_id),
         configuration_source=configuration_source,
     )
 
@@ -458,6 +561,16 @@ def load_named_openai_compatible_config(
         stream=_bool_value(endpoint.get("stream"), name="endpoint.stream"),
         extra_headers=dict(endpoint.get("extra_headers") or {}),
         extra_body=dict(endpoint.get("extra_body") or {}),
+        reasoning_effort=_optional_text(endpoint.get("reasoning_effort")),
+        store=_bool_value(endpoint.get("store"), name="endpoint.store", default=False),
+        max_completion_tokens=(int(endpoint["max_completion_tokens"]) if endpoint.get("max_completion_tokens") is not None else None),
+        token_limit_parameter=str(endpoint.get("token_limit_parameter") or "auto"),
+        request_protocol=str(endpoint.get("request_protocol") or "chat_completions"),
+        capability_profile_id=_optional_text(endpoint.get("capability_profile_id")),
+        reasoning_effort_binding=_optional_text(endpoint.get("reasoning_effort_binding")),
+        supports_store=_optional_bool(endpoint.get("supports_store"), name="endpoint.supports_store"),
+        temperature_supported=_optional_bool(endpoint.get("temperature_supported"), name="endpoint.temperature_supported"),
+        endpoint_label=_optional_text(endpoint.get("endpoint_label")) or str(endpoint.get("provider_id") or "custom"),
         configuration_source=configuration_source,
     )
 

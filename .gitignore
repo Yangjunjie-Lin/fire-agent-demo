@@ -25,11 +25,19 @@ env/
 .env
 .env.*
 !.env.example
+outputs/live_model_evaluation/raw_private/
+configs/private/
+tests/fixtures/live_model_evaluation/aggregate/
+tests/fixtures/live_model_evaluation/tables/
+tests/fixtures/live_model_evaluation/figures/
 *.pem
 *.key
 *secret*
 *token*
 *api_key*
+!tests/evaluation/live_models/test_secret_redaction.py
+!tests/shared/llm/test_token_parameter_selection.py
+!tests/shared/llm/test_token_parameter_probe.py
 
 # =========================
 # Scrapy

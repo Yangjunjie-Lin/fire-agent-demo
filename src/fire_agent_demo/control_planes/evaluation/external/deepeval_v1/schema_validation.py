@@ -102,6 +102,13 @@ class ExternalEvaluationContractValidator:
                 "judge_config_sha256 must match effective_config_sha256"
             )
         if payload["formal_run_valid"]:
+            denominator = max(
+                1,
+                int(payload["case_count"])
+                * len(payload["metric_set"])
+                * int(payload["repetitions"]),
+            )
+            judge_error_rate = int(payload["judge_error_count"]) / denominator
             formal_requirements = {
                 "execution_class": payload["execution_class"] == "formal",
                 "repetitions": payload["repetitions"] == 3,
@@ -112,6 +119,9 @@ class ExternalEvaluationContractValidator:
                 "telemetry_opt_out": payload["deepeval_telemetry_opt_out"] is True,
                 "error_reporting_disabled": (
                     payload["deepeval_error_reporting_enabled"] is False
+                ),
+                "judge_error_rate": (
+                    judge_error_rate <= float(payload["max_judge_error_rate"])
                 ),
             }
             failed = [name for name, passed in formal_requirements.items() if not passed]

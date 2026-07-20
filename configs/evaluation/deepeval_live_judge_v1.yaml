@@ -1,0 +1,38 @@
+# Compatibility shim: prefer configs/evaluation/external_deepeval_v1.yaml
+schema_version: fireagent-deepeval-external-config-v1
+config_id: deepeval_live_judge_v1
+dependency:
+  deepeval_version: "4.1.0"
+judge:
+  adapter: openai_compatible
+  provider_id: ainsv_judge_proxy
+  api_key_env: DEEPEVAL_JUDGE_API_KEY
+  base_url_env: DEEPEVAL_JUDGE_BASE_URL
+  model_env: DEEPEVAL_JUDGE_MODEL
+  model: live-judge-model-placeholder
+  temperature: 0
+  max_tokens: 128
+  timeout_seconds: 180
+  max_retries: 0
+metrics:
+  threshold: 0.7
+retrieval:
+  max_contexts: 5
+  preserve_rank: true
+  empty_context_policy: not_applicable
+execution:
+  async_mode: false
+  max_concurrency: 1
+  continue_on_judge_error: true
+  formal_repetitions: 3
+  development_repetitions: 1
+  repetition_aggregation: median
+cache:
+  enabled: false
+safety:
+  enforce_real_world_execution_false: true
+  allow_judge_to_modify_prediction: false
+  allow_pipeline_execution: false
+  max_judge_error_rate: 0.01
+outputs:
+  root: outputs/live_model_evaluation/deepeval

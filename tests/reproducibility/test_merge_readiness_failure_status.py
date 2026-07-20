@@ -29,7 +29,7 @@ def test_missing_skipped_and_unknown_jobs_are_never_success():
         }
     )
     assert results["architecture-and-unit"] == "success"
-    assert results["architecture-consolidation"] == "missing"
+    assert results["current-feature-regression"] == "missing"
     assert results["full-pipeline-security"] == "skipped"
     assert results["evaluation-smoke"] == "unknown"
     assert results["full-tests-and-manifest"] == "cancelled"

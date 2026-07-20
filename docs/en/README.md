@@ -15,4 +15,7 @@ The eight documents below are the canonical English project narrative. The Chine
 
 Detailed evaluation protocols remain under [evaluation/](evaluation/fireagent_bench/README.md). Technical design notes live under [`../design/`](../design/) and control-plane notes under [`../control-planes/`](../control-planes/). Historical architecture evolution is summarized only in [`../research/architecture-evolution-history.md`](../research/architecture-evolution-history.md).
 
+Evaluation plane ownership: [`../design/three-evaluation-planes.md`](../design/three-evaluation-planes.md).
+Live model integration design: [`../design/live-model-integration.md`](../design/live-model-integration.md).
+
 The project does not train or fine-tune foundation language models. `real_world_execution_allowed=false`, `allow_persist=false`, and development gates use `paid_api_calls=0`.

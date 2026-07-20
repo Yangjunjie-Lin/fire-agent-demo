@@ -1,0 +1,21 @@
+schema_version: live-model-capability-evaluation-v1
+config_id: live_model_capability_v1
+execution:
+  real_world_execution_allowed: false
+  allow_persist: false
+  default_repetitions: 1
+  formal_repetitions: 3
+  aggregation: median
+  output_root: outputs/live_model_evaluation
+budget:
+  max_requests: 20
+  max_total_tokens: 200000
+  max_concurrency: 1
+  max_retries: 0
+  stop_after_failures: 3
+  estimated_cost: null
+probe:
+  max_tokens: 64
+  temperature: 0
+  store: false
+  max_retries: 0

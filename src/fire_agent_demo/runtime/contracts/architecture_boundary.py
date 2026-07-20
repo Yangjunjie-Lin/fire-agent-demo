@@ -17,6 +17,8 @@ PROVIDER_MODULES = (
 ALLOWED_PROVIDER_IMPORT_PATHS = frozenset(
     {
         "src/fire_agent_demo/shared/llm/client.py",
+        # Shared SDK-path capability probe (evaluation only; not a runtime stage).
+        "src/fire_agent_demo/shared/llm/probe.py",
     }
 )
 RUNTIME_SECRET_SCAN_PREFIXES = (

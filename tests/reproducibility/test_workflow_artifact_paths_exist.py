@@ -101,7 +101,7 @@ def test_merge_readiness_depends_on_every_required_job():
     payload = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     assert set(payload["jobs"]["merge-readiness"]["needs"]) == {
         "architecture-and-unit",
-        "architecture-consolidation",
+        "current-feature-regression",
         "full-pipeline-security",
         "evaluation-smoke",
             "full-tests-and-manifest",

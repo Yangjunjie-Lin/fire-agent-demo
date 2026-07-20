@@ -72,6 +72,17 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --agent-brain-mode llm_mock
 ```
 
+## 在线模型接入
+
+在线调用必须使用新轮换的环境变量凭证。先执行 capability probe，再冻结
+Agent Brain prediction，最后由 artifact-only DeepEval Judge 读取冻结结果。
+provider alias 不能证明官方模型身份。设计与限制见
+[`docs/zh-CN/design/在线模型接入与能力评估.md`](docs/zh-CN/design/在线模型接入与能力评估.md)。
+
+```bash
+python scripts/evaluation/live_models/run_live_model_evaluation.py --help
+```
+
 ## 资源实验
 
 通过 Resource Bundle / Runtime Config 指定 Normative Rule / Knowledge-Evidence 资源与运行参数，再批量运行与比较（实验控制面，不属于在线决策模块）。详见 [docs/zh-CN/07-资源配置与大规模实验.md](docs/zh-CN/07-资源配置与大规模实验.md)。
@@ -151,3 +162,12 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 | 正式 artifact freeze | `fireagent_bench/reproduce_paper_artifacts.py` |
 | 真实世界执行 | 禁用 |
 | 基础模型训练 | 不在范围 |
+
+三套评估平面保持语义隔离：Internal 独占完整系统的确定性指标和
+`FrozenPredictionBundle` 生产；External 只消费已校验的 bundle 并计算 Judge-only
+指标。Canonical External Evaluation is Bundle-only，aggregate 只读取 run index；
+development/formal provenance hash 必须绑定真实资产，model-family 比较必须来自显式
+registry。Internal live export 必须消费覆盖 effective runtime、provider、prompt、
+capability、cases、predictions 与实际资源的完整 run provenance manifest；External
+live Judge 拒绝 fixture 或 provenance 不完整的 bundle。Internal 与 External 的主要
+能力图实际绘制各指标独立的 95% CI，但小规模 mock/development CI 不构成模型能力结论。

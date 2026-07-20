@@ -102,6 +102,13 @@ class ChatModelAPIStatusError(ChatModelError):
         self.retryable = bool(
             status_code == 429 or (status_code is not None and status_code >= 500)
         )
+        self.error_type = (
+            "authentication_failure"
+            if status_code in {401, 403}
+            else "rate_limit"
+            if status_code == 429
+            else "provider_error"
+        )
 
 
 class ChatModelResponseError(ChatModelError):

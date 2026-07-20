@@ -7,6 +7,14 @@ PREDICTION_SCHEMA_VERSION = "fireagent-external-prediction-v1"
 CASE_SCHEMA_VERSION = "fireagent-deepeval-case-v1"
 RESULT_SCHEMA_VERSION = "fireagent-deepeval-case-result-v1"
 CONFIG_SCHEMA_VERSION = "fireagent-deepeval-external-config-v1"
+# Plane-level config id used by scripts/evaluation/external/deepeval entrypoints.
+EXTERNAL_PLANE_SCHEMA_VERSION = "external-deepeval-config-v1"
+ACCEPTED_CONFIG_SCHEMA_VERSIONS = frozenset(
+    {
+        CONFIG_SCHEMA_VERSION,
+        EXTERNAL_PLANE_SCHEMA_VERSION,
+    }
+)
 MANIFEST_SCHEMA_VERSION = "fireagent-deepeval-run-manifest-v1"
 SUMMARY_SCHEMA_VERSION = "fireagent-deepeval-metric-summary-v1"
 COMPARISON_SCHEMA_VERSION = "fireagent-deepeval-comparison-v1"

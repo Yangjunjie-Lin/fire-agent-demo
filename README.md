@@ -78,6 +78,19 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --agent-brain-mode llm_mock
 ```
 
+## Live model integration
+
+Use only newly rotated credentials through environment variables. The live
+workflow is opt-in and starts with a capability probe; no provider alias is
+reported as official model identity. Agent predictions are frozen before the
+artifact-only DeepEval Judge reads them. See
+[`docs/design/live-model-integration.md`](docs/design/live-model-integration.md)
+and the secure CLI help:
+
+```bash
+python scripts/evaluation/live_models/run_live_model_evaluation.py --help
+```
+
 ## Resource experiments
 
 Pin Normative Rule / Knowledge-Evidence resources and runtime parameters, then batch-run and compare (evaluation control plane — not online decision modules). Details: [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md).
@@ -157,3 +170,15 @@ Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `
 | Formal artifact freeze | `reproduce_paper_artifacts.py` under `fireagent_bench/` |
 | Real-world execution | Disabled |
 | Foundation-model training | Out of scope |
+
+Evaluation planes are semantically isolated: Internal owns deterministic
+full-system metrics and FrozenPredictionBundle production; External consumes
+validated bundles and computes Judge-only metrics. Canonical External evaluation
+is Bundle-only, aggregation is run-index-only, provenance hashes are bound to
+real assets for development/formal bundles, and model-family comparisons are
+registry-derived. Internal live exports are built from a verified run provenance
+manifest covering effective runtime, provider, prompt, capability, cases,
+predictions, and loaded resources; External live Judge workflows reject fixture
+or incomplete bundles. Primary Internal and External capability figures render
+metric-specific 95% confidence intervals, while tiny mock/development intervals
+remain non-conclusive.

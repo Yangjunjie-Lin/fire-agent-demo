@@ -131,6 +131,10 @@ packages:
     authority: non_authoritative_evaluation
     prefixes:
       - src/fire_agent_demo/control_planes/evaluation/
+  # Script-plane ownership for the three evaluation/testing systems lives in
+  # configs/testing/evaluation_plane_ownership_v1.yaml (component_assurance,
+  # internal_system_evaluation, external_deepeval). Shared bridge only:
+  # src/fire_agent_demo/shared/evaluation_contracts/
   - owner: scenario_invocation_control_plane
     layer: control_planes
     stage: scenario_runner

@@ -24,6 +24,18 @@ def create_deepeval_judge(config: dict[str, Any]) -> Any:
                 "'python -m pip install -r requirements-deepeval-external.txt'."
             ) from exc
         return OpenAICompatibleJudge(judge_config)
+    if adapter == "anthropic_compatible":
+        try:
+            from .providers.anthropic_compatible_judge import AnthropicCompatibleJudge
+            from deepeval import __version__ as _unused_version
+
+            del _unused_version
+        except ImportError as exc:
+            raise RuntimeError(
+                "DeepEval is not installed. Install the optional dependency with "
+                "'python -m pip install -r requirements-deepeval-external.txt'."
+            ) from exc
+        return AnthropicCompatibleJudge(judge_config)
     raise ValueError(f"unsupported judge adapter: {adapter or '<missing>'}")
 
 

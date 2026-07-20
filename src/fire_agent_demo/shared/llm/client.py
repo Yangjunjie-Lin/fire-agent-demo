@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import warnings
+import time
 from collections.abc import AsyncIterator, Iterable
 from typing import Any
 
@@ -21,6 +22,7 @@ from fire_agent_demo.shared.llm.config import (
     load_chat_model_config,
     network_llm_disabled_by_runtime,
 )
+from fire_agent_demo.shared.llm.capabilities import CapabilityProfile
 from fire_agent_demo.shared.llm.contracts import (
     ChatModelAPIStatusError,
     ChatModelConnectionError,
@@ -99,12 +101,39 @@ class OpenAICompatibleChatClient:
         enforce_runtime_boundary: bool = True,
         sync_client: Any = None,
         async_client: Any = None,
+        http_client: httpx.Client | None = None,
+        async_http_client: httpx.AsyncClient | None = None,
+        capability_profile: CapabilityProfile | dict[str, Any] | None = None,
     ) -> None:
         if enforce_runtime_boundary and network_llm_disabled_by_runtime():
             raise RuntimeError(
                 "Network LLM client is disabled by the engineering E2E runtime guard"
             )
         self.config = config
+        if isinstance(capability_profile, dict):
+            capability_profile = CapabilityProfile.from_mapping(capability_profile)
+        if capability_profile is None and config.capability_profile_id:
+            token_parameter = config.token_limit_parameter
+            if token_parameter == "auto":
+                token_parameter = "max_tokens"
+            if (
+                token_parameter == "max_output_tokens"
+                and config.request_protocol != "responses"
+            ):
+                token_parameter = "max_tokens"
+            capability_profile = CapabilityProfile(
+                profile_id=config.capability_profile_id,
+                model_requested=config.model,
+                variant_requested=config.reasoning_effort or "",
+                protocol=config.request_protocol,
+                parameter_binding=config.reasoning_effort_binding or "none",
+                token_limit_parameter=token_parameter,
+                supports_store=bool(config.supports_store),
+                temperature_supported=(
+                    True if config.temperature_supported is None else config.temperature_supported
+                ),
+            )
+        self.capability_profile = capability_profile
         self.enforce_runtime_boundary = enforce_runtime_boundary
         timeout = httpx.Timeout(
             connect=config.connect_timeout,
@@ -112,7 +141,7 @@ class OpenAICompatibleChatClient:
             write=config.write_timeout,
             pool=config.connect_timeout,
         )
-        client_args = {
+        client_args: dict[str, Any] = {
             "api_key": config.api_key_value(),
             "base_url": config.base_url,
             "timeout": timeout,
@@ -120,8 +149,14 @@ class OpenAICompatibleChatClient:
         }
         if config.extra_headers:
             client_args["default_headers"] = dict(config.extra_headers)
+        if http_client is not None:
+            client_args["http_client"] = http_client
         self.client = sync_client or OpenAI(**client_args)
-        self.async_client = async_client or AsyncOpenAI(**client_args)
+        async_args = dict(client_args)
+        async_args.pop("http_client", None)
+        if async_http_client is not None:
+            async_args["http_client"] = async_http_client
+        self.async_client = async_client or AsyncOpenAI(**async_args)
 
     def _request_args(
         self,
@@ -132,13 +167,61 @@ class OpenAICompatibleChatClient:
         arguments: dict[str, Any] = {
             "model": self.config.model,
             "messages": messages,
-            "temperature": self.config.temperature,
-            "max_tokens": self.config.max_tokens,
             "stream": stream,
         }
-        if self.config.extra_body:
+        profile = self.capability_profile
+        if profile is None or profile.temperature_supported:
+            arguments["temperature"] = self.config.temperature
+        token_parameter = self.config.token_limit_parameter
+        if token_parameter == "auto":
+            token_parameter = "max_tokens"
+        if profile is not None:
+            token_parameter = profile.token_limit_parameter
+        arguments[token_parameter] = self._token_value(token_parameter)
+        if self.config.store and (profile is None or profile.supports_store):
+            arguments["store"] = True
+        elif self.config.store is False and profile is not None and profile.supports_store:
+            arguments["store"] = False
+        if self.config.reasoning_effort and profile is not None:
+            if profile.parameter_binding == "top_level":
+                arguments["reasoning_effort"] = self.config.reasoning_effort
+            elif profile.parameter_binding == "extra_body":
+                body = dict(self.config.extra_body)
+                body["reasoning_effort"] = self.config.reasoning_effort
+                arguments["extra_body"] = body
+        elif self.config.extra_body:
             arguments["extra_body"] = dict(self.config.extra_body)
         return arguments
+
+    def _token_value(self, token_parameter: str) -> int:
+        if token_parameter in {"max_completion_tokens", "max_output_tokens"}:
+            return self.config.max_completion_tokens or self.config.max_tokens
+        return self.config.max_tokens
+
+    def _response_metadata(
+        self,
+        *,
+        response_model: str | None,
+        usage: dict[str, Any] | None,
+        request_id: str | None,
+        started: float,
+    ) -> dict[str, Any]:
+        profile = self.capability_profile
+        return {
+            "finish_reason": None,
+            "configured_model": self.config.model,
+            "response_model": response_model,
+            "model_identity_match": bool(response_model and response_model == self.config.model),
+            "provider_claimed_model_id": response_model,
+            "provider_identity_verified": False,
+            "reasoning_effort_requested": self.config.reasoning_effort,
+            "reasoning_effort_binding": profile.parameter_binding if profile else None,
+            "store_requested_false": self.config.store is False,
+            "token_limit_parameter": (profile.token_limit_parameter if profile else self.config.token_limit_parameter),
+            "usage": usage,
+            "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
+            "request_id": request_id,
+        }
 
     def _response(
         self,
@@ -149,7 +232,15 @@ class OpenAICompatibleChatClient:
         request_id: str | None,
         response_model: str | None,
         finish_reason: str | None,
+        started: float,
     ) -> ChatModelResponse:
+        metadata = self._response_metadata(
+            response_model=response_model,
+            usage=usage,
+            request_id=request_id,
+            started=started,
+        )
+        metadata["finish_reason"] = finish_reason
         return ChatModelResponse(
             status="ok",
             adapter=self.config.adapter,
@@ -159,10 +250,7 @@ class OpenAICompatibleChatClient:
             usage=usage,
             stream=stream,
             request_id=request_id,
-            raw_metadata={
-                "finish_reason": finish_reason,
-                "configured_model": self.config.model,
-            },
+            raw_metadata=metadata,
         )
 
     def chat(
@@ -171,12 +259,18 @@ class OpenAICompatibleChatClient:
         *,
         caller: str,
     ) -> ChatModelResponse:
+        started = time.perf_counter()
         try:
+            if self.config.request_protocol == "responses":
+                return self._chat_responses(
+                    messages, stream=self.config.stream, started=started
+                )
             if self.config.stream:
                 return self._consume_stream(
                     self.client.chat.completions.create(
                         **self._request_args(messages, stream=True)
-                    )
+                    ),
+                    started=started,
                 )
             response = self.client.chat.completions.create(
                 **self._request_args(messages, stream=False)
@@ -199,6 +293,7 @@ class OpenAICompatibleChatClient:
                 request_id=_request_id(response),
                 response_model=getattr(response, "model", None),
                 finish_reason=getattr(choice, "finish_reason", None),
+                started=started,
             )
         except Exception as exc:
             normalized = _normalized_error(
@@ -209,7 +304,9 @@ class OpenAICompatibleChatClient:
                 raise
             raise normalized from exc
 
-    def _consume_stream(self, events: Iterable[Any]) -> ChatModelResponse:
+    def _consume_stream(
+        self, events: Iterable[Any], *, started: float
+    ) -> ChatModelResponse:
         chunks: list[str] = []
         usage: dict[str, Any] | None = None
         request_id: str | None = None
@@ -243,6 +340,7 @@ class OpenAICompatibleChatClient:
             request_id=request_id,
             response_model=response_model,
             finish_reason=finish_reason,
+            started=started,
         )
 
     async def achat(
@@ -251,12 +349,17 @@ class OpenAICompatibleChatClient:
         *,
         caller: str,
     ) -> ChatModelResponse:
+        started = time.perf_counter()
         try:
+            if self.config.request_protocol == "responses":
+                return await self._achat_responses(
+                    messages, stream=self.config.stream, started=started
+                )
             if self.config.stream:
                 stream = await self.async_client.chat.completions.create(
                     **self._request_args(messages, stream=True)
                 )
-                return await self._consume_async_stream(stream)
+                return await self._consume_async_stream(stream, started=started)
             response = await self.async_client.chat.completions.create(
                 **self._request_args(messages, stream=False)
             )
@@ -278,6 +381,7 @@ class OpenAICompatibleChatClient:
                 request_id=_request_id(response),
                 response_model=getattr(response, "model", None),
                 finish_reason=getattr(choice, "finish_reason", None),
+                started=started,
             )
         except Exception as exc:
             normalized = _normalized_error(
@@ -288,9 +392,121 @@ class OpenAICompatibleChatClient:
                 raise
             raise normalized from exc
 
+    def _chat_responses(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        stream: bool,
+        started: float,
+    ) -> ChatModelResponse:
+        if not hasattr(self.client, "responses"):
+            raise ChatModelResponseError("Responses protocol is not available on client")
+        if stream:
+            raise ChatModelResponseError(
+                "Responses streaming is not enabled by the frozen capability profile"
+            )
+        arguments: dict[str, Any] = {
+            "model": self.config.model,
+            "input": messages,
+            "stream": False,
+        }
+        profile = self.capability_profile
+        token_parameter = profile.token_limit_parameter if profile else self.config.token_limit_parameter
+        if token_parameter == "auto":
+            token_parameter = "max_tokens"
+        arguments["max_output_tokens"] = self._token_value(token_parameter)
+        if profile is None or profile.temperature_supported:
+            arguments["temperature"] = self.config.temperature
+        if self.config.store and (profile is None or profile.supports_store):
+            arguments["store"] = True
+        elif self.config.store is False and profile is not None and profile.supports_store:
+            arguments["store"] = False
+        if self.config.reasoning_effort and profile and profile.parameter_binding == "responses_reasoning":
+            arguments["reasoning"] = {"effort": self.config.reasoning_effort}
+        response = self.client.responses.create(**arguments)
+        content = getattr(response, "output_text", None)
+        if not isinstance(content, str):
+            raise ChatModelResponseError("Responses response is missing output_text")
+        return ChatModelResponse(
+            status="ok", adapter=self.config.adapter, provider_id=self.config.provider_id,
+            model=getattr(response, "model", None) or self.config.model, content=content,
+            usage=_usage_dict(getattr(response, "usage", None)), stream=stream,
+            request_id=_request_id(response), raw_metadata={
+                "configured_model": self.config.model,
+                "response_model": getattr(response, "model", None),
+                "model_identity_match": getattr(response, "model", None) == self.config.model,
+                "provider_claimed_model_id": getattr(response, "model", None),
+                "provider_identity_verified": False,
+                "reasoning_effort_requested": self.config.reasoning_effort,
+                "reasoning_effort_binding": profile.parameter_binding if profile else None,
+                "store_requested_false": self.config.store is False,
+                "token_limit_parameter": "max_output_tokens",
+                "usage": _usage_dict(getattr(response, "usage", None)),
+                "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
+                "request_id": _request_id(response),
+            }
+        )
+
+    async def _achat_responses(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        stream: bool,
+        started: float,
+    ) -> ChatModelResponse:
+        if not hasattr(self.async_client, "responses"):
+            raise ChatModelResponseError("Responses protocol is not available on client")
+        if stream:
+            raise ChatModelResponseError(
+                "Responses streaming is not enabled by the frozen capability profile"
+            )
+        arguments: dict[str, Any] = {
+            "model": self.config.model,
+            "input": messages,
+            "stream": False,
+        }
+        profile = self.capability_profile
+        token_parameter = profile.token_limit_parameter if profile else self.config.token_limit_parameter
+        if token_parameter == "auto":
+            token_parameter = "max_tokens"
+        arguments["max_output_tokens"] = self._token_value(token_parameter)
+        if profile is None or profile.temperature_supported:
+            arguments["temperature"] = self.config.temperature
+        if self.config.store and (profile is None or profile.supports_store):
+            arguments["store"] = True
+        elif self.config.store is False and profile is not None and profile.supports_store:
+            arguments["store"] = False
+        if self.config.reasoning_effort and profile and profile.parameter_binding == "responses_reasoning":
+            arguments["reasoning"] = {"effort": self.config.reasoning_effort}
+        response = await self.async_client.responses.create(**arguments)
+        content = getattr(response, "output_text", None)
+        if not isinstance(content, str):
+            raise ChatModelResponseError("Responses response is missing output_text")
+        return ChatModelResponse(
+            status="ok", adapter=self.config.adapter, provider_id=self.config.provider_id,
+            model=getattr(response, "model", None) or self.config.model, content=content,
+            usage=_usage_dict(getattr(response, "usage", None)), stream=stream,
+            request_id=_request_id(response), raw_metadata={
+                "configured_model": self.config.model,
+                "response_model": getattr(response, "model", None),
+                "model_identity_match": getattr(response, "model", None) == self.config.model,
+                "provider_claimed_model_id": getattr(response, "model", None),
+                "provider_identity_verified": False,
+                "reasoning_effort_requested": self.config.reasoning_effort,
+                "reasoning_effort_binding": profile.parameter_binding if profile else None,
+                "store_requested_false": self.config.store is False,
+                "token_limit_parameter": "max_output_tokens",
+                "usage": _usage_dict(getattr(response, "usage", None)),
+                "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
+                "request_id": _request_id(response),
+            }
+        )
+
     async def _consume_async_stream(
         self,
         events: AsyncIterator[Any],
+        *,
+        started: float,
     ) -> ChatModelResponse:
         chunks: list[str] = []
         usage: dict[str, Any] | None = None
@@ -325,6 +541,7 @@ class OpenAICompatibleChatClient:
             request_id=request_id,
             response_model=response_model,
             finish_reason=finish_reason,
+            started=started,
         )
 
 

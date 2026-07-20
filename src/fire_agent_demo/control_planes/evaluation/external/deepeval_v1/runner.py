@@ -378,6 +378,7 @@ def run_evaluation(
     run_id: str | None = None,
     no_cache: bool = False,
     refresh_cache: bool = False,
+    judge_override: Any | None = None,
 ) -> tuple[Path, dict[str, Any]]:
     if profile not in PROFILE_METRICS:
         raise ValueError(f"unknown profile: {profile}")
@@ -406,7 +407,7 @@ def run_evaluation(
     if missing:
         raise ValueError(f"predictions missing cases: {', '.join(missing[:20])}")
     by_case = {str(item["case_id"]): item for item in selected_predictions}
-    judge = create_judge(config)
+    judge = judge_override if judge_override is not None else create_judge(config)
     configured_adapter = str((config.get("judge") or {}).get("adapter"))
     configured_provider_id = str((config.get("judge") or {}).get("provider_id"))
     configured_model = str((config.get("judge") or {}).get("model"))
@@ -531,6 +532,14 @@ def run_evaluation(
     telemetry_opt_out = _env_enabled("DEEPEVAL_TELEMETRY_OPT_OUT", "1")
     error_reporting_enabled = _env_enabled("ERROR_REPORTING", "0")
     schema_validation_passed = True
+    max_judge_error_rate = float(
+        (config.get("safety") or {}).get("max_judge_error_rate", 0.01)
+    )
+    judge_call_denominator = max(
+        1,
+        len(normalized_cases) * len(PROFILE_METRICS[profile]) * repetition_count,
+    )
+    judge_error_rate = len(failures) / judge_call_denominator
     formal_run_valid = execution_class == "formal" and all(
         (
             configured_adapter != "mock",
@@ -542,6 +551,7 @@ def run_evaluation(
             len(selected_predictions) == len(normalized_cases),
             telemetry_opt_out,
             not error_reporting_enabled,
+            judge_error_rate <= max_judge_error_rate,
         )
     )
     manifest = {
@@ -597,9 +607,7 @@ def run_evaluation(
         "cache_hit_count": cache.hits,
         "cache_miss_count": cache.misses,
         "judge_error_count": len(failures),
-        "max_judge_error_rate": float(
-            (config.get("safety") or {}).get("max_judge_error_rate", 0.01)
-        ),
+        "max_judge_error_rate": max_judge_error_rate,
     }
     try:
         summary = write_run(run_dir, manifest=manifest, results=results, failures=failures)
@@ -626,12 +634,12 @@ def cli_main(argv: list[str] | None = None) -> int:
     parser.add_argument("--profile", choices=tuple(PROFILE_METRICS), default="common")
     parser.add_argument(
         "--judge",
-        choices=("mock", "openai_compatible"),
+        choices=("mock", "openai_compatible", "anthropic_compatible"),
         help="Deprecated alias for --judge-adapter.",
     )
     parser.add_argument(
         "--judge-adapter",
-        choices=("mock", "openai_compatible"),
+        choices=("mock", "openai_compatible", "anthropic_compatible"),
     )
     parser.add_argument("--judge-provider-id")
     parser.add_argument("--judge-model", help="Explicit model override; included in config SHA.")

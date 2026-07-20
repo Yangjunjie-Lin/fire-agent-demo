@@ -1,0 +1,166 @@
+name: Internal Live Model Evaluation
+
+# Internal plane only: Agent probe → connectivity smoke → aggregate → plot → export.
+# Protected environment. Only LLM_API_KEY / LLM_BASE_URL.
+# MUST NOT read DEEPEVAL_JUDGE_*. Never installs requirements-deepeval-external.txt.
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Space-separated provider model IDs"
+        required: true
+        default: "gpt-5.6-sol"
+      variants:
+        description: "Space-separated reasoning variants"
+        required: true
+        default: "medium"
+      run_smoke:
+        description: "Run the two-case connectivity smoke after probes"
+        required: true
+        type: boolean
+        default: true
+      max_requests:
+        description: "Maximum paid requests for the shared workflow budget ledger"
+        required: true
+        type: number
+        default: 20
+      max_total_tokens:
+        description: "Maximum accounted tokens for the shared workflow budget ledger"
+        required: true
+        type: number
+        default: 200000
+      confirm_paid_run:
+        description: "Explicitly authorize paid probe/smoke requests"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: internal-live-model-evaluation
+  cancel-in-progress: false
+
+jobs:
+  internal-live-evaluation:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop' }}
+    runs-on: ubuntu-latest
+    environment: live-api-evaluation
+    env:
+      PYTHONPATH: src
+      LIVE_API_CONFIRM_PAID_RUN: ${{ inputs.confirm_paid_run }}
+      LIVE_API_MAX_REQUESTS: ${{ inputs.max_requests }}
+      LIVE_API_MAX_TOTAL_TOKENS: ${{ inputs.max_total_tokens }}
+      LIVE_API_MAX_CONCURRENCY: "1"
+      REQUESTED_MODELS: ${{ inputs.models }}
+      REQUESTED_VARIANTS: ${{ inputs.variants }}
+      # Hard isolation: never introduce Judge credentials in this job.
+      DEEPEVAL_JUDGE_BASE_URL: ""
+      DEEPEVAL_JUDGE_MODEL: ""
+      DEEPEVAL_JUDGE_ADAPTER: ""
+      DEEPEVAL_JUDGE_PROVIDER_ID: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install internal evaluation dependencies
+        run: |
+          python -m pip install \
+            -r requirements.txt \
+            -r requirements-test.txt
+          # Intentionally NOT installing requirements-deepeval-external.txt
+      - name: Validate requested model matrix
+        shell: bash
+        run: |
+          model_pattern='^[A-Za-z0-9._/-]+([[:space:]]+[A-Za-z0-9._/-]+)*$'
+          variant_pattern='^[A-Za-z0-9_-]+([[:space:]]+[A-Za-z0-9_-]+)*$'
+          [[ "$REQUESTED_MODELS" =~ $model_pattern ]] || { echo "Invalid model input"; exit 2; }
+          [[ "$REQUESTED_VARIANTS" =~ $variant_pattern ]] || { echo "Invalid variant input"; exit 2; }
+      - name: Probe Agent endpoint
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r -a model_args <<< "$REQUESTED_MODELS"
+          read -r -a variant_args <<< "$REQUESTED_VARIANTS"
+          python scripts/evaluation/internal/run_internal_system_evaluation.py \
+            --budget-ledger outputs/evaluation/internal/manifests/run_budget_ledger.json \
+            live-probe \
+            --provider-config configs/providers/ainsv_openai_compatible.example.yaml \
+            --models "${model_args[@]}" \
+            --variants "${variant_args[@]}" \
+            --output outputs/evaluation/internal/capabilities/agent_endpoint_capabilities.json \
+            --confirm-paid-run
+      - name: Generate connectivity-smoke predictions
+        if: ${{ inputs.run_smoke }}
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r -a model_args <<< "$REQUESTED_MODELS"
+          read -r -a variant_args <<< "$REQUESTED_VARIANTS"
+          python scripts/evaluation/internal/run_internal_system_evaluation.py \
+            --budget-ledger outputs/evaluation/internal/manifests/run_budget_ledger.json \
+            live-predictions \
+            --cases benchmarks/live_agent_capability_v1/cases/smoke.jsonl \
+            --provider-config configs/providers/ainsv_openai_compatible.example.yaml \
+            --capabilities outputs/evaluation/internal/capabilities/agent_endpoint_capabilities.json \
+            --models "${model_args[@]}" \
+            --variants "${variant_args[@]}" \
+            --limit 2 \
+            --run-id connectivity_smoke \
+            --output-root outputs/evaluation/internal/predictions \
+            --confirm-paid-run
+      - name: Aggregate and plot internal results
+        if: ${{ inputs.run_smoke }}
+        run: |
+          python scripts/evaluation/internal/run_internal_system_evaluation.py \
+            --budget-ledger outputs/evaluation/internal/manifests/run_budget_ledger.json \
+            aggregate \
+            --input outputs/evaluation/internal
+          python scripts/evaluation/internal/run_internal_system_evaluation.py \
+            --budget-ledger outputs/evaluation/internal/manifests/run_budget_ledger.json \
+            plot \
+            --input outputs/evaluation/internal/aggregate
+      - name: Export FrozenPredictionBundle
+        if: ${{ inputs.run_smoke }}
+        run: |
+          python scripts/evaluation/internal/run_internal_system_evaluation.py \
+            export-predictions \
+            --run-manifest outputs/evaluation/internal/predictions/connectivity_smoke/run_provenance_manifest.json \
+            --execution-class development \
+            --bundle-id "connectivity_smoke__${GITHUB_SHA}" \
+            --output outputs/evaluation/internal/predictions
+      - name: Validate development FrozenPredictionBundle
+        if: ${{ inputs.run_smoke }}
+        run: |
+          python scripts/evaluation/contracts/validate_frozen_prediction_bundle.py \
+            --bundle "outputs/evaluation/internal/predictions/connectivity_smoke__${GITHUB_SHA}.json" \
+            --usage development
+      - name: Upload redacted internal live artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: internal-live-model-evaluation-${{ github.sha }}
+          path: |
+            outputs/evaluation/internal/figures/
+            outputs/evaluation/internal/tables/
+            outputs/evaluation/internal/manifests/
+            outputs/evaluation/internal/capabilities/
+            outputs/evaluation/internal/aggregate/
+            outputs/evaluation/internal/predictions/
+            !outputs/evaluation/internal/raw_private/**
+            !outputs/evaluation/internal/**/keys/**
+            !**/*secret*
+            !**/*api_key*
+          if-no-files-found: warn
+          retention-days: 14

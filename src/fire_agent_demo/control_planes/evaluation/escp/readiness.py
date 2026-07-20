@@ -20,7 +20,7 @@ from fire_agent_demo.control_planes.evaluation.escp.manifest import (
 
 REQUIRED_JOBS = (
     "architecture-and-unit",
-    "architecture-consolidation",
+    "current-feature-regression",
     "full-pipeline-security",
     "evaluation-smoke",
     "full-tests-and-manifest",
@@ -31,7 +31,8 @@ REQUIRED_JOBS = (
 
 # Historical workflow job IDs accepted when validating older runs.
 HISTORICAL_JOB_ALIASES = {
-    "architecture-convergence-m4": "architecture-consolidation",
+    "architecture-convergence-m4": "current-feature-regression",
+    "architecture-consolidation": "current-feature-regression",
     "safety-checker-m2": "safety-assurance",
     "composer-final-gate-m3": "output-assurance",
 }
