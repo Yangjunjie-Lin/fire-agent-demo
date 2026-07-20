@@ -3,6 +3,15 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+_REPO_ROOT = _Path(__file__).resolve().parents[4]
+_SRC_ROOT = _REPO_ROOT / "src"
+for _candidate in (_REPO_ROOT, _SRC_ROOT):
+    if str(_candidate) not in sys.path:
+        sys.path.insert(0, str(_candidate))
+
 import argparse
 import json
 from pathlib import Path
@@ -55,6 +64,13 @@ def validate_external_outputs(root: str | Path) -> dict[str, Any]:
         for item in figure_manifest.get("figure_paths") or []
         if Path(item).is_file()
     ]
+    figure_records = [
+        item
+        for item in figure_manifest.get("figures") or []
+        if isinstance(item, dict)
+    ]
+    ci_records = [item for item in figure_records if item.get("ci_rendered") is True]
+    ci_point_count = sum(int(item.get("ci_point_count") or 0) for item in ci_records)
     index_path = output_root / "manifests" / "deepeval_run_index.json"
     index = (
         json.loads(index_path.read_text(encoding="utf-8"))
@@ -82,6 +98,9 @@ def validate_external_outputs(root: str | Path) -> dict[str, Any]:
         "internal_metric_column_count": sum(len(items) for items in forbidden.values()),
         "internal_metric_columns": forbidden,
         "aggregate_nonempty": bool(aggregate_manifest.get("aggregate_nonempty")),
+        "ci_rendered_figure_count": len(ci_records),
+        "ci_point_count": ci_point_count,
+        "na_rendered_as_zero": bool(figure_manifest.get("na_rendered_as_zero", True)),
     }
     report["valid"] = bool(
         not missing
@@ -93,6 +112,9 @@ def validate_external_outputs(root: str | Path) -> dict[str, Any]:
         and report["prediction_mutation_count"] == 0
         and report["internal_metric_column_count"] == 0
         and report["aggregate_nonempty"]
+        and report["ci_rendered_figure_count"] > 0
+        and report["ci_point_count"] > 0
+        and not report["na_rendered_as_zero"]
     )
     write_json(output_root / "manifests" / "external_output_validation.json", report)
     if not report["valid"]:

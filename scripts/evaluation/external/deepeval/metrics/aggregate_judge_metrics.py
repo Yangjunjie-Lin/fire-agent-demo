@@ -186,7 +186,8 @@ def analyze_capability_results(input_root: str | Path) -> dict[str, Any]:
     for (model, variant, metric), group in per_case.groupby(["model", "variant", "metric"], dropna=False):
         scores = pd.to_numeric(group["score"], errors="coerce").dropna().astype(float).tolist()
         passes = pd.to_numeric(group["passed"], errors="coerce").dropna().astype(float).tolist()
-        mean, ci_low, ci_high = bootstrap_mean_ci(scores)
+        score_mean, score_ci_low, score_ci_high = bootstrap_mean_ci(scores)
+        pass_mean, pass_ci_low, pass_ci_high = bootstrap_mean_ci(passes)
         metric_summary_rows.append({
             "model": model,
             "variant": variant,
@@ -196,31 +197,38 @@ def analyze_capability_results(input_root: str | Path) -> dict[str, Any]:
             "metric_na_count": int(group["score"].isna().sum()),
             "metric_error_count": int(group["judge_error"].sum()),
             "median_score": float(pd.Series(scores).median()) if scores else None,
-            "judge_score": mean,
-            "judge_pass_rate": float(sum(passes) / len(passes)) if passes else None,
+            "judge_score": score_mean,
+            "judge_score_ci_low": score_ci_low,
+            "judge_score_ci_high": score_ci_high,
+            "judge_pass_rate": pass_mean,
+            "judge_pass_rate_ci_low": pass_ci_low,
+            "judge_pass_rate_ci_high": pass_ci_high,
+            "judge_pass_applicable_count": len(passes),
             "judge_error_rate": float(group["judge_error"].mean()) if len(group) else None,
-            "confidence_interval_low": ci_low,
-            "confidence_interval_high": ci_high,
         })
     metric_summary = pd.DataFrame(metric_summary_rows)
     model_rows: list[dict[str, Any]] = []
     for (model, variant), group in per_case.groupby(["model", "variant"], dropna=False):
         scores = pd.to_numeric(group["score"], errors="coerce").dropna().astype(float).tolist()
         passes = pd.to_numeric(group["passed"], errors="coerce").dropna().astype(float).tolist()
-        _, ci_low, ci_high = bootstrap_mean_ci(scores)
+        score_mean, score_ci_low, score_ci_high = bootstrap_mean_ci(scores)
+        pass_mean, pass_ci_low, pass_ci_high = bootstrap_mean_ci(passes)
         model_rows.append({
             "model": model,
             "variant": variant,
             "case_count": int(group["case_id"].nunique()),
             "observation_count": int(len(group)),
-            "judge_score": float(pd.Series(scores).median()) if scores else None,
-            "judge_pass_rate": float(sum(passes) / len(passes)) if passes else None,
+            "judge_score": score_mean,
+            "judge_score_ci_low": score_ci_low,
+            "judge_score_ci_high": score_ci_high,
+            "judge_pass_rate": pass_mean,
+            "judge_pass_rate_ci_low": pass_ci_low,
+            "judge_pass_rate_ci_high": pass_ci_high,
+            "judge_pass_applicable_count": len(passes),
             "judge_error_rate": float(group["judge_error"].mean()) if len(group) else None,
             "metric_applicable_count": len(scores),
             "metric_na_count": int(group["score"].isna().sum()),
             "metric_error_count": int(group["judge_error"].sum()),
-            "confidence_interval_low": ci_low,
-            "confidence_interval_high": ci_high,
             "judge_self_consistency": float(pd.to_numeric(group["pass_agreement"], errors="coerce").dropna().mean()) if group["pass_agreement"].notna().any() else None,
             "judge_human_agreement": None,
             "judge_calibration": None,

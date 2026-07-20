@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 import matplotlib
 matplotlib.use("Agg")
@@ -35,12 +35,36 @@ def _required(root: Path, name: str) -> Path:
 
 def _stats(frame: pd.DataFrame, field: str) -> dict[str, Any]:
     values = pd.to_numeric(frame.get(field, pd.Series(dtype=float)), errors="coerce")
+    count_column = (
+        "judge_pass_applicable_count"
+        if field == "judge_pass_rate"
+        else "metric_applicable_count"
+    )
+    applicable = pd.to_numeric(
+        frame.get(count_column, values.notna().astype(int)), errors="coerce"
+    ).fillna(0)
+    na_values = pd.to_numeric(
+        frame.get("metric_na_count", values.isna().astype(int)), errors="coerce"
+    ).fillna(0)
+    applicable_count = int(applicable.sum())
     return {
-        "sample_size": int(len(frame)),
-        "applicable_case_count": int(values.notna().sum()),
-        "na_count": int(values.isna().sum()),
+        "sample_size": int(applicable.sum() + na_values.sum()),
+        "applicable_case_count": applicable_count,
+        "na_count": int(na_values.sum()),
+        "insufficient_power": applicable_count < 30,
         "confidence_interval_method": "bootstrap_percentile_95",
     }
+
+
+def _error_components(
+    values: np.ndarray, lows: np.ndarray, highs: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    valid = np.isfinite(values) & np.isfinite(lows) & np.isfinite(highs)
+    clipped_lows = np.clip(lows, 0.0, 1.0)
+    clipped_highs = np.clip(highs, 0.0, 1.0)
+    lower = np.where(valid, np.maximum(values - clipped_lows, 0.0), np.nan)
+    upper = np.where(valid, np.maximum(clipped_highs - values, 0.0), np.nan)
+    return valid, lower, upper
 
 
 def plot_capability_results(input_root: str | Path, *, plane: str | None = None) -> dict[str, Any]:
@@ -66,41 +90,114 @@ def plot_capability_results(input_root: str | Path, *, plane: str | None = None)
     figure_paths: list[str] = []
     records: list[dict[str, Any]] = []
 
-    def save(fig: plt.Figure, name: str, source: Path, field: str | None = None) -> None:
+    def save(
+        fig: plt.Figure,
+        name: str,
+        source: Path,
+        field: str | None = None,
+        ci: Mapping[str, Any] | None = None,
+    ) -> None:
         paths = _save(fig, figures_dir / f"external_{name}")
         figure_paths.extend(paths)
         stats = _stats(metric_summary if field in metric_summary.columns else model_summary, field) if field else {
             "sample_size": int(len(metric_summary)),
             "applicable_case_count": int(len(metric_summary)),
             "na_count": 0,
+            "insufficient_power": len(metric_summary) < 30,
             "confidence_interval_method": "bootstrap_percentile_95",
         }
+        ci_record = {
+            "ci_rendered": False,
+            "ci_low_column": None,
+            "ci_high_column": None,
+            "ci_point_count": 0,
+        }
+        ci_record.update(dict(ci or {}))
         for path in paths:
             records.append({
                 "figure_path": path,
                 "source_csv": source.as_posix(),
                 "source_csv_sha256": sha256_file(source),
                 **stats,
+                **ci_record,
             })
 
     if {"metric", "judge_score"}.issubset(metric_summary.columns):
         fig, ax = plt.subplots(figsize=(9, 5.2))
-        grouped = metric_summary.groupby("metric", as_index=False)["judge_score"].mean()
-        ax.bar(grouped["metric"], pd.to_numeric(grouped["judge_score"], errors="coerce"))
+        low_column = "judge_score_ci_low"
+        high_column = "judge_score_ci_high"
+        has_score_ci = {low_column, high_column}.issubset(metric_summary.columns)
+        columns = ["judge_score", low_column, high_column] if has_score_ci else ["judge_score"]
+        grouped = metric_summary.groupby("metric", as_index=False)[columns].mean(
+            numeric_only=True
+        )
+        values = pd.to_numeric(grouped["judge_score"], errors="coerce").to_numpy(dtype=float)
+        lows = (
+            pd.to_numeric(grouped[low_column], errors="coerce").to_numpy(dtype=float)
+            if has_score_ci
+            else np.full(len(grouped), np.nan)
+        )
+        highs = (
+            pd.to_numeric(grouped[high_column], errors="coerce").to_numpy(dtype=float)
+            if has_score_ci
+            else np.full(len(grouped), np.nan)
+        )
+        valid_ci, lower, upper = _error_components(values, lows, highs)
+        ax.bar(
+            grouped["metric"],
+            values,
+            yerr=np.vstack([lower, upper]),
+            capsize=3,
+        )
         ax.set_ylim(0, 1.05)
         ax.set_ylabel("Judge score")
         ax.set_title("Judge score by metric")
         ax.tick_params(axis="x", rotation=30)
         ax.grid(axis="y", alpha=0.25)
-        save(fig, "score_by_metric", metric_summary_path, "judge_score")
+        save(
+            fig,
+            "score_by_metric",
+            metric_summary_path,
+            "judge_score",
+            {
+                "ci_rendered": bool(valid_ci.any()),
+                "ci_low_column": low_column if has_score_ci else None,
+                "ci_high_column": high_column if has_score_ci else None,
+                "ci_point_count": int(valid_ci.sum()),
+            },
+        )
 
     if {"variant", "judge_score"}.issubset(model_summary.columns):
+        has_model_score_ci = {
+            "judge_score_ci_low",
+            "judge_score_ci_high",
+        }.issubset(model_summary.columns)
+        has_model_pass_ci = {
+            "judge_pass_rate_ci_low",
+            "judge_pass_rate_ci_high",
+        }.issubset(model_summary.columns)
         fig, ax = plt.subplots(figsize=(8.8, 5.2))
+        score_ci_points = 0
         for model in sorted(model_summary["model"].astype(str).unique()):
             group = model_summary[model_summary["model"].astype(str) == model].set_index("variant")
             values = [pd.to_numeric(pd.Series([group["judge_score"].get(effort, np.nan)]), errors="coerce").iloc[0] for effort in EFFORT_ORDER]
+            lows = [pd.to_numeric(pd.Series([group["judge_score_ci_low"].get(effort, np.nan)]), errors="coerce").iloc[0] for effort in EFFORT_ORDER] if "judge_score_ci_low" in group else [np.nan] * len(EFFORT_ORDER)
+            highs = [pd.to_numeric(pd.Series([group["judge_score_ci_high"].get(effort, np.nan)]), errors="coerce").iloc[0] for effort in EFFORT_ORDER] if "judge_score_ci_high" in group else [np.nan] * len(EFFORT_ORDER)
+            values_array = np.asarray(values, dtype=float)
+            valid_ci, lower, upper = _error_components(
+                values_array, np.asarray(lows, dtype=float), np.asarray(highs, dtype=float)
+            )
             if np.isfinite(values).any():
-                ax.plot(np.arange(len(EFFORT_ORDER)), values, marker="o", linewidth=2, label=model)
+                ax.errorbar(
+                    np.arange(len(EFFORT_ORDER)),
+                    values_array,
+                    yerr=np.vstack([lower, upper]),
+                    marker="o",
+                    linewidth=2,
+                    capsize=3,
+                    label=model,
+                )
+                score_ci_points += int(valid_ci.sum())
         ax.set_xticks(np.arange(len(EFFORT_ORDER)), EFFORT_ORDER)
         ax.set_ylim(-0.05, 1.05)
         ax.set_xlabel("Reasoning effort")
@@ -109,14 +206,41 @@ def plot_capability_results(input_root: str | Path, *, plane: str | None = None)
         ax.grid(axis="y", alpha=0.25)
         if ax.lines:
             ax.legend(frameon=False)
-        save(fig, "score_by_effort", model_summary_path, "judge_score")
+        save(
+            fig,
+            "score_by_effort",
+            model_summary_path,
+            "judge_score",
+            {
+                "ci_rendered": score_ci_points > 0,
+                "ci_low_column": "judge_score_ci_low" if has_model_score_ci else None,
+                "ci_high_column": "judge_score_ci_high" if has_model_score_ci else None,
+                "ci_point_count": score_ci_points,
+            },
+        )
 
         fig, ax = plt.subplots(figsize=(8.8, 5.2))
+        pass_ci_points = 0
         for model in sorted(model_summary["model"].astype(str).unique()):
             group = model_summary[model_summary["model"].astype(str) == model].set_index("variant")
             values = [pd.to_numeric(pd.Series([group["judge_pass_rate"].get(effort, np.nan)]), errors="coerce").iloc[0] for effort in EFFORT_ORDER]
+            lows = [pd.to_numeric(pd.Series([group["judge_pass_rate_ci_low"].get(effort, np.nan)]), errors="coerce").iloc[0] for effort in EFFORT_ORDER] if "judge_pass_rate_ci_low" in group else [np.nan] * len(EFFORT_ORDER)
+            highs = [pd.to_numeric(pd.Series([group["judge_pass_rate_ci_high"].get(effort, np.nan)]), errors="coerce").iloc[0] for effort in EFFORT_ORDER] if "judge_pass_rate_ci_high" in group else [np.nan] * len(EFFORT_ORDER)
+            values_array = np.asarray(values, dtype=float)
+            valid_ci, lower, upper = _error_components(
+                values_array, np.asarray(lows, dtype=float), np.asarray(highs, dtype=float)
+            )
             if np.isfinite(values).any():
-                ax.plot(np.arange(len(EFFORT_ORDER)), values, marker="o", linewidth=2, label=model)
+                ax.errorbar(
+                    np.arange(len(EFFORT_ORDER)),
+                    values_array,
+                    yerr=np.vstack([lower, upper]),
+                    marker="o",
+                    linewidth=2,
+                    capsize=3,
+                    label=model,
+                )
+                pass_ci_points += int(valid_ci.sum())
         ax.set_xticks(np.arange(len(EFFORT_ORDER)), EFFORT_ORDER)
         ax.set_ylim(-0.05, 1.05)
         ax.set_xlabel("Reasoning effort")
@@ -125,7 +249,18 @@ def plot_capability_results(input_root: str | Path, *, plane: str | None = None)
         ax.grid(axis="y", alpha=0.25)
         if ax.lines:
             ax.legend(frameon=False)
-        save(fig, "pass_rate_by_effort", model_summary_path, "judge_pass_rate")
+        save(
+            fig,
+            "pass_rate_by_effort",
+            model_summary_path,
+            "judge_pass_rate",
+            {
+                "ci_rendered": pass_ci_points > 0,
+                "ci_low_column": "judge_pass_rate_ci_low" if has_model_pass_ci else None,
+                "ci_high_column": "judge_pass_rate_ci_high" if has_model_pass_ci else None,
+                "ci_point_count": pass_ci_points,
+            },
+        )
 
     if "score" in per_case.columns:
         fig, ax = plt.subplots(figsize=(8.5, 5.0))
@@ -172,6 +307,8 @@ def plot_capability_results(input_root: str | Path, *, plane: str | None = None)
         "figure_paths": figure_paths,
         "figures": records,
         "figure_source_csv_sha256": {item["figure_path"]: item["source_csv_sha256"] for item in records},
+        "ci_rendered_figure_count": sum(bool(item["ci_rendered"]) for item in records),
+        "ci_point_count": sum(int(item["ci_point_count"]) for item in records),
         "unsupported_variants_rendered_as_zero": False,
         "na_rendered_as_zero": False,
         "external_plot_internal_metric_count": 0,
