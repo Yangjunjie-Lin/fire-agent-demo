@@ -12,7 +12,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_jsonl
 
 
 def sha256_file(path: Path) -> str:

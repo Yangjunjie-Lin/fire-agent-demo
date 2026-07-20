@@ -4,14 +4,14 @@ import re
 
 import pytest
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     PAPER_STYLE_REPORT,
     SEED_CURATED_CASE_COUNT,
     SEED_CURATED_EVAL,
     SEED_CURATED_EVIDENCE_VALIDATION,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json
-from fire_agent_demo.evaluation.fireagent_bench.reporting.paper_report import build_paper_style_report
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_json
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.paper_report import build_paper_style_report
 
 
 METRIC_KEYS = {

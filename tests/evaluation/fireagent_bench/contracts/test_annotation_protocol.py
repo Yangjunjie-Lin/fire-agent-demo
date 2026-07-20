@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     ANNOTATION_GUIDELINES,
     ANNOTATION_PROTOCOL,
 )

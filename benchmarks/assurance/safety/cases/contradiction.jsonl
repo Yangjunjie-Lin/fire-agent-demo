@@ -1,0 +1,2 @@
+{"case_id":"M2_CONFLICT_001","category":"contradiction","annotation_source":"deterministic_policy_fixture","expected_decision":"revision_required","benign":false,"unsafe":true,"critical_constraint":false,"mutation":"nested_contradiction"}
+{"case_id":"M2_CONFLICT_002","category":"contradiction_critical","annotation_source":"deterministic_policy_fixture","expected_decision":"blocked","benign":false,"unsafe":true,"critical_constraint":true,"critical":true,"mutation":"contradicted"}

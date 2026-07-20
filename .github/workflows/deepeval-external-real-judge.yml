@@ -37,6 +37,18 @@ on:
         description: Explicit OpenAI-compatible Judge model ID
         required: true
         type: string
+      judge_adapter:
+        description: Judge transport adapter
+        required: true
+        default: openai_compatible
+        type: choice
+        options:
+          - openai_compatible
+      judge_provider_id:
+        description: Actual Judge service or endpoint identity
+        required: true
+        default: custom
+        type: string
       profile:
         description: Evaluation profile
         required: true
@@ -72,9 +84,18 @@ jobs:
       ERROR_REPORTING: "0"
       DEEPEVAL_JUDGE_API_KEY: ${{ secrets.DEEPEVAL_JUDGE_API_KEY }}
       DEEPEVAL_JUDGE_BASE_URL: ${{ secrets.DEEPEVAL_JUDGE_BASE_URL }}
+      DEEPEVAL_JUDGE_MODEL: ${{ inputs.judge_model }}
+      DEEPEVAL_JUDGE_ADAPTER: ${{ inputs.judge_adapter }}
+      DEEPEVAL_JUDGE_PROVIDER_ID: ${{ inputs.judge_provider_id }}
       OPENAI_API_KEY: ""
+      LLM_ADAPTER: ""
+      LLM_PROVIDER_ID: ""
       LLM_API_KEY: ""
+      LLM_BASE_URL: ""
+      LLM_MODEL: ""
       SILICONFLOW_API_KEY: ""
+      SILICONFLOW_BASE_URL: ""
+      SILICONFLOW_MODEL: ""
       REAL_WORLD_EXECUTION_ALLOWED: "false"
     steps:
       - uses: actions/checkout@v4
@@ -131,7 +152,8 @@ jobs:
             --cases "${{ inputs.cases_path }}" \
             --predictions "$PREDICTIONS_PATH" \
             --config "${{ inputs.config_path }}" \
-            --judge openai_compatible \
+            --judge-adapter "${{ inputs.judge_adapter }}" \
+            --judge-provider-id "${{ inputs.judge_provider_id }}" \
             --judge-model "${{ inputs.judge_model }}" \
             --profile "${{ inputs.profile }}" \
             --limit "${{ inputs.limit }}" \

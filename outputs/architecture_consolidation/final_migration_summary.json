@@ -1,0 +1,15 @@
+{
+  "schema_version": "final-migration-summary-v1",
+  "note": "Full final_migration_manifest.json is generated in CI and uploaded as an artifact. This tracked summary is head-agnostic.",
+  "tracked": false,
+  "full_manifest_artifact": "architecture-consolidation-<sha>/final_migration_manifest.json",
+  "metrics_expected": {
+    "final_manifest_mismatch_count": 0,
+    "missing_replacement_count": 0,
+    "unrecorded_deleted_file_count": 0,
+    "unrecorded_moved_file_count": 0,
+    "behavior_unverified_record_count": 0,
+    "manifest_head_mismatch_count": 0
+  },
+  "real_world_execution_allowed": false
+}

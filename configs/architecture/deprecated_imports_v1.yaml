@@ -1,0 +1,109 @@
+schema_version: deprecated-imports-v1
+imports:
+  - old_import: fire_agent_demo.agent.espc
+    canonical_import: fire_agent_demo.runtime.stages.decision.escp
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Legacy ESPC spelling; canonical package is ESCP"
+
+  - old_import: fire_agent_demo.agent
+    canonical_import: fire_agent_demo.runtime.stages
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Legacy agent façade replaced by runtime.stages packages"
+
+  - old_import: fire_agent_demo.agent.safety_checker
+    canonical_import: fire_agent_demo.runtime.stages.safety.checker
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Safety Checker moved under runtime.stages.safety"
+
+  - old_import: fire_agent_demo.agent.human_in_the_loop
+    canonical_import: fire_agent_demo.runtime.stages.safety.hitl
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "HITL moved under runtime.stages.safety.hitl"
+
+  - old_import: fire_agent_demo.agent.safety
+    canonical_import: fire_agent_demo.runtime.stages.safety
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Legacy safety package façade"
+
+  - old_import: fire_agent_demo.composition
+    canonical_import: fire_agent_demo.runtime.stages.output.composer
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Composer moved under runtime.stages.output"
+
+  - old_import: fire_agent_demo.composition.final_gate
+    canonical_import: fire_agent_demo.runtime.stages.output.final_gate
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Final Gate moved under runtime.stages.output"
+
+  - old_import: fire_agent_demo.pipeline
+    canonical_import: fire_agent_demo.runtime.pipeline
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Pipeline package moved under runtime.pipeline"
+
+  - old_import: fire_agent_demo.llm
+    canonical_import: fire_agent_demo.shared.llm
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Shared LLM transport relocated"
+
+  - old_import: fire_agent_demo.config
+    canonical_import: fire_agent_demo.shared.config
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Shared config relocated"
+
+  - old_import: fire_agent_demo.resources
+    canonical_import: fire_agent_demo.shared.resources
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Shared resources relocated"
+
+  - old_import: fire_agent_demo.security
+    canonical_import: fire_agent_demo.shared.security
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Shared security relocated"
+
+  - old_import: fire_agent_demo.paths
+    canonical_import: fire_agent_demo.shared.paths
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Shared paths relocated"
+
+  - old_import: fire_agent_demo.evaluation
+    canonical_import: fire_agent_demo.control_planes.evaluation
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Evaluation control plane relocated"
+
+  - old_import: fire_agent_demo.scenario_runner
+    canonical_import: fire_agent_demo.control_planes.scenario_runner
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Scenario runner control plane relocated"
+
+  - old_import: fire_agent_demo.resource_admin
+    canonical_import: fire_agent_demo.control_planes.resource_admin
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Resource admin control plane relocated"
+
+  - old_import: fire_agent_demo.architecture_boundary
+    canonical_import: fire_agent_demo.runtime.contracts.invariants
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "Architecture boundary invariants relocated"
+
+  - old_import: fire_agent_demo.llm_boundary
+    canonical_import: fire_agent_demo.runtime.contracts.invariants
+    introduced_deprecation_version: "0.4.0"
+    planned_removal_version: "0.6.0"
+    reason: "LLM boundary invariants relocated"

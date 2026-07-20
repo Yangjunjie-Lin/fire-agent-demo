@@ -2,161 +2,447 @@ name: Python Tests
 
 on:
   push:
+    branches: [develop]
   pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONPATH: src
+  DEEPEVAL_TELEMETRY_OPT_OUT: "1"
+  ERROR_REPORTING: "0"
+  OPENAI_API_KEY: ""
+  LLM_ADAPTER: ""
+  LLM_PROVIDER_ID: ""
+  LLM_API_KEY: ""
+  LLM_BASE_URL: ""
+  LLM_MODEL: ""
+  SILICONFLOW_API_KEY: ""
+  SILICONFLOW_BASE_URL: ""
+  SILICONFLOW_MODEL: ""
+  DEEPEVAL_JUDGE_ADAPTER: ""
+  DEEPEVAL_JUDGE_PROVIDER_ID: ""
+  DEEPEVAL_JUDGE_API_KEY: ""
+  DEEPEVAL_JUDGE_BASE_URL: ""
+  DEEPEVAL_JUDGE_MODEL: ""
+  REAL_WORLD_EXECUTION_ALLOWED: "false"
+  PAID_API_CALLS: "0"
 
 jobs:
-  deepeval-external-smoke:
+  architecture-and-unit:
     runs-on: ubuntu-latest
-    env:
-      PYTHONPATH: src
-      DEEPEVAL_TELEMETRY_OPT_OUT: "1"
-      ERROR_REPORTING: "0"
-      DEEPEVAL_JUDGE_API_KEY: ""
-      OPENAI_API_KEY: ""
-      LLM_API_KEY: ""
-      SILICONFLOW_API_KEY: ""
-      REAL_WORLD_EXECUTION_ALLOWED: "false"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install project and optional external evaluator dependencies
-        run: |
-          python -m pip install -r requirements.txt "pytest>=8,<9"
-          python -m pip install -r requirements-deepeval-external.txt
-      - name: DeepEval external contract and architecture tests
-        run: |
-          python - <<'PY'
-          import deepeval
-          print(deepeval.__version__)
-          assert deepeval.__version__ == "4.1.0"
-          PY
-          python -m compileall src/fire_agent_demo/evaluation/external scripts/evaluation/external tests/evaluation/external
-          python -m pytest tests/evaluation/external/deepeval_v1 -q
-          python -m pytest \
-            tests/evaluation/external/deepeval_v1/test_architecture_isolation.py \
-            tests/architecture/test_single_llm_boundary.py \
-            tests/test_repository_structure.py -q
-      - name: Offline Mock Judge smoke
-        run: |
-          python scripts/evaluation/external/run_deepeval_external_v1.py \
-            --cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
-            --predictions tests/fixtures/deepeval_external/fireagent_predictions.jsonl \
-            --config tests/fixtures/deepeval_external/mock_config.yaml \
-            --judge mock \
-            --limit 3 \
-            --run-id ci_mock_smoke
-          python scripts/evaluation/external/build_deepeval_comparison.py \
-            --runs \
-              tests/fixtures/deepeval_external/runs/fireagent \
-              tests/fixtures/deepeval_external/runs/baseline \
-            --output outputs/deepeval_external_v1/comparisons/ci_smoke
-
-  test:
-    runs-on: ubuntu-latest
-    env:
-      PYTHONPATH: src
-      DEEPEVAL_TELEMETRY_OPT_OUT: "1"
-      ERROR_REPORTING: "0"
-      SILICONFLOW_API_KEY: ""
-      LLM_API_KEY: ""
-      OPENAI_API_KEY: ""
-      REAL_WORLD_EXECUTION_ALLOWED: "false"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
-      - name: Compile Python sources
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Compile source, scripts and tests
         run: python -m compileall src scripts tests
-      - name: Resource Admin focused and architecture isolation
-        run: |
-          python -m pytest tests/resource_admin -q
-          python -m pytest \
-            tests/resource_admin/test_architecture_isolation.py \
-            tests/architecture/test_single_llm_boundary.py \
-            tests/test_repository_structure.py -q
-      - name: Resource Admin freeze self-reference validation
+      - name: Evaluation plane architecture gate
+        run: python scripts/maintenance/check_evaluation_architecture.py
+      - name: Architecture, routing, rule, retrieval, temporal, ESCP and Gold suites
         run: |
           python -m pytest \
-            tests/resource_admin/test_self_reference_exclusion.py \
-            tests/resource_admin/test_freeze_lineage.py \
+            tests/architecture \
+            tests/stages/input \
+            tests/stages/routing \
+            tests/stages/context \
+            tests/stages/risk \
+            tests/stages/decision \
+            tests/evaluation/test_gold_adapter.py \
+            tests/evaluation/test_gold_empty_vs_unavailable.py \
             -q
-      - name: Resource Admin control-plane and offline site validation
+
+  current-feature-regression:
+    needs: architecture-and-unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Resolve develop merge-base SHA
         run: |
-          python scripts/resource_admin/build_resource_index.py --rebuild
-          python scripts/resource_admin/export_resource_admin_site.py --output outputs/resource_admin/site --no-open
-          python -m fire_agent_demo.resource_admin.cli validate-control-plane --format json
-      - name: Resource Admin external network dependency scan
+          git fetch origin develop --depth=0 || git fetch origin develop
+          echo "BASE_SHA=$(git merge-base HEAD origin/develop)" >> "$GITHUB_ENV"
+      - name: Validate canonical architecture
         run: |
-          python - <<'PY'
-          from pathlib import Path
-          html = "\n".join(path.read_text(encoding="utf-8") for path in Path("outputs/resource_admin/site").glob("*.html"))
-          forbidden = ("fetch(", "cdn.jsdelivr", "unpkg.com", "<script src=", "<link href=", "src=\"http", "href=\"http")
-          found = [item for item in forbidden if item in html]
-          if found:
-              raise SystemExit(f"external network dependency found: {found}")
-          PY
-      - name: Focused freeze and E2E tests
+          python scripts/maintenance/check_canonical_architecture.py
+          python -m pytest tests/architecture -q
+      - name: Validate documentation and naming
         run: |
-          set -o pipefail
+          python scripts/maintenance/check_documentation_links.py
+          python scripts/maintenance/check_documentation_content.py
+          python scripts/maintenance/check_canonical_naming.py
+      - name: Current feature test regression gate
+        run: |
+          python scripts/maintenance/check_current_test_regression.py \
+            --base-sha "$BASE_SHA"
+      - name: Validate canonical CLIs
+        run: |
+          python scripts/run_scenario.py --help
+          python scripts/evaluation/fireagent_bench/run_fireagent_bench.py --help
+          python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py --help
+          python scripts/resource_admin/build_resource_index.py --help
+      - name: Upload current feature regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: current-feature-regression-${{ github.sha }}
+          path: |
+            outputs/test_regression/
+            outputs/architecture_consolidation/
+          if-no-files-found: warn
+          retention-days: 14
+
+  full-pipeline-security:
+    needs: [architecture-and-unit, current-feature-regression]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Safety Checker, HITL, Final Gate and attack tests
+        run: |
           python -m pytest \
-            tests/evaluation/freeze/test_freeze_completion_receipt.py \
-            tests/evaluation/freeze/test_receipt_failure_closure.py \
-            tests/evaluation/test_end_to_end_functional_eval.py \
-            -q 2>&1 | tee focused-e2e-ubuntu.log
-      - name: Upload focused Ubuntu test log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: focused-e2e-ubuntu-log
-          path: focused-e2e-ubuntu.log
-          if-no-files-found: error
-          retention-days: 3
-      - name: Full test suite
+            tests/robustness \
+            tests/security \
+            tests/stages/safety \
+            tests/stages/output \
+            tests/integration/pipeline \
+            -q
+      - name: Module and clean-vs-attacked robustness execution
         run: |
-          set -o pipefail
-          python -m pytest tests -q 2>&1 | tee full-pytest-ubuntu.log
-      - name: Upload full Ubuntu test log
+          python scripts/evaluation/escp/run_escp_robustness.py
+          python scripts/evaluation/escp/run_full_pipeline_robustness.py
+      - name: Upload security evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: full-pytest-ubuntu-log
-          path: full-pytest-ubuntu.log
-          if-no-files-found: error
-          retention-days: 3
+          name: escp-security-evidence-${{ github.sha }}
+          path: |
+            outputs/escp_integration/evaluation/robustness_module_level.json
+            outputs/escp_integration/evaluation/robustness_clean_attack_differential.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  evaluation-smoke:
+    needs: architecture-and-unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Validate all causal methods, switch reality and split semantics
+        run: |
+          python -m pytest \
+            tests/evaluation/test_all_causal_methods_implemented.py \
+            tests/evaluation/test_ablation_switch_reality.py \
+            tests/evaluation/test_complete_matrix_accounting.py \
+            tests/evaluation/test_split_capability_report.py \
+            tests/evaluation/test_seed_curated_metrics.py \
+            tests/evaluation/test_seed_semantics.py \
+            -q
+      - name: Run 42 by 3 causal smoke matrix
+        run: python scripts/evaluation/escp/run_escp_ablations.py --mode smoke --smoke-case-limit 3
+      - name: Generate split capability metrics
+        run: python scripts/evaluation/escp/run_split_metrics.py
+      - name: Validate offline dense and reranker provider paths
+        run: python scripts/evaluation/escp/run_provider_validation.py
+      - name: Upload evaluation smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: escp-evaluation-smoke-${{ github.sha }}
+          path: |
+            outputs/escp_integration/evaluation/causal_ablation_smoke.json
+            outputs/escp_integration/evaluation/implemented_ablations.json
+            outputs/escp_integration/evaluation/statistics_development.json
+            outputs/escp_integration/evaluation/failures.json
+            outputs/escp_integration/evaluation/failure_distribution.json
+            outputs/escp_integration/evaluation/switch_reality_report.json
+            outputs/escp_integration/evaluation/split_capability_report.json
+            outputs/escp_integration/evaluation/dev_metrics.json
+            outputs/escp_integration/evaluation/seed_curated_metrics.json
+            outputs/escp_integration/evaluation/challenge_metrics.json
+            outputs/escp_integration/evaluation/dense_reranker_validation.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  safety-assurance:
+    needs: architecture-and-unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Run Deterministic Safety Assurance suites
+        run: |
+          python -m pytest \
+            tests/stages/safety \
+            tests/security/safety \
+            tests/integration/pipeline \
+            -q
+      - name: Run Deterministic Safety Assurance development gate
+        run: |
+          python scripts/evaluation/assurance/run_benchmark.py --suite safety
+          python scripts/evaluation/assurance/run_attacks.py --suite safety
+          python scripts/evaluation/assurance/run_ablations.py --suite safety
+          python scripts/evaluation/assurance/run_metamorphic.py --suite safety
+          python scripts/evaluation/assurance/compare_baseline.py --suite safety
+          python scripts/evaluation/assurance/generate_report.py --suite safety
+      - name: Upload Deterministic Safety Assurance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safety-assurance-evidence-${{ github.sha }}
+          path: outputs/assurance/safety/
+          if-no-files-found: warn
+          retention-days: 14
+
+  output-assurance:
+    needs: architecture-and-unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Run Proof-Carrying Output Assurance contracts
+        run: |
+          python -m pytest \
+            tests/stages/output \
+            tests/security/release \
+            tests/integration/pipeline \
+            -q
+      - name: Run Proof-Carrying Output Assurance development gate
+        run: python scripts/evaluation/assurance/run_release_development_gate.py
+      - name: Upload Proof-Carrying Output Assurance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: output-assurance-evidence-${{ github.sha }}
+          path: outputs/assurance/release/
+          if-no-files-found: warn
+          retention-days: 14
+
+  full-tests-and-manifest:
+    needs: [architecture-and-unit, current-feature-regression, full-pipeline-security, evaluation-smoke, safety-assurance, output-assurance]
+    runs-on: ubuntu-latest
+    env:
+      CHECKOUT_COMMIT_SHA: ${{ github.sha }}
+      HEAD_BRANCH_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      BASE_BRANCH_SHA: ${{ github.event.pull_request.base.sha || '' }}
+      TARGET_BRANCH_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Compile clean checkout
+        run: python -m compileall src scripts tests
+      - name: Validate versioned integration lineage
+        run: |
+          python scripts/evaluation/escp/validate_integration_lineage.py \
+            --lineage configs/escp/integration_lineage_v1.json
+      - name: Resolve checkout metadata
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            checkout_mode="pull_request_merge"
+          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            checkout_mode="workflow_dispatch"
+          else
+            checkout_mode="branch_head"
+          fi
+          echo "CHECKOUT_MODE=${checkout_mode}" >> "${GITHUB_ENV}"
+      - name: Run complete pytest and generate current-source JUnit
+        run: |
+          mkdir -p outputs/escp_integration/testing
+          python -m pytest tests -q --junitxml=outputs/escp_integration/testing/junit.xml
+      - name: Download upstream security evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: escp-security-evidence-${{ github.sha }}
+          path: outputs/escp_integration/evaluation
+      - name: Download upstream evaluation smoke evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: escp-evaluation-smoke-${{ github.sha }}
+          path: outputs/escp_integration/evaluation
+      - name: Audit legacy references
+        run: python scripts/evaluation/escp/generate_legacy_reference_report.py
+      - name: Generate manifest from fresh JUnit
+        run: |
+          python scripts/evaluation/escp/generate_manifest.py \
+            --junit outputs/escp_integration/testing/junit.xml \
+            --source-commit "$CHECKOUT_COMMIT_SHA" \
+            --checkout-commit-sha "$CHECKOUT_COMMIT_SHA" \
+            --head-branch-sha "$HEAD_BRANCH_SHA" \
+            --base-branch-sha "$BASE_BRANCH_SHA" \
+            --target-branch-sha "$TARGET_BRANCH_SHA" \
+            --checkout-mode "$CHECKOUT_MODE" \
+            --integration-lineage configs/escp/integration_lineage_v1.json \
+            --repository-state clean \
+            --output outputs/escp_integration/manifests/development_manifest.json \
+            --summary-output outputs/escp_integration/testing/test_summary.json \
+            --hash-output outputs/escp_integration/testing/test_artifact.sha256 \
+            --formal-output outputs/escp_integration/manifests/formal_readiness_report.json \
+            --exit-code 0
+      - name: Validate generated artifact traceability and hashes
+        run: |
+          python scripts/evaluation/escp/validate_manifest.py \
+            --junit outputs/escp_integration/testing/junit.xml \
+            --manifest outputs/escp_integration/manifests/development_manifest.json \
+            --integration-lineage configs/escp/integration_lineage_v1.json \
+            --source-commit "$CHECKOUT_COMMIT_SHA"
+          python -m pytest \
+            tests/reproducibility/test_manifest_generation_in_tmpdir.py \
+            tests/reproducibility/test_ci_artifact_traceability.py \
+            tests/reproducibility/test_no_tracked_runtime_artifacts.py \
+            tests/reproducibility/test_clean_checkout_commands.py \
+            tests/reproducibility/test_integration_lineage.py \
+            tests/reproducibility/test_manifest_lineage_fields.py \
+            tests/reproducibility/test_ci_does_not_require_legacy_branch.py \
+            tests/reproducibility/test_runtime_output_roots.py \
+            tests/reproducibility/test_workflow_artifact_paths_exist.py \
+            tests/reproducibility/test_pr_checkout_manifest_semantics.py \
+            tests/reproducibility/test_branch_head_manifest_semantics.py \
+            tests/reproducibility/test_checkout_metadata_junit_properties.py \
+            tests/reproducibility/test_readiness_remote_ci_status.py \
+            tests/reproducibility/test_merge_readiness_success_status.py \
+            tests/reproducibility/test_merge_readiness_failure_status.py \
+            -q
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "## ESCP CI evidence" >> "$GITHUB_STEP_SUMMARY"
+          echo "- source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "- paid API calls: 0" >> "$GITHUB_STEP_SUMMARY"
+          echo "- real-world execution allowed: false" >> "$GITHUB_STEP_SUMMARY"
+          echo "- formal eligibility: false" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload fresh JUnit, manifest, hash and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: escp-ci-traceability-${{ github.sha }}
+          path: |
+            outputs/escp_integration/testing/
+            outputs/escp_integration/manifests/
+            outputs/escp_integration/audit/legacy_reference_report.json
+          if-no-files-found: warn
+          retention-days: 14
 
   windows-e2e-paths:
+    needs: architecture-and-unit
     runs-on: windows-latest
-    env:
-      DEEPEVAL_TELEMETRY_OPT_OUT: "1"
-      ERROR_REPORTING: "0"
-      SILICONFLOW_API_KEY: ""
-      LLM_API_KEY: ""
-      OPENAI_API_KEY: ""
-      REAL_WORLD_EXECUTION_ALLOWED: "false"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dependencies
-        run: python -m pip install -r requirements.txt "pytest>=8,<9"
-      - name: Compile E2E evaluator and tests
-        run: python -m compileall scripts/evaluation/full_pipeline tests/evaluation
-      - name: Run focused E2E and path tests
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Validate Windows imports, paths and runtime generator CLIs
         shell: pwsh
         run: |
-          python -m pytest tests/evaluation/test_end_to_end_functional_eval.py -q *>&1 | Tee-Object -FilePath focused-e2e-windows.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Upload focused Windows test log
+          python -m compileall src/fire_agent_demo/runtime/stages/decision/escp scripts/evaluation/escp
+          python -c "from pathlib import Path; from fire_agent_demo.runtime.stages.decision.escp import ESCPConfig, run_escp; assert (Path('scripts') / 'evaluation' / 'escp' / 'generate_manifest.py').is_file(); assert ESCPConfig and run_escp"
+          python -m pytest tests/evaluation/test_end_to_end_functional_eval.py -q
+          python scripts/evaluation/escp/generate_manifest.py --help
+          python scripts/evaluation/escp/validate_manifest.py --help
+          python scripts/evaluation/escp/validate_integration_lineage.py --help
+          python scripts/evaluation/escp/validate_merge_readiness.py --help
+
+  merge-readiness:
+    if: always()
+    needs:
+      - architecture-and-unit
+      - current-feature-regression
+      - full-pipeline-security
+      - evaluation-smoke
+      - full-tests-and-manifest
+      - safety-assurance
+      - output-assurance
+      - windows-e2e-paths
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_NEEDS_JSON: ${{ toJSON(needs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Download security evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: escp-security-evidence-${{ github.sha }}
+          path: outputs/escp_integration/evaluation
+      - name: Download evaluation smoke evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: escp-evaluation-smoke-${{ github.sha }}
+          path: outputs/escp_integration/evaluation
+      - name: Download JUnit and manifest evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: escp-ci-traceability-${{ github.sha }}
+          path: outputs/escp_integration
+      - name: Validate development merge readiness
+        run: |
+          python scripts/evaluation/escp/validate_merge_readiness.py \
+            --require-remote-jobs \
+            --base-branch origin/develop
+      - name: Upload merge-readiness evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: focused-e2e-windows-log
-          path: focused-e2e-windows.log
+          name: escp-merge-readiness-${{ github.sha }}
+          path: |
+            outputs/escp_integration/audit/current_readiness.json
+            outputs/escp_integration/audit/current_readiness.md
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 14

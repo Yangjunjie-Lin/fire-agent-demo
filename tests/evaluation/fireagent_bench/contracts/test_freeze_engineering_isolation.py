@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from fire_agent_demo.evaluation.freeze import orchestration as orch
+from fire_agent_demo.control_planes.evaluation.freeze import orchestration as orch
 
 
 def _patch_engineering_success(monkeypatch, tmp_path: Path, *, pipeline_code: int = 0) -> Path:

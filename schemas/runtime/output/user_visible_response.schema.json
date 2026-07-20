@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "language", "release_status", "display_text",
+    "visible_content_unit_ids", "visible_actions", "visible_blocked_notices",
+    "pending_confirmations", "citations", "safety_notice_present",
+    "real_world_execution_allowed"
+  ],
+  "properties": {
+    "schema_version": {"const": "user-visible-response-v1"},
+    "language": {"enum": ["zh-CN", "en", "und"]},
+    "release_status": {"$ref": "#/$defs/releaseStatus"},
+    "display_text": {"type": "string"},
+    "visible_content_unit_ids": {"$ref": "#/$defs/stringSet"},
+    "visible_actions": {"type": "array", "items": {"type": "object"}},
+    "visible_blocked_notices": {"$ref": "#/$defs/stringSet"},
+    "pending_confirmations": {"$ref": "#/$defs/stringSet"},
+    "citations": {"type": "array", "items": {"$ref": "#/$defs/citation"}},
+    "safety_notice_present": {"type": "boolean"},
+    "real_world_execution_allowed": {"const": false}
+  },
+  "$defs": {
+    "stringSet": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "releaseStatus": {"enum": ["released", "released_with_disclosures", "action_briefing_withheld", "awaiting_human_confirmation", "blocked_by_safety", "blocked_by_integrity", "unsupported_language_fail_closed", "unavailable_fail_closed"]},
+    "citation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["citation_id", "content_unit_id", "claim_type", "action_id", "source_type", "source_id", "registry_path", "support_status", "supports_section", "supports_claim", "public_label", "real_world_execution_allowed"],
+      "properties": {
+        "citation_id": {"type": "string"}, "content_unit_id": {"type": "string"},
+        "claim_type": {"type": "string"}, "action_id": {"type": "string"},
+        "source_type": {"enum": ["rule", "evidence", "state"]}, "source_id": {"type": "string"},
+        "registry_path": {"type": "string"}, "support_status": {"const": "resolved"},
+        "supports_section": {"type": "string"}, "supports_claim": {"const": true},
+        "public_label": {"type": "string"}, "real_world_execution_allowed": {"const": false}
+      }
+    }
+  }
+}

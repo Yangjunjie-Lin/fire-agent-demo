@@ -9,9 +9,9 @@ SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.pipeline import dump_json
-from fire_agent_demo.foundation.static_asset_builder import process_approved_static_assets
-from fire_agent_demo.foundation.static_refresh_workflow import (
+from fire_agent_demo.control_planes.scenario_runner.output import dump_json
+from fire_agent_demo.control_planes.resource_refresh.static_asset_builder import process_approved_static_assets
+from fire_agent_demo.control_planes.resource_refresh.static_refresh_workflow import (
     decide_review_item,
     list_review_items,
     normalize_action,
@@ -25,7 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
             "Controlled Static Knowledge Refresh: crawl selected sources, "
             "generate update candidates, build a pending human-review queue, "
             "record approve/reject audit decisions, then automatically rebuild "
-            "approved 4B evidence and candidate KG triples."
+            "approved Knowledge-Evidence Context evidence and candidate KG triples."
         )
     )
     parser.add_argument(

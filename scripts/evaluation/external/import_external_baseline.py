@@ -8,8 +8,8 @@ from pathlib import Path
 
 from _bootstrap import REPO_ROOT
 
-from fire_agent_demo.evaluation.external.deepeval_v1.adapter import import_external_baseline
-from fire_agent_demo.evaluation.external.deepeval_v1.io import read_jsonl, write_json, write_jsonl
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.adapter import import_external_baseline
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.io import read_jsonl, write_json, write_jsonl
 
 
 def _case_ids(paths: list[Path]) -> set[str]:

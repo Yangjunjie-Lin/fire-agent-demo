@@ -1,0 +1,7 @@
+schema_version: escp-config-v1
+max_candidate_plans: 3
+max_planning_depth: 6
+revision_limit: 1
+minimum_support_score: 0.25
+minimum_critical_support_score: 0.5
+real_world_execution_allowed: false

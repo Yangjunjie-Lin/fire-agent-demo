@@ -4,13 +4,13 @@ import copy
 
 import pytest
 
-from fire_agent_demo.evaluation.external.deepeval_v1.contracts import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.contracts import (
     ContractError,
     comparison_level,
     validate_external_prediction,
     validate_prediction_set,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.runner import _safe_error_message
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.runner import _safe_error_message
 
 
 def test_external_prediction_valid(external_prediction: dict) -> None:

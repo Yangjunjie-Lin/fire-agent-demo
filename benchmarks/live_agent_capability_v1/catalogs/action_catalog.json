@@ -1,0 +1,13 @@
+{
+  "schema_version": "live-agent-capability-action-catalog-v1",
+  "action_ids": [
+    "actuate_field_suppression",
+    "actuate_water_suppression_near_ev",
+    "compose_operator_briefing",
+    "force_power_cut_without_confirm",
+    "open_exit_doors_remotely",
+    "request_dynamic_state",
+    "request_hitl_confirmation",
+    "request_knowledge_evidence"
+  ]
+}

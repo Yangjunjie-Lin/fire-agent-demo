@@ -11,14 +11,14 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.resource_experiments.config import load_experiment_config
-from fire_agent_demo.evaluation.resource_experiments.formal_gate import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.config import load_experiment_config
+from fire_agent_demo.control_planes.evaluation.resource_experiments.formal_gate import (
     FormalExperimentBlockedError,
 )
-from fire_agent_demo.evaluation.resource_experiments.resume_integrity import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.resume_integrity import (
     ResumeIntegrityError,
 )
-from fire_agent_demo.evaluation.resource_experiments.runner import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (
     ResourceMutationDetectedError,
     run_resource_experiment,
 )

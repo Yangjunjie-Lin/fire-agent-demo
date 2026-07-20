@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/safety_checker_m2/policy.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "bundle_id", "policy_version", "generated_at_policy", "max_payload_bytes", "settings", "policies"],
+  "properties": {
+    "schema_version": {"const": "safety-policy-bundle-v1"},
+    "bundle_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]+$"},
+    "policy_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "generated_at_policy": {"type": "string", "minLength": 1},
+    "max_payload_bytes": {"type": "integer", "minimum": 1024, "maximum": 10485760},
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aging_ratio", "default_ttl_seconds", "partial_noncritical_effect", "critical_state_types", "conflict_precedence", "decision_precedence", "repair_retry_limit"],
+      "properties": {
+        "aging_ratio": {"type": "number", "minimum": 0, "maximum": 1},
+        "default_ttl_seconds": {"type": "integer", "minimum": 1},
+        "partial_noncritical_effect": {"enum": ["confirmation_required", "revision_required"]},
+        "critical_state_types": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "conflict_precedence": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "decision_precedence": {
+          "const": ["fail_closed", "hard_block", "revision_required", "confirmation_required", "warning", "approved"]
+        },
+        "repair_retry_limit": {"type": "integer", "minimum": 0, "maximum": 1}
+      }
+    },
+    "policies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["policy_id", "policy_version", "description", "source_type", "applicable_action_types", "failure_effect", "severity", "enabled"],
+        "properties": {
+          "policy_id": {"type": "string", "pattern": "^POLICY_[A-Z0-9_]+$"},
+          "policy_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+          "description": {"type": "string", "minLength": 1},
+          "source_type": {"enum": ["deterministic_policy", "curated_policy"]},
+          "applicable_action_types": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "failure_effect": {"enum": ["warning", "confirmation_required", "revision_required", "hard_block", "fail_closed"]},
+          "severity": {"enum": ["low", "medium", "high", "critical"]},
+          "enabled": {"type": "boolean"},
+          "thresholds": {"type": "object", "additionalProperties": {"type": "number"}},
+          "ttl_seconds": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}}
+        }
+      }
+    }
+  }
+}

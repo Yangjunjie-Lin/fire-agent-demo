@@ -1,0 +1,19 @@
+{
+  "schema_version": "architecture-consolidation-summary-v1",
+  "status_model": "ci_generated",
+  "tracked_summary_is_not_current_head_verification": true,
+  "required_gates": [
+    "architecture-and-unit",
+    "architecture-consolidation",
+    "safety-assurance",
+    "output-assurance",
+    "full-pipeline-security",
+    "evaluation-smoke",
+    "windows-e2e-paths",
+    "full-tests-and-manifest",
+    "merge-readiness"
+  ],
+  "current_status_source": "GitHub Actions for the exact PR head SHA",
+  "real_world_execution_allowed": false,
+  "paid_api_calls": 0
+}

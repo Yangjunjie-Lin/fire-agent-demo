@@ -11,10 +11,10 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.datasets.seed_curated_builder import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.datasets.seed_curated_builder import (
     write_seed_curated_cases,
 )
 

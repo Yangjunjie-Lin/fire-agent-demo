@@ -11,23 +11,23 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     LEGACY_PUBLIC_PREDICTIONS,
     TEST_PUBLIC_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl, write_json
-from fire_agent_demo.evaluation.fireagent_bench.execution.runner import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_jsonl, write_json
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.runner import (
     SUPPORTED_METHODS,
     run_benchmark,
 )
-from fire_agent_demo.evaluation.freeze.path_roots import (
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,
     resolve_output_root,
 )
-from fire_agent_demo.config import load_runtime_config
-from fire_agent_demo.resources import load_resource_bundle
+from fire_agent_demo.shared.config import load_runtime_config
+from fire_agent_demo.shared.resources import load_resource_bundle
 
 
 DEFAULT_CASES = TEST_PUBLIC_CASES

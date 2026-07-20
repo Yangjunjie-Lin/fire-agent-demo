@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.datasets.converters import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.datasets.converters import (
     convert_e2e_case,
     convert_safe_router_case,
     convert_scenario_matrix_case,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.schema import validate_case
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import validate_case
 
 
 def test_convert_safe_router_case():

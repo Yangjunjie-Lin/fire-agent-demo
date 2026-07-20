@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fire_agent_demo.evaluation.resource_experiments.formal_gate import (
+from fire_agent_demo.control_planes.evaluation.resource_experiments.formal_gate import (
     FormalExperimentBlockedError,
     enforce_formal_experiment_gate,
     evaluate_formal_experiment_gate,

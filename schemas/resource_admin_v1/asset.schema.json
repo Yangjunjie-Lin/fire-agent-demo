@@ -7,7 +7,7 @@
   "properties": {
     "asset_id": {"type": "string", "minLength": 1},
     "asset_type": {"enum": ["source", "source_document", "document_version", "raw_asset", "clean_text", "rule", "safety_constraint", "sop_template", "evidence_chunk", "entity", "kg_triple", "dynamic_state_schema", "dynamic_state_snapshot", "resource_bundle", "runtime_config", "review_item", "dataset", "experiment_run", "evaluation_report", "freeze_snapshot", "dynamic_state_field", "dynamic_policy", "reviewer", "review_decision", "action_definition", "scenario_type", "risk_tag"]},
-    "resource_layer": {"type": ["string", "null"], "enum": ["4A", "4B", "4C", null]},
+    "resource_layer": {"type": ["string", "null"], "enum": ["Normative Rule Context", "Knowledge-Evidence Context", "Operational State Context", null]},
     "title": {"type": ["string", "null"]},
     "review_status": {"type": ["string", "null"]},
     "source_path": {"type": ["string", "null"]},

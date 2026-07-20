@@ -6,8 +6,8 @@ import copy
 
 import pytest
 
-from fire_agent_demo.pipeline.orchestrator import run_full_pipeline
-from fire_agent_demo.pipeline.stage_contracts import (
+from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
+from fire_agent_demo.runtime.contracts.stage_contracts import (
     EXPECTED_PIPELINE_ORDER,
     STAGE_OUTPUTS,
     validate_stage_contracts,

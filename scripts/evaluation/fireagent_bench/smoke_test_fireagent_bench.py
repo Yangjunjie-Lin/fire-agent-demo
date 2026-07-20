@@ -10,12 +10,12 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     TEST_PUBLIC_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
-from fire_agent_demo.evaluation.fireagent_bench.execution.runner import run_benchmark
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_jsonl
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.runner import run_benchmark
 
 
 def main() -> None:

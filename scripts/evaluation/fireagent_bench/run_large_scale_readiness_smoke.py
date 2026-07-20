@@ -22,11 +22,11 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.resource_experiments.runner import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.resource_experiments.runner import (  # noqa: E402
     apply_resource_ablation,
     compute_effective_resource_fingerprint,
 )
-from fire_agent_demo.resources import load_resource_bundle  # noqa: E402
+from fire_agent_demo.shared.resources import load_resource_bundle  # noqa: E402
 
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "experiments" / "resource_benchmark_v1.yaml"
 FORMAL_EXAMPLE_CONFIG = (
@@ -207,7 +207,7 @@ def smoke_b(run_root: Path) -> dict[str, Any]:
             sys.executable,
             "scripts/run_scenario.py",
             "--scenario",
-            "A fire alarm is active and a 4C snapshot is available.",
+            "A fire alarm is active and a Operational State Context snapshot is available.",
             "--scenario-id",
             "readiness_smoke_B",
             "--agent-brain-mode",

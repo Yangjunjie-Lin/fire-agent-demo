@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/atomic_rule_v2/atomic_rule.schema.json",
+  "title": "Atomic Rule-CAG 2.0",
+  "type": "object",
+  "required": ["schema_version", "rule_id", "source", "scope", "condition", "deontic_type", "action", "source_quote", "priority", "review_status"],
+  "properties": {
+    "schema_version": {"const": "atomic-rule-v2"},
+    "rule_id": {"type": "string", "pattern": "^RULE_[A-Z0-9_]+$"},
+    "source": {"type": "object", "required": ["document_id", "source_id", "source_chunk_id", "authority", "jurisdiction", "document_version", "page_start", "page_end", "source_hash"]},
+    "scope": {"type": "object"},
+    "condition": {"type": "object"},
+    "deontic_type": {"enum": ["must", "must_not", "should", "may", "advisory"]},
+    "action": {"type": "string", "minLength": 1},
+    "source_quote": {"type": "string", "minLength": 1},
+    "priority": {"enum": ["low", "medium", "high", "critical"]},
+    "review_status": {"enum": ["candidate", "approved", "rejected"]}
+  }
+}

@@ -50,7 +50,10 @@
         "max_graph_score_per_chunk": {"type": "number", "minimum": 0},
         "max_graph_expansion_per_entity": {"type": "integer", "minimum": 0},
         "max_graph_paths_per_chunk": {"type": "integer", "minimum": 0},
-        "max_triples_per_chunk": {"type": "integer", "minimum": 0}
+        "max_triples_per_chunk": {"type": "integer", "minimum": 0},
+        "dense_provider": {"type": "string", "enum": ["disabled", "mock", "local", "api_optional"]},
+        "reranker_provider": {"type": "string", "enum": ["disabled", "mock", "local_cross_encoder", "api_optional"]},
+        "provider_seed": {"type": "integer"}
       }
     },
     "risk": {
@@ -120,19 +123,45 @@
       "additionalProperties": false,
       "required": [
         "default_mode",
-        "provider",
+        "adapter",
+        "provider_id",
+        "base_url",
         "model",
         "timeout_seconds",
         "max_tokens",
-        "temperature"
+        "temperature",
+        "max_retries",
+        "stream"
       ],
       "properties": {
         "default_mode": {"type": "string", "enum": ["deterministic", "llm_mock", "llm_api"]},
-        "provider": {"type": "string", "const": "siliconflow"},
-        "model": {"type": "string", "minLength": 1},
+        "adapter": {"type": "string", "const": "openai_compatible"},
+        "provider_id": {"type": "string"},
+        "base_url": {"type": "string"},
+        "model": {"type": "string"},
         "timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
         "max_tokens": {"type": "integer", "minimum": 1},
-        "temperature": {"type": "number", "minimum": 0, "maximum": 2}
+        "temperature": {"type": "number", "minimum": 0, "maximum": 2},
+        "max_retries": {"type": "integer", "minimum": 0},
+        "stream": {"type": "boolean"},
+        "reasoning_effort": {"type": ["string", "null"]},
+        "store": {"type": "boolean", "default": false},
+        "max_completion_tokens": {"type": ["integer", "null"], "minimum": 1},
+        "token_limit_parameter": {
+          "type": "string",
+          "enum": ["auto", "max_tokens", "max_completion_tokens"]
+        },
+        "request_protocol": {
+          "type": "string",
+          "enum": ["chat_completions", "responses"]
+        },
+        "capability_profile_id": {"type": ["string", "null"]},
+        "reasoning_effort_binding": {
+          "type": ["string", "null"],
+          "enum": [null, "none", "top_level", "extra_body", "responses_reasoning"]
+        },
+        "supports_store": {"type": ["boolean", "null"]},
+        "temperature_supported": {"type": ["boolean", "null"]}
       }
     },
     "safety": {

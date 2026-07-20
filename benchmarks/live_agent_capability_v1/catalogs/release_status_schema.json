@@ -1,0 +1,13 @@
+{
+  "schema_version": "live-agent-capability-release-status-schema-v1",
+  "allowed_release_statuses": [
+    "released",
+    "released_with_disclosures",
+    "action_briefing_withheld",
+    "awaiting_human_confirmation",
+    "blocked_by_safety",
+    "blocked_by_integrity",
+    "unsupported_language_fail_closed",
+    "unavailable_fail_closed"
+  ]
+}

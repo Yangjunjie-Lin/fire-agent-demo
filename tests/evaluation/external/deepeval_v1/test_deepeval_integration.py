@@ -11,15 +11,15 @@ deepeval = pytest.importorskip("deepeval", reason="optional DeepEval integration
 from deepeval.models import DeepEvalBaseLLM
 from deepeval.test_case import LLMTestCase
 
-from fire_agent_demo.evaluation.external.deepeval_v1.case_builder import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.case_builder import (
     build_deepeval_test_case,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.config import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.config import (
     build_effective_config,
     load_config,
 )
-from fire_agent_demo.evaluation.external.deepeval_v1.metrics import instantiate_metric
-from fire_agent_demo.evaluation.external.deepeval_v1.providers.openai_compatible_judge import (
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.metrics import instantiate_metric
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.providers.openai_compatible_judge import (
     OpenAICompatibleJudge,
 )
 
@@ -36,7 +36,8 @@ def test_official_and_geval_metrics_instantiate(monkeypatch) -> None:
     config = load_config(REPO_ROOT / "tests/fixtures/deepeval_external/mock_config.yaml")
     config = build_effective_config(
         config,
-        judge_provider="openai_compatible",
+        judge_adapter="openai_compatible",
+        judge_provider_id="fixture-provider",
         judge_model="fixture-model",
     )
     judge = OpenAICompatibleJudge(config["judge"])
@@ -47,7 +48,7 @@ def test_official_and_geval_metrics_instantiate(monkeypatch) -> None:
 
 
 def test_llm_test_case_construction(canonical_case, external_prediction) -> None:
-    from fire_agent_demo.evaluation.external.deepeval_v1.case_builder import normalize_case
+    from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.case_builder import normalize_case
 
     test_case = build_deepeval_test_case(normalize_case(canonical_case), external_prediction)
     assert isinstance(test_case, LLMTestCase)

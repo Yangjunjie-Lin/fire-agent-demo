@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.adapters.support_binding import bind_action_supports
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.adapters.support_binding import bind_action_supports
 
 
 def test_support_binding_default_does_not_invent():

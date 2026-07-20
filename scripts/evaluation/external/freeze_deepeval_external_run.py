@@ -8,7 +8,7 @@ from pathlib import Path
 
 from _bootstrap import REPO_ROOT
 
-from fire_agent_demo.evaluation.external.deepeval_v1.result_freeze import freeze_run
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.result_freeze import freeze_run
 
 
 def main() -> int:

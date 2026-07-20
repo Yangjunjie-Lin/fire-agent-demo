@@ -11,7 +11,7 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
     SEED_CURATED_EVAL,
     SEED_CURATED_PREDICTIONS,
@@ -19,19 +19,19 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     TEST_PUBLIC_CASES,
     require_file,
 )
-from fire_agent_demo.evaluation.fireagent_bench.reporting.error_analysis_report import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.error_analysis_report import (
     render_seed_error_analysis,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_json, read_jsonl
-from fire_agent_demo.evaluation.fireagent_bench.scoring.label_coverage import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_json, read_jsonl
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.label_coverage import (
     compare_label_coverage,
 )
-from fire_agent_demo.evaluation.fireagent_bench.validation.support_grounding_audit import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.validation.support_grounding_audit import (
     render_support_grounding_markdown,
     support_grounding_audit,
 )
-from fire_agent_demo.evaluation.fireagent_bench.reporting.tables import render_diagnostics_markdown
-from fire_agent_demo.evaluation.freeze.path_roots import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.tables import render_diagnostics_markdown
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,

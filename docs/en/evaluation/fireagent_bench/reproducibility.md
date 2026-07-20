@@ -111,8 +111,8 @@ the caller's LLM API-key variables, sets
 `FIRE_AGENT_E2E_NETWORK_LLM_DISABLED=1`, and restores the exact prior
 missing/empty/non-empty state on exit. Present empty variables prevent
 `load_dotenv(..., override=False)` from reinjecting `.env` keys during a
-first import. The config loader and `SiliconFlowLLMClient` constructor also
-enforce the guard as defense-in-depth, while the selected mode remains
+first import. The generic config loader and `OpenAICompatibleChatClient`
+constructor also enforce the guard as defense-in-depth, while the selected mode remains
 explicitly passed to input normalization and Agent Brain.
 
 Because those environment mutations are process-wide, all public evaluator

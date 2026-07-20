@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     ANNOTATION_GUIDELINES,
     ANNOTATION_PROTOCOL,
     CASE_SCHEMA,

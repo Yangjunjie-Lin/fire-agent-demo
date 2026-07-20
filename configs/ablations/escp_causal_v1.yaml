@@ -1,0 +1,47 @@
+schema_version: escp-ablation-config-v1
+protocol: causal_reexecution
+seeds: [17, 29, 43]
+real_world_execution_allowed: false
+methods:
+  - 4a_only
+  - 4b_only
+  - 4c_only
+  - 4a_4b
+  - 4a_4c
+  - 4b_4c
+  - 4a_4b_4c
+  - no_atomic_rules
+  - no_rule_applicability
+  - no_rule_conflict_resolution
+  - no_authority_weighting
+  - no_effective_date_filter
+  - lexical_only
+  - no_bm25
+  - no_dense
+  - no_reranker
+  - no_graph
+  - no_ppr
+  - no_hierarchical_retrieval
+  - no_query_decomposition
+  - no_evidence_critic
+  - no_source_authority
+  - no_review_status_filter
+  - snapshot_only
+  - no_temporal_history
+  - no_ttl
+  - no_source_reliability
+  - no_state_conflict_detection
+  - no_state_reconciliation
+  - no_state_refresh
+  - no_adaptive_retrieval
+  - no_proof_carrying_support
+  - no_plan_verifier
+  - no_bounded_revision
+  - no_conflict_to_hitl
+  - single_plan_only
+  - no_action_preconditions
+  - no_support_threshold
+  - unconstrained_llm_selection
+  - no_prompt_injection_filter
+  - no_stale_state_gate
+  - no_contradiction_gate

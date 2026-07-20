@@ -22,8 +22,8 @@ class BlockDeepEval(importlib.abc.MetaPathFinder):
 
 sys.meta_path.insert(0, BlockDeepEval())
 import fire_agent_demo
-from fire_agent_demo.evaluation.external.deepeval_v1 import PROTOCOL
-from fire_agent_demo.evaluation.external.deepeval_v1.providers.mock_judge import MockJudge
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1 import PROTOCOL
+from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.providers.mock_judge import MockJudge
 assert PROTOCOL == "deepeval_external_blackbox_v1"
 assert MockJudge({"fixed_score": 0.8}).evaluate("answer_relevancy", {}).score == 0.8
 assert not any(name == "deepeval" or name.startswith("deepeval.") for name in sys.modules)

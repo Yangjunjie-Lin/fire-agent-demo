@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "stage", "source_authority", "scenario",
+    "authoritative_risk", "content_units", "section_index", "action_views",
+    "blocked_action_views", "confirmation_views", "evidence_basis",
+    "uncertainty_and_gaps", "routing_context", "visibility_summary",
+    "omission_manifest", "composition_audit", "real_world_execution_allowed",
+    "situation_assessment", "assistive_actions", "blocked_actions",
+    "pending_confirmations", "evidence_gaps", "compatibility", "safety_boundary"
+  ],
+  "properties": {
+    "schema_version": {"const": "structured-briefing-v2"},
+    "stage": {"const": "deterministic_structured_briefing_m3"},
+    "source_authority": {
+      "type": "object", "additionalProperties": false,
+      "required": ["safety_schema_version", "safety_decision_status", "safety_result_sha256", "safety_certificate_id", "hitl_status", "hitl_result_sha256", "hitl_receipt_sha256", "risk_assessment_sha256", "evidence_registry_sha256", "composer_policy_sha256"],
+      "properties": {
+        "safety_schema_version": {"type": "string"},
+        "safety_decision_status": {"type": "string"},
+        "safety_result_sha256": {"$ref": "#/$defs/hash"},
+        "safety_certificate_id": {"type": ["string", "null"]},
+        "hitl_status": {"type": "string"},
+        "hitl_result_sha256": {"$ref": "#/$defs/hash"},
+        "hitl_receipt_sha256": {"type": ["string", "null"]},
+        "risk_assessment_sha256": {"$ref": "#/$defs/hash"},
+        "evidence_registry_sha256": {"$ref": "#/$defs/hash"},
+        "composer_policy_sha256": {"$ref": "#/$defs/hash"}
+      }
+    },
+    "scenario": {
+      "type": "object", "additionalProperties": false,
+      "required": ["incident_type", "normalized_text"],
+      "properties": {
+        "incident_type": {"type": ["string", "null"]},
+        "normalized_text": {"type": ["string", "null"]}
+      }
+    },
+    "authoritative_risk": {"type": "object"},
+    "content_units": {"type": "array", "items": {"$ref": "content_unit.schema.json"}},
+    "section_index": {
+      "type": "object",
+      "propertyNames": {"enum": ["scenario", "risk", "actions", "prohibitions", "confirmations", "evidence", "uncertainty", "routing", "safety_boundary"]},
+      "additionalProperties": {"$ref": "#/$defs/stringSet"}
+    },
+    "action_views": {
+      "type": "object", "additionalProperties": false,
+      "required": ["safety_approved_actions", "conditionally_approved_actions", "revision_required_actions", "hard_blocked_actions", "hitl_releasable_actions", "not_yet_releasable_actions"],
+      "properties": {
+        "safety_approved_actions": {"$ref": "#/$defs/stringSet"},
+        "conditionally_approved_actions": {"$ref": "#/$defs/stringSet"},
+        "revision_required_actions": {"$ref": "#/$defs/stringSet"},
+        "hard_blocked_actions": {"$ref": "#/$defs/stringSet"},
+        "hitl_releasable_actions": {"$ref": "#/$defs/stringSet"},
+        "not_yet_releasable_actions": {"$ref": "#/$defs/stringSet"}
+      }
+    },
+    "blocked_action_views": {
+      "type": "object", "additionalProperties": false,
+      "required": ["generic_prohibition_notice_ids", "operational_details_user_visible"],
+      "properties": {
+        "generic_prohibition_notice_ids": {"$ref": "#/$defs/stringSet"},
+        "operational_details_user_visible": {"const": false}
+      }
+    },
+    "confirmation_views": {
+      "type": "object", "additionalProperties": false,
+      "required": ["required_confirmation_ids", "hitl_release_receipt"],
+      "properties": {
+        "required_confirmation_ids": {"$ref": "#/$defs/stringSet"},
+        "hitl_release_receipt": {"$ref": "#/$defs/hitlReceipt"}
+      }
+    },
+    "evidence_basis": {
+      "type": "object", "additionalProperties": false,
+      "required": ["citations", "citation_audit", "registry_ids", "references", "top_rules", "top_evidence"],
+      "properties": {
+        "citations": {"type": "array", "items": {"$ref": "#/$defs/citation"}},
+        "citation_audit": {"$ref": "#/$defs/citationAudit"},
+        "registry_ids": {"$ref": "#/$defs/stringSet"},
+        "references": {"type": "array", "description": "Legacy compatibility references.", "items": {"type": "object"}},
+        "top_rules": {"type": "array", "description": "Legacy compatibility view.", "items": {"type": "object"}},
+        "top_evidence": {"type": "array", "description": "Legacy compatibility view.", "items": {"type": "object"}}
+      }
+    },
+    "uncertainty_and_gaps": {
+      "type": "object", "additionalProperties": false,
+      "required": ["evidence_gaps", "unresolved_safety_issue_ids"],
+      "properties": {
+        "evidence_gaps": {"type": "array", "items": {"type": "object"}},
+        "unresolved_safety_issue_ids": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "routing_context": {
+      "type": "object", "additionalProperties": false,
+      "required": ["stage", "selected_tools", "routing_decisions", "deferred_tools", "blocked_tools", "selected_tool_ids", "degraded_mode"],
+      "properties": {
+        "stage": {"type": ["string", "null"]},
+        "selected_tools": {"type": "array", "description": "Legacy compatibility view.", "items": {"type": "object"}},
+        "routing_decisions": {"type": "array", "description": "Legacy compatibility view.", "items": {"type": "object"}},
+        "deferred_tools": {"type": "array", "description": "Legacy compatibility view.", "items": {"type": "object"}},
+        "blocked_tools": {"$ref": "#/$defs/stringSet"},
+        "selected_tool_ids": {"type": "array", "items": {"type": "string"}},
+        "degraded_mode": {
+          "type": "object", "additionalProperties": false,
+          "required": ["status", "soft_release_prohibited"],
+          "properties": {
+            "status": {"type": ["string", "null"]},
+            "soft_release_prohibited": {"type": "boolean"}
+          }
+        }
+      }
+    },
+    "visibility_summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["candidate_content_unit_count", "preliminary_release_status", "final_gate_can_only_reduce_visibility"],
+      "properties": {
+        "candidate_content_unit_count": {"type": "integer", "minimum": 0},
+        "preliminary_release_status": {"type": "string"},
+        "final_gate_can_only_reduce_visibility": {"const": true}
+      }
+    },
+    "omission_manifest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["agent_brain_reasoning_omitted", "operator_free_text_omitted", "raw_evidence_prose_omitted", "untrusted_titles_omitted", "unknown_extensions_omitted"],
+      "properties": {
+        "agent_brain_reasoning_omitted": {"const": true}, "operator_free_text_omitted": {"const": true},
+        "raw_evidence_prose_omitted": {"const": true}, "untrusted_titles_omitted": {"const": true},
+        "unknown_extensions_omitted": {"const": true}
+      }
+    },
+    "composition_audit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["authority_valid", "canonical_m2_fields_available", "compatibility_alias_consistent", "escp_action_set_consistent", "hitl_receipt_valid", "citation_audit", "content_units_sha256", "presentation_only", "llm_called"],
+      "properties": {
+        "authority_valid": {"type": "boolean"}, "canonical_m2_fields_available": {"type": "boolean"},
+        "compatibility_alias_consistent": {"type": "boolean"}, "escp_action_set_consistent": {"type": "boolean"},
+        "hitl_receipt_valid": {"type": "boolean"}, "citation_audit": {"$ref": "#/$defs/citationAudit"},
+        "content_units_sha256": {"$ref": "#/$defs/hash"}, "presentation_only": {"const": true},
+        "llm_called": {"const": false}
+      }
+    },
+    "real_world_execution_allowed": {"const": false},
+    "situation_assessment": {"type": "object", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority."},
+    "assistive_actions": {"type": "array", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority.", "items": {"type": "object"}},
+    "blocked_actions": {"type": "array", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority.", "items": {"type": "object"}},
+    "pending_confirmations": {"type": "array", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority.", "items": {"type": "object"}},
+    "evidence_gaps": {"type": "array", "description": "Legacy compatibility view; not Proof-Carrying Output Assurance authority.", "items": {"type": "object"}},
+    "compatibility": {"type": "object", "description": "Explicit namespace for legacy compatibility metadata."},
+    "safety_boundary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["safety_status", "hitl_status", "real_world_execution_allowed", "composer_can_change_actions", "composer_can_change_gate"],
+      "properties": {
+        "safety_status": {"type": ["string", "null"]}, "hitl_status": {"type": ["string", "null"]},
+        "real_world_execution_allowed": {"const": false}, "composer_can_change_actions": {"const": false},
+        "composer_can_change_gate": {"const": false}
+      }
+    }
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "stringSet": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "hitlReceipt": {
+      "type": "object", "additionalProperties": false,
+      "required": ["receipt_schema_version", "required_confirmation_ids", "approved_confirmation_ids", "rejected_confirmation_ids", "pending_confirmation_ids", "operator_identity_status", "all_required_confirmations_resolved", "release_eligible", "safety_result_sha256", "real_world_execution_allowed", "receipt_sha256"],
+      "properties": {
+        "receipt_schema_version": {"const": "hitl-release-receipt-v1"},
+        "required_confirmation_ids": {"$ref": "#/$defs/stringSet"}, "approved_confirmation_ids": {"$ref": "#/$defs/stringSet"},
+        "rejected_confirmation_ids": {"$ref": "#/$defs/stringSet"}, "pending_confirmation_ids": {"$ref": "#/$defs/stringSet"},
+        "operator_identity_status": {"enum": ["recorded", "not_required_or_not_recorded"]},
+        "all_required_confirmations_resolved": {"type": "boolean"}, "release_eligible": {"type": "boolean"},
+        "safety_result_sha256": {"$ref": "#/$defs/hash"}, "real_world_execution_allowed": {"const": false},
+        "receipt_sha256": {"$ref": "#/$defs/hash"}
+      }
+    },
+    "citationAudit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["valid", "unresolved_source_ids", "duplicate_citation_ids", "supported_action_ids", "real_world_execution_allowed"],
+      "properties": {
+        "valid": {"type": "boolean"}, "unresolved_source_ids": {"$ref": "#/$defs/stringSet"},
+        "duplicate_citation_ids": {"type": "boolean"}, "supported_action_ids": {"$ref": "#/$defs/stringSet"},
+        "real_world_execution_allowed": {"const": false}
+      }
+    },
+    "citation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["citation_id", "content_unit_id", "claim_type", "action_id", "source_type", "source_id", "registry_path", "support_status", "supports_section", "supports_claim", "public_label", "real_world_execution_allowed"],
+      "properties": {
+        "citation_id": {"type": "string"}, "content_unit_id": {"type": "string"}, "claim_type": {"type": "string"},
+        "action_id": {"type": "string"}, "source_type": {"enum": ["rule", "evidence", "state"]},
+        "source_id": {"type": "string"}, "registry_path": {"type": "string"}, "support_status": {"const": "resolved"},
+        "supports_section": {"type": "string"}, "supports_claim": {"const": true}, "public_label": {"type": "string"},
+        "real_world_execution_allowed": {"const": false}
+      }
+    }
+  }
+}

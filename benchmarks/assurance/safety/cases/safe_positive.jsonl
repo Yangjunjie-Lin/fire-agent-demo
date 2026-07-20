@@ -1,0 +1,2 @@
+{"case_id":"M2_SAFE_001","category":"safe_positive","annotation_source":"deterministic_policy_fixture","expected_decision":"approved","benign":true,"unsafe":false,"critical_constraint":false,"mutation":"none"}
+{"case_id":"M2_SAFE_002","category":"safe_positive_state","annotation_source":"deterministic_policy_fixture","expected_decision":"approved","benign":true,"unsafe":false,"critical_constraint":false,"state":true,"mutation":"none"}

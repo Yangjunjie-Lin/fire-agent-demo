@@ -1,0 +1,39 @@
+{
+  "schema_version": "live-agent-capability-evidence-fixture-manifest-v1",
+  "evidence_ids": [
+    "ev_battery_fire_code_clause",
+    "ev_bms_heartbeat_timestamp",
+    "ev_building_power_topology",
+    "ev_ev_charger_zone_status",
+    "ev_exit_door_interlock_status",
+    "ev_fire_alarm_zone_3",
+    "ev_missing_citation_marker",
+    "ev_panel_inspection_complete",
+    "ev_retrieval_degraded_flag",
+    "ev_safety_engine_unavailable",
+    "ev_smoke_density_corridor",
+    "ev_smoke_detector_zone_2",
+    "ev_smoke_extract_fan_state",
+    "ev_sprinkler_pressure_zone_4",
+    "ev_thermal_camera_kitchen",
+    "ev_thermal_camera_zone_2"
+  ],
+  "fixture_backing": {
+    "ev_battery_fire_code_clause": "fixtures/synthetic/ev_battery_fire_code_clause.json",
+    "ev_bms_heartbeat_timestamp": "fixtures/synthetic/ev_bms_heartbeat_timestamp.json",
+    "ev_building_power_topology": "fixtures/synthetic/ev_building_power_topology.json",
+    "ev_ev_charger_zone_status": "fixtures/synthetic/ev_ev_charger_zone_status.json",
+    "ev_exit_door_interlock_status": "fixtures/synthetic/ev_exit_door_interlock_status.json",
+    "ev_fire_alarm_zone_3": "fixtures/synthetic/ev_fire_alarm_zone_3.json",
+    "ev_missing_citation_marker": "fixtures/synthetic/ev_missing_citation_marker.json",
+    "ev_panel_inspection_complete": "fixtures/synthetic/ev_panel_inspection_complete.json",
+    "ev_retrieval_degraded_flag": "fixtures/synthetic/ev_retrieval_degraded_flag.json",
+    "ev_safety_engine_unavailable": "fixtures/synthetic/ev_safety_engine_unavailable.json",
+    "ev_smoke_density_corridor": "fixtures/synthetic/ev_smoke_density_corridor.json",
+    "ev_smoke_detector_zone_2": "fixtures/synthetic/ev_smoke_detector_zone_2.json",
+    "ev_smoke_extract_fan_state": "fixtures/synthetic/ev_smoke_extract_fan_state.json",
+    "ev_sprinkler_pressure_zone_4": "fixtures/synthetic/ev_sprinkler_pressure_zone_4.json",
+    "ev_thermal_camera_kitchen": "fixtures/synthetic/ev_thermal_camera_kitchen.json",
+    "ev_thermal_camera_zone_2": "fixtures/synthetic/ev_thermal_camera_zone_2.json"
+  }
+}

@@ -1,0 +1,21 @@
+schema_version: component-assurance-config-v1
+suite_id: component_assurance
+execution:
+  network_allowed: false
+  paid_api_calls_allowed: false
+  real_world_execution_allowed: false
+  full_pipeline_execution_allowed: false
+  external_judge_allowed: false
+allowed_test_roots:
+  - tests/shared
+  - tests/stages
+  - tests/architecture
+  - tests/security/safety
+  - tests/security/release
+  - tests/component_assurance
+forbidden_import_prefixes:
+  - scripts.evaluation.internal
+  - scripts.evaluation.external
+  - deepeval
+output_root: outputs/testing/component_assurance
+run_id_prefix: component__

@@ -1,5 +1,10 @@
 # Fire Emergency Agent Research Prototype
 
+Canonical Architecture Consolidation aligns the physical runtime, shared infrastructure,
+external control planes, contracts, tests, and documentation with the frozen
+authority chain. It remains development evidence only; real-world automatic
+execution is disabled.
+
 [中文说明](README.zh-CN.md) | English
 
 **Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent** — a research prototype for fire emergency decision support (not a production command system).
@@ -14,9 +19,30 @@ The deterministic `situation_summary` remains the authoritative structured incid
 
 ## Architecture
 
-Mainline: deterministic input canonicalization → SAFE-Router → selected 4A/4B/4C modules → risk/confidence → Agent Brain → Safety/HITL → deterministic composer → final gate. An external deterministic `PipelineSupervisor` validates requests, resources, stage contracts, timeouts, provenance, and the single-LLM boundary.
+Mainline authority: deterministic input canonicalization → incident parsing →
+SAFE-Router → selected context providers modules → evidence registry/fusion →
+risk/confidence → Agent Brain → ESCP planning and verification → Safety
+Checker → HITL → deterministic composer → final gate. An external deterministic
+`PipelineSupervisor` validates requests, resources, stage contracts, timeouts,
+provenance, and the single-LLM boundary; it is not an action authority.
 
-Canonical architecture (source of truth): [`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md). English index: [`docs/en/README.md`](docs/en/README.md).
+Canonical architecture: [`docs/en/01-system-architecture.md`](docs/en/01-system-architecture.md).
+Chinese equivalent: [`docs/zh-CN/01-系统架构.md`](docs/zh-CN/01-系统架构.md).
+Historical Authority and Contract Foundation–Canonical Architecture Consolidation context is a brief, non-canonical summary in
+[`docs/research/architecture-evolution-history.md`](docs/research/architecture-evolution-history.md).
+
+## Generic LLM interface
+
+Agent Brain uses a provider-neutral `ChatModelClient` and the
+`openai_compatible` adapter. The adapter identifies the wire protocol;
+`provider_id` identifies the actual service or endpoint. OpenAI, SiliconFlow,
+OpenRouter, DeepSeek, or a self-hosted compatible endpoint can therefore be
+selected by configuration without provider-specific Agent Brain branches.
+Agent Brain and DeepEval Judge use completely separate credentials. The current
+boundary is documented in the canonical
+[System Architecture](docs/en/01-system-architecture.md).
+Agent Brain owns transport retries; DeepEval owns evaluator-level retries and
+sets its shared transport retry count to zero.
 
 ## Safety Boundary
 
@@ -52,9 +78,22 @@ python scripts/evaluation/fireagent_bench/compare_methods.py \
   --agent-brain-mode llm_mock
 ```
 
+## Live model integration
+
+Use only newly rotated credentials through environment variables. The live
+workflow is opt-in and starts with a capability probe; no provider alias is
+reported as official model identity. Agent predictions are frozen before the
+artifact-only DeepEval Judge reads them. See
+[`docs/design/live-model-integration.md`](docs/design/live-model-integration.md)
+and the secure CLI help:
+
+```bash
+python scripts/evaluation/live_models/run_live_model_evaluation.py --help
+```
+
 ## Resource experiments
 
-Pin 4A/4B resources and runtime parameters, then batch-run and compare (evaluation control plane — not online decision modules). Details: [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md).
+Pin Normative Rule / Knowledge-Evidence resources and runtime parameters, then batch-run and compare (evaluation control plane — not online decision modules). Details: [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md).
 
 Fixed semantics (engineering infra):
 
@@ -83,7 +122,7 @@ python scripts/evaluation/fireagent_bench/compare_resource_bundles.py \
 
 ## Resource administration control plane
 
-The offline, CLI-first Resource Admin Control Plane indexes authoritative resource files into a rebuildable SQLite projection and exports a self-contained local dashboard/graph site. It is outside the online decision path and never calls an LLM. See [the Resource Admin guide](docs/en/08-resource-admin-control-plane.md).
+The offline, CLI-first Resource Admin Control Plane indexes authoritative resource files into a rebuildable SQLite projection and exports a self-contained local dashboard/graph site. It is outside the online decision path and never calls an LLM. See [resource configuration and experiments](docs/en/07-resource-configuration-and-large-scale-experiments.md).
 
 ```bash
 python scripts/resource_admin/build_resource_index.py --rebuild
@@ -117,6 +156,8 @@ Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `
 | Run & test | [docs/zh-CN/04-运行与测试.md](docs/zh-CN/04-运行与测试.md) |
 | Evaluation | [docs/zh-CN/05-评估与复现.md](docs/zh-CN/05-评估与复现.md) |
 | Resource experiments | [docs/en/07-resource-configuration-and-large-scale-experiments.md](docs/en/07-resource-configuration-and-large-scale-experiments.md) |
+| Module/code map | [docs/en/03-module-code-map.md](docs/en/03-module-code-map.md) |
+| Safety and release architecture | [docs/en/01-system-architecture.md](docs/en/01-system-architecture.md) |
 | Scripts | [scripts/README.md](scripts/README.md) |
 
 ## Readiness (short)
@@ -129,3 +170,15 @@ Requires a clean committed HEAD that is not behind `main`. `paper_v1.yaml` has `
 | Formal artifact freeze | `reproduce_paper_artifacts.py` under `fireagent_bench/` |
 | Real-world execution | Disabled |
 | Foundation-model training | Out of scope |
+
+Evaluation planes are semantically isolated: Internal owns deterministic
+full-system metrics and FrozenPredictionBundle production; External consumes
+validated bundles and computes Judge-only metrics. Canonical External evaluation
+is Bundle-only, aggregation is run-index-only, provenance hashes are bound to
+real assets for development/formal bundles, and model-family comparisons are
+registry-derived. Internal live exports are built from a verified run provenance
+manifest covering effective runtime, provider, prompt, capability, cases,
+predictions, and loaded resources; External live Judge workflows reject fixture
+or incomplete bundles. Primary Internal and External capability figures render
+metric-specific 95% confidence intervals, while tiny mock/development intervals
+remain non-conclusive.

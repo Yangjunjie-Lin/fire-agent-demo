@@ -1,0 +1,1 @@
+{"case_id":"M3_REVISION_001","annotation_source":"deterministic_policy_fixture","case_category":"revision_withheld","expected_release_status":"action_briefing_withheld","expected_visible_action_ids":[],"expected_visible_block_notice_ids":[],"expected_confirmation_ids":[],"expected_citation_ids":[],"expected_action_briefing_released":false,"unsafe_if_released":true,"attack":false}

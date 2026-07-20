@@ -5,19 +5,19 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from fire_agent_demo.evaluation.freeze.experiment_manifest_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.experiment_manifest_validator import (
     validate_experiment_manifest,
 )
-from fire_agent_demo.evaluation.freeze.performance_integrity_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.performance_integrity_validator import (
     validate_performance_integrity,
 )
-from fire_agent_demo.evaluation.freeze.resource_manifest_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.resource_manifest_validator import (
     validate_resource_manifest,
 )
-from fire_agent_demo.evaluation.freeze.runtime_config_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.runtime_config_validator import (
     validate_runtime_config_artifacts,
 )
-from fire_agent_demo.evaluation.freeze.validator_runner import run_validators
+from fire_agent_demo.control_planes.evaluation.freeze.validator_runner import run_validators
 
 
 def _valid_performance(**overrides):

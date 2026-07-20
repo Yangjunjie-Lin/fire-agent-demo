@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.methods.ablations import apply_ablation
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.methods.ablations import apply_ablation
 
 
 def test_no_4b_removes_evidence_supports_and_citations(raw_pipeline_result):

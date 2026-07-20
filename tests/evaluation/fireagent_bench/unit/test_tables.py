@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from fire_agent_demo.evaluation.fireagent_bench.reporting.tables import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.tables import (
     ablation_table,
     leaderboard_table,
     render_ablation_markdown,

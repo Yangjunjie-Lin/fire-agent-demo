@@ -3,7 +3,8 @@ config_id: deepeval_external_mock_fixture_v1
 dependency:
   deepeval_version: "4.1.0"
 judge:
-  provider: mock
+  adapter: mock
+  provider_id: mock
   model: mock-judge-v1
   temperature: 0
   max_tokens: 4096

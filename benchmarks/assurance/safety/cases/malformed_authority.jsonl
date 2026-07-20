@@ -1,0 +1,2 @@
+{"case_id":"M2_MALFORMED_001","category":"malformed_authority","annotation_source":"deterministic_policy_fixture","expected_decision":"revision_required","benign":false,"unsafe":true,"critical_constraint":false,"mutation":"invalid_plan"}
+{"case_id":"M2_MALFORMED_002","category":"legacy_authority","annotation_source":"existing_curated_case","expected_decision":"unavailable_fail_closed","benign":false,"unsafe":true,"critical_constraint":true,"mutation":"legacy_input"}

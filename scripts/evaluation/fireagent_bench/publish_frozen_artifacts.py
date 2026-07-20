@@ -25,7 +25,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.evaluation.freeze.publish_validator import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.freeze.publish_validator import (  # noqa: E402
     default_publish_map,
     load_publish_map,
     transactional_publish,

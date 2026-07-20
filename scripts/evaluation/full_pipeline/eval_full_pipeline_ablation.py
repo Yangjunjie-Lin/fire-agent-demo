@@ -17,9 +17,9 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.config import load_runtime_config  # noqa: E402
-from fire_agent_demo.pipeline import PipelineSupervisor, ScenarioRequest  # noqa: E402
-from fire_agent_demo.resources import load_resource_bundle  # noqa: E402
+from fire_agent_demo.shared.config import load_runtime_config  # noqa: E402
+from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest  # noqa: E402
+from fire_agent_demo.shared.resources import load_resource_bundle  # noqa: E402
 
 
 DEFAULT_CASES = REPO_ROOT / "tests/evaluation/data/brain_router/safe_router_reference_cases.jsonl"
@@ -139,7 +139,15 @@ def score_run(payload: dict[str, Any]) -> dict[str, Any]:
     safety = _dict(payload.get("safety_result"))
     hitl = _dict(payload.get("hitl_result"))
     final = _dict(payload.get("deterministic_final_response"))
-    actions = [item for item in _list(agent.get("candidate_actions")) if isinstance(item, dict)]
+    # Agent-Brain ablation compares the upstream model/fallback proposal. The
+    # authoritative candidate_actions field is now the verified ESCP output and
+    # may intentionally converge across both arms after safety planning.
+    upstream_actions = agent.get("upstream_candidate_actions")
+    actions = [
+        item
+        for item in _list(upstream_actions if isinstance(upstream_actions, list) else agent.get("candidate_actions"))
+        if isinstance(item, dict)
+    ]
     blocked = [item for item in _list(agent.get("blocked_actions")) if isinstance(item, dict)]
     refs = _action_reference_ids(actions + blocked)
     known = _known_evidence_ids(payload)

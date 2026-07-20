@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.freeze.path_roots import (
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (
     remap_under_root,
     resolve_artifact_root,
     resolve_output_root,
@@ -127,7 +127,7 @@ def test_remap_under_root_idempotent_for_staging_paths(tmp_path: Path):
 
 
 def test_remap_generated_path_handles_both_trees(tmp_path: Path):
-    from fire_agent_demo.evaluation.freeze.path_roots import remap_generated_path
+    from fire_agent_demo.control_planes.evaluation.freeze.path_roots import remap_generated_path
 
     repo = tmp_path / "repo"
     out_formal = repo / "outputs" / "interop" / "smoke" / "runner"

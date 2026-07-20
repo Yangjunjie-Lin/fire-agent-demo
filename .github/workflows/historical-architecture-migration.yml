@@ -1,0 +1,53 @@
+name: Historical Architecture Migration Gate
+
+# Validates the original Canonical Architecture Consolidation migration against
+# frozen pre-migration inventory/collection evidence.
+# Must NOT run on ordinary feature PRs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      architecture_migration_base_sha:
+        description: "Original architecture migration base SHA"
+        required: true
+        default: "dd83df37863b76e29ef98fb55cfaab126c817966"
+
+permissions:
+  contents: read
+
+jobs:
+  historical-architecture-migration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Restore frozen architecture migration baseline
+        run: |
+          mkdir -p outputs/architecture_consolidation
+          git checkout "${{ inputs.architecture_migration_base_sha }}" -- outputs/architecture_convergence_m4/baseline
+          rm -rf outputs/architecture_consolidation/baseline
+          cp -a outputs/architecture_convergence_m4/baseline \
+            outputs/architecture_consolidation/baseline
+      - name: Validate historical architecture migration
+        run: |
+          python scripts/maintenance/validate_historical_architecture_migration.py \
+            --architecture-migration-base-sha "${{ inputs.architecture_migration_base_sha }}"
+      - name: Validate historical behavior equivalence
+        run: |
+          python scripts/maintenance/compare_architecture_behavior.py \
+            --baseline-sha "${{ inputs.architecture_migration_base_sha }}" \
+            --smoke
+      - name: Upload historical migration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-architecture-migration-${{ github.sha }}
+          path: outputs/architecture_consolidation/
+          if-no-files-found: warn
+          retention-days: 14

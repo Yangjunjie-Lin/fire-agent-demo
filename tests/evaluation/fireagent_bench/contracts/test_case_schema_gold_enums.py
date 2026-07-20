@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.core.schema import validate_case
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import validate_case
 
 
 def test_case_schema_gold_fields_use_canonical_enums(valid_case):

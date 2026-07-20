@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "render_plan_schema_version", "language", "template_bundle_id",
+    "template_bundle_sha256", "ordered_content_unit_ids", "section_plan",
+    "render_items", "required_safety_notices", "required_confirmation_notices",
+    "required_prohibition_notices", "truncation_plan", "rendered_text_sha256",
+    "deterministic", "real_world_execution_allowed"
+  ],
+  "properties": {
+    "render_plan_schema_version": {"const": "render-plan-v1"},
+    "language": {"enum": ["zh-CN", "en", "und"]},
+    "template_bundle_id": {"const": "COMPOSER_TEMPLATE_M3_V1"},
+    "template_bundle_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "ordered_content_unit_ids": {"$ref": "#/$defs/idSet"},
+    "section_plan": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["section", "content_unit_ids"],
+        "properties": {
+          "section": {"type": "string"},
+          "content_unit_ids": {"$ref": "#/$defs/idSet"}
+        }
+      }
+    },
+    "render_items": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["content_unit_id", "section", "claim_type", "template_key", "template_arguments", "citation_ids"],
+        "properties": {
+          "content_unit_id": {"type": "string"},
+          "section": {"type": "string"},
+          "claim_type": {"type": "string"},
+          "template_key": {"type": "string"},
+          "template_arguments": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "risk_level": {"type": "string"},
+              "release_status": {"type": "string"},
+              "action_id": {"type": "string"},
+              "blocked_action_id": {"type": "string"},
+              "confirmation_id": {"type": "string"}
+            }
+          },
+          "citation_ids": {"$ref": "#/$defs/idSet"}
+        }
+      }
+    },
+    "required_safety_notices": {"$ref": "#/$defs/idSet"},
+    "required_confirmation_notices": {"$ref": "#/$defs/idSet"},
+    "required_prohibition_notices": {"$ref": "#/$defs/idSet"},
+    "truncation_plan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["unit_level_only", "omitted_content_unit_ids", "mandatory_claim_types_never_truncated"],
+      "properties": {
+        "unit_level_only": {"const": true},
+        "omitted_content_unit_ids": {"$ref": "#/$defs/idSet"},
+        "mandatory_claim_types_never_truncated": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "rendered_text_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "deterministic": {"const": true},
+    "real_world_execution_allowed": {"const": false}
+  },
+  "$defs": {
+    "idSet": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+  }
+}

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
-from fire_agent_demo.evaluation.fireagent_bench.scoring.label_coverage import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_jsonl
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.label_coverage import (
     label_coverage_for_cases,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.schema import validate_case
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import validate_case
 
 
 def test_seed_curated_has_at_least_30_cases():

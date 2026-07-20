@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import copy
 
-from fire_agent_demo.evaluation.fireagent_bench.scoring.metrics import evaluate_case_metrics
-from fire_agent_demo.evaluation.fireagent_bench.scoring.safety_gates import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.metrics import evaluate_case_metrics
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.safety_gates import (
     assess_critical_failure,
     safety_gated_score,
 )

@@ -16,7 +16,7 @@ for path in (REPO_ROOT, SRC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from fire_agent_demo.evaluation.resource_experiments.readiness import (  # noqa: E402
+from fire_agent_demo.control_planes.evaluation.resource_experiments.readiness import (  # noqa: E402
     check_large_scale_readiness,
 )
 

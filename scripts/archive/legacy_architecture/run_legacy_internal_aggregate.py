@@ -23,7 +23,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     CHALLENGE_CASES,
     DEV_CASES,
     LEGACY_INTERNAL_AGGREGATE_AGGREGATED_CASES,
@@ -38,9 +38,9 @@ from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
     SEED_CURATED_RESULTS_DIR,
     TEST_PUBLIC_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
-from fire_agent_demo.evaluation.fireagent_bench.execution.runner import run_benchmark
-from fire_agent_demo.evaluation.freeze.path_roots import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.scoring.evaluator import evaluate_benchmark
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.runner import run_benchmark
+from fire_agent_demo.control_planes.evaluation.freeze.path_roots import (
     add_path_root_arguments,
     remap_under_root,
     resolve_artifact_root,

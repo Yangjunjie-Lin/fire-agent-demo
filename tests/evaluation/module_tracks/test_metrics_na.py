@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.module_tracks.metrics_common import (
+from fire_agent_demo.control_planes.evaluation.module_tracks.metrics_common import (
     count_rate,
     format_metric,
     mean_metric,

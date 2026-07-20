@@ -40,6 +40,26 @@ python -m pip install -r requirements-deepeval-external.txt
 
 未安装 DeepEval 时，FireAgent 主包和 Pipeline 仍可正常 import。Mock Judge 完全离线；只有用户显式选择真实 Judge CLI 或手动 workflow 时才创建外部 provider。
 
+## Judge adapter、provider identity 与独立凭证
+
+`judge.adapter` 选择实现（`mock` 或 `openai_compatible`）；
+`judge.provider_id` 记录实际服务商或端点身份。两者语义不同：OpenAI、
+SiliconFlow、OpenRouter、DeepSeek 或 custom endpoint 都可以使用同一个
+`openai_compatible` adapter。
+
+OpenAI-compatible Judge 在 `DeepEvalBaseLLM` 包装层下复用 FireAgent
+共享 chat transport；共享层不依赖 DeepEval。Judge 凭证严格限制为
+`DEEPEVAL_JUDGE_API_KEY`、`DEEPEVAL_JUDGE_BASE_URL` 和
+`DEEPEVAL_JUDGE_MODEL`，永不读取 Agent Brain 的 `LLM_*` 凭证。Judge
+构造保持 lazy；只有首次调用 `load_model()`、`generate()` 或
+`a_generate()` 时才解析凭证并创建 transport。
+
+`judge.max_retries` 是 evaluator-level metric retry budget。Runner 独占
+retryability 判断、attempt、failure artifact、错误记录和 cache eligibility。
+共享 OpenAI-compatible transport 始终以 `max_retries=0` 创建，因此 budget
+为 2 时最多产生 3 个付费 evaluator attempt，不会再乘以 3 个 SDK attempt。
+Agent Brain 的 `LLM_MAX_RETRIES` 则仍表示 transport retry。
+
 ### Optional dependency 测试模型
 
 主 CI test Job 只安装 `requirements.txt`，在未安装 DeepEval 的环境中运行完整仓库测试。Contract、adapter、确定性 expected output、Mock Judge、aggregation、comparison、Schema、freeze、Gold isolation 和 architecture isolation 必须真实执行；只有确实依赖 DeepEval package API 的兼容性测试使用 `pytest.importorskip("deepeval")`。
@@ -94,7 +114,9 @@ python scripts/evaluation/external/run_deepeval_external_v1.py \
   --cases benchmarks/fireagent_bench_v1/cases/test_public.jsonl \
   --predictions tests/fixtures/deepeval_external/fireagent_predictions.jsonl \
   --config tests/fixtures/deepeval_external/mock_config.yaml \
-  --judge mock --limit 3
+  --judge-adapter mock \
+  --judge-provider-id mock \
+  --limit 3
 
 python scripts/evaluation/external/build_deepeval_comparison.py \
   --runs tests/fixtures/deepeval_external/runs/fireagent \
@@ -110,7 +132,13 @@ python -m fire_agent_demo.evaluation.external.deepeval_v1 --help
 
 支持 `output`、`rag`、`domain`、`common`、`all` profile，以及 `--no-cache`、`--refresh-cache`。Cache key 包含 metric、所有语义输入、Judge/config/rubric 身份和 DeepEval 版本，不会只用 case ID。
 
-CLI 的 provider、model、repetition 与 formal override 会先写入深拷贝的 effective config，再重新校验并计算 SHA。后续 Judge、metric、cache、manifest、comparison 和 report 只能使用这份 effective config。因此 `--judge` 或 `--judge-model` 的变化一定改变 `effective_config_sha256`，manifest 与 cache 始终描述实际运行的 Judge。
+CLI 的 adapter、provider ID、model、repetition 与 formal override 会先写入
+深拷贝的 effective config，再重新校验并计算 SHA。后续 Judge、metric、
+cache、manifest、comparison 和 report 只能使用这份 effective config。
+因此 `--judge-adapter`、`--judge-provider-id` 或 `--judge-model` 的变化
+一定改变 `effective_config_sha256`，manifest 与 cache 始终描述实际运行
+的 Judge。旧 `--judge` 仅保留一个迁移周期，作为 `--judge-adapter` 的
+deprecated alias；冲突值会被拒绝。
 
 Runner 对 prediction artifact 强制执行冻结 retrieval top-k，超过上限直接拒绝而不静默截断。显式非法、重复或与提交顺序冲突的 rank 会失败；只有缺失 rank 才按输入顺序补齐。
 
@@ -124,7 +152,15 @@ Runner 对 prediction artifact 强制执行冻结 retrieval top-k，超过上限
 
 ## 公平对比与产物
 
-正式 comparison 要求 dataset/case IDs、Judge provider/model、Judge config SHA、DeepEval 版本、metric set、rubric SHA、threshold、retrieval top-k、repetitions 与 aggregation 全部一致。不一致时输出 `comparison_valid=false` 和兼容性错误，不生成排名。
+正式 comparison 要求 dataset/case IDs、Judge adapter/provider ID/model、
+Judge config SHA、DeepEval 版本、metric set、rubric SHA、threshold、
+retrieval top-k、repetitions 与 aggregation 全部一致。不一致时输出
+`comparison_valid=false` 和兼容性错误，不生成排名。
+
+Canonical Judge identity 字段是 `judge_adapter`、`judge_provider_id` 与
+`judge_model`。v1 的 `judge_provider` manifest 字段只作为
+`judge_provider_id` 的 deprecated alias，必须与其完全一致，并将在 schema
+v2 删除。Comparison 与 cache identity 绝不把 `judge_provider` 当作 adapter。
 
 通用主榜只比较 Common Output Score；RAG 子榜只包含提供真实 retrieval context 的系统。报告包含均值、中位数、标准差、固定 seed bootstrap 95% CI、pass rate、coverage、Judge error/instability 数量与 severity breakdown。Bootstrap 固定 seed 为 `202607`，默认 10,000 resamples。
 
@@ -140,9 +176,17 @@ Freeze 默认拒绝 development run。显式 `--allow-development-freeze` 只能
 
 ## 可比性、密钥与阶段计划
 
-External baseline 必须使用相同 cases、Judge、DeepEval 版本、metric rubric、threshold、top-k、repetitions 与 aggregation。Manifest 记录这些身份和 SHA，但不记录 API key、Authorization header、包含 secret 的 URL query 或敏感环境变量。
+External baseline 必须使用相同 cases、Judge、DeepEval 版本、metric
+rubric、threshold、top-k、repetitions 与 aggregation。Manifest 至少记录
+`judge_adapter`、`judge_provider_id`、`judge_model` 和
+`judge_config_sha256`，但不记录 API key、Authorization header、
+endpoint 实值、包含 secret 的 URL query 或敏感环境变量；endpoint 与
+secret 实值也不进入冻结配置 hash。
 
-普通 CI 清空全部 API key，只运行 Mock Judge。真实 Judge 仅由 `.github/workflows/deepeval-external-real-judge.yml` 的 `workflow_dispatch` 触发，必须显式勾选付费授权并提供模型 ID。
+普通 CI 清空全部 API key，只运行 Mock Judge。真实 Judge 仅由
+`.github/workflows/deepeval-external-real-judge.yml` 的
+`workflow_dispatch` 触发，必须设置 `confirm_paid_run=true`，并显式提供
+adapter、provider ID 和模型 ID；PR 不会自动触发真实 Judge。
 
 主 CI、DeepEval CI 和真实 Judge workflow 都设置 `DEEPEVAL_TELEMETRY_OPT_OUT=1` 与 `ERROR_REPORTING=0`。Formal manifest 会记录两项实际状态；关闭 opt-out 或启用 error reporting 都会使 formal run 无效。
 

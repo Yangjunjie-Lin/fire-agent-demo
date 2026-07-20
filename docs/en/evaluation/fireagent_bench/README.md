@@ -11,7 +11,7 @@ Index for FireAgent-Bench v1 evaluation docs.
 | Outputs | `outputs/fireagent_bench_v1/` |
 | Paper artifacts | `artifacts/fireagent_bench_v1/paper/` |
 | Annotation | `benchmarks/fireagent_bench_v1/annotation/` |
-| Path Registry | `src/fire_agent_demo/evaluation/fireagent_bench/core/artifact_paths.py` |
+| Path Registry | `src/fire_agent_demo/control_planes/evaluation/fireagent_bench/core/artifact_paths.py` |
 | Reproduce script | `scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py` |
 
 ## Documents in this folder

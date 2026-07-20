@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.freeze.resource_manifest_validator import (
+from fire_agent_demo.control_planes.evaluation.freeze.resource_manifest_validator import (
     validate_resource_manifest,
 )
 

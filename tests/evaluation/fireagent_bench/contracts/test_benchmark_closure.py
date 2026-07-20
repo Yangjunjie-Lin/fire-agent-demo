@@ -8,24 +8,24 @@ from pathlib import Path
 
 import pytest
 
-from fire_agent_demo.evaluation.fireagent_bench.core.artifact_paths import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.artifact_paths import (
     REPO_ROOT,
     SEED_CURATED_CASES,
 )
-from fire_agent_demo.evaluation.fireagent_bench.core.io import read_jsonl
-from fire_agent_demo.evaluation.fireagent_bench.reporting.result_registry import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.io import read_jsonl
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.reporting.result_registry import (
     build_result_registry,
     git_head,
     validate_head_binding,
 )
-from fire_agent_demo.evaluation.fireagent_bench.statistics.bootstrap import bootstrap_ci
-from fire_agent_demo.evaluation.fireagent_bench.statistics.weight_sensitivity import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.statistics.bootstrap import bootstrap_ci
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.statistics.weight_sensitivity import (
     DEFAULT_WEIGHTS,
     analyze_weight_sensitivity,
 )
-from fire_agent_demo.evaluation.fireagent_bench.validation.agreement import compute_agreement
-from fire_agent_demo.evaluation.fireagent_bench.validation.dataset_quality import audit_cases
-from fire_agent_demo.evaluation.interop.method_run_manifest import is_mock_method_run
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.validation.agreement import compute_agreement
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.validation.dataset_quality import audit_cases
+from fire_agent_demo.control_planes.evaluation.interop.method_run_manifest import is_mock_method_run
 
 
 def test_mock_offline_cannot_be_formal():

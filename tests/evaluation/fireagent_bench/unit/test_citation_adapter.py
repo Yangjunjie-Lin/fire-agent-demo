@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fire_agent_demo.evaluation.fireagent_bench.adapters.citation_adapter import (
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.adapters.citation_adapter import (
     adapt_citations_from_audit,
     extract_audit_citation_ids,
     validate_native_citations,

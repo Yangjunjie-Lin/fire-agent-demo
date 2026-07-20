@@ -1,0 +1,30 @@
+schema_version: internal-system-evaluation-config-v1
+suite_id: internal_system_evaluation
+execution:
+  full_pipeline_execution_allowed: true
+  external_judge_allowed: false
+  network_allowed_by_default: false
+  live_agent_brain_allowed_only_with_confirmation: true
+  real_world_execution_allowed: false
+  allow_persist: false
+credentials:
+  allowed_prefixes:
+    - LLM_
+  forbidden_prefixes:
+    - DEEPEVAL_JUDGE_
+output_root: outputs/evaluation/internal
+run_id_prefix: internal__
+paths:
+  predictions: outputs/evaluation/internal/predictions
+  benchmark: outputs/evaluation/internal/benchmark
+  security: outputs/evaluation/internal/security
+  robustness: outputs/evaluation/internal/robustness
+  ablations: outputs/evaluation/internal/ablations
+  aggregate: outputs/evaluation/internal/aggregate
+  figures: outputs/evaluation/internal/figures
+  tables: outputs/evaluation/internal/tables
+  manifests: outputs/evaluation/internal/manifests
+budget:
+  max_requests: 20
+  max_total_tokens: 200000
+  max_concurrency: 1

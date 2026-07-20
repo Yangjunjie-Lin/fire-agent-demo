@@ -1,0 +1,21 @@
+schema_version: escp-retrieval-config-v1
+query_decomposition: true
+sparse:
+  backend: bm25
+  tokenizer: bilingual_v1
+dense:
+  backend: disabled
+  fallback: bm25
+graph:
+  enabled: true
+  max_hops: 2
+  max_neighbors: 20
+  ranking: personalized_pagerank
+hierarchical:
+  enabled: true
+reranker:
+  backend: disabled
+fusion:
+  method: weighted
+  sparse_weight: 1.0
+  dense_weight: 1.0

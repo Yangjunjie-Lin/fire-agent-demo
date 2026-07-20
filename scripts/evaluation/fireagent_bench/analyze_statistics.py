@@ -11,8 +11,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from fire_agent_demo.evaluation.common.numeric_helpers import numeric_value
-from fire_agent_demo.evaluation.fireagent_bench.statistics.bootstrap import (
+from fire_agent_demo.control_planes.evaluation.common.numeric_helpers import numeric_value
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.statistics.bootstrap import (
     bootstrap_ci,
     holm_correction,
     paired_bootstrap_test,

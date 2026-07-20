@@ -1,0 +1,94 @@
+schema_version: canonical-architecture-naming-v1
+
+architecture_programs:
+  authority_contract_foundation:
+    canonical_name: Authority and Contract Foundation
+    legacy_names:
+      - M1
+      - Architecture Convergence M1
+
+  deterministic_safety_assurance:
+    canonical_name: Deterministic Safety Assurance
+    legacy_names:
+      - M2
+      - Safety Checker M2
+
+  proof_carrying_output_assurance:
+    canonical_name: Proof-Carrying Output Assurance
+    legacy_names:
+      - M3
+      - Composer + Final Gate M3
+
+  canonical_architecture_consolidation:
+    canonical_name: Canonical Architecture Consolidation
+    legacy_names:
+      - M4
+      - Architecture Convergence M4
+
+context_domains:
+  normative_rule_context:
+    canonical_name: Normative Rule Context
+    legacy_names:
+      - 4A
+      - rule layer 4A
+
+  knowledge_evidence_context:
+    canonical_name: Knowledge-Evidence Context
+    legacy_names:
+      - 4B
+      - evidence layer 4B
+
+  operational_state_context:
+    canonical_name: Operational State Context
+    legacy_names:
+      - 4C
+      - dynamic state layer 4C
+
+  context_assurance_fusion:
+    canonical_name: Context Assurance Fusion
+    legacy_names:
+      - 4A/4B/4C fusion
+      - Rule-Evidence-State Fusion Layer
+
+stage_display_names:
+  safe_router:
+    canonical_name: Deterministic SAFE-Router
+
+  selected_module_execution:
+    canonical_name: Context Provider Execution
+
+  evidence_registry:
+    canonical_name: Context Assurance Fusion
+
+  safety_checker:
+    canonical_name: Deterministic Safety Assurance Engine
+
+  hitl_gate:
+    canonical_name: Human Confirmation Gate
+
+  deterministic_composer:
+    canonical_name: Proof-Carrying Composer
+
+  final_gate:
+    canonical_name: Release Assurance Gate
+
+legacy_allowlist_paths:
+  - docs/research/architecture-evolution-history.md
+  - docs/archive/
+  - tests/evaluation/data/
+  - configs/architecture/canonical_naming_v1.yaml
+  - configs/architecture/deprecated_imports_v1.yaml
+  - tests/architecture/test_canonical_naming.py
+  - tests/architecture/test_deprecated_import_registry.py
+  - scripts/maintenance/check_canonical_naming.py
+  - scripts/maintenance/check_documentation_links.py
+  - scripts/maintenance/compare_architecture_behavior.py
+  - src/fire_agent_demo/runtime/contracts/stage_contracts.py
+
+legacy_allowlist_locations:
+  - path: scripts/evaluation/assurance/safety/compare_v1_v2.py
+    match: M2
+    purpose: explicit_legacy_alias_declaration
+  - path: tests/architecture/test_behavior_equivalence_evidence.py
+    match: M2
+    purpose: legacy_safety_ablation_alias_regression_fixture

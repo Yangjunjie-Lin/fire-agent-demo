@@ -8,7 +8,7 @@ This project does not train or fine-tune foundation language models. LLM APIs ar
 
 ```text
 Online mainline (unchanged)
-  Scenario → SAFE-Router → 4A/4B/4C → Risk → Agent → Safety/HITL → Final Gate
+  Scenario → SAFE-Router → Normative Rule / Knowledge-Evidence / Operational State → Risk → Agent → Safety/HITL → Final Gate
   → Evaluation Record
 
 Experiment control plane (this doc)
@@ -20,7 +20,7 @@ Experiment control plane (this doc)
 
 | Component | Role |
 | --- | --- |
-| Resource Bundle | `configs/resources/*.yaml`; pins 4A rules, 4B evidence/KG, 4C policy; fingerprint `resource_bundle_sha256` |
+| Resource Bundle | `configs/resources/*.yaml`; pins Normative Rule Context rules, Knowledge-Evidence Context evidence/KG, Operational State Context policy; fingerprint `resource_bundle_sha256` |
 | Runtime Config | `configs/runtime/*.yaml`; top-k, risk weights, thresholds; fingerprint `runtime_config_sha256` |
 | Large-scale Runner | `run_resource_experiment.py`; batch execute, score, write artifacts |
 | Experiment Registry | Experiment manifest / environment / dataset·resource·runtime SHAs |
@@ -55,7 +55,7 @@ python scripts/run_scenario.py \
   --full
 ```
 
-### Scenario + 4C
+### Scenario + Operational State Context
 
 ```bash
 python scripts/run_scenario.py \
@@ -132,7 +132,7 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 
 ### 4.4 Full-module latency
 
-- Pipeline records real `module_latency_ms` (including 4A/4B/4C and surrounding modules); skipped modules are `0.0` with an explicit skip mark.
+- Pipeline records real `module_latency_ms` (including Normative Rule / Knowledge-Evidence / Operational State and surrounding modules); skipped modules are `0.0` with an explicit skip mark.
 - Performance artifacts separate warmup vs formal; do not invent fixed latencies.
 
 ### 4.5 Freeze and resource validation
@@ -146,7 +146,7 @@ Requires matching dataset SHA, runtime config SHA, and method; pairs by `case_id
 ### 4.6 Formal gate, throughput, resume, readiness
 
 - `formal_mode=false`: dirty / behind / candidate allowed; `execution_class=development`, `formal_eligible=false`.
-- `formal_mode=true`: gate before warmup/formal cases (clean, behind=0, approved-only, no mock, no default-mock 4C); failures write `formal_gate.json` and exit 2.
+- `formal_mode=true`: gate before warmup/formal cases (clean, behind=0, approved-only, no mock, no default-mock Operational State Context); failures write `formal_gate.json` and exit 2.
 - Formal throughput uses `formal_wall_clock_seconds`; warmup is excluded from the formal denominator; also report `total_run_cases_per_second`.
 - Resume: completed formal `execution_id`s must have predictions; missing → integrity failure (exit 4). Resource mutation blocks resume.
 - Ablation writes `parent_resource_manifest.json` + `effective_resource_manifest.json`; `resource_manifest.json` is the effective view.
@@ -178,10 +178,10 @@ Example ablation config: `configs/experiments/resource_ablation_formal_v1.exampl
 | Resource Bundle | `src/fire_agent_demo/resources/`, `configs/resources/`, `schemas/resource_bundle_v1/` |
 | Dynamic-state validation | `src/fire_agent_demo/resources/dynamic_state_validation.py`, `schemas/dynamic_state_v1/` |
 | Runtime Config | `src/fire_agent_demo/config/`, `configs/runtime/`, `schemas/runtime_config_v1/` |
-| Resource Experiment Runner | `src/fire_agent_demo/evaluation/resource_experiments/`, `scripts/evaluation/fireagent_bench/run_resource_experiment.py` |
+| Resource Experiment Runner | `src/fire_agent_demo/control_planes/evaluation/resource_experiments/`, `scripts/evaluation/fireagent_bench/run_resource_experiment.py` |
 | Resource Comparison | `scripts/evaluation/fireagent_bench/compare_resource_bundles.py` |
-| Module timing | `src/fire_agent_demo/pipeline/timing.py` |
-| Freeze validators | `src/fire_agent_demo/evaluation/freeze/` |
+| Module timing | `src/fire_agent_demo/runtime/pipeline/timing.py` |
+| Freeze validators | `src/fire_agent_demo/control_planes/evaluation/freeze/` |
 | Scenario CLI injection | `scripts/run_scenario.py` → `scenario_runner` (`--resource-config` / `--runtime-config`) |
 | Bench CLI injection | `scripts/evaluation/fireagent_bench/run_fireagent_bench.py` |
 
@@ -194,4 +194,4 @@ Example ablation config: `configs/experiments/resource_ablation_formal_v1.exampl
 - Keep honest: `formal_reviewed_resource_ready`, `parameter_calibration_ready`, `expert_evaluation_ready`, `real_model_ready`, `paper_ready`, and `artifact_freeze_executed_on_clean_head` remain false (`external_baseline_ready` is partial).
 
 Chinese: [`../zh-CN/07-资源配置与大规模实验.md`](../zh-CN/07-资源配置与大规模实验.md).  
-Note: [`07-dynamic-reg-design.md`](07-dynamic-reg-design.md) is a separate Dynamic REG design note, not this experiment-infra guide.
+Dynamic REG runtime design belongs to the Context and Risk sections of the canonical architecture; this document covers the separate offline experiment infrastructure.

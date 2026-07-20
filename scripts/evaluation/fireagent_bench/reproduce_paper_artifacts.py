@@ -19,7 +19,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fire_agent_demo.evaluation.freeze.orchestration import FreezeOptions, run_freeze
+from fire_agent_demo.control_planes.evaluation.freeze.orchestration import FreezeOptions, run_freeze
 
 
 def build_parser() -> argparse.ArgumentParser:

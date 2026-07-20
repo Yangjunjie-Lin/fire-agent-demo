@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/safety_checker_m2/action_safety_decision.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action_id", "decision", "severity", "hard_blocked", "requires_confirmation", "requires_revision", "policy_ids", "obligation_ids", "satisfied_obligations", "failed_obligations", "support_status", "supporting_rule_ids", "supporting_evidence_ids", "supporting_state_ids", "freshness_status", "conflict_status", "failed_preconditions", "required_confirmation_ids", "repair_request_ids", "rationale_code", "real_world_execution_allowed"],
+  "properties": {
+    "action_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Audited ESCP action identifier. A non-canonical value remains representable only so its fail-closed decision can be machine-validated."
+    },
+    "decision": {"enum": ["approved", "approved_with_confirmation", "revision_required", "blocked", "unavailable_fail_closed"]},
+    "severity": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Audited upstream severity. Unknown values remain representable in unavailable_fail_closed decisions."
+    },
+    "hard_blocked": {"type": "boolean"},
+    "requires_confirmation": {"type": "boolean"},
+    "requires_revision": {"type": "boolean"},
+    "policy_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^POLICY_[A-Z0-9_]+$"}},
+    "obligation_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "satisfied_obligations": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "failed_obligations": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "support_status": {"enum": ["verified", "partial", "unsupported", "contradicted", "missing", "stale"]},
+    "supporting_rule_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "supporting_evidence_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "supporting_state_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "freshness_status": {"enum": ["fresh", "aging", "stale", "expired", "unknown"]},
+    "conflict_status": {"enum": ["resolved", "unresolved", "critical_unresolved", "not_applicable"]},
+    "failed_preconditions": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "required_confirmation_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "repair_request_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^REPAIR_[A-F0-9]+$"}},
+    "rationale_code": {"type": "string", "minLength": 1},
+    "real_world_execution_allowed": {"const": false}
+  }
+}

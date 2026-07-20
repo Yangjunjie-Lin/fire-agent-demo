@@ -5,9 +5,11 @@ dependency:
   deepeval_version: "4.1.0"
 
 judge:
-  provider: mock
+  adapter: mock
+  provider_id: mock
   base_url_env: DEEPEVAL_JUDGE_BASE_URL
   api_key_env: DEEPEVAL_JUDGE_API_KEY
+  model_env: DEEPEVAL_JUDGE_MODEL
   model: mock-judge-v1
   temperature: 0
   max_tokens: 4096

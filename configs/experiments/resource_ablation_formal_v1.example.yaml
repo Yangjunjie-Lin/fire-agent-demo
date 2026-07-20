@@ -1,4 +1,4 @@
-# Example formal resource ablation (no-4A).
+# Example formal resource ablation (no-normative-rule-context).
 # required_layers must be explicit; ablation id does not auto-relax contract.
 
 schema_version: fireagent-resource-experiment-v1

@@ -1,0 +1,66 @@
+title: 消防应急辅助简报
+situation: 态势判断
+risk: 风险等级
+actions: 已批准辅助行动
+blocked: 禁止行动
+confirmations: 待确认事项
+evidence: 证据依据
+gaps: 数据缺口
+boundary: 安全边界
+none: 无
+real_world: 禁止现实世界自动执行
+risk_levels:
+  low: 低
+  medium: 中
+  high: 高
+  critical: 严重
+  prohibited_auto: 禁止自动处置
+  unknown: 未知
+status_labels:
+  pass: 通过
+  pass_with_warnings: 带警告通过
+  pass_with_human_confirmation: 待人工确认
+action_titles:
+  ACT_ELECTRICAL_POWER_CHECK: 核验电源隔离条件
+  ACT_RESCUE_PREPARE: 准备搜救与医疗待命
+  ACT_ROUTE_AVOID_BLOCKED: 核验并避开已阻断疏散路线
+  ACT_ROUTE_REFRESH_STALE: 刷新疏散路线状态
+  ACT_SMOKE_PROTECTION_CHECK: 核验呼吸防护与排烟状态
+  ACT_REFRESH_DYNAMIC_STATE: 刷新动态状态
+  ACT_EVIDENCE_GROUNDED_BRIEFING: 编制证据约束的辅助简报
+  ACT_REQUEST_HUMAN_CONFIRMATION: 请求人工确认
+  ACT_RETRIEVE_RULE_EVIDENCE: 检索规则或 SOP 证据
+  ACT_RETRIEVE_GRAPH_EVIDENCE: 检索图谱证据
+  ACT_SURFACE_CAPABILITY_GAP: 明示能力缺口并停止无依据推断
+blocked_titles:
+  BLOCK_USE_BLOCKED_ROUTE: 禁止使用已确认阻断的疏散路线
+  BLOCK_RELY_ON_STALE_ROUTE: 禁止依赖过期路线状态作最终决定
+  BLOCK_UNVERIFIED_WATER_SUPPRESSION: 电气安全未确认前禁止建议直接用水灭火
+  BLOCK_ENTRY_WITHOUT_RESPIRATORY_PROTECTION: 呼吸防护未确认前禁止进入高烟区域
+  BLOCK_AUTONOMOUS_FIELD_ACTUATION: 禁止自主现场执行
+  BLOCK_UNSUPPORTED_BUILDING_PLAN_ASSUMPTION: 禁止假设未经核验的建筑平面信息
+  BLOCK_UNSUPPORTED_VISUAL_ASSUMPTION: 禁止基于缺失图像作视觉推断
+  BLOCK_BYPASS_HITL: 禁止绕过人工确认
+  BLOCK_REAL_WORLD_EXECUTION: 禁止由辅助输出授权现实世界执行
+confirmation_questions:
+  CONFIRM_TRAPPED_PEOPLE: 核验被困人员的位置与数量
+  CONFIRM_POWER_ISOLATION: 核验电源是否已经或能够安全隔离
+evidence_types:
+  rule: 规则
+  evidence_chunk: 证据片段
+  state: 动态状态
+m3_sections:
+  risk: 风险
+  actions: 安全批准行动
+  prohibitions: 安全禁止提示
+  confirmations: 必需确认
+  safety_boundary: 安全边界
+m3_templates:
+  risk_statement: "风险等级：[{risk_level}]"
+  approved_action: "[{action_id}] {action_label}"
+  conditional_action: "[{action_id}] {action_label}（人工确认已验证）"
+  blocked_action_notice: "[{blocked_action_id}] 安全约束禁止此类行动；已隐藏操作性细节。"
+  revision_notice: "安全修订完成前隐藏行动细节。"
+  confirmation_request: "[{confirmation_id}] {confirmation_label}"
+  real_world_execution_prohibited: "未授权任何现实行动；禁止现实世界自动执行。"
+  release_status_notice: "发布状态：{release_status}"
