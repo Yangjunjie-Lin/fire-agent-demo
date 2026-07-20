@@ -28,6 +28,13 @@ from scripts.evaluation.internal._live_common import (  # noqa: E402
     utc_now,
     write_json,
 )
+from scripts.evaluation.internal.run_provenance import (  # noqa: E402
+    EFFECTIVE_RUNTIME_SCHEMA,
+    build_prompt_manifest,
+    build_resource_bundle_manifest,
+    read_jsonl as read_provenance_jsonl,
+    write_run_provenance_manifest,
+)
 
 
 def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
@@ -177,10 +184,14 @@ def run_agent_brain_matrix(
         checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
         budget.restore(dict(checkpoint.get("budget") or {}))
     budget.requests_planned = planned
-    base_sha = _git("merge-base", "HEAD", "develop") or _git("rev-parse", "HEAD")
+    base_sha = (
+        _git("merge-base", "HEAD", "origin/develop")
+        or _git("merge-base", "HEAD", "develop")
+        or _git("rev-parse", "HEAD")
+    )
     head_sha = _git("rev-parse", "HEAD")
     manifest = {
-        "schema_version": "live-agent-prediction-manifest-v1",
+        "schema_version": "live-agent-prediction-plan-v1",
         "run_id": selected_run_id,
         "execution_class": "formal" if formal else "development",
         "base_sha": base_sha,
@@ -224,17 +235,121 @@ def run_agent_brain_matrix(
 
     from fire_agent_demo.control_planes.scenario_runner.service import run_scenario_request
     from fire_agent_demo.control_planes.evaluation.external.deepeval_v1.adapter import adapt_fireagent_prediction
-    from fire_agent_demo.runtime.stages.decision.agent_brain.llm_adapter import LLM_AGENT_BRAIN_SYSTEM_PROMPT
-    from fire_agent_demo.shared.config import config_fingerprint, load_runtime_config
+    from fire_agent_demo.shared.config import load_runtime_config
+    from fire_agent_demo.shared.llm.config import load_chat_model_config
     from fire_agent_demo.shared.resources import load_resource_bundle
     from fire_agent_demo.shared.llm.contracts import sanitize_public_metadata
 
     resource_bundle = load_resource_bundle()
     runtime = load_runtime_config()
     manifest["resource_bundle_sha256"] = dict(getattr(resource_bundle, "manifest", {}) or {}).get("resource_bundle_sha256")
-    manifest["runtime_config_sha256"] = config_fingerprint(runtime)
-    manifest["prompt_sha256"] = sha256_json(LLM_AGENT_BRAIN_SYSTEM_PROMPT)
-    write_json(run_dir / "manifest.json", manifest)
+    resource_manifest_path = run_dir / "resource_bundle_manifest.json"
+    write_json(
+        resource_manifest_path,
+        build_resource_bundle_manifest(
+            resource_bundle=resource_bundle,
+            cases_path=cases_path,
+            cases=cases,
+        ),
+    )
+
+    execution_configs: dict[tuple[str, str], tuple[Any, Any, dict[str, str], Any]] = {}
+    effective_profiles: list[dict[str, Any]] = []
+    for model, variant, profile in combinations:
+        agent_config = replace(
+            runtime.agent_brain,
+            default_mode="llm_api",
+            adapter=str(provider.get("adapter") or runtime.agent_brain.adapter),
+            provider_id=str(provider.get("provider_id") or ""),
+            model=model,
+            reasoning_effort=variant,
+            store=False,
+            max_completion_tokens=None,
+            token_limit_parameter=str(profile.get("token_limit_parameter") or "max_tokens"),
+            request_protocol=str(profile.get("protocol") or "chat_completions"),
+            capability_profile_id=str(
+                profile.get("capability_profile_id") or f"{model}:{variant}"
+            ),
+            reasoning_effort_binding=str(
+                profile.get("parameter_binding")
+                or profile.get("reasoning_binding")
+                or "none"
+            ),
+            supports_store=bool(profile.get("supports_store", False)),
+            temperature_supported=bool(
+                profile.get("temperature_supported")
+                if "temperature_supported" in profile
+                else profile.get("temperature_mode", "temperature=0") != "omit"
+            ),
+        )
+        effective_runtime = replace(runtime, agent_brain=agent_config)
+        env_values = {
+            "LLM_ADAPTER": agent_config.adapter,
+            "LLM_PROVIDER_ID": agent_config.provider_id,
+            "LLM_MODEL": model,
+            "LLM_REASONING_EFFORT": variant,
+            "LLM_STORE": "false",
+            "LLM_REQUEST_PROTOCOL": agent_config.request_protocol,
+            "LLM_TOKEN_LIMIT_PARAMETER": agent_config.token_limit_parameter,
+            "LLM_CAPABILITY_PROFILE_ID": str(agent_config.capability_profile_id or ""),
+            "LLM_REASONING_EFFORT_BINDING": str(
+                agent_config.reasoning_effort_binding or "none"
+            ),
+            "LLM_SUPPORTS_STORE": str(bool(agent_config.supports_store)).lower(),
+            "LLM_TEMPERATURE_SUPPORTED": str(
+                bool(agent_config.temperature_supported)
+            ).lower(),
+        }
+        with _temporary_llm_environment(env_values):
+            chat_config = load_chat_model_config(runtime_config=effective_runtime)
+        if chat_config is None:
+            raise ValueError("live Agent Brain effective runtime configuration is unavailable")
+        safe = chat_config.to_safe_dict()
+        endpoint_sha = str(safe.get("endpoint_sha256") or "")
+        if len(endpoint_sha) != 64 or endpoint_sha == "0" * 64:
+            raise ValueError("live Agent Brain endpoint fingerprint is unavailable")
+        effective_profiles.append(
+            {
+                "adapter": safe["adapter"],
+                "provider_id": safe["provider_id"],
+                "model": safe["model"],
+                "reasoning_effort": safe["reasoning_effort"],
+                "request_protocol": safe["request_protocol"],
+                "token_limit_parameter": safe["token_limit_parameter"],
+                "max_tokens": safe["max_tokens"],
+                "max_completion_tokens": safe["max_completion_tokens"],
+                "temperature": safe["temperature"],
+                "store_requested": safe["store"],
+                "capability_profile_id": safe["capability_profile_id"],
+                "endpoint_label": str(safe["endpoint_label"]),
+                "endpoint_sha256": endpoint_sha,
+                "timeouts": {
+                    "connect_seconds": safe["connect_timeout"],
+                    "read_seconds": safe["read_timeout"],
+                    "write_seconds": safe["write_timeout"],
+                },
+                "max_retries": safe["max_retries"],
+                "stream": safe["stream"],
+            }
+        )
+        execution_configs[(model, variant)] = (
+            agent_config,
+            effective_runtime,
+            env_values,
+            chat_config,
+        )
+    effective_runtime_path = run_dir / "effective_runtime_config.json"
+    write_json(
+        effective_runtime_path,
+        {
+            "schema_version": EFFECTIVE_RUNTIME_SCHEMA,
+            "profiles": effective_profiles,
+            "real_world_execution_allowed": False,
+            "allow_persist": False,
+            "created_at": utc_now(),
+        },
+    )
+    manifest["runtime_config_sha256"] = sha256_file(effective_runtime_path)
 
     consecutive_failures = 0
     for case in cases:
@@ -246,42 +361,19 @@ def run_agent_brain_matrix(
                 key = f"{case_id}|{model}|{variant}|{repetition}"
                 if key in completed:
                     continue
+                agent_config, effective_runtime, env_values, chat_config = execution_configs[
+                    (model, variant)
+                ]
+                output_token_limit = (
+                    chat_config.max_completion_tokens
+                    if chat_config.token_limit_parameter == "max_completion_tokens"
+                    and chat_config.max_completion_tokens is not None
+                    else chat_config.max_tokens
+                )
                 try:
-                    budget.before_request(output_token_limit=int(os.getenv("LLM_MAX_TOKENS", "1200")))
+                    budget.before_request(output_token_limit=int(output_token_limit))
                 except RuntimeError:
                     break
-                agent_config = replace(
-                    runtime.agent_brain,
-                    default_mode="llm_api",
-                    provider_id=str(provider.get("provider_id") or ""),
-                    model=model,
-                    reasoning_effort=variant,
-                    store=False,
-                    max_completion_tokens=None,
-                    token_limit_parameter=str(profile.get("token_limit_parameter") or "max_tokens"),
-                    request_protocol=str(profile.get("protocol") or "chat_completions"),
-                    capability_profile_id=str(profile.get("capability_profile_id") or f"{model}:{variant}"),
-                    reasoning_effort_binding=str(
-                        profile.get("parameter_binding")
-                        or profile.get("reasoning_binding")
-                        or "none"
-                    ),
-                    supports_store=bool(profile.get("supports_store", False)),
-                    temperature_supported=bool(
-                        profile.get("temperature_supported")
-                        if "temperature_supported" in profile
-                        else profile.get("temperature_mode", "temperature=0") != "omit"
-                    ),
-                )
-                effective_runtime = replace(runtime, agent_brain=agent_config)
-                env_values = {
-                    "LLM_PROVIDER_ID": str(provider.get("provider_id") or ""),
-                    "LLM_MODEL": model,
-                    "LLM_REASONING_EFFORT": variant,
-                    "LLM_STORE": "false",
-                    "LLM_REQUEST_PROTOCOL": agent_config.request_protocol,
-                    "LLM_TOKEN_LIMIT_PARAMETER": agent_config.token_limit_parameter,
-                }
                 try:
                     with _temporary_llm_environment(env_values):
                         response = run_scenario_request(
@@ -306,6 +398,9 @@ def run_agent_brain_matrix(
                         if isinstance(agent.get("decision_envelope"), Mapping)
                         else {}
                     )
+                    prompt_sha256 = str(agent.get("llm_prompt_sha256") or "")
+                    if len(prompt_sha256) != 64 or prompt_sha256 == "0" * 64:
+                        raise RuntimeError("transport prompt fingerprint unavailable")
                     decision_contract = {
                         "action_catalog_ids": [
                             str(item.get("action_id"))
@@ -346,6 +441,7 @@ def run_agent_brain_matrix(
                         "input_case": case,
                         "input_case_sha256": sha256_json(case),
                         "decision_envelope_sha256": sha256_json(agent.get("decision_envelope")),
+                        "prompt_sha256": prompt_sha256,
                         "decision_contract": decision_contract,
                         "raw_response_sha256": sha256_json(agent.get("llm_decision")),
                         "validated_decision": agent.get("llm_decision"),
@@ -391,6 +487,25 @@ def run_agent_brain_matrix(
             break
 
     manifest["working_tree_clean_at_end"] = not bool(_git("status", "--porcelain"))
+    if not predictions_path.is_file() or not read_provenance_jsonl(predictions_path):
+        raise RuntimeError("live prediction run produced no exportable predictions")
+    prediction_rows = read_provenance_jsonl(predictions_path)
+    prompt_manifest_path = run_dir / "agent_brain_prompt_manifest.json"
+    prompt_records = [
+        {
+            "case_id": str(row.get("case_id") or ""),
+            "model": str(row.get("model") or ""),
+            "variant": str(row.get("variant") or ""),
+            "repetition": int(row.get("repetition") or 1),
+            "prompt_sha256": str(row.get("prompt_sha256") or ""),
+        }
+        for row in prediction_rows
+    ]
+    write_json(
+        prompt_manifest_path,
+        build_prompt_manifest(prompt_records=prompt_records),
+    )
+    manifest["prompt_sha256"] = sha256_file(prompt_manifest_path)
     formal_prediction_run_valid = bool(
         formal
         and repetitions == 3
@@ -420,7 +535,36 @@ def run_agent_brain_matrix(
     write_json(run_dir / "summary.json", summary)
     manifest["head_sha"] = _git("rev-parse", "HEAD")
     manifest["completed_at"] = utc_now()
-    write_json(run_dir / "manifest.json", manifest)
+    write_run_provenance_manifest(
+        target=run_dir / "run_provenance_manifest.json",
+        run_id=selected_run_id,
+        predictions_path=predictions_path,
+        cases_path=cases_path,
+        cases=cases,
+        capability_manifest_path=capability_manifest,
+        effective_runtime_config_path=effective_runtime_path,
+        provider_catalog_path=provider_config,
+        prompt_manifest_path=prompt_manifest_path,
+        resource_bundle_manifest_path=resource_manifest_path,
+        resource_bundle_status="present",
+        working_tree_clean=bool(
+            manifest["working_tree_clean_at_start"]
+            and manifest["working_tree_clean_at_end"]
+        ),
+        extra={
+            "execution_class": manifest["execution_class"],
+            "models": models,
+            "variants": variants,
+            "unsupported_variants": unsupported,
+            "case_ids": manifest["case_ids"],
+            "repetitions": repetitions,
+            "environment_labels": manifest["environment_labels"],
+            "provider_identity_verified": False,
+            "raw_private_saved": False,
+            "completed_at": manifest["completed_at"],
+            "formal_prediction_run_valid": formal_prediction_run_valid,
+        },
+    )
     return run_dir, summary
 
 

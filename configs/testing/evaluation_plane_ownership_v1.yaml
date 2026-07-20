@@ -34,6 +34,7 @@ shared_allowed:
   - owner: shared_evaluation_contracts
     prefixes:
       - src/fire_agent_demo/shared/evaluation_contracts/
+      - scripts/evaluation/contracts/
       - schemas/evaluation/
   - owner: shared_evaluation_primitives
     prefixes:

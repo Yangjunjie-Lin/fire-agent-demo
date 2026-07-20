@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from typing import Any
@@ -85,6 +86,18 @@ def build_llm_agent_brain_messages(
             ),
         },
     ]
+
+
+def canonical_messages_sha256(messages: list[dict[str, str]]) -> str:
+    """Fingerprint the exact canonical messages handed to the transport."""
+
+    encoded = json.dumps(
+        messages,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def build_mock_llm_decision(envelope: dict[str, Any]) -> dict[str, Any]:
@@ -337,6 +350,9 @@ def run_llm_agent_brain(
         )
 
     started = time.perf_counter()
+    messages = build_llm_agent_brain_messages(decision_envelope=envelope)
+    prompt_sha256 = canonical_messages_sha256(messages)
+    request_attempted = False
     failure_metadata: dict[str, Any] = {}
     try:
         client = create_chat_model_client(config)
@@ -347,15 +363,13 @@ def run_llm_agent_brain(
             provider_id=config.provider_id,
             model=config.model,
         )
-        response = client.chat(
-            build_llm_agent_brain_messages(decision_envelope=envelope),
-            caller="agent_brain",
-        )
+        request_attempted = True
+        response = client.chat(messages, caller="agent_brain")
         decision = parse_and_validate_agent_decision(
             response.content,
             envelope=envelope,
         )
-        return _successful_result(
+        result = _successful_result(
             deterministic_brain=baseline,
             envelope=envelope,
             decision=decision,
@@ -370,6 +384,8 @@ def run_llm_agent_brain(
             latency_ms=(time.perf_counter() - started) * 1000.0,
             provider_metadata=response.raw_metadata,
         )
+        result["llm_prompt_sha256"] = prompt_sha256
+        return result
     except AgentDecisionValidationError as exc:
         status = "validation_failed"
         reason = str(exc)
@@ -387,7 +403,7 @@ def run_llm_agent_brain(
         reason,
         secrets=(config.api_key_value(),),
     )
-    return deterministic_fallback(
+    result = deterministic_fallback(
         baseline,
         envelope=envelope,
         reason=reason,
@@ -401,6 +417,9 @@ def run_llm_agent_brain(
         latency_ms=(time.perf_counter() - started) * 1000.0,
         provider_metadata=failure_metadata,
     )
+    if request_attempted:
+        result["llm_prompt_sha256"] = prompt_sha256
+    return result
 
 
 class LLMAgentBrain:
@@ -424,5 +443,6 @@ __all__ = [
     "LLMAgentBrain",
     "build_llm_agent_brain_messages",
     "build_mock_llm_decision",
+    "canonical_messages_sha256",
     "run_llm_agent_brain",
 ]

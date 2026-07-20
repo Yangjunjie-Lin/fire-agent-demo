@@ -792,7 +792,12 @@ def analyze_capability_results(input_root: str | Path) -> dict[str, Any]:
     """Aggregate only deterministic Internal System Evaluation artifacts."""
     root = Path(input_root)
     prediction_paths = sorted(root.glob("predictions/**/predictions.jsonl"))
-    prediction_manifest_paths = sorted(root.glob("predictions/**/manifest.json"))
+    prediction_manifest_paths = sorted(
+        {
+            *root.glob("predictions/**/run_provenance_manifest.json"),
+            *root.glob("predictions/**/manifest.json"),
+        }
+    )
     prediction_rows = [row for path in prediction_paths for row in _read_jsonl(path)]
     per_case = pd.DataFrame([_prediction_metrics(row) for row in prediction_rows])
     if per_case.empty:

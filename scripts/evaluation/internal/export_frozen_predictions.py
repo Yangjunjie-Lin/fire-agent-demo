@@ -29,6 +29,7 @@ from fire_agent_demo.shared.evaluation_contracts import (
 from fire_agent_demo.shared.evaluation_contracts.frozen_prediction_bundle import FrozenCaseRecord
 from scripts.evaluation.internal._isolation import refuse_forbidden_imports
 from scripts.evaluation.internal._subprocess import write_json
+from scripts.evaluation.internal.run_provenance import validate_run_provenance_manifest
 
 DEFAULT_OUTPUT = REPO_ROOT / "outputs" / "evaluation" / "internal" / "predictions"
 ASSET_FIELDS = (
@@ -165,6 +166,9 @@ def build_bundle_from_predictions(
     bundle_id: str | None = None,
     agent_provider_id: str | None = None,
     execution_class: str = "development",
+    producer_head_sha: str | None = None,
+    producer_base_sha: str | None = None,
+    working_tree_clean_override: bool | None = None,
 ) -> FrozenPredictionBundle:
     if execution_class not in {"fixture", "development", "formal"}:
         raise ValueError("unsupported execution_class")
@@ -218,8 +222,8 @@ def build_bundle_from_predictions(
         ))
     frozen_payload = [item.to_dict() for item in frozen_cases]
     predictions_payload = [item.to_dict() for item in records]
-    head = _git("rev-parse", "HEAD")
-    base = _git("merge-base", "HEAD", "origin/develop") or _git("rev-parse", "HEAD~1")
+    head = producer_head_sha or _git("rev-parse", "HEAD")
+    base = producer_base_sha or _git("merge-base", "HEAD", "origin/develop") or _git("rev-parse", "HEAD~1")
     if len(head) != 40 or len(base) != 40:
         raise ValueError("producer Git provenance is unavailable")
     dataset_sha = sha256_file(cases_path) if cases_path and cases_path.is_file() else "0" * 64
@@ -251,7 +255,11 @@ def build_bundle_from_predictions(
         placeholders.append("resource_bundle_sha256")
     else:
         raise ValueError("invalid resource_bundle_status")
-    working_tree_clean = _git("status", "--porcelain") == ""
+    working_tree_clean = (
+        bool(working_tree_clean_override)
+        if working_tree_clean_override is not None
+        else _git("status", "--porcelain") == ""
+    )
     if working_tree_clean_manifest and working_tree_clean_manifest.is_file():
         value = json.loads(working_tree_clean_manifest.read_text(encoding="utf-8"))
         working_tree_clean = bool(value.get("working_tree_clean", value) if isinstance(value, (dict, bool)) else False)
@@ -321,7 +329,8 @@ def build_bundle_from_predictions(
 
 def export_frozen_predictions(
     *,
-    predictions: str | Path,
+    predictions: str | Path | None = None,
+    run_manifest: str | Path | None = None,
     output: str | Path | None = None,
     cases: str | Path | None = None,
     capabilities: str | Path | None = None,
@@ -332,8 +341,70 @@ def export_frozen_predictions(
     resource_bundle_status: str | None = None,
     working_tree_clean_manifest: str | Path | None = None,
     bundle_id: str | None = None,
-    execution_class: str = "development",
+    execution_class: str | None = None,
 ) -> Path:
+    manifest_payload: dict[str, Any] | None = None
+    producer_head_sha: str | None = None
+    producer_base_sha: str | None = None
+    working_tree_clean_override: bool | None = None
+    if run_manifest is not None:
+        manifest_payload = validate_run_provenance_manifest(run_manifest)
+        resolved = manifest_payload["_resolved_paths"]
+
+        def bind_path(
+            explicit: str | Path | None, manifest_field: str, label: str
+        ) -> Path:
+            manifest_path = Path(resolved[manifest_field])
+            if explicit is not None and Path(explicit).resolve() != manifest_path.resolve():
+                raise ValueError(
+                    f"--run-manifest conflicts with explicit {label}: {explicit}"
+                )
+            return manifest_path
+
+        predictions = bind_path(predictions, "predictions_path", "predictions")
+        cases = bind_path(cases, "cases_path", "cases")
+        capabilities = bind_path(
+            capabilities, "capability_manifest_path", "capabilities"
+        )
+        runtime_config = bind_path(
+            runtime_config, "effective_runtime_config_path", "runtime-config"
+        )
+        provider_catalog = bind_path(
+            provider_catalog, "provider_catalog_path", "provider-catalog"
+        )
+        prompt_source = bind_path(
+            prompt_source, "prompt_manifest_path", "prompt-source"
+        )
+        resource_bundle_manifest = bind_path(
+            resource_bundle_manifest,
+            "resource_bundle_manifest_path",
+            "resource-bundle-manifest",
+        )
+        manifest_resource_status = str(manifest_payload["resource_bundle_status"])
+        if (
+            resource_bundle_status is not None
+            and resource_bundle_status != manifest_resource_status
+        ):
+            raise ValueError(
+                "--run-manifest conflicts with explicit resource-bundle-status"
+            )
+        resource_bundle_status = manifest_resource_status
+        if working_tree_clean_manifest is not None:
+            raise ValueError(
+                "--run-manifest conflicts with explicit working-tree-clean-manifest"
+            )
+        manifest_execution_class = str(
+            manifest_payload.get("execution_class") or "development"
+        )
+        if execution_class is not None and execution_class != manifest_execution_class:
+            raise ValueError("--run-manifest conflicts with explicit execution-class")
+        execution_class = manifest_execution_class
+        producer_head_sha = str(manifest_payload["producer_head_sha"])
+        producer_base_sha = str(manifest_payload["producer_base_sha"])
+        working_tree_clean_override = bool(manifest_payload["working_tree_clean"])
+    if predictions is None:
+        raise ValueError("predictions or --run-manifest is required")
+    selected_execution_class = execution_class or "development"
     bundle = build_bundle_from_predictions(
         predictions_path=Path(predictions),
         cases_path=Path(cases) if cases else None,
@@ -345,8 +416,18 @@ def export_frozen_predictions(
         resource_bundle_status=resource_bundle_status,
         working_tree_clean_manifest=Path(working_tree_clean_manifest) if working_tree_clean_manifest else None,
         bundle_id=bundle_id,
-        execution_class=execution_class,
+        execution_class=selected_execution_class,
+        producer_head_sha=producer_head_sha,
+        producer_base_sha=producer_base_sha,
+        working_tree_clean_override=working_tree_clean_override,
     )
+    if manifest_payload is not None:
+        if bundle.execution_class not in {"development", "formal"}:
+            raise ValueError("run provenance cannot export a fixture bundle")
+        if bundle.placeholder_fields:
+            raise ValueError("run provenance export produced placeholder fields")
+        if not bundle.reproducibility_complete:
+            raise ValueError("run provenance export is not reproducibility-complete")
     out_dir = Path(output) if output else DEFAULT_OUTPUT
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / f"{bundle.bundle_id}.json"
@@ -366,7 +447,8 @@ def export_frozen_predictions(
 def main(argv: list[str] | None = None) -> int:
     refuse_forbidden_imports()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--predictions", required=True)
+    parser.add_argument("--predictions")
+    parser.add_argument("--run-manifest")
     parser.add_argument("--cases")
     parser.add_argument("--capabilities")
     parser.add_argument("--runtime-config")
@@ -377,10 +459,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--working-tree-clean-manifest")
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT))
     parser.add_argument("--bundle-id")
-    parser.add_argument("--execution-class", default="development", choices=("fixture", "development", "formal"))
+    parser.add_argument("--execution-class", choices=("fixture", "development", "formal"))
     args = parser.parse_args(argv)
     print(export_frozen_predictions(
         predictions=args.predictions,
+        run_manifest=args.run_manifest,
         output=args.output,
         cases=args.cases,
         capabilities=args.capabilities,
