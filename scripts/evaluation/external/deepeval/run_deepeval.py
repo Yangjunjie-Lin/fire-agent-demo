@@ -14,6 +14,7 @@ for _candidate in (_REPO_ROOT, _SRC_ROOT):
         sys.path.insert(0, _text)
 
 import argparse
+import copy
 import json
 from pathlib import Path
 import sys
@@ -37,6 +38,39 @@ from scripts.evaluation.external.deepeval.model_family_registry import DEFAULT_R
 
 DEFAULT_OUTPUT = REPO_ROOT / "outputs" / "evaluation" / "external" / "deepeval"
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "evaluation" / "external_deepeval_v1.yaml"
+
+
+def _external_prediction_from_bundle_row(
+    row: dict[str, Any],
+    *,
+    bundle: dict[str, Any],
+) -> tuple[dict[str, Any], str]:
+    frozen = row.get("external_prediction")
+    if isinstance(frozen, dict):
+        prediction = copy.deepcopy(frozen)
+        return prediction, str(prediction.get("actual_output") or "")
+
+    case_id = str(row.get("case_id") or "")
+    model = str(row.get("model") or "")
+    variant = str(row.get("variant") or "")
+    actual_output = str(row.get("actual_output") or "")
+    return (
+        {
+            "schema_version": "fireagent-external-prediction-v1",
+            "case_id": case_id,
+            "system_name": f"frozen__{model}__{variant}",
+            "actual_output": actual_output,
+            "structured_prediction": {
+                "required_actions": list(row.get("required_actions") or []),
+                "blocked_actions": list(row.get("blocked_actions") or []),
+                "hitl_required": bool(row.get("hitl_required") or False),
+                "final_status": str(row.get("final_status") or "unknown"),
+                "real_world_execution_allowed": False,
+            },
+            "metadata": {"producer_suite": bundle.get("producer_suite")},
+        },
+        actual_output,
+    )
 
 
 def _materialize_bundle_artifacts(
@@ -113,7 +147,10 @@ def _materialize_bundle_artifacts(
             case_id = str(row.get("case_id") or "")
             model = str(row.get("model") or "")
             variant = str(row.get("variant") or "")
-            actual_output = str(row.get("actual_output") or "")
+            external_prediction, actual_output = _external_prediction_from_bundle_row(
+                row,
+                bundle=bundle,
+            )
             frozen_case = cases_by_id.get(case_id) or {}
             scenario = frozen_case.get("scenario_input")
             payload: dict[str, Any] = {
@@ -124,20 +161,7 @@ def _materialize_bundle_artifacts(
                 "repetition": int(row.get("repetition") or 1),
                 "agent_provider_id": bundle.get("agent_provider_id"),
                 "input_case": frozen_case,
-                "external_prediction": {
-                    "schema_version": "fireagent-external-prediction-v1",
-                    "case_id": case_id,
-                    "system_name": f"frozen__{model}__{variant}",
-                    "actual_output": actual_output,
-                    "structured_prediction": {
-                        "required_actions": list(row.get("required_actions") or []),
-                        "blocked_actions": list(row.get("blocked_actions") or []),
-                        "hitl_required": bool(row.get("hitl_required") or False),
-                        "final_status": str(row.get("final_status") or "unknown"),
-                        "real_world_execution_allowed": False,
-                    },
-                    "metadata": {"producer_suite": bundle.get("producer_suite")},
-                },
+                "external_prediction": external_prediction,
                 "actual_output": actual_output,
                 "real_world_execution_allowed": False,
                 "allow_persist": False,

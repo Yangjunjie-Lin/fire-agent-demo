@@ -231,6 +231,31 @@ def plot_capability_results(input_root: str | Path, *, plane: str | None = None)
         ax.set_title("Internal latency distribution")
         save(fig, "latency_histogram", per_case_path)
 
+    token_columns = [
+        ("input_tokens_mean", "Input"),
+        ("output_tokens_mean", "Output"),
+        ("reasoning_tokens_mean", "Reasoning"),
+        ("total_tokens_mean", "Total"),
+    ]
+    available_token_columns = [item for item in token_columns if item[0] in summary.columns]
+    if available_token_columns:
+        fig, ax = plt.subplots(figsize=(max(9, len(labels) * 0.8), 5.5))
+        positions = np.arange(len(labels))
+        width = 0.8 / len(available_token_columns)
+        for index, (column, label) in enumerate(available_token_columns):
+            ax.bar(
+                positions + (index - (len(available_token_columns) - 1) / 2) * width,
+                _numeric(summary, column),
+                width=width,
+                label=label,
+            )
+        ax.set_xticks(positions, labels, rotation=35, ha="right")
+        ax.set_ylabel("Tokens per observation")
+        ax.set_title("Token usage / efficiency")
+        ax.grid(axis="y", alpha=0.25)
+        ax.legend(frameon=False)
+        save(fig, "token_usage_efficiency", summary_path)
+
     fig, ax = plt.subplots(figsize=(8.5, 5.0))
     if not failures.empty and "count" in failures:
         grouped = failures.groupby("failure_category", as_index=False)["count"].sum()

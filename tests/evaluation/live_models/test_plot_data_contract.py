@@ -50,6 +50,7 @@ def test_plot_reads_frozen_csv_and_emits_all_formats(tmp_path) -> None:
     assert any(path.endswith(".pdf") for path in result["figure_paths"])
     assert set(result["figure_source_csv_sha256"]) == set(result["figure_paths"])
     assert any("internal_catalog_compliance_by_effort" in path for path in result["figure_paths"])
+    assert any("internal_token_usage_efficiency" in path for path in result["figure_paths"])
     assert result.get("na_rendered_as_zero") is False
     assert result.get("unsupported_variants_rendered_as_zero") is False
     assert all("source_csv_sha256" in item for item in result.get("figures") or [])

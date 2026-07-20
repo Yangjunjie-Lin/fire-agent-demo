@@ -145,7 +145,28 @@ class AnthropicCompatibleJudge(DeepEvalBaseLLM):
         if schema is None:
             return content
         try:
-            payload = json.loads(content)
+            text = content.strip()
+            candidates = [text]
+            if text.startswith("```"):
+                fenced = text.splitlines()
+                if fenced and fenced[0].lstrip().startswith("```"):
+                    fenced = fenced[1:]
+                if fenced and fenced[-1].strip() == "```":
+                    fenced = fenced[:-1]
+                candidates.append("\n".join(fenced).strip())
+            start = text.find("{")
+            end = text.rfind("}")
+            if start >= 0 and end > start:
+                candidates.append(text[start : end + 1])
+            payload = None
+            for candidate in candidates:
+                try:
+                    payload = json.loads(candidate)
+                    break
+                except json.JSONDecodeError:
+                    continue
+            if payload is None:
+                raise ValueError("judge JSON was not parseable")
             if hasattr(schema, "model_validate"):
                 return schema.model_validate(payload)
             return schema(**payload)

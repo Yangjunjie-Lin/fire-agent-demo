@@ -55,6 +55,7 @@
         "failure_modes": {"type": "object"},
         "extra_body": {"type": "object"},
         "model_env": {"type": "string"},
+        "anthropic_version_env": {"type": "string", "minLength": 1},
         "base_url_label": {"type": "string"}
       },
       "additionalProperties": false
