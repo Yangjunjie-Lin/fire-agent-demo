@@ -167,4 +167,7 @@ python scripts/evaluation/fireagent_bench/reproduce_paper_artifacts.py \
 `FrozenPredictionBundle` 生产；External 只消费已校验的 bundle 并计算 Judge-only
 指标。Canonical External Evaluation is Bundle-only，aggregate 只读取 run index；
 development/formal provenance hash 必须绑定真实资产，model-family 比较必须来自显式
-registry。
+registry。Internal live export 必须消费覆盖 effective runtime、provider、prompt、
+capability、cases、predictions 与实际资源的完整 run provenance manifest；External
+live Judge 拒绝 fixture 或 provenance 不完整的 bundle。Internal 与 External 的主要
+能力图实际绘制各指标独立的 95% CI，但小规模 mock/development CI 不构成模型能力结论。

@@ -96,6 +96,23 @@ must not read `LLM_*` or execute the FireAgent pipeline.
    predictions. DeepEval cannot execute the pipeline, mutate predictions,
    release actions, or enter the online runtime.
 
+Each non-dry Internal live prediction run writes one
+`run_provenance_manifest.json`. It binds the prediction and case files, the
+capability result and provider catalog, a redacted effective runtime config, an
+Agent Brain prompt manifest, and the loaded resource manifest to their actual
+file hashes. The effective config records environment-resolved non-sensitive
+settings and an endpoint hash, never the key, Authorization value, or raw
+endpoint. Per-case prompt hashes come from the exact canonical messages handed
+to the transport; full prompts are not persisted. Resource status comes from
+the loaded Rule/Evidence/KG/State assets, not an exporter default.
+
+Live export consumes that run manifest and must produce a development/formal
+bundle with no placeholders and complete reproducibility evidence. The neutral
+validator at `scripts/evaluation/contracts/validate_frozen_prediction_bundle.py`
+enforces usage policy without importing either plane. External live evaluation
+accepts only provenance-complete development/formal bundles; fixture bundles
+remain limited to offline mock-Judge contracts.
+
 ## Budgets and run controls
 
 Live runners support dry-run, request/token/concurrency limits, checkpoint
@@ -135,9 +152,13 @@ exact tests or signed-rank tests, paired bootstrap confidence intervals, Holm
 correction, and an `insufficient_power` flag for small development samples when
 those analyses are run.
 
-Plots read frozen CSVs only. Missing variants remain N/A; confidence intervals
-and sample sizes are rendered when present; every figure records its source CSV
-SHA.
+Plots read frozen CSVs only. Missing variants remain N/A. Internal capability
+curves render their metric-specific 95% bootstrap intervals; External score and
+pass-rate curves use separate interval columns, and score-by-metric bars render
+the score interval. Every figure records whether CI was rendered, its columns
+and point count, sample/applicability/N/A counts, the small-sample flag, and its
+source CSV SHA. A narrow interval from a tiny mock or connectivity sample is not
+evidence of stable capability or model superiority.
 
 ## Research boundary
 

@@ -176,4 +176,9 @@ full-system metrics and FrozenPredictionBundle production; External consumes
 validated bundles and computes Judge-only metrics. Canonical External evaluation
 is Bundle-only, aggregation is run-index-only, provenance hashes are bound to
 real assets for development/formal bundles, and model-family comparisons are
-registry-derived.
+registry-derived. Internal live exports are built from a verified run provenance
+manifest covering effective runtime, provider, prompt, capability, cases,
+predictions, and loaded resources; External live Judge workflows reject fixture
+or incomplete bundles. Primary Internal and External capability figures render
+metric-specific 95% confidence intervals, while tiny mock/development intervals
+remain non-conclusive.

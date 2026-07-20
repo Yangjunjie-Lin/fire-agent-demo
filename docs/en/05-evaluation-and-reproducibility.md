@@ -90,6 +90,15 @@ Shared contract code lives in
 `schemas/evaluation/frozen_prediction_bundle_v1.schema.json`. That package must
 not run the pipeline or a Judge.
 
+Internal live predictions also produce a single
+`run_provenance_manifest.json`. It verifies the prediction and case files,
+capability manifest, provider catalog, redacted environment-resolved runtime
+configuration, prompt builder/source plus per-case transport-message hashes, and
+the actually loaded resource files. Development exports have no placeholders
+and set `reproducibility_complete=true`; `real_world_execution_allowed` and
+`allow_persist` remain false. External live Judge workflows accept only complete
+development/formal bundles through the neutral shared-contract validator.
+
 Live transport, SDK-path capability probing, metric applicability, and research
 boundaries are documented in
 [`../design/live-model-integration.md`](../design/live-model-integration.md).
@@ -151,6 +160,12 @@ The live integration protocol is documented in
 [`../design/live-model-integration.md`](../design/live-model-integration.md).
 Internal live workflows report deterministic metrics with explicit N/A
 denominators; External workflows report artifact-only DeepEval Judge scores.
+Primary Internal capability curves and External Judge score/pass-rate plots
+render metric-specific 95% bootstrap confidence intervals and record their
+columns, point counts, sample size, applicability, N/A count, and
+`insufficient_power` status. Judge errors and N/A observations do not enter the
+pass-rate denominator. Tiny mock/development intervals do not establish model
+superiority or live capability.
 Neither plane treats Judge scores as ground-truth accuracy. No provider alias is
 reported as an official model identity, and no production or real-world readiness
 claim is made.

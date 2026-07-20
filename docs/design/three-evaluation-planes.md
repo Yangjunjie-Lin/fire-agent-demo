@@ -16,9 +16,9 @@ Ownership prefixes and forbidden cross-imports are declared in
 | Internal End-to-End System Evaluation | Full-pipeline deterministic and optional live Agent Brain evaluation | `scripts/evaluation/internal/run_internal_system_evaluation.py` | `configs/evaluation/internal_system_evaluation_v1.yaml` | `outputs/evaluation/internal/` | `LLM_*` only |
 | External DeepEval Black-Box Evaluation | Judge-only scoring of sealed predictions | `scripts/evaluation/external/deepeval/run_external_deepeval.py` | `configs/evaluation/external_deepeval_v1.yaml` | `outputs/evaluation/external/deepeval/` | `DEEPEVAL_JUDGE_*` only |
 
-Shared contracts live under `src/fire_agent_demo/shared/evaluation_contracts/` and
-`schemas/evaluation/`. Shared contract code must not execute the pipeline, call
-a Judge, or implement plane-specific metrics.
+Shared contracts live under `src/fire_agent_demo/shared/evaluation_contracts/`,
+`scripts/evaluation/contracts/`, and `schemas/evaluation/`. Shared contract code
+must not execute the pipeline, call a Judge, or implement plane-specific metrics.
 
 ## Boundaries
 
@@ -54,6 +54,14 @@ production validation, or formal verification.
   predictions are development fixtures only and can use only the mock Judge.
 - Development and formal bundles bind hashes to real provenance assets. A
   non-zero digest is not sufficient when it is not derived from a real asset.
+- Internal live runs bind prediction, case, capability, effective runtime,
+  provider, prompt, and loaded resource provenance in one verified run manifest.
+  Development bundles reject placeholders. External live Judge workflows accept
+  only provenance-complete development/formal bundles.
+- Internal deterministic capability plots and External Judge plots render and
+  record metric-specific 95% confidence intervals without converting N/A or
+  unsupported variants to zero. Tiny development/mock samples remain
+  insufficient for model-capability conclusions.
 - Model-family relationships come from
   `configs/providers/model_family_registry_v1.yaml`; unknown or ambiguous
   identities produce `null` comparisons rather than inferred prefixes.
