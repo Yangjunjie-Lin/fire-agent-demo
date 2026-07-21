@@ -1,6 +1,6 @@
 # A-CHAM Migration Manifest v1
 
-The assurance store uses SQLite and six ordered, non-destructive, idempotent
+The assurance store uses SQLite and seven ordered, non-destructive, idempotent
 migrations. The existing runtime state schema is executed first when an empty
 database is opened, then each unapplied assurance migration runs in its own
 transaction.
@@ -13,6 +13,7 @@ transaction.
 | `004_invalidation_runs` | applied 001-003 store or empty migration sequence | `a-cham-invalidation-storage-v1` | immutable `invalidation_runs`, `invalidation_object_changes`, `certificate_revocations`, FKs, identity constraints and indexes | all prior records retained; certificates use the existing one-way revocation update only |
 | `005_mode_selection_runs` | applied 001-004 store or empty migration sequence | `a-cham-mode-selection-storage-v1` | immutable `mode_selection_runs`, `mode_decisions`, trace/analysis payloads, FKs and identity constraints | all Prompt 1-6 records retained; PlanVersion/propagation/certificates are read only |
 | `006_marp_repair_runs` | applied 001-005 store or empty migration sequence | `a-cham-marp-storage-v1` | immutable `marp_problems`, `repair_runs`, `repair_candidates`, `repair_solutions`, `repair_verification_results`, FKs, semantic identities and audit indexes | all Prompt 1-7 records retained; accepted repair appends a new PlanVersion/dependency/certificate/ACTAH lineage in one service transaction |
+| `007_selective_reverification` | applied 001-006 store or empty migration sequence | `a-cham-reverification-storage-v1` | v2 semantic cache fields/indexes; immutable semantic diff, scope, run, reuse decision, cache decision, incremental result and equivalence tables | all Prompt 1-8 records retained; cache is optimization data and derived certificates/links remain transactionally bound to an existing target PlanVersion |
 
 ## Legacy mapping
 
@@ -53,10 +54,20 @@ second result.
 - `tests/assurance/test_invalidation_persistence.py`
 - `tests/assurance/test_mode_selection_persistence.py`
 - `tests/assurance/test_marp_persistence.py`
+- `tests/assurance/test_reverification_persistence.py`
 
 The offline migration suite verifies empty initialization, repeated migration,
-legacy `state_events` preservation, ordered 001-to-006 upgrade, injected
-002/003/004/005/006 rollback, foreign-key enforcement, immutable
+legacy `state_events` preservation, ordered 001-to-007 upgrade, injected
+002/003/004/005/006/007 rollback, foreign-key enforcement, immutable
 graph/compiler/run/repair history and no data loss. A failed 004/005/006
 migration or assurance transaction leaves no partial graph, run, status
 change, certificate, repair candidate, PlanVersion, or event.
+
+## Prompt 10 artifact persistence
+
+DAP-Bench artifacts are filesystem release/run records, not production runtime
+persistence. Each `artifacts/dap_bench/runs/<run_id>/` is newly created and
+contains manifests, predictions, errors, checksums, raw/summary metrics,
+statistics, and plane-separated reports. No benchmark command writes the
+production assurance database; `allow_persist=false` is validated in the run
+configuration.

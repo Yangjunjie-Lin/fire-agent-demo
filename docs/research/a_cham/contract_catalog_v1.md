@@ -56,3 +56,31 @@ non-authoritative auxiliary information; authority fields are explicit and
 validated. Agent Brain is rejected as a certificate issuer, and every plan and
 certificate and invalidation result enforces
 `real_world_execution_allowed=false`.
+
+## Prompt 9 contracts
+
+| Contract | Purpose | Authority owner | Persistence | Schema |
+| --- | --- | --- | --- | --- |
+| `AssuranceBundle` | immutable old/new selective-verification input | existing Prompt 1-8 authorities | run payload | `a-cham-assurance-bundle-v1` |
+| `AssuranceSemanticDiff` | semantic change classification and hash | deterministic diff layer | `semantic_diffs` | `a-cham-assurance-semantic-diff-v1` |
+| `VerificationDependencyClosure` | ACTAH forward impact closure | deterministic graph layer | run payload | `a-cham-verification-dependency-closure-v1` |
+| `ReverificationScope` | disjoint reuse/reverify/full scope and stage flags | deterministic scope layer | `reverification_scopes` | `a-cham-reverification-scope-v1` |
+| `CertificateReuseDecision` | 22-condition proof/certificate decision | deterministic policy layer | `certificate_reuse_decisions` | `a-cham-certificate-reuse-decision-v1` |
+| `VerificationCacheKey` / `CacheLookupResult` | semantic cache identity and audit | cache optimization layer | `verification_cache_decisions` plus existing cache | `a-cham-semantic-cache-key-v1` |
+| `IncrementalVerificationResult` / `FullVerificationResult` | stage-preserving result records | existing verifier authorities | result tables/run payload | `a-cham-incremental-verification-result-v1`, `a-cham-full-verification-result-v1` |
+| `EquivalenceResult` | independent incremental/full comparison | deterministic comparison layer | `equivalence_results` | `a-cham-incremental-full-equivalence-v1` |
+| `ReverificationRunRecord` | immutable paired evaluation identity | offline assurance store | `reverification_runs` | `a-cham-reverification-run-v1` |
+
+Prompt 9 contracts contain no model client, online hook or release authority.
+
+## Prompt 10 benchmark contracts
+
+| Contract | Purpose | Authority | Schema |
+| --- | --- | --- | --- |
+| `DAPBenchInstance` | canonical trajectory/input/gold/provenance record | benchmark evaluator only | `dap-bench-instance-v1` |
+| `DAPBenchPrediction` | method output with no gold fields | method adapter | `dap-bench-prediction-v1` |
+| `DAPBenchResult` | post-hoc plane-specific metrics | independent evaluator | `dap-bench-result-v1` |
+| `Provenance` / `Event` | source/checksum and ordered dynamic event | generator/simulator | `dap-bench-provenance-v1` |
+
+The runner is structurally unable to receive `gold_*` fields; DeepEval/external
+quality records do not issue certificates or alter any result.

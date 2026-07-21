@@ -1,0 +1,37 @@
+name: dap-bench
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: src:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: pytest -q tests/dap_bench
+      - run: python scripts/dap_bench/check_leakage.py
+      - run: python -m benchmarks.dap_bench.runners.run --config smoke
+
+  full:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: src:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/dap_bench/generate_release.py
+      - run: python -m benchmarks.dap_bench.runners.run --config formal
+      - run: python -m benchmarks.dap_bench.runners.run --config full_internal

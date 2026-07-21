@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schemas/reverification_v1/cache_key.schema.json",
+  "title": "VerificationCacheKey",
+  "type": "object",
+  "required": ["verification_target_type", "semantic_fingerprint", "dependency_closure_hash", "snapshot_compatibility_hash", "verifier_name", "verifier_version", "policy_bundle_version", "resource_bundle_hash", "action_catalog_version", "confirmation_context_hash", "plan_ordering_context_hash", "cache_key_hash", "schema_version"],
+  "properties": {
+    "verification_target_type": {"type": "string", "minLength": 1},
+    "semantic_fingerprint": {"type": "string", "minLength": 1},
+    "dependency_closure_hash": {"type": "string", "minLength": 1},
+    "snapshot_compatibility_hash": {"type": "string", "minLength": 1},
+    "cache_key_hash": {"type": "string", "minLength": 1},
+    "schema_version": {"const": "a-cham-semantic-cache-key-v1"}
+  },
+  "additionalProperties": true
+}

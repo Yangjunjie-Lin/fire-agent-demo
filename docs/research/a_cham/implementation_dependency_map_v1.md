@@ -139,3 +139,22 @@ stage behavior; `control_planes/evaluation` owns benchmark/evaluation artifacts;
 `shared` owns provider-neutral serialization/storage primitives only. The
 Pipeline Supervisor remains a scheduler and cannot become an A-CHAM decision
 owner.
+
+## Prompt 9 exit evidence
+
+`runtime/assurance/reverification` now owns one canonical semantic
+diff/closure/scope pipeline, 22-condition certificate reuse, semantic v2 cache
+validation, selective ESCP/Safety/HITL/Final Gate execution, independent Full
+Oracle, equivalence checker, derived certificate issuer and migration 007
+persistence. It consumes only accepted Prompt 8 lineage and never modifies a
+PlanVersion or introduces a verifier/cache/certificate authority. The result
+is conditional because the visible fixture's proof-reuse ratio is 0.333.
+
+## Prompt 10 ownership
+
+`benchmarks/dap_bench` is a research control-plane package and does not copy
+production runtime code. Its generator/oracle, simulator, baselines, runner,
+evaluator, statistics, reports, and release manifests are independently owned;
+the runner receives only the public instance projection. `artifacts/dap_bench`
+contains immutable per-run outputs. Gold is evaluator-only and never enters
+runtime authority.

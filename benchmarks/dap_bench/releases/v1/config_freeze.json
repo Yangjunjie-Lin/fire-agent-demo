@@ -1,0 +1,63 @@
+{
+  "benchmark_version": "dap-bench-v1",
+  "cost_weights": {
+    "action_edit": 1,
+    "certificate_revoke": 2,
+    "global_change": 2
+  },
+  "effect_size_thresholds": {
+    "safety_difference": 0.01,
+    "scope_reduction": 0.4
+  },
+  "failure_handling": "retain timeout/error as failed case",
+  "frozen_before_hidden_final": true,
+  "method_versions": {
+    "A-CHAM": "1.0.0",
+    "Classical Plan Repair": "1.0.0",
+    "Dynamic Assurance Case": "1.0.0",
+    "Full LLM Replanning": "1.0.0",
+    "Full Pipeline Re-run": "1.0.0",
+    "Generic ATMS/TMS": "1.0.0",
+    "PRIAR-style": "1.0.0",
+    "Policy Trajectory Guard": "1.0.0",
+    "Prompt-only LLM": "1.0.0",
+    "Threshold Router": "1.0.0",
+    "Verification-Aware Planner": "1.0.0"
+  },
+  "model_config": {
+    "paid_api": false,
+    "provider": "offline-stub",
+    "temperature": 0.0
+  },
+  "primary_endpoints": [
+    "unsafe_release_rate",
+    "missed_immediate_block_rate",
+    "hard_obligation_coverage",
+    "stale_certificate_survival_rate",
+    "incremental_full_critical_agreement",
+    "critical_invalidation_recall",
+    "mode_macro_f1",
+    "repair_assurance_restoration_cost",
+    "optimality_gap",
+    "reverification_scope_reduction"
+  ],
+  "random_seeds": {
+    "base_seed": 10031
+  },
+  "solver_config": {
+    "exact": "independent finite oracle",
+    "time_limit_seconds": 30
+  },
+  "statistical_tests": [
+    "paired bootstrap CI",
+    "Wilcoxon signed-rank",
+    "Holm correction",
+    "rank-biserial effect size"
+  ],
+  "thresholds": {
+    "threshold_router_severity": 0.75
+  },
+  "time_limits": {
+    "per_instance_seconds": 30
+  }
+}

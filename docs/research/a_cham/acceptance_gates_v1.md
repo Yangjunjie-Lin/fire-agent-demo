@@ -94,3 +94,23 @@ fixture set, Full Pipeline has no authorized offline runner, and no confidence
 interval or independent adjudication supports a superiority claim. Selective
 re-verification equivalence, DAP-Bench agreement, deployment validity and
 independent artifact reproduction remain unsatisfied.
+
+## Prompt 9 recorded gate
+
+The five-replay offline fixture and 61,440-case finite safety model report
+Critical Verdict Agreement 1.000, Unsafe Incremental Acceptance 0, Stale
+Certificate Survival 0, Invalid Cache Acceptance 0, Revoked Certificate Reuse
+0 and Incremental-Full Critical Mismatch 0. Scope reduction is 0.500 and
+latency reduction is -727.974 and proof/certificate reuse is 0.333, both below
+their internal targets. This is `CONDITIONAL PASS`, not a Prompt 10 entry
+approval.
+
+## Prompt 10 recorded gate
+
+The DAP-Bench v1 release satisfies contract/schema validation, independent
+formal generation, replayable simulation, grouped splits, hidden contamination
+zero, exact duplicate contamination zero, fixed baseline registration,
+gold-blind runner/evaluator separation, checksums, and offline smoke/formal
+entrypoints. Formal safety hard metrics remain zero-failure on scored formal
+records. The stage remains `CONDITIONAL PASS` because 120 curated cases await
+double annotation and the development scope reduction target is unmet.

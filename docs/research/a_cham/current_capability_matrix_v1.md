@@ -36,10 +36,21 @@ frozen guarantee; `DECLARED_ONLY` means documentation/fields without behavior;
 | Invalidation | `IMPLEMENTED` for frozen structured-source scope | `runtime/assurance/invalidation/` | eight events, 676 logical assignments, fixed scenarios, full oracle and persistence tests | Yes, Prompt 7 input | hidden-causality/expert validity and online hook | Prompt 10/11 |
 | Four-mode selection | `IMPLEMENTED` for frozen Prompt 6/ACTAH scope | `runtime/assurance/mode_selection/`, migration 005 | 20 Formal + 15 FIRE_CURATED, graph algorithms, safety, determinism and persistence tests | Yes, Prompt 8 scope/constraint input | no repair execution; internal labels lack expert adjudication | Prompt 8/10/11 |
 | Repair / MARP | `IMPLEMENTED` for frozen Prompt 8 offline scope: exact CP-SAT, bounded scalable solver, full gate chain and accepted lifecycle | `runtime/assurance/repair/`, schemas, migration 006, offline/evaluation scripts | MARP contract/solver/verification/persistence/gold tests; 24/24 internal cases | Yes, as Prompt 9 input after acceptance | hidden/expert gold, large-instance evidence and selective verification | Prompt 9/10/11 |
-| Selective re-verification | `PARTIAL`; Prompt 6 adds full oracle only | ESCP second verification plus `invalidation/oracle.py` | ESCP revision and Prompt 6 differential tests | Oracle reusable | dependency-scoped verification and cache equivalence | Prompt 9 |
+| Selective re-verification | `IMPLEMENTED` for the bounded offline Prompt 9 contract; overall `CONDITIONAL PASS` | `runtime/assurance/reverification/`: semantic diff, closure, scope, strict reuse, v2 cache, selective authority executor, independent Full Oracle, equivalence and derived issuer | Prompt 9 semantic, persistence, schema, Gold, finite-model and five-replay tests | Yes, through existing authority adapters | hidden/expert completeness, larger graph evaluation and proof-reuse target | Prompt 10/11 |
 | DAP-Bench | `MISSING` | current `live_agent_capability_v2` is development protocol; no DAP schema | no DAP tests | No | temporal cases, perturbation generator, gold, splits, leakage protocol | Prompt 10 |
 
 The matrix deliberately distinguishes single-snapshot assurance from temporal
 maintenance. Existing graph fingerprints, binding rounds, stale gates, and
 second verification are reusable foundations, not evidence that the four A-CHAM
 properties hold beyond the documented Prompt 6 assumptions.
+
+## Prompt 10 DAP-Bench status
+
+`benchmarks/dap_bench/` now provides the independent v1 benchmark contract,
+formal generator/oracle, replayable simulator, blind annotation workflow,
+seven grouped splits, leakage audit, 11-method registry, fixed ablations,
+gold-blind runner, independent evaluator, and three isolated reports. The
+materialized release has 2,400 trajectories (1,200 formal, 1,080 simulation,
+120 curated templates) and zero exact/hidden contamination. Curated human
+double annotation remains pending, and development scope reduction is 0.175;
+therefore this stage is `CONDITIONAL PASS`.

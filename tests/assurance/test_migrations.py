@@ -12,6 +12,7 @@ from fire_agent_demo.runtime.assurance.storage.migrations import (
     INVALIDATION_MIGRATION_ID,
     MODE_SELECTION_MIGRATION_ID,
     MARP_REPAIR_MIGRATION_ID,
+    REVERIFICATION_MIGRATION_ID,
     apply_migrations,
 )
 import fire_agent_demo.runtime.assurance.storage.migrations as migration_module
@@ -25,7 +26,7 @@ def test_empty_database_migrates_idempotently(assurance_db):
         assurance_db.execute(
             "SELECT COUNT(*) FROM a_cham_schema_migrations"
         ).fetchone()[0]
-        == 6
+        == 7
     )
     assert apply_migrations(assurance_db) == []
     tables = {
@@ -69,6 +70,7 @@ def test_empty_database_migrates_idempotently(assurance_db):
         INVALIDATION_MIGRATION_ID,
         MODE_SELECTION_MIGRATION_ID,
         MARP_REPAIR_MIGRATION_ID,
+        REVERIFICATION_MIGRATION_ID,
     }
     assert assurance_db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
@@ -172,6 +174,7 @@ def test_actah_migration_failure_rolls_back_and_existing_v1_store_upgrades(
         INVALIDATION_MIGRATION_ID,
         MODE_SELECTION_MIGRATION_ID,
         MARP_REPAIR_MIGRATION_ID,
+        REVERIFICATION_MIGRATION_ID,
     ]
     assert (
         connection.execute(
@@ -217,6 +220,7 @@ def test_dependency_compiler_migration_failure_is_atomic(tmp_path, monkeypatch):
         INVALIDATION_MIGRATION_ID,
         MODE_SELECTION_MIGRATION_ID,
         MARP_REPAIR_MIGRATION_ID,
+        REVERIFICATION_MIGRATION_ID,
     ]
     assert apply_migrations(connection) == []
     connection.close()
@@ -255,6 +259,7 @@ def test_invalidation_migration_failure_is_atomic(tmp_path, monkeypatch):
         INVALIDATION_MIGRATION_ID,
         MODE_SELECTION_MIGRATION_ID,
         MARP_REPAIR_MIGRATION_ID,
+        REVERIFICATION_MIGRATION_ID,
     ]
     assert apply_migrations(connection) == []
     connection.close()
@@ -293,6 +298,7 @@ def test_mode_selection_migration_failure_is_atomic(tmp_path, monkeypatch):
     assert apply_migrations(connection) == [
         MODE_SELECTION_MIGRATION_ID,
         MARP_REPAIR_MIGRATION_ID,
+        REVERIFICATION_MIGRATION_ID,
     ]
     assert apply_migrations(connection) == []
     connection.close()
@@ -329,6 +335,47 @@ def test_marp_repair_migration_failure_is_atomic(tmp_path, monkeypatch):
         is None
     )
     monkeypatch.setattr(migration_module, "_create_marp_repair_tables", original)
-    assert apply_migrations(connection) == [MARP_REPAIR_MIGRATION_ID]
+    assert apply_migrations(connection) == [
+        MARP_REPAIR_MIGRATION_ID,
+        REVERIFICATION_MIGRATION_ID,
+    ]
+    assert apply_migrations(connection) == []
+    connection.close()
+
+
+def test_reverification_migration_failure_is_atomic(tmp_path, monkeypatch):
+    connection = sqlite3.connect(tmp_path / "reverification_failure.sqlite")
+    original = migration_module._create_reverification_tables
+
+    def fail(conn):
+        conn.execute("CREATE TABLE leaked_reverification_table(value TEXT)")
+        raise RuntimeError("injected reverification migration failure")
+
+    monkeypatch.setattr(migration_module, "_create_reverification_tables", fail)
+    with pytest.raises(RuntimeError, match="reverification migration failure"):
+        apply_migrations(connection)
+    applied = {
+        row[0]
+        for row in connection.execute(
+            "SELECT migration_id FROM a_cham_schema_migrations"
+        )
+    }
+    assert applied == {
+        A_CHAM_MIGRATION_ID,
+        ACTAH_GRAPH_MIGRATION_ID,
+        DEPENDENCY_COMPILER_MIGRATION_ID,
+        INVALIDATION_MIGRATION_ID,
+        MODE_SELECTION_MIGRATION_ID,
+        MARP_REPAIR_MIGRATION_ID,
+    }
+    assert (
+        connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' "
+            "AND name='leaked_reverification_table'"
+        ).fetchone()
+        is None
+    )
+    monkeypatch.setattr(migration_module, "_create_reverification_tables", original)
+    assert apply_migrations(connection) == [REVERIFICATION_MIGRATION_ID]
     assert apply_migrations(connection) == []
     connection.close()

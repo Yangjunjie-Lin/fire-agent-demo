@@ -23,6 +23,7 @@ from .common import (
 DEPENDENCY_SCHEMA_VERSION = "a-cham-plan-dependency-v1"
 CERTIFICATE_DEPENDENCY_SCHEMA_VERSION = "a-cham-certificate-dependency-v1"
 VERIFICATION_CACHE_SCHEMA_VERSION = "a-cham-verification-cache-v1"
+VERIFICATION_CACHE_SCHEMA_VERSION_V2 = "a-cham-verification-cache-v2"
 
 DEPENDENCY_TYPES = frozenset(
     {
@@ -64,7 +65,18 @@ PROPAGATION_POLICIES = frozenset(
 )
 VALIDATION_STATUSES = frozenset({"VALIDATED", "INCOMPLETE", "INVALID"})
 REVIEW_STATUSES = frozenset({"UNREVIEWED", "REVIEWED", "REJECTED"})
-CACHE_STATUSES = frozenset({"VALID", "INVALID", "EXPIRED", "UNKNOWN"})
+CACHE_STATUSES = frozenset(
+    {
+        "VALID",
+        "INVALID",
+        "EXPIRED",
+        "INVALIDATED",
+        "VERSION_MISMATCH",
+        "CONTEXT_MISMATCH",
+        "REVOKED_SOURCE",
+        "UNKNOWN",
+    }
+)
 
 
 def _string_list(value: Any, field: str) -> list[str]:
@@ -261,9 +273,41 @@ class VerificationCacheEntry(StrictContractMixin):
     source: str
     provenance: dict[str, Any]
     metadata: dict[str, Any]
+    verification_target_type: str | None = None
+    semantic_fingerprint: str | None = None
+    dependency_closure_hash: str | None = None
+    snapshot_compatibility_hash: str | None = None
+    action_catalog_version: str | None = None
+    confirmation_context_hash: str | None = None
+    plan_ordering_context_hash: str | None = None
+    semantic_cache_key: str | None = None
+    cache_entry_version: str | None = None
+    source_certificate_hash: str | None = None
+    invalidation_reason: str | None = None
+    invalidated_at: str | None = None
 
     def __post_init__(self) -> None:
         self.validate()
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> "VerificationCacheEntry":
+        data = dict(payload)
+        for field in (
+            "verification_target_type",
+            "semantic_fingerprint",
+            "dependency_closure_hash",
+            "snapshot_compatibility_hash",
+            "action_catalog_version",
+            "confirmation_context_hash",
+            "plan_ordering_context_hash",
+            "semantic_cache_key",
+            "cache_entry_version",
+            "source_certificate_hash",
+            "invalidation_reason",
+            "invalidated_at",
+        ):
+            data.setdefault(field, None)
+        return cls(**data)
 
     def validate(self) -> None:
         payload = self.to_dict()
@@ -292,12 +336,49 @@ class VerificationCacheEntry(StrictContractMixin):
             "VerificationCacheEntry.cache_status",
             CACHE_STATUSES,
         )
-        if payload["schema_version"] != VERIFICATION_CACHE_SCHEMA_VERSION:
+        if payload["schema_version"] not in {
+            VERIFICATION_CACHE_SCHEMA_VERSION,
+            VERIFICATION_CACHE_SCHEMA_VERSION_V2,
+        }:
             raise ContractValidationError(
                 "unsupported VerificationCacheEntry.schema_version"
             )
+        v2_fields = (
+            "verification_target_type",
+            "semantic_fingerprint",
+            "dependency_closure_hash",
+            "snapshot_compatibility_hash",
+            "action_catalog_version",
+            "confirmation_context_hash",
+            "plan_ordering_context_hash",
+            "semantic_cache_key",
+            "cache_entry_version",
+            "source_certificate_hash",
+        )
+        if payload["schema_version"] == VERIFICATION_CACHE_SCHEMA_VERSION_V2:
+            for field in v2_fields:
+                require_text(payload[field], f"VerificationCacheEntry.{field}")
+        else:
+            for field in v2_fields:
+                require_optional_text(payload[field], f"VerificationCacheEntry.{field}")
+        require_optional_text(
+            payload["invalidation_reason"],
+            "VerificationCacheEntry.invalidation_reason",
+        )
+        _optional_utc(
+            payload["invalidated_at"], "VerificationCacheEntry.invalidated_at"
+        )
+        if payload["cache_status"] == "INVALIDATED" and not (
+            payload["invalidation_reason"] and payload["invalidated_at"]
+        ):
+            raise ContractValidationError(
+                "invalidated cache entry requires reason and timestamp"
+            )
 
     def cache_key(self) -> str:
+        if self.schema_version == VERIFICATION_CACHE_SCHEMA_VERSION_V2:
+            assert self.semantic_cache_key is not None
+            return self.semantic_cache_key
         return stable_hash(
             {
                 "certificate_id": self.certificate_id,
@@ -324,6 +405,7 @@ __all__ = [
     "REVIEW_STATUSES",
     "VALIDATION_STATUSES",
     "VERIFICATION_CACHE_SCHEMA_VERSION",
+    "VERIFICATION_CACHE_SCHEMA_VERSION_V2",
     "CertificateDependency",
     "PlanDependency",
     "VerificationCacheEntry",

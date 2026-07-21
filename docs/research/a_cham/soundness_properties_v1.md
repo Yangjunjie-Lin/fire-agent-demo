@@ -116,3 +116,31 @@ executable finite-model results under the prior assumptions, not a
 machine-checked theorem. Hidden dependencies, unmodeled action equivalence,
 weight validity, selective verification equivalence and external validity are
 explicitly outside the Prompt 8 claim.
+
+## Prompt 9 conditional equivalence property
+
+Let `I(old,new)` be the selective result and `F(new)` the independent full
+oracle. Under complete semantic diff/closure, valid strict reuse conditions and
+the existing authority contracts:
+
+```text
+I.release = true implies
+  I.action/obligation/dependency/safety/hitl/final/release verdicts
+  = F.action/obligation/dependency/safety/hitl/final/release verdicts
+```
+
+The implementation maps this predicate to `IncrementalFullEquivalenceChecker`;
+the oracle reads neither cache nor incremental output. A mismatch is persisted,
+blocks derived certificate issuance and remains in the permanent regression
+corpus. The finite model and five-replay fixture report zero critical mismatch,
+but hidden dependencies and external validity keep this conditional rather
+than a machine-checked theorem.
+
+## Prompt 10 evaluation mapping
+
+The four frozen properties are evaluated as separate DAP-Bench endpoints:
+sound invalidation, no stale plan persistence, repair soundness, and
+incremental-full equivalence. Formal `ORACLE_GOLD` cases use the independent
+finite-state oracle; curated `UNKNOWN_GOLD` labels are excluded from hard
+correctness. The stage report retains counterexamples and never converts
+supplementary external language quality into a safety oracle.

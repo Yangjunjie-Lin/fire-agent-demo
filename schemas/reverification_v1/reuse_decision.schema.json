@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schemas/reverification_v1/reuse_decision.schema.json",
+  "title": "CertificateReuseDecision",
+  "type": "object",
+  "required": ["decision_id", "source_certificate_id", "decision", "reuse_type", "checked_conditions", "decision_hash", "schema_version"],
+  "properties": {
+    "decision_id": {"type": "string", "minLength": 1},
+    "source_certificate_id": {"type": "string", "minLength": 1},
+    "decision": {"enum": ["REUSE_ALLOWED", "REVERIFY_REQUIRED", "REUSE_REJECTED"]},
+    "reuse_type": {"enum": ["PRESERVE_EXISTING_CERTIFICATE", "REUSE_VERIFICATION_RESULT", "REUSE_PROOF_FRAGMENT", "NO_REUSE"]},
+    "checked_conditions": {"type": "array", "minItems": 22, "maxItems": 22},
+    "decision_hash": {"type": "string", "minLength": 1},
+    "schema_version": {"const": "a-cham-certificate-reuse-decision-v1"}
+  },
+  "additionalProperties": true
+}

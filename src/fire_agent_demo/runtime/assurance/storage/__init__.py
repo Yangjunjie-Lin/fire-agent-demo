@@ -14,6 +14,8 @@ from .migrations import (
     MODE_SELECTION_SCHEMA_VERSION,
     MARP_REPAIR_MIGRATION_ID,
     MARP_REPAIR_SCHEMA_VERSION,
+    REVERIFICATION_MIGRATION_ID,
+    REVERIFICATION_SCHEMA_VERSION,
     apply_migrations,
 )
 from .repositories import (
@@ -35,6 +37,7 @@ from .repositories import (
     RepairRunRepository,
     RepairSolutionRepository,
     RepairVerificationRepository,
+    ReverificationRunRepository,
     StateDeltaRepository,
     StateEventRepository,
     StateSnapshotRepository,
@@ -61,6 +64,8 @@ __all__ = [
     "MODE_SELECTION_SCHEMA_VERSION",
     "MARP_REPAIR_MIGRATION_ID",
     "MARP_REPAIR_SCHEMA_VERSION",
+    "REVERIFICATION_MIGRATION_ID",
+    "REVERIFICATION_SCHEMA_VERSION",
     "InvalidationObjectChangeRepository",
     "InvalidationRunRepository",
     "ModeDecisionRepository",
@@ -72,6 +77,7 @@ __all__ = [
     "RepairRunRepository",
     "RepairSolutionRepository",
     "RepairVerificationRepository",
+    "ReverificationRunRepository",
     "StateDeltaRepository",
     "StateEventRepository",
     "StateSnapshotRepository",

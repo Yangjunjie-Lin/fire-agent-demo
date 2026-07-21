@@ -24,3 +24,20 @@ module owners, not individual people.
 
 No risk in this register authorizes a runtime behavior change during the freeze
 audit.
+
+## Prompt 10 residual risks
+
+| Risk | Severity | Evidence | Mitigation | Blocking status |
+| --- | --- | --- | --- | --- |
+| Pending expert annotation | Critical | 120 curated templates have no completed independent double annotation | keep labels `UNKNOWN_GOLD`, retain protocol/templates, report pending count | blocks unconditional PASS |
+| Selective scope target | Medium | development scope reduction 0.175 < 0.40 target | report paired results and do not tune hidden data | conditional limitation |
+| Synthetic domain bias | High | three finite domain vocabularies | disclose Data Card limitation and cross-domain split | non-blocking for artifact |
+
+## Prompt 9 risks
+
+| Risk | Severity | Likelihood | Evidence | Mitigation | Owner module | Blocking prompt |
+| --- | --- | --- | --- | --- | --- | --- |
+| Semantic diff false negative | Critical | Low in frozen scope | ordering, version and dependency Gold/negative tests | semantic projections, ACTAH closure, full fallback, permanent counterexample | reverification/diff | Prompt 10 |
+| Stale or revoked proof reuse | Critical | Low | zero stale/revoked reuse in five replays and cache tests | 22-condition policy, immutable lineage, source hash/status validation | reverification/reuse-policy | Prompt 10 |
+| Raw cache treated as authority | Critical | Low | context/expiry/version rejection tests | accepted-hit distinction and mandatory authority stages | reverification/cache | Prompt 10 |
+| Efficiency overclaim | Medium | Certain on visible fixture | proof/certificate reuse 0.333 < 0.400 target | `CONDITIONAL PASS`, paired statistics and hidden/larger evaluation before Prompt 10 | reverification/evaluation | Prompt 10 |

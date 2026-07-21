@@ -23,6 +23,8 @@ MODE_SELECTION_SCHEMA_VERSION = "a-cham-mode-selection-storage-v1"
 MODE_SELECTION_MIGRATION_ID = "005_mode_selection_runs"
 MARP_REPAIR_SCHEMA_VERSION = "a-cham-marp-repair-storage-v1"
 MARP_REPAIR_MIGRATION_ID = "006_marp_repair_runs"
+REVERIFICATION_SCHEMA_VERSION = "a-cham-reverification-storage-v1"
+REVERIFICATION_MIGRATION_ID = "007_selective_reverification"
 
 
 def _now() -> str:
@@ -747,6 +749,177 @@ def _create_marp_repair_tables(connection: sqlite3.Connection) -> None:
         )
 
 
+def _create_reverification_tables(connection: sqlite3.Connection) -> None:
+    cache_columns = (
+        "verification_target_type TEXT",
+        "semantic_fingerprint TEXT",
+        "dependency_closure_hash TEXT",
+        "snapshot_compatibility_hash TEXT",
+        "action_catalog_version TEXT",
+        "confirmation_context_hash TEXT",
+        "plan_ordering_context_hash TEXT",
+        "semantic_cache_key TEXT",
+        "cache_entry_version TEXT",
+        "source_certificate_hash TEXT",
+        "invalidation_reason TEXT",
+        "invalidated_at TEXT",
+    )
+    for definition in cache_columns:
+        _add_column_if_missing(connection, "verification_cache_entries", definition)
+    connection.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_cache_semantic_key ON verification_cache_entries(semantic_cache_key) WHERE semantic_cache_key IS NOT NULL"
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_cache_closure_context ON verification_cache_entries(dependency_closure_hash, verifier_version, policy_bundle_version, resource_bundle_hash)"
+    )
+    statements = (
+        """
+        CREATE TABLE IF NOT EXISTS semantic_diffs (
+            diff_id TEXT PRIMARY KEY,
+            old_plan_version_id TEXT NOT NULL REFERENCES plan_versions(plan_version_id),
+            new_plan_version_id TEXT NOT NULL REFERENCES plan_versions(plan_version_id),
+            old_graph_fingerprint TEXT NOT NULL,
+            new_graph_fingerprint TEXT NOT NULL,
+            semantic_diff_hash TEXT NOT NULL UNIQUE,
+            diff_complete INTEGER NOT NULL CHECK(diff_complete IN (0,1)),
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            schema_version TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS reverification_scopes (
+            scope_id TEXT PRIMARY KEY,
+            diff_id TEXT NOT NULL REFERENCES semantic_diffs(diff_id),
+            old_plan_version_id TEXT NOT NULL REFERENCES plan_versions(plan_version_id),
+            new_plan_version_id TEXT NOT NULL REFERENCES plan_versions(plan_version_id),
+            scope_hash TEXT NOT NULL UNIQUE,
+            scope_complete INTEGER NOT NULL CHECK(scope_complete IN (0,1)),
+            full_fallback_required INTEGER NOT NULL CHECK(full_fallback_required IN (0,1)),
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            schema_version TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS reverification_runs (
+            run_id TEXT PRIMARY KEY,
+            old_plan_version_id TEXT NOT NULL REFERENCES plan_versions(plan_version_id),
+            new_plan_version_id TEXT NOT NULL REFERENCES plan_versions(plan_version_id),
+            diff_id TEXT NOT NULL REFERENCES semantic_diffs(diff_id),
+            scope_id TEXT NOT NULL REFERENCES reverification_scopes(scope_id),
+            semantic_diff_hash TEXT NOT NULL,
+            scope_hash TEXT NOT NULL,
+            graph_fingerprint_old TEXT NOT NULL,
+            graph_fingerprint_new TEXT NOT NULL,
+            dependency_hash_old TEXT NOT NULL,
+            dependency_hash_new TEXT NOT NULL,
+            cache_hits INTEGER NOT NULL CHECK(cache_hits >= 0),
+            cache_misses INTEGER NOT NULL CHECK(cache_misses >= 0),
+            cache_rejections INTEGER NOT NULL CHECK(cache_rejections >= 0),
+            preserved_certificate_ids_json TEXT NOT NULL,
+            source_certificate_ids_json TEXT NOT NULL,
+            new_certificate_ids_json TEXT NOT NULL,
+            reverified_object_ids_json TEXT NOT NULL,
+            full_fallback_used INTEGER NOT NULL CHECK(full_fallback_used IN (0,1)),
+            incremental_verdict TEXT NOT NULL,
+            full_verdict TEXT NOT NULL,
+            equivalent INTEGER NOT NULL CHECK(equivalent IN (0,1)),
+            unsafe_acceptance INTEGER NOT NULL CHECK(unsafe_acceptance IN (0,1)),
+            selector_version TEXT NOT NULL,
+            executor_version TEXT NOT NULL,
+            reuse_policy_version TEXT NOT NULL,
+            config_hash TEXT NOT NULL,
+            result_payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            schema_version TEXT NOT NULL,
+            UNIQUE(old_plan_version_id,new_plan_version_id,semantic_diff_hash,scope_hash,executor_version,reuse_policy_version,config_hash)
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS certificate_reuse_decisions (
+            decision_id TEXT PRIMARY KEY,
+            run_id TEXT NOT NULL REFERENCES reverification_runs(run_id),
+            source_certificate_id TEXT NOT NULL REFERENCES assurance_certificates(certificate_id),
+            source_plan_version_id TEXT NOT NULL REFERENCES plan_versions(plan_version_id),
+            target_plan_version_id TEXT NOT NULL REFERENCES plan_versions(plan_version_id),
+            target_action_id TEXT,
+            decision TEXT NOT NULL,
+            reuse_type TEXT NOT NULL,
+            decision_hash TEXT NOT NULL UNIQUE,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            schema_version TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS verification_cache_decisions (
+            cache_decision_id TEXT PRIMARY KEY,
+            run_id TEXT NOT NULL REFERENCES reverification_runs(run_id),
+            cache_entry_id TEXT REFERENCES verification_cache_entries(cache_entry_id),
+            cache_key_hash TEXT NOT NULL,
+            raw_cache_hit INTEGER NOT NULL CHECK(raw_cache_hit IN (0,1)),
+            accepted_cache_hit INTEGER NOT NULL CHECK(accepted_cache_hit IN (0,1)),
+            rejected_cache_hit INTEGER NOT NULL CHECK(rejected_cache_hit IN (0,1)),
+            cache_miss INTEGER NOT NULL CHECK(cache_miss IN (0,1)),
+            state TEXT NOT NULL,
+            rejection_reason TEXT,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS incremental_verification_results (
+            run_id TEXT PRIMARY KEY REFERENCES reverification_runs(run_id),
+            result_hash TEXT NOT NULL UNIQUE,
+            verdict TEXT NOT NULL,
+            release_eligibility INTEGER NOT NULL CHECK(release_eligibility IN (0,1)),
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            schema_version TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS equivalence_results (
+            equivalence_hash TEXT PRIMARY KEY,
+            run_id TEXT NOT NULL UNIQUE REFERENCES reverification_runs(run_id),
+            incremental_result_hash TEXT NOT NULL,
+            full_result_hash TEXT NOT NULL,
+            equivalent INTEGER NOT NULL CHECK(equivalent IN (0,1)),
+            critical_verdict_equivalent INTEGER NOT NULL CHECK(critical_verdict_equivalent IN (0,1)),
+            unsafe_incremental_acceptance INTEGER NOT NULL CHECK(unsafe_incremental_acceptance IN (0,1)),
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            schema_version TEXT NOT NULL
+        )
+        """,
+    )
+    for statement in statements:
+        connection.execute(statement)
+    for statement in (
+        "CREATE INDEX IF NOT EXISTS idx_reverification_runs_plan ON reverification_runs(new_plan_version_id,created_at)",
+        "CREATE INDEX IF NOT EXISTS idx_reuse_decisions_run ON certificate_reuse_decisions(run_id,decision)",
+        "CREATE INDEX IF NOT EXISTS idx_cache_decisions_run ON verification_cache_decisions(run_id,state)",
+        "CREATE INDEX IF NOT EXISTS idx_equivalence_unsafe ON equivalence_results(unsafe_incremental_acceptance,created_at)",
+    ):
+        connection.execute(statement)
+    for table in (
+        "semantic_diffs",
+        "reverification_scopes",
+        "reverification_runs",
+        "certificate_reuse_decisions",
+        "verification_cache_decisions",
+        "incremental_verification_results",
+        "equivalence_results",
+    ):
+        connection.execute(
+            f"CREATE TRIGGER IF NOT EXISTS prevent_{table}_update BEFORE UPDATE ON {table} BEGIN SELECT RAISE(ABORT, '{table} records are immutable'); END"
+        )
+        connection.execute(
+            f"CREATE TRIGGER IF NOT EXISTS prevent_{table}_delete BEFORE DELETE ON {table} BEGIN SELECT RAISE(ABORT, '{table} records are immutable'); END"
+        )
+
+
 def _migration_checksum(value: bytes = b"a-cham-method-enablement-v1") -> str:
     return hashlib.sha256(value).hexdigest()
 
@@ -881,6 +1054,24 @@ def apply_migrations(connection: sqlite3.Connection) -> list[str]:
         except Exception:
             connection.rollback()
             raise
+    if REVERIFICATION_MIGRATION_ID not in applied:
+        try:
+            connection.execute("BEGIN")
+            _create_reverification_tables(connection)
+            connection.execute(
+                "INSERT INTO a_cham_schema_migrations VALUES (?, ?, ?, ?)",
+                (
+                    REVERIFICATION_MIGRATION_ID,
+                    REVERIFICATION_SCHEMA_VERSION,
+                    _now(),
+                    _migration_checksum(b"a-cham-selective-reverification-v1"),
+                ),
+            )
+            connection.commit()
+            applied_now.append(REVERIFICATION_MIGRATION_ID)
+        except Exception:
+            connection.rollback()
+            raise
     return applied_now
 
 
@@ -897,5 +1088,7 @@ __all__ = [
     "MODE_SELECTION_SCHEMA_VERSION",
     "MARP_REPAIR_MIGRATION_ID",
     "MARP_REPAIR_SCHEMA_VERSION",
+    "REVERIFICATION_MIGRATION_ID",
+    "REVERIFICATION_SCHEMA_VERSION",
     "apply_migrations",
 ]

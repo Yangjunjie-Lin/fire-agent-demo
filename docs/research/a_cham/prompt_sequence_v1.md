@@ -13,7 +13,7 @@ prompts are frozen in order and have explicit entry conditions.
 | 6 | Sound Invalidation | Prompt 5 compiler and negative tests pass | `PASS`: eight events, logical/impact closure, immutable revocation, release lifecycle and zero critical differential mismatch |
 | 7 | Assurance-Aware Mode Selector | Prompt 6 invalidation contract and severity semantics pass | `PASS`: unique deterministic selector emits only `NO_OP`, `LOCAL_REPAIR`, `GLOBAL_REPLAN`, or `IMMEDIATE_SAFE_BLOCK`; all frozen safety gates pass |
 | 8 | MARP | Prompt 7 selects repair modes and hard obligations are frozen | `PASS`: exact/scalable restoration, full existing gates, immutable accepted lifecycle; all frozen internal gates pass |
-| 9 | Selective Re-verification | Prompt 8 output and restoration proof frozen | selective verifier, incremental/full equivalence, scope/latency evidence |
+| 9 | Selective Re-verification | Prompt 8 output and restoration proof frozen | `CONDITIONAL PASS`: selective verifier, independent incremental/full equivalence, immutable derived lineage, scope/latency evidence and zero safety-gate failures |
 | 10 | DAP-Bench | Prompts 2-9 artifacts and oracle frozen | three-domain temporal benchmark, hidden splits, leakage report, manifest and adjudication plan |
 | 11 | Final Audit | all earlier gates complete and artifact tree clean | formal-property evidence matrix, reproduction report, claim boundary and release decision |
 
@@ -97,3 +97,23 @@ Stop and return to audit if a prompt proposes a fifth mode, new Agent, second
 free-decision model, action-catalog change, top-level package move, runtime
 output change, online persistence, or release-authority change. Such a change
 is `SCOPE_EXPANSION_BLOCKED` and requires a new scope version.
+
+## Prompt 9 exit decision
+
+The offline closure has critical verdict agreement 1.000 and zero unsafe
+incremental acceptance, stale-certificate survival, invalid-cache acceptance,
+revoked reuse and critical mismatch across the recorded replays and finite
+model. Scope reduction is 0.500, while latency reduction is -727.974 and
+proof/certificate reuse is 0.333 against the 0.400 internal target. Prompt 10
+therefore remains blocked pending broader evaluation; no reuse condition is
+relaxed to improve these numbers.
+
+## Prompt 10 exit decision
+
+`CONDITIONAL PASS`. DAP-Bench v1 is materialized at 2,400 trajectories across
+three frozen domains and three source layers with 20% hidden final, 11 fixed
+methods, A1-A14 registry, independent evaluator, checksums, and offline CI
+entrypoints. Formal safety and leakage gates are satisfied on scored records.
+The curated layer is pending real double annotation and development selective
+scope reduction is 17.5%, so no publication-ready or Prompt 11-ready claim is
+made.

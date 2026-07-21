@@ -1,0 +1,47 @@
+{
+  "allow_persist": false,
+  "benchmark_version": "dap-bench-v1",
+  "config": {
+    "allow_persist": false,
+    "config_id": "formal",
+    "include_hidden": true,
+    "max_instances": null,
+    "paid_api_allowed": false,
+    "parallelism": 1,
+    "real_world_execution_allowed": false,
+    "seed": 10031,
+    "timeout_seconds": 30.0
+  },
+  "config_hash": "de3b046d057943b5ac27ec08b54fc864eb50232131e700fa21fe3b0382596a25",
+  "created_at": "2026-07-21T18:46:50+00:00",
+  "dependency_versions": {
+    "python": "3.12.6"
+  },
+  "environment": {
+    "network_used": false,
+    "paid_api_used": false,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.6"
+  },
+  "error_count": 0,
+  "fallbacks": 0,
+  "git_commit": "2adfd247a6d15aece55b73b5e4a26d3b55bfc4d7",
+  "gold_access": false,
+  "instance_count": 1200,
+  "latency_ms": 6.051699136151001,
+  "method_id": "Classical Plan Repair",
+  "method_version": "1.0.0",
+  "prediction_checksum": "557d9ac774bda5518a8cc03d07fc9e830072fae580bf0f2c361e4d660c193e8a",
+  "real_world_execution_allowed": false,
+  "run_id": "20260721T184649387179Z-classical-plan-repair-formal",
+  "runner_version": "dap-runner-1.0.0",
+  "seed_manifest": {
+    "run_seed": 10031
+  },
+  "solver_calls": 0,
+  "split_id": "formal",
+  "timeout_count": 0,
+  "tokens": 0,
+  "tool_calls": 1200,
+  "workspace_status": "M docs/research/a_cham/a_cham_gap_analysis_v1.md\n M docs/research/a_cham/acceptance_gates_v1.md\n M docs/research/a_cham/contract_catalog_v1.md\n M docs/research/a_cham/current_capability_matrix_v1.md\n M docs/research/a_cham/implementation_dependency_map_v1.md\n M docs/research/a_cham/migration_manifest_v1.md\n M docs/research/a_cham/prompt_sequence_v1.md\n M docs/research/a_cham/risk_register_v1.md\n M docs/research/a_cham/soundness_properties_v1.md\n M src/fire_agent_demo/runtime/assurance/contracts/dependency.py\n M src/fire_agent_demo/runtime/assurance/contracts/events.py\n M src/fire_agent_demo/runtime/assurance/storage/__init__.py\n M src/fire_agent_demo/runtime/assurance/storage/migrations.py\n M src/fire_agent_demo/runtime/assurance/storage/repositories.py\n M tests/assurance/test_migrations.py\n?? .github/workflows/dap-bench.yml\n?? artifacts/a_cham/\n?? artifacts/dap_bench/\n?? benchmarks/__init__.py\n?? benchmarks/dap_bench/\n?? docs/research/a_cham/certificate_reuse_policy_v1.md\n?? docs/research/a_cham/dap_bench_annotation_protocol_v1.md\n?? docs/research/a_cham/dap_bench_baseline_registry_v1.md\n?? docs/research/a_cham/dap_bench_data_card_v1.md\n?? docs/research/a_cham/dap_bench_design_v1.md\n?? docs/research/a_cham/dap_bench_generation_and_simulation_v1.md\n?? docs/research/a_cham/dap_bench_metric_registry_v1.md\n?? docs/research/a_cham/dap_bench_reproducibility_v1.md\n?? docs/research/a_cham/dap_bench_schema_v1.md\n?? docs/research/a_cham/dap_bench_splits_and_leakage_v1.md\n?? docs/research/a_cham/dap_bench_statistical_analysis_v1.md\n?? docs/research/a_cham/incremental_full_equivalence_v1.md\n?? docs/research/a_cham/prompt10_implementation_report.md\n?? docs/research/a_cham/prompt9_implementation_report.md\n?? docs/research/a_cham/reverification_evaluation_v1.md\n?? docs/research/a_cham/selective_reverification_semantics_v1.md\n?? docs/research/a_cham/semantic_diff_and_scope_v1.md\n?? docs/research/a_cham/verification_cache_semantics_v1.md\n?? schemas/reverification_v1/\n?? scripts/a_cham/run_selective_reverification.py\n?? scripts/dap_bench/\n?? src/fire_agent_demo/runtime/assurance/reverification/\n?? tests/assurance/reverification_fixtures.py\n?? tests/assurance/test_reverification_baselines_and_exhaustive.py\n?? tests/assurance/test_reverification_gold.py\n?? tests/assurance/test_reverification_persistence.py\n?? tests/assurance/test_reverification_schemas.py\n?? tests/assurance/test_reverification_semantics.py\n?? tests/dap_bench/\n?? tests/fixtures/a_cham/reverification_counterexamples/\n?? tests/fixtures/a_cham/reverification_gold/"
+}

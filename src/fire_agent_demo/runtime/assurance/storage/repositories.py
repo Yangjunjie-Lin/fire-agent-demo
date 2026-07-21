@@ -23,6 +23,7 @@ from ..contracts import (
 )
 from ..graph.errors import ACTAHPersistenceError
 from ..graph.graph import ACTAHGraph
+from ..contracts.common import stable_hash
 from .database import _json, _load
 
 if TYPE_CHECKING:
@@ -603,6 +604,18 @@ def _cache(row: sqlite3.Row) -> VerificationCacheEntry:
         verification_result=_load(row["verification_result_json"], {}),
         valid_until=row["valid_until"],
         cache_status=row["cache_status"],
+        verification_target_type=row["verification_target_type"],
+        semantic_fingerprint=row["semantic_fingerprint"],
+        dependency_closure_hash=row["dependency_closure_hash"],
+        snapshot_compatibility_hash=row["snapshot_compatibility_hash"],
+        action_catalog_version=row["action_catalog_version"],
+        confirmation_context_hash=row["confirmation_context_hash"],
+        plan_ordering_context_hash=row["plan_ordering_context_hash"],
+        semantic_cache_key=row["semantic_cache_key"],
+        cache_entry_version=row["cache_entry_version"],
+        source_certificate_hash=row["source_certificate_hash"],
+        invalidation_reason=row["invalidation_reason"],
+        invalidated_at=row["invalidated_at"],
         **_common(row),
     )
 
@@ -610,7 +623,7 @@ def _cache(row: sqlite3.Row) -> VerificationCacheEntry:
 class VerificationCacheRepository(_Repository[VerificationCacheEntry]):
     def create(self, record: VerificationCacheEntry) -> VerificationCacheEntry:
         self.connection.execute(
-            """INSERT INTO verification_cache_entries (cache_entry_id,certificate_id,plan_version_id,action_id,dependency_hash,verifier_name,verifier_version,policy_bundle_version,resource_bundle_hash,verification_result_json,valid_until,cache_status,schema_version,created_at,updated_at,source,provenance_json,metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO verification_cache_entries (cache_entry_id,certificate_id,plan_version_id,action_id,dependency_hash,verifier_name,verifier_version,policy_bundle_version,resource_bundle_hash,verification_result_json,valid_until,cache_status,schema_version,created_at,updated_at,source,provenance_json,metadata_json,verification_target_type,semantic_fingerprint,dependency_closure_hash,snapshot_compatibility_hash,action_catalog_version,confirmation_context_hash,plan_ordering_context_hash,semantic_cache_key,cache_entry_version,source_certificate_hash,invalidation_reason,invalidated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 record.cache_entry_id,
                 record.certificate_id,
@@ -630,6 +643,18 @@ class VerificationCacheRepository(_Repository[VerificationCacheEntry]):
                 record.source,
                 _json(record.provenance),
                 _json(record.metadata),
+                record.verification_target_type,
+                record.semantic_fingerprint,
+                record.dependency_closure_hash,
+                record.snapshot_compatibility_hash,
+                record.action_catalog_version,
+                record.confirmation_context_hash,
+                record.plan_ordering_context_hash,
+                record.semantic_cache_key,
+                record.cache_entry_version,
+                record.source_certificate_hash,
+                record.invalidation_reason,
+                record.invalidated_at,
             ),
         )
         return record
@@ -640,6 +665,35 @@ class VerificationCacheRepository(_Repository[VerificationCacheEntry]):
             (cache_entry_id,),
         )
         return None if row is None else _cache(row)
+
+    def get_by_semantic_key(
+        self, semantic_cache_key: str
+    ) -> VerificationCacheEntry | None:
+        row = self._one(
+            "SELECT * FROM verification_cache_entries WHERE semantic_cache_key = ?",
+            (semantic_cache_key,),
+        )
+        return None if row is None else _cache(row)
+
+    def invalidate(
+        self,
+        cache_entry_id: str,
+        *,
+        reason: str,
+        invalidated_at: str,
+    ) -> VerificationCacheEntry:
+        current = self.get(cache_entry_id)
+        if current is None:
+            raise KeyError(cache_entry_id)
+        if current.cache_status == "INVALIDATED":
+            return current
+        self.connection.execute(
+            "UPDATE verification_cache_entries SET cache_status='INVALIDATED', invalidation_reason=?, invalidated_at=?, updated_at=? WHERE cache_entry_id=? AND cache_status != 'INVALIDATED'",
+            (reason, invalidated_at, invalidated_at, cache_entry_id),
+        )
+        result = self.get(cache_entry_id)
+        assert result is not None
+        return result
 
     def get_by_cache_key(
         self, record: VerificationCacheEntry
@@ -1484,6 +1538,198 @@ class RepairVerificationRepository(_Repository[dict[str, Any]]):
         )
 
 
+class ReverificationRunRepository(_Repository[Any]):
+    def create(
+        self,
+        *,
+        record: Any,
+        diff: Any,
+        scope: Any,
+        reuse_decisions: tuple[Any, ...],
+        cache_decisions: tuple[Any, ...],
+        incremental_result: Any,
+        full_result: Any,
+        equivalence: Any,
+    ) -> Any:
+        self.connection.execute(
+            """INSERT INTO semantic_diffs (diff_id,old_plan_version_id,new_plan_version_id,old_graph_fingerprint,new_graph_fingerprint,semantic_diff_hash,diff_complete,payload_json,created_at,schema_version) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (
+                diff.diff_id,
+                diff.old_plan_version_id,
+                diff.new_plan_version_id,
+                diff.old_graph_fingerprint,
+                diff.new_graph_fingerprint,
+                diff.semantic_diff_hash,
+                int(diff.diff_complete),
+                _json(diff.to_dict()),
+                diff.created_at,
+                diff.schema_version,
+            ),
+        )
+        self.connection.execute(
+            """INSERT INTO reverification_scopes (scope_id,diff_id,old_plan_version_id,new_plan_version_id,scope_hash,scope_complete,full_fallback_required,payload_json,created_at,schema_version) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (
+                scope.scope_id,
+                diff.diff_id,
+                scope.old_plan_version_id,
+                scope.new_plan_version_id,
+                scope.scope_hash,
+                int(scope.scope_complete),
+                int(scope.full_fallback_required),
+                _json(scope.to_dict()),
+                record.created_at,
+                scope.schema_version,
+            ),
+        )
+        self.connection.execute(
+            """INSERT INTO reverification_runs (run_id,old_plan_version_id,new_plan_version_id,diff_id,scope_id,semantic_diff_hash,scope_hash,graph_fingerprint_old,graph_fingerprint_new,dependency_hash_old,dependency_hash_new,cache_hits,cache_misses,cache_rejections,preserved_certificate_ids_json,source_certificate_ids_json,new_certificate_ids_json,reverified_object_ids_json,full_fallback_used,incremental_verdict,full_verdict,equivalent,unsafe_acceptance,selector_version,executor_version,reuse_policy_version,config_hash,result_payload_json,created_at,schema_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                record.run_id,
+                record.old_plan_version_id,
+                record.new_plan_version_id,
+                diff.diff_id,
+                scope.scope_id,
+                record.semantic_diff_hash,
+                record.scope_hash,
+                record.graph_fingerprint_old,
+                record.graph_fingerprint_new,
+                record.dependency_hash_old,
+                record.dependency_hash_new,
+                record.cache_hits,
+                record.cache_misses,
+                record.cache_rejections,
+                _json(record.preserved_certificate_ids),
+                _json(record.source_certificate_ids),
+                _json(record.new_certificate_ids),
+                _json(record.reverified_object_ids),
+                int(record.full_fallback_used),
+                record.incremental_verdict,
+                record.full_verdict,
+                int(record.equivalent),
+                int(record.unsafe_acceptance),
+                record.selector_version,
+                record.executor_version,
+                record.reuse_policy_version,
+                record.config_hash,
+                _json(record.result_payload),
+                record.created_at,
+                record.schema_version,
+            ),
+        )
+        for decision in reuse_decisions:
+            self.connection.execute(
+                """INSERT INTO certificate_reuse_decisions (decision_id,run_id,source_certificate_id,source_plan_version_id,target_plan_version_id,target_action_id,decision,reuse_type,decision_hash,payload_json,created_at,schema_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    decision.decision_id,
+                    record.run_id,
+                    decision.source_certificate_id,
+                    decision.source_plan_version_id,
+                    decision.target_plan_version_id,
+                    decision.target_action_id,
+                    decision.decision.value,
+                    decision.reuse_type.value,
+                    decision.decision_hash,
+                    _json(decision.to_dict()),
+                    decision.created_at,
+                    decision.schema_version,
+                ),
+            )
+        for index, decision in enumerate(cache_decisions):
+            identity = stable_hash(
+                {
+                    "run_id": record.run_id,
+                    "index": index,
+                    "cache_key_hash": decision.cache_key_hash,
+                    "state": decision.state,
+                }
+            )
+            self.connection.execute(
+                """INSERT INTO verification_cache_decisions (cache_decision_id,run_id,cache_entry_id,cache_key_hash,raw_cache_hit,accepted_cache_hit,rejected_cache_hit,cache_miss,state,rejection_reason,payload_json,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    f"CACHEDEC_{identity[:24].upper()}",
+                    record.run_id,
+                    decision.cache_entry_id,
+                    decision.cache_key_hash,
+                    int(decision.raw_cache_hit),
+                    int(decision.accepted_cache_hit),
+                    int(decision.rejected_cache_hit),
+                    int(decision.cache_miss),
+                    decision.state,
+                    decision.rejection_reason,
+                    _json(decision.to_dict()),
+                    record.created_at,
+                ),
+            )
+        self.connection.execute(
+            """INSERT INTO incremental_verification_results (run_id,result_hash,verdict,release_eligibility,payload_json,created_at,schema_version) VALUES (?,?,?,?,?,?,?)""",
+            (
+                record.run_id,
+                incremental_result.result_hash,
+                incremental_result.incremental_verdict,
+                int(incremental_result.release_eligibility),
+                _json(incremental_result.to_dict()),
+                record.created_at,
+                incremental_result.schema_version,
+            ),
+        )
+        self.connection.execute(
+            """INSERT INTO equivalence_results (equivalence_hash,run_id,incremental_result_hash,full_result_hash,equivalent,critical_verdict_equivalent,unsafe_incremental_acceptance,payload_json,created_at,schema_version) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (
+                equivalence.equivalence_hash,
+                record.run_id,
+                incremental_result.result_hash,
+                full_result.result_hash,
+                int(equivalence.equivalent),
+                int(equivalence.critical_verdict_equivalent),
+                int(equivalence.unsafe_incremental_acceptance),
+                _json(equivalence.to_dict()),
+                record.created_at,
+                equivalence.schema_version,
+            ),
+        )
+        return record
+
+    def get(self, run_id: str) -> dict[str, Any] | None:
+        row = self._one("SELECT * FROM reverification_runs WHERE run_id=?", (run_id,))
+        if row is None:
+            return None
+        payload = dict(row)
+        for field, default in (
+            ("preserved_certificate_ids_json", []),
+            ("source_certificate_ids_json", []),
+            ("new_certificate_ids_json", []),
+            ("reverified_object_ids_json", []),
+            ("result_payload_json", {}),
+        ):
+            payload[field.removesuffix("_json")] = _load(payload.pop(field), default)
+        return payload
+
+    def get_by_identity(
+        self,
+        *,
+        old_plan_version_id: str,
+        new_plan_version_id: str,
+        semantic_diff_hash: str,
+        scope_hash: str,
+        executor_version: str,
+        reuse_policy_version: str,
+        config_hash: str,
+    ) -> dict[str, Any] | None:
+        row = self._one(
+            "SELECT run_id FROM reverification_runs WHERE old_plan_version_id=? AND new_plan_version_id=? AND semantic_diff_hash=? AND scope_hash=? AND executor_version=? AND reuse_policy_version=? AND config_hash=?",
+            (
+                old_plan_version_id,
+                new_plan_version_id,
+                semantic_diff_hash,
+                scope_hash,
+                executor_version,
+                reuse_policy_version,
+                config_hash,
+            ),
+        )
+        return None if row is None else self.get(row["run_id"])
+
+
 __all__ = [
     "ACTAHGraphSnapshotRepository",
     "AssuranceCertificateRepository",
@@ -1502,6 +1748,7 @@ __all__ = [
     "RepairRunRepository",
     "RepairSolutionRepository",
     "RepairVerificationRepository",
+    "ReverificationRunRepository",
     "StateDeltaRepository",
     "StateEventRepository",
     "StateSnapshotRepository",

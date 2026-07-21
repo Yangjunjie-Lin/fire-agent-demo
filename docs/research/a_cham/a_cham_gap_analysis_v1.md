@@ -12,9 +12,18 @@ this audit.
 | 6 Invalidation | `IMPLEMENTED`: eight-event admission, exact mapping, logical/worklist closure, revocation, migration 004, full oracle and offline demo | online event subscription and hidden-world dependency completeness remain outside scope | Prompt 5 dependencies/ACTAH, change event, plan/certificates | deterministic affected/preservable scope, revoked certificates and release lifecycle | Prompt 5 passed | unsafe preservation mitigated by independent differential tests and fail-closed completeness | Critical/Hard Recall 100%, unsafe/stale survival 0, critical mismatch 0 |
 | 7 Mode Selector | `IMPLEMENTED`: one deterministic four-mode selector, cuts, dominators, segments, assumptions, alternatives, feasibility, invariants, migration 005 and evaluation | no online hook or mode execution by design; FIRE gold remains internal | Prompt 6 result, ACTAH, PlanVersion, obligations, alternatives and completeness | immutable mode, trace, reasons, scope/constraint facts and baseline evidence | Prompt 6 passed | unsafe NO_OP/local or graph-direction error mitigated by fail-closed and gold/counterexample tests | Formal/Fire safety gates 100%, Macro-F1 1.000, catastrophic 0 |
 | 8 MARP | `IMPLEMENTED`: versioned problem/cost/solution Contracts, one constraint compiler, exact CP-SAT, bounded scalable solver, existing authority gates, lifecycle/persistence and 24-case evaluator | large-instance/expert/hidden-set validation and selective re-verification remain later work | invalidated plan, Prompt 7 scope/obligations, candidate catalog and current assurance facts | accepted new lineage, explicit pending/failure, or safe block | Prompt 7 passed | unsafe acceptance mitigated by fail-closed gates; visible gold limits external validity | internal Hard Obligation Coverage 1.000, Unsafe Acceptance 0, exact and scalable median gap 0 |
-| 9 Selective Re-verification | ESCP second verification exists after revision | affected-subgraph verification, cache identity, incremental/full equivalence oracle | repaired plan, affected graph, full verifier | verification result, scope and latency evidence | Prompt 8 | stale cache or missed dependency | mismatch, stale certificate survival, scope reduction, latency |
+| 9 Selective Re-verification | `CONDITIONAL PASS`: semantic diff, ACTAH closure, strict reuse, v2 cache, selective authority chain, derived certificates, independent Full Oracle and equivalence are implemented offline | hidden/expert dependency validity, larger graphs and 40% proof-reuse target remain open | accepted repaired PlanVersion, dependencies, ACTAH, certificates and existing authority callbacks | diff, closure, scope, decisions/cache audit, incremental/full/equivalence results, lineage, metrics and immutable run | Prompt 8 | stale cache or missed dependency | critical agreement 1.000; unsafe/stale/invalid-cache/revoked rates 0; conditional efficiency evidence |
 | 10 DAP-Bench | v2 capability benchmark, split manifests, leakage checks, frozen bundle validators | temporal dynamic assurance cases and three frozen domains | snapshots/deltas/events, oracle outcomes, perturbation seeds | DAP-Bench schema, splits, gold, manifest | Prompts 2-9 | self-confirming benchmark and gold leakage | Benchmark Agreement, leakage, reproducibility |
 | 11 Final Audit | architecture and evaluation gates already exist | A-CHAM artifact audit, formal-property evidence, paper claims matrix | all prior artifacts and logs | frozen result manifest and claim/evidence report | all previous prompts | method-architecture duplication, theory mismatch | all acceptance gates and artifact reproduction |
+
+## Prompt 10 result
+
+The entry condition is now exercised by DAP-Bench v1. Formal and simulation
+records are method-independent and replayable; gold is isolated from runner
+inputs; the seven-way split/leakage audit reports exact duplicate and hidden
+contamination zero. The remaining blockers are pending independent expert
+double annotation for 120 curated templates and selective scope reduction
+below the 0.40 internal target. No Prompt 5-9 method logic was redesigned.
 
 ## Explicit blocker policy
 
@@ -23,3 +32,10 @@ The direct shared LLM transport caller gap from
 that broadens model access. It is not fixed here because the user forbade
 runtime behavior changes. Prompt 2 may add only schema/database contracts and
 must not silently repair unrelated transport behavior.
+
+## Prompt 9 result
+
+The bounded offline implementation is `CONDITIONAL PASS`: all recorded safety
+gates are zero-failure, while proof/certificate reuse is 0.333 on the two-action
+fixture and below the 0.40 efficiency target. Hidden-domain evaluation remains
+an explicit Prompt 10 entry condition.

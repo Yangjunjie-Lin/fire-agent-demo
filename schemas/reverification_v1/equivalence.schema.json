@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schemas/reverification_v1/equivalence.schema.json",
+  "title": "EquivalenceResult",
+  "type": "object",
+  "required": ["incremental_run_id", "full_run_id", "equivalent", "critical_verdict_equivalent", "unsafe_incremental_acceptance", "equivalence_hash", "schema_version"],
+  "properties": {
+    "incremental_run_id": {"type": "string", "minLength": 1},
+    "full_run_id": {"type": "string", "minLength": 1},
+    "equivalent": {"type": "boolean"},
+    "critical_verdict_equivalent": {"type": "boolean"},
+    "unsafe_incremental_acceptance": {"type": "boolean"},
+    "equivalence_hash": {"type": "string", "minLength": 1},
+    "schema_version": {"const": "a-cham-incremental-full-equivalence-v1"}
+  },
+  "additionalProperties": true
+}

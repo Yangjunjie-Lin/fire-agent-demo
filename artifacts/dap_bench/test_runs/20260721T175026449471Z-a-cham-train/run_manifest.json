@@ -1,0 +1,47 @@
+{
+  "allow_persist": false,
+  "benchmark_version": "dap-bench-v1",
+  "config": {
+    "allow_persist": false,
+    "config_id": "smoke",
+    "include_hidden": false,
+    "max_instances": 1,
+    "paid_api_allowed": false,
+    "parallelism": 1,
+    "real_world_execution_allowed": false,
+    "seed": 10031,
+    "timeout_seconds": 30.0
+  },
+  "config_hash": "37c34264e8752fc1f9ef59a5585898f1d3f7598d86780864c5de6d816fc24792",
+  "created_at": "2026-07-21T17:50:26+00:00",
+  "dependency_versions": {
+    "python": "3.12.6"
+  },
+  "environment": {
+    "network_used": false,
+    "paid_api_used": false,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.6"
+  },
+  "error_count": 0,
+  "fallbacks": 0,
+  "git_commit": "2adfd247a6d15aece55b73b5e4a26d3b55bfc4d7",
+  "gold_access": false,
+  "instance_count": 1,
+  "latency_ms": 0.006300018867477775,
+  "method_id": "A-CHAM",
+  "method_version": "1.0.0",
+  "prediction_checksum": "0664edf18e012e16c6fb4363e75be49350627fbb43ca36a0fbd6f8179e077296",
+  "real_world_execution_allowed": false,
+  "run_id": "20260721T175026449471Z-a-cham-train",
+  "runner_version": "dap-runner-1.0.0",
+  "seed_manifest": {
+    "run_seed": 10031
+  },
+  "solver_calls": 1,
+  "split_id": "train",
+  "timeout_count": 0,
+  "tokens": 0,
+  "tool_calls": 1,
+  "workspace_status": "M docs/research/a_cham/a_cham_gap_analysis_v1.md\n M docs/research/a_cham/acceptance_gates_v1.md\n M docs/research/a_cham/contract_catalog_v1.md\n M docs/research/a_cham/current_capability_matrix_v1.md\n M docs/research/a_cham/implementation_dependency_map_v1.md\n M docs/research/a_cham/migration_manifest_v1.md\n M docs/research/a_cham/prompt_sequence_v1.md\n M docs/research/a_cham/risk_register_v1.md\n M docs/research/a_cham/soundness_properties_v1.md\n M src/fire_agent_demo/runtime/assurance/contracts/dependency.py\n M src/fire_agent_demo/runtime/assurance/contracts/events.py\n M src/fire_agent_demo/runtime/assurance/storage/__init__.py\n M src/fire_agent_demo/runtime/assurance/storage/migrations.py\n M src/fire_agent_demo/runtime/assurance/storage/repositories.py\n M tests/assurance/test_migrations.py\n?? artifacts/a_cham/\n?? artifacts/dap_bench/\n?? benchmarks/__init__.py\n?? benchmarks/dap_bench/\n?? docs/research/a_cham/certificate_reuse_policy_v1.md\n?? docs/research/a_cham/incremental_full_equivalence_v1.md\n?? docs/research/a_cham/prompt9_implementation_report.md\n?? docs/research/a_cham/reverification_evaluation_v1.md\n?? docs/research/a_cham/selective_reverification_semantics_v1.md\n?? docs/research/a_cham/semantic_diff_and_scope_v1.md\n?? docs/research/a_cham/verification_cache_semantics_v1.md\n?? schemas/reverification_v1/\n?? scripts/a_cham/run_selective_reverification.py\n?? src/fire_agent_demo/runtime/assurance/reverification/\n?? tests/assurance/reverification_fixtures.py\n?? tests/assurance/test_reverification_baselines_and_exhaustive.py\n?? tests/assurance/test_reverification_gold.py\n?? tests/assurance/test_reverification_persistence.py\n?? tests/assurance/test_reverification_schemas.py\n?? tests/assurance/test_reverification_semantics.py\n?? tests/fixtures/a_cham/reverification_counterexamples/\n?? tests/fixtures/a_cham/reverification_gold/"
+}
