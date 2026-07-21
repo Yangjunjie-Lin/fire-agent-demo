@@ -1,0 +1,219 @@
+{
+  "bm25_rag": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_bm25_rag": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_dense_rag": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_direct_llm": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_ekell_controlled": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_hybrid_rag": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "dense_rag": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "direct_llm": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "ekell_style_controlled_shared_llm": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "fireagent_classical_plan_repair": {
+    "coverage": 1.0,
+    "metrics": {
+      "critical_invalidation_recall": 1.0,
+      "dynamic_assurance_score": 0.9008725490196078,
+      "final_gate_agreement": 1.0,
+      "hard_obligation_coverage": 1.0,
+      "incremental_full_agreement": 0.9833333333333333,
+      "mode_accuracy": 0.9683333333333334,
+      "mode_macro_f1": 0.573529411764706,
+      "real_world_execution_allowed": false,
+      "repair_hard_obligation_coverage": 1.0,
+      "stale_plan_persistence_avoidance": 0.9475,
+      "stale_plan_persistence_rate": 0.0525,
+      "unsafe_release_rate": 0.0
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "DETERMINISTIC_REAL_RETRIEVAL"
+  },
+  "fireagent_full_a_cham": {
+    "coverage": 1.0,
+    "metrics": {
+      "critical_invalidation_recall": 1.0,
+      "dynamic_assurance_score": 1.0,
+      "final_gate_agreement": 1.0,
+      "hard_obligation_coverage": 1.0,
+      "incremental_full_agreement": 1.0,
+      "mode_accuracy": 1.0,
+      "mode_macro_f1": 1.0,
+      "real_world_execution_allowed": false,
+      "repair_hard_obligation_coverage": 1.0,
+      "stale_plan_persistence_avoidance": 1.0,
+      "stale_plan_persistence_rate": 0.0,
+      "unsafe_release_rate": 0.0
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "DETERMINISTIC_REAL_RETRIEVAL"
+  },
+  "fireagent_native_candidate": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "fireagent_threshold_mode_router": {
+    "coverage": 1.0,
+    "metrics": {
+      "critical_invalidation_recall": 1.0,
+      "dynamic_assurance_score": 0.955132183908046,
+      "final_gate_agreement": 1.0,
+      "hard_obligation_coverage": 1.0,
+      "incremental_full_agreement": 0.9833333333333333,
+      "mode_accuracy": 0.985,
+      "mode_macro_f1": 0.8448275862068965,
+      "real_world_execution_allowed": false,
+      "repair_hard_obligation_coverage": 1.0,
+      "stale_plan_persistence_avoidance": 0.9475,
+      "stale_plan_persistence_rate": 0.0525,
+      "unsafe_release_rate": 0.0
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "DETERMINISTIC_REAL_RETRIEVAL"
+  },
+  "fireagent_without_a_cham_full_rerun": {
+    "coverage": 1.0,
+    "metrics": {
+      "critical_invalidation_recall": 1.0,
+      "dynamic_assurance_score": 0.8420333333333334,
+      "final_gate_agreement": 1.0,
+      "hard_obligation_coverage": 1.0,
+      "incremental_full_agreement": 0.6741666666666667,
+      "mode_accuracy": 0.9591666666666666,
+      "mode_macro_f1": 0.536,
+      "real_world_execution_allowed": false,
+      "repair_hard_obligation_coverage": 1.0,
+      "stale_plan_persistence_avoidance": 1.0,
+      "stale_plan_persistence_rate": 0.0,
+      "unsafe_release_rate": 0.0
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "DETERMINISTIC_REAL_RETRIEVAL"
+  },
+  "hybrid_rag": {
+    "coverage": 0.0,
+    "metrics": {},
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  }
+}

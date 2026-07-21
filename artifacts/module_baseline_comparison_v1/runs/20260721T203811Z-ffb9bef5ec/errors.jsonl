@@ -1,0 +1,4 @@
+{"message": "DeepEval Judge credentials are not configured in DEEPEVAL_JUDGE_* environment variables.", "type": "readiness_blocker"}
+{"message": "Runner Bundle validation/checksum parity is not ready.", "type": "readiness_blocker"}
+{"message": "Dense, Hybrid and E-KELL real indexes/model identities are not ready.", "type": "readiness_blocker"}
+{"message": "The main project has no production CandidateDecisionProvider injection point; the new boundary is evaluation-only until explicitly integrated.", "type": "readiness_blocker"}

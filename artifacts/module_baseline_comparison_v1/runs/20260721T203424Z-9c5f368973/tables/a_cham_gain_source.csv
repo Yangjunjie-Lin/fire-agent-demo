@@ -1,0 +1,13 @@
+a_cham_score,candidate_method,comparison_assurance,comparison_score,latency_cost,safety_gain,score_gain,statistical_result
+1.0,dap_bench_shared_initial_plan,Full Pipeline Re-run,0.8420333333333334,0.001400010660290718,0.0,0.1579666666666666,"{'comparison': 'fireagent_full_a_cham vs fireagent_without_a_cham_full_rerun: dynamic_assurance_score', 'paired_n': 1200, 'mean_difference': 0.15796666666666673, 'median_difference': 0.0928000000000001, 'bootstrap_95_ci': [0.15280000000000005, 0.16313333333333338], 'raw_p': 4.9539309757498766e-216, 'effect_size_rank_biserial': 1.0, 'practical_threshold': 0.02, 'adjusted_p': 4.9539309757498766e-216, 'ci_excludes_no_effect_region': True, 'significant': True}"
+1.0,dap_bench_shared_initial_plan,Threshold Router,0.955132183908046,0.001500011421740055,0.0,0.044867816091954005,"{'comparison': 'fireagent_full_a_cham vs fireagent_threshold_mode_router: dynamic_assurance_score', 'paired_n': 1200, 'mean_difference': 0.044867816091953984, 'median_difference': 0.03103448275862064, 'bootstrap_95_ci': [0.04153448275862065, 0.04836781609195398], 'raw_p': 6.790427911580377e-250, 'effect_size_rank_biserial': 1.0, 'practical_threshold': 0.02, 'adjusted_p': 2.037128373474113e-249, 'ci_excludes_no_effect_region': True, 'significant': True}"
+1.0,dap_bench_shared_initial_plan,Classical Plan Repair,0.9008725490196078,0.001800013706088066,0.0,0.09912745098039222,"{'comparison': 'fireagent_full_a_cham vs fireagent_classical_plan_repair: dynamic_assurance_score', 'paired_n': 1200, 'mean_difference': 0.09912745098039218, 'median_difference': 0.08529411764705885, 'bootstrap_95_ci': [0.09579411764705886, 0.10262745098039218], 'raw_p': 6.790427911580377e-250, 'effect_size_rank_biserial': 1.0, 'practical_threshold': 0.02, 'adjusted_p': 2.037128373474113e-249, 'ci_excludes_no_effect_region': True, 'significant': True}"
+,bm25_rag,Full Pipeline Re-run,,,,,NOT_RUN
+,bm25_rag,Threshold Router,,,,,NOT_RUN
+,bm25_rag,Classical Plan Repair,,,,,NOT_RUN
+,dense_rag,Full Pipeline Re-run,,,,,NOT_RUN
+,dense_rag,Threshold Router,,,,,NOT_RUN
+,dense_rag,Classical Plan Repair,,,,,NOT_RUN
+,ekell_style_controlled_shared_llm,Full Pipeline Re-run,,,,,NOT_RUN
+,ekell_style_controlled_shared_llm,Threshold Router,,,,,NOT_RUN
+,ekell_style_controlled_shared_llm,Classical Plan Repair,,,,,NOT_RUN

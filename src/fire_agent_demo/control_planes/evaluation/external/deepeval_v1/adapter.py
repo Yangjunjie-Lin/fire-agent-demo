@@ -245,6 +245,7 @@ def import_external_baseline(
     case_id_field: str = "case_id",
     output_field: str = "actual_output",
     retrieval_context_field: str | None = "retrieval_context",
+    structured_prediction_field: str | None = "structured_prediction",
     max_contexts: int = 5,
 ) -> tuple[list[dict[str, Any]], ImportReport]:
     source_path = Path(input_path)
@@ -285,6 +286,16 @@ def import_external_baseline(
             contexts = _parse_contexts(row.get(retrieval_context_field), max_contexts)
             if contexts:
                 prediction["retrieval_context"] = contexts
+        if structured_prediction_field:
+            structured = row.get(structured_prediction_field)
+            if structured is not None:
+                if not isinstance(structured, dict):
+                    raise ContractError(
+                        f"{case_id}: {structured_prediction_field} must be an object"
+                    )
+                # Preserve only the producer's actual structure.  In particular,
+                # this adapter never derives fields from the case or its Gold.
+                prediction["structured_prediction"] = copy.deepcopy(structured)
         results.append(validate_external_prediction(prediction, known_case_ids=known_case_ids))
     if extra:
         raise ContractError(f"unknown case IDs in baseline: {', '.join(sorted(extra))}")

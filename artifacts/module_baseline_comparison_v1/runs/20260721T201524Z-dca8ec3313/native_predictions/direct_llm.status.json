@@ -1,0 +1,5 @@
+{
+  "failure": "readiness blocked; no real API prediction",
+  "method": "direct_llm",
+  "status": "NOT_RUN"
+}

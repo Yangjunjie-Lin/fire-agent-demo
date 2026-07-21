@@ -1,0 +1,9 @@
+{
+  "input_schema": "firebench-interop-v1",
+  "method": "ekell_style_controlled_shared_llm",
+  "normalized_sha256": null,
+  "output_schema": "fireagent-external-prediction-v1",
+  "source_sha256": null,
+  "status": "NOT_RUN",
+  "track": "import_adapter"
+}

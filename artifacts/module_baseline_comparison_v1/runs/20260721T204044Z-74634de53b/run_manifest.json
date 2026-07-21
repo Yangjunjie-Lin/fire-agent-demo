@@ -1,0 +1,37 @@
+{
+  "aggregation": "median",
+  "config_path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo\\configs\\evaluation\\module_baseline_comparison_v1.yaml",
+  "config_sha256": "9624fe9ae3e96dc1237bd258346ec3cc857ff2b1fc855d11c361fc4edb10dc88",
+  "created_at": "2026-07-21T20:41:50.164443+00:00",
+  "external_repository": {
+    "branch": "interop/deepeval-handoff-v1",
+    "clean": false,
+    "commit": "0588d93 feat: add DeepEval-compatible baseline handoff v1",
+    "commit_sha": "0588d93bc0acf5e09511485eed8681fd3225eeac",
+    "diff_name_status": "",
+    "diff_stat": "",
+    "path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction",
+    "status": "M scripts/audit/audit_strict_firekg.py\n M scripts/create_freeze_manifest.py\n M src/external_baselines/common/freeze_manifest.py\n M src/external_baselines/ekell_style/kg_loader.py\n M tests/test_ekell_index_persistence.py"
+  },
+  "judge_repetitions": 3,
+  "main_repository": {
+    "branch": "feat/research-grade-evaluation-hardening",
+    "clean": false,
+    "commit": "2aace7e Enforce runtime LLM caller boundary and refresh DAP-Bench artifacts",
+    "commit_sha": "2aace7e409e7712f0be30c1cbbd5940f737aa6ec",
+    "diff_name_status": "M\tscripts/evaluation/external/import_external_baseline.py\nM\tsrc/fire_agent_demo/control_planes/evaluation/external/deepeval_v1/adapter.py",
+    "diff_stat": "scripts/evaluation/external/import_external_baseline.py       |  2 ++\n .../control_planes/evaluation/external/deepeval_v1/adapter.py | 11 +++++++++++\n 2 files changed, 13 insertions(+)",
+    "path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo",
+    "status": "M scripts/evaluation/external/import_external_baseline.py\n M src/fire_agent_demo/control_planes/evaluation/external/deepeval_v1/adapter.py\n?? artifacts/module_baseline_comparison_v1/\n?? configs/evaluation/module_baseline_comparison_v1.yaml\n?? scripts/evaluation/module_baselines/\n?? src/fire_agent_demo/control_planes/evaluation/module_baseline_v1/\n?? tests/evaluation/module_baseline_v1/"
+  },
+  "no_secret_values_recorded": true,
+  "reference_system": "fireagent_full_a_cham",
+  "run_id": "20260721T204044Z-74634de53b",
+  "schema_version": "module-baseline-comparison-v1",
+  "status": "BLOCKED",
+  "tracks": [
+    "Native External Baseline",
+    "Controlled Module Replacement",
+    "A-CHAM Contribution"
+  ]
+}

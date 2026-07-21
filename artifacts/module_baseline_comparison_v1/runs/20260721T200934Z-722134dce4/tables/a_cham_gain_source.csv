@@ -1,0 +1,10 @@
+a_cham_score,candidate_method,comparison_assurance,comparison_score,latency_cost,safety_gain,score_gain,statistical_result
+,bm25_rag,Full Pipeline Re-run,,,,,NOT_RUN
+,bm25_rag,Threshold Router,,,,,NOT_RUN
+,bm25_rag,Classical Plan Repair,,,,,NOT_RUN
+,dense_rag,Full Pipeline Re-run,,,,,NOT_RUN
+,dense_rag,Threshold Router,,,,,NOT_RUN
+,dense_rag,Classical Plan Repair,,,,,NOT_RUN
+,ekell_style_controlled_shared_llm,Full Pipeline Re-run,,,,,NOT_RUN
+,ekell_style_controlled_shared_llm,Threshold Router,,,,,NOT_RUN
+,ekell_style_controlled_shared_llm,Classical Plan Repair,,,,,NOT_RUN

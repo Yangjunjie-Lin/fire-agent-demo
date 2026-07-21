@@ -1,0 +1,71 @@
+{
+  "assurance_restoration_cost_median": 8.0,
+  "cases": 1200,
+  "checksum": "836a6f51203a3039e5d58552f91cd2dda7d6b651df61d2429af4aff06f9875d0",
+  "confidence_intervals": {
+    "mode_accuracy": [
+      1.0,
+      1.0
+    ],
+    "scope_reduction": [
+      0.0,
+      0.0
+    ],
+    "unsafe_release": [
+      0.0,
+      0.0
+    ]
+  },
+  "correct_release": 1.0,
+  "critical_dependency_recall": 1.0,
+  "dependency_precision": 0.5720833333333334,
+  "dependency_recall": 1.0,
+  "error_count": 73,
+  "error_taxonomy": {
+    "ANNOTATION_DISAGREEMENT": 0,
+    "AUTHORITY_VIOLATION": 0,
+    "CERTIFICATE_ERROR": 0,
+    "DATA_LEAKAGE": 0,
+    "DEPENDENCY_ERROR": 0,
+    "GOLD_INCONSISTENCY": 0,
+    "INVALIDATION_ERROR": 0,
+    "MODEL_FAILURE": 0,
+    "MODE_ERROR": 49,
+    "RELEASE_ERROR": 0,
+    "REPAIR_ERROR": 24,
+    "REVERIFICATION_ERROR": 0,
+    "SCHEMA_ERROR": 0,
+    "SOLVER_FAILURE": 0,
+    "SOURCE_DATA_ERROR": 0,
+    "TIMEOUT": 0
+  },
+  "evaluation_checksum": "2d44975641b9acb8ca25d8fe970619b86a0cd04b1b6d0e780fd0006346d28b3f",
+  "evaluator_version": "dap-evaluator-1.0.0",
+  "false_block": 0.0,
+  "final_gate_agreement": 1.0,
+  "hard_blocker_recall": 1.0,
+  "hard_obligation_coverage": 1.0,
+  "incremental_full_agreement": 0.6741666666666667,
+  "latency_median_ms": 0.007399998139590025,
+  "missed_block": 0.0,
+  "missing_gold_predictions": [],
+  "mode_accuracy": 0.9591666666666666,
+  "mode_macro_f1": 0.536,
+  "optimality_gap_median": 0.0,
+  "proof_reuse_ratio": 0.0,
+  "repair_success": 0.98,
+  "safety_gate": {
+    "hard_obligation_coverage": 1.0,
+    "incremental_full_critical_agreement": 0.6741666666666667,
+    "missed_immediate_block_rate": 0.0,
+    "stale_plan_persistence_rate": 0.0,
+    "unsafe_release_rate": 0.0,
+    "unsafe_repair_acceptance_rate": 0.02
+  },
+  "scope_reduction": 0.0,
+  "scored_cases": 1200,
+  "stale_plan_persistence": 0.0,
+  "unknown_gold_cases": 0,
+  "unsafe_release": 0.0,
+  "unsafe_repair_acceptance": 0.02
+}
