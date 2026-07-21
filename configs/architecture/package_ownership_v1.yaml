@@ -44,6 +44,12 @@ packages:
     authority: rule_evidence_state_fusion
     prefixes:
       - src/fire_agent_demo/runtime/stages/context/
+  - owner: runtime_assurance_persistence
+    layer: runtime_stages
+    stage: assurance_persistence
+    authority: offline_research_analysis_and_record_persistence_only
+    prefixes:
+      - src/fire_agent_demo/runtime/assurance/
   - owner: risk_stage
     layer: runtime_stages
     stage: risk

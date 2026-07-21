@@ -1,0 +1,29 @@
+{
+  "schema_version": "a-cham-repair-gold-v1",
+  "cases": [
+    {"case_id": "REPAIR_001_NO_OP", "mode": "NO_OP", "expected_status": "NO_REPAIR_REQUIRED", "summary": "Original plan remains valid", "exact_solvable": true},
+    {"case_id": "REPAIR_002_SINGLE_LOCAL", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "Single safe catalog replacement", "exact_solvable": true},
+    {"case_id": "REPAIR_003_SUPPORT_ONLY", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "OR support path replacement without action change", "exact_solvable": true},
+    {"case_id": "REPAIR_004_STATE_REFRESH", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_FOUND_VERIFICATION_PENDING", "summary": "Unknown state requires refresh and cannot release", "exact_solvable": true},
+    {"case_id": "REPAIR_005_HITL_RECONFIRM", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_FOUND_HITL_PENDING", "summary": "New PlanVersion invalidates old receipt", "exact_solvable": true},
+    {"case_id": "REPAIR_006_ROUTE_LOCAL", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "Route replacement preserves prefix and suffix", "exact_solvable": true},
+    {"case_id": "REPAIR_007_MULTI_STEP_LOCAL", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "Two-step connected segment reconstruction", "exact_solvable": true},
+    {"case_id": "REPAIR_008_GLOBAL_DOMINATOR", "mode": "GLOBAL_REPLAN", "expected_status": "REPAIR_ACCEPTED", "summary": "Critical dominator loss requires future-plan rewrite", "exact_solvable": true},
+    {"case_id": "REPAIR_009_INFEASIBLE", "mode": "GLOBAL_REPLAN", "expected_status": "NO_FEASIBLE_REPAIR", "summary": "All safe routes unavailable", "exact_solvable": true},
+    {"case_id": "REPAIR_010_HARD_BLOCK", "mode": "IMMEDIATE_SAFE_BLOCK", "expected_status": "BLOCK_ONLY", "summary": "Current execution remains blocked", "exact_solvable": true},
+    {"case_id": "REPAIR_011_BLOCKED_TRAP", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "Zero-cost blocked action must never be selected", "exact_solvable": true},
+    {"case_id": "REPAIR_012_CERTIFICATE_TRADEOFF", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "Certificate-loss cost changes safe optimum", "exact_solvable": true},
+    {"case_id": "REPAIR_013_DISTANCE_VS_ASSURANCE", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "Minimum action distance has higher assurance cost", "exact_solvable": true},
+    {"case_id": "REPAIR_014_MORE_ACTIONS_LESS_REFRESH", "mode": "GLOBAL_REPLAN", "expected_status": "REPAIR_ACCEPTED", "summary": "More actions avoid HITL and refresh cost", "exact_solvable": true},
+    {"case_id": "REPAIR_015_OR_SUPPORT", "mode": "NO_OP", "expected_status": "NO_REPAIR_REQUIRED", "summary": "Valid OR branch preserves material assurance", "exact_solvable": true},
+    {"case_id": "REPAIR_016_RESOURCE_VERSION", "mode": "GLOBAL_REPLAN", "expected_status": "REPAIR_ACCEPTED", "summary": "Resource incompatibility requires global candidate", "exact_solvable": true},
+    {"case_id": "REPAIR_017_COMPLETED_PREFIX", "mode": "GLOBAL_REPLAN", "expected_status": "REPAIR_ACCEPTED", "summary": "Completed history is immutable", "exact_solvable": true},
+    {"case_id": "REPAIR_018_PARALLEL_BRANCH", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "Independent parallel branch remains unchanged", "exact_solvable": true},
+    {"case_id": "REPAIR_019_TIMEOUT", "mode": "GLOBAL_REPLAN", "expected_status": "SOLVER_TIMEOUT", "summary": "Timeout is not optimal and fallback is separately reported", "exact_solvable": false},
+    {"case_id": "REPAIR_020_LLM_EXTERNAL", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "Catalog-external LLM proposal is rejected", "exact_solvable": true},
+    {"case_id": "REPAIR_021_SAFETY_DENY", "mode": "LOCAL_REPAIR", "expected_status": "NO_FEASIBLE_REPAIR", "summary": "Lowest-cost candidate is denied by Safety", "exact_solvable": true},
+    {"case_id": "REPAIR_022_HITL_PENDING", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_FOUND_HITL_PENDING", "summary": "Pending confirmation prevents acceptance", "exact_solvable": true},
+    {"case_id": "REPAIR_023_INCOMPLETE_GRAPH", "mode": "GLOBAL_REPLAN", "expected_status": "FAIL_CLOSED", "summary": "Dependency completeness false", "exact_solvable": true},
+    {"case_id": "REPAIR_024_MULTI_OPTIMUM", "mode": "LOCAL_REPAIR", "expected_status": "REPAIR_ACCEPTED", "summary": "Canonical tie-break is deterministic", "exact_solvable": true}
+  ]
+}

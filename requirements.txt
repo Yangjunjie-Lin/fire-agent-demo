@@ -37,6 +37,9 @@ jsonschema>=4.23,<5
 # Runtime / resource / experiment YAML configs
 PyYAML>=6.0,<7
 
+# Offline A-CHAM Prompt 8 exact oracle. The runtime pipeline does not import it.
+ortools>=9.10,<10
+
 # Reproducible live capability tables and figures
 numpy>=1.26,<3
 pandas>=2.0,<3

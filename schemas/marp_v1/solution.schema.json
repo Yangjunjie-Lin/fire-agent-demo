@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schemas/marp_v1/solution.schema.json",
+  "title": "MARP Solution v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "solution_id", "problem_id", "solver_type", "status", "candidate_plan",
+    "preserved_step_ids", "removed_step_ids", "replaced_steps", "added_steps",
+    "reordered_steps", "required_evidence_acquisitions",
+    "required_state_refreshes", "required_hitl", "required_reverification_scope",
+    "hard_constraints_satisfied", "soft_cost_breakdown", "objective_value",
+    "optimality_status", "solver_statistics", "solution_hash", "fallback_used",
+    "created_at", "schema_version"
+  ],
+  "properties": {
+    "solution_id": {"type": "string", "minLength": 1},
+    "problem_id": {"type": "string", "minLength": 1},
+    "solver_type": {"type": "string", "minLength": 1},
+    "status": {"enum": ["OPTIMAL", "FEASIBLE", "INFEASIBLE", "UNKNOWN", "INVALID_PROBLEM", "TIME_LIMIT", "BLOCK_ONLY", "NO_REPAIR_REQUIRED"]},
+    "candidate_plan": {"type": ["object", "null"]},
+    "preserved_step_ids": {"$ref": "#/$defs/stringSet"},
+    "removed_step_ids": {"$ref": "#/$defs/stringSet"},
+    "replaced_steps": {"type": "array", "items": {"type": "object"}},
+    "added_steps": {"type": "array", "items": {"type": "object"}},
+    "reordered_steps": {"type": "array", "items": {"type": "object"}},
+    "required_evidence_acquisitions": {"$ref": "#/$defs/stringSet"},
+    "required_state_refreshes": {"$ref": "#/$defs/stringSet"},
+    "required_hitl": {"$ref": "#/$defs/stringSet"},
+    "required_reverification_scope": {"enum": ["NONE", "ACTION", "SEGMENT", "ENTIRE_PLAN"]},
+    "hard_constraints_satisfied": {"type": "boolean"},
+    "soft_cost_breakdown": {"$ref": "#/$defs/costBreakdown"},
+    "objective_value": {"type": ["integer", "null"], "minimum": 0},
+    "optimality_status": {"enum": ["OPTIMAL", "FEASIBLE", "INFEASIBLE", "UNKNOWN", "TIME_LIMIT", "NOT_APPLICABLE"]},
+    "solver_statistics": {"type": "object"},
+    "solution_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "fallback_used": {"type": "boolean"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "schema_version": {"const": "a-cham-marp-solution-v1"}
+  },
+  "$defs": {
+    "stringSet": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "costBreakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_edit_cost", "new_action_cost", "evidence_cost",
+        "state_refresh_cost", "hitl_cost", "reverification_cost",
+        "certificate_loss_cost", "residual_risk_cost", "total_cost"
+      ],
+      "properties": {
+        "action_edit_cost": {"type": "integer", "minimum": 0},
+        "new_action_cost": {"type": "integer", "minimum": 0},
+        "evidence_cost": {"type": "integer", "minimum": 0},
+        "state_refresh_cost": {"type": "integer", "minimum": 0},
+        "hitl_cost": {"type": "integer", "minimum": 0},
+        "reverification_cost": {"type": "integer", "minimum": 0},
+        "certificate_loss_cost": {"type": "integer", "minimum": 0},
+        "residual_risk_cost": {"type": "integer", "minimum": 0},
+        "total_cost": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}
