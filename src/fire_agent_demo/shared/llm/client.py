@@ -34,6 +34,18 @@ from fire_agent_demo.shared.llm.contracts import (
 )
 
 
+RUNTIME_LLM_CALLER = "agent_brain"
+
+
+def _assert_runtime_llm_caller(*, caller: str, enforced: bool) -> None:
+    """Keep the transport caller boundary fail-closed for runtime clients."""
+
+    if enforced and caller != RUNTIME_LLM_CALLER:
+        raise PermissionError(
+            f"LLM caller {caller!r} is forbidden; allowed caller: {RUNTIME_LLM_CALLER}"
+        )
+
+
 def _request_id(value: Any) -> str | None:
     for name in ("_request_id", "request_id"):
         request_id = getattr(value, name, None)
@@ -130,7 +142,9 @@ class OpenAICompatibleChatClient:
                 token_limit_parameter=token_parameter,
                 supports_store=bool(config.supports_store),
                 temperature_supported=(
-                    True if config.temperature_supported is None else config.temperature_supported
+                    True
+                    if config.temperature_supported is None
+                    else config.temperature_supported
                 ),
             )
         self.capability_profile = capability_profile
@@ -180,7 +194,11 @@ class OpenAICompatibleChatClient:
         arguments[token_parameter] = self._token_value(token_parameter)
         if self.config.store and (profile is None or profile.supports_store):
             arguments["store"] = True
-        elif self.config.store is False and profile is not None and profile.supports_store:
+        elif (
+            self.config.store is False
+            and profile is not None
+            and profile.supports_store
+        ):
             arguments["store"] = False
         if self.config.reasoning_effort and profile is not None:
             if profile.parameter_binding == "top_level":
@@ -211,13 +229,19 @@ class OpenAICompatibleChatClient:
             "finish_reason": None,
             "configured_model": self.config.model,
             "response_model": response_model,
-            "model_identity_match": bool(response_model and response_model == self.config.model),
+            "model_identity_match": bool(
+                response_model and response_model == self.config.model
+            ),
             "provider_claimed_model_id": response_model,
             "provider_identity_verified": False,
             "reasoning_effort_requested": self.config.reasoning_effort,
             "reasoning_effort_binding": profile.parameter_binding if profile else None,
             "store_requested_false": self.config.store is False,
-            "token_limit_parameter": (profile.token_limit_parameter if profile else self.config.token_limit_parameter),
+            "token_limit_parameter": (
+                profile.token_limit_parameter
+                if profile
+                else self.config.token_limit_parameter
+            ),
             "usage": usage,
             "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
             "request_id": request_id,
@@ -259,6 +283,9 @@ class OpenAICompatibleChatClient:
         *,
         caller: str,
     ) -> ChatModelResponse:
+        _assert_runtime_llm_caller(
+            caller=caller, enforced=self.enforce_runtime_boundary
+        )
         started = time.perf_counter()
         try:
             if self.config.request_protocol == "responses":
@@ -349,6 +376,9 @@ class OpenAICompatibleChatClient:
         *,
         caller: str,
     ) -> ChatModelResponse:
+        _assert_runtime_llm_caller(
+            caller=caller, enforced=self.enforce_runtime_boundary
+        )
         started = time.perf_counter()
         try:
             if self.config.request_protocol == "responses":
@@ -400,7 +430,9 @@ class OpenAICompatibleChatClient:
         started: float,
     ) -> ChatModelResponse:
         if not hasattr(self.client, "responses"):
-            raise ChatModelResponseError("Responses protocol is not available on client")
+            raise ChatModelResponseError(
+                "Responses protocol is not available on client"
+            )
         if stream:
             raise ChatModelResponseError(
                 "Responses streaming is not enabled by the frozen capability profile"
@@ -411,7 +443,11 @@ class OpenAICompatibleChatClient:
             "stream": False,
         }
         profile = self.capability_profile
-        token_parameter = profile.token_limit_parameter if profile else self.config.token_limit_parameter
+        token_parameter = (
+            profile.token_limit_parameter
+            if profile
+            else self.config.token_limit_parameter
+        )
         if token_parameter == "auto":
             token_parameter = "max_tokens"
         arguments["max_output_tokens"] = self._token_value(token_parameter)
@@ -419,32 +455,48 @@ class OpenAICompatibleChatClient:
             arguments["temperature"] = self.config.temperature
         if self.config.store and (profile is None or profile.supports_store):
             arguments["store"] = True
-        elif self.config.store is False and profile is not None and profile.supports_store:
+        elif (
+            self.config.store is False
+            and profile is not None
+            and profile.supports_store
+        ):
             arguments["store"] = False
-        if self.config.reasoning_effort and profile and profile.parameter_binding == "responses_reasoning":
+        if (
+            self.config.reasoning_effort
+            and profile
+            and profile.parameter_binding == "responses_reasoning"
+        ):
             arguments["reasoning"] = {"effort": self.config.reasoning_effort}
         response = self.client.responses.create(**arguments)
         content = getattr(response, "output_text", None)
         if not isinstance(content, str):
             raise ChatModelResponseError("Responses response is missing output_text")
         return ChatModelResponse(
-            status="ok", adapter=self.config.adapter, provider_id=self.config.provider_id,
-            model=getattr(response, "model", None) or self.config.model, content=content,
-            usage=_usage_dict(getattr(response, "usage", None)), stream=stream,
-            request_id=_request_id(response), raw_metadata={
+            status="ok",
+            adapter=self.config.adapter,
+            provider_id=self.config.provider_id,
+            model=getattr(response, "model", None) or self.config.model,
+            content=content,
+            usage=_usage_dict(getattr(response, "usage", None)),
+            stream=stream,
+            request_id=_request_id(response),
+            raw_metadata={
                 "configured_model": self.config.model,
                 "response_model": getattr(response, "model", None),
-                "model_identity_match": getattr(response, "model", None) == self.config.model,
+                "model_identity_match": getattr(response, "model", None)
+                == self.config.model,
                 "provider_claimed_model_id": getattr(response, "model", None),
                 "provider_identity_verified": False,
                 "reasoning_effort_requested": self.config.reasoning_effort,
-                "reasoning_effort_binding": profile.parameter_binding if profile else None,
+                "reasoning_effort_binding": profile.parameter_binding
+                if profile
+                else None,
                 "store_requested_false": self.config.store is False,
                 "token_limit_parameter": "max_output_tokens",
                 "usage": _usage_dict(getattr(response, "usage", None)),
                 "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
                 "request_id": _request_id(response),
-            }
+            },
         )
 
     async def _achat_responses(
@@ -455,7 +507,9 @@ class OpenAICompatibleChatClient:
         started: float,
     ) -> ChatModelResponse:
         if not hasattr(self.async_client, "responses"):
-            raise ChatModelResponseError("Responses protocol is not available on client")
+            raise ChatModelResponseError(
+                "Responses protocol is not available on client"
+            )
         if stream:
             raise ChatModelResponseError(
                 "Responses streaming is not enabled by the frozen capability profile"
@@ -466,7 +520,11 @@ class OpenAICompatibleChatClient:
             "stream": False,
         }
         profile = self.capability_profile
-        token_parameter = profile.token_limit_parameter if profile else self.config.token_limit_parameter
+        token_parameter = (
+            profile.token_limit_parameter
+            if profile
+            else self.config.token_limit_parameter
+        )
         if token_parameter == "auto":
             token_parameter = "max_tokens"
         arguments["max_output_tokens"] = self._token_value(token_parameter)
@@ -474,32 +532,48 @@ class OpenAICompatibleChatClient:
             arguments["temperature"] = self.config.temperature
         if self.config.store and (profile is None or profile.supports_store):
             arguments["store"] = True
-        elif self.config.store is False and profile is not None and profile.supports_store:
+        elif (
+            self.config.store is False
+            and profile is not None
+            and profile.supports_store
+        ):
             arguments["store"] = False
-        if self.config.reasoning_effort and profile and profile.parameter_binding == "responses_reasoning":
+        if (
+            self.config.reasoning_effort
+            and profile
+            and profile.parameter_binding == "responses_reasoning"
+        ):
             arguments["reasoning"] = {"effort": self.config.reasoning_effort}
         response = await self.async_client.responses.create(**arguments)
         content = getattr(response, "output_text", None)
         if not isinstance(content, str):
             raise ChatModelResponseError("Responses response is missing output_text")
         return ChatModelResponse(
-            status="ok", adapter=self.config.adapter, provider_id=self.config.provider_id,
-            model=getattr(response, "model", None) or self.config.model, content=content,
-            usage=_usage_dict(getattr(response, "usage", None)), stream=stream,
-            request_id=_request_id(response), raw_metadata={
+            status="ok",
+            adapter=self.config.adapter,
+            provider_id=self.config.provider_id,
+            model=getattr(response, "model", None) or self.config.model,
+            content=content,
+            usage=_usage_dict(getattr(response, "usage", None)),
+            stream=stream,
+            request_id=_request_id(response),
+            raw_metadata={
                 "configured_model": self.config.model,
                 "response_model": getattr(response, "model", None),
-                "model_identity_match": getattr(response, "model", None) == self.config.model,
+                "model_identity_match": getattr(response, "model", None)
+                == self.config.model,
                 "provider_claimed_model_id": getattr(response, "model", None),
                 "provider_identity_verified": False,
                 "reasoning_effort_requested": self.config.reasoning_effort,
-                "reasoning_effort_binding": profile.parameter_binding if profile else None,
+                "reasoning_effort_binding": profile.parameter_binding
+                if profile
+                else None,
                 "store_requested_false": self.config.store is False,
                 "token_limit_parameter": "max_output_tokens",
                 "usage": _usage_dict(getattr(response, "usage", None)),
                 "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
                 "request_id": _request_id(response),
-            }
+            },
         )
 
     async def _consume_async_stream(
@@ -548,8 +622,11 @@ class OpenAICompatibleChatClient:
 class MockChatModelClient:
     """Offline generic mock used for factory and transport contract tests."""
 
-    def __init__(self, config: ChatModelConfig) -> None:
+    def __init__(
+        self, config: ChatModelConfig, *, enforce_runtime_boundary: bool = True
+    ) -> None:
         self.config = config
+        self.enforce_runtime_boundary = enforce_runtime_boundary
 
     def chat(
         self,
@@ -557,7 +634,10 @@ class MockChatModelClient:
         *,
         caller: str,
     ) -> ChatModelResponse:
-        del messages, caller
+        del messages
+        _assert_runtime_llm_caller(
+            caller=caller, enforced=self.enforce_runtime_boundary
+        )
         return ChatModelResponse(
             status="ok",
             adapter="mock",
@@ -598,6 +678,7 @@ __all__ = [
     "LLMConfig",
     "MockChatModelClient",
     "OpenAICompatibleChatClient",
+    "RUNTIME_LLM_CALLER",
     "SiliconFlowLLMClient",
     "load_llm_config_from_env",
 ]

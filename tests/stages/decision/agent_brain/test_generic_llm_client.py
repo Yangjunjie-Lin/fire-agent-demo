@@ -244,7 +244,7 @@ def test_mock_sync_and_async_responses_are_identical() -> None:
         model="mock-model",
         extra_body={"mock_content": "stable"},
     )
-    client = create_chat_model_client(config)
+    client = create_chat_model_client(config, enforce_runtime_boundary=False)
     messages = [{"role": "user", "content": "hello"}]
 
     synchronous = client.chat(messages, caller="fixture")
@@ -252,3 +252,18 @@ def test_mock_sync_and_async_responses_are_identical() -> None:
 
     assert synchronous == asynchronous
     assert synchronous.content == "stable"
+
+
+def test_runtime_transport_rejects_non_agent_brain_caller() -> None:
+    config = ChatModelConfig(
+        adapter="mock",
+        provider_id="offline-fixture",
+        api_key="",
+        model="mock-model",
+    )
+    client = create_chat_model_client(config)
+    with pytest.raises(PermissionError, match="allowed caller: agent_brain"):
+        client.chat([], caller="composer")
+
+    accepted = client.chat([], caller="agent_brain")
+    assert accepted.status == "ok"
