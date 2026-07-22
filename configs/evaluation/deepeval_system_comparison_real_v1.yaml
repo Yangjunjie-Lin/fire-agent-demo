@@ -1,0 +1,38 @@
+schema_version: deepeval-system-comparison-real-v1
+
+generation:
+  adapter: openai_compatible
+  provider_id: ainsv_openai_proxy
+  api_key_env: LLM_API_KEY
+  base_url_env: LLM_BASE_URL
+  model: gpt-5.6-sol
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 1200
+  seed: 7
+  timeout_seconds: 240
+  max_retries: 2
+  store: false
+
+judge:
+  adapter: auto_probe
+  provider_id: ainsv_judge
+  api_key_env: DEEPEVAL_JUDGE_API_KEY
+  base_url_env: DEEPEVAL_JUDGE_BASE_URL
+  model_env: DEEPEVAL_JUDGE_MODEL
+  fallback_to_working_openai_generation_endpoint: true
+  repetitions: 3
+  aggregation: median
+  temperature: 0.0
+  timeout_seconds: 240
+  max_retries: 2
+  deepeval_version: "4.1.0"
+
+dataset:
+  runner_bundle: artifacts/runner_bundles/fireagent_external_comparison_v1/20260722T001059Z/runner
+  expected_cases: 12
+  retrieval_top_k: 5
+
+runtime:
+  real_world_execution_allowed: false
+  allow_persist: false
