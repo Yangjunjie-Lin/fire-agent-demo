@@ -107,7 +107,10 @@ def main() -> int:
     claim_csv = paper_root / "claim_evidence_matrix.csv"
     with claim_csv.open(encoding="utf-8", newline="") as handle:
         claims = list(csv.DictReader(handle))
-    claim_validation = validate_claims(repo_root)
+    claim_validation = validate_claims(
+        claim_csv,
+        paper_root / "unsupported_claims.md",
+    )
     if claim_validation["status"] != "PASS":
         raise SystemExit("claim matrix validation failed")
     status_counts = Counter(row["current_status"] for row in claims)
