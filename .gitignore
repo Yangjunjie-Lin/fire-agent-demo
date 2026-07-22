@@ -208,3 +208,11 @@ artifacts/**/formal_readiness_report.json
 artifacts/**/*checkpoint*.json
 artifacts/**/*robustness*.json
 artifacts/**/*ablation*.json
+
+# Research-grade DeepEval release packages are intentionally versioned.  Keep
+# this exception narrow so generated outputs, caches, models, and .env remain
+# ignored.
+!research_artifacts/
+!research_artifacts/deepeval_system_comparison_v1/
+!research_artifacts/deepeval_system_comparison_v1/releases/
+!research_artifacts/deepeval_system_comparison_v1/releases/**

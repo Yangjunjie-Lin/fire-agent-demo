@@ -277,6 +277,81 @@ class OpenAICompatibleChatClient:
             raw_metadata=metadata,
         )
 
+    def _raw_chat_completion(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        started: float,
+    ) -> ChatModelResponse:
+        """Retry a 403 SDK-header rejection with the identical JSON protocol."""
+        url = str(self.config.base_url or "").rstrip("/") + "/chat/completions"
+        if not url.startswith(("http://", "https://")):
+            raise ChatModelConnectionError("OpenAI-compatible base URL is invalid")
+        body = self._request_args(messages, stream=False)
+        extra = body.pop("extra_body", None)
+        if isinstance(extra, dict):
+            body.update(extra)
+        headers = {
+            "Authorization": f"Bearer {self.config.api_key_value()}",
+            "Content-Type": "application/json",
+        }
+        response: httpx.Response | None = None
+        timeout = httpx.Timeout(
+            connect=self.config.connect_timeout,
+            read=self.config.read_timeout,
+            write=self.config.write_timeout,
+            pool=self.config.connect_timeout,
+        )
+        for attempt in range(self.config.max_retries + 1):
+            try:
+                with httpx.Client(timeout=timeout) as client:
+                    response = client.post(url, headers=headers, json=body)
+                if response.status_code == 429 or response.status_code >= 500:
+                    response.raise_for_status()
+                break
+            except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
+                if attempt >= self.config.max_retries:
+                    status = response.status_code if response is not None else None
+                    if status is not None:
+                        raise ChatModelAPIStatusError(
+                            f"OpenAI-compatible endpoint returned HTTP {status}",
+                            status_code=status,
+                        ) from exc
+                    raise ChatModelTimeoutError(
+                        "OpenAI-compatible raw request timed out"
+                    ) from exc
+                time.sleep(float(2**attempt))
+        if response is None:
+            raise ChatModelConnectionError("OpenAI-compatible raw request failed")
+        if response.status_code >= 400:
+            raise ChatModelAPIStatusError(
+                f"OpenAI-compatible endpoint returned HTTP {response.status_code}",
+                status_code=response.status_code,
+            )
+        try:
+            payload = response.json()
+            choice = (payload.get("choices") or [])[0]
+            content = (choice.get("message") or {}).get("content")
+        except (ValueError, IndexError, AttributeError, TypeError) as exc:
+            raise ChatModelResponseError(
+                "OpenAI-compatible raw response is malformed"
+            ) from exc
+        if not isinstance(content, str):
+            raise ChatModelResponseError(
+                "OpenAI-compatible raw response content must be text"
+            )
+        usage = _usage_dict(payload.get("usage"))
+        request_id = response.headers.get("x-request-id") or response.headers.get("request-id")
+        return self._response(
+            content=content,
+            usage=usage,
+            stream=False,
+            request_id=request_id,
+            response_model=str(payload.get("model") or "") or None,
+            finish_reason=choice.get("finish_reason"),
+            started=started,
+        )
+
     def chat(
         self,
         messages: list[dict[str, str]],
@@ -327,6 +402,13 @@ class OpenAICompatibleChatClient:
                 exc,
                 api_key=self.config.api_key_value(),
             )
+            if (
+                isinstance(normalized, ChatModelAPIStatusError)
+                and normalized.status_code == 403
+                and self.config.request_protocol == "chat_completions"
+                and not self.config.stream
+            ):
+                return self._raw_chat_completion(messages, started=started)
             if normalized is exc:
                 raise
             raise normalized from exc

@@ -1,0 +1,9 @@
+{
+  "actual_embedding_required": true,
+  "dimension": 512,
+  "model": "BAAI/bge-small-zh-v1.5",
+  "normalize_embeddings": true,
+  "provider": "local_text2vec",
+  "revision": "modelscope-master-sha256-354763b9b135",
+  "smoke_fallback_forbidden": true
+}

@@ -1,0 +1,15 @@
+{
+  "credential_environment_presence": {
+    "DEEPEVAL_JUDGE_API_KEY": true,
+    "DEEPEVAL_JUDGE_BASE_URL": true,
+    "DEEPEVAL_JUDGE_MODEL": true,
+    "LLM_API_KEY": true,
+    "LLM_BASE_URL": true,
+    "LLM_MODEL": true
+  },
+  "deepeval": "4.1.0",
+  "generation_model": "gpt-5.6-sol",
+  "generation_provider": "ainsv_openai_proxy",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.6"
+}

@@ -202,6 +202,63 @@ def test_openai_sdk_errors_are_normalized(error: Exception, expected: type) -> N
     assert "fixture-key-never-sent" not in str(captured.value)
 
 
+def test_sdk_403_retries_chat_completions_without_sdk_headers(monkeypatch) -> None:
+    error = APIStatusError(
+        "forbidden by proxy header policy",
+        response=httpx.Response(
+            403,
+            request=httpx.Request("POST", "https://example.invalid/v1/chat/completions"),
+        ),
+        body=None,
+    )
+    captured: dict[str, Any] = {}
+
+    class RawClient:
+        def __init__(self, **kwargs: Any) -> None:
+            captured["client"] = kwargs
+
+        def __enter__(self) -> "RawClient":
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            del args
+
+        def post(self, url: str, **kwargs: Any) -> httpx.Response:
+            captured.update({"url": url, **kwargs})
+            return httpx.Response(
+                200,
+                request=httpx.Request("POST", url),
+                headers={"x-request-id": "raw-request"},
+                json={
+                    "model": "fixture-model",
+                    "choices": [
+                        {
+                            "message": {"content": "raw fallback"},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {
+                        "prompt_tokens": 2,
+                        "completion_tokens": 3,
+                        "total_tokens": 5,
+                    },
+                },
+            )
+
+    monkeypatch.setattr("fire_agent_demo.shared.llm.client.httpx.Client", RawClient)
+    result = _client(
+        _Completions(error=error),
+        base_url="https://example.invalid/v1",
+        model="fixture-model",
+    ).chat([{"role": "user", "content": "hello"}], caller="fixture")
+
+    assert result.content == "raw fallback"
+    assert result.request_id == "raw-request"
+    assert captured["url"] == "https://example.invalid/v1/chat/completions"
+    assert captured["json"]["stream"] is False
+    assert captured["json"]["model"] == "fixture-model"
+
+
 def test_empty_content_is_stable_but_malformed_response_fails() -> None:
     empty = _client(_Completions(_response(""))).chat(
         [{"role": "user", "content": "hello"}],
