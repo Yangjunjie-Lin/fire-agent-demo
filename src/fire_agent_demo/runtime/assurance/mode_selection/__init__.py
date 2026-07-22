@@ -1,6 +1,6 @@
 """Canonical deterministic A-CHAM Prompt 7 assurance mode selection."""
 
-from .alternatives import AlternativeSupportAnalyzer
+from .alternatives import AlternativeSupportAnalyzer, compute_alternative_support_paths
 from .assumptions import GlobalAssumptionAnalyzer
 from .baselines import (
     BlockOnAnyCriticalBaseline,
@@ -11,8 +11,8 @@ from .baselines import (
 from .config import SELECTOR_NAME, SELECTOR_VERSION, ModeSelectionConfig
 from .contracts import *  # noqa: F403
 from .counterexamples import persist_mode_counterexample
-from .cuts import AssuranceCutAnalyzer
-from .dominators import AssuranceDominatorAnalyzer
+from .cuts import AssuranceCutAnalyzer, compute_critical_assurance_cuts
+from .dominators import AssuranceDominatorAnalyzer, compute_assurance_dominators
 from .enums import (
     AnalysisMethod,
     AssumptionStatus,
@@ -25,6 +25,7 @@ from .feasibility import LocalRepairFeasibilityAnalyzer
 from .impact import ImpactFeatureExtractor
 from .invariants import HardInvariantAnalyzer, HardInvariantContext
 from .pipeline import AssuranceModeAnalysisPipeline, ModeSelectionAnalysisBundle
+from .projection import AssuranceProofProjection, build_assurance_proof_projection
 from .segments import AffectedSegmentDecomposer
 from .selector import AssuranceModeSelector
 from .service import (
@@ -42,6 +43,7 @@ __all__ = [
     "AssuranceDominatorAnalyzer",
     "AssuranceModeAnalysisPipeline",
     "AssuranceModeSelector",
+    "AssuranceProofProjection",
     "AssuranceResponseMode",
     "BlockOnAnyCriticalBaseline",
     "FullReplanAlwaysBaseline",
@@ -61,5 +63,9 @@ __all__ = [
     "SELECTOR_NAME",
     "SELECTOR_VERSION",
     "ThresholdRouterBaseline",
+    "build_assurance_proof_projection",
+    "compute_alternative_support_paths",
+    "compute_assurance_dominators",
+    "compute_critical_assurance_cuts",
     "persist_mode_counterexample",
 ]

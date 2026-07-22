@@ -24,6 +24,7 @@ from .graph import (
     GRAPH_VERSION,
 )
 from .hyperedge import ACTAHHyperedge, HYPEREDGE_SCHEMA_VERSION, stable_hyperedge_id
+from .logic import evaluate_four_valued_logic, safety_release_permitted
 from .node import ACTAHNode, ACTAHProvenance, NODE_SCHEMA_VERSION, stable_node_id
 from .queries import (
     get_action_dependencies,
@@ -86,6 +87,7 @@ __all__ = [
     "ValidationIssue",
     "actah_fingerprint_projection",
     "compute_actah_fingerprint",
+    "evaluate_four_valued_logic",
     "get_action_dependencies",
     "get_blocking_edges",
     "get_certificate_dependencies",
@@ -107,6 +109,7 @@ __all__ = [
     "logical_operator_is_compatible",
     "overlaps_interval",
     "relation_is_compatible",
+    "safety_release_permitted",
     "stable_hyperedge_id",
     "stable_node_id",
     "validate_actah_graph",

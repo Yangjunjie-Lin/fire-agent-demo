@@ -1,0 +1,10 @@
+# Property Evidence Matrix
+
+| Property | Formal statement | Assumptions | Implementation path | Runtime invariant | Unit test | Property-style test | Differential test | Known limitation | Evidence level |
+|---|---|---|---|---|---|---|---|---|---|
+| Sound invalidation | `I*=μX[I0∪Propagate(X,G)]` | Compiled dependency graph is complete for critical objects; event authority is valid | `invalidation/engine.py`, `graph/logic.py` | Monotone worklist and terminal revocation | invalidation engine tests | OR-alternative and all-path-loss cases in `tests/assurance/a_cham/properties/test_sound_invalidation.py` | Independent full invalidation oracle | Finite graph/event classes only | PROOF_SKETCH_WITH_TESTING |
+| No stale plan persistence | `CriticalAssuranceLost(π)⇒¬release(π)` | Criticality labels and obligations are correctly compiled | `a_cham/invariants.py`, `a_cham/engine.py` | Seven named checkpoints | engine safe-block test | `test_no_stale_plan_persistence.py` | Covered by transition and full-verification outcomes | Not a temporal-logic model check over infinite executions | EXHAUSTIVE_FINITE_TESTING |
+| Repair soundness | `Accepted(π')⇒Hard∧ESCP∧Safety∧HITL∧FinalGate` | Authority adapters faithfully expose their authoritative verdicts | `repair/verification.py`, `repair/service.py`, `a_cham/engine.py` | No pointer/certificate before `ACCEPTED` | MARP verification tests | `test_repair_soundness.py` | Final Gate rejection cases | Verifier correctness is assumed, not re-proved | PROOF_SKETCH_WITH_TESTING |
+| Incremental/full equivalence | `Verdict_inc(X)=Verdict_full(X)` | Full oracle and authority adapters are correct and deterministic | `reverification/equivalence.py`, `reverification/service.py`, `a_cham/engine.py` | Non-equivalence blocks release | equivalence and engine tests | compatible-context cases | omitted-dependency and over-acceptance mutations; 20-run artifact | Finite contexts; oracle independence is architectural, not formally verified | DIFFERENTIAL_TESTING |
+
+No row claims `FORMALLY_PROVED`. Passing tests are executable evidence, not a general formal proof.

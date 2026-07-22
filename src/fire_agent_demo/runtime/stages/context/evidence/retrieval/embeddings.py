@@ -6,6 +6,8 @@ import hashlib
 import math
 from typing import Callable, Protocol
 
+from fire_agent_demo.shared.offline_guard import assert_offline_transport_allowed
+
 
 class EmbeddingProvider(Protocol):
     provider: str
@@ -69,6 +71,10 @@ class LocalEmbeddingProvider:
 
 class APIEmbeddingProvider(LocalEmbeddingProvider):
     provider = "api_optional"
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        assert_offline_transport_allowed("remote embedding transport")
+        return super().embed(texts)
 
 
 def cosine(left: list[float], right: list[float]) -> float:

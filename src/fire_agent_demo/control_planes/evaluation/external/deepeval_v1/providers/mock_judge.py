@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from fire_agent_demo.shared.offline_guard import assert_offline_transport_allowed
+
 
 class MockJudgeError(RuntimeError):
     error_type = "provider_error"
@@ -52,6 +54,7 @@ class MockJudge:
     def evaluate(
         self, metric_id: str, test_case: dict[str, Any], *, attempt: int = 1
     ) -> MockEvaluation:
+        assert_offline_transport_allowed("DeepEval Judge (including mock)")
         del test_case
         mode = self.failure_modes.get(metric_id)
         if isinstance(mode, list):

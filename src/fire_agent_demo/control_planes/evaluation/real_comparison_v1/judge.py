@@ -14,6 +14,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
+from fire_agent_demo.shared.offline_guard import assert_offline_transport_allowed
+
 try:
     from deepeval.models import DeepEvalBaseLLM
 except ImportError:  # pragma: no cover - formal preflight rejects this state.
@@ -84,6 +86,7 @@ class AuditedDeepEvalJudge(DeepEvalBaseLLM):
     """DeepEval model that logs request identity and token evidence, never prompts."""
 
     def __init__(self, endpoint: JudgeEndpoint, *, timeout_seconds: float = 240) -> None:
+        assert_offline_transport_allowed("DeepEval formal Judge transport")
         self.endpoint = endpoint
         self.adapter = endpoint.protocol
         self.provider_id = endpoint.provider_id
@@ -123,6 +126,7 @@ class AuditedDeepEvalJudge(DeepEvalBaseLLM):
         }
 
     def _request(self, prompt: str) -> tuple[str, dict[str, Any], str | None, str | None]:
+        assert_offline_transport_allowed("DeepEval formal Judge transport")
         ep = self.endpoint
         if ep.protocol == "openai_chat_completions":
             url = _endpoint(ep.base_url, "/chat/completions")

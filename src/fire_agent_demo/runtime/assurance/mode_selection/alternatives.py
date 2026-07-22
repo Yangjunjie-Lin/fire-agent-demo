@@ -118,3 +118,21 @@ class AlternativeSupportAnalyzer:
 
 
 __all__ = ["AlternativeSupportAnalyzer"]
+
+
+def compute_alternative_support_paths(
+    *,
+    graph: ACTAHGraph,
+    plan_version: PlanVersion,
+    propagation_result: InvalidationPropagationResult,
+    declared_alternatives: Sequence[AlternativeSupport] = (),
+) -> AlternativeSupportAnalysis:
+    return AlternativeSupportAnalyzer().analyze(
+        graph=graph,
+        plan_version=plan_version,
+        propagation_result=propagation_result,
+        declared_alternatives=declared_alternatives,
+    )
+
+
+__all__.append("compute_alternative_support_paths")

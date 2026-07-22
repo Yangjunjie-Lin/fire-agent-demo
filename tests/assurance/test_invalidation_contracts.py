@@ -359,8 +359,8 @@ def _logical_graph(
             (AssuranceStatus.CONFLICTED, AssuranceStatus.INVALID),
             "CONFLICTED",
         ),
-        (LogicalOperator.NOT, (AssuranceStatus.VALID,), "VALID"),
-        (LogicalOperator.NOT, (AssuranceStatus.INVALID,), "INVALID"),
+        (LogicalOperator.NOT, (AssuranceStatus.VALID,), "INVALID"),
+        (LogicalOperator.NOT, (AssuranceStatus.INVALID,), "VALID"),
         (LogicalOperator.NOT, (AssuranceStatus.UNKNOWN,), "UNKNOWN"),
     ],
 )

@@ -16,8 +16,10 @@ from ..contracts.common import stable_hash
 from ..dependency.contracts import DependencyCompletenessReport
 from ..graph import (
     ACTAHGraph,
+    AssuranceStatus,
     LogicalOperator,
     ThresholdOperator,
+    evaluate_four_valued_logic,
 )
 from .contracts import AssuranceChangeEvent
 from .enums import AssuranceChangeEventType, CertificateDisposition
@@ -112,32 +114,12 @@ def _full_logical_status(
         node_overrides.get(node_id, graph.node_map[node_id].status.value)
         for node_id in edge.source_node_ids
     ]
-    if edge.logical_operator is LogicalOperator.OR:
-        if "VALID" in statuses:
-            return "VALID"
-        if "CONFLICTED" in statuses:
-            return "CONFLICTED"
-        if "UNKNOWN" in statuses:
-            return "UNKNOWN"
-        return "INVALID"
-    if edge.logical_operator is LogicalOperator.NOT:
-        if "INVALID" in statuses:
-            return "INVALID"
-        if "CONFLICTED" in statuses:
-            return "CONFLICTED"
-        if "UNKNOWN" in statuses:
-            return "UNKNOWN"
-        return "VALID"
-    if edge.logical_operator is LogicalOperator.AND:
-        if not edge.is_hard:
-            return "UNKNOWN"
-        if "INVALID" in statuses:
-            return "INVALID"
-        if "CONFLICTED" in statuses:
-            return "CONFLICTED"
-        if "UNKNOWN" in statuses:
-            return "UNKNOWN"
-        return "VALID"
+    if edge.logical_operator in {
+        LogicalOperator.OR,
+        LogicalOperator.NOT,
+        LogicalOperator.AND,
+    }:
+        return evaluate_four_valued_logic(edge.logical_operator, statuses).value
     if edge.logical_operator is not LogicalOperator.THRESHOLD:
         return statuses[0] if statuses else "UNKNOWN"
     if "CONFLICTED" in statuses:
@@ -147,6 +129,14 @@ def _full_logical_status(
     spec = edge.threshold_spec
     if spec is None:
         return "UNKNOWN"
+    if spec.minimum_count is not None:
+        lattice_status = evaluate_four_valued_logic(
+            LogicalOperator.THRESHOLD,
+            statuses,
+            threshold_k=spec.minimum_count,
+        )
+        if lattice_status is not AssuranceStatus.VALID:
+            return lattice_status.value
     values = []
     units = set()
     for node_id in edge.source_node_ids:

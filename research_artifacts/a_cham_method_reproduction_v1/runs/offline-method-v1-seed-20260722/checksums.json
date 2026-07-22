@@ -1,0 +1,16 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "differential_results.json": "76a302863feab86ec74831f0a08b8c389e8a2c7f86286b3eb610cfcd7205cce1",
+    "exact_solver_results.json": "ac84b542f391d2a67bac747e07450c7caa16a36fafe7957f59849ba729c8d13e",
+    "implementation_inventory.json": "4195f10c4357744e5319a914676b7594c83010257f193e506dc3fc23822e3836",
+    "method_config.json": "f808262648d2c52278f2537f9e33958a146ad6b60c4aa93d324ea9f15e6d4be3",
+    "property_results.json": "aae36e01e1a79f24b874a405729cadc3250b3d248fb0526d21a8de7303e20032",
+    "reverification_results.json": "76a302863feab86ec74831f0a08b8c389e8a2c7f86286b3eb610cfcd7205cce1",
+    "run_manifest.json": "facc7c4c62db23bf6a3033f99cadc8ca5fd3209e61a40b4ba113ce9297e25dd5",
+    "scalable_solver_results.json": "6500a9924c0bfd67c1ca8670d048b04e67c7902eb4cfd697ed3d41fe9228d005",
+    "synthetic_cases.jsonl": "cd4106d23a51ecbd8b761c0cbadde2616cdaa7770c086a2f8b8f3b1953f4b82a",
+    "test_summary.json": "a2e43098f09b25a58de17f10af41cb8c222e118fa199f8f79a5a5d5e7b5d7666",
+    "transition_results.jsonl": "195cfab996cf4e5af068450197adcad76d35095ba552fff87e019184a40d18fd"
+  }
+}

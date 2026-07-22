@@ -252,6 +252,15 @@ RELATION_COMPATIBILITY: dict[ACTAHRelationType, RelationCompatibility] = {
         _ALL_DEPENDENCY_TARGETS | {_N.ASSURANCE_CERTIFICATE},
         allow_certificate_dependency=True,
     ),
+    _R.JUSTIFIES: RelationCompatibility(
+        frozenset({_N.RULE, _N.EVIDENCE, _N.DYNAMIC_STATE, _N.PRECONDITION}),
+        frozenset({_N.ACTION, _N.PLAN_STEP, _N.SAFETY_OBLIGATION}),
+    ),
+    _R.CERTIFIES: RelationCompatibility(
+        frozenset({_N.ASSURANCE_CERTIFICATE}),
+        frozenset({_N.ACTION, _N.PLAN_STEP, _N.RELEASE_OBLIGATION}),
+        allow_certificate_dependency=True,
+    ),
 }
 
 LOGICAL_RELATIONS = frozenset(
@@ -264,6 +273,8 @@ LOGICAL_RELATIONS = frozenset(
         _R.BLOCKS,
         _R.CONFIRMS,
         _R.DEPENDS_ON,
+        _R.JUSTIFIES,
+        _R.CERTIFIES,
     }
 )
 

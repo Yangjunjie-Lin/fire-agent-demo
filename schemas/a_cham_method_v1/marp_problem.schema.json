@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/marp_problem.schema.json",
+  "title": "MARP Problem v1",
+  "type": "object",
+  "required": ["problem_id", "original_plan_version_id", "mode", "candidate_actions", "hard_obligations", "forbidden_action_ids", "blocked_action_ids", "cost_weights", "problem_hash"],
+  "properties": {
+    "problem_id": {"type": "string"},
+    "original_plan_version_id": {"type": "string"},
+    "mode": {"enum": ["NO_OP", "LOCAL_REPAIR", "GLOBAL_REPLAN", "IMMEDIATE_SAFE_BLOCK"]},
+    "candidate_actions": {"type": "array", "items": {"type": "object"}},
+    "hard_obligations": {"type": "array", "items": {"type": "object"}},
+    "forbidden_action_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "blocked_action_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "cost_weights": {
+      "type": "object",
+      "required": ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta"],
+      "additionalProperties": {"type": "number", "minimum": 0}
+    },
+    "problem_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "additionalProperties": true
+}

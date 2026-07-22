@@ -17,6 +17,7 @@ from .graph_paths import (
     resolve_target_node,
     select_critical_targets,
 )
+from .projection import build_assurance_proof_projection
 
 
 class AssuranceDominatorAnalyzer:
@@ -27,9 +28,10 @@ class AssuranceDominatorAnalyzer:
         self, *, graph: ACTAHGraph, targets: Sequence[str] = ()
     ) -> AssuranceDominatorAnalysis:
         started = perf_counter()
+        projection = build_assurance_proof_projection(graph)
         selected = tuple(targets) or select_critical_targets(graph, self.config)
         results: list[TargetDominatorResult] = []
-        complete = True
+        complete = not projection.truncated
         traversal_count = 0
         visited: set[str] = set()
         excluded_types = {ACTAHNodeType.EVENT}
@@ -118,3 +120,15 @@ class AssuranceDominatorAnalyzer:
 
 
 __all__ = ["AssuranceDominatorAnalyzer"]
+
+
+def compute_assurance_dominators(
+    graph: ACTAHGraph,
+    *,
+    targets: Sequence[str] = (),
+    config: ModeSelectionConfig | None = None,
+) -> AssuranceDominatorAnalysis:
+    return AssuranceDominatorAnalyzer(config).analyze(graph=graph, targets=targets)
+
+
+__all__.append("compute_assurance_dominators")

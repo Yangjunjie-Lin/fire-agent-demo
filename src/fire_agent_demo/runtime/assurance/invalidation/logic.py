@@ -11,6 +11,7 @@ from ..graph import (
     AssuranceStatus,
     LogicalOperator,
     ThresholdOperator,
+    evaluate_four_valued_logic,
 )
 from .contracts import LogicalEvaluationResult
 
@@ -43,69 +44,18 @@ def _aggregate_status(
     valid = tuple(
         sorted(key for key, value in statuses.items() if value is AssuranceStatus.VALID)
     )
-    reasons: list[str] = []
-    if operator is LogicalOperator.OR:
-        if valid:
-            return AssuranceStatus.VALID, valid, valid, (), ("OR_VALID_ALTERNATIVE",)
-        if conflicted:
-            return (
-                AssuranceStatus.CONFLICTED,
-                conflicted,
-                (),
-                (),
-                ("OR_CONFLICTED_NO_VALID",),
-            )
-        if unknown:
-            return AssuranceStatus.UNKNOWN, unknown, (), (), ("OR_UNKNOWN_NO_VALID",)
-        return AssuranceStatus.INVALID, invalid, (), invalid, ("OR_ALL_INVALID",)
-    if operator is LogicalOperator.NOT:
-        if invalid:
-            return (
-                AssuranceStatus.INVALID,
-                invalid,
-                (),
-                invalid,
-                ("NOT_BLOCKER_ACTIVE",),
-            )
-        if conflicted:
-            return (
-                AssuranceStatus.CONFLICTED,
-                conflicted,
-                (),
-                (),
-                ("NOT_BLOCKER_CONFLICTED",),
-            )
-        if unknown:
-            return AssuranceStatus.UNKNOWN, unknown, (), (), ("NOT_BLOCKER_UNKNOWN",)
-        return AssuranceStatus.VALID, valid, valid, (), ("NOT_BLOCKER_ABSENT_EXPLICIT",)
-    if not is_hard and operator is LogicalOperator.AND:
-        return (
-            AssuranceStatus.UNKNOWN,
-            tuple(sorted(statuses)),
-            (),
-            (),
-            ("SOFT_AND_POLICY_UNAVAILABLE",),
-        )
-    if invalid:
-        reasons.append("AND_REQUIRED_MEMBER_INVALID")
-        return AssuranceStatus.INVALID, invalid, (), invalid, tuple(reasons)
-    if conflicted:
-        return (
-            AssuranceStatus.CONFLICTED,
-            conflicted,
-            (),
-            (),
-            ("AND_REQUIRED_MEMBER_CONFLICTED",),
-        )
-    if unknown:
-        return (
-            AssuranceStatus.UNKNOWN,
-            unknown,
-            (),
-            (),
-            ("AND_REQUIRED_MEMBER_UNKNOWN",),
-        )
-    return AssuranceStatus.VALID, valid, valid, (), ("AND_ALL_VALID",)
+    del is_hard
+    status = evaluate_four_valued_logic(operator, statuses.values())
+    decisive = {
+        AssuranceStatus.VALID: valid,
+        AssuranceStatus.INVALID: invalid,
+        AssuranceStatus.UNKNOWN: unknown,
+        AssuranceStatus.CONFLICTED: conflicted,
+    }[status]
+    remaining = valid if operator is LogicalOperator.OR and status is AssuranceStatus.VALID else ()
+    failed = invalid if status is AssuranceStatus.INVALID else ()
+    reason = f"{operator.value}_{status.value}"
+    return status, decisive, remaining, failed, (reason,)
 
 
 def _nested_field(payload: Mapping[str, Any], field: str) -> Any:
@@ -188,6 +138,45 @@ class LogicalGroupEvaluator:
                 threshold_result=None,
                 reason_codes=reasons,
             )
+        spec = hyperedge.threshold_spec
+        assert spec is not None
+        if spec.minimum_count is not None:
+            lattice_status = evaluate_four_valued_logic(
+                LogicalOperator.THRESHOLD,
+                members.values(),
+                threshold_k=spec.minimum_count,
+            )
+            if lattice_status is not AssuranceStatus.VALID:
+                return LogicalEvaluationResult(
+                    logical_group_id=hyperedge.logical_group_id,
+                    logical_operator=hyperedge.logical_operator.value,
+                    status=lattice_status.value,
+                    member_statuses={
+                        key: value.value for key, value in sorted(members.items())
+                    },
+                    decisive_members=tuple(
+                        sorted(
+                            key
+                            for key, value in members.items()
+                            if value is lattice_status
+                        )
+                    ),
+                    remaining_valid_alternatives=(),
+                    failed_required_members=tuple(
+                        sorted(
+                            key
+                            for key, value in members.items()
+                            if value is AssuranceStatus.INVALID
+                        )
+                    ),
+                    threshold_value=sum(
+                        value is AssuranceStatus.VALID for value in members.values()
+                    ),
+                    threshold_result=False
+                    if lattice_status is AssuranceStatus.INVALID
+                    else None,
+                    reason_codes=(f"THRESHOLD_{lattice_status.value}",),
+                )
         if AssuranceStatus.CONFLICTED in set(members.values()):
             status = AssuranceStatus.CONFLICTED
             reasons = ("THRESHOLD_MEMBER_CONFLICTED",)
@@ -201,8 +190,6 @@ class LogicalGroupEvaluator:
             result = None
             actual = None
         else:
-            spec = hyperedge.threshold_spec
-            assert spec is not None
             values = []
             units = set()
             for node_id in hyperedge.source_node_ids:

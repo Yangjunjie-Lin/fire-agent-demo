@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import combinations
 
 from ..graph import (
     ACTAHGraph,
@@ -23,6 +24,8 @@ _GUARANTEE_RELATIONS = frozenset(
         ACTAHRelationType.ENABLES,
         ACTAHRelationType.CONFIRMS,
         ACTAHRelationType.DEPENDS_ON,
+        ACTAHRelationType.JUSTIFIES,
+        ACTAHRelationType.CERTIFIES,
     }
 )
 
@@ -156,11 +159,6 @@ class GuaranteePathEnumerator:
 
         required_terms: tuple[frozenset[str], ...] = (frozenset({node_id}),)
         for edge, dependency_nodes in edges:
-            # Numeric/value thresholds cannot be represented exactly as a static
-            # Boolean proof term. Treating all members as required is conservative,
-            # but the result must never be advertised as exact.
-            if edge.logical_operator is LogicalOperator.THRESHOLD:
-                self._complete = False
             member_terms = [
                 self._walk(
                     source_id,
@@ -176,7 +174,28 @@ class GuaranteePathEnumerator:
                         key=lambda item: (len(item), tuple(sorted(item))),
                     )
                 )
+            elif (
+                edge.logical_operator is LogicalOperator.THRESHOLD
+                and edge.threshold_spec is not None
+                and edge.threshold_spec.minimum_count is not None
+            ):
+                k = edge.threshold_spec.minimum_count
+                threshold_terms: set[frozenset[str]] = set()
+                for chosen in combinations(member_terms, k):
+                    family_terms: tuple[frozenset[str], ...] = (frozenset(),)
+                    for family in chosen:
+                        family_terms = self._product(family_terms, family)
+                    threshold_terms.update(family_terms)
+                edge_terms = tuple(
+                    sorted(
+                        self._minimal(threshold_terms),
+                        key=lambda item: (len(item), tuple(sorted(item))),
+                    )
+                )
             else:
+                if edge.logical_operator is LogicalOperator.THRESHOLD:
+                    # Numeric thresholds lack a finite Boolean k-of-n projection.
+                    self._complete = False
                 edge_terms: tuple[frozenset[str], ...] = (frozenset(),)
                 for family in member_terms:
                     edge_terms = self._product(edge_terms, family)

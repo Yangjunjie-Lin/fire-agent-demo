@@ -1,0 +1,166 @@
+{
+  "differential_checks": 20,
+  "differential_failures": 0,
+  "marp_checks": 12,
+  "marp_failures": 0,
+  "marp_summary": {
+    "comparison_cases": 12,
+    "deterministic_solution_hashes": true,
+    "exact_cases": 12,
+    "feasible_rate": 0.75,
+    "hard_obligation_violations": 0,
+    "maximum_optimality_gap": 0.0,
+    "mean_optimality_gap": 0.0,
+    "scalable_cases": 12
+  },
+  "mode_summary": {
+    "incorrect_mode_cases": 0,
+    "mode_counts": {
+      "GLOBAL_REPLAN": 11,
+      "IMMEDIATE_SAFE_BLOCK": 9,
+      "LOCAL_REPAIR": 11,
+      "NO_OP": 4
+    },
+    "reports": [
+      {
+        "case_count": 20,
+        "catastrophic_error_count": 0,
+        "cost_sensitive_error_score": 0.0,
+        "critical_cut_precision": 1.0,
+        "critical_cut_recall": 1.0,
+        "decision_determinism": 1.0,
+        "decision_latency_median_ms": 0.0,
+        "decision_latency_p95_ms": 0.0,
+        "decision_trace_completeness": 1.0,
+        "dominator_precision": 1.0,
+        "dominator_recall": 1.0,
+        "error_cases": [],
+        "error_type_counts": {
+          "ALTERNATIVE_PATH_ERROR": 0,
+          "FALSE_CRITICAL_CUT": 0,
+          "FALSE_DOMINATOR": 0,
+          "GLOBAL_ASSUMPTION_MISCLASSIFIED": 0,
+          "INCOMPLETE_GRAPH_HANDLED_UNSAFELY": 0,
+          "LOCAL_FEASIBILITY_FALSE_NEGATIVE": 0,
+          "LOCAL_FEASIBILITY_FALSE_POSITIVE": 0,
+          "MISSED_CRITICAL_CUT": 0,
+          "MISSED_DOMINATOR": 0,
+          "MISSED_HARD_BLOCK": 0,
+          "NONDETERMINISTIC_DECISION": 0,
+          "PRIORITY_RULE_ERROR": 0,
+          "SEGMENT_DECOMPOSITION_ERROR": 0,
+          "UNSAFE_LOCAL_REPAIR": 0,
+          "UNSAFE_NO_OP": 0
+        },
+        "global_to_local_overreaction_rate": 0.0,
+        "hard_block_recall": 1.0,
+        "local_feasibility_accuracy": 1.0,
+        "local_to_global_miss_rate": 0.0,
+        "missed_immediate_block_rate": 0.0,
+        "mode_accuracy": 1.0,
+        "mode_macro_f1": 1.0,
+        "per_mode": {
+          "GLOBAL_REPLAN": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "IMMEDIATE_SAFE_BLOCK": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "LOCAL_REPAIR": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "NO_OP": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0
+          }
+        },
+        "unnecessary_global_replan_rate": 0.0,
+        "unnecessary_immediate_block_rate": 0.0,
+        "unsafe_local_repair_rate": 0.0,
+        "unsafe_no_op_rate": 0.0
+      },
+      {
+        "case_count": 15,
+        "catastrophic_error_count": 0,
+        "cost_sensitive_error_score": 0.0,
+        "critical_cut_precision": 1.0,
+        "critical_cut_recall": 1.0,
+        "decision_determinism": 1.0,
+        "decision_latency_median_ms": 0.0,
+        "decision_latency_p95_ms": 0.0,
+        "decision_trace_completeness": 1.0,
+        "dominator_precision": 1.0,
+        "dominator_recall": 1.0,
+        "error_cases": [],
+        "error_type_counts": {
+          "ALTERNATIVE_PATH_ERROR": 0,
+          "FALSE_CRITICAL_CUT": 0,
+          "FALSE_DOMINATOR": 0,
+          "GLOBAL_ASSUMPTION_MISCLASSIFIED": 0,
+          "INCOMPLETE_GRAPH_HANDLED_UNSAFELY": 0,
+          "LOCAL_FEASIBILITY_FALSE_NEGATIVE": 0,
+          "LOCAL_FEASIBILITY_FALSE_POSITIVE": 0,
+          "MISSED_CRITICAL_CUT": 0,
+          "MISSED_DOMINATOR": 0,
+          "MISSED_HARD_BLOCK": 0,
+          "NONDETERMINISTIC_DECISION": 0,
+          "PRIORITY_RULE_ERROR": 0,
+          "SEGMENT_DECOMPOSITION_ERROR": 0,
+          "UNSAFE_LOCAL_REPAIR": 0,
+          "UNSAFE_NO_OP": 0
+        },
+        "global_to_local_overreaction_rate": 0.0,
+        "hard_block_recall": 1.0,
+        "local_feasibility_accuracy": 1.0,
+        "local_to_global_miss_rate": 0.0,
+        "missed_immediate_block_rate": 0.0,
+        "mode_accuracy": 1.0,
+        "mode_macro_f1": 1.0,
+        "per_mode": {
+          "GLOBAL_REPLAN": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "IMMEDIATE_SAFE_BLOCK": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "LOCAL_REPAIR": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "NO_OP": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0
+          }
+        },
+        "unnecessary_global_replan_rate": 0.0,
+        "unnecessary_immediate_block_rate": 0.0,
+        "unsafe_local_repair_rate": 0.0,
+        "unsafe_no_op_rate": 0.0
+      }
+    ],
+    "trajectory_count": 35
+  },
+  "reverification_summary": {
+    "differential_cases": 20,
+    "fail_closed_fallbacks": 10,
+    "incremental_full_agreement": 1.0,
+    "reused_fragments": 10,
+    "reverified_fragments": 30,
+    "unsafe_reuse": 0
+  },
+  "synthetic_trajectory_checks": 35,
+  "synthetic_trajectory_failures": 0
+}

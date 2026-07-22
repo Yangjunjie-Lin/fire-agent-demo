@@ -17,6 +17,7 @@ from .graph_paths import (
     resolve_target_node,
     select_critical_targets,
 )
+from .projection import build_assurance_proof_projection
 
 
 class AssuranceCutAnalyzer:
@@ -71,6 +72,7 @@ class AssuranceCutAnalyzer:
         max_cut_size: int | None = None,
     ) -> AssuranceCutAnalysis:
         started = perf_counter()
+        projection = build_assurance_proof_projection(graph)
         config = (
             replace(self.config, max_cut_size=max_cut_size)
             if max_cut_size is not None
@@ -84,7 +86,7 @@ class AssuranceCutAnalyzer:
         }
         visited: set[str] = set()
         targets: list[TargetCutAnalysis] = []
-        all_complete = True
+        all_complete = not projection.truncated
         enumeration_count = 0
         proof_path_count = 0
         for target_id in sorted(set(selected)):
@@ -172,3 +174,17 @@ class AssuranceCutAnalyzer:
 
 
 __all__ = ["AssuranceCutAnalyzer"]
+
+
+def compute_critical_assurance_cuts(
+    graph: ACTAHGraph,
+    *,
+    target_ids: Sequence[str] = (),
+    config: ModeSelectionConfig | None = None,
+) -> AssuranceCutAnalysis:
+    return AssuranceCutAnalyzer(config).compute_cut_sets(
+        graph=graph, target_ids=target_ids
+    )
+
+
+__all__.append("compute_critical_assurance_cuts")

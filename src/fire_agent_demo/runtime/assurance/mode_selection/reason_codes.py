@@ -6,6 +6,7 @@ from __future__ import annotations
 REASON_CODES = frozenset(
     {
         "NO_RELEVANT_ASSURANCE_IMPACT",
+        "AUDITED_UNRELATED_EVENT",
         "NO_CRITICAL_SCOPE_CHANGE",
         "HARD_BLOCK_ACTIVE",
         "CURRENT_ACTION_UNSAFE",

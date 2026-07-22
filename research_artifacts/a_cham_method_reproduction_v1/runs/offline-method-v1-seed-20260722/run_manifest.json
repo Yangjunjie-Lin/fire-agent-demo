@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-07-22T00:00:00+00:00",
+  "deepeval_calls": 0,
+  "differential_count": 20,
+  "formal_benchmark": false,
+  "formal_result": false,
+  "marp_comparison_count": 12,
+  "paid_api_calls": 0,
+  "remote_embedding_calls": 0,
+  "result_hash": "8c398b5a9c229f3f752568d0c9387e81a9610d660f27526787ed349103819da9",
+  "run_id": "offline-method-v1-seed-20260722",
+  "schema_version": "a-cham-method-reproduction-run-v1",
+  "trajectory_count": 35
+}

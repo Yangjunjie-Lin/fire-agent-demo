@@ -127,6 +127,11 @@ class ACTAHHyperedge:
             and len(self.source_node_ids) < 2
         ):
             raise ACTAHContractError("OR hyperedge requires at least two sources")
+        if (
+            self.logical_operator is LogicalOperator.NOT
+            and len(self.source_node_ids) != 1
+        ):
+            raise ACTAHContractError("NOT hyperedge requires exactly one source")
         if self.order_semantics not in ORDER_SEMANTICS:
             raise ACTAHContractError("unsupported order semantics")
         if self.confidence is not None:

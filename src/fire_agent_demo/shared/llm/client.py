@@ -32,6 +32,10 @@ from fire_agent_demo.shared.llm.contracts import (
     ChatModelTimeoutError,
     redact_sensitive_text,
 )
+from fire_agent_demo.shared.offline_guard import (
+    assert_offline_transport_allowed,
+    offline_method_reproduction_enabled,
+)
 
 
 RUNTIME_LLM_CALLER = "agent_brain"
@@ -117,6 +121,8 @@ class OpenAICompatibleChatClient:
         async_http_client: httpx.AsyncClient | None = None,
         capability_profile: CapabilityProfile | dict[str, Any] | None = None,
     ) -> None:
+        if offline_method_reproduction_enabled():
+            assert_offline_transport_allowed("OpenAI-compatible LLM transport")
         if enforce_runtime_boundary and network_llm_disabled_by_runtime():
             raise RuntimeError(
                 "Network LLM client is disabled by the engineering E2E runtime guard"
@@ -716,6 +722,7 @@ class MockChatModelClient:
         *,
         caller: str,
     ) -> ChatModelResponse:
+        assert_offline_transport_allowed("LLM transport (including mock)")
         del messages
         _assert_runtime_llm_caller(
             caller=caller, enforced=self.enforce_runtime_boundary

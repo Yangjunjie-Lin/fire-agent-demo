@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/invalidation_result.schema.json",
+  "title": "Sound Invalidation Result v1",
+  "type": "object",
+  "required": ["direct_matches", "impact_closure", "affected_hyperedges", "affected_obligations", "affected_actions", "affected_plan_steps", "revoked_certificates", "reverification_required", "release_invalidated", "propagation_trace", "result_hash"],
+  "properties": {
+    "direct_matches": {"$ref": "#/$defs/ids"},
+    "impact_closure": {"$ref": "#/$defs/ids"},
+    "affected_hyperedges": {"$ref": "#/$defs/ids"},
+    "affected_obligations": {"$ref": "#/$defs/ids"},
+    "affected_actions": {"$ref": "#/$defs/ids"},
+    "affected_plan_steps": {"$ref": "#/$defs/ids"},
+    "revoked_certificates": {"$ref": "#/$defs/ids"},
+    "reverification_required": {"$ref": "#/$defs/ids"},
+    "release_invalidated": {"type": "boolean"},
+    "propagation_trace": {"type": "array", "items": {"type": "object"}},
+    "result_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "$defs": {"ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}},
+  "additionalProperties": false
+}

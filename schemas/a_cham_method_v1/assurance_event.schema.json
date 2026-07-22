@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/assurance_event.schema.json",
+  "title": "Assurance Event v1",
+  "type": "object",
+  "required": ["event_id", "event_type", "plan_version_id", "subject_type", "subject_id", "previous_status", "new_status", "observed_at", "authority_level", "provenance"],
+  "properties": {
+    "event_id": {"type": "string", "minLength": 1},
+    "event_type": {"enum": ["STATE_CHANGED", "STATE_EXPIRED", "SENSOR_CONFLICT", "EVIDENCE_CONTRADICTED", "RULE_SUPERSEDED", "CONFIRMATION_EXPIRED", "RESOURCE_VERSION_CHANGED", "HARD_BLOCK_ACTIVATED"]},
+    "plan_version_id": {"type": ["string", "null"]},
+    "subject_type": {"type": "string", "minLength": 1},
+    "subject_id": {"type": "string", "minLength": 1},
+    "previous_status": {"enum": ["VALID", "INVALID", "UNKNOWN", "CONFLICTED", null]},
+    "new_status": {"enum": ["VALID", "INVALID", "UNKNOWN", "CONFLICTED", null]},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "authority_level": {"type": "string", "minLength": 1},
+    "payload": {"type": "object"},
+    "provenance": {"type": "object"}
+  },
+  "additionalProperties": true
+}

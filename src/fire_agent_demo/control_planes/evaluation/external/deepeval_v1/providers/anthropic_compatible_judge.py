@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from fire_agent_demo.shared.llm.contracts import redact_sensitive_text
+from fire_agent_demo.shared.offline_guard import assert_offline_transport_allowed
 
 try:
     from deepeval.models import DeepEvalBaseLLM
@@ -71,6 +72,7 @@ class AnthropicCompatibleJudge(DeepEvalBaseLLM):
         self.model = client
 
     def load_model(self, *args: Any, **kwargs: Any) -> "AnthropicCompatibleJudge":
+        assert_offline_transport_allowed("DeepEval Judge transport")
         del args, kwargs
         if self._client is not None and self._async_client is not None:
             return self
@@ -174,6 +176,7 @@ class AnthropicCompatibleJudge(DeepEvalBaseLLM):
             raise MalformedJudgeJSONError("malformed_judge_json") from exc
 
     def generate(self, prompt: str, schema: Any = None, **kwargs: Any) -> Any:
+        assert_offline_transport_allowed("DeepEval Judge transport")
         del kwargs
         if self._client is None:
             self.load_model()
@@ -216,6 +219,7 @@ class AnthropicCompatibleJudge(DeepEvalBaseLLM):
         schema: Any = None,
         **kwargs: Any,
     ) -> Any:
+        assert_offline_transport_allowed("DeepEval Judge transport")
         del kwargs
         if self._async_client is None:
             self.load_model()

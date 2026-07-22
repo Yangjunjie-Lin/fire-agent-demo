@@ -93,6 +93,22 @@ class AssuranceModeSelector:
             and not propagation_result.errors
             and propagation_result.status in {"COMPLETED", "REJECTED"}
         )
+        audited_unrelated = bool(
+            propagation_result.status == "REJECTED"
+            and propagation_result.event.payload.get("audited_unrelated") is True
+            and propagation_result.event.authority_level
+            in {
+                "STATE_SOURCE",
+                "RULE_AUTHORITY",
+                "EVIDENCE_SOURCE",
+                "HITL_AUTHORITY",
+                "SAFETY_AUTHORITY",
+                "FINAL_GATE_AUTHORITY",
+            }
+            and not propagation_result.direct_invalidation_result.matched_dependency_ids
+            and not propagation_result.affected_action_ids
+            and not propagation_result.errors
+        )
         analyses_complete = all(
             (
                 segment_analysis.analysis_complete,
@@ -102,7 +118,7 @@ class AssuranceModeSelector:
                 global_assumptions.analysis_complete,
             )
         )
-        completeness_ok = bool(
+        completeness_ok = audited_unrelated or bool(
             propagation_result.dependency_completeness_assumption_satisfied
             and propagation_result.theorem_preconditions_satisfied
         )
@@ -207,6 +223,8 @@ class AssuranceModeSelector:
             decision_status = DecisionStatus.FAIL_CLOSED
 
         reasons: set[str] = set(hard_invariants.reason_codes)
+        if audited_unrelated:
+            reasons.add("AUDITED_UNRELATED_EVENT")
         if input_fail:
             reasons.add("INVALID_INPUT_FAIL_CLOSED")
             if not propagation_valid:
