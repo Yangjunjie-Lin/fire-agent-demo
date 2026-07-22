@@ -1,0 +1,18 @@
+{
+  "compileall": "PASS",
+  "focused_tests": {
+    "duration_seconds": 79.5,
+    "status": "PASS",
+    "summary": "408 research-focused passed; 2 architecture passed; all validators passed"
+  },
+  "full_regression": {
+    "duration_seconds": 585.68,
+    "status": "PASS",
+    "summary": "2087 passed, 8 skipped, 6 warnings",
+    "timeout_seconds": 1800
+  },
+  "repository_wide_ruff_baseline": "FAIL (579 pre-existing findings outside the Phase A scope)",
+  "ruff": "PASS",
+  "ruff_scope": "A-CHAM, DAP-Bench, expert package, and submission-readiness paths",
+  "test_environment": "Windows"
+}
