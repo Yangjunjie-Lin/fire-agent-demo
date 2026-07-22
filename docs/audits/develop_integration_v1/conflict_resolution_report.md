@@ -37,6 +37,8 @@ DeepEval checkpoint, paper freeze, and expert-validation package.
 - Ubuntu strict-offline focused gate: **PASS**, 411 passed in 82.47 s.
 - Ubuntu full regression: **TIMEOUT**, terminated at the frozen 1,800 s
   timeout (1,804 s wall time); no PASS result is claimed.
+- Final Windows control regression on the post-supplement HEAD: **PASS**,
+  2,091 passed, 8 skipped, 6 warnings in 524.97 s.
 - Architecture ownership: **PASS**, 2 passed in 11.42 s.
 - Research-scope Ruff: **PASS**.
 - Compileall: **PASS**.
