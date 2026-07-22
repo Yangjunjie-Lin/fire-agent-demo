@@ -7,20 +7,33 @@ from dataclasses import asdict, replace
 import hashlib
 import json
 from pathlib import Path
+import sys
 import tempfile
 from typing import Any, Iterable
 
-from fire_agent_demo.runtime.assurance.contracts.common import stable_hash
-from fire_agent_demo.runtime.assurance.reverification import SelectiveReverificationService
-from fire_agent_demo.runtime.assurance.storage import connect_assurance_database
-from fire_agent_demo.shared.offline_guard import (
+
+_CHECKOUT_ROOT = Path(__file__).resolve().parents[2]
+if str(_CHECKOUT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_CHECKOUT_ROOT))
+
+from fire_agent_demo.runtime.assurance.contracts.common import stable_hash  # noqa: E402
+from fire_agent_demo.runtime.assurance.reverification import (  # noqa: E402
+    SelectiveReverificationService,
+)
+from fire_agent_demo.runtime.assurance.storage import (  # noqa: E402
+    connect_assurance_database,
+)
+from fire_agent_demo.shared.offline_guard import (  # noqa: E402
     OFFLINE_METHOD_REPRODUCTION_ENV,
     offline_method_reproduction_enabled,
 )
-from fire_agent_demo.shared.paths import REPO_ROOT
-from scripts.a_cham.mode_selection_evaluation import evaluate_gold_cases, load_gold_cases
-from scripts.a_cham.repair_evaluation import _evaluate_case
-from tests.assurance.reverification_fixtures import (
+from fire_agent_demo.shared.paths import REPO_ROOT  # noqa: E402
+from scripts.a_cham.mode_selection_evaluation import (  # noqa: E402
+    evaluate_gold_cases,
+    load_gold_cases,
+)
+from scripts.a_cham.repair_evaluation import _evaluate_case  # noqa: E402
+from tests.assurance.reverification_fixtures import (  # noqa: E402
     compile_base,
     make_bundle,
     recorded_authority,
@@ -50,6 +63,36 @@ def _write_jsonl(path: Path, rows: Iterable[dict[str, Any]]) -> None:
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _verify_existing(run_root: Path) -> dict[str, Any]:
+    checksum_path = run_root / "checksums.json"
+    if not checksum_path.is_file():
+        raise FileNotFoundError(f"missing method checksum manifest: {checksum_path}")
+    checksum_payload = json.loads(checksum_path.read_text(encoding="utf-8"))
+    mismatches = []
+    for relative, expected in checksum_payload["files"].items():
+        path = run_root / relative
+        if not path.is_file() or _sha256(path) != expected:
+            mismatches.append(relative)
+    manifest = json.loads((run_root / "run_manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("formal_result") is not False:
+        mismatches.append("run_manifest.json:formal_result")
+    for field in ("paid_api_calls", "deepeval_calls", "remote_embedding_calls"):
+        if manifest.get(field) != 0:
+            mismatches.append(f"run_manifest.json:{field}")
+    if mismatches:
+        raise ValueError(f"method artifact verification failed: {mismatches}")
+    return {
+        "status": "VERIFIED",
+        "run_root": run_root.as_posix(),
+        "file_count": len(checksum_payload["files"]),
+        "result_hash": manifest["result_hash"],
+        "formal_result": manifest["formal_result"],
+        "paid_api_calls": manifest["paid_api_calls"],
+        "deepeval_calls": manifest["deepeval_calls"],
+        "remote_embedding_calls": manifest["remote_embedding_calls"],
+    }
 
 
 def _mode_validation(connection: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -227,12 +270,36 @@ def _reverification_validation(connection: Any) -> tuple[list[dict[str, Any]], d
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", default=RUN_ID)
+    parser.add_argument(
+        "--output-root",
+        type=Path,
+        help="write the immutable run under this temporary root instead of the repository artifact",
+    )
+    parser.add_argument(
+        "--verify-existing",
+        action="store_true",
+        help="verify checksums and offline-call counters without regenerating",
+    )
+    parser.add_argument(
+        "--compare-to-canonical",
+        action="store_true",
+        help="require generated config, semantic result hash, and checksums to match the tracked run",
+    )
     args = parser.parse_args(argv)
     if args.run_id != RUN_ID:
         parser.error(f"the frozen v1 run ID is {RUN_ID}")
     if not offline_method_reproduction_enabled():
         raise RuntimeError(f"set {OFFLINE_METHOD_REPRODUCTION_ENV}=1 before running")
-    run_root = ARTIFACT_ROOT / "runs" / args.run_id
+    run_root = (
+        args.output_root.resolve() / args.run_id
+        if args.output_root
+        else ARTIFACT_ROOT / "runs" / args.run_id
+    )
+    if args.verify_existing:
+        print(json.dumps(_verify_existing(run_root), ensure_ascii=False, sort_keys=True))
+        return 0
+    if args.compare_to_canonical and not args.output_root:
+        parser.error("--compare-to-canonical requires --output-root")
     if run_root.exists():
         raise FileExistsError("method reproduction artifacts are immutable and already exist")
     run_root.mkdir(parents=True, exist_ok=False)
@@ -362,6 +429,29 @@ def main(argv: list[str] | None = None) -> int:
             "files": {item.name: _sha256(item) for item in checksum_targets},
         },
     )
+    comparison = None
+    if args.compare_to_canonical:
+        canonical_root = ARTIFACT_ROOT / "runs" / args.run_id
+        canonical_manifest = json.loads(
+            (canonical_root / "run_manifest.json").read_text(encoding="utf-8")
+        )
+        canonical_config = json.loads(
+            (canonical_root / "method_config.json").read_text(encoding="utf-8")
+        )
+        generated_checksums = json.loads(
+            (run_root / "checksums.json").read_text(encoding="utf-8")
+        )
+        canonical_checksums = json.loads(
+            (canonical_root / "checksums.json").read_text(encoding="utf-8")
+        )
+        comparison = {
+            "same_config": method_config == canonical_config,
+            "same_semantic_result_hash": manifest["result_hash"]
+            == canonical_manifest["result_hash"],
+            "same_file_checksums": generated_checksums == canonical_checksums,
+        }
+        if not all(comparison.values()):
+            raise ValueError(f"canonical method comparison failed: {comparison}")
     print(
         json.dumps(
             {
@@ -374,6 +464,8 @@ def main(argv: list[str] | None = None) -> int:
                 "incremental_full_agreement": reverification_summary[
                     "incremental_full_agreement"
                 ],
+                "canonical_comparison": comparison,
+                "output_root": run_root.as_posix(),
             },
             ensure_ascii=False,
             sort_keys=True,

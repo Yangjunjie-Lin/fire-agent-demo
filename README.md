@@ -1,5 +1,28 @@
 # Fire Emergency Agent Research Prototype
 
+## Editable research installation
+
+Python 3.12 is the frozen CI version. From the repository root:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+No manual `PYTHONPATH` is required after installation. Offline A-CHAM evidence
+can be verified without modifying its immutable run:
+
+```bash
+set FIREAGENT_OFFLINE_METHOD_REPRODUCTION=1
+python scripts/a_cham/run_method_reproduction_v1.py --verify-existing
+python -m fire_agent_demo.benchmarks.dap_bench --help
+pytest -q
+```
+
+For a clean semantic reproduction, pass `--output-root` to a temporary empty
+directory together with `--compare-to-canonical`. The command never overwrites
+the tracked canonical artifact. Phase A prohibits paid APIs, DeepEval Judge,
+remote embeddings, and real-world execution.
+
 Canonical Architecture Consolidation aligns the physical runtime, shared infrastructure,
 external control planes, contracts, tests, and documentation with the frozen
 authority chain. It remains development evidence only; real-world automatic
