@@ -65,6 +65,25 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _semantic_file_checksums(root: Path) -> dict[str, str]:
+    """Hash JSON content independent of the platform newline convention."""
+
+    checksums: dict[str, str] = {}
+    for path in sorted(item for item in root.iterdir() if item.name != "checksums.json"):
+        if path.suffix == ".jsonl":
+            payload = "\n".join(
+                _json(json.loads(line))
+                for line in path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            )
+        elif path.suffix == ".json":
+            payload = _json(json.loads(path.read_text(encoding="utf-8")))
+        else:
+            payload = path.read_bytes().hex()
+        checksums[path.name] = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    return checksums
+
+
 def _verify_existing(run_root: Path) -> dict[str, Any]:
     checksum_path = run_root / "checksums.json"
     if not checksum_path.is_file():
@@ -448,9 +467,16 @@ def main(argv: list[str] | None = None) -> int:
             "same_config": method_config == canonical_config,
             "same_semantic_result_hash": manifest["result_hash"]
             == canonical_manifest["result_hash"],
+            "same_semantic_file_checksums": _semantic_file_checksums(run_root)
+            == _semantic_file_checksums(canonical_root),
             "same_file_checksums": generated_checksums == canonical_checksums,
         }
-        if not all(comparison.values()):
+        required = (
+            comparison["same_config"]
+            and comparison["same_semantic_result_hash"]
+            and comparison["same_semantic_file_checksums"]
+        )
+        if not required:
             raise ValueError(f"canonical method comparison failed: {comparison}")
     print(
         json.dumps(

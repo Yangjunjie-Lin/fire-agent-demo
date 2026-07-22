@@ -25,11 +25,13 @@ dependencies = [
   "PyYAML>=6.0,<7",
   "rapidocr-onnxruntime>=1.4,<2",
   "Scrapy>=2.13,<3",
+  "scipy>=1.12,<2",
   "streamlit>=1.36,<2",
 ]
 
 [project.optional-dependencies]
 dev = [
+  "deepeval==4.1.0",
   "pytest>=8,<9",
   "pytest-asyncio>=0.23,<1",
   "pytest-cov>=5,<7",

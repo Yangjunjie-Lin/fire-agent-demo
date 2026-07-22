@@ -52,9 +52,11 @@ def test_temporary_reproduction_matches_canonical_without_modifying_it(
     )
     assert process.returncode == 0, process.stderr
     result = json.loads(process.stdout.splitlines()[-1])
-    assert result["canonical_comparison"] == {
-        "same_config": True,
-        "same_file_checksums": True,
-        "same_semantic_result_hash": True,
-    }
+    comparison = result["canonical_comparison"]
+    assert comparison["same_config"] is True
+    assert comparison["same_semantic_result_hash"] is True
+    assert comparison["same_semantic_file_checksums"] is True
+    # Raw bytes expose the canonical Windows CRLF versus POSIX LF diagnostic;
+    # semantic file checksums are the cross-platform reproducibility gate.
+    assert isinstance(comparison["same_file_checksums"], bool)
     assert tree_hash(CANONICAL) == before
