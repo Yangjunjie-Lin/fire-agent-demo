@@ -132,6 +132,47 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def aggregate_bundle_sha256(bundle_dir: Path) -> str:
+    """Compute the cross-repository aggregate over non-detached bundle files."""
+
+    files: list[dict[str, Any]] = []
+    for path in bundle_dir.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in {
+            ".json",
+            ".jsonl",
+            ".yaml",
+            ".yml",
+            ".txt",
+            ".csv",
+            ".tsv",
+            ".md",
+            ".xml",
+            ".ttl",
+            ".nt",
+            ".parquet",
+            ".npy",
+            ".npz",
+        }:
+            continue
+        relative = path.relative_to(bundle_dir).as_posix()
+        if relative.lower() == "manifest.json":
+            continue
+        files.append(
+            {
+                "path": relative,
+                "size": path.stat().st_size,
+                "sha256": sha256_file(path),
+            }
+        )
+    canonical = json.dumps(
+        sorted(files, key=lambda item: item["path"]),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
 def opaque_public_case_id(index: int) -> str:
     return f"FBPUB_{index:06d}"
 
@@ -431,7 +472,7 @@ def export_runner_bundle(
         output_dir / "resource_access_policy.json",
         build_resource_policy(resource_track=resource_track),
     )
-    write_manifest(
+    manifest = write_manifest(
         output_dir,
         bundle_type="runner",
         case_count=len(runner_cases),
@@ -450,6 +491,23 @@ def export_runner_bundle(
             "opaque_case_ids": True,
         },
     )
+    # Keep the historical manifest.json as the authoritative loader entrypoint,
+    # while also emitting the explicit names used by cross-repository audit
+    # tooling.  The detached manifest is excluded from the aggregate so adding
+    # the producer checksum cannot create a circular checksum dependency.
+    write_json(output_dir / "bundle_manifest.json", manifest)
+    write_json(
+        output_dir / "checksum_manifest.json",
+        {
+            "schema_version": SCHEMA_VERSION,
+            "bundle_id": manifest["bundle_id"],
+            "files": manifest["checksums"],
+        },
+    )
+    aggregate = aggregate_bundle_sha256(output_dir)
+    manifest["aggregate_bundle_sha256"] = aggregate
+    manifest["bundle_checksum"] = aggregate
+    write_json(output_dir / "manifest.json", manifest)
     return {"id_map": id_map, "split": split, "runner_cases": runner_cases}
 
 

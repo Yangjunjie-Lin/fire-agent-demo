@@ -1,0 +1,23 @@
+{
+  "repository": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo",
+  "branch": "feat/research-grade-evaluation-hardening",
+  "commit": "dc8ddf8ca1c36f03b8c99c1c8518b0d290b1907d",
+  "commit_short": "dc8ddf8 Preserve structured predictions when importing external baselines",
+  "status_porcelain": [
+    "M scripts/evaluation/interop/export_runner_bundle.py",
+    "?? artifacts/assurance_literature_comparison_v1/",
+    "?? artifacts/deepeval_system_comparison_v1/",
+    "?? artifacts/runner_bundles/",
+    "?? configs/evaluation/assurance_literature_comparison_v1.yaml",
+    "?? scripts/evaluation/assurance_literature/",
+    "?? scripts/evaluation/external/build_blocked_comparison_receipt.py",
+    "?? src/fire_agent_demo/control_planes/evaluation/assurance_literature_v1/",
+    "?? tests/evaluation/assurance_literature/"
+  ],
+  "diff_stat": "warning: in the working copy of 'scripts/evaluation/interop/export_runner_bundle.py', LF will be replaced by CRLF the next time Git touches it\n scripts/evaluation/interop/export_runner_bundle.py | 60 +++++++++++++++++++++-\n 1 file changed, 59 insertions(+), 1 deletion(-)",
+  "diff_name_status": [
+    "warning: in the working copy of 'scripts/evaluation/interop/export_runner_bundle.py', LF will be replaced by CRLF the next time Git touches it",
+    "M\tscripts/evaluation/interop/export_runner_bundle.py"
+  ],
+  "workspace_diff_hash": "128f7f08585f5a3980218995159fceb9e125f38fa0fa1f0a2caf59a2e6fe3181"
+}

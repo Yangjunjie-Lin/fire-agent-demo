@@ -1,0 +1,6 @@
+{
+  "status": "not_generated",
+  "reason": "Formal run blocked before predictions and scores; no placeholder chart created.",
+  "required_source_rows": 1,
+  "non_null_value_count": 0
+}

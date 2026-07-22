@@ -1,0 +1,10 @@
+coverage,method_id,quality,runtime_ms
+0.23529411764705882,generic_tms,1.0,
+0.2647058823529412,generic_atms,1.0,
+0.3235294117647059,action_atms,1.0,
+0.29411764705882354,priar_validation_repair,1.0,
+0.17647058823529413,optimal_stable_plan_repair,1.0,
+0.23529411764705882,entrust_dynamic_assurance_case,1.0,
+0.3125,blackbox_simplex_rta,1.0,
+0.17647058823529413,incremental_proof_reuse,1.0,
+0.25,verification_aware_planner,1.0,

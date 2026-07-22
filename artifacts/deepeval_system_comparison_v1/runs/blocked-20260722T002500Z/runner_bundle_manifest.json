@@ -1,0 +1,11 @@
+{
+  "bundle_path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo\\artifacts\\runner_bundles\\fireagent_external_comparison_v1\\20260722T001059Z\\runner",
+  "bundle_id": "runner_test_public_firebench-interop-v1",
+  "producer_commit": "dc8ddf8ca1c36f03b8c99c1c8518b0d290b1907d",
+  "case_count": 12,
+  "input_cases_sha256": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+  "prediction_schema_sha256": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+  "aggregate_bundle_sha256": "da6a543797141520b54a38466a81534cb94ce52fb96c9b8f85ac8aca6c53293b",
+  "producer_declared_checksum": "da6a543797141520b54a38466a81534cb94ce52fb96c9b8f85ac8aca6c53293b",
+  "no_gold_labels": true
+}

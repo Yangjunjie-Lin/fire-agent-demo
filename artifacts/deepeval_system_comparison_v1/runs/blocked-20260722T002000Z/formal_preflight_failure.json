@@ -1,0 +1,14 @@
+{
+  "execution_stage": "formal",
+  "run_id": "20260722T081218_b3cb4e49",
+  "stage": "method_config_validation",
+  "method_id": null,
+  "error_type": "FormalRunFailed",
+  "error_message": "Formal manifest validation failed:\n- formal manifest requires explicit freeze_manifest.\n- formal validation requires freeze_status=frozen (got 'provisional').\n- formal validation requires freeze_manifest path.\n- Formal comparison suite requires non-placeholder Runner Bundle path.\n- formal comparison suite requires explicit comparison_suite_methods.\n- comparison_suite_methods must be exactly ['direct_llm', 'bm25_rag', 'dense_rag', 'hybrid_rag', 'ekell_style_controlled_shared_llm'] (got [])\n- comparison_suite_methods missing required methods: ['direct_llm', 'bm25_rag', 'dense_rag', 'hybrid_rag', 'ekell_style_controlled_shared_llm'].\n- ekell_style_controlled_shared_llm merged config: Formal E-KELL requires ekell_vector.model_version (non-placeholder).\n- dense_rag merged config: Formal Dense RAG requires dense_rag.model_version (non-placeholder).\n- hybrid_rag merged config: Formal Hybrid RAG requires dense model_version (non-placeholder).\n- hybrid_rag/dense_rag identity: Formal Hybrid RAG requires dense model_version (non-placeholder).\n- Required comparison suite method entry disabled: dense_rag.\n- Required comparison suite method entry disabled: hybrid_rag.",
+  "temporary_artifacts_path": null,
+  "formal_outputs_published": false,
+  "rollback_attempted": false,
+  "rollback_succeeded": false,
+  "rollback_errors": [],
+  "failure_summary_path": null
+}

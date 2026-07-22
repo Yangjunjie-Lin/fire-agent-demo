@@ -1,0 +1,30 @@
+{
+  "schema_version": "firebench-interop-v1",
+  "bundle_type": "runner",
+  "bundle_id": "runner_test_public_firebench-interop-v1",
+  "created_at": "2026-07-22T00:11:01.757025+00:00",
+  "case_count": 12,
+  "split": "test_public",
+  "source_commit_sha": "dc8ddf8ca1c36f03b8c99c1c8518b0d290b1907d",
+  "source_tree_clean_at_start": false,
+  "no_gold_labels": true,
+  "evaluation_track": "A_shared_outcome",
+  "resource_track": "closed_book",
+  "opaque_case_ids": true,
+  "files": {
+    "input_cases": "input_cases.jsonl",
+    "corpus_manifest": "corpus_manifest.json",
+    "prediction_schema": "prediction_schema.json",
+    "experiment_config": "experiment_config.json",
+    "resource_access_policy": "resource_access_policy.json"
+  },
+  "checksums": {
+    "input_cases.jsonl": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+    "corpus_manifest.json": "8f54b89c7c377435c6701602b5639d890c1513beb4d4b425a12eee799028b3a7",
+    "prediction_schema.json": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+    "experiment_config.json": "1dd58f37177ec6141afa477b3c70d9f908ec82fc9ec02eddefa2bae95c3f4c69",
+    "resource_access_policy.json": "d89d3147bd69de8fb3ac5af244faa39b07d4e788eb382985d95eed88bf56c115"
+  },
+  "aggregate_bundle_sha256": "da6a543797141520b54a38466a81534cb94ce52fb96c9b8f85ac8aca6c53293b",
+  "bundle_checksum": "da6a543797141520b54a38466a81534cb94ce52fb96c9b8f85ac8aca6c53293b"
+}

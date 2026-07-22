@@ -1,0 +1,21 @@
+{
+  "agent_probe": {
+    "path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo\\outputs\\evaluation\\internal\\capabilities\\agent_probe_live_20260722.json",
+    "status": "supported",
+    "requests_sent": 1,
+    "requests_completed": 1,
+    "model": "gpt-5.6-sol",
+    "provider_id": "ainsv_openai_proxy"
+  },
+  "judge_probe": {
+    "path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo\\outputs\\evaluation\\external\\deepeval\\capabilities\\judge_probe_live_20260722.json",
+    "status": "both_protocols_unresolved",
+    "requests_sent": 2,
+    "requests_completed": 0,
+    "requests_failed": 2,
+    "model": "claude-sonnet-4-5",
+    "provider_id": "ainsv_anthropic_proxy",
+    "real_judge_used": false,
+    "reason": "no protocol produced a valid Judge response"
+  }
+}
