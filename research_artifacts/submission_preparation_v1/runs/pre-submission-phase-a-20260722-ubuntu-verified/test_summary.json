@@ -1,0 +1,24 @@
+{
+  "compileall": "PASS",
+  "control_full_regression": {
+    "duration_seconds": 585.68,
+    "environment": "Windows control run",
+    "status": "PASS",
+    "summary": "Windows full regression: 2087 passed, 8 skipped, 6 warnings"
+  },
+  "focused_tests": {
+    "duration_seconds": 82.47,
+    "status": "PASS",
+    "summary": "Ubuntu clean editable install; 411 strict-offline research-focused tests passed; scoped Ruff and compileall passed"
+  },
+  "full_regression": {
+    "duration_seconds": 1804.047,
+    "status": "TIMEOUT",
+    "summary": "Ubuntu 24.04 WSL full pytest exceeded the frozen 1800-second timeout; exit code 124; no PASS claimed",
+    "timeout_seconds": 1800
+  },
+  "repository_wide_ruff_baseline": "FAIL (579 pre-existing findings outside the Phase A scope)",
+  "ruff": "PASS",
+  "ruff_scope": "A-CHAM, DAP-Bench, expert package, and submission-readiness paths",
+  "test_environment": "Ubuntu 24.04 WSL clean-install primary; Windows control"
+}

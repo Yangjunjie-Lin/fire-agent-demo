@@ -1,0 +1,9 @@
+{
+  "FIREAGENT_OFFLINE_METHOD_REPRODUCTION": "1",
+  "architecture": "AMD64",
+  "implementation": "CPython",
+  "network_transport_policy": "FAIL_FAST",
+  "operating_system": "Windows",
+  "python": "3.12.6",
+  "timezone": "Asia/Shanghai (declared project context)"
+}

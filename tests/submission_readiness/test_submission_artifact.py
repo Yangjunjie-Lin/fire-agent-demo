@@ -15,6 +15,7 @@ RUN = (
     / "runs"
     / "pre-submission-phase-a-20260722"
 )
+UBUNTU_RUN = RUN.parent / "pre-submission-phase-a-20260722-ubuntu-verified"
 REQUIRED_FILES = {
     "run_manifest.json",
     "environment.json",
@@ -60,6 +61,18 @@ def test_submission_artifact_checksums_are_valid() -> None:
     result = validate_checksums(ROOT, require_submission=True)
     assert result["status"] == "PASS", result["errors"]
     assert result["submission_checksum_status"] == "PASS"
+    assert result["submission_runs_checked"] == 2
+
+
+def test_ubuntu_verified_run_records_timeout_without_downgrading_readiness() -> None:
+    manifest = json.loads((UBUNTU_RUN / "run_manifest.json").read_text(encoding="utf-8"))
+    summary = json.loads((UBUNTU_RUN / "test_summary.json").read_text(encoding="utf-8"))
+    assert manifest["DEVELOP_PR_READY"] is True
+    assert manifest["METHOD_IMPLEMENTATION_READY"] is True
+    assert manifest["MAIN_RELEASE_READY"] is False
+    assert summary["full_regression"]["status"] == "TIMEOUT"
+    assert summary["control_full_regression"]["status"] == "PASS"
+    assert summary["focused_tests"]["status"] == "PASS"
 
 
 def test_phase_a_paths_have_no_security_or_portability_findings() -> None:
