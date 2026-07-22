@@ -171,6 +171,10 @@ class OpenAICompatibleChatClient:
             client_args["default_headers"] = dict(config.extra_headers)
         if http_client is not None:
             client_args["http_client"] = http_client
+        # Preserve an explicitly injected client for the SDK-header 403
+        # compatibility retry.  Replacing it with a fresh client would escape
+        # MockTransport/offline isolation and could emit an unintended request.
+        self._http_client = http_client
         self.client = sync_client or OpenAI(**client_args)
         async_args = dict(client_args)
         async_args.pop("http_client", None)
@@ -310,8 +314,11 @@ class OpenAICompatibleChatClient:
         )
         for attempt in range(self.config.max_retries + 1):
             try:
-                with httpx.Client(timeout=timeout) as client:
-                    response = client.post(url, headers=headers, json=body)
+                if self._http_client is not None:
+                    response = self._http_client.post(url, headers=headers, json=body)
+                else:
+                    with httpx.Client(timeout=timeout) as client:
+                        response = client.post(url, headers=headers, json=body)
                 if response.status_code == 429 or response.status_code >= 500:
                     response.raise_for_status()
                 break

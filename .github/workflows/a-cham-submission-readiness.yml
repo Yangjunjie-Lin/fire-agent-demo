@@ -14,7 +14,6 @@ concurrency:
 
 env:
   FIREAGENT_OFFLINE_METHOD_REPRODUCTION: "1"
-  FIRE_AGENT_E2E_NETWORK_LLM_DISABLED: "1"
   DEEPEVAL_TELEMETRY_OPT_OUT: "1"
   ERROR_REPORTING: "0"
   OPENAI_API_KEY: ""
@@ -123,5 +122,12 @@ jobs:
           python-version: "3.12"
       - name: Editable install
         run: python -m pip install -e ".[dev]"
+      - name: Offline transport prohibition
+        run: pytest -q tests/submission_readiness/test_offline_transport_prohibition.py
       - name: Full pytest regression
+        # The full suite contains injected/mock transport contract tests. They
+        # require the process-wide reproduction guard to be disabled, while
+        # all credentials remain blank and no real transport is constructed.
+        env:
+          FIREAGENT_OFFLINE_METHOD_REPRODUCTION: "0"
         run: pytest -q
