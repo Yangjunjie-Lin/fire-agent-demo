@@ -32,6 +32,11 @@ DeepEval checkpoint, paper freeze, and expert-validation package.
 
 - Full regression: **PASS**, 2,087 passed, 8 skipped, 6 warnings in 585.68 s.
 - Strict-offline focused gate: **PASS**, 408 passed in 48.21 s.
+- Ubuntu 24.04 clean editable install: **PASS**, Python 3.12.3.
+- Ubuntu research-scope Ruff and compileall: **PASS**.
+- Ubuntu strict-offline focused gate: **PASS**, 411 passed in 82.47 s.
+- Ubuntu full regression: **TIMEOUT**, terminated at the frozen 1,800 s
+  timeout (1,804 s wall time); no PASS result is claimed.
 - Architecture ownership: **PASS**, 2 passed in 11.42 s.
 - Research-scope Ruff: **PASS**.
 - Compileall: **PASS**.

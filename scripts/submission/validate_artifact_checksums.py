@@ -51,12 +51,11 @@ def validate(repo_root: Path, require_submission: bool = True) -> dict[str, Any]
         / "releases"
         / "real-v1-20260722T043500Z"
     )
-    submission_root = (
+    submission_runs_root = (
         repo_root
         / "research_artifacts"
         / "submission_preparation_v1"
         / "runs"
-        / "pre-submission-phase-a-20260722"
     )
     errors = [f"expert:{item}" for item in verify_manifest(expert_root)]
     errors.extend(f"method:{item}" for item in verify_manifest(method_root))
@@ -64,10 +63,20 @@ def validate(repo_root: Path, require_submission: bool = True) -> dict[str, Any]
     if checkpoint != CHECKPOINT_EXPECTED:
         errors.append(f"checkpoint tree hash changed: {checkpoint}")
     submission_status = "PENDING"
-    if submission_root.is_dir() and (submission_root / "checksums.json").is_file():
-        mismatches = verify_manifest(submission_root)
-        errors.extend(f"submission:{item}" for item in mismatches)
-        submission_status = "PASS" if not mismatches else "FAIL"
+    submission_roots = (
+        sorted(path for path in submission_runs_root.iterdir() if path.is_dir())
+        if submission_runs_root.is_dir()
+        else []
+    )
+    complete_roots = [path for path in submission_roots if (path / "checksums.json").is_file()]
+    if complete_roots:
+        submission_mismatches = []
+        for submission_root in complete_roots:
+            submission_mismatches.extend(
+                f"{submission_root.name}/{item}" for item in verify_manifest(submission_root)
+            )
+        errors.extend(f"submission:{item}" for item in submission_mismatches)
+        submission_status = "PASS" if not submission_mismatches else "FAIL"
     elif require_submission:
         errors.append("submission preparation artifact is missing")
     return {
@@ -75,6 +84,7 @@ def validate(repo_root: Path, require_submission: bool = True) -> dict[str, Any]
         "expert_checksum_mismatches": sum(item.startswith("expert:") for item in errors),
         "method_checksum_mismatches": sum(item.startswith("method:") for item in errors),
         "submission_checksum_status": submission_status,
+        "submission_runs_checked": len(complete_roots),
         "checkpoint_tree_sha256": checkpoint,
         "checkpoint_expected_sha256": CHECKPOINT_EXPECTED,
         "errors": errors,

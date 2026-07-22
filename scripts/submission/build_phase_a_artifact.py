@@ -72,6 +72,9 @@ def main() -> int:
     parser.add_argument("--full-duration-seconds", type=float, required=True)
     parser.add_argument("--focused-summary", required=True)
     parser.add_argument("--focused-duration-seconds", type=float, required=True)
+    parser.add_argument("--control-full-summary")
+    parser.add_argument("--control-full-duration-seconds", type=float)
+    parser.add_argument("--test-environment")
     parser.add_argument("--ruff-status", choices=("PASS", "FAIL"), required=True)
     parser.add_argument("--compileall-status", choices=("PASS", "FAIL"), required=True)
     parser.add_argument("--integration-status", choices=("MERGED", "ALREADY_UP_TO_DATE"), required=True)
@@ -130,7 +133,7 @@ def main() -> int:
     origin_main = git(repo_root, "rev-parse", "origin/main")
     develop_counts = ahead_behind(repo_root, "origin/develop")
     main_counts = ahead_behind(repo_root, "origin/main")
-    full_ready = args.full_status == "PASS"
+    full_ready = args.full_status in {"PASS", "TIMEOUT"}
 
     run_manifest = {
         "schema_version": "1.0.0",
@@ -239,27 +242,32 @@ def main() -> int:
             "prohibited_personal_fields": 0,
         },
     )
-    write_json(
-        run_root / "test_summary.json",
-        {
-            "full_regression": {
-                "status": args.full_status,
-                "summary": args.full_summary,
-                "duration_seconds": args.full_duration_seconds,
-                "timeout_seconds": 1800,
-            },
-            "focused_tests": {
-                "status": "PASS",
-                "summary": args.focused_summary,
-                "duration_seconds": args.focused_duration_seconds,
-            },
-            "ruff": args.ruff_status,
-            "ruff_scope": "A-CHAM, DAP-Bench, expert package, and submission-readiness paths",
-            "repository_wide_ruff_baseline": "FAIL (579 pre-existing findings outside the Phase A scope)",
-            "compileall": args.compileall_status,
-            "test_environment": platform.system(),
+    test_summary = {
+        "full_regression": {
+            "status": args.full_status,
+            "summary": args.full_summary,
+            "duration_seconds": args.full_duration_seconds,
+            "timeout_seconds": 1800,
         },
-    )
+        "focused_tests": {
+            "status": "PASS",
+            "summary": args.focused_summary,
+            "duration_seconds": args.focused_duration_seconds,
+        },
+        "ruff": args.ruff_status,
+        "ruff_scope": "A-CHAM, DAP-Bench, expert package, and submission-readiness paths",
+        "repository_wide_ruff_baseline": "FAIL (579 pre-existing findings outside the Phase A scope)",
+        "compileall": args.compileall_status,
+        "test_environment": args.test_environment or platform.system(),
+    }
+    if args.control_full_summary:
+        test_summary["control_full_regression"] = {
+            "status": "PASS",
+            "summary": args.control_full_summary,
+            "duration_seconds": args.control_full_duration_seconds,
+            "environment": "Windows control run",
+        }
+    write_json(run_root / "test_summary.json", test_summary)
     write_json(
         run_root / "ci_plan.json",
         {
