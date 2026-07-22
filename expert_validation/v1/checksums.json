@@ -1,0 +1,26 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "adjudication_protocol.md": "9c40f1822da66c0d7aa607df245bdfb8ebd81eb447f754af05b4bcc885ffc280",
+    "annotation_form_annotator_a.xlsx": "baf01a4a57a066bb758c8d08c3bb712baff9a0b9366240cd39eba4ece4ede033",
+    "annotation_form_annotator_b.xlsx": "5c18ec0b6f97d34c3010bd89c4460acca85f722d361298aa113b4a6108e4bcfb",
+    "annotation_guideline.md": "bc0291ac07f4f37797130686d943558c2bf45e51bf73bc56f4c8d2f13dd985db",
+    "annotation_schema.json": "830be66cf7b808652455a4db943800ef3ad03440c9562bfbb13755e753baf8d9",
+    "annotation_schema.md": "4d4379f5f7f67c6a7da09cd55921f13954e5a78c5bbc8c69e14073bfb692116c",
+    "blind_packet_annotator_a.jsonl": "7c34e05fc10be0bbdfc0d0078217afe37e6b9a2b100b433c069f954ccbef5298",
+    "blind_packet_annotator_b.jsonl": "fa8e8dc81c2196335c43ce46217d0151224e6193cbbc46d429919fe5ef7c1fb4",
+    "frozen_case_manifest.json": "7671ac99399d9a050ab0baa98afc71db71db9a64c3bae48a7627db865f14c22d",
+    "sampling_protocol.md": "0750ce245a25895543e631c8590540235f511b28741825bebfac9e74e351bd9b",
+    "sampling_report.json": "da1499fcaec90d7b089924ec9314f079739cb6064dde629d1308b3476e89ed09",
+    "scripts/adjudicate_annotations.py": "106f4b4cda34af1c6bf4b6ea13d595dd6cd0c9f3df0ed8edfd55a0ea33fbbb14",
+    "scripts/build_annotation_forms.mjs": "100cad59fcb6fef337600f951ae1a5a4df28a60633313a8aac809f34fe30b164",
+    "scripts/build_frozen_package.py": "3f3b6bd717c0f4e2236649e0bd8ab1e418badd191ce957f2e4abc4b36699502b",
+    "scripts/compute_inter_annotator_agreement.py": "3defcbf9c7b55a1fc128f81b1c142984d51b66e9b1502e0970fa544f3eba2a08",
+    "scripts/export_adjudicated_gold.py": "c44b1be6353bb41a4456d622349cce2e9555449592f4714b07e3e7d70f2d594b",
+    "scripts/freeze_package.py": "c31ca862c763e7541dbf1cb9f3f59659f3202adb8d8cd32c8a49588001d8e840",
+    "scripts/validate_annotation_packet.py": "a49e31253f78c723c823f3e905f4d83995a42a6f6d9abbac90e9c4187cbbd877",
+    "scripts/validate_completed_annotations.py": "555d31f033a3cc247bb9c8bcd8544caad3dcc80c6af0c9ce690a87797625e281",
+    "terminology_guide.md": "90d263772cceca119c0987738eadcbe7c9a4fc4f168a253b763906e614bb6cf6"
+  },
+  "schema_version": "expert-package-checksums-v1"
+}

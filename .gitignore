@@ -97,6 +97,8 @@ data/processed/translation_cache/
 *.pdf
 *.docx
 *.xlsx
+!expert_validation/v1/annotation_form_annotator_a.xlsx
+!expert_validation/v1/annotation_form_annotator_b.xlsx
 *.pptx
 *.mp4
 *.mov

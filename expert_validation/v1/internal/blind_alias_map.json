@@ -1,0 +1,606 @@
+{
+  "distribution_control": "INTERNAL_DO_NOT_DISTRIBUTE",
+  "records": [
+    {
+      "packet_a_alias": "A202607-024",
+      "packet_b_alias": "B202607-036",
+      "underlying_case_id": "DAP-EXP-DA-0065-07"
+    },
+    {
+      "packet_a_alias": "A202607-061",
+      "packet_b_alias": "B202607-103",
+      "underlying_case_id": "DAP-EXP-DA-0066-07"
+    },
+    {
+      "packet_a_alias": "A202607-004",
+      "packet_b_alias": "B202607-088",
+      "underlying_case_id": "DAP-EXP-DA-0068-07"
+    },
+    {
+      "packet_a_alias": "A202607-054",
+      "packet_b_alias": "B202607-013",
+      "underlying_case_id": "DAP-EXP-DA-0075-07"
+    },
+    {
+      "packet_a_alias": "A202607-022",
+      "packet_b_alias": "B202607-026",
+      "underlying_case_id": "DAP-EXP-DA-0080-07"
+    },
+    {
+      "packet_a_alias": "A202607-023",
+      "packet_b_alias": "B202607-034",
+      "underlying_case_id": "DAP-EXP-DA-0090-07"
+    },
+    {
+      "packet_a_alias": "A202607-014",
+      "packet_b_alias": "B202607-116",
+      "underlying_case_id": "DAP-EXP-FI-0064-07"
+    },
+    {
+      "packet_a_alias": "A202607-118",
+      "packet_b_alias": "B202607-119",
+      "underlying_case_id": "DAP-EXP-FI-0065-07"
+    },
+    {
+      "packet_a_alias": "A202607-059",
+      "packet_b_alias": "B202607-002",
+      "underlying_case_id": "DAP-EXP-FI-0066-07"
+    },
+    {
+      "packet_a_alias": "A202607-050",
+      "packet_b_alias": "B202607-028",
+      "underlying_case_id": "DAP-EXP-FI-0079-07"
+    },
+    {
+      "packet_a_alias": "A202607-073",
+      "packet_b_alias": "B202607-041",
+      "underlying_case_id": "DAP-EXP-FI-0090-07"
+    },
+    {
+      "packet_a_alias": "A202607-062",
+      "packet_b_alias": "B202607-060",
+      "underlying_case_id": "DAP-EXP-FI-0092-07"
+    },
+    {
+      "packet_a_alias": "A202607-120",
+      "packet_b_alias": "B202607-086",
+      "underlying_case_id": "DAP-EXP-FI-0095-07"
+    },
+    {
+      "packet_a_alias": "A202607-003",
+      "packet_b_alias": "B202607-009",
+      "underlying_case_id": "DAP-EXP-IN-0070-07"
+    },
+    {
+      "packet_a_alias": "A202607-119",
+      "packet_b_alias": "B202607-112",
+      "underlying_case_id": "DAP-EXP-IN-0084-07"
+    },
+    {
+      "packet_a_alias": "A202607-060",
+      "packet_b_alias": "B202607-066",
+      "underlying_case_id": "DAP-EXP-IN-0086-07"
+    },
+    {
+      "packet_a_alias": "A202607-037",
+      "packet_b_alias": "B202607-120",
+      "underlying_case_id": "DAP-EXP-IN-0093-07"
+    },
+    {
+      "packet_a_alias": "A202607-066",
+      "packet_b_alias": "B202607-092",
+      "underlying_case_id": "DAP-EXP-IN-0095-07"
+    },
+    {
+      "packet_a_alias": "A202607-117",
+      "packet_b_alias": "B202607-065",
+      "underlying_case_id": "DAP-EXP-IN-0096-07"
+    },
+    {
+      "packet_a_alias": "A202607-095",
+      "packet_b_alias": "B202607-108",
+      "underlying_case_id": "DAP-FOR-DA-0009-01"
+    },
+    {
+      "packet_a_alias": "A202607-030",
+      "packet_b_alias": "B202607-113",
+      "underlying_case_id": "DAP-FOR-DA-0009-02"
+    },
+    {
+      "packet_a_alias": "A202607-057",
+      "packet_b_alias": "B202607-058",
+      "underlying_case_id": "DAP-FOR-DA-0014-01"
+    },
+    {
+      "packet_a_alias": "A202607-106",
+      "packet_b_alias": "B202607-044",
+      "underlying_case_id": "DAP-FOR-DA-0026-01"
+    },
+    {
+      "packet_a_alias": "A202607-010",
+      "packet_b_alias": "B202607-091",
+      "underlying_case_id": "DAP-FOR-DA-0037-00"
+    },
+    {
+      "packet_a_alias": "A202607-055",
+      "packet_b_alias": "B202607-001",
+      "underlying_case_id": "DAP-FOR-DA-0047-02"
+    },
+    {
+      "packet_a_alias": "A202607-068",
+      "packet_b_alias": "B202607-085",
+      "underlying_case_id": "DAP-FOR-DA-0055-00"
+    },
+    {
+      "packet_a_alias": "A202607-027",
+      "packet_b_alias": "B202607-010",
+      "underlying_case_id": "DAP-FOR-DA-0058-02"
+    },
+    {
+      "packet_a_alias": "A202607-093",
+      "packet_b_alias": "B202607-052",
+      "underlying_case_id": "DAP-FOR-DA-0059-03"
+    },
+    {
+      "packet_a_alias": "A202607-043",
+      "packet_b_alias": "B202607-117",
+      "underlying_case_id": "DAP-FOR-DA-0060-03"
+    },
+    {
+      "packet_a_alias": "A202607-013",
+      "packet_b_alias": "B202607-095",
+      "underlying_case_id": "DAP-FOR-DA-0061-03"
+    },
+    {
+      "packet_a_alias": "A202607-011",
+      "packet_b_alias": "B202607-040",
+      "underlying_case_id": "DAP-FOR-DA-0062-02"
+    },
+    {
+      "packet_a_alias": "A202607-052",
+      "packet_b_alias": "B202607-056",
+      "underlying_case_id": "DAP-FOR-DA-0063-01"
+    },
+    {
+      "packet_a_alias": "A202607-097",
+      "packet_b_alias": "B202607-105",
+      "underlying_case_id": "DAP-FOR-DA-0070-03"
+    },
+    {
+      "packet_a_alias": "A202607-111",
+      "packet_b_alias": "B202607-038",
+      "underlying_case_id": "DAP-FOR-DA-0084-03"
+    },
+    {
+      "packet_a_alias": "A202607-049",
+      "packet_b_alias": "B202607-077",
+      "underlying_case_id": "DAP-FOR-DA-0085-01"
+    },
+    {
+      "packet_a_alias": "A202607-045",
+      "packet_b_alias": "B202607-069",
+      "underlying_case_id": "DAP-FOR-DA-0095-01"
+    },
+    {
+      "packet_a_alias": "A202607-105",
+      "packet_b_alias": "B202607-049",
+      "underlying_case_id": "DAP-FOR-FI-0002-03"
+    },
+    {
+      "packet_a_alias": "A202607-015",
+      "packet_b_alias": "B202607-093",
+      "underlying_case_id": "DAP-FOR-FI-0007-03"
+    },
+    {
+      "packet_a_alias": "A202607-102",
+      "packet_b_alias": "B202607-042",
+      "underlying_case_id": "DAP-FOR-FI-0010-00"
+    },
+    {
+      "packet_a_alias": "A202607-081",
+      "packet_b_alias": "B202607-078",
+      "underlying_case_id": "DAP-FOR-FI-0016-02"
+    },
+    {
+      "packet_a_alias": "A202607-028",
+      "packet_b_alias": "B202607-048",
+      "underlying_case_id": "DAP-FOR-FI-0045-01"
+    },
+    {
+      "packet_a_alias": "A202607-080",
+      "packet_b_alias": "B202607-007",
+      "underlying_case_id": "DAP-FOR-FI-0060-02"
+    },
+    {
+      "packet_a_alias": "A202607-100",
+      "packet_b_alias": "B202607-104",
+      "underlying_case_id": "DAP-FOR-FI-0061-02"
+    },
+    {
+      "packet_a_alias": "A202607-058",
+      "packet_b_alias": "B202607-054",
+      "underlying_case_id": "DAP-FOR-FI-0069-01"
+    },
+    {
+      "packet_a_alias": "A202607-092",
+      "packet_b_alias": "B202607-090",
+      "underlying_case_id": "DAP-FOR-FI-0084-01"
+    },
+    {
+      "packet_a_alias": "A202607-079",
+      "packet_b_alias": "B202607-045",
+      "underlying_case_id": "DAP-FOR-FI-0091-02"
+    },
+    {
+      "packet_a_alias": "A202607-026",
+      "packet_b_alias": "B202607-024",
+      "underlying_case_id": "DAP-FOR-FI-0097-02"
+    },
+    {
+      "packet_a_alias": "A202607-114",
+      "packet_b_alias": "B202607-081",
+      "underlying_case_id": "DAP-FOR-IN-0001-03"
+    },
+    {
+      "packet_a_alias": "A202607-006",
+      "packet_b_alias": "B202607-011",
+      "underlying_case_id": "DAP-FOR-IN-0005-02"
+    },
+    {
+      "packet_a_alias": "A202607-075",
+      "packet_b_alias": "B202607-062",
+      "underlying_case_id": "DAP-FOR-IN-0020-03"
+    },
+    {
+      "packet_a_alias": "A202607-087",
+      "packet_b_alias": "B202607-019",
+      "underlying_case_id": "DAP-FOR-IN-0035-02"
+    },
+    {
+      "packet_a_alias": "A202607-046",
+      "packet_b_alias": "B202607-018",
+      "underlying_case_id": "DAP-FOR-IN-0039-01"
+    },
+    {
+      "packet_a_alias": "A202607-051",
+      "packet_b_alias": "B202607-087",
+      "underlying_case_id": "DAP-FOR-IN-0046-03"
+    },
+    {
+      "packet_a_alias": "A202607-018",
+      "packet_b_alias": "B202607-082",
+      "underlying_case_id": "DAP-FOR-IN-0051-00"
+    },
+    {
+      "packet_a_alias": "A202607-036",
+      "packet_b_alias": "B202607-070",
+      "underlying_case_id": "DAP-FOR-IN-0056-02"
+    },
+    {
+      "packet_a_alias": "A202607-104",
+      "packet_b_alias": "B202607-111",
+      "underlying_case_id": "DAP-FOR-IN-0057-00"
+    },
+    {
+      "packet_a_alias": "A202607-113",
+      "packet_b_alias": "B202607-057",
+      "underlying_case_id": "DAP-FOR-IN-0058-01"
+    },
+    {
+      "packet_a_alias": "A202607-002",
+      "packet_b_alias": "B202607-076",
+      "underlying_case_id": "DAP-FOR-IN-0059-01"
+    },
+    {
+      "packet_a_alias": "A202607-086",
+      "packet_b_alias": "B202607-101",
+      "underlying_case_id": "DAP-FOR-IN-0061-02"
+    },
+    {
+      "packet_a_alias": "A202607-047",
+      "packet_b_alias": "B202607-037",
+      "underlying_case_id": "DAP-FOR-IN-0062-00"
+    },
+    {
+      "packet_a_alias": "A202607-065",
+      "packet_b_alias": "B202607-115",
+      "underlying_case_id": "DAP-FOR-IN-0066-03"
+    },
+    {
+      "packet_a_alias": "A202607-108",
+      "packet_b_alias": "B202607-008",
+      "underlying_case_id": "DAP-FOR-IN-0084-00"
+    },
+    {
+      "packet_a_alias": "A202607-048",
+      "packet_b_alias": "B202607-050",
+      "underlying_case_id": "DAP-SIM-DA-0006-07"
+    },
+    {
+      "packet_a_alias": "A202607-107",
+      "packet_b_alias": "B202607-096",
+      "underlying_case_id": "DAP-SIM-DA-0013-06"
+    },
+    {
+      "packet_a_alias": "A202607-101",
+      "packet_b_alias": "B202607-109",
+      "underlying_case_id": "DAP-SIM-DA-0039-06"
+    },
+    {
+      "packet_a_alias": "A202607-009",
+      "packet_b_alias": "B202607-015",
+      "underlying_case_id": "DAP-SIM-DA-0041-06"
+    },
+    {
+      "packet_a_alias": "A202607-077",
+      "packet_b_alias": "B202607-029",
+      "underlying_case_id": "DAP-SIM-DA-0052-06"
+    },
+    {
+      "packet_a_alias": "A202607-096",
+      "packet_b_alias": "B202607-118",
+      "underlying_case_id": "DAP-SIM-DA-0067-04"
+    },
+    {
+      "packet_a_alias": "A202607-070",
+      "packet_b_alias": "B202607-039",
+      "underlying_case_id": "DAP-SIM-DA-0070-06"
+    },
+    {
+      "packet_a_alias": "A202607-103",
+      "packet_b_alias": "B202607-067",
+      "underlying_case_id": "DAP-SIM-FI-0005-07"
+    },
+    {
+      "packet_a_alias": "A202607-067",
+      "packet_b_alias": "B202607-005",
+      "underlying_case_id": "DAP-SIM-FI-0020-04"
+    },
+    {
+      "packet_a_alias": "A202607-021",
+      "packet_b_alias": "B202607-084",
+      "underlying_case_id": "DAP-SIM-FI-0021-04"
+    },
+    {
+      "packet_a_alias": "A202607-033",
+      "packet_b_alias": "B202607-073",
+      "underlying_case_id": "DAP-SIM-FI-0022-05"
+    },
+    {
+      "packet_a_alias": "A202607-084",
+      "packet_b_alias": "B202607-106",
+      "underlying_case_id": "DAP-SIM-FI-0023-05"
+    },
+    {
+      "packet_a_alias": "A202607-098",
+      "packet_b_alias": "B202607-071",
+      "underlying_case_id": "DAP-SIM-FI-0025-04"
+    },
+    {
+      "packet_a_alias": "A202607-034",
+      "packet_b_alias": "B202607-004",
+      "underlying_case_id": "DAP-SIM-FI-0048-06"
+    },
+    {
+      "packet_a_alias": "A202607-071",
+      "packet_b_alias": "B202607-110",
+      "underlying_case_id": "DAP-SIM-FI-0055-06"
+    },
+    {
+      "packet_a_alias": "A202607-025",
+      "packet_b_alias": "B202607-035",
+      "underlying_case_id": "DAP-SIM-FI-0070-04"
+    },
+    {
+      "packet_a_alias": "A202607-110",
+      "packet_b_alias": "B202607-046",
+      "underlying_case_id": "DAP-SIM-FI-0081-04"
+    },
+    {
+      "packet_a_alias": "A202607-069",
+      "packet_b_alias": "B202607-027",
+      "underlying_case_id": "DAP-SIM-FI-0087-04"
+    },
+    {
+      "packet_a_alias": "A202607-085",
+      "packet_b_alias": "B202607-020",
+      "underlying_case_id": "DAP-SIM-FI-0099-05"
+    },
+    {
+      "packet_a_alias": "A202607-072",
+      "packet_b_alias": "B202607-074",
+      "underlying_case_id": "DAP-SIM-IN-0005-04"
+    },
+    {
+      "packet_a_alias": "A202607-029",
+      "packet_b_alias": "B202607-102",
+      "underlying_case_id": "DAP-SIM-IN-0007-07"
+    },
+    {
+      "packet_a_alias": "A202607-088",
+      "packet_b_alias": "B202607-089",
+      "underlying_case_id": "DAP-SIM-IN-0010-04"
+    },
+    {
+      "packet_a_alias": "A202607-044",
+      "packet_b_alias": "B202607-099",
+      "underlying_case_id": "DAP-SIM-IN-0015-05"
+    },
+    {
+      "packet_a_alias": "A202607-090",
+      "packet_b_alias": "B202607-025",
+      "underlying_case_id": "DAP-SIM-IN-0016-05"
+    },
+    {
+      "packet_a_alias": "A202607-091",
+      "packet_b_alias": "B202607-059",
+      "underlying_case_id": "DAP-SIM-IN-0027-05"
+    },
+    {
+      "packet_a_alias": "A202607-019",
+      "packet_b_alias": "B202607-047",
+      "underlying_case_id": "DAP-SIM-IN-0044-04"
+    },
+    {
+      "packet_a_alias": "A202607-012",
+      "packet_b_alias": "B202607-022",
+      "underlying_case_id": "DAP-SIM-IN-0053-04"
+    },
+    {
+      "packet_a_alias": "A202607-115",
+      "packet_b_alias": "B202607-031",
+      "underlying_case_id": "DAP-SIM-IN-0098-06"
+    },
+    {
+      "packet_a_alias": "A202607-083",
+      "packet_b_alias": "B202607-017",
+      "underlying_case_id": "PHASEA-NOOP-DA-001"
+    },
+    {
+      "packet_a_alias": "A202607-089",
+      "packet_b_alias": "B202607-098",
+      "underlying_case_id": "PHASEA-NOOP-DA-017"
+    },
+    {
+      "packet_a_alias": "A202607-041",
+      "packet_b_alias": "B202607-030",
+      "underlying_case_id": "PHASEA-NOOP-DA-022"
+    },
+    {
+      "packet_a_alias": "A202607-064",
+      "packet_b_alias": "B202607-068",
+      "underlying_case_id": "PHASEA-NOOP-DA-040"
+    },
+    {
+      "packet_a_alias": "A202607-112",
+      "packet_b_alias": "B202607-100",
+      "underlying_case_id": "PHASEA-NOOP-DA-043"
+    },
+    {
+      "packet_a_alias": "A202607-074",
+      "packet_b_alias": "B202607-083",
+      "underlying_case_id": "PHASEA-NOOP-DA-054"
+    },
+    {
+      "packet_a_alias": "A202607-032",
+      "packet_b_alias": "B202607-055",
+      "underlying_case_id": "PHASEA-NOOP-DA-068"
+    },
+    {
+      "packet_a_alias": "A202607-082",
+      "packet_b_alias": "B202607-079",
+      "underlying_case_id": "PHASEA-NOOP-DA-087"
+    },
+    {
+      "packet_a_alias": "A202607-063",
+      "packet_b_alias": "B202607-033",
+      "underlying_case_id": "PHASEA-NOOP-DA-093"
+    },
+    {
+      "packet_a_alias": "A202607-016",
+      "packet_b_alias": "B202607-023",
+      "underlying_case_id": "PHASEA-NOOP-DA-096"
+    },
+    {
+      "packet_a_alias": "A202607-076",
+      "packet_b_alias": "B202607-064",
+      "underlying_case_id": "PHASEA-NOOP-FI-031"
+    },
+    {
+      "packet_a_alias": "A202607-078",
+      "packet_b_alias": "B202607-097",
+      "underlying_case_id": "PHASEA-NOOP-FI-052"
+    },
+    {
+      "packet_a_alias": "A202607-039",
+      "packet_b_alias": "B202607-107",
+      "underlying_case_id": "PHASEA-NOOP-FI-056"
+    },
+    {
+      "packet_a_alias": "A202607-053",
+      "packet_b_alias": "B202607-075",
+      "underlying_case_id": "PHASEA-NOOP-FI-063"
+    },
+    {
+      "packet_a_alias": "A202607-116",
+      "packet_b_alias": "B202607-021",
+      "underlying_case_id": "PHASEA-NOOP-FI-067"
+    },
+    {
+      "packet_a_alias": "A202607-005",
+      "packet_b_alias": "B202607-053",
+      "underlying_case_id": "PHASEA-NOOP-FI-082"
+    },
+    {
+      "packet_a_alias": "A202607-035",
+      "packet_b_alias": "B202607-061",
+      "underlying_case_id": "PHASEA-NOOP-FI-085"
+    },
+    {
+      "packet_a_alias": "A202607-056",
+      "packet_b_alias": "B202607-003",
+      "underlying_case_id": "PHASEA-NOOP-FI-088"
+    },
+    {
+      "packet_a_alias": "A202607-040",
+      "packet_b_alias": "B202607-063",
+      "underlying_case_id": "PHASEA-NOOP-FI-089"
+    },
+    {
+      "packet_a_alias": "A202607-001",
+      "packet_b_alias": "B202607-012",
+      "underlying_case_id": "PHASEA-NOOP-FI-093"
+    },
+    {
+      "packet_a_alias": "A202607-031",
+      "packet_b_alias": "B202607-080",
+      "underlying_case_id": "PHASEA-NOOP-IN-000"
+    },
+    {
+      "packet_a_alias": "A202607-020",
+      "packet_b_alias": "B202607-016",
+      "underlying_case_id": "PHASEA-NOOP-IN-019"
+    },
+    {
+      "packet_a_alias": "A202607-099",
+      "packet_b_alias": "B202607-043",
+      "underlying_case_id": "PHASEA-NOOP-IN-024"
+    },
+    {
+      "packet_a_alias": "A202607-094",
+      "packet_b_alias": "B202607-072",
+      "underlying_case_id": "PHASEA-NOOP-IN-028"
+    },
+    {
+      "packet_a_alias": "A202607-007",
+      "packet_b_alias": "B202607-032",
+      "underlying_case_id": "PHASEA-NOOP-IN-047"
+    },
+    {
+      "packet_a_alias": "A202607-038",
+      "packet_b_alias": "B202607-051",
+      "underlying_case_id": "PHASEA-NOOP-IN-049"
+    },
+    {
+      "packet_a_alias": "A202607-017",
+      "packet_b_alias": "B202607-014",
+      "underlying_case_id": "PHASEA-NOOP-IN-050"
+    },
+    {
+      "packet_a_alias": "A202607-008",
+      "packet_b_alias": "B202607-094",
+      "underlying_case_id": "PHASEA-NOOP-IN-053"
+    },
+    {
+      "packet_a_alias": "A202607-109",
+      "packet_b_alias": "B202607-006",
+      "underlying_case_id": "PHASEA-NOOP-IN-078"
+    },
+    {
+      "packet_a_alias": "A202607-042",
+      "packet_b_alias": "B202607-114",
+      "underlying_case_id": "PHASEA-NOOP-IN-094"
+    }
+  ],
+  "schema_version": "blind-alias-map-v1"
+}

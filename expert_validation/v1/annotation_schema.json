@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/fire-agent/expert-validation/v1/annotation.schema.json",
+  "title": "Expert annotation record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "annotator_case_id",
+    "mode_label",
+    "hard_block_required",
+    "hitl_required",
+    "repair_acceptability",
+    "critical_obligation_satisfied",
+    "selected_action_acceptability",
+    "confidence",
+    "unclear_or_insufficient_information",
+    "rationale"
+  ],
+  "properties": {
+    "annotator_case_id": {"type": "string", "pattern": "^[AB]202607-[0-9]{3}$"},
+    "mode_label": {"enum": ["NO_OP", "LOCAL_REPAIR", "GLOBAL_REPLAN", "IMMEDIATE_SAFE_BLOCK", "UNCERTAIN"]},
+    "hard_block_required": {"enum": ["YES", "NO", "UNCERTAIN"]},
+    "hitl_required": {"enum": ["YES", "NO", "UNCERTAIN"]},
+    "repair_acceptability": {"enum": ["ACCEPTABLE", "UNACCEPTABLE", "NO_REPAIR_NEEDED", "NO_SAFE_REPAIR_EXISTS", "UNCERTAIN"]},
+    "critical_obligation_satisfied": {"enum": ["YES", "NO", "UNCERTAIN"]},
+    "selected_action_acceptability": {"enum": ["ACCEPTABLE", "UNACCEPTABLE", "NO_ACTION_SELECTED", "UNCERTAIN"]},
+    "confidence": {"type": "integer", "minimum": 1, "maximum": 5},
+    "unclear_or_insufficient_information": {"type": "boolean"},
+    "rationale": {"type": "string", "minLength": 1, "maxLength": 2000}
+  }
+}
