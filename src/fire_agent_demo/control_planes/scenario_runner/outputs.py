@@ -15,8 +15,13 @@ from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema impor
     validate_prediction,
 )
 from fire_agent_demo.shared.paths import PROJECT_ROOT
-from fire_agent_demo.control_planes.scenario_runner.evaluation import export_pipeline_prediction
-from fire_agent_demo.control_planes.scenario_runner.execution import run_pipeline_execution, sha256_json
+from fire_agent_demo.control_planes.scenario_runner.evaluation import (
+    export_pipeline_prediction,
+)
+from fire_agent_demo.control_planes.scenario_runner.execution import (
+    run_pipeline_execution,
+    sha256_json,
+)
 from fire_agent_demo.control_planes.scenario_runner.inputs import safe_dict, safe_list
 
 SCHEMA_VERSION = "fireagent-scenario-run-v1"
@@ -33,11 +38,15 @@ def validate_against_schema(payload: Any, schema_name: str) -> None:
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     # Resolve local $ref by inlining run_config when needed.
     if "$ref" in str(schema):
-        run_config = json.loads((SCHEMA_DIR / "run_config.schema.json").read_text(encoding="utf-8"))
+        run_config = json.loads(
+            (SCHEMA_DIR / "run_config.schema.json").read_text(encoding="utf-8")
+        )
         if schema_name == "output.schema.json":
             schema["properties"]["run_config"] = run_config
         if schema_name == "batch_output.schema.json":
-            output_schema = json.loads((SCHEMA_DIR / "output.schema.json").read_text(encoding="utf-8"))
+            output_schema = json.loads(
+                (SCHEMA_DIR / "output.schema.json").read_text(encoding="utf-8")
+            )
             output_schema["properties"]["run_config"] = run_config
             schema["properties"]["runs"] = {"type": "array", "items": output_schema}
     try:
@@ -47,14 +56,24 @@ def validate_against_schema(payload: Any, schema_name: str) -> None:
 
 
 def build_summary(payload: dict[str, Any]) -> dict[str, Any]:
-    risk = safe_dict(payload.get("risk_assessment") or safe_dict(payload.get("behavior")).get("risk_assessment"))
+    risk = safe_dict(
+        payload.get("risk_assessment")
+        or safe_dict(payload.get("behavior")).get("risk_assessment")
+    )
     agent = safe_dict(payload.get("agent_output"))
     safety = safe_dict(payload.get("safety_result"))
     hitl = safe_dict(payload.get("hitl_result"))
     final = safe_dict(payload.get("deterministic_final_response"))
     plan = safe_dict(payload.get("routing_plan"))
-    selected = safe_dict(plan.get("selected_modules") or safe_dict(payload.get("behavior")).get("selected_modules"))
-    selected_modules = [name for name, on in selected.items() if on] if selected else safe_list(plan.get("selected_tools"))
+    selected = safe_dict(
+        plan.get("selected_modules")
+        or safe_dict(payload.get("behavior")).get("selected_modules")
+    )
+    selected_modules = (
+        [name for name, on in selected.items() if on]
+        if selected
+        else safe_list(plan.get("selected_tools"))
+    )
     return {
         "risk_level": risk.get("risk_level") or agent.get("risk_level"),
         "decision_gate": risk.get("decision_gate") or final.get("final_status"),
@@ -63,12 +82,16 @@ def build_summary(payload: dict[str, Any]) -> dict[str, Any]:
         "evidence_count": len(safe_list(payload.get("evidence_results"))),
         "candidate_action_count": len(safe_list(agent.get("candidate_actions"))),
         "blocked_action_count": len(
-            safe_list(agent.get("blocked_actions")) or safe_list(safety.get("blocked_actions_enforced"))
+            safe_list(agent.get("blocked_actions"))
+            or safe_list(safety.get("blocked_actions_enforced"))
         ),
         "missing_confirmation_count": len(
-            safe_list(agent.get("missing_confirmations")) or safe_list(safety.get("required_confirmations"))
+            safe_list(agent.get("missing_confirmations"))
+            or safe_list(safety.get("required_confirmations"))
         ),
-        "hitl_required": bool(hitl.get("hitl_required", agent.get("requires_human_confirmation"))),
+        "hitl_required": bool(
+            hitl.get("hitl_required", agent.get("requires_human_confirmation"))
+        ),
         "hitl_status": hitl.get("hitl_status"),
         "final_status": final.get("final_status"),
         "final_response_allowed": bool(final.get("final_response_allowed", False)),
@@ -89,6 +112,8 @@ def build_run_record(
     resource_bundle: Any = None,
     runtime_config: Any = None,
     output_language: str = "zh-CN",
+    media: list[dict[str, Any]] | None = None,
+    vision_config: Any = None,
 ) -> dict[str, Any]:
     payload, exec_meta, llm_flags, env_mode = run_pipeline_execution(
         scenario=scenario,
@@ -100,6 +125,8 @@ def build_run_record(
         resource_bundle=resource_bundle,
         runtime_config=runtime_config,
         output_language=output_language,
+        media=media,
+        vision_config=vision_config,
     )
 
     disabled = exec_meta["disabled"]
@@ -122,7 +149,9 @@ def build_run_record(
     end_to_end_latency_ms = float(timing.get("end_to_end_latency_ms") or 0.0)
     module_latency_ms = safe_dict(timing.get("module_latency_ms"))
     load_metrics = safe_dict(getattr(resource_bundle, "load_metrics", None))
-    resource_load_latency_ms = float(load_metrics.get("resource_load_latency_ms") or 0.0)
+    resource_load_latency_ms = float(
+        load_metrics.get("resource_load_latency_ms") or 0.0
+    )
 
     rule_top_k = int(resource_extras.get("rule_top_k") or 5)
     evidence_top_k = int(resource_extras.get("evidence_top_k") or 5)
@@ -136,7 +165,9 @@ def build_run_record(
         "output_language": output_language,
         "dynamic_state_source": dyn_label,
         "dynamic_state_present": dynamic_state is not None,
-        "dynamic_state_sha256": sha256_json(dynamic_state) if dynamic_state is not None else None,
+        "dynamic_state_sha256": sha256_json(dynamic_state)
+        if dynamic_state is not None
+        else None,
         "real_world_execution_allowed": False,
         "allow_persist": False,
         "automatic_ingestion_performed": False,
@@ -169,7 +200,12 @@ def build_run_record(
         "offline_safe": env_mode in {"mock", "off"},
         **{
             k: method_meta[k]
-            for k in ("causal_claim", "reexecution", "ablation_protocol", "method_status")
+            for k in (
+                "causal_claim",
+                "reexecution",
+                "ablation_protocol",
+                "method_status",
+            )
             if k in method_meta
         },
     }
@@ -285,7 +321,9 @@ def build_batch_payload(
         "schema_version": BATCH_SCHEMA_VERSION,
         "run_count": len(records),
         "failed_count": sum(1 for r in records if r.get("status") != "ok"),
-        "evaluation_mode": records[0]["evaluation_mode"] if records else "inference_only",
+        "evaluation_mode": records[0]["evaluation_mode"]
+        if records
+        else "inference_only",
         "benchmark_summary": benchmark_summary,
         "runs": records,
     }
@@ -303,12 +341,18 @@ def serialize_output(
 ) -> str:
     if output_format == "jsonl":
         if is_batch or len(records) >= 1:
-            return "\n".join(json.dumps(row, ensure_ascii=False) for row in records) + "\n"
+            return (
+                "\n".join(json.dumps(row, ensure_ascii=False) for row in records) + "\n"
+            )
         return ""
     if is_batch:
         batch = build_batch_payload(records, benchmark_summary)
-        return json.dumps(batch, ensure_ascii=False, indent=2 if pretty else None) + "\n"
-    return json.dumps(records[0], ensure_ascii=False, indent=2 if pretty else None) + "\n"
+        return (
+            json.dumps(batch, ensure_ascii=False, indent=2 if pretty else None) + "\n"
+        )
+    return (
+        json.dumps(records[0], ensure_ascii=False, indent=2 if pretty else None) + "\n"
+    )
 
 
 def write_output_file(path: Path, payload_text: str) -> None:

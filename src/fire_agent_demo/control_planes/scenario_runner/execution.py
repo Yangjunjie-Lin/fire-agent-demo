@@ -6,14 +6,18 @@ import hashlib
 import json
 from typing import Any
 
-from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.runner import offline_llm_environment
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.execution.runner import (
+    offline_llm_environment,
+)
 from fire_agent_demo.control_planes.evaluation.fireagent_bench.methods.causal_ablations import (
     CAUSAL_ABLATION_METHODS,
     causal_method_config,
     causal_result_metadata,
     is_causal_method,
 )
-from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import resolve_agent_brain_mode
+from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import (
+    resolve_agent_brain_mode,
+)
 from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
 from fire_agent_demo.runtime.pipeline.llm_usage import aggregate_llm_usage
 from fire_agent_demo.control_planes.scenario_runner.inputs import safe_dict
@@ -26,24 +30,39 @@ SCENARIO_METHODS = ("full_system",) + tuple(
 
 
 def sha256_json(payload: Any) -> str:
-    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    canonical = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def module_call_count(payload: dict[str, Any], module: str) -> int:
     behavior = safe_dict(payload.get("behavior"))
     if module == "rule_evidence_layer":
-        return int(safe_dict(behavior.get("rule_matches") or payload.get("rule_matches")).get("call_count") or 0)
+        return int(
+            safe_dict(behavior.get("rule_matches") or payload.get("rule_matches")).get(
+                "call_count"
+            )
+            or 0
+        )
     if module == "knowledge_evidence_layer":
         return int(
-            safe_dict(behavior.get("evidence_results") or payload.get("evidence_results")).get("call_count") or 0
+            safe_dict(
+                behavior.get("evidence_results") or payload.get("evidence_results")
+            ).get("call_count")
+            or 0
         )
     if module == "dynamic_state_layer":
         return int(
-            safe_dict(behavior.get("tool_results") or payload.get("dynamic_state_results")).get("call_count") or 0
+            safe_dict(
+                behavior.get("tool_results") or payload.get("dynamic_state_results")
+            ).get("call_count")
+            or 0
         )
     if module == "risk_assessment":
-        risk = safe_dict(payload.get("risk_assessment") or behavior.get("risk_assessment"))
+        risk = safe_dict(
+            payload.get("risk_assessment") or behavior.get("risk_assessment")
+        )
         return int(risk.get("call_count") or 0)
     if module == "agent_brain":
         agent = safe_dict(payload.get("agent_output"))
@@ -74,6 +93,8 @@ def run_pipeline_execution(
     resource_bundle: Any = None,
     runtime_config: Any = None,
     output_language: str = "zh-CN",
+    media: list[dict[str, Any]] | None = None,
+    vision_config: Any = None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], str]:
     """Execute one scenario; return payload, run_config extras, llm_flags, env_mode.
 
@@ -117,6 +138,8 @@ def run_pipeline_execution(
         payload = PipelineSupervisor().run(
             ScenarioRequest(
                 scenario=scenario,
+                media=media,
+                vision_config=vision_config,
                 agent_brain_mode=requested_agent_brain_mode,
                 output_language=output_language,
                 dynamic_state=dynamic_state,
@@ -145,11 +168,11 @@ def run_pipeline_execution(
                 f"disable verification failed for {module}: call_count={observed}"
             )
 
-    llm_flags = aggregate_llm_usage(
-        payload, agent_brain_mode=agent_brain_mode
-    )
+    llm_flags = aggregate_llm_usage(payload, agent_brain_mode=agent_brain_mode)
     # Never mark simulated pipeline state as provided.
-    if dynamic_source == "none" and str(payload.get("dynamic_state_source") or "") not in {
+    if dynamic_source == "none" and str(
+        payload.get("dynamic_state_source") or ""
+    ) not in {
         "none",
         "",
     }:
@@ -186,9 +209,9 @@ def _resource_runtime_run_config_extras(
     if resource_bundle is not None:
         config = getattr(resource_bundle, "config", None)
         manifest = safe_dict(getattr(resource_bundle, "manifest", None))
-        extras["resource_bundle_id"] = getattr(config, "bundle_id", None) or manifest.get(
-            "bundle_id"
-        )
+        extras["resource_bundle_id"] = getattr(
+            config, "bundle_id", None
+        ) or manifest.get("bundle_id")
         extras["resource_bundle_sha256"] = manifest.get("resource_bundle_sha256")
         rule_layer = safe_dict(manifest.get("rule_layer"))
         knowledge_layer = safe_dict(manifest.get("knowledge_layer"))

@@ -92,6 +92,15 @@ data/processed/translation_cache/
 *.sqlite3
 *.pkl
 
+# Local-only vision models and user media (never version weights or inference output)
+*.pt
+*.onnx
+*.engine
+local_models/
+vision_inputs/
+vision_annotations/
+examples/vision/local/
+
 # =========================
 # Large downloaded documents
 # =========================
@@ -186,6 +195,7 @@ outputs/escp_integration/**/dense_reranker_validation.json
 outputs/escp_integration/**/checkpoint*.json
 artifacts/generated/
 outputs/evaluation_runs/
+outputs/vision/
 # Regenerable architecture consolidation evidence (keep summary stubs only).
 outputs/architecture_consolidation/generated/
 outputs/architecture_consolidation/baseline/

@@ -9,7 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import SchemaValidationError
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import (
+    SchemaValidationError,
+)
 from fire_agent_demo.shared.paths import PROJECT_ROOT
 from fire_agent_demo.control_planes.scenario_runner.evaluation import evaluate_canonical
 from fire_agent_demo.control_planes.scenario_runner.execution import SCENARIO_METHODS
@@ -86,6 +88,18 @@ def build_arg_parser(description: str | None = None) -> argparse.ArgumentParser:
     )
     parser.add_argument("--dynamic-state-json", type=Path, default=None)
     parser.add_argument(
+        "--image",
+        type=Path,
+        default=None,
+        help="Optional local image for research-only observation",
+    )
+    parser.add_argument(
+        "--vision-config",
+        type=Path,
+        default=None,
+        help="Versioned visual provider YAML",
+    )
+    parser.add_argument(
         "--resource-config",
         type=Path,
         default=DEFAULT_RESOURCE_CONFIG,
@@ -141,6 +155,8 @@ def run_scenario_request(
     resource_bundle: Any = None,
     runtime_config_obj: Any = None,
     output_language: str = "zh-CN",
+    media: list[dict[str, Any]] | None = None,
+    vision_config: Path | str | dict[str, Any] | None = None,
 ) -> ScenarioRequestResult:
     """Run a single scenario; optionally Gold-score against one canonical case."""
     if resource_bundle is None or runtime_config_obj is None:
@@ -164,6 +180,8 @@ def run_scenario_request(
         resource_bundle=resource_bundle,
         runtime_config=runtime_config_obj,
         output_language=output_language,
+        media=media,
+        vision_config=vision_config,
     )
     benchmark_summary = None
     if evaluate:
@@ -186,6 +204,8 @@ def run_dataset_request(
     resource_bundle: Any = None,
     runtime_config_obj: Any = None,
     output_language: str = "zh-CN",
+    media: list[dict[str, Any]] | None = None,
+    vision_config: Path | str | dict[str, Any] | None = None,
 ) -> DatasetRequestResult:
     """Run dataset/case jobs; keep per-row failures when batch size > 1."""
     if resource_bundle is None or runtime_config_obj is None:
@@ -212,6 +232,14 @@ def run_dataset_request(
                 resource_bundle=resource_bundle,
                 runtime_config=runtime_config_obj,
                 output_language=output_language,
+                media=(
+                    media
+                    if media is not None
+                    else (
+                        job.get("media") if isinstance(job.get("media"), list) else None
+                    )
+                ),
+                vision_config=vision_config,
             )
         except SchemaValidationError:
             raise
@@ -263,6 +291,10 @@ def run_cli(args: argparse.Namespace) -> int:
             cli_dynamic_state=cli_dyn,
             resource_bundle=resource_bundle,
         )
+        if args.image is not None and prepared.is_dataset:
+            raise InputError(
+                "--image is supported for a single scenario/case only", exit_code=2
+            )
     except InputError as exc:
         print(f"ERROR: {exc.message}", file=sys.stderr)
         return exc.exit_code
@@ -289,6 +321,19 @@ def run_cli(args: argparse.Namespace) -> int:
             resource_bundle=resource_bundle,
             runtime_config_obj=runtime_config_obj,
             output_language=args.output_language,
+            media=(
+                [
+                    {
+                        "media_id": "cli_image_001",
+                        "media_type": "image",
+                        "source_type": "local_path",
+                        "path": str(args.image),
+                    }
+                ]
+                if args.image is not None
+                else None
+            ),
+            vision_config=args.vision_config,
         )
         records = batch_result.records
     except SchemaValidationError as exc:

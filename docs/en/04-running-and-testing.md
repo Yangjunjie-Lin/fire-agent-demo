@@ -1,5 +1,7 @@
 # Running and Testing
 
+Vision defaults to disabled/mock and downloads no weights. Unified example: `python scripts/run_scenario.py --scenario "Possible flame in the warehouse." --image examples/vision/local/fire_sample.jpg --vision-config configs/runtime/stages/vision_provider_v1.yaml --agent-brain-mode deterministic --full --pretty`. Stage-only example: `python scripts/vision/run_image_detection.py --image examples/vision/local/fire_sample.jpg --config configs/runtime/stages/vision_provider_v1.yaml --pretty`; it emits observation JSON and makes no risk decision. Real-model tests require an explicitly prepared local manifest and `pytest -m vision_model`; default CI runs mock, schema, integration, security, and failure-semantics tests only.
+
 ```bash
 python scripts/run_scenario.py \
   --scenario "Shopping mall electrical-room fire with heavy smoke." \
