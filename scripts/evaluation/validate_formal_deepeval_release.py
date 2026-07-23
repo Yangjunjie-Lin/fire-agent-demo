@@ -17,7 +17,7 @@ SYSTEMS = (
 )
 RAG_SYSTEMS = tuple(system for system in SYSTEMS if system != "direct_llm")
 TEXT_SUFFIXES = frozenset(
-    {".csv", ".json", ".jsonl", ".md", ".py", ".txt", ".yaml", ".yml"}
+    {".csv", ".json", ".jsonl", ".md", ".py", ".svg", ".txt", ".yaml", ".yml"}
 )
 METRICS = (
     "answer_relevancy",

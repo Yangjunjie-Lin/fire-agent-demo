@@ -56,13 +56,21 @@ jobs:
         run: |
           pytest -q tests/assurance tests/component_assurance tests/dap_bench
           python - <<'PY'
+          import hashlib
+          import json
           from pathlib import Path
 
+          root = Path("expert_validation/v1")
+          expected = json.loads((root / "checksums.json").read_text(encoding="utf-8"))["files"]
           suffixes = {".csv", ".json", ".jsonl", ".md", ".py", ".txt", ".yaml", ".yml"}
-          for path in Path("expert_validation/v1").rglob("*"):
+          for path in root.rglob("*"):
               if path.is_file() and path.suffix.lower() in suffixes:
                   data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-                  path.write_bytes(data.replace(b"\n", b"\r\n"))
+                  variants = (data, data.replace(b"\n", b"\r\n"))
+                  frozen = expected.get(path.relative_to(root).as_posix())
+                  match = next((item for item in variants if hashlib.sha256(item).hexdigest() == frozen), None)
+                  if match is not None:
+                      path.write_bytes(match)
           PY
           pytest -q expert_validation/v1/tests
 
@@ -95,13 +103,21 @@ jobs:
           python -m compileall -q src benchmarks scripts tests expert_validation/v1/scripts
           pytest -q tests
           @'
+          import hashlib
+          import json
           from pathlib import Path
 
+          root = Path("expert_validation/v1")
+          expected = json.loads((root / "checksums.json").read_text(encoding="utf-8"))["files"]
           suffixes = {".csv", ".json", ".jsonl", ".md", ".py", ".txt", ".yaml", ".yml"}
-          for path in Path("expert_validation/v1").rglob("*"):
+          for path in root.rglob("*"):
               if path.is_file() and path.suffix.lower() in suffixes:
                   data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-                  path.write_bytes(data.replace(b"\n", b"\r\n"))
+                  variants = (data, data.replace(b"\n", b"\r\n"))
+                  frozen = expected.get(path.relative_to(root).as_posix())
+                  match = next((item for item in variants if hashlib.sha256(item).hexdigest() == frozen), None)
+                  if match is not None:
+                      path.write_bytes(match)
           '@ | python -
           pytest -q expert_validation/v1/tests
 
