@@ -34,6 +34,9 @@ class CancellationToken:
 @dataclass(slots=True)
 class ScenarioRequest:
     scenario: str
+    media: list[dict[str, Any]] | None = None
+    vision_config: Any = None
+    vision_adapter: Any = None
     agent_brain_mode: str | None = None
     output_language: str = "zh-CN"
     dynamic_state: dict[str, Any] | None = None
@@ -56,9 +59,7 @@ class ExecutionContext:
     cancellation_token: CancellationToken = field(default_factory=CancellationToken)
 
     def record(self, event: str, *, status: str, detail: str = "") -> None:
-        self.audit_events.append(
-            {"event": event, "status": status, "detail": detail}
-        )
+        self.audit_events.append({"event": event, "status": status, "detail": detail})
 
     def mark_stage(
         self,
@@ -90,4 +91,3 @@ __all__ = [
     "PipelineCancellationError",
     "ScenarioRequest",
 ]
-

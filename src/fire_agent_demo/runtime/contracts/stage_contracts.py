@@ -24,6 +24,7 @@ TOOL_TO_MODULE = {
     "4A_rule_filter": "rule_evidence_layer",
     "4B_evidence_grounding": "knowledge_evidence_layer",
     "4C_dynamic_state_tools": "dynamic_state_layer",
+    "VISUAL_OBSERVATION": "visual_observation",
 }
 
 
@@ -126,9 +127,7 @@ def validate_escp_stage_contract(result: dict[str, Any]) -> tuple[str, ...]:
             str(item) for item in selected_plan.get("ordered_action_ids", [])
         ]
         if selected_action_ids and selected_action_ids != ordered_ids:
-            errors.append(
-                "ESCP selected actions do not match selected plan ordering"
-            )
+            errors.append("ESCP selected actions do not match selected plan ordering")
 
     verification = _dict(escp.get("verification_result"))
     plan_valid = verification.get("plan_valid") is True
@@ -165,7 +164,9 @@ def validate_escp_stage_contract(result: dict[str, Any]) -> tuple[str, ...]:
         ):
             errors.append("unavailable Safety Checker exposed approved actions")
         if safety.get("real_world_execution_allowed") is not False:
-            errors.append("Deterministic Safety Assurance violated real_world_execution_allowed=false")
+            errors.append(
+                "Deterministic Safety Assurance violated real_world_execution_allowed=false"
+            )
     if safety and safety.get("action_authority_source") != (
         "escp_verified_selected_actions"
     ):
@@ -271,8 +272,7 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
     catalog_ids = set(_ids(agent.get("action_catalog"), "action_id"))
     candidate_ids = set(_ids(agent.get("candidate_actions"), "action_id"))
     upstream_candidate_ids = (
-        set(_ids(agent.get("upstream_candidate_actions"), "action_id"))
-        or candidate_ids
+        set(_ids(agent.get("upstream_candidate_actions"), "action_id")) or candidate_ids
     )
     _require_subset(
         errors,
@@ -291,32 +291,35 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
 
     envelope = _dict(agent.get("decision_envelope"))
     mandatory_actions = {
-        str(item)
-        for item in envelope.get("mandatory_actions", []) or []
-        if item
+        str(item) for item in envelope.get("mandatory_actions", []) or [] if item
     }
     escp_decision = _dict(agent.get("escp_decision"))
     escp_valid = bool(_dict(escp_decision.get("verification_result")).get("plan_valid"))
-    authoritative_candidate_ids = candidate_ids if escp_valid else upstream_candidate_ids
+    authoritative_candidate_ids = (
+        candidate_ids if escp_valid else upstream_candidate_ids
+    )
     _require_subset(
         errors,
         mandatory_actions,
         authoritative_candidate_ids,
         "mandatory action was not preserved by Agent Brain",
     )
-    authoritative_situation = _dict(
-        envelope.get("authoritative_situation_summary")
-    )
-    if authoritative_situation and _dict(
-        agent.get("situation_summary")
-    ) != authoritative_situation:
+    authoritative_situation = _dict(envelope.get("authoritative_situation_summary"))
+    if (
+        authoritative_situation
+        and _dict(agent.get("situation_summary")) != authoritative_situation
+    ):
         errors.append(
             "Agent Brain changed the authoritative deterministic situation_summary"
         )
     mandatory_blocks = set(
-        _ids(envelope.get("mandatory_blocked_actions"), "blocked_action_id", "action_id")
+        _ids(
+            envelope.get("mandatory_blocked_actions"), "blocked_action_id", "action_id"
+        )
     )
-    agent_blocks = set(_ids(agent.get("blocked_actions"), "blocked_action_id", "action_id"))
+    agent_blocks = set(
+        _ids(agent.get("blocked_actions"), "blocked_action_id", "action_id")
+    )
     _require_subset(
         errors,
         mandatory_blocks,
@@ -354,9 +357,11 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
         else set()
     )
     approved_ids = safety_approved_ids | conditional_ids
-    if is_safety_m2 and set(
-        _ids(safety.get("approved_candidate_actions"), "action_id")
-    ) != approved_ids:
+    if (
+        is_safety_m2
+        and set(_ids(safety.get("approved_candidate_actions"), "action_id"))
+        != approved_ids
+    ):
         errors.append(
             "Safety approved_candidate_actions compatibility view differs "
             "from canonical Deterministic Safety Assurance approved and conditional sets"
@@ -420,9 +425,7 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
                 + ", ".join(sorted(restored_compatibility_blocks))
             )
     else:
-        composed_action_ids = set(
-            _ids(briefing.get("assistive_actions"), "action_id")
-        )
+        composed_action_ids = set(_ids(briefing.get("assistive_actions"), "action_id"))
     if composed_action_ids != approved_ids:
         errors.append("Composer assistive actions do not equal Safety-approved actions")
     if _dict(briefing.get("situation_assessment")) != _dict(
@@ -455,7 +458,9 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
     if _dict(final.get("internal_briefing")) != briefing:
         errors.append("Final Gate changed the deterministic internal briefing")
     for citation in _records(final.get("citations")):
-        evidence_id = str(citation.get("evidence_id") or citation.get("source_id") or "")
+        evidence_id = str(
+            citation.get("evidence_id") or citation.get("source_id") or ""
+        )
         if evidence_id not in known_evidence:
             errors.append(f"final citation does not resolve: {evidence_id}")
 
@@ -468,9 +473,7 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
             continue
         payload = _dict(result.get(contract.result_field))
         if payload.get("real_world_execution_allowed") is not False:
-            errors.append(
-                f"{stage} violated real_world_execution_allowed=false"
-            )
+            errors.append(f"{stage} violated real_world_execution_allowed=false")
 
     visible = _dict(final.get("user_visible_response"))
     nested_visible_ids = set(_ids(visible.get("visible_actions"), "action_id"))
@@ -482,9 +485,7 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
         receipt.get("release_eligible")
         or (
             not conditional_ids
-            and _dict(hitl.get("operator_decision")).get(
-                "final_response_allowed"
-            )
+            and _dict(hitl.get("operator_decision")).get("final_response_allowed")
         )
     )
     hitl_releasable_ids = (
@@ -501,7 +502,9 @@ def validate_stage_contracts(result: dict[str, Any]) -> StageContractReport:
     if final.get("final_response_allowed") is False:
         if _records(visible.get("visible_actions")):
             errors.append("blocked Final Gate exposed user-visible actions")
-        display_text = str(visible.get("display_text") or final.get("display_text") or "")
+        display_text = str(
+            visible.get("display_text") or final.get("display_text") or ""
+        )
         leaked_titles = [
             str(item.get("title"))
             for item in _records(briefing.get("assistive_actions"))

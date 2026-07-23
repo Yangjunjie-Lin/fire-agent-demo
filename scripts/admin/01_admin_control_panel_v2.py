@@ -221,7 +221,12 @@ def load_integrated_walkthrough_module():
     return module
 
 
-def build_admin_context_from_run_scenario_pipeline(scenario_text: str) -> dict[str, Any]:
+def build_admin_context_from_run_scenario_pipeline(
+    scenario_text: str,
+    *,
+    image: str | None = None,
+    vision_config: str | None = None,
+) -> dict[str, Any]:
     from fire_agent_demo.shared.config import load_runtime_config
     from fire_agent_demo.runtime.pipeline import PipelineSupervisor, ScenarioRequest
     from fire_agent_demo.shared.resources import load_resource_bundle
@@ -229,6 +234,19 @@ def build_admin_context_from_run_scenario_pipeline(scenario_text: str) -> dict[s
     context = PipelineSupervisor().run(
         ScenarioRequest(
             scenario=scenario_text,
+            media=(
+                [
+                    {
+                        "media_id": "admin_image_001",
+                        "media_type": "image",
+                        "source_type": "local_path",
+                        "path": image,
+                    }
+                ]
+                if image
+                else None
+            ),
+            vision_config=vision_config,
             agent_brain_mode="deterministic",
             resource_bundle=load_resource_bundle(),
             runtime_config=load_runtime_config(),
@@ -267,6 +285,11 @@ def build_admin_context_from_run_scenario_pipeline(scenario_text: str) -> dict[s
         "allow_persist": False,
         "automatic_ingestion_performed": False,
         "processed_assets_modified": False,
+        "image_observation": {
+            "selected": bool(image),
+            "research_only": True,
+            "no_real_world_alerting": True,
+        },
     }
 
 
@@ -789,9 +812,18 @@ def save_incident_record(
         append_jsonl(runtime_dir / ADMIN_INCIDENTS_PATH.name, asdict(incident_record))
 
 
-def run_integrated_for_admin(scenario_text: str) -> dict[str, Any]:
-    if not INTEGRATED_WALKTHROUGH_PATH.exists():
-        return build_admin_context_from_run_scenario_pipeline(scenario_text)
+def run_integrated_for_admin(
+    scenario_text: str,
+    *,
+    image: str | None = None,
+    vision_config: str | None = None,
+) -> dict[str, Any]:
+    if image or not INTEGRATED_WALKTHROUGH_PATH.exists():
+        return build_admin_context_from_run_scenario_pipeline(
+            scenario_text,
+            image=image,
+            vision_config=vision_config,
+        )
     module = load_integrated_walkthrough_module()
     return module.run_integrated_walkthrough(
         scenario=scenario_text,
@@ -807,6 +839,8 @@ class PrototypeAdminApp:
     runtime_dir: Path = RUNTIME_DIR
     write_runtime_records: bool = True
     latest_scenario: str | None = None
+    latest_image: str | None = None
+    latest_vision_config: str | None = None
     latest_context: dict[str, Any] | None = None
     latest_record: AdminIncidentRecord | None = None
     audit_records: list[AdminAuditRecord] = field(default_factory=list)
@@ -840,20 +874,32 @@ class PrototypeAdminApp:
         )
         return audit_record
 
-    def new_incident(self, scenario_text: str) -> dict[str, Any]:
+    def new_incident(
+        self,
+        scenario_text: str,
+        *,
+        image: str | None = None,
+        vision_config: str | None = None,
+    ) -> dict[str, Any]:
         self.require_auth()
         scenario_text = scenario_text.strip()
         if not scenario_text:
             raise ValueError("Scenario text cannot be empty.")
 
         self.latest_scenario = scenario_text
+        self.latest_image = image
+        self.latest_vision_config = vision_config
         self.latest_context = None
         self.latest_record = None
         self.audit(
             action="new_incident_input",
             target_type="scenario_text",
             result="accepted",
-            details={"scenario_length": len(scenario_text), "real_world_execution_allowed": False},
+            details={
+                "scenario_length": len(scenario_text),
+                "image_media_present": bool(image),
+                "real_world_execution_allowed": False,
+            },
         )
         return {
             "stage": "admin_new_incident_input",
@@ -861,6 +907,8 @@ class PrototypeAdminApp:
             "scenario_text": scenario_text,
             "research_demo_only": True,
             "demo_mode": True,
+            "image_observation": "research-only" if image else "not_selected",
+            "no_real_world_alerting": True,
             "real_world_execution_allowed": False,
         }
 
@@ -869,7 +917,11 @@ class PrototypeAdminApp:
         if not self.latest_scenario:
             raise ValueError("Scenario text is required before running the integrated walkthrough.")
 
-        context = run_integrated_for_admin(self.latest_scenario)
+        context = run_integrated_for_admin(
+            self.latest_scenario,
+            image=self.latest_image,
+            vision_config=self.latest_vision_config,
+        )
         self.latest_context = context
         self.latest_record = None
         self.audit(
@@ -880,6 +932,8 @@ class PrototypeAdminApp:
                 "hitl_status": (context.get("hitl_result") or {}).get("status"),
                 "final_status": (context.get("deterministic_final_response") or {}).get("final_status"),
                 "llm_used": False,
+                "image_observation_selected": bool(self.latest_image),
+                "no_real_world_alerting": True,
             },
         )
         return context
@@ -1145,10 +1199,16 @@ class PrototypeAdminApp:
         scenario_text: str,
         review_choice: str = "pending",
         save_incident_record: bool = False,
+        image: str | None = None,
+        vision_config: str | None = None,
     ) -> dict[str, Any]:
         self.require_auth()
 
-        self.new_incident(scenario_text)
+        self.new_incident(
+            scenario_text,
+            image=image,
+            vision_config=vision_config,
+        )
         online_result = self.run_integrated()
         hitl_record = self.review_hitl(review_choice)
         save_result: dict[str, Any] | None = None
@@ -1266,6 +1326,8 @@ def run_online_lifecycle(
     review_choice: str = "pending",
     runtime_dir: Path = RUNTIME_DIR,
     write_runtime_records: bool = True,
+    image: str | None = None,
+    vision_config: str | None = None,
 ) -> AdminLifecycleResult:
     app = create_app(
         operator_name,
@@ -1273,7 +1335,11 @@ def run_online_lifecycle(
         runtime_dir=runtime_dir,
         write_runtime_records=write_runtime_records,
     )
-    app.new_incident(scenario_text)
+    app.new_incident(
+        scenario_text,
+        image=image,
+        vision_config=vision_config,
+    )
     app.run_integrated()
     incident_record = app.review_hitl(review_choice)
     app.save_incident()
@@ -1305,6 +1371,8 @@ def print_session_header(session: AdminSession) -> None:
     print("Agent Brain mode: deterministic")
     print("Allow persist: false")
     print("Processed assets modified: false")
+    print("Image observation: research-only")
+    print("Real-world alerting: false")
 
 
 def print_menu(session: AdminSession) -> None:
@@ -1337,7 +1405,11 @@ def print_menu(session: AdminSession) -> None:
 """)
 
 
-def run_interactive() -> None:
+def run_interactive(
+    *,
+    image: str | None = None,
+    vision_config: str | None = None,
+) -> None:
     print("Prototype Admin Control Panel v2.0 - Demo Login")
     operator_name = input("Operator name: ").strip()
     admin_password = getpass.getpass("Demo admin password: ")
@@ -1363,6 +1435,8 @@ def run_interactive() -> None:
                     scenario_text=scenario_text,
                     review_choice="pending",
                     save_incident_record=False,
+                    image=image,
+                    vision_config=vision_config,
                 )
             except ValueError as exc:
                 print(str(exc))
@@ -1372,7 +1446,11 @@ def run_interactive() -> None:
 
         if choice in {"1.1", "new", "new incident"}:
             try:
-                app.new_incident(input("Scenario text: "))
+                app.new_incident(
+                    input("Scenario text: "),
+                    image=image,
+                    vision_config=vision_config,
+                )
             except ValueError as exc:
                 print(str(exc))
                 continue
@@ -1382,7 +1460,11 @@ def run_interactive() -> None:
         if choice in {"1.2", "run", "integrated"}:
             if not app.latest_scenario:
                 try:
-                    app.new_incident(input("Scenario text: "))
+                    app.new_incident(
+                        input("Scenario text: "),
+                        image=image,
+                        vision_config=vision_config,
+                    )
                 except ValueError as exc:
                     print(str(exc))
                     continue
@@ -1499,6 +1581,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--admin-password", default=None, help="Demo password for non-interactive runs.")
     parser.add_argument("--scenario", default=None, help="Incident scenario text for non-interactive runs.")
     parser.add_argument(
+        "--image",
+        default=None,
+        help="Research-only local image observation; no real-world alerting.",
+    )
+    parser.add_argument(
+        "--vision-config",
+        default="configs/runtime/stages/vision_provider_v1.yaml",
+        help="Versioned visual provider config used only when --image is present.",
+    )
+    parser.add_argument(
         "--review",
         default="pending",
         choices=["approved", "rejected", "pending", "approve", "reject", "save_pending"],
@@ -1540,7 +1632,7 @@ def main() -> None:
         return
 
     if not args.non_interactive:
-        run_interactive()
+        run_interactive(image=args.image, vision_config=args.vision_config)
         return
 
     missing = [
@@ -1566,6 +1658,8 @@ def main() -> None:
             scenario_text=args.scenario,
             review_choice=args.review,
             save_incident_record=False,
+            image=args.image,
+            vision_config=args.vision_config,
         )
         print(json.dumps(result, ensure_ascii=False, indent=2, default=json_default))
         return
@@ -1577,6 +1671,8 @@ def main() -> None:
         review_choice=args.review,
         runtime_dir=Path(args.runtime_dir),
         write_runtime_records=not args.no_runtime_write,
+        image=args.image,
+        vision_config=args.vision_config,
     )
     print(json.dumps(asdict(result), ensure_ascii=False, indent=2, default=json_default))
 

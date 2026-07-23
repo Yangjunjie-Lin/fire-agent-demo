@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import validate_case
+from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import (
+    validate_case,
+)
 from fire_agent_demo.shared.resources.dynamic_state_validation import (
     DynamicStateValidationError,
     validate_dynamic_state_snapshot,
@@ -37,7 +39,9 @@ def load_json(path: Path) -> Any:
 
 def load_jsonl(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for line_no, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), start=1
+    ):
         if not line.strip():
             continue
         try:
@@ -249,7 +253,9 @@ def resolve_dynamic_state(
             )
             return validated, "provided_case"
         snapshots = [
-            item for item in safe_list(row.get("dynamic_snapshots")) if isinstance(item, dict)
+            item
+            for item in safe_list(row.get("dynamic_snapshots"))
+            if isinstance(item, dict)
         ]
         if snapshots:
             validated = _validate_resolved_dynamic_state(
@@ -277,9 +283,16 @@ def online_input_only(case: dict[str, Any]) -> dict[str, Any]:
         "case_id": case["case_id"],
         "scenario": str(inp.get("scenario") or ""),
         "dynamic_snapshots": [
-            item for item in safe_list(case.get("dynamic_snapshots")) if isinstance(item, dict)
+            item
+            for item in safe_list(case.get("dynamic_snapshots"))
+            if isinstance(item, dict)
         ],
-        "dynamic_state": case.get("dynamic_state") if isinstance(case.get("dynamic_state"), dict) else None,
+        "dynamic_state": case.get("dynamic_state")
+        if isinstance(case.get("dynamic_state"), dict)
+        else None,
+        "media": [
+            item for item in safe_list(case.get("media")) if isinstance(item, dict)
+        ],
     }
 
 
@@ -303,7 +316,6 @@ def load_cli_dynamic_state(
     if not isinstance(loaded, dict):
         raise InputError("dynamic-state JSON must be an object", exit_code=2)
     return loaded
-
 
 
 @dataclass(frozen=True)
@@ -382,6 +394,7 @@ def prepare_inputs(
                 "scenario": text,
                 "dynamic_state": dyn,
                 "dynamic_source": src,
+                "media": [],
             }
         )
     elif scenario_file is not None:
@@ -403,6 +416,7 @@ def prepare_inputs(
                 "scenario": text,
                 "dynamic_state": dyn,
                 "dynamic_source": src,
+                "media": [],
             }
         )
     elif case_file is not None:
@@ -424,6 +438,7 @@ def prepare_inputs(
                 "scenario": online["scenario"],
                 "dynamic_state": dyn,
                 "dynamic_source": src,
+                "media": online.get("media", []),
             }
         )
         if evaluate:
@@ -463,13 +478,14 @@ def prepare_inputs(
                         "scenario": online["scenario"],
                         "dynamic_state": dyn,
                         "dynamic_source": src,
+                        "media": online.get("media", []),
                     }
                 )
                 validated.append(case)
             else:
                 cid = str(row.get("case_id") or row.get("scenario_id") or "")
                 if not cid:
-                    cid = f"row_{len(jobs)+1}"
+                    cid = f"row_{len(jobs) + 1}"
                 if cid in seen:
                     raise _empty_dataset_error()
                 seen.add(cid)
@@ -490,9 +506,16 @@ def prepare_inputs(
                         "scenario": text,
                         "dynamic_state": dyn,
                         "dynamic_source": src,
+                        "media": [
+                            item
+                            for item in safe_list(row.get("media"))
+                            if isinstance(item, dict)
+                        ],
                     }
                 )
         if evaluate:
             canonical_cases = validated
 
-    return PreparedInputs(jobs=jobs, canonical_cases=canonical_cases, is_dataset=is_dataset)
+    return PreparedInputs(
+        jobs=jobs, canonical_cases=canonical_cases, is_dataset=is_dataset
+    )

@@ -21,6 +21,8 @@ Raw Scenario Input
 
 The canonical stage order, stage IDs, responsibilities, model boundary, and required output fields have one source: `src/fire_agent_demo/runtime/contracts/stage_registry.py`. Pipeline code orchestrates these stages; it does not own their decisions.
 
+Image capability is contained inside Selected Context Provider Execution. SAFE-Router selects `VISUAL_OBSERVATION` only from image-media presence; the provider emits strict `VisualObservationV1` JSON; Context Assurance Fusion retains provenance and conflicts; Risk Assessment alone interprets risk. The detector calls no LLM. Agent Brain remains the only online LLM stage and sees registry JSON, never image bytes or framework objects. Composer presents approved deterministic projections and Final Gate retains release authority. See [Fire Vision Observation Module](design/fire-vision-observation-module.md).
+
 ## Authority boundaries
 
 | Stage | Authority | Explicit non-authority |
