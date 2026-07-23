@@ -1,0 +1,8 @@
+{
+  "schema_version": "merge-readiness-run-v1",
+  "run_id": "pre-merge-completion-20260723",
+  "created_at": "2026-07-23T00:42:16Z",
+  "status": "BLOCKED_BM25_RETRIEVAL_COVERAGE",
+  "ready_to_merge_into_develop": false,
+  "main_release_ready": false
+}
