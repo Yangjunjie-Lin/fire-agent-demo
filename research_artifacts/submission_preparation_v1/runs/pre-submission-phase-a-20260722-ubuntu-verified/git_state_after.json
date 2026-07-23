@@ -1,0 +1,18 @@
+{
+  "ahead_behind_develop": {
+    "ahead": 19,
+    "behind": 0
+  },
+  "ahead_behind_main": {
+    "ahead": 21,
+    "behind": 2
+  },
+  "branch": "feat/research-grade-evaluation-hardening",
+  "commit_at_freeze": "d7ef4d7226d5affd6c284ea0e0b566accb625d01",
+  "merged_to_develop": false,
+  "merged_to_main": false,
+  "origin_develop": "80fa6b4aa1f26386caee0c052ad4850cbf06b5d6",
+  "origin_main": "e107e965c540503464e8aa0a602b9152fd809fc9",
+  "pushed": false,
+  "workspace_dirty_before_artifact_creation": false
+}

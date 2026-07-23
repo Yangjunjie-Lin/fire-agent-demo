@@ -1,0 +1,78 @@
+"""Closed vocabularies for deterministic dependency compilation."""
+
+from __future__ import annotations
+
+from enum import Enum
+
+
+class _ValueEnum(str, Enum):
+    def __str__(self) -> str:
+        return self.value
+
+
+class CandidateStatus(_ValueEnum):
+    EXTRACTED = "EXTRACTED"
+    NORMALIZED = "NORMALIZED"
+    VALIDATED = "VALIDATED"
+    REJECTED = "REJECTED"
+    CONFLICTED = "CONFLICTED"
+    REQUIRES_REVIEW = "REQUIRES_REVIEW"
+
+
+class SourceClassification(_ValueEnum):
+    AUTHORITATIVE = "AUTHORITATIVE"
+    DERIVED_DETERMINISTIC = "DERIVED_DETERMINISTIC"
+    CANDIDATE_ONLY = "CANDIDATE_ONLY"
+    NON_AUTHORITATIVE = "NON_AUTHORITATIVE"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
+class TemporalValidationStatus(_ValueEnum):
+    VALID = "VALID"
+    EXPIRED = "EXPIRED"
+    FUTURE = "FUTURE"
+    VERSION_MISMATCH = "VERSION_MISMATCH"
+    SNAPSHOT_MISMATCH = "SNAPSHOT_MISMATCH"
+    UNKNOWN = "UNKNOWN"
+
+
+class DependencyCriticality(_ValueEnum):
+    CRITICAL = "CRITICAL"
+    HIGH = "HIGH"
+    MEDIUM = "MEDIUM"
+    LOW = "LOW"
+    INFORMATIONAL = "INFORMATIONAL"
+
+
+class CompilationStatus(_ValueEnum):
+    COMPLETE = "COMPLETE"
+    PARTIAL = "PARTIAL"
+    INCOMPLETE = "INCOMPLETE"
+    INVALID = "INVALID"
+
+
+class CompilerErrorType(_ValueEnum):
+    MISSING_SOURCE_MAPPING = "MISSING_SOURCE_MAPPING"
+    ACTION_ALIAS_FAILURE = "ACTION_ALIAS_FAILURE"
+    SOURCE_VERSION_MISMATCH = "SOURCE_VERSION_MISMATCH"
+    TEMPORAL_VALIDITY_ERROR = "TEMPORAL_VALIDITY_ERROR"
+    AUTHORITY_REJECTION = "AUTHORITY_REJECTION"
+    LOGICAL_GROUP_ERROR = "LOGICAL_GROUP_ERROR"
+    RELATION_TYPE_ERROR = "RELATION_TYPE_ERROR"
+    DUPLICATION_ERROR = "DUPLICATION_ERROR"
+    OVER_BINDING_UNRELATED_STATE = "OVER_BINDING_UNRELATED_STATE"
+    UNDER_BINDING_PRECONDITION = "UNDER_BINDING_PRECONDITION"
+    MISSED_HARD_BLOCKER = "MISSED_HARD_BLOCKER"
+    MISSED_CONFIRMATION = "MISSED_CONFIRMATION"
+    MISSED_RELEASE_OBLIGATION = "MISSED_RELEASE_OBLIGATION"
+    CONFLICT_NOT_DETECTED = "CONFLICT_NOT_DETECTED"
+
+
+__all__ = [
+    "CandidateStatus",
+    "CompilationStatus",
+    "CompilerErrorType",
+    "DependencyCriticality",
+    "SourceClassification",
+    "TemporalValidationStatus",
+]

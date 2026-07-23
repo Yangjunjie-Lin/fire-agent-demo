@@ -14,6 +14,7 @@
     "status": {"enum": ["completed", "not_applicable", "judge_error"]},
     "reason": {"type": "string"},
     "repetitions": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}},
+    "repetition_reasons": {"type": "array", "items": {"type": "string"}},
     "repetition_statistics": {
       "type": "object",
       "properties": {
@@ -22,6 +23,18 @@
         "min": {"type": "number", "minimum": 0, "maximum": 1},
         "max": {"type": "number", "minimum": 0, "maximum": 1},
         "standard_deviation": {"type": "number", "minimum": 0},
+        "range": {"type": "number", "minimum": 0, "maximum": 1},
+        "judge_repetition_count": {"type": "integer", "minimum": 1},
+        "judge_score_mean": {"type": "number", "minimum": 0, "maximum": 1},
+        "judge_score_median": {"type": "number", "minimum": 0, "maximum": 1},
+        "judge_score_std": {"type": "number", "minimum": 0},
+        "judge_score_range": {"type": "number", "minimum": 0, "maximum": 1},
+        "judge_pass_fraction": {"type": "number", "minimum": 0, "maximum": 1},
+        "all_repetitions_same_pass_label": {"type": ["boolean", "null"]},
+        "pairwise_pass_label_agreement": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "judge_self_consistency": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "consistency_status": {"enum": ["available", "not_applicable"]},
+        "consistency_reason": {"type": ["string", "null"]},
         "pass_agreement": {"type": "number", "minimum": 0, "maximum": 1}
       },
       "additionalProperties": false

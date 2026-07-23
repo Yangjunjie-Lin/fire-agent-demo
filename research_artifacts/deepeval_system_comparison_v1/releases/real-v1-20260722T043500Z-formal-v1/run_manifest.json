@@ -1,0 +1,36 @@
+{
+  "case_count": 12,
+  "complete_freeze": true,
+  "completed_at": "2026-07-23T12:17:47.179369Z",
+  "controlled_systems": [
+    "fireagent_native_candidate",
+    "candidate_direct_llm",
+    "candidate_bm25_rag",
+    "candidate_dense_rag",
+    "candidate_hybrid_rag",
+    "candidate_ekell_controlled"
+  ],
+  "deepeval_judge_calls": 3806,
+  "embedding_calls": 36,
+  "formal_result": true,
+  "generation_calls": 115,
+  "heuristic_judge": false,
+  "mock_generation": false,
+  "mock_judge": false,
+  "offline_generation": false,
+  "primary_systems": [
+    "fireagent_full_a_cham",
+    "direct_llm",
+    "bm25_rag",
+    "dense_rag",
+    "hybrid_rag",
+    "ekell_style_controlled_shared_llm"
+  ],
+  "publication_status": "SUPPORTED_WITH_QUALIFICATION",
+  "qualification": "The main FireAgent resource bundle contains candidate/unreviewed assets; semantic and safety results therefore require publication qualification.",
+  "real_generation_api": true,
+  "real_judge_api": true,
+  "run_id": "real-v1-20260722T043500Z-formal-v1",
+  "schema_version": "deepeval-system-comparison-real-run-v1",
+  "transactional_publish_success": true
+}

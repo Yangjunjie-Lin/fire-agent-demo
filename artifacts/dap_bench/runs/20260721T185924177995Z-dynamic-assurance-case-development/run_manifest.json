@@ -1,0 +1,47 @@
+{
+  "allow_persist": false,
+  "benchmark_version": "dap-bench-v1",
+  "config": {
+    "allow_persist": false,
+    "config_id": "smoke",
+    "include_hidden": false,
+    "max_instances": 24,
+    "paid_api_allowed": false,
+    "parallelism": 1,
+    "real_world_execution_allowed": false,
+    "seed": 10031,
+    "timeout_seconds": 30.0
+  },
+  "config_hash": "8b6dc30876b8c2b1983b4eee6d848caa6c2b9e33cfac14513e9db3dd8e92bb38",
+  "created_at": "2026-07-21T18:59:24+00:00",
+  "dependency_versions": {
+    "python": "3.12.6"
+  },
+  "environment": {
+    "network_used": false,
+    "paid_api_used": false,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.6"
+  },
+  "error_count": 0,
+  "fallbacks": 0,
+  "git_commit": "9d7eeb730b66e190db09865af2c51c32c86aa89c",
+  "gold_access": false,
+  "instance_count": 24,
+  "latency_ms": 0.22329995408654213,
+  "method_id": "Dynamic Assurance Case",
+  "method_version": "1.0.0",
+  "prediction_checksum": "a0e3e363a42f3ac5a3ef1d996adeab27ff3c4b02d51a56a731f899d921fe68d9",
+  "real_world_execution_allowed": false,
+  "run_id": "20260721T185924177995Z-dynamic-assurance-case-development",
+  "runner_version": "dap-runner-1.0.0",
+  "seed_manifest": {
+    "run_seed": 10031
+  },
+  "solver_calls": 0,
+  "split_id": "development",
+  "timeout_count": 0,
+  "tokens": 0,
+  "tool_calls": 24,
+  "workspace_status": "?? artifacts/dap_bench/runs/20260721T185920105435Z-prompt-only-llm-development/\n?? artifacts/dap_bench/runs/20260721T185920974889Z-full-llm-replanning-development/\n?? artifacts/dap_bench/runs/20260721T185921403673Z-full-pipeline-re-run-development/\n?? artifacts/dap_bench/runs/20260721T185921886816Z-threshold-router-development/\n?? artifacts/dap_bench/runs/20260721T185922337127Z-classical-plan-repair-development/\n?? artifacts/dap_bench/runs/20260721T185922772654Z-generic-atms-tms-development/\n?? artifacts/dap_bench/runs/20260721T185923151182Z-priar-style-development/\n?? artifacts/dap_bench/runs/20260721T185923498988Z-policy-trajectory-guard-development/\n?? artifacts/dap_bench/runs/20260721T185923809692Z-verification-aware-planner-development/\n?? artifacts/dap_bench/runs/20260721T185924177995Z-dynamic-assurance-case-development/"
+}

@@ -1,0 +1,812 @@
+{
+  "baseline_integrity_required": "METHOD_INDEPENDENT",
+  "methods": [
+    {
+      "baseline_integrity": "METHOD_INDEPENDENT",
+      "capability_coverage": {
+        "Action/Plan Structure": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Alternative Support": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Assurance Restoration": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Authority Validation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Certificate Lifecycle": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Conflict Handling": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Dependency Representation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Global Replanning": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "HITL Semantics": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Invalidation Propagation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Local Repair": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Mode Selection": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "No-Stale-Plan Prevention": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Proof Reuse": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Release Control": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Selective Reverification": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Temporal Validity": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        }
+      },
+      "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+      "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+      "method_id": "generic_tms",
+      "official_code_repository": null,
+      "paper_id": "doyle_tms_1979",
+      "paper_title": "A Truth Maintenance System"
+    },
+    {
+      "baseline_integrity": "METHOD_INDEPENDENT",
+      "capability_coverage": {
+        "Action/Plan Structure": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Alternative Support": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Assurance Restoration": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Authority Validation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Certificate Lifecycle": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Conflict Handling": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Dependency Representation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Global Replanning": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "HITL Semantics": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Invalidation Propagation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Local Repair": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Mode Selection": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "No-Stale-Plan Prevention": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Proof Reuse": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Release Control": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Selective Reverification": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Temporal Validity": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        }
+      },
+      "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+      "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+      "method_id": "generic_atms",
+      "official_code_repository": null,
+      "paper_id": "dekleer_atms_1986",
+      "paper_title": "An Assumption-Based TMS"
+    },
+    {
+      "baseline_integrity": "METHOD_INDEPENDENT",
+      "capability_coverage": {
+        "Action/Plan Structure": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Alternative Support": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Assurance Restoration": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Authority Validation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Certificate Lifecycle": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Conflict Handling": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Dependency Representation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Global Replanning": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "HITL Semantics": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Invalidation Propagation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Local Repair": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Mode Selection": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "No-Stale-Plan Prevention": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Proof Reuse": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Release Control": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Selective Reverification": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Temporal Validity": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        }
+      },
+      "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+      "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+      "method_id": "action_atms",
+      "official_code_repository": null,
+      "paper_id": "morris_nado_action_atms_1986",
+      "paper_title": "Representing Actions with an Assumption-Based Truth Maintenance System"
+    },
+    {
+      "baseline_integrity": "METHOD_INDEPENDENT",
+      "capability_coverage": {
+        "Action/Plan Structure": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Alternative Support": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Assurance Restoration": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Authority Validation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Certificate Lifecycle": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Conflict Handling": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Dependency Representation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Global Replanning": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "HITL Semantics": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Invalidation Propagation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Local Repair": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Mode Selection": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "No-Stale-Plan Prevention": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Proof Reuse": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Release Control": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Selective Reverification": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Temporal Validity": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        }
+      },
+      "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+      "fidelity_level": "PIPELINE_LEVEL_REIMPLEMENTATION",
+      "method_id": "priar_validation_repair",
+      "official_code_repository": null,
+      "paper_id": "kambhampati_hendler_priar_1992",
+      "paper_title": "A Validation-Structure-Based Theory of Plan Modification and Reuse"
+    },
+    {
+      "baseline_integrity": "METHOD_INDEPENDENT",
+      "capability_coverage": {
+        "Action/Plan Structure": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Alternative Support": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Assurance Restoration": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Authority Validation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Certificate Lifecycle": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Conflict Handling": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Dependency Representation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Global Replanning": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "HITL Semantics": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Invalidation Propagation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Local Repair": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Mode Selection": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "No-Stale-Plan Prevention": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Proof Reuse": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Release Control": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Selective Reverification": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Temporal Validity": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        }
+      },
+      "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+      "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+      "method_id": "optimal_stable_plan_repair",
+      "official_code_repository": null,
+      "paper_id": "saetti_scala_stable_repair_2022",
+      "paper_title": "Optimising the Stability in Plan Repair via Compilation"
+    },
+    {
+      "baseline_integrity": "METHOD_INDEPENDENT",
+      "capability_coverage": {
+        "Action/Plan Structure": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Alternative Support": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Assurance Restoration": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Authority Validation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Certificate Lifecycle": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Conflict Handling": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Dependency Representation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Global Replanning": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "HITL Semantics": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Invalidation Propagation": {
+          "status": "ADAPTED",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Local Repair": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Mode Selection": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "No-Stale-Plan Prevention": {
+          "status": "ADAPTED",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Proof Reuse": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Release Control": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Selective Reverification": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Temporal Validity": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        }
+      },
+      "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+      "fidelity_level": "PIPELINE_LEVEL_REIMPLEMENTATION",
+      "method_id": "entrust_dynamic_assurance_case",
+      "official_code_repository": null,
+      "paper_id": "calinescu_entrust_2017",
+      "paper_title": "Engineering Trustworthy Self-Adaptive Software with Dynamic Assurance Cases"
+    },
+    {
+      "baseline_integrity": "METHOD_INDEPENDENT",
+      "capability_coverage": {
+        "Action/Plan Structure": {
+          "status": "ADAPTED",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Alternative Support": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Assurance Restoration": {
+          "reason": "outside paper scope",
+          "status": "NOT_APPLICABLE",
+          "value": null
+        },
+        "Authority Validation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Certificate Lifecycle": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Conflict Handling": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Dependency Representation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Global Replanning": {
+          "reason": "outside paper scope",
+          "status": "NOT_APPLICABLE",
+          "value": null
+        },
+        "HITL Semantics": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Invalidation Propagation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Local Repair": {
+          "reason": "outside paper scope",
+          "status": "NOT_APPLICABLE",
+          "value": null
+        },
+        "Mode Selection": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "No-Stale-Plan Prevention": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Proof Reuse": {
+          "reason": "outside paper scope",
+          "status": "NOT_APPLICABLE",
+          "value": null
+        },
+        "Release Control": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Selective Reverification": {
+          "reason": "outside paper scope",
+          "status": "NOT_APPLICABLE",
+          "value": null
+        },
+        "Temporal Validity": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        }
+      },
+      "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+      "fidelity_level": "CONTROLLED_APPROXIMATION",
+      "method_id": "blackbox_simplex_rta",
+      "official_code_repository": null,
+      "paper_id": "mehmood_blackbox_simplex_2022",
+      "paper_title": "The Black-Box Simplex Architecture for Runtime Assurance of Autonomous CPS"
+    },
+    {
+      "baseline_integrity": "METHOD_INDEPENDENT",
+      "capability_coverage": {
+        "Action/Plan Structure": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Alternative Support": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Assurance Restoration": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Authority Validation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Certificate Lifecycle": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Conflict Handling": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Dependency Representation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Global Replanning": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "HITL Semantics": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Invalidation Propagation": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Local Repair": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Mode Selection": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "No-Stale-Plan Prevention": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Proof Reuse": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Release Control": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Selective Reverification": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Temporal Validity": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        }
+      },
+      "code_availability": "CURRENT_SYSTEM_PUBLIC_ORIGINAL_PAPER_COMMIT_NOT_IDENTIFIED",
+      "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+      "method_id": "incremental_proof_reuse",
+      "official_code_repository": "https://www.key-project.org/",
+      "paper_id": "beckert_klebanov_proof_reuse_2004",
+      "paper_title": "Proof Reuse for Deductive Program Verification"
+    },
+    {
+      "baseline_integrity": "METHOD_INDEPENDENT",
+      "capability_coverage": {
+        "Action/Plan Structure": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Alternative Support": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Assurance Restoration": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Authority Validation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Certificate Lifecycle": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Conflict Handling": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Dependency Representation": {
+          "status": "NATIVE",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Global Replanning": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "HITL Semantics": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Invalidation Propagation": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Local Repair": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Mode Selection": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "No-Stale-Plan Prevention": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Proof Reuse": {
+          "status": "PARTIAL",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Release Control": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        },
+        "Selective Reverification": {
+          "status": "ADAPTED",
+          "value": {
+            "implemented": true
+          }
+        },
+        "Temporal Validity": {
+          "status": "NOT_IMPLEMENTED",
+          "value": null
+        }
+      },
+      "code_availability": "OFFICIAL_PUBLIC_CODE_AVAILABLE_NOT_VENDORED",
+      "fidelity_level": "CONTROLLED_APPROXIMATION",
+      "method_id": "verification_aware_planner",
+      "official_code_repository": "https://github.com/megagonlabs/veriMAP",
+      "paper_id": "xu_verimap_2026",
+      "paper_title": "Verification-Aware Planning for Multi-Agent Systems"
+    }
+  ],
+  "official_code_execution": "NOT_RUN",
+  "overclaim_prevention": true,
+  "schema_version": "assurance-literature-fidelity-audit-v1"
+}

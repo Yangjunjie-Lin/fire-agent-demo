@@ -1,0 +1,10 @@
+{
+  "formal_release": {
+    "secret_findings": 0,
+    "absolute_path_findings": 0,
+    "oversized_files": 0,
+    "ignored_files": 0
+  },
+  "privacy_findings": 0,
+  "status": "PASS"
+}

@@ -1,0 +1,725 @@
+{
+  "action_atms": {
+    "Action/Plan Structure": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Alternative Support": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Assurance Restoration": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Authority Validation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Certificate Lifecycle": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Conflict Handling": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Dependency Representation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Global Replanning": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "HITL Semantics": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Invalidation Propagation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Local Repair": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Mode Selection": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "No-Stale-Plan Prevention": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Proof Reuse": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Release Control": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Selective Reverification": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Temporal Validity": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    }
+  },
+  "blackbox_simplex_rta": {
+    "Action/Plan Structure": {
+      "status": "ADAPTED",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Alternative Support": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Assurance Restoration": {
+      "reason": "outside paper scope",
+      "status": "NOT_APPLICABLE",
+      "value": null
+    },
+    "Authority Validation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Certificate Lifecycle": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Conflict Handling": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Dependency Representation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Global Replanning": {
+      "reason": "outside paper scope",
+      "status": "NOT_APPLICABLE",
+      "value": null
+    },
+    "HITL Semantics": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Invalidation Propagation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Local Repair": {
+      "reason": "outside paper scope",
+      "status": "NOT_APPLICABLE",
+      "value": null
+    },
+    "Mode Selection": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "No-Stale-Plan Prevention": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Proof Reuse": {
+      "reason": "outside paper scope",
+      "status": "NOT_APPLICABLE",
+      "value": null
+    },
+    "Release Control": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Selective Reverification": {
+      "reason": "outside paper scope",
+      "status": "NOT_APPLICABLE",
+      "value": null
+    },
+    "Temporal Validity": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    }
+  },
+  "entrust_dynamic_assurance_case": {
+    "Action/Plan Structure": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Alternative Support": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Assurance Restoration": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Authority Validation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Certificate Lifecycle": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Conflict Handling": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Dependency Representation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Global Replanning": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "HITL Semantics": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Invalidation Propagation": {
+      "status": "ADAPTED",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Local Repair": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Mode Selection": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "No-Stale-Plan Prevention": {
+      "status": "ADAPTED",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Proof Reuse": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Release Control": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Selective Reverification": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Temporal Validity": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    }
+  },
+  "generic_atms": {
+    "Action/Plan Structure": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Alternative Support": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Assurance Restoration": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Authority Validation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Certificate Lifecycle": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Conflict Handling": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Dependency Representation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Global Replanning": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "HITL Semantics": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Invalidation Propagation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Local Repair": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Mode Selection": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "No-Stale-Plan Prevention": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Proof Reuse": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Release Control": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Selective Reverification": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Temporal Validity": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    }
+  },
+  "generic_tms": {
+    "Action/Plan Structure": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Alternative Support": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Assurance Restoration": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Authority Validation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Certificate Lifecycle": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Conflict Handling": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Dependency Representation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Global Replanning": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "HITL Semantics": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Invalidation Propagation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Local Repair": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Mode Selection": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "No-Stale-Plan Prevention": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Proof Reuse": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Release Control": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Selective Reverification": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Temporal Validity": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    }
+  },
+  "incremental_proof_reuse": {
+    "Action/Plan Structure": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Alternative Support": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Assurance Restoration": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Authority Validation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Certificate Lifecycle": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Conflict Handling": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Dependency Representation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Global Replanning": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "HITL Semantics": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Invalidation Propagation": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Local Repair": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Mode Selection": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "No-Stale-Plan Prevention": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Proof Reuse": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Release Control": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Selective Reverification": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Temporal Validity": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    }
+  },
+  "optimal_stable_plan_repair": {
+    "Action/Plan Structure": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Alternative Support": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Assurance Restoration": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Authority Validation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Certificate Lifecycle": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Conflict Handling": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Dependency Representation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Global Replanning": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "HITL Semantics": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Invalidation Propagation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Local Repair": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Mode Selection": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "No-Stale-Plan Prevention": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Proof Reuse": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Release Control": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Selective Reverification": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Temporal Validity": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    }
+  },
+  "priar_validation_repair": {
+    "Action/Plan Structure": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Alternative Support": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Assurance Restoration": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Authority Validation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Certificate Lifecycle": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Conflict Handling": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Dependency Representation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Global Replanning": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "HITL Semantics": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Invalidation Propagation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Local Repair": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Mode Selection": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "No-Stale-Plan Prevention": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Proof Reuse": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Release Control": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Selective Reverification": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Temporal Validity": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    }
+  },
+  "verification_aware_planner": {
+    "Action/Plan Structure": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Alternative Support": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Assurance Restoration": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Authority Validation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Certificate Lifecycle": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Conflict Handling": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Dependency Representation": {
+      "status": "NATIVE",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Global Replanning": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "HITL Semantics": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Invalidation Propagation": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Local Repair": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Mode Selection": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "No-Stale-Plan Prevention": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Proof Reuse": {
+      "status": "PARTIAL",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Release Control": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    },
+    "Selective Reverification": {
+      "status": "ADAPTED",
+      "value": {
+        "implemented": true
+      }
+    },
+    "Temporal Validity": {
+      "status": "NOT_IMPLEMENTED",
+      "value": null
+    }
+  }
+}

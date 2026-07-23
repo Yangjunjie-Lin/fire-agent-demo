@@ -1,0 +1,18 @@
+{
+  "DEVELOP_PR_READY": true,
+  "EXPERT_PACKAGE_FROZEN": true,
+  "MAIN_RELEASE_READY": false,
+  "METHOD_IMPLEMENTATION_READY": true,
+  "PAPER_DRAFT_READY": true,
+  "annotation_execution_status": "PENDING_HUMAN",
+  "branch": "feat/research-grade-evaluation-hardening",
+  "created_at": "2026-07-22T11:05:48Z",
+  "created_from_commit": "d7ef4d7226d5affd6c284ea0e0b566accb625d01",
+  "deepeval_calls": 0,
+  "formal_result": false,
+  "paid_api_calls": 0,
+  "phase": "Pre-submission Phase A",
+  "remote_embedding_calls": 0,
+  "run_id": "pre-submission-phase-a-20260722-ubuntu-verified",
+  "schema_version": "1.0.0"
+}

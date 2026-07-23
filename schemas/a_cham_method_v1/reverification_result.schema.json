@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/reverification_result.schema.json",
+  "title": "Selective Re-verification Result v1",
+  "type": "object",
+  "required": ["semantic_diff_hash", "closure", "reused_fragments", "reverified_fragments", "incremental_verdict", "full_verdict", "equivalent", "release_eligible", "result_hash"],
+  "properties": {
+    "semantic_diff_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "closure": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "reused_fragments": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "reverified_fragments": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "incremental_verdict": {"type": "string"},
+    "full_verdict": {"type": "string"},
+    "equivalent": {"type": "boolean"},
+    "release_eligible": {"type": "boolean"},
+    "result_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "additionalProperties": false
+}

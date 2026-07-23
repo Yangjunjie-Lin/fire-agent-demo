@@ -7,12 +7,14 @@ import hashlib
 import os
 import warnings
 from dataclasses import dataclass, field
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Mapping
 
 from fire_agent_demo.shared.llm.contracts import sanitize_public_metadata
 from fire_agent_demo.shared.paths import REPO_ROOT
+from fire_agent_demo.shared.offline_guard import (
+    offline_method_reproduction_enabled,
+)
 
 
 try:
@@ -269,7 +271,7 @@ def network_llm_disabled_by_runtime(
     """Return whether the engineering E2E runtime forbids network LLM use."""
 
     env = os.environ if environment is None else environment
-    return _bool_value(
+    return offline_method_reproduction_enabled(env) or _bool_value(
         env.get(_E2E_RUNTIME_GUARD_ENV),
         name=_E2E_RUNTIME_GUARD_ENV,
         default=False,
@@ -591,6 +593,7 @@ __all__ = [
     "load_chat_model_config",
     "load_named_openai_compatible_config",
     "network_llm_disabled_by_runtime",
+    "offline_method_reproduction_enabled",
     "safe_config_json",
     "sanitize_public_metadata",
 ]

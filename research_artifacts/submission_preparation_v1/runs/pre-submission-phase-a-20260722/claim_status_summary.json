@@ -1,0 +1,25 @@
+{
+  "status_counts": {
+    "CONTRADICTED": 1,
+    "NOT_SIGNIFICANT": 1,
+    "NOT_SUPPORTED": 1,
+    "PENDING_EXTERNAL_VALIDATION": 1,
+    "SUPPORTED_WITH_QUALIFICATION": 9
+  },
+  "total_claims": 13,
+  "validation": {
+    "claim_count": 13,
+    "column_count": 20,
+    "errors": [],
+    "status": "PASS",
+    "status_counts": {
+      "CONTRADICTED": 1,
+      "NOT_SIGNIFICANT": 1,
+      "NOT_SUPPORTED": 1,
+      "PARTIALLY_SUPPORTED": 0,
+      "PENDING_EXTERNAL_VALIDATION": 1,
+      "SUPPORTED": 0,
+      "SUPPORTED_WITH_QUALIFICATION": 9
+    }
+  }
+}

@@ -105,7 +105,8 @@
           "case_id": {"type": "string"}, "system_name": {"type": "string"},
           "metric_id": {"type": "string"}, "attempt": {"type": "integer", "minimum": 1},
           "error_type": {"type": "string"}, "error_message": {"type": "string"},
-          "retryable": {"type": "boolean"}, "timestamp": {"type": "string"}
+          "retryable": {"type": "boolean"}, "timestamp": {"type": "string"},
+          "repetition": {"type": "integer", "minimum": 1}
         },
         "additionalProperties": false
       }

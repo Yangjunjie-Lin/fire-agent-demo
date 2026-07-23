@@ -1,0 +1,8 @@
+{
+  "schema_version": "expert-gold-manifest-v1",
+  "status": "PENDING_HUMAN",
+  "record_count": 0,
+  "adjudicated_annotations_sha256": null,
+  "adjudication_log_sha256": null,
+  "source_annotation_checksums": null
+}

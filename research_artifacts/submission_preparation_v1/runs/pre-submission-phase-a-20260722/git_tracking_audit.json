@@ -1,0 +1,9 @@
+{
+  "absolute_path_findings": 0,
+  "git_add_dry_run_success": true,
+  "ignored_files": 0,
+  "oversized_files": 0,
+  "secret_findings": 0,
+  "status": "PASS",
+  "tracking_state": "TRACKABLE_AT_FREEZE; verified tracked after the artifact commit"
+}

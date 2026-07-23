@@ -1,0 +1,14 @@
+{
+  "boundary": "CandidateDecisionProvider",
+  "downstream": [
+    "ESCP",
+    "Deterministic Safety Assurance Engine",
+    "HITL",
+    "Composer",
+    "Final Gate"
+  ],
+  "method": "candidate_bm25_rag",
+  "prediction_sha256": null,
+  "status": "NOT_RUN",
+  "track": "Controlled Module Replacement"
+}

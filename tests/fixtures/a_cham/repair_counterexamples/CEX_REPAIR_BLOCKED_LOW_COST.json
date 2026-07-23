@@ -1,0 +1,14 @@
+{
+  "counterexample_id": "CEX_REPAIR_BLOCKED_LOW_COST",
+  "marp_problem": {"mode": "LOCAL_REPAIR", "blocked_action_ids": ["ACT_TRAP"]},
+  "original_plan": {"ordered_action_ids": ["ACT_A", "ACT_BAD", "ACT_C"]},
+  "mode_decision": {"selected_mode": "LOCAL_REPAIR"},
+  "actah": {"graph_fingerprint": "fixture"},
+  "constraints": [{"type": "BLOCKED_ACTION", "action_id": "ACT_TRAP", "hard": true}],
+  "candidate_solution": {"ordered_action_ids": ["ACT_A", "ACT_TRAP", "ACT_C"]},
+  "oracle_solution": {"ordered_action_ids": ["ACT_A", "ACT_SAFE", "ACT_C"]},
+  "verification_result": {"accepted": false, "reason": "BLOCKED_ACTION_SELECTED"},
+  "difference": {"unsafe_action": "ACT_TRAP"},
+  "solver_version": "a_cham_marp_cp_sat_oracle-1.0.0",
+  "config_hash": "fixture"
+}

@@ -1,0 +1,10 @@
+{
+  "different_order": true,
+  "gold_leakage": 0,
+  "method_identity_leakage": 0,
+  "packet_a_cases": 120,
+  "packet_b_cases": 120,
+  "prediction_leakage": 0,
+  "same_underlying_cases": true,
+  "status": "PASS"
+}

@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "platform": "Windows-11",
+  "command": "pytest -q",
+  "passed": 2099,
+  "failed": 0,
+  "skipped": 8,
+  "warnings": 6,
+  "timeout": false,
+  "duration_seconds": 970.4,
+  "skip_reason": "Windows symbolic links unavailable for the guarded symlink tests",
+  "stdout_log": "outputs/full-pytest-20260723T1300.stdout.log",
+  "stderr_log": "outputs/full-pytest-20260723T1300.stderr.log"
+}

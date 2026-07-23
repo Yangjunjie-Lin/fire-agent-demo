@@ -1,0 +1,26 @@
+{
+  "generation_calls_this_phase": 12,
+  "intermediate_formal_result": false,
+  "intermediate_run_id": "real-v1-20260722T043500Z-completed",
+  "intermediate_status": "BLOCKED_BM25_RETRIEVAL_COVERAGE",
+  "intermediate_tree_sha256": "224c50f49ebc03d4d7f92f62abe0d0a7ee87082b3146375d64860bfb00642540",
+  "new_bm25_external_prediction_sha256": "70187a0f2603f7eb22b04597d3ade1806a46924f36256c1ef7e05155bebc71d2",
+  "new_bm25_normalized_prediction_sha256": "15ead32a63877c2fbb47d349a612581e38e23198d1e735575f5921bd96657764",
+  "new_retrieval_coverage": 12,
+  "old_bm25_prediction_sha256": "fa0907a060acc7395a504770b1c1c1c374f54971340aab7413ad9e06bbcea614",
+  "old_retrieval_coverage": 0,
+  "parent_run_id": "real-v1-20260722T043500Z",
+  "regenerated_systems": [
+    "bm25_rag"
+  ],
+  "reused_generation_calls_this_phase": 0,
+  "reused_systems": [
+    "fireagent_full_a_cham",
+    "direct_llm",
+    "dense_rag",
+    "hybrid_rag",
+    "ekell_style_controlled_shared_llm"
+  ],
+  "schema_version": "deepeval-checkpoint-lineage-v2",
+  "source_checkpoint_immutable": true
+}

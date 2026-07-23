@@ -1,0 +1,35 @@
+{
+  "repository": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction",
+  "branch": "interop/deepeval-handoff-v1",
+  "commit": "0588d93bc0acf5e09511485eed8681fd3225eeac",
+  "commit_short": "0588d93 feat: add DeepEval-compatible baseline handoff v1",
+  "status_porcelain": [
+    "M docs/fidelity/method_fidelity_matrix.json",
+    " M scripts/audit/audit_strict_firekg.py",
+    " M scripts/check_firebench_taxonomy_snapshot.py",
+    " M scripts/create_freeze_manifest.py",
+    " M src/external_baselines/common/experiment_manifest.py",
+    " M src/external_baselines/common/freeze_manifest.py",
+    " M src/external_baselines/ekell_style/kg_loader.py",
+    " M src/external_baselines/method_registry.py",
+    " M tests/test_ekell_index_persistence.py",
+    "?? configs/experiments/assurance_literature_v1.yaml.example",
+    "?? schemas/assurance_literature_trace_v1.schema.json",
+    "?? scripts/run_assurance_literature.py",
+    "?? src/external_baselines/assurance_literature/",
+    "?? tests/assurance_literature/",
+    "?? tests/fixtures/assurance_literature/"
+  ],
+  "diff_stat": "warning: in the working copy of 'docs/fidelity/method_fidelity_matrix.json', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'scripts/check_firebench_taxonomy_snapshot.py', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'src/external_baselines/common/experiment_manifest.py', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'src/external_baselines/method_registry.py', LF will be replaced by CRLF the next time Git touches it\n docs/fidelity/method_fidelity_matrix.json          | 63 ++++++++++++++\n scripts/check_firebench_taxonomy_snapshot.py       | 11 ++-\n .../common/experiment_manifest.py                  | 22 ++++-\n src/external_baselines/method_registry.py          | 99 ++++++++++++++++++++++\n 4 files changed, 192 insertions(+), 3 deletions(-)",
+  "diff_name_status": [
+    "warning: in the working copy of 'docs/fidelity/method_fidelity_matrix.json', LF will be replaced by CRLF the next time Git touches it",
+    "warning: in the working copy of 'scripts/check_firebench_taxonomy_snapshot.py', LF will be replaced by CRLF the next time Git touches it",
+    "warning: in the working copy of 'src/external_baselines/common/experiment_manifest.py', LF will be replaced by CRLF the next time Git touches it",
+    "warning: in the working copy of 'src/external_baselines/method_registry.py', LF will be replaced by CRLF the next time Git touches it",
+    "M\tdocs/fidelity/method_fidelity_matrix.json",
+    "M\tscripts/check_firebench_taxonomy_snapshot.py",
+    "M\tsrc/external_baselines/common/experiment_manifest.py",
+    "M\tsrc/external_baselines/method_registry.py"
+  ],
+  "workspace_diff_hash": "7f4e404c50a5c026062aa1a97df18167354cae9beb3885f81b0c4a88494d6832"
+}

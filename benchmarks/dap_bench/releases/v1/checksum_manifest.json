@@ -1,0 +1,13 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "benchmarks/dap_bench/data/v1/gold/instances.jsonl": "718b835e3e18967d65817dd01a885debd71a2614dc4aa95fa4ad81fc5f331c15",
+    "benchmarks/dap_bench/data/v1/public/instances.jsonl": "09f008570db7ca5fa285874f14753dd8df373c40c02ddb60b5a3c6bdacc0b4dd",
+    "releases/v1/baseline_registry.json": "dd04c2b4b9c755c95b3868c01c77fdf6749732c7d7948f252f0386932a376432",
+    "releases/v1/benchmark_manifest.json": "f449c648f9ffa7632b8e2acd469f667c9072f2efa2a8919acab10f566cc9dcc5",
+    "releases/v1/config_freeze.json": "537a61075aa0b8645db9f7e62101d1b97b9d8914133b17c8c28ac9ebc42cfaa8",
+    "releases/v1/metric_registry.json": "64b909b904cd96f0677b7839ae1c0f4f623acf204fb20e537823202e9cc57079",
+    "releases/v1/seed_manifest.json": "419d1809c08cdb9ff02795c62355e3a4e3bc97fe0c268a9e3803721b4aff415b",
+    "releases/v1/split_manifest.json": "66c419891d3df7a7956a7c20b39d52630d035aaced2ea1b8dcea52744ebd1d63"
+  }
+}

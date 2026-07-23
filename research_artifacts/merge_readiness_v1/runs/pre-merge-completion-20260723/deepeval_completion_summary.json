@@ -1,0 +1,12 @@
+{
+  "release": "research_artifacts/deepeval_system_comparison_v1/releases/real-v1-20260722T043500Z-completed",
+  "fireagent_cases": 12,
+  "direct_llm_cases": 12,
+  "bm25_cases": 12,
+  "dense_cases": 12,
+  "hybrid_cases": 12,
+  "ekell_cases": 12,
+  "deepeval_started": false,
+  "formal_result": false,
+  "blocker": "BM25_RETRIEVAL_COVERAGE_ZERO"
+}

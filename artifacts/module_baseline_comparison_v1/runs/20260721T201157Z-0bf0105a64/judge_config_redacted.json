@@ -1,0 +1,16 @@
+{
+  "adapter": "openai_compatible",
+  "aggregation": "median",
+  "api_key_env": "DEEPEVAL_JUDGE_API_KEY",
+  "base_url_env": "DEEPEVAL_JUDGE_BASE_URL",
+  "deepeval_version": "4.1.0",
+  "error_reporting": false,
+  "max_retries": 0,
+  "max_tokens": 128,
+  "model_env": "DEEPEVAL_JUDGE_MODEL",
+  "provider_id": "ainsv_judge_proxy",
+  "repetitions": 3,
+  "telemetry_opt_out": true,
+  "temperature": 0,
+  "timeout_seconds": 180
+}

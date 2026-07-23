@@ -1,0 +1,11 @@
+{
+  "schema_version": "firebench-interop-v1",
+  "bundle_id": "runner_test_public_firebench-interop-v1",
+  "files": {
+    "input_cases.jsonl": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+    "corpus_manifest.json": "8f54b89c7c377435c6701602b5639d890c1513beb4d4b425a12eee799028b3a7",
+    "prediction_schema.json": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+    "experiment_config.json": "1dd58f37177ec6141afa477b3c70d9f908ec82fc9ec02eddefa2bae95c3f4c69",
+    "resource_access_policy.json": "d89d3147bd69de8fb3ac5af244faa39b07d4e788eb382985d95eed88bf56c115"
+  }
+}

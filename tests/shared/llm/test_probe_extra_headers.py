@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from fire_agent_demo.shared.llm.probe import build_probe_client
+import pytest
+
+from fire_agent_demo.shared.llm.probe import (
+    build_probe_client,
+    validate_provider_extra_headers,
+)
 
 
 def test_probe_client_passes_non_secret_provider_headers() -> None:
@@ -19,3 +24,10 @@ def test_probe_client_passes_non_secret_provider_headers() -> None:
     )
 
     assert config.extra_headers == {"User-Agent": "python-httpx/0.27.2"}
+
+
+def test_agent_probe_rejects_credential_headers_in_provider_catalog() -> None:
+    with pytest.raises(ValueError, match="must not contain credentials"):
+        validate_provider_extra_headers(
+            {"Authorization": "must-not-be-accepted"}
+        )

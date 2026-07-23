@@ -1,0 +1,234 @@
+{
+  "case_count": 12,
+  "coverage": {
+    "bm25_rag": {
+      "duplicate_case_ids": [],
+      "errors": [],
+      "expected_case_count": 12,
+      "extra_case_ids": [],
+      "method_id": "bm25_rag",
+      "method_ids_in_file": [
+        "bm25_rag"
+      ],
+      "missing_case_ids": [],
+      "prediction_count": 12
+    }
+  },
+  "execution_stage": "formal",
+  "formal": true,
+  "formal_compliance": {
+    "canonical_ids_only": true,
+    "complete_case_coverage": true,
+    "corpus_integrity": true,
+    "ekell_prompt_bundle_valid": null,
+    "explicit_required_fields": true,
+    "formal_aliases_only": true,
+    "formal_result": true,
+    "formal_scope": "single_method_checkpoint",
+    "hybrid_dense_identity_match": null,
+    "input_cases_integrity": true,
+    "limit_used": false,
+    "no_runtime_index_build": true,
+    "pre_publish_compliance_passed": true,
+    "prediction_schema_integrity": true,
+    "preflight_ok": true,
+    "real_dense_index": null,
+    "real_ekell_index": null,
+    "real_llm": true,
+    "real_manifest": true,
+    "required_methods": [
+      "bm25_rag"
+    ],
+    "runner_bundle_integrity": true,
+    "runtime_generation_identity_match": true,
+    "shared_generation_identity_match": true,
+    "transactional_cleanup_complete": null,
+    "transactional_publish_committed": true,
+    "transactional_publish_complete": true
+  },
+  "method_summaries": {
+    "bm25_rag": {
+      "average_latency_ms": 38190.641416666665,
+      "case_count": 12,
+      "execution_contract": {
+        "canonical_output_only": true,
+        "dev_aliases_enabled": false,
+        "execution_stage": "formal",
+        "experiment_manifest_provided": true,
+        "heuristic_llm_used": false,
+        "smoke_embedding_used": false,
+        "strict_required_fields": true
+      },
+      "execution_stage": "formal",
+      "formal_compliance": {
+        "complete_case_coverage": true,
+        "formal_result": true,
+        "no_runtime_index_build": null,
+        "real_index": null,
+        "real_llm": true,
+        "reason": null,
+        "technical_checks_passed": true
+      },
+      "formal_result": true,
+      "input_cases_sha256": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+      "llm_call_count": 12,
+      "method_id": "bm25_rag",
+      "parsing_failure_count": 0,
+      "prediction_file_sha256": "70187a0f2603f7eb22b04597d3ade1806a46924f36256c1ef7e05155bebc71d2",
+      "prediction_schema_sha256": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+      "resumed_from_validated_checkpoint": true,
+      "runtime_evidence": {
+        "embedding": null,
+        "index": null,
+        "llm": {
+          "enable_thinking": false,
+          "initialized": true,
+          "is_smoke": false,
+          "max_tokens": 1200,
+          "model": "gpt-5.6-sol",
+          "model_version": "gpt-5.6-sol",
+          "provider": "openai",
+          "seed": 7,
+          "temperature": 0.0,
+          "top_p": 1.0
+        },
+        "runtime": {
+          "candidate_pool": null,
+          "dense_dependency_actual_embedding_used": null,
+          "dense_dependency_backend": null,
+          "dense_dependency_index_checksum": null,
+          "dense_dependency_smoke_fallback_used": null,
+          "lexical_ready": null,
+          "llm_initialized": true,
+          "rrf_k": null,
+          "runtime_prepared": false
+        }
+      },
+      "schema_failure_count": 0,
+      "successful_count": 12,
+      "taxonomy_validation": {
+        "affected_case_count": 0,
+        "alias_applied_count": 0,
+        "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+        "invalid_id_count": 0,
+        "provenance": {
+          "alias_path": "external_repo/configs/contracts/firebench_taxonomy_aliases_v1.json",
+          "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "dev_alias_path": "external_repo/configs/contracts/firebench_taxonomy_dev_aliases_v1.json",
+          "dev_alias_sha256": "eff36cd962dc12664e02e1dcff22035d8031629bd8d4561e89d9edcb2f38b359",
+          "dev_aliases_enabled": false,
+          "formal_alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "taxonomy_alias_source": {
+            "branch": "evaluation/benchmark-v1",
+            "commit": "f228867480eb369c2b55cde3185af548965a23a5",
+            "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+            "repository": "Yangjunjie-Lin/fire-agent-demo"
+          },
+          "taxonomy_path": "external_repo/configs/contracts/firebench_taxonomy_v1.json",
+          "taxonomy_schema_path": "schemas/firebench_interop_v1/prediction_schema.json",
+          "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+          "taxonomy_snapshot_date": "2026-07-10",
+          "taxonomy_source_branch": "evaluation/benchmark-v1",
+          "taxonomy_source_commit": "f228867480eb369c2b55cde3185af548965a23a5",
+          "taxonomy_source_path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+          "taxonomy_source_repository": "Yangjunjie-Lin/fire-agent-demo",
+          "taxonomy_version": "firebench-taxonomy-v1"
+        },
+        "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+        "valid": true
+      },
+      "wall_time_sec": 0.3025
+    }
+  },
+  "methods": [
+    "bm25_rag"
+  ],
+  "preflight_ok": true,
+  "repair_lineage": {
+    "external_commit": "faefcf4397682074ca69fbd3357f853292379c92",
+    "external_prediction_sha256": "70187a0f2603f7eb22b04597d3ade1806a46924f36256c1ef7e05155bebc71d2",
+    "new_retrieval_coverage": 12,
+    "old_retrieval_coverage": 0,
+    "regenerated_system": "bm25_rag"
+  },
+  "runner_bundle": "outputs/interop/runner_bundle_real_v1/runner",
+  "runner_bundle_coverage": {
+    "input_case_ids": [
+      "FBPUB_000001",
+      "FBPUB_000002",
+      "FBPUB_000003",
+      "FBPUB_000004",
+      "FBPUB_000005",
+      "FBPUB_000006",
+      "FBPUB_000007",
+      "FBPUB_000008",
+      "FBPUB_000009",
+      "FBPUB_000010",
+      "FBPUB_000011",
+      "FBPUB_000012"
+    ],
+    "input_file_case_count": 12,
+    "loaded_case_count": 12,
+    "loaded_case_ids": [
+      "FBPUB_000001",
+      "FBPUB_000002",
+      "FBPUB_000003",
+      "FBPUB_000004",
+      "FBPUB_000005",
+      "FBPUB_000006",
+      "FBPUB_000007",
+      "FBPUB_000008",
+      "FBPUB_000009",
+      "FBPUB_000010",
+      "FBPUB_000011",
+      "FBPUB_000012"
+    ],
+    "manifest_case_count": 12,
+    "runner_bundle_case_count_source": "manifest",
+    "scenarios_path": "external_repo/outputs/interop/runner_bundle_real_v1/runner/input_cases.jsonl"
+  },
+  "runtime_evidence": {
+    "bm25_rag": {
+      "embedding": null,
+      "index": null,
+      "llm": {
+        "enable_thinking": false,
+        "initialized": true,
+        "is_smoke": false,
+        "max_tokens": 1200,
+        "model": "gpt-5.6-sol",
+        "model_version": "gpt-5.6-sol",
+        "provider": "openai",
+        "seed": 7,
+        "temperature": 0.0,
+        "top_p": 1.0
+      },
+      "runtime": {
+        "candidate_pool": null,
+        "dense_dependency_actual_embedding_used": null,
+        "dense_dependency_backend": null,
+        "dense_dependency_index_checksum": null,
+        "dense_dependency_smoke_fallback_used": null,
+        "lexical_ready": null,
+        "llm_initialized": true,
+        "rrf_k": null,
+        "runtime_prepared": false
+      }
+    }
+  },
+  "taxonomy_contract": {
+    "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+    "all_methods_valid": true,
+    "dev_aliases_enabled": false,
+    "formal_alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+    "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+    "taxonomy_version": "firebench-taxonomy-v1"
+  },
+  "transactional_publish": {
+    "cleanup_complete": null,
+    "cleanup_status": "reported_externally",
+    "cleanup_warnings": null,
+    "committed": true
+  },
+  "warnings": []
+}

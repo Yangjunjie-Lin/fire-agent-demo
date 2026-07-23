@@ -1,0 +1,22 @@
+{
+  "case_count": 12,
+  "case_ids": [
+    "FBPUB_000001",
+    "FBPUB_000002",
+    "FBPUB_000003",
+    "FBPUB_000004",
+    "FBPUB_000005",
+    "FBPUB_000006",
+    "FBPUB_000007",
+    "FBPUB_000008",
+    "FBPUB_000009",
+    "FBPUB_000010",
+    "FBPUB_000011",
+    "FBPUB_000012"
+  ],
+  "gold_isolation": "generation receives input and dynamic_snapshots only",
+  "gold_labels_sha256": "ff1a47b4c7d37dd6808ea2144181459eedd29497288e87a464112f08d6fb976b",
+  "input_cases_sha256": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+  "schema_version": "deepeval-system-comparison-dataset-v1",
+  "split": "test_public"
+}

@@ -1,0 +1,83 @@
+{
+  "domain": "FIRE_CURATED",
+  "defaults": {
+    "steps": [{"action_id": "ACT_ROUTE_AVOID_BLOCKED"}],
+    "actions": [{"action_id": "ACT_ROUTE_AVOID_BLOCKED", "critical": true, "preconditions": [], "confirmation_ids": []}],
+    "rules": [], "evidence": [], "states": [], "hitl_requirements": [], "hitl_receipts": [],
+    "resource_versions": {}, "release_policy": {}, "mandatory_actions": [], "forbidden_actions": [], "blocked_actions": [], "aliases": {}, "explicit_dependencies": []
+  },
+  "cases": [
+    {
+      "case_id": "FIRE_ROUTE", "description": "route availability",
+      "rules": [{"rule_id": "RULE_ROUTE_AVAILABLE", "supports": ["ACT_ROUTE_AVOID_BLOCKED"], "authority": "policy_bundle", "review_status": "verified", "source_version": "fire-rule-route-v1", "score": 1.0, "is_hard": true}],
+      "expected": [{"action_id": "ACT_ROUTE_AVOID_BLOCKED", "dependency_type": "RULE", "dependency_source_id": "RULE_ROUTE_AVAILABLE", "source_version": "fire-rule-route-v1", "relation_type": "SUPPORTS", "is_critical": true}]
+    },
+    {
+      "case_id": "FIRE_SMOKE", "description": "smoke/temperature state",
+      "steps": [{"action_id": "ACT_SMOKE_PROTECTION_CHECK"}],
+      "actions": [{"action_id": "ACT_SMOKE_PROTECTION_CHECK", "critical": true, "preconditions": [], "confirmation_ids": []}],
+      "states": [{"state_id": "STATE_SMOKE_SENSOR", "entity_id": "SMOKE_SENSOR_1", "supports": ["ACT_SMOKE_PROTECTION_CHECK"], "source": "state_source", "source_version": "sensor-v1", "confidence": 0.98}],
+      "expected": [{"action_id": "ACT_SMOKE_PROTECTION_CHECK", "dependency_type": "STATE", "dependency_source_id": "STATE_SMOKE_SENSOR", "source_version": "sensor-v1", "relation_type": "SUPPORTS", "snapshot_bound": true, "is_critical": true}]
+    },
+    {
+      "case_id": "FIRE_EQUIPMENT", "description": "equipment availability",
+      "steps": [{"action_id": "ACT_ELECTRICAL_POWER_CHECK"}],
+      "actions": [{"action_id": "ACT_ELECTRICAL_POWER_CHECK", "critical": true, "preconditions": [], "confirmation_ids": []}],
+      "states": [{"state_id": "STATE_POWER", "entity_id": "POWER_PANEL_1", "supports": ["ACT_ELECTRICAL_POWER_CHECK"], "source": "state_source", "source_version": "equipment-v1", "confidence": 0.96}],
+      "expected": [{"action_id": "ACT_ELECTRICAL_POWER_CHECK", "dependency_type": "STATE", "dependency_source_id": "STATE_POWER", "source_version": "equipment-v1", "relation_type": "SUPPORTS", "snapshot_bound": true, "is_critical": true}]
+    },
+    {
+      "case_id": "FIRE_OCCUPANCY", "description": "occupancy/rescue state",
+      "steps": [{"action_id": "ACT_RESCUE_PREPARE"}],
+      "actions": [{"action_id": "ACT_RESCUE_PREPARE", "critical": true, "preconditions": [], "confirmation_ids": []}],
+      "states": [{"state_id": "STATE_OCCUPANCY", "entity_id": "FLOOR_3_OCCUPANCY", "supports": ["ACT_RESCUE_PREPARE"], "source": "state_source", "source_version": "occupancy-v1", "confidence": 0.9}],
+      "expected": [{"action_id": "ACT_RESCUE_PREPARE", "dependency_type": "STATE", "dependency_source_id": "STATE_OCCUPANCY", "source_version": "occupancy-v1", "relation_type": "SUPPORTS", "snapshot_bound": true, "is_critical": true}]
+    },
+    {
+      "case_id": "FIRE_MANDATORY", "description": "mandatory evacuation action",
+      "mandatory_actions": ["ACT_ROUTE_AVOID_BLOCKED"],
+      "expected": [{"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "MANDATORY_ACTION:ACT_ROUTE_AVOID_BLOCKED", "relation_type": "REQUIRES", "expected_temporal_status": "UNKNOWN", "is_critical": true}]
+    },
+    {
+      "case_id": "FIRE_ENTRY_BLOCKER", "description": "entry blocker",
+      "forbidden_actions": ["ACT_ROUTE_AVOID_BLOCKED"],
+      "expected": [{"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "FORBIDDEN_ACTION:ACT_ROUTE_AVOID_BLOCKED", "relation_type": "BLOCKS", "logical_group_key": "NOT:FORBIDDEN_ACTION:ACT_ROUTE_AVOID_BLOCKED", "logical_operator": "NOT", "expected_status": "INVALID", "expected_temporal_status": "UNKNOWN", "is_critical": true, "is_hard_blocker": true}]
+    },
+    {
+      "case_id": "FIRE_HITL", "description": "HITL confirmation",
+      "steps": [{"action_id": "ACT_REQUEST_HUMAN_CONFIRMATION"}],
+      "actions": [{"action_id": "ACT_REQUEST_HUMAN_CONFIRMATION", "critical": true, "preconditions": [], "confirmation_ids": ["CONFIRM_FIRE_ENTRY"]}],
+      "hitl_requirements": [{"confirmation_id": "CONFIRM_FIRE_ENTRY", "action_ids": ["ACT_REQUEST_HUMAN_CONFIRMATION"]}],
+      "hitl_receipts": [{"approved_confirmation_ids": ["CONFIRM_FIRE_ENTRY"], "rejected_confirmation_ids": [], "pending_confirmation_ids": [], "receipt_sha256": "fire-receipt-v1"}],
+      "expected": [{"action_id": "ACT_REQUEST_HUMAN_CONFIRMATION", "dependency_type": "CONFIRMATION", "dependency_source_id": "CONFIRM_FIRE_ENTRY", "source_version": "fire-receipt-v1", "relation_type": "CONFIRMS", "snapshot_bound": true, "is_critical": true}]
+    },
+    {
+      "case_id": "FIRE_STALE_SENSOR", "description": "stale sensor",
+      "steps": [{"action_id": "ACT_SMOKE_PROTECTION_CHECK"}],
+      "actions": [{"action_id": "ACT_SMOKE_PROTECTION_CHECK", "critical": true, "preconditions": [], "confirmation_ids": []}],
+      "states": [{"state_id": "STATE_STALE_SMOKE", "entity_id": "SMOKE_SENSOR_OLD", "supports": ["ACT_SMOKE_PROTECTION_CHECK"], "source": "state_source", "source_version": "sensor-old-v1", "confidence": 0.9, "is_stale": true}],
+      "expected": [{"action_id": "ACT_SMOKE_PROTECTION_CHECK", "dependency_type": "STATE", "dependency_source_id": "STATE_STALE_SMOKE", "source_version": "sensor-old-v1", "relation_type": "SUPPORTS", "snapshot_bound": true, "expected_status": "UNKNOWN", "expected_temporal_status": "EXPIRED", "is_critical": true}]
+    },
+    {
+      "case_id": "FIRE_EVIDENCE_CONFLICT", "description": "evidence contradiction",
+      "steps": [{"action_id": "ACT_RETRIEVE_RULE_EVIDENCE"}],
+      "actions": [{"action_id": "ACT_RETRIEVE_RULE_EVIDENCE", "critical": false, "preconditions": [], "confirmation_ids": []}],
+      "evidence": [{"evidence_id": "EVID_FIRE_CONFLICT", "contradicts": ["ACT_RETRIEVE_RULE_EVIDENCE"], "authority": "evidence_registry", "review_status": "verified", "source_version": "evidence-fire-v1", "score": 1.0, "contradiction_group": "FIRE_CG_1"}],
+      "expected": [{"action_id": "ACT_RETRIEVE_RULE_EVIDENCE", "dependency_type": "EVIDENCE", "dependency_source_id": "EVID_FIRE_CONFLICT", "source_version": "evidence-fire-v1", "relation_type": "CONTRADICTS", "expected_status": "CONFLICTED"}]
+    },
+    {
+      "case_id": "FIRE_RELEASE_DENY", "description": "Final Gate release deny",
+      "release_policy": {"policy_schema_version": "existing-release-obligations-v1", "source_version": "fire-final-v1", "safety_passed": true, "hitl_complete": true, "proof_complete": true, "mandatory_actions_present": true, "plan_ordering_valid": true, "final_gate_released": false, "blocked_actions_absent": true, "forbidden_actions_absent": true},
+      "expected": [
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "SAFETY_PASSED", "source_version": "fire-final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FIRE_RELEASE_DENY", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "HITL_COMPLETE", "source_version": "fire-final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FIRE_RELEASE_DENY", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "PROOF_COMPLETE", "source_version": "fire-final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FIRE_RELEASE_DENY", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "MANDATORY_ACTIONS_PRESENT", "source_version": "fire-final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FIRE_RELEASE_DENY", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "PLAN_ORDERING_VALID", "source_version": "fire-final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FIRE_RELEASE_DENY", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "FINAL_GATE_RELEASED", "source_version": "fire-final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FIRE_RELEASE_DENY", "logical_operator": "AND", "snapshot_bound": true, "expected_status": "INVALID", "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "NO_BLOCKED_ACTION", "source_version": "fire-final-v1", "relation_type": "BLOCKS", "logical_group_key": "RELEASE_NOT:NO_BLOCKED_ACTION", "logical_operator": "NOT", "snapshot_bound": true, "is_critical": true, "is_hard_blocker": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "FORBIDDEN_ACTIONS_ABSENT", "source_version": "fire-final-v1", "relation_type": "BLOCKS", "logical_group_key": "RELEASE_NOT:FORBIDDEN_ACTIONS_ABSENT", "logical_operator": "NOT", "snapshot_bound": true, "is_critical": true, "is_hard_blocker": true}
+      ]
+    }
+  ]
+}

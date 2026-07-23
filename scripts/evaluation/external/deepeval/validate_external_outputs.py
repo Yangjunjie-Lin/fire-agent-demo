@@ -36,6 +36,7 @@ def validate_external_outputs(root: str | Path) -> dict[str, Any]:
     tables = output_root / "tables"
     required = (
         tables / "external_judge_per_case.csv",
+        tables / "external_judge_case_level.csv",
         tables / "external_judge_metric_summary.csv",
         tables / "external_model_variant_summary.csv",
     )
@@ -53,6 +54,7 @@ def validate_external_outputs(root: str | Path) -> dict[str, Any]:
     per_case = frames.get("external_judge_per_case.csv", pd.DataFrame())
     metric_summary = frames.get("external_judge_metric_summary.csv", pd.DataFrame())
     model_summary = frames.get("external_model_variant_summary.csv", pd.DataFrame())
+    case_level = frames.get("external_judge_case_level.csv", pd.DataFrame())
     figure_manifest_path = output_root / "figures" / "manifest.json"
     figure_manifest = (
         json.loads(figure_manifest_path.read_text(encoding="utf-8"))
@@ -92,6 +94,7 @@ def validate_external_outputs(root: str | Path) -> dict[str, Any]:
         "judge_metric_count": len(metric_summary),
         "judge_metric_result_count": len(metric_summary),
         "model_variant_count": len(model_summary),
+        "case_level_count": len(case_level),
         "figure_count": len(figures),
         "pipeline_execution_count": int(index.get("pipeline_execution_count") or 0),
         "prediction_mutation_count": int(index.get("prediction_mutation_count") or 0),
@@ -101,12 +104,34 @@ def validate_external_outputs(root: str | Path) -> dict[str, Any]:
         "ci_rendered_figure_count": len(ci_records),
         "ci_point_count": ci_point_count,
         "na_rendered_as_zero": bool(figure_manifest.get("na_rendered_as_zero", True)),
+        "judge_errors_rendered_as_na": bool(
+            figure_manifest.get("judge_errors_rendered_as_na", True)
+        ),
+        "unsupported_variants_rendered_as_zero": bool(
+            figure_manifest.get("unsupported_variants_rendered_as_zero", True)
+        ),
+        "judge_attempt_count": int(aggregate_manifest.get("judge_attempt_count") or 0),
+        "judge_completed_count": int(aggregate_manifest.get("judge_completed_count") or 0),
+        "judge_error_count": int(aggregate_manifest.get("judge_error_count") or 0),
+        "judge_completion_rate": aggregate_manifest.get("judge_completion_rate"),
+        "judge_error_rate": aggregate_manifest.get("judge_error_rate"),
+        "conditional_judge_pass_rate": aggregate_manifest.get(
+            "conditional_judge_pass_rate"
+        ),
+        "end_to_end_judge_pass_rate": aggregate_manifest.get(
+            "end_to_end_judge_pass_rate"
+        ),
+        "case_macro_judge_score": aggregate_manifest.get("case_macro_judge_score"),
+        "case_macro_judge_pass_rate": aggregate_manifest.get(
+            "case_macro_judge_pass_rate"
+        ),
     }
     report["valid"] = bool(
         not missing
         and report["row_count"] > 0
         and report["judge_metric_count"] > 0
         and report["model_variant_count"] > 0
+        and report["case_level_count"] > 0
         and report["figure_count"] > 0
         and report["pipeline_execution_count"] == 0
         and report["prediction_mutation_count"] == 0
@@ -115,6 +140,10 @@ def validate_external_outputs(root: str | Path) -> dict[str, Any]:
         and report["ci_rendered_figure_count"] > 0
         and report["ci_point_count"] > 0
         and not report["na_rendered_as_zero"]
+        and not report["judge_errors_rendered_as_na"]
+        and not report["unsupported_variants_rendered_as_zero"]
+        and report["judge_attempt_count"]
+        == report["judge_completed_count"] + report["judge_error_count"]
     )
     write_json(output_root / "manifests" / "external_output_validation.json", report)
     if not report["valid"]:

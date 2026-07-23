@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/mode_decision.schema.json",
+  "title": "Four-Mode Decision v1",
+  "type": "object",
+  "required": ["selected_mode", "decision_status", "reason_trace", "decision_hash"],
+  "properties": {
+    "selected_mode": {"enum": ["NO_OP", "LOCAL_REPAIR", "GLOBAL_REPLAN", "IMMEDIATE_SAFE_BLOCK"]},
+    "decision_status": {"enum": ["DECIDED", "FAIL_CLOSED", "INVALID_INPUT", "INCOMPLETE_ANALYSIS"]},
+    "reason_trace": {"type": "array", "minItems": 1, "items": {"type": "object"}},
+    "decision_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "additionalProperties": true
+}

@@ -19,7 +19,7 @@
     "authoritative_source_path": {"type": "string", "minLength": 1},
     "visibility_class": {"enum": ["public_safe", "public_after_hitl", "public_prohibition_notice", "internal_audit_only", "withheld_revision", "withheld_hard_block", "withheld_integrity_failure"]},
     "release_requirement": {"enum": ["none", "safety_approved", "hitl_confirmed", "final_gate_release", "never_user_visible"]},
-    "template_key": {"enum": ["risk_statement", "approved_action", "conditional_action", "blocked_action_notice", "revision_notice", "confirmation_request", "real_world_execution_prohibited", "release_status_notice"]},
+    "template_key": {"enum": ["scenario_summary", "risk_statement", "approved_action", "conditional_action", "blocked_action_notice", "revision_notice", "confirmation_request", "evidence_basis_notice", "evidence_gap_notice", "uncertainty_notice", "degraded_mode_notice", "real_world_execution_prohibited", "release_status_notice"]},
     "template_arguments": {
       "type": "object",
       "additionalProperties": false,

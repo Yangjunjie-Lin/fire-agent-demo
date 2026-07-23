@@ -9,6 +9,7 @@ from typing import Any
 from fire_agent_demo.shared.llm.config import load_named_openai_compatible_config
 from fire_agent_demo.shared.llm.contracts import ChatModelClient
 from fire_agent_demo.shared.llm.factory import create_chat_model_client
+from fire_agent_demo.shared.offline_guard import assert_offline_transport_allowed
 
 try:
     from deepeval.models import DeepEvalBaseLLM
@@ -57,6 +58,7 @@ class OpenAICompatibleJudge(DeepEvalBaseLLM):
         self.model = transport
 
     def load_model(self, *args: Any, **kwargs: Any) -> "OpenAICompatibleJudge":
+        assert_offline_transport_allowed("DeepEval Judge transport")
         del args, kwargs
         if self._transport is None:
             shared_config = load_named_openai_compatible_config(
@@ -90,6 +92,7 @@ class OpenAICompatibleJudge(DeepEvalBaseLLM):
             raise MalformedJudgeJSONError("malformed_judge_json") from exc
 
     def generate(self, prompt: str, schema: Any = None, **kwargs: Any) -> Any:
+        assert_offline_transport_allowed("DeepEval Judge transport")
         del kwargs
         if self._transport is None:
             self.load_model()
@@ -105,6 +108,7 @@ class OpenAICompatibleJudge(DeepEvalBaseLLM):
         schema: Any = None,
         **kwargs: Any,
     ) -> Any:
+        assert_offline_transport_allowed("DeepEval Judge transport")
         del kwargs
         if self._transport is None:
             self.load_model()

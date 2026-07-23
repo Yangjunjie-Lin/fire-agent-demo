@@ -1,0 +1,35 @@
+{
+  "schema_version": "fireagent-deepeval-system-comparison-v1",
+  "run_id": "blocked-20260722T002500Z",
+  "created_at": "2026-07-22T00:25:38.939812+00:00",
+  "status": "BLOCKED",
+  "formal_result": false,
+  "transactional_publish_success": false,
+  "primary_systems": [
+    "fireagent_full_a_cham",
+    "direct_llm",
+    "bm25_rag",
+    "dense_rag",
+    "hybrid_rag",
+    "ekell_style_controlled_shared_llm"
+  ],
+  "cases": 12,
+  "repetitions": 3,
+  "aggregation": "median",
+  "bootstrap_seed": 202607,
+  "bootstrap_resamples": 10000,
+  "same_model_judge_bias": null,
+  "real_model_calls_executed": true,
+  "generation_probe_calls": 1,
+  "generation_calls": 0,
+  "all_primary_generation_complete": false,
+  "judge_probe_calls": 2,
+  "deepeval_judge_calls": 0,
+  "judge_calls": 0,
+  "blockers": [
+    "Judge endpoint returned no valid protocol response (HTTP 500/502; fallback HTTP 404/connection failure).",
+    "Formal external manifest is provisional and lacks a complete comparison-suite freeze.",
+    "Dense real index unavailable after BAAI/bge-m3 load timeout; Hybrid and E-KELL cannot be formally validated.",
+    "No six-system predictions or DeepEval scores may be published without a valid Judge."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "agreement_status": "PENDING",
+  "agreement_values": null,
+  "annotation_execution_status": "PENDING_HUMAN",
+  "case_count": 120,
+  "real_human_annotations": 0,
+  "status": "PASS"
+}

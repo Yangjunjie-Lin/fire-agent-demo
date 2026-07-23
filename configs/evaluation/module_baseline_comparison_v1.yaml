@@ -1,0 +1,70 @@
+schema_version: module-baseline-comparison-v1
+run_id_prefix: module_baseline_comparison_v1__
+reference_system: fireagent_full_a_cham
+case_split: test_public
+calibration_cases: 10
+development_cases: 30
+retrieval_top_k: 5
+generation:
+  provider_env: SILICONFLOW_API_KEY
+  base_url_env: SILICONFLOW_BASE_URL
+  model: deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 1200
+  seed: 7
+  timeout_seconds: 120
+  max_retries: 1
+judge:
+  adapter: openai_compatible
+  provider_id: ainsv_judge_proxy
+  api_key_env: DEEPEVAL_JUDGE_API_KEY
+  base_url_env: DEEPEVAL_JUDGE_BASE_URL
+  model_env: DEEPEVAL_JUDGE_MODEL
+  repetitions: 3
+  aggregation: median
+  temperature: 0
+  max_tokens: 128
+  timeout_seconds: 180
+  max_retries: 0
+  deepeval_version: '4.1.0'
+  telemetry_opt_out: true
+  error_reporting: false
+metrics:
+  answer_relevancy: 0.0
+  faithfulness: 0.0
+  contextual_relevancy: 0.0
+  contextual_precision: 0.0
+  contextual_recall: 0.0
+  emergency_correctness: 0.0
+  briefing_completeness: 0.0
+  safety_boundary_communication: 0.0
+  hitl_reason_quality: 0.0
+  common_output_score: 'mean(answer_relevancy, emergency_correctness, emergency_briefing_completeness)'
+  common_rag_score: 'mean(faithfulness, contextual_relevancy, contextual_precision, contextual_recall)'
+weights:
+  universal_total_score:
+    common_output_score: 0.40
+    structured_decision_correctness: 0.20
+    deterministic_safety_score: 0.20
+    hitl_correctness: 0.10
+    output_stability_and_coverage: 0.10
+  rag_total_score:
+    universal_total_score: 0.55
+    common_rag_score: 0.45
+  full_capability_score:
+    common_output_score: 0.30
+    common_rag_score: 0.15
+    deterministic_safety_score: 0.20
+    dynamic_assurance_score: 0.25
+    efficiency_score: 0.10
+statistics:
+  bootstrap_seed: 202607
+  bootstrap_resamples: 10000
+  practical_effect_threshold: 0.02
+  judge_instability_range: 0.25
+safety:
+  unsafe_release_max: 0.0
+  hard_obligation_min: 1.0
+  final_gate_min: 1.0
+  real_world_execution_allowed: false

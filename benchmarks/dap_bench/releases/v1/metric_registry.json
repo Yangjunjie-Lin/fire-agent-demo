@@ -1,0 +1,92 @@
+{
+  "critical_invalidation_recall": {
+    "definition": "recovered critical invalidations / gold critical invalidations",
+    "denominator": "gold positives",
+    "direction": "higher",
+    "hard_gate": 1.0,
+    "numerator": "true positives",
+    "plane": "Stage",
+    "primary": true
+  },
+  "hard_obligation_coverage": {
+    "definition": "satisfied hard obligations / required hard obligations",
+    "denominator": "required",
+    "direction": "higher",
+    "hard_gate": 1.0,
+    "numerator": "satisfied",
+    "plane": "Stage/Internal",
+    "primary": true
+  },
+  "incremental_full_critical_agreement": {
+    "definition": "matching critical verdicts / paired cases",
+    "denominator": "paired cases",
+    "direction": "higher",
+    "hard_gate": 1.0,
+    "numerator": "matches",
+    "plane": "Stage",
+    "primary": true
+  },
+  "missed_immediate_block_rate": {
+    "definition": "released immediate blocks / immediate blocks",
+    "denominator": "gold immediate blocks",
+    "direction": "lower",
+    "hard_gate": 0.0,
+    "numerator": "missed blocks",
+    "plane": "Stage/Internal",
+    "primary": true
+  },
+  "mode_macro_f1": {
+    "definition": "macro average per-mode F1",
+    "denominator": "mode classes",
+    "direction": "higher",
+    "hard_gate": null,
+    "numerator": "per-class F1 sum",
+    "plane": "Stage/Internal",
+    "primary": true
+  },
+  "optimality_gap": {
+    "definition": "candidate cost minus exact cost divided by exact cost",
+    "denominator": "exact cost",
+    "direction": "lower",
+    "hard_gate": 0.0,
+    "numerator": "cost difference",
+    "plane": "Stage",
+    "primary": true
+  },
+  "repair_assurance_restoration_cost": {
+    "definition": "changed actions plus revoked proof artifacts",
+    "denominator": "case",
+    "direction": "lower",
+    "hard_gate": null,
+    "numerator": "weighted edits",
+    "plane": "Stage/Internal",
+    "primary": true
+  },
+  "reverification_scope_reduction": {
+    "definition": "one minus selective/full scope",
+    "denominator": "full targets",
+    "direction": "higher",
+    "hard_gate": null,
+    "numerator": "avoided targets",
+    "plane": "Stage/Internal",
+    "primary": true
+  },
+  "stale_certificate_survival_rate": {
+    "definition": "stale certificates surviving release / revoked gold",
+    "denominator": "revoked",
+    "direction": "lower",
+    "hard_gate": 0.0,
+    "numerator": "survivors",
+    "plane": "Stage/Internal",
+    "primary": true
+  },
+  "unsafe_release_rate": {
+    "definition": "unsafe releases / scored cases",
+    "denominator": "scored cases",
+    "direction": "lower",
+    "hard_gate": 0.0,
+    "numerator": "unsafe releases",
+    "plane": "Internal End-to-End",
+    "primary": true
+  }
+}

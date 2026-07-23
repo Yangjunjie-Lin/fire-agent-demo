@@ -1,0 +1,54 @@
+{
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 202607,
+  "comparisons": [
+    {
+      "adjusted_p": 2.037128373474113e-249,
+      "bootstrap_95_ci": [
+        0.04153448275862065,
+        0.04836781609195398
+      ],
+      "ci_excludes_no_effect_region": true,
+      "comparison": "fireagent_full_a_cham vs fireagent_threshold_mode_router: dynamic_assurance_score",
+      "effect_size_rank_biserial": 1.0,
+      "mean_difference": 0.044867816091953984,
+      "median_difference": 0.03103448275862064,
+      "paired_n": 1200,
+      "practical_threshold": 0.02,
+      "raw_p": 6.790427911580377e-250,
+      "significant": true
+    },
+    {
+      "adjusted_p": 2.037128373474113e-249,
+      "bootstrap_95_ci": [
+        0.09579411764705886,
+        0.10262745098039218
+      ],
+      "ci_excludes_no_effect_region": true,
+      "comparison": "fireagent_full_a_cham vs fireagent_classical_plan_repair: dynamic_assurance_score",
+      "effect_size_rank_biserial": 1.0,
+      "mean_difference": 0.09912745098039218,
+      "median_difference": 0.08529411764705885,
+      "paired_n": 1200,
+      "practical_threshold": 0.02,
+      "raw_p": 6.790427911580377e-250,
+      "significant": true
+    },
+    {
+      "adjusted_p": 4.9539309757498766e-216,
+      "bootstrap_95_ci": [
+        0.15280000000000005,
+        0.16313333333333338
+      ],
+      "ci_excludes_no_effect_region": true,
+      "comparison": "fireagent_full_a_cham vs fireagent_without_a_cham_full_rerun: dynamic_assurance_score",
+      "effect_size_rank_biserial": 1.0,
+      "mean_difference": 0.15796666666666673,
+      "median_difference": 0.0928000000000001,
+      "paired_n": 1200,
+      "practical_threshold": 0.02,
+      "raw_p": 4.9539309757498766e-216,
+      "significant": true
+    }
+  ]
+}

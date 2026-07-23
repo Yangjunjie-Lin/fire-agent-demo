@@ -27,6 +27,20 @@ PROTOCOLS = ("chat_completions", "responses")
 REASONING_BINDINGS = ("top_level", "extra_body", "responses_reasoning", "none")
 TEMPERATURE_MODES = ("temperature=0", "omit")
 STORE_MODES = ("store=false", "omit")
+FORBIDDEN_CREDENTIAL_HEADERS = frozenset({
+    "authorization",
+    "x-api-key",
+    "api-key",
+    "proxy-authorization",
+})
+
+
+def validate_provider_extra_headers(value: Mapping[str, Any] | None) -> dict[str, str]:
+    """Normalize public provider headers and reject credential-bearing names."""
+    headers = {str(name): str(item) for name, item in dict(value or {}).items()}
+    if any(name.casefold() in FORBIDDEN_CREDENTIAL_HEADERS for name in headers):
+        raise ValueError("provider extra_headers must not contain credentials")
+    return headers
 
 
 def openai_sdk_version() -> str:
@@ -428,4 +442,5 @@ __all__ = [
     "iter_probe_matrix",
     "openai_sdk_version",
     "token_parameters_for_protocol",
+    "validate_provider_extra_headers",
 ]

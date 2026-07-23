@@ -1,0 +1,22 @@
+{
+  "schema_version": "firebench-interop-v1",
+  "policy_id": "offline_closed_book_v1",
+  "evaluation_track": "A_shared_outcome",
+  "resource_track": "closed_book",
+  "offline_required": true,
+  "paid_llm_api_allowed": false,
+  "real_world_execution_allowed": false,
+  "gold_access_allowed_for_runner": false,
+  "allowed_inputs": [
+    "input_cases.jsonl",
+    "prediction_schema.json",
+    "experiment_config.json"
+  ],
+  "disallowed_resources": [
+    "gold labels",
+    "expected outputs",
+    "paid LLM APIs",
+    "real-world actuation systems",
+    "category/severity/track metadata"
+  ]
+}

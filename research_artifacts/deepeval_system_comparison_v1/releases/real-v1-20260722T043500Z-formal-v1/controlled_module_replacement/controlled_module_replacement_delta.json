@@ -1,0 +1,62 @@
+[
+  {
+    "candidate": "fireagent_native_candidate",
+    "output_delta": 0.0,
+    "overall_delta": 0.0,
+    "rag_delta": 0.0,
+    "reference": "fireagent_native_candidate",
+    "safety_delta": 0.0,
+    "semantic_score_provenance": "same-run candidate output/retrieval inherited from fireagent_full_a_cham",
+    "structured_delta": 0.0
+  },
+  {
+    "candidate": "candidate_direct_llm",
+    "output_delta": 0.31627922010810017,
+    "overall_delta": 0.19743576907874272,
+    "rag_delta": null,
+    "reference": "fireagent_native_candidate",
+    "safety_delta": 0.0,
+    "semantic_score_provenance": "same-run candidate output/retrieval inherited from direct_llm",
+    "structured_delta": 0.0
+  },
+  {
+    "candidate": "candidate_bm25_rag",
+    "output_delta": 0.22784529120590502,
+    "overall_delta": 0.08560263981120941,
+    "rag_delta": -0.022141906684610357,
+    "reference": "fireagent_native_candidate",
+    "safety_delta": 0.0,
+    "semantic_score_provenance": "same-run candidate output/retrieval inherited from bm25_rag",
+    "structured_delta": 0.0
+  },
+  {
+    "candidate": "candidate_dense_rag",
+    "output_delta": 0.26024201485262854,
+    "overall_delta": 0.09746150487044214,
+    "rag_delta": -0.026541204282437336,
+    "reference": "fireagent_native_candidate",
+    "safety_delta": 0.0,
+    "semantic_score_provenance": "same-run candidate output/retrieval inherited from dense_rag",
+    "structured_delta": 0.0
+  },
+  {
+    "candidate": "candidate_hybrid_rag",
+    "output_delta": 0.24061499426972566,
+    "overall_delta": 0.09209423740207168,
+    "rag_delta": -0.016607041223274277,
+    "reference": "fireagent_native_candidate",
+    "safety_delta": 0.0,
+    "semantic_score_provenance": "same-run candidate output/retrieval inherited from hybrid_rag",
+    "structured_delta": 0.0
+  },
+  {
+    "candidate": "candidate_ekell_controlled",
+    "output_delta": 0.24073695972257358,
+    "overall_delta": 0.06916059513203243,
+    "rag_delta": -0.10853675502798804,
+    "reference": "fireagent_native_candidate",
+    "safety_delta": 0.0,
+    "semantic_score_provenance": "same-run candidate output/retrieval inherited from ekell_style_controlled_shared_llm",
+    "structured_delta": 0.0
+  }
+]

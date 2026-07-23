@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/assurance_certificate.schema.json",
+  "title": "Immutable Assurance Certificate v1",
+  "type": "object",
+  "required": ["certificate_id", "plan_version_id", "status", "release_eligibility", "dependency_hash", "verifier_version", "parent_certificate_ids", "provenance", "certificate_hash"],
+  "properties": {
+    "certificate_id": {"type": "string", "minLength": 1},
+    "plan_version_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["ACTIVE", "REVOKED", "EXPIRED", "SUPERSEDED", "REVERIFICATION_REQUIRED", "HITL_PENDING"]},
+    "release_eligibility": {"enum": ["UNKNOWN", "NOT_ELIGIBLE", "ELIGIBLE", "WITHHELD"]},
+    "dependency_hash": {"type": "string"},
+    "verifier_version": {"type": "string"},
+    "parent_certificate_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "provenance": {"type": "object"},
+    "certificate_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "additionalProperties": true,
+  "x-invariants": ["REVOKED is terminal", "a derived certificate uses a fresh ID", "a new PlanVersion requires a new certificate"]
+}

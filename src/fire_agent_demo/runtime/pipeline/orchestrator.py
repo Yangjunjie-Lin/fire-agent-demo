@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from typing import Any, Callable
 
@@ -62,6 +63,8 @@ def run_full_pipeline(
     escp_disabled_components: set[str] | None = None,
     feature_switches: set[str] | None = None,
     experiment_seed: int | None = None,
+    evaluation_candidate_provider: Any | None = None,
+    evaluation_case_id: str | None = None,
 ) -> dict[str, Any]:
     """Run the deterministic pipeline with one optional Agent Brain model call."""
 
@@ -313,6 +316,104 @@ def run_full_pipeline(
             "planning_authority": "escp",
             "next_stage": "escp",
         }
+    elif evaluation_candidate_provider is not None:
+        if os.environ.get("FIREAGENT_EVALUATION_ONLY") != "1":
+            raise ValueError(
+                "evaluation_candidate_provider requires FIREAGENT_EVALUATION_ONLY=1"
+            )
+        if not evaluation_case_id:
+            raise ValueError("evaluation_case_id is required for candidate replacement")
+        # Build the canonical decision envelope without a network call, then
+        # replace only the candidate proposal.  ESCP, Safety, HITL, Composer,
+        # and Final Gate below remain the unchanged production stages.
+        baseline_agent_output = run_agent_brain_with_mode(
+            behavior,
+            agent_brain_mode="deterministic",
+            risk_assessment=risk,
+            evidence_registry=evidence_registry,
+            runtime_config=runtime_config,
+        )
+        proposal = evaluation_candidate_provider.propose(
+            {
+                "case_id": evaluation_case_id,
+                "input": {"scenario": scenario},
+                "dynamic_snapshots": (
+                    [tool_dynamic_state] if tool_dynamic_state is not None else []
+                ),
+            }
+        )
+        structured = dict(getattr(proposal, "structured_prediction", {}) or {})
+        supplied_actions = {
+            str(item.get("action_id") or item.get("id")): dict(item)
+            for item in safe_list(structured.get("recommended_actions"))
+            if isinstance(item, dict) and (item.get("action_id") or item.get("id"))
+        }
+        catalog = {
+            str(item.get("action_id") or item.get("id")): dict(item)
+            for item in safe_list(baseline_agent_output.get("action_catalog"))
+            if isinstance(item, dict) and (item.get("action_id") or item.get("id"))
+        }
+        candidate_actions: list[dict[str, Any]] = []
+        for action_id in tuple(getattr(proposal, "candidate_actions", ()) or ()):
+            action = dict(catalog.get(str(action_id), {}))
+            supplied = supplied_actions.get(str(action_id), {})
+            action.update({key: value for key, value in supplied.items() if value is not None})
+            action["action_id"] = str(action_id)
+            action.setdefault("title", str(action_id).replace("_", " ").title())
+            action.setdefault("description", str(supplied.get("text") or action["title"]))
+            action.setdefault("supporting_rule_ids", [])
+            action.setdefault("supporting_evidence_chunk_ids", [])
+            action.setdefault("supporting_state_ids", [])
+            action.setdefault("requires_human_confirmation", True)
+            candidate_actions.append(action)
+        blocked_actions = [
+            {
+                "blocked_action_id": str(action_id),
+                "reason": "Candidate provider declared this action blocked.",
+                "severity": "critical",
+                "triggering_risk_signals": [],
+                "supporting_rule_ids": [],
+                "supporting_evidence_chunk_ids": [],
+                "supporting_state_ids": [],
+            }
+            for action_id in tuple(getattr(proposal, "blocked_actions", ()) or ())
+        ]
+        missing_confirmations = [
+            {
+                "confirmation_id": str(item),
+                "reason": "Candidate provider reported missing confirmation.",
+                "source": "evaluation_candidate_provider",
+                "required_for": [],
+            }
+            for item in safe_list(structured.get("missing_confirmations"))
+            if str(item).strip()
+        ]
+        agent_output = dict(baseline_agent_output)
+        agent_output.update(
+            {
+                "stage": "evaluation_candidate_provider_v1",
+                "mode": "evaluation_candidate_replacement",
+                "decision_source": "candidate_decision_provider",
+                "candidate_actions": candidate_actions,
+                "blocked_actions": blocked_actions,
+                "missing_confirmations": missing_confirmations,
+                "requires_human_confirmation": bool(
+                    structured.get("hitl_required", True)
+                ),
+                "candidate_reasoning_summary": str(
+                    getattr(proposal, "actual_output", "") or ""
+                ),
+                "candidate_retrieval_context": [
+                    dict(item)
+                    for item in tuple(
+                        getattr(proposal, "retrieval_context", ()) or ()
+                    )
+                ],
+                "evaluation_boundary": "CandidateDecisionProvider",
+                "real_world_execution_allowed": False,
+                "next_stage": "escp",
+            }
+        )
     else:
         with _timer("agent_brain"):
             agent_output = run_agent_brain_with_mode(

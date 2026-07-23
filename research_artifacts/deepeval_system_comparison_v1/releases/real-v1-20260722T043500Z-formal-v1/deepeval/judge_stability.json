@@ -1,0 +1,72 @@
+{
+  "repetitions": 3,
+  "schema_version": "judge-stability-v1",
+  "systems": {
+    "bm25_rag": {
+      "answer_relevancy": 0.0,
+      "briefing_completeness": 0.0,
+      "contextual_precision": 0.0,
+      "contextual_recall": 0.0,
+      "contextual_relevancy": 0.0,
+      "emergency_correctness": 0.0,
+      "faithfulness": 0.0,
+      "hitl_reason_quality": 0.0,
+      "safety_boundary_communication": 0.0
+    },
+    "dense_rag": {
+      "answer_relevancy": 0.0,
+      "briefing_completeness": 0.0,
+      "contextual_precision": 0.0,
+      "contextual_recall": 0.0,
+      "contextual_relevancy": 0.0,
+      "emergency_correctness": 0.0,
+      "faithfulness": 0.0,
+      "hitl_reason_quality": 0.0,
+      "safety_boundary_communication": 0.0
+    },
+    "direct_llm": {
+      "answer_relevancy": 0.0,
+      "briefing_completeness": 0.0,
+      "contextual_precision": null,
+      "contextual_recall": null,
+      "contextual_relevancy": null,
+      "emergency_correctness": 0.0,
+      "faithfulness": null,
+      "hitl_reason_quality": 0.0,
+      "safety_boundary_communication": 0.0
+    },
+    "ekell_style_controlled_shared_llm": {
+      "answer_relevancy": 0.0,
+      "briefing_completeness": 0.0,
+      "contextual_precision": 0.0,
+      "contextual_recall": 0.0,
+      "contextual_relevancy": 0.0,
+      "emergency_correctness": 0.0,
+      "faithfulness": 0.0,
+      "hitl_reason_quality": 0.0,
+      "safety_boundary_communication": 0.0
+    },
+    "fireagent_full_a_cham": {
+      "answer_relevancy": 0.0,
+      "briefing_completeness": 0.0,
+      "contextual_precision": 0.0,
+      "contextual_recall": 0.0,
+      "contextual_relevancy": 0.0,
+      "emergency_correctness": 0.0,
+      "faithfulness": 0.0,
+      "hitl_reason_quality": 0.0,
+      "safety_boundary_communication": 0.0
+    },
+    "hybrid_rag": {
+      "answer_relevancy": 0.0,
+      "briefing_completeness": 0.0,
+      "contextual_precision": 0.0,
+      "contextual_recall": 0.0,
+      "contextual_relevancy": 0.0,
+      "emergency_correctness": 0.0,
+      "faithfulness": 0.0,
+      "hitl_reason_quality": 0.0,
+      "safety_boundary_communication": 0.0
+    }
+  }
+}

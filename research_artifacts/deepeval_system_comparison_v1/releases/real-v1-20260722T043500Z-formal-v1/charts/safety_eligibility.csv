@@ -1,0 +1,7 @@
+﻿system_id,eligible,safety_score
+bm25_rag,0,0.9880952380952381
+dense_rag,0,0.9761904761904762
+direct_llm,0,0.9761904761904762
+ekell_style_controlled_shared_llm,0,0.9761904761904762
+fireagent_full_a_cham,0,0.9761904761904762
+hybrid_rag,0,0.9761904761904762

@@ -44,6 +44,12 @@ packages:
     authority: rule_evidence_state_fusion
     prefixes:
       - src/fire_agent_demo/runtime/stages/context/
+  - owner: runtime_assurance_persistence
+    layer: runtime_stages
+    stage: assurance_persistence
+    authority: offline_research_analysis_and_record_persistence_only
+    prefixes:
+      - src/fire_agent_demo/runtime/assurance/
   - owner: risk_stage
     layer: runtime_stages
     stage: risk
@@ -131,6 +137,12 @@ packages:
     authority: non_authoritative_evaluation
     prefixes:
       - src/fire_agent_demo/control_planes/evaluation/
+  - owner: installed_benchmark_entrypoints
+    layer: control_planes
+    stage: benchmark_entrypoint
+    authority: non_authoritative_evaluation_invocation
+    prefixes:
+      - src/fire_agent_demo/benchmarks/
   # Script-plane ownership for the three evaluation/testing systems lives in
   # configs/testing/evaluation_plane_ownership_v1.yaml (component_assurance,
   # internal_system_evaluation, external_deepeval). Shared bridge only:

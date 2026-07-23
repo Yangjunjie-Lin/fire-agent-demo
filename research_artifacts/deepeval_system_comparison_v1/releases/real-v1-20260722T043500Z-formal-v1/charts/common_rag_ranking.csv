@@ -1,0 +1,6 @@
+﻿system_id,score,eligible
+bm25_rag,0.5807566208301502,False
+dense_rag,0.5763573232323232,False
+ekell_style_controlled_shared_llm,0.49436177248677254,False
+fireagent_full_a_cham,0.6028985275147606,False
+hybrid_rag,0.5862914862914863,False

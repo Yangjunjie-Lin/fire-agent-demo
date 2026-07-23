@@ -1,0 +1,4 @@
+adjusted_p,bootstrap_95_ci,ci_excludes_no_effect_region,comparison,effect_size_rank_biserial,mean_difference,median_difference,paired_n,practical_threshold,raw_p,significant
+1.82987064444253e-262,"[0.044867816091954005, 0.044867816091954005]",True,fireagent_full_a_cham vs fireagent_threshold_mode_router: dynamic_assurance_score,1.0,0.044867816091954005,0.044867816091954005,1200,0.02,6.099568814808433e-263,True
+1.82987064444253e-262,"[0.09912745098039222, 0.09912745098039222]",True,fireagent_full_a_cham vs fireagent_classical_plan_repair: dynamic_assurance_score,1.0,0.09912745098039222,0.09912745098039222,1200,0.02,6.099568814808433e-263,True
+1.82987064444253e-262,"[0.15796666666666656, 0.15796666666666656]",True,fireagent_full_a_cham vs fireagent_without_a_cham_full_rerun: dynamic_assurance_score,1.0,0.1579666666666666,0.1579666666666666,1200,0.02,6.099568814808433e-263,True

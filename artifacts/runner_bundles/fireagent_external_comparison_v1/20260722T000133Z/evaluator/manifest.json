@@ -1,0 +1,27 @@
+{
+  "schema_version": "firebench-interop-v1",
+  "bundle_type": "evaluator",
+  "bundle_id": "evaluator_test_public_firebench-interop-v1",
+  "created_at": "2026-07-22T00:01:35.612711+00:00",
+  "case_count": 12,
+  "split": "test_public",
+  "source_commit_sha": "dc8ddf8ca1c36f03b8c99c1c8518b0d290b1907d",
+  "source_tree_clean_at_start": false,
+  "gold_labels_present": true,
+  "case_id_map_present": true,
+  "evaluation_track": "A_shared_outcome",
+  "resource_track": "closed_book",
+  "opaque_case_ids": true,
+  "files": {
+    "gold_labels": "gold_labels.jsonl",
+    "case_id_map": "case_id_map.jsonl",
+    "prediction_schema": "prediction_schema.json",
+    "experiment_config": "experiment_config.json"
+  },
+  "checksums": {
+    "gold_labels.jsonl": "ff1a47b4c7d37dd6808ea2144181459eedd29497288e87a464112f08d6fb976b",
+    "case_id_map.jsonl": "632cb0fbe0c5f1be5c742aeaad407902fac3e39f831e93385739ec3db05771f5",
+    "prediction_schema.json": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+    "experiment_config.json": "1dd58f37177ec6141afa477b3c70d9f908ec82fc9ec02eddefa2bae95c3f4c69"
+  }
+}

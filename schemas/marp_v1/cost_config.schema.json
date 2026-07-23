@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schemas/marp_v1/cost_config.schema.json",
+  "title": "MARP Cost Config v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action_delete_cost", "action_replace_cost", "action_reorder_cost",
+    "new_action_cost_by_type", "evidence_acquisition_cost", "state_refresh_cost",
+    "hitl_cost", "reverification_cost", "certificate_loss_cost",
+    "residual_risk_weight", "schema_version", "action_parameter_change_cost",
+    "predecessor_change_cost", "integer_scale", "config_hash"
+  ],
+  "properties": {
+    "action_delete_cost": {"type": "integer", "minimum": 0},
+    "action_replace_cost": {"type": "integer", "minimum": 0},
+    "action_reorder_cost": {"type": "integer", "minimum": 0},
+    "new_action_cost_by_type": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "evidence_acquisition_cost": {"type": "integer", "minimum": 0},
+    "state_refresh_cost": {"type": "integer", "minimum": 0},
+    "hitl_cost": {"type": "integer", "minimum": 0},
+    "reverification_cost": {"type": "integer", "minimum": 0},
+    "certificate_loss_cost": {"type": "integer", "minimum": 0},
+    "residual_risk_weight": {"type": "integer", "minimum": 0},
+    "action_parameter_change_cost": {"type": "integer", "minimum": 0},
+    "predecessor_change_cost": {"type": "integer", "minimum": 0},
+    "integer_scale": {"type": "integer", "minimum": 1},
+    "config_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "schema_version": {"const": "a-cham-marp-cost-config-v1"}
+  }
+}

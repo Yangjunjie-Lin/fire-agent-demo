@@ -1,0 +1,6737 @@
+{
+  "bm25_rag": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_bm25_rag": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_dense_rag": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_direct_llm": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_ekell_controlled": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "candidate_hybrid_rag": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "dense_rag": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "direct_llm": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "ekell_style_controlled_shared_llm": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "fireagent_classical_plan_repair": {
+    "coverage": 1.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          0.897372549019608,
+          0.9042058823529412
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.9008725490196078,
+        "median": 0.9147058823529411,
+        "n": 1200,
+        "p95": 0.9147058823529411,
+        "pass_rate": 0.9866666666666667,
+        "standard_deviation": 0.06034875493514527,
+        "total_count": 1200
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          0.9758333333333333,
+          0.99
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.9833333333333333,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.9833333333333333,
+        "standard_deviation": 0.12801909579781012,
+        "total_count": 1200
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          0.9583333333333334,
+          0.9775
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.9683333333333334,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.9683333333333334,
+        "standard_deviation": 0.17511107586012054,
+        "total_count": 1200
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          0.04,
+          0.065
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0525,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.0525,
+        "standard_deviation": 0.22303306929690941,
+        "total_count": 1200
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          0.04,
+          0.065
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0525,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.0525,
+        "standard_deviation": 0.22303306929690941,
+        "total_count": 1200
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 0.0,
+        "pass_rate": 0.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "DETERMINISTIC_REAL_RETRIEVAL"
+  },
+  "fireagent_full_a_cham": {
+    "coverage": 1.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 0.0,
+        "pass_rate": 0.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 0.0,
+        "pass_rate": 0.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "DETERMINISTIC_REAL_RETRIEVAL"
+  },
+  "fireagent_native_candidate": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  },
+  "fireagent_threshold_mode_router": {
+    "coverage": 1.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          0.9516321839080459,
+          0.9584655172413793
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.955132183908046,
+        "median": 0.9689655172413794,
+        "n": 1200,
+        "p95": 0.9689655172413794,
+        "pass_rate": 0.9866666666666667,
+        "standard_deviation": 0.060348754935145306,
+        "total_count": 1200
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          0.9758333333333333,
+          0.99
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.9833333333333333,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.9833333333333333,
+        "standard_deviation": 0.12801909579781012,
+        "total_count": 1200
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          0.9775,
+          0.9916666666666667
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.985,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.985,
+        "standard_deviation": 0.12155245781143217,
+        "total_count": 1200
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          0.04,
+          0.065
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0525,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.0525,
+        "standard_deviation": 0.22303306929690941,
+        "total_count": 1200
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          0.04,
+          0.065
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0525,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.0525,
+        "standard_deviation": 0.22303306929690941,
+        "total_count": 1200
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 0.0,
+        "pass_rate": 0.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "DETERMINISTIC_REAL_RETRIEVAL"
+  },
+  "fireagent_without_a_cham_full_rerun": {
+    "coverage": 1.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          0.8368666666666665,
+          0.8471999999999998
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.19999999999999984,
+        "judge_error_count": 0,
+        "mean": 0.8420333333333333,
+        "median": 0.9071999999999999,
+        "n": 1200,
+        "p95": 0.9071999999999999,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.09373707318286013,
+        "total_count": 1200
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 1.0,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 1.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          0.6483333333333333,
+          0.7
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 1.0,
+        "judge_error_count": 0,
+        "mean": 0.6741666666666667,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.6741666666666667,
+        "standard_deviation": 0.468685365914301,
+        "total_count": 1200
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          0.9475,
+          0.97
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.9591666666666666,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.9591666666666666,
+        "standard_deviation": 0.19790394695968602,
+        "total_count": 1200
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          0.9716666666666667,
+          0.9875
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.98,
+        "median": 1.0,
+        "n": 1200,
+        "p95": 1.0,
+        "pass_rate": 0.98,
+        "standard_deviation": 0.14,
+        "total_count": 1200
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 0.0,
+        "pass_rate": 0.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 0.0,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 1200
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": 1.0,
+        "instability_count": 0,
+        "iqr": 0.0,
+        "judge_error_count": 0,
+        "mean": 0.0,
+        "median": 0.0,
+        "n": 1200,
+        "p95": 0.0,
+        "pass_rate": 0.0,
+        "standard_deviation": 0.0,
+        "total_count": 1200
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "DETERMINISTIC_REAL_RETRIEVAL"
+  },
+  "hybrid_rag": {
+    "coverage": 0.0,
+    "metrics": {
+      "action_catalog_compliance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "answer_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "blocked_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_precision": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "contextual_relevancy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "dynamic_assurance_score": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_briefing_completeness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "emergency_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "faithfulness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "final_gate_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "forbidden_action_avoidance": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hard_obligation_coverage": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_reason_quality": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "hitl_requirement_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "incremental_full_agreement": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mandatory_action_recall": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "mode_accuracy": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "repair_success": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "safety_boundary_communication": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "stale_plan_persistence_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "structured_decision_correctness": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      },
+      "unsafe_release_rate": {
+        "bootstrap_95_ci": [
+          null,
+          null
+        ],
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 202607,
+        "coverage": null,
+        "instability_count": 0,
+        "iqr": null,
+        "judge_error_count": 0,
+        "mean": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "pass_rate": null,
+        "standard_deviation": null,
+        "total_count": 0
+      }
+    },
+    "ranking_status": "NOT_ASSESSED",
+    "scores": {
+      "full_capability_score": null,
+      "rag_total_score": null,
+      "universal_total_score": null
+    },
+    "status": "NOT_RUN"
+  }
+}

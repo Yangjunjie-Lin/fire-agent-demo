@@ -258,6 +258,16 @@ def build_effective_config(
         judge["adapter"] = resolved_adapter
         for mock_only_field in ("fixed_score", "fixed_scores", "failure_modes"):
             judge.pop(mock_only_field, None)
+    if resolved_adapter == "mock":
+        # A live provider environment must never leak into an explicit mock run.
+        resolved_provider_id = str(judge_provider_id or "mock").strip()
+    else:
+        resolved_provider_id = str(
+            judge_provider_id
+            or os.environ.get("DEEPEVAL_JUDGE_PROVIDER_ID")
+            or (judge.get("provider_id") if resolved_adapter == prior_adapter else "custom")
+            or "custom"
+        ).strip()
     configured_provider_id = (
         str(judge.get("provider_id") or "").strip()
         if resolved_adapter == prior_adapter

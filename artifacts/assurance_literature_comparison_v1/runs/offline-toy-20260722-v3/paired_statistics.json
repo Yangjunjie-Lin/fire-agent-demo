@@ -1,0 +1,6 @@
+{
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 202607,
+  "comparisons": [],
+  "status": "INSUFFICIENT_EVIDENCE"
+}

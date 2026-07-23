@@ -1,0 +1,17 @@
+{
+  "budget_sufficient": false,
+  "cache_enabled": false,
+  "cache_hits": 0,
+  "completion_tokens": 0,
+  "errors": 0,
+  "estimated_cost": null,
+  "generation_calls": 0,
+  "judge_calls": 0,
+  "max_requests": 20,
+  "paid_run_confirmed": true,
+  "prompt_tokens": 0,
+  "rate_limits": 0,
+  "renderer_calls": 0,
+  "timeouts": 0,
+  "total_tokens": 0
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schemas/reverification_v1/incremental_result.schema.json",
+  "title": "IncrementalVerificationResult",
+  "type": "object",
+  "required": ["run_id", "old_plan_version_id", "new_plan_version_id", "action_verdicts", "final_gate_status", "release_eligibility", "incremental_verdict", "result_hash", "schema_version"],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "old_plan_version_id": {"type": "string", "minLength": 1},
+    "new_plan_version_id": {"type": "string", "minLength": 1},
+    "action_verdicts": {"type": "object", "additionalProperties": {"type": "string"}},
+    "final_gate_status": {"type": "string", "minLength": 1},
+    "release_eligibility": {"type": "boolean"},
+    "incremental_verdict": {"enum": ["VERIFIED", "INVALID", "RECHECK_REQUIRED"]},
+    "result_hash": {"type": "string", "minLength": 1},
+    "schema_version": {"const": "a-cham-incremental-verification-result-v1"}
+  },
+  "additionalProperties": true
+}

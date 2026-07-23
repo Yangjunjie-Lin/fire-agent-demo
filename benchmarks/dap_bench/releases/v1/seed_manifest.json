@@ -1,0 +1,28 @@
+{
+  "base_seed": 10031,
+  "generator_config": {
+    "action_count": 4,
+    "affected_region_count": 1,
+    "alternative_path_count": 2,
+    "and_ratio": 0.35,
+    "certificate_count": 4,
+    "critical_dependency_ratio": 0.4,
+    "dependency_count": 8,
+    "dependency_depth": 3,
+    "event_count": 2,
+    "event_locality": 0.65,
+    "event_severity": 0.55,
+    "hard_blocker_ratio": 0.15,
+    "node_count": 12,
+    "not_ratio": 0.15,
+    "or_ratio": 0.25,
+    "plan_branching_factor": 2,
+    "plan_step_count": 4,
+    "repair_feasibility": 0.8,
+    "resource_version_change_probability": 0.12,
+    "state_conflict_probability": 0.12,
+    "state_expiry_probability": 0.12,
+    "threshold_ratio": 0.25
+  },
+  "schedule": "10031 + domain_index*100000 + scenario_index*100 + trajectory_index"
+}

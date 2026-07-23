@@ -1,0 +1,16 @@
+{
+  "schema_version": "a-cham-git-tracking-audit-v1",
+  "audited_file_count": 80,
+  "ignored_files": 0,
+  "secret_findings": 0,
+  "absolute_path_findings": 0,
+  "oversized_files": 0,
+  "oversized_threshold_bytes": 1048576,
+  "maximum_file_size_bytes": 30461,
+  "git_add_dry_run_passed": true,
+  "checkpoint_path": "research_artifacts/deepeval_system_comparison_v1/releases/real-v1-20260722T043500Z/checkpoint_status.json",
+  "checkpoint_checksum_before": "64e053a6f43f958624a8ec73035676f130bb50bc9e57646c5dd60985eedd2d34",
+  "checkpoint_modified": false,
+  "commit_performed": false,
+  "push_performed": false
+}

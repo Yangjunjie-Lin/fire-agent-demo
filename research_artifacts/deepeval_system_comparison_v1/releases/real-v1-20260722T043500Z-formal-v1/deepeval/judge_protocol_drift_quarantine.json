@@ -1,0 +1,26 @@
+{
+  "before_checksums": {
+    "completed_cache.json": "6596fd4892d96ff136d8cacfaca1919c0c5cff8db5d9a5aa3460ecc800279700",
+    "judge_call_receipts.jsonl": "4e3710d7567208b50fd31b3cb726b6b8657f60de07bf5ce87d71bdea30f2a498",
+    "judge_failures.jsonl": "8644eda96f7aac8ac3b9e3284be7b3bcc4f8b250a2108b9bfb2984d2c375dfb2",
+    "per_case_scores.jsonl": "03b55975e41b2e81af742f333ef001bc5f73bb8f316b0003732b5ab9a034ffdc",
+    "redacted_judge_responses.jsonl": "e5a58e24cc81b9cc2bfc96020a41d4b557c73f8f666fe7ede77a62fae2d38d3e"
+  },
+  "canonical_receipts_uniform": true,
+  "created_at": "2026-07-23T04:20:55.720081Z",
+  "drift_metric_units": 2,
+  "expected_identity": {
+    "model": "gpt-5.6-sol",
+    "protocol": "openai_chat_completions",
+    "provider_id": "ainsv_openai_proxy"
+  },
+  "history_preserved": true,
+  "quarantine_id": "interrupted-independent-judge-20260723T1218",
+  "quarantined_drift_receipts": 5,
+  "quarantined_responses": 5,
+  "receipt_count_before": 276,
+  "removed_final_metric_rows": 1,
+  "retained_expected_receipts": 271,
+  "retained_final_metric_rows": 306,
+  "schema_version": "judge-protocol-drift-quarantine-v1"
+}

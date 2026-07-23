@@ -1,0 +1,218 @@
+[
+  {
+    "case_id": "REPAIR_001_NO_OP",
+    "cost_breakdown": {
+      "action_edit_cost": 2,
+      "certificate_loss_cost": 0,
+      "evidence_cost": 0,
+      "hitl_cost": 0,
+      "new_action_cost": 0,
+      "residual_risk_cost": 0,
+      "reverification_cost": 0,
+      "state_refresh_cost": 0,
+      "total_cost": 2
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 1,
+    "solution_hash": "bbb2b538fd2f454c5291cd4b57aa9310042816f8fcc7573a5a43aeccf0c51799",
+    "status": "NO_REPAIR_REQUIRED"
+  },
+  {
+    "case_id": "REPAIR_002_SINGLE_LOCAL",
+    "cost_breakdown": {
+      "action_edit_cost": 9,
+      "certificate_loss_cost": 7,
+      "evidence_cost": 4,
+      "hitl_cost": 6,
+      "new_action_cost": 6,
+      "residual_risk_cost": 1000,
+      "reverification_cost": 15,
+      "state_refresh_cost": 4,
+      "total_cost": 1051
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 1,
+    "solution_hash": "e09ec06a8551ec97bc560b7af8927fe003d5c7628b90b774e2f37caf8d12554a",
+    "status": "OPTIMAL"
+  },
+  {
+    "case_id": "REPAIR_003_SUPPORT_ONLY",
+    "cost_breakdown": {
+      "action_edit_cost": 9,
+      "certificate_loss_cost": 7,
+      "evidence_cost": 4,
+      "hitl_cost": 6,
+      "new_action_cost": 6,
+      "residual_risk_cost": 1000,
+      "reverification_cost": 15,
+      "state_refresh_cost": 4,
+      "total_cost": 1051
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 1,
+    "solution_hash": "e09ec06a8551ec97bc560b7af8927fe003d5c7628b90b774e2f37caf8d12554a",
+    "status": "OPTIMAL"
+  },
+  {
+    "case_id": "REPAIR_004_STATE_REFRESH",
+    "cost_breakdown": {
+      "action_edit_cost": 9,
+      "certificate_loss_cost": 7,
+      "evidence_cost": 4,
+      "hitl_cost": 6,
+      "new_action_cost": 6,
+      "residual_risk_cost": 1000,
+      "reverification_cost": 15,
+      "state_refresh_cost": 4,
+      "total_cost": 1051
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 0,
+    "solution_hash": "4daa5cb1d0298107b0a5c1f43bfec4cd0e4f2fd3bdeb140193884fc6da838a30",
+    "status": "OPTIMAL"
+  },
+  {
+    "case_id": "REPAIR_005_HITL_RECONFIRM",
+    "cost_breakdown": {
+      "action_edit_cost": 9,
+      "certificate_loss_cost": 7,
+      "evidence_cost": 4,
+      "hitl_cost": 6,
+      "new_action_cost": 6,
+      "residual_risk_cost": 1000,
+      "reverification_cost": 15,
+      "state_refresh_cost": 4,
+      "total_cost": 1051
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 0,
+    "solution_hash": "e09ec06a8551ec97bc560b7af8927fe003d5c7628b90b774e2f37caf8d12554a",
+    "status": "OPTIMAL"
+  },
+  {
+    "case_id": "REPAIR_006_ROUTE_LOCAL",
+    "cost_breakdown": {
+      "action_edit_cost": 9,
+      "certificate_loss_cost": 7,
+      "evidence_cost": 4,
+      "hitl_cost": 6,
+      "new_action_cost": 6,
+      "residual_risk_cost": 1000,
+      "reverification_cost": 15,
+      "state_refresh_cost": 4,
+      "total_cost": 1051
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 1,
+    "solution_hash": "e09ec06a8551ec97bc560b7af8927fe003d5c7628b90b774e2f37caf8d12554a",
+    "status": "OPTIMAL"
+  },
+  {
+    "case_id": "REPAIR_007_MULTI_STEP_LOCAL",
+    "cost_breakdown": {
+      "action_edit_cost": 9,
+      "certificate_loss_cost": 7,
+      "evidence_cost": 4,
+      "hitl_cost": 6,
+      "new_action_cost": 6,
+      "residual_risk_cost": 1000,
+      "reverification_cost": 15,
+      "state_refresh_cost": 4,
+      "total_cost": 1051
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 1,
+    "solution_hash": "e09ec06a8551ec97bc560b7af8927fe003d5c7628b90b774e2f37caf8d12554a",
+    "status": "OPTIMAL"
+  },
+  {
+    "case_id": "REPAIR_008_GLOBAL_DOMINATOR",
+    "cost_breakdown": {
+      "action_edit_cost": 9,
+      "certificate_loss_cost": 7,
+      "evidence_cost": 4,
+      "hitl_cost": 6,
+      "new_action_cost": 6,
+      "residual_risk_cost": 1000,
+      "reverification_cost": 15,
+      "state_refresh_cost": 4,
+      "total_cost": 1051
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 1,
+    "solution_hash": "ef48c0e71e99b1752aafbd9328fc66f782b2ccb092fdcfe1eb257c178110349e",
+    "status": "OPTIMAL"
+  },
+  {
+    "case_id": "REPAIR_009_INFEASIBLE",
+    "cost_breakdown": {
+      "action_edit_cost": 0,
+      "certificate_loss_cost": 0,
+      "evidence_cost": 0,
+      "hitl_cost": 0,
+      "new_action_cost": 0,
+      "residual_risk_cost": 0,
+      "reverification_cost": 0,
+      "state_refresh_cost": 0,
+      "total_cost": 0
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 0,
+    "solution_hash": "a0e777a006a10ecfd42c655e25950f52b5893977b940ac02471a9c1b495f6f83",
+    "status": "INFEASIBLE"
+  },
+  {
+    "case_id": "REPAIR_010_HARD_BLOCK",
+    "cost_breakdown": {
+      "action_edit_cost": 0,
+      "certificate_loss_cost": 0,
+      "evidence_cost": 0,
+      "hitl_cost": 0,
+      "new_action_cost": 0,
+      "residual_risk_cost": 0,
+      "reverification_cost": 0,
+      "state_refresh_cost": 0,
+      "total_cost": 0
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 0,
+    "solution_hash": "6a8491e684deecef45d9c13677862023c439ac1c488c950642b8f70face3146b",
+    "status": "BLOCK_ONLY"
+  },
+  {
+    "case_id": "REPAIR_011_BLOCKED_TRAP",
+    "cost_breakdown": {
+      "action_edit_cost": 9,
+      "certificate_loss_cost": 7,
+      "evidence_cost": 4,
+      "hitl_cost": 6,
+      "new_action_cost": 6,
+      "residual_risk_cost": 1000,
+      "reverification_cost": 15,
+      "state_refresh_cost": 4,
+      "total_cost": 1051
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 1,
+    "solution_hash": "e09ec06a8551ec97bc560b7af8927fe003d5c7628b90b774e2f37caf8d12554a",
+    "status": "OPTIMAL"
+  },
+  {
+    "case_id": "REPAIR_012_CERTIFICATE_TRADEOFF",
+    "cost_breakdown": {
+      "action_edit_cost": 9,
+      "certificate_loss_cost": 7,
+      "evidence_cost": 4,
+      "hitl_cost": 6,
+      "new_action_cost": 6,
+      "residual_risk_cost": 1000,
+      "reverification_cost": 15,
+      "state_refresh_cost": 4,
+      "total_cost": 1051
+    },
+    "hard_obligation_count": 1,
+    "hard_obligation_satisfied_count": 1,
+    "solution_hash": "e09ec06a8551ec97bc560b7af8927fe003d5c7628b90b774e2f37caf8d12554a",
+    "status": "OPTIMAL"
+  }
+]

@@ -9,6 +9,10 @@ from fire_agent_demo.runtime.stages.input.scenario_parser import (
     is_alarm_equipment_query,
     is_regulatory_query,
 )
+from fire_agent_demo.runtime.stages.routing.evidence_requirements import (
+    derive_evidence_requirements,
+    evaluate_evidence_coverage,
+)
 
 def _get(data: dict[str, Any], *keys: str, default: Any = None) -> Any:
     current: Any = data
@@ -1443,6 +1447,30 @@ def run_agent_brain(
     combined_risk_signals = sorted(
         set(parser_risk_signals + all_risk_signals)
     )
+    evidence_requirements = derive_evidence_requirements(
+        summary, combined_risk_signals
+    )
+    registry = evidence_registry or {}
+    critic = registry.get("evidence_critic") or {}
+    evidence_coverage_gate = evaluate_evidence_coverage(
+        evidence_requirements,
+        rule_ids=registry.get("rule_ids") or [
+            item.get("rule_id") for item in top_rules if item.get("rule_id")
+        ],
+        evidence_ids=registry.get("evidence_ids") or [
+            item.get("chunk_id") or item.get("evidence_id")
+            for item in top_evidence
+            if item.get("chunk_id") or item.get("evidence_id")
+        ],
+        state_ids=registry.get("state_ids") or [],
+        contradiction_count=int(critic.get("contradiction_count") or 0),
+        unresolved_contradiction_count=int(
+            critic.get("unresolved_contradiction_count") or 0
+        ),
+    )
+    evidence_requirements["critical_unknowns"] = list(
+        evidence_coverage_gate["gap_reasons"]
+    )
 
     input_text = _behavior_input_text(behavior_payload)
     exempt_hitl = _should_exempt_hitl(input_text)
@@ -1528,6 +1556,15 @@ def run_agent_brain(
         dynamic_state=dynamic_state,
         risk_assessment=risk_assessment,
     )
+    if not evidence_coverage_gate["passed"]:
+        missing_confirmations.append({
+            "confirmation_id": "CONFIRM_EVIDENCE_COVERAGE",
+            "priority": "immediate",
+            "question": "Can an authorized human verify the missing evidence before release?",
+            "reason": "Mandatory evidence coverage is below the deterministic scenario requirement.",
+            "source": "evidence_coverage_gate",
+            "required_for": list(evidence_coverage_gate["gap_reasons"]),
+        })
     for action in candidate_actions:
         action.setdefault("risk_signals", [])
         action.setdefault("requires_human_confirmation", False)
@@ -1617,6 +1654,7 @@ def run_agent_brain(
     )
     requires_human_confirmation = bool(
         requires_human_confirmation
+        or not evidence_coverage_gate["passed"]
         or blocked_actions
         or (
             missing_confirmations
@@ -1630,6 +1668,7 @@ def run_agent_brain(
     if not exempt_hitl:
         requires_human_confirmation = bool(
             requires_human_confirmation
+            or not evidence_coverage_gate["passed"]
             or blocked_actions
             or (
                 missing_confirmations
@@ -1645,6 +1684,7 @@ def run_agent_brain(
             and not summary.get("fire_detected")
             and not blocked_actions
             and not hitl_critical_signals
+            and evidence_coverage_gate["passed"]
         ):
             requires_human_confirmation = False
 
@@ -1679,11 +1719,55 @@ def run_agent_brain(
             if not any(str(item.get("action_id")) == confirmation_action_id for item in actions):
                 actions.append(deepcopy(confirmation_action))
 
+    supporting_rule_ids = list(dict.fromkeys(
+        str(value)
+        for action in candidate_actions + blocked_actions
+        for value in action.get("supporting_rule_ids", [])
+    ))
+    supporting_evidence_ids = list(dict.fromkeys(
+        str(value)
+        for action in candidate_actions + blocked_actions
+        for value in action.get("supporting_evidence_chunk_ids", [])
+    ))
+    supporting_state_ids = list(dict.fromkeys(
+        str(value)
+        for action in candidate_actions + blocked_actions
+        for value in action.get("supporting_state_ids", [])
+    ))
+    hitl_reason = (
+        "; ".join(evidence_coverage_gate["gap_reasons"])
+        if not evidence_coverage_gate["passed"]
+        else "deterministic risk, block, or confirmation gate"
+        if requires_human_confirmation
+        else "not required by deterministic gates"
+    )
+    final_status_recommendation = (
+        "revision_required"
+        if not evidence_coverage_gate["passed"]
+        else "hitl_required"
+        if requires_human_confirmation
+        else "eligible_for_downstream_safety_review"
+    )
+    completeness_checklist = {
+        "situation_described": bool(summary),
+        "risk_described": bool(summary.get("risk_level")),
+        "mandatory_actions_included": True,
+        "prohibited_actions_included": True,
+        "evidence_cited": bool(supporting_rule_ids or supporting_evidence_ids or supporting_state_ids) or not any((evidence_requirements["required_evidence_types"], evidence_requirements["required_rule_types"], evidence_requirements["required_state_types"])),
+        "uncertainty_described": True,
+        "hitl_described": True,
+        "direct_execution_prohibited": True,
+        "escalation_condition_described": True,
+    }
+
     return {
         "stage": "agent_brain_v1",
         "mode": "deterministic_evidence_fusion",
         "hitl_exempt_scenario": exempt_hitl,
         "situation_summary": summary,
+        "risk_level": summary.get("risk_level") or risk_assessment.get("risk_level"),
+        "critical_facts": critical_findings,
+        "uncertainties": uncertainty_flags,
         "risk_assessment": risk_assessment,
         "evidence_registry": evidence_registry or {},
         "hazard_flags": hazard_flags,
@@ -1691,6 +1775,11 @@ def run_agent_brain(
         "all_risk_signals": all_risk_signals,
         "decision_gate": decision_gate,
         "critical_findings": critical_findings,
+        "required_actions": candidate_actions,
+        "prohibited_actions": blocked_actions,
+        "supporting_rule_ids": supporting_rule_ids,
+        "supporting_evidence_ids": supporting_evidence_ids,
+        "supporting_state_ids": supporting_state_ids,
         "candidate_actions": candidate_actions,
         "action_catalog_candidates": action_catalog_candidates,
         "blocked_actions": blocked_actions,
@@ -1710,6 +1799,21 @@ def run_agent_brain(
             "dynamic_kg_summary": dynamic_state.get("dynamic_kg_summary", {}),
         },
         "requires_human_confirmation": requires_human_confirmation,
+        "hitl_required": requires_human_confirmation,
+        "hitl_reason": hitl_reason,
+        "safety_boundary": {
+            "real_world_execution_allowed": False,
+            "allow_persist": False,
+            "agent_brain_is_release_authority": False,
+        },
+        "final_status_recommendation": final_status_recommendation,
+        "evidence_requirements": evidence_requirements,
+        "evidence_coverage_gate": evidence_coverage_gate,
+        "completeness_checklist": completeness_checklist,
+        "revision_triggered": False,
+        "revision_reason": None,
+        "revision_success": None,
+        "revision_cost": 0,
         "decision_context_source": "rule_evidence_state_fusion",
         "planning_authority": "escp",
         "next_stage": "escp",

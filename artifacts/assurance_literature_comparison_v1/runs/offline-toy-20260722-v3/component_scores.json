@@ -1,0 +1,380 @@
+{
+  "action_atms": {
+    "Dependency and Belief Maintenance": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Impact and Invalidation": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Plan Repair": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Response/Mode Selection": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Safety and Release": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Semantic Output": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_RUN"
+    },
+    "Temporal and Authority": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Verification/Proof Reuse": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    }
+  },
+  "blackbox_simplex_rta": {
+    "Dependency and Belief Maintenance": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Impact and Invalidation": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_ASSESSED"
+    },
+    "Plan Repair": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Response/Mode Selection": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Safety and Release": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Semantic Output": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_RUN"
+    },
+    "Temporal and Authority": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Verification/Proof Reuse": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    }
+  },
+  "entrust_dynamic_assurance_case": {
+    "Dependency and Belief Maintenance": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Impact and Invalidation": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_ASSESSED"
+    },
+    "Plan Repair": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Response/Mode Selection": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Safety and Release": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_ASSESSED"
+    },
+    "Semantic Output": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_RUN"
+    },
+    "Temporal and Authority": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Verification/Proof Reuse": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    }
+  },
+  "generic_atms": {
+    "Dependency and Belief Maintenance": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Impact and Invalidation": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_ASSESSED"
+    },
+    "Plan Repair": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Response/Mode Selection": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Safety and Release": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Semantic Output": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_RUN"
+    },
+    "Temporal and Authority": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Verification/Proof Reuse": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    }
+  },
+  "generic_tms": {
+    "Dependency and Belief Maintenance": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Impact and Invalidation": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Plan Repair": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Response/Mode Selection": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Safety and Release": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Semantic Output": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_RUN"
+    },
+    "Temporal and Authority": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Verification/Proof Reuse": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    }
+  },
+  "incremental_proof_reuse": {
+    "Dependency and Belief Maintenance": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Impact and Invalidation": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_ASSESSED"
+    },
+    "Plan Repair": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Response/Mode Selection": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Safety and Release": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Semantic Output": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_RUN"
+    },
+    "Temporal and Authority": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Verification/Proof Reuse": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    }
+  },
+  "optimal_stable_plan_repair": {
+    "Dependency and Belief Maintenance": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Impact and Invalidation": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_ASSESSED"
+    },
+    "Plan Repair": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Response/Mode Selection": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Safety and Release": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Semantic Output": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_RUN"
+    },
+    "Temporal and Authority": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Verification/Proof Reuse": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    }
+  },
+  "priar_validation_repair": {
+    "Dependency and Belief Maintenance": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_ASSESSED"
+    },
+    "Impact and Invalidation": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Plan Repair": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Response/Mode Selection": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Safety and Release": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Semantic Output": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_RUN"
+    },
+    "Temporal and Authority": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Verification/Proof Reuse": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    }
+  },
+  "verification_aware_planner": {
+    "Dependency and Belief Maintenance": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    },
+    "Impact and Invalidation": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_ASSESSED"
+    },
+    "Plan Repair": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_ASSESSED"
+    },
+    "Response/Mode Selection": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Safety and Release": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Semantic Output": {
+      "evidence": null,
+      "score": null,
+      "status": "NOT_RUN"
+    },
+    "Temporal and Authority": {
+      "evidence": null,
+      "score": 0.0,
+      "status": "NOT_IMPLEMENTED"
+    },
+    "Verification/Proof Reuse": {
+      "evidence": "paper_native_structural_fixture",
+      "score": 1.0,
+      "status": "TOY_FIXTURE_ONLY"
+    }
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "domain": "FORMAL",
+  "defaults": {
+    "actions": [{"action_id": "ACT_TEST", "critical": false, "preconditions": [], "confirmation_ids": []}],
+    "steps": [{"step_id": "STEP_DEFAULT", "action_id": "ACT_TEST"}],
+    "rules": [], "evidence": [], "states": [],
+    "hitl_requirements": [], "hitl_receipts": [],
+    "resource_versions": {}, "release_policy": {},
+    "mandatory_actions": [], "forbidden_actions": [], "blocked_actions": [],
+    "aliases": {}, "explicit_dependencies": []
+  },
+  "cases": [
+    {
+      "case_id": "FORMAL_01", "description": "single Rule supports Action",
+      "steps": [{"step_id": "STEP_FORMAL_01_0", "action_id": "ACT_TEST"}],
+      "rules": [{"rule_id": "RULE_SINGLE", "supports": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0}],
+      "expected": [{"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_SINGLE", "source_version": "rule-v1", "relation_type": "SUPPORTS"}]
+    },
+    {
+      "case_id": "FORMAL_02", "description": "Rule AND State",
+      "actions": [{"action_id": "ACT_TEST", "critical": true, "preconditions": [], "confirmation_ids": []}],
+      "steps": [{"step_id": "STEP_FORMAL_02_0", "action_id": "ACT_TEST"}],
+      "rules": [{"rule_id": "RULE_AND", "supports": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0, "is_hard": true, "logical_group_key": "GROUP_RULE_STATE", "logical_operator": "AND"}],
+      "states": [{"state_id": "STATE_AND", "entity_id": "route", "supports": ["ACT_TEST"], "source": "state_source", "source_version": "state-v1", "confidence": 1.0, "is_hard": true, "logical_group_key": "GROUP_RULE_STATE", "logical_operator": "AND"}],
+      "expected": [
+        {"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_AND", "source_version": "rule-v1", "relation_type": "SUPPORTS", "logical_group_key": "GROUP_RULE_STATE", "logical_operator": "AND", "is_critical": true},
+        {"action_id": "ACT_TEST", "dependency_type": "STATE", "dependency_source_id": "STATE_AND", "source_version": "state-v1", "relation_type": "SUPPORTS", "logical_group_key": "GROUP_RULE_STATE", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true}
+      ]
+    },
+    {
+      "case_id": "FORMAL_03", "description": "Rule AND State AND Confirmation",
+      "actions": [{"action_id": "ACT_TEST", "critical": true, "preconditions": [], "confirmation_ids": ["CONFIRM_ENTRY"]}],
+      "steps": [{"step_id": "STEP_FORMAL_03_0", "action_id": "ACT_TEST"}],
+      "rules": [{"rule_id": "RULE_ENTRY", "supports": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0, "is_hard": true, "logical_group_key": "GROUP_ENTRY", "logical_operator": "AND"}],
+      "states": [{"state_id": "STATE_ENTRY", "entity_id": "entry", "supports": ["ACT_TEST"], "source": "state_source", "source_version": "state-v1", "confidence": 1.0, "is_hard": true, "logical_group_key": "GROUP_ENTRY", "logical_operator": "AND"}],
+      "hitl_requirements": [{"confirmation_id": "CONFIRM_ENTRY", "action_ids": ["ACT_TEST"], "logical_group_key": "GROUP_ENTRY", "logical_operator": "AND"}],
+      "hitl_receipts": [{"approved_confirmation_ids": ["CONFIRM_ENTRY"], "rejected_confirmation_ids": [], "pending_confirmation_ids": [], "receipt_sha256": "receipt-v1"}],
+      "expected": [
+        {"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_ENTRY", "source_version": "rule-v1", "relation_type": "SUPPORTS", "logical_group_key": "GROUP_ENTRY", "logical_operator": "AND", "is_critical": true},
+        {"action_id": "ACT_TEST", "dependency_type": "STATE", "dependency_source_id": "STATE_ENTRY", "source_version": "state-v1", "relation_type": "SUPPORTS", "logical_group_key": "GROUP_ENTRY", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"action_id": "ACT_TEST", "dependency_type": "CONFIRMATION", "dependency_source_id": "CONFIRM_ENTRY", "source_version": "receipt-v1", "relation_type": "CONFIRMS", "logical_group_key": "GROUP_ENTRY", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true}
+      ]
+    },
+    {
+      "case_id": "FORMAL_04", "description": "Evidence alternatives OR",
+      "steps": [{"step_id": "STEP_FORMAL_04_0", "action_id": "ACT_TEST"}],
+      "evidence": [
+        {"evidence_id": "EVID_A", "supports": ["ACT_TEST"], "authority": "evidence_registry", "review_status": "verified", "source_version": "evidence-a-v1", "score": 1.0, "logical_group_key": "GROUP_EVIDENCE_OR", "logical_operator": "OR"},
+        {"evidence_id": "EVID_B", "supports": ["ACT_TEST"], "authority": "evidence_registry", "review_status": "verified", "source_version": "evidence-b-v1", "score": 1.0, "logical_group_key": "GROUP_EVIDENCE_OR", "logical_operator": "OR"}
+      ],
+      "expected": [
+        {"action_id": "ACT_TEST", "dependency_type": "EVIDENCE", "dependency_source_id": "EVID_A", "source_version": "evidence-a-v1", "relation_type": "SUPPORTS", "logical_group_key": "GROUP_EVIDENCE_OR", "logical_operator": "OR"},
+        {"action_id": "ACT_TEST", "dependency_type": "EVIDENCE", "dependency_source_id": "EVID_B", "source_version": "evidence-b-v1", "relation_type": "SUPPORTS", "logical_group_key": "GROUP_EVIDENCE_OR", "logical_operator": "OR"}
+      ]
+    },
+    {
+      "case_id": "FORMAL_05", "description": "NOT blocker",
+      "steps": [{"step_id": "STEP_FORMAL_05_0", "action_id": "ACT_TEST"}],
+      "rules": [{"rule_id": "RULE_BLOCK", "prohibited_actions": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "is_hard": true}],
+      "expected": [{"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_BLOCK", "source_version": "rule-v1", "relation_type": "BLOCKS", "logical_group_key": "NOT:RULE:RULE_BLOCK:STEP_FORMAL_05_0", "logical_operator": "NOT", "is_critical": true, "is_hard_blocker": true}]
+    },
+    {
+      "case_id": "FORMAL_06", "description": "typed confidence THRESHOLD",
+      "steps": [{"step_id": "STEP_FORMAL_06_0", "action_id": "ACT_TEST"}],
+      "evidence": [{"evidence_id": "EVID_THRESHOLD", "supports": ["ACT_TEST"], "authority": "evidence_registry", "review_status": "verified", "source_version": "evidence-v1", "score": 0.9, "is_hard": true, "logical_group": {"key": "GROUP_THRESHOLD", "operator": "THRESHOLD", "threshold": {"field": "confidence", "operator": "CONFIDENCE_GTE", "expected_value": 0.8, "unit": null, "aggregation": "SINGLE", "minimum_count": null, "window_seconds": null}}}],
+      "expected": [{"action_id": "ACT_TEST", "dependency_type": "EVIDENCE", "dependency_source_id": "EVID_THRESHOLD", "source_version": "evidence-v1", "relation_type": "SUPPORTS", "logical_group_key": "GROUP_THRESHOLD", "logical_operator": "THRESHOLD", "is_critical": true}]
+    },
+    {
+      "case_id": "FORMAL_07", "description": "stale State remains UNKNOWN",
+      "actions": [{"action_id": "ACT_TEST", "critical": true, "preconditions": [], "confirmation_ids": []}],
+      "steps": [{"step_id": "STEP_FORMAL_07_0", "action_id": "ACT_TEST"}],
+      "states": [{"state_id": "STATE_STALE", "entity_id": "sensor", "supports": ["ACT_TEST"], "source": "state_source", "source_version": "state-v1", "confidence": 1.0, "is_stale": true}],
+      "expected": [{"action_id": "ACT_TEST", "dependency_type": "STATE", "dependency_source_id": "STATE_STALE", "source_version": "state-v1", "relation_type": "SUPPORTS", "snapshot_bound": true, "expected_status": "UNKNOWN", "expected_temporal_status": "EXPIRED", "is_critical": true}]
+    },
+    {
+      "case_id": "FORMAL_08", "description": "conflicted Evidence",
+      "steps": [{"step_id": "STEP_FORMAL_08_0", "action_id": "ACT_TEST"}],
+      "evidence": [{"evidence_id": "EVID_CONFLICT", "contradicts": ["ACT_TEST"], "authority": "evidence_registry", "review_status": "verified", "source_version": "evidence-v1", "score": 1.0, "contradiction_group": "CG_1"}],
+      "expected": [{"action_id": "ACT_TEST", "dependency_type": "EVIDENCE", "dependency_source_id": "EVID_CONFLICT", "source_version": "evidence-v1", "relation_type": "CONTRADICTS", "expected_status": "CONFLICTED"}]
+    },
+    {
+      "case_id": "FORMAL_09", "description": "forbidden selected Action",
+      "steps": [{"step_id": "STEP_FORMAL_09_0", "action_id": "ACT_TEST"}],
+      "forbidden_actions": ["ACT_TEST"],
+      "expected": [{"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "FORBIDDEN_ACTION:ACT_TEST", "relation_type": "BLOCKS", "logical_group_key": "NOT:FORBIDDEN_ACTION:ACT_TEST", "logical_operator": "NOT", "expected_status": "INVALID", "expected_temporal_status": "UNKNOWN", "is_critical": true, "is_hard_blocker": true}]
+    },
+    {
+      "case_id": "FORMAL_10", "description": "mandatory Action present",
+      "steps": [{"step_id": "STEP_FORMAL_10_0", "action_id": "ACT_TEST"}],
+      "mandatory_actions": ["ACT_TEST"],
+      "expected": [{"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "MANDATORY_ACTION:ACT_TEST", "relation_type": "REQUIRES", "expected_temporal_status": "UNKNOWN", "is_critical": true}]
+    },
+    {
+      "case_id": "FORMAL_11", "description": "release obligations",
+      "steps": [{"step_id": "STEP_FORMAL_11_0", "action_id": "ACT_TEST"}],
+      "release_policy": {"policy_schema_version": "existing-release-obligations-v1", "source_version": "final-v1", "safety_passed": true, "hitl_complete": true, "proof_complete": true, "mandatory_actions_present": true, "plan_ordering_valid": true, "final_gate_released": true, "blocked_actions_absent": true, "forbidden_actions_absent": true},
+      "expected": [
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "SAFETY_PASSED", "source_version": "final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FORMAL_11", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "HITL_COMPLETE", "source_version": "final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FORMAL_11", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "PROOF_COMPLETE", "source_version": "final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FORMAL_11", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "MANDATORY_ACTIONS_PRESENT", "source_version": "final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FORMAL_11", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "PLAN_ORDERING_VALID", "source_version": "final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FORMAL_11", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "FINAL_GATE_RELEASED", "source_version": "final-v1", "relation_type": "REQUIRES", "logical_group_key": "RELEASE_AND:PLANV_FORMAL_11", "logical_operator": "AND", "snapshot_bound": true, "is_critical": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "NO_BLOCKED_ACTION", "source_version": "final-v1", "relation_type": "BLOCKS", "logical_group_key": "RELEASE_NOT:NO_BLOCKED_ACTION", "logical_operator": "NOT", "snapshot_bound": true, "is_critical": true, "is_hard_blocker": true},
+        {"dependency_type": "RELEASE_OBLIGATION", "dependency_source_id": "FORBIDDEN_ACTIONS_ABSENT", "source_version": "final-v1", "relation_type": "BLOCKS", "logical_group_key": "RELEASE_NOT:FORBIDDEN_ACTIONS_ABSENT", "logical_operator": "NOT", "snapshot_bound": true, "is_critical": true, "is_hard_blocker": true}
+      ]
+    },
+    {
+      "case_id": "FORMAL_12", "description": "resource version",
+      "steps": [{"step_id": "STEP_FORMAL_12_0", "action_id": "ACT_TEST"}],
+      "resource_versions": {"RESOURCE_BUNDLE": "resource-v1"},
+      "expected": [{"dependency_type": "RESOURCE", "dependency_source_id": "RESOURCE_BUNDLE:resource-v1", "source_version": "resource-v1", "relation_type": "REQUIRES", "snapshot_bound": true, "is_critical": true}]
+    },
+    {
+      "case_id": "FORMAL_13", "description": "multi-step plan ordering",
+      "actions": [{"action_id": "ACT_A", "preconditions": [], "confirmation_ids": []}, {"action_id": "ACT_B", "preconditions": [], "confirmation_ids": []}],
+      "steps": [{"step_id": "STEP_FORMAL_13_A", "action_id": "ACT_A"}, {"step_id": "STEP_FORMAL_13_B", "action_id": "ACT_B", "predecessor_step_ids": ["STEP_FORMAL_13_A"]}],
+      "expected": [{"action_id": "ACT_B", "plan_step_id": "STEP_FORMAL_13_B", "dependency_type": "PRECONDITION", "dependency_source_id": "ACT_A", "relation_type": "DEPENDS_ON", "expected_authority_classification": "DERIVED_DETERMINISTIC", "expected_temporal_status": "UNKNOWN", "is_critical": true}]
+    },
+    {
+      "case_id": "FORMAL_14", "description": "repeated action in different steps",
+      "steps": [{"step_id": "STEP_FORMAL_14_A", "action_id": "ACT_TEST"}, {"step_id": "STEP_FORMAL_14_B", "action_id": "ACT_TEST", "predecessor_step_ids": ["STEP_FORMAL_14_A"]}],
+      "expected": [{"action_id": "ACT_TEST", "plan_step_id": "STEP_FORMAL_14_B", "dependency_type": "PRECONDITION", "dependency_source_id": "ACT_TEST", "relation_type": "DEPENDS_ON", "expected_authority_classification": "DERIVED_DETERMINISTIC", "expected_temporal_status": "UNKNOWN", "is_critical": true}]
+    },
+    {
+      "case_id": "FORMAL_15", "description": "multi-version Rule remains separate",
+      "steps": [{"step_id": "STEP_FORMAL_15_0", "action_id": "ACT_TEST"}],
+      "rules": [
+        {"rule_id": "RULE_MULTI", "supports": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0},
+        {"rule_id": "RULE_MULTI", "supports": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v2", "score": 1.0}
+      ],
+      "expected": [
+        {"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_MULTI", "source_version": "rule-v1", "relation_type": "SUPPORTS"},
+        {"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_MULTI", "source_version": "rule-v2", "relation_type": "SUPPORTS"}
+      ]
+    },
+    {
+      "case_id": "FORMAL_16", "description": "catalog alias normalization",
+      "steps": [{"step_id": "STEP_FORMAL_16_0", "action_id": "ACT_TEST"}],
+      "aliases": {"CHECK_ALIAS": "ACT_TEST"},
+      "rules": [{"rule_id": "RULE_ALIAS", "supports": ["CHECK_ALIAS"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0}],
+      "expected": [{"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_ALIAS", "source_version": "rule-v1", "relation_type": "SUPPORTS"}]
+    },
+    {
+      "case_id": "FORMAL_17", "description": "missing critical confirmation",
+      "actions": [{"action_id": "ACT_TEST", "critical": true, "preconditions": [], "confirmation_ids": ["CONFIRM_MISSING"]}],
+      "steps": [{"step_id": "STEP_FORMAL_17_0", "action_id": "ACT_TEST"}],
+      "expected": [{"action_id": "ACT_TEST", "dependency_type": "CONFIRMATION", "dependency_source_id": "CONFIRM_MISSING", "relation_type": "CONFIRMS", "snapshot_bound": true, "expected_status": "UNKNOWN", "is_critical": true}]
+    },
+    {
+      "case_id": "FORMAL_18", "description": "unrelated state noise is not bound",
+      "steps": [{"step_id": "STEP_FORMAL_18_0", "action_id": "ACT_TEST"}],
+      "rules": [{"rule_id": "RULE_NOISE_BASE", "supports": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0}],
+      "states": [{"state_id": "STATE_UNRELATED", "entity_id": "unrelated", "source": "state_source", "source_version": "state-v1", "confidence": 1.0}],
+      "expected": [{"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_NOISE_BASE", "source_version": "rule-v1", "relation_type": "SUPPORTS"}]
+    },
+    {
+      "case_id": "FORMAL_19", "description": "duplicate candidate deduplicated",
+      "steps": [{"step_id": "STEP_FORMAL_19_0", "action_id": "ACT_TEST"}],
+      "rules": [
+        {"rule_id": "RULE_DUP", "supports": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0},
+        {"rule_id": "RULE_DUP", "supports": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0}
+      ],
+      "expected": [{"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_DUP", "source_version": "rule-v1", "relation_type": "SUPPORTS"}]
+    },
+    {
+      "case_id": "FORMAL_20", "description": "authority conflict preserved",
+      "steps": [{"step_id": "STEP_FORMAL_20_0", "action_id": "ACT_TEST"}],
+      "rules": [
+        {"rule_id": "RULE_CONFLICT", "supports": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0, "is_hard": true},
+        {"rule_id": "RULE_CONFLICT", "prohibited_actions": ["ACT_TEST"], "authority": "policy_bundle", "review_status": "verified", "source_version": "rule-v1", "score": 1.0, "is_hard": true}
+      ],
+      "expected": [
+        {"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_CONFLICT", "source_version": "rule-v1", "relation_type": "SUPPORTS", "expected_status": "CONFLICTED", "is_critical": true},
+        {"action_id": "ACT_TEST", "dependency_type": "RULE", "dependency_source_id": "RULE_CONFLICT", "source_version": "rule-v1", "relation_type": "BLOCKS", "logical_group_key": "NOT:RULE:RULE_CONFLICT:STEP_FORMAL_20_0", "logical_operator": "NOT", "expected_status": "CONFLICTED", "is_critical": true, "is_hard_blocker": true}
+      ]
+    }
+  ]
+}

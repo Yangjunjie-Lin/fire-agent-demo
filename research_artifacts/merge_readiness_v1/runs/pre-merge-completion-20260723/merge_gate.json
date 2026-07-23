@@ -1,0 +1,15 @@
+{
+  "ready_to_merge_into_develop": false,
+  "git_gate": "PENDING",
+  "deepeval_gate": "FAIL",
+  "artifact_gate": "FAIL",
+  "expert_gate": "PASS",
+  "ci_gate": "NOT_RUN",
+  "safety_gate": "PASS_SO_FAR",
+  "blocking_items": [
+    "BM25 retrieval coverage is 0/12 but 12/12 is required.",
+    "Formal DeepEval Judge was correctly not started.",
+    "formal_result is false.",
+    "CI and PR gates were not started because the formal evaluation gate failed."
+  ]
+}

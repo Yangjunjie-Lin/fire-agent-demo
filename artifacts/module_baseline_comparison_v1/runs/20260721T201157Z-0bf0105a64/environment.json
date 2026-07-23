@@ -1,0 +1,17 @@
+{
+  "DEEPEVAL_TELEMETRY_OPT_OUT": "1",
+  "ERROR_REPORTING": "0",
+  "deepeval_version": "4.1.0",
+  "generation_env_presence": {
+    "LLM_API_KEY": "SET",
+    "OPENAI_API_KEY": "UNSET",
+    "SILICONFLOW_API_KEY": "UNSET",
+    "SILICONFLOW_BASE_URL": "UNSET"
+  },
+  "judge_env_presence": {
+    "DEEPEVAL_JUDGE_API_KEY": "SET",
+    "DEEPEVAL_JUDGE_BASE_URL": "SET",
+    "DEEPEVAL_JUDGE_MODEL": "SET"
+  },
+  "python": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]"
+}

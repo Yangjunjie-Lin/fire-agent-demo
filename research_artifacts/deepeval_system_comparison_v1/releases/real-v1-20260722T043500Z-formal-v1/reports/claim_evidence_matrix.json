@@ -1,0 +1,37 @@
+[
+  {
+    "claim": "Real paid generation executed",
+    "classification": "SUPPORTED",
+    "evidence": "api_usage.json"
+  },
+  {
+    "claim": "Real paid DeepEval judge executed",
+    "classification": "SUPPORTED",
+    "evidence": "deepeval/judge_run_manifest.json"
+  },
+  {
+    "claim": "FireAgent significantly outperforms direct_llm",
+    "classification": "CONTRADICTED",
+    "evidence": "statistics/paired_statistics.json"
+  },
+  {
+    "claim": "FireAgent significantly outperforms bm25_rag",
+    "classification": "CONTRADICTED",
+    "evidence": "statistics/paired_statistics.json"
+  },
+  {
+    "claim": "FireAgent significantly outperforms dense_rag",
+    "classification": "CONTRADICTED",
+    "evidence": "statistics/paired_statistics.json"
+  },
+  {
+    "claim": "FireAgent significantly outperforms hybrid_rag",
+    "classification": "CONTRADICTED",
+    "evidence": "statistics/paired_statistics.json"
+  },
+  {
+    "claim": "FireAgent significantly outperforms ekell_style_controlled_shared_llm",
+    "classification": "CONTRADICTED",
+    "evidence": "statistics/paired_statistics.json"
+  }
+]

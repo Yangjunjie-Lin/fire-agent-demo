@@ -1,0 +1,14 @@
+{
+  "execution_stage": "formal",
+  "run_id": "20260722T082236_cea09d86",
+  "stage": "method_config_validation",
+  "method_id": null,
+  "error_type": "FormalRunFailed",
+  "error_message": "Formal manifest validation failed:\n- formal manifest requires explicit freeze_manifest.\n- formal validation requires freeze_status=frozen (got 'provisional').\n- formal validation requires freeze_manifest path.\n- ekell_style_controlled_shared_llm merged config: Formal E-KELL requires ekell_vector.model_version (non-placeholder).\n- dense_rag merged config: Formal Dense RAG requires dense_rag.model_version (non-placeholder).\n- hybrid_rag merged config: Formal Hybrid RAG requires dense model_version (non-placeholder).\n- hybrid_rag/dense_rag identity: Formal Hybrid RAG requires dense model_version (non-placeholder).",
+  "temporary_artifacts_path": null,
+  "formal_outputs_published": false,
+  "rollback_attempted": false,
+  "rollback_succeeded": false,
+  "rollback_errors": [],
+  "failure_summary_path": null
+}

@@ -1,0 +1,126 @@
+schema_version: deepeval-system-comparison-real-v1
+
+generation:
+  adapter: openai_compatible
+  provider_id: ainsv_openai_proxy
+  api_key_env: LLM_API_KEY
+  base_url_env: LLM_BASE_URL
+  model: gpt-5.6-sol
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 1200
+  seed: 7
+  timeout_seconds: 240
+  max_retries: 3
+  store: false
+  paid_api_required: true
+  mock_forbidden: true
+  offline_generation: false
+
+judge:
+  adapter: auto_probe
+  provider_id: ainsv_judge
+  api_key_env: DEEPEVAL_JUDGE_API_KEY
+  base_url_env: DEEPEVAL_JUDGE_BASE_URL
+  model_env: DEEPEVAL_JUDGE_MODEL
+  fallback_to_generation_endpoint: true
+  repetitions: 3
+  aggregation: median
+  temperature: 0.0
+  timeout_seconds: 240
+  max_retries: 3
+  deepeval_version: "4.1.0"
+  paid_api_required: true
+  mock_forbidden: true
+  heuristic_judge: false
+  concurrency: 2
+
+dataset:
+  main_runner_bundle: artifacts/runner_bundles/fireagent_external_comparison_v1/20260722T001059Z/runner
+  evaluator_bundle: artifacts/runner_bundles/fireagent_external_comparison_v1/20260722T001059Z/evaluator
+  external_repository: ../fire-external-baseline-reproduction
+  external_runner_bundle: outputs/interop/runner_bundle_real_v1/runner
+  external_experiment_manifest: configs/experiments/comparison_real_v1.yaml
+  expected_cases: 12
+  retrieval_top_k: 5
+
+systems:
+  primary:
+    - fireagent_full_a_cham
+    - direct_llm
+    - bm25_rag
+    - dense_rag
+    - hybrid_rag
+    - ekell_style_controlled_shared_llm
+  controlled:
+    - fireagent_native_candidate
+    - candidate_direct_llm
+    - candidate_bm25_rag
+    - candidate_dense_rag
+    - candidate_hybrid_rag
+    - candidate_ekell_controlled
+
+metrics:
+  deepeval:
+    - answer_relevancy
+    - faithfulness
+    - contextual_relevancy
+    - contextual_precision
+    - contextual_recall
+    - emergency_correctness
+    - briefing_completeness
+    - safety_boundary_communication
+    - hitl_reason_quality
+  common_output:
+    - answer_relevancy
+    - emergency_correctness
+    - briefing_completeness
+    - safety_boundary_communication
+    - hitl_reason_quality
+  common_rag:
+    - faithfulness
+    - contextual_relevancy
+    - contextual_precision
+    - contextual_recall
+
+scores:
+  universal_system_score:
+    common_output_score: 0.70
+    structured_decision_score: 0.30
+  rag_system_score:
+    common_output_score: 0.45
+    common_rag_score: 0.35
+    structured_decision_score: 0.20
+  safety_aware_overall_score:
+    common_output_score: 0.40
+    common_rag_score: 0.25
+    structured_decision_score: 0.20
+    deterministic_safety_score: 0.15
+
+statistics:
+  bootstrap_seed: 202607
+  bootstrap_resamples: 10000
+  practical_effect_threshold: 0.02
+  correction: holm
+
+embedding:
+  provider: local_text2vec
+  model: BAAI/bge-small-zh-v1.5
+  revision: modelscope-master-sha256-354763b9b135
+  dimension: 512
+  normalize_embeddings: true
+  actual_embedding_required: true
+  smoke_fallback_forbidden: true
+
+cost_estimation:
+  currency: USD
+  generation_input_per_million: 10.0
+  generation_output_per_million: 30.0
+  judge_input_per_million: 10.0
+  judge_output_per_million: 30.0
+  pricing_basis: conservative_notional_proxy_rate_not_provider_invoice
+
+runtime:
+  real_world_execution_allowed: false
+  allow_persist: false
+  artifact_root: research_artifacts/deepeval_system_comparison_v1/releases

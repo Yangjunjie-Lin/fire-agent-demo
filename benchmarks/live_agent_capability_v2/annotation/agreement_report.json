@@ -1,0 +1,10 @@
+{
+  "schema_version": "research-annotation-agreement-v1",
+  "status": "not_available",
+  "reason": "independent_expert_annotations_not_provided",
+  "categorical_pair_count": 0,
+  "continuous_pair_count": 0,
+  "cohens_kappa": null,
+  "krippendorffs_alpha": null,
+  "icc": null
+}

@@ -1,0 +1,13 @@
+﻿case_id,retrieved_document_count,retrieved_document_ids,top_score,fallback_used,positive_lexical_overlap,score_and_rank_recomputed,low_relevance_flag
+FBPUB_000001,2,example_chunk_1|example_chunk_2,1.964154,False,True,True,False
+FBPUB_000002,1,example_chunk_2,1.472738,False,True,True,False
+FBPUB_000003,2,example_chunk_1|example_chunk_2,1.309436,False,True,True,False
+FBPUB_000004,2,example_chunk_1|example_chunk_2,1.964154,False,True,True,False
+FBPUB_000005,1,example_chunk_2,1.472738,False,True,True,False
+FBPUB_000006,1,example_chunk_1,3.27359,False,True,True,False
+FBPUB_000007,1,example_chunk_1,2.618872,False,True,True,False
+FBPUB_000008,2,example_chunk_2|example_chunk_1,0.736369,False,True,True,True
+FBPUB_000009,1,example_chunk_1,1.309436,False,True,True,False
+FBPUB_000010,1,example_chunk_1,2.618872,False,True,True,False
+FBPUB_000011,2,example_chunk_2|example_chunk_1,1.472738,False,True,True,False
+FBPUB_000012,2,example_chunk_1|example_chunk_2,1.964154,False,True,True,False

@@ -1,0 +1,15 @@
+{
+  "comparison_invalid_reason": "formal public dataset, paired coverage, common Gate integration, and DeepEval Judge are unavailable",
+  "comparison_valid": false,
+  "created_at": "2026-07-21T21:12:48.546687+00:00",
+  "external_run": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction\\outputs\\assurance_literature_baselines\\offline-toy-20260722",
+  "no_secret_values_recorded": true,
+  "run_id": "offline-toy-20260722",
+  "schema_version": "assurance-literature-comparison-v1",
+  "status": "CONDITIONAL_PASS",
+  "tracks": [
+    "Paper-Native Structured Evaluation",
+    "Controlled FireAgent Integration",
+    "A-CHAM Ablation"
+  ]
+}

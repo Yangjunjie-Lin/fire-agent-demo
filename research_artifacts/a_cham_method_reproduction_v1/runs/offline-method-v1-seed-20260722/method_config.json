@@ -1,0 +1,17 @@
+{
+  "allow_persist": false,
+  "exact_solver": "OR-Tools CP-SAT",
+  "fixed_time": "2026-07-22T00:00:00+00:00",
+  "mode_priority": [
+    "IMMEDIATE_SAFE_BLOCK",
+    "GLOBAL_REPLAN",
+    "LOCAL_REPAIR",
+    "NO_OP"
+  ],
+  "offline_guard": true,
+  "real_world_execution_allowed": false,
+  "run_id": "offline-method-v1-seed-20260722",
+  "scalable_solver": "deterministic bounded beam search",
+  "schema_version": "a-cham-method-config-v1",
+  "seed": 20260722
+}
