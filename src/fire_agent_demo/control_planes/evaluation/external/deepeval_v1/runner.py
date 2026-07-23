@@ -305,6 +305,14 @@ def _evaluate_metric(
         for retry in range(1, max_retries + 2):
             call_index += 1
             try:
+                set_context = getattr(judge, "set_evaluation_context", None)
+                if callable(set_context):
+                    set_context(
+                        system_id=str(prediction["system_name"]),
+                        case_id=str(case["case_id"]),
+                        metric_id=metric_id,
+                        repetition=repetition,
+                    )
                 if getattr(judge, "adapter", "") == "mock":
                     evaluation = judge.evaluate(metric_id, test_payload, attempt=call_index)
                     score, metric_reason = evaluation.score, evaluation.reason
@@ -369,6 +377,7 @@ def _evaluate_metric(
         max(scores) - min(scores) > INSTABILITY_RANGE,
         rubric_sha,
     ).to_dict()
+    result["repetition_reasons"] = reasons
     cache.put(key, result)
     return result
 

@@ -9,7 +9,11 @@ from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema impor
     validate_case,
 )
 from fire_agent_demo.control_planes.evaluation.real_comparison_v1.orchestrator import (
+    _budget_plan,
     _generation_case,
+    _load_config,
+    _prepare_checkpoint_lineage,
+    _require_paid_probe_manifests,
     _run_external_method,
 )
 from fire_agent_demo.runtime.pipeline.orchestrator import run_full_pipeline
@@ -129,3 +133,124 @@ def test_external_formal_execution_publishes_the_full_suite_once(tmp_path, monke
     assert "--method" not in captured["command"]
     assert prediction == shared_root / "predictions/direct_llm.jsonl"
     assert summary["formal_compliance"]["formal_result"] is True
+
+
+def test_paid_config_rejects_judge_concurrency_above_two(tmp_path) -> None:
+    source = (
+        __import__("pathlib").Path("configs/evaluation/deepeval_system_comparison_real_v1.yaml")
+        .read_text(encoding="utf-8")
+        .replace("concurrency: 2", "concurrency: 3")
+    )
+    path = tmp_path / "config.yaml"
+    path.write_text(source, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="concurrency"):
+        _load_config(path)
+
+
+def test_lineage_reuses_only_validated_four_system_checkpoint(tmp_path) -> None:
+    release_root = tmp_path / "releases"
+    source_root = release_root / "blocked-run"
+    destination = release_root / "completed-run"
+    prediction = source_root / "predictions/fireagent_full_a_cham.jsonl"
+    prediction.parent.mkdir(parents=True)
+    prediction.write_text(
+        "".join(json.dumps({"case_id": f"case-{index}"}) + "\n" for index in range(12)),
+        encoding="utf-8",
+    )
+    generation = {
+        system: {"validated_cases": 12}
+        for system in (
+            "fireagent_full_a_cham",
+            "direct_llm",
+            "bm25_rag",
+            "dense_rag",
+        )
+    }
+    generation.update(
+        {
+            "hybrid_rag": {"validated_cases": 0},
+            "ekell_style_controlled_shared_llm": {"validated_cases": 0},
+        }
+    )
+    (source_root / "checkpoint_status.json").write_text(
+        json.dumps({"status": "BLOCKED", "formal_result": False, "generation": generation}),
+        encoding="utf-8",
+    )
+
+    source_run, remaining = _prepare_checkpoint_lineage(
+        artifact_root=destination,
+        release_root=release_root,
+        resume_from_run_id="blocked-run",
+    )
+
+    assert source_run == "blocked-run"
+    assert remaining == ("hybrid_rag", "ekell_style_controlled_shared_llm")
+    assert (
+        destination / "predictions/fireagent_full_a_cham.jsonl"
+    ).read_bytes() == prediction.read_bytes()
+    lineage = json.loads((destination / "checkpoint_lineage.json").read_text(encoding="utf-8"))
+    assert lineage["source_checkpoint_immutable"] is True
+
+
+def test_budget_plan_records_remaining_calls_and_concurrency() -> None:
+    config = {
+        "judge": {"concurrency": 2, "max_retries": 3},
+        "cost_estimation": {},
+    }
+
+    plan = _budget_plan(
+        config,
+        12,
+        remaining_generation_systems=(
+            "hybrid_rag",
+            "ekell_style_controlled_shared_llm",
+        ),
+    )
+
+    assert plan["remaining_generation_cases"] == 24
+    assert plan["generation_probe_calls"] == 3
+    assert plan["generation_calls"] == 99
+    assert plan["repetitions"] == 3
+    assert plan["aggregation"] == "median"
+    assert plan["maximum_concurrency"] == 2
+    assert plan["retry_policy"]["atomic_checkpoint"] == "per_metric"
+
+
+def test_paid_probe_manifests_require_three_real_identity_valid_calls(tmp_path) -> None:
+    (tmp_path / "deepeval").mkdir()
+    (tmp_path / "generation_probe_manifest.json").write_text(
+        json.dumps(
+            {
+                "completed": 3,
+                "content_nonempty": 3,
+                "model_identity_match": True,
+                "real_paid_api": True,
+                "mock_response": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (tmp_path / "deepeval/judge_probe_manifest.json").write_text(
+        json.dumps(
+            {
+                "completed": 3,
+                "valid_score": 3,
+                "valid_reason": 3,
+                "model_identity_match": True,
+                "real_paid_api": True,
+                "mock_judge": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    _require_paid_probe_manifests(tmp_path)
+
+    broken = json.loads((tmp_path / "deepeval/judge_probe_manifest.json").read_text())
+    broken["valid_reason"] = 2
+    (tmp_path / "deepeval/judge_probe_manifest.json").write_text(
+        json.dumps(broken), encoding="utf-8"
+    )
+    with pytest.raises(RuntimeError, match="Judge probe"):
+        _require_paid_probe_manifests(tmp_path)

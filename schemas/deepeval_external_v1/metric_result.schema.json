@@ -14,6 +14,7 @@
     "status": {"enum": ["completed", "not_applicable", "judge_error"]},
     "reason": {"type": "string"},
     "repetitions": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}},
+    "repetition_reasons": {"type": "array", "items": {"type": "string"}},
     "repetition_statistics": {
       "type": "object",
       "properties": {

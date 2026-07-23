@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import replace
+import hashlib
 import importlib.metadata
 import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import statistics
 import subprocess
 import sys
@@ -111,6 +113,9 @@ def _load_config(path: Path) -> dict[str, Any]:
         raise ValueError("primary systems do not match the frozen registry")
     if int(payload.get("judge", {}).get("repetitions", 0)) != 3:
         raise ValueError("judge repetitions must remain 3")
+    concurrency = int(payload.get("judge", {}).get("concurrency", 0))
+    if concurrency < 1 or concurrency > 2:
+        raise ValueError("judge concurrency must remain between 1 and 2")
     return payload
 
 
@@ -179,9 +184,26 @@ def _redacted_configs(config: dict[str, Any]) -> tuple[dict[str, Any], dict[str,
     return generation, judge
 
 
-def _budget_plan(config: dict[str, Any], cases: int) -> dict[str, Any]:
+def _budget_plan(
+    config: dict[str, Any],
+    cases: int,
+    *,
+    remaining_generation_systems: tuple[str, ...] = PRIMARY_SYSTEMS,
+) -> dict[str, Any]:
     rates = config.get("cost_estimation") or {}
-    expected_generation_calls = cases * (1 + 1 + 1 + 1 + 1 + 7)
+    remaining_generation_cases = cases * len(remaining_generation_systems)
+    generation_probe_calls = 3
+    call_multipliers = {
+        "fireagent_full_a_cham": 1,
+        "direct_llm": 1,
+        "bm25_rag": 1,
+        "dense_rag": 1,
+        "hybrid_rag": 1,
+        "ekell_style_controlled_shared_llm": 7,
+    }
+    expected_generation_calls = generation_probe_calls + cases * sum(
+        call_multipliers[system] for system in remaining_generation_systems
+    )
     applicable_metric_repetitions = cases * ((5 * 9) + 5) * 3
     estimated_judge_calls = int(applicable_metric_repetitions * 1.65) + 3
     estimated_generation_input = expected_generation_calls * 5200
@@ -197,6 +219,12 @@ def _budget_plan(config: dict[str, Any], cases: int) -> dict[str, Any]:
     return {
         "schema_version": "api-budget-plan-v1",
         "created_at": now(),
+        "remaining_generation_systems": list(remaining_generation_systems),
+        "remaining_generation_cases": remaining_generation_cases,
+        "applicable_deepeval_metrics": list(ALL_METRICS),
+        "repetitions": 3,
+        "aggregation": "median",
+        "generation_probe_calls": generation_probe_calls,
         "generation_calls": expected_generation_calls,
         "judge_metric_repetitions": applicable_metric_repetitions,
         "judge_calls": estimated_judge_calls,
@@ -204,9 +232,176 @@ def _budget_plan(config: dict[str, Any], cases: int) -> dict[str, Any]:
         "estimated_input_tokens": estimated_generation_input + estimated_judge_input,
         "estimated_output_tokens": estimated_generation_output + estimated_judge_output,
         "estimated_cost_usd": round(estimate, 4),
+        "maximum_concurrency": int(config["judge"]["concurrency"]),
+        "retry_policy": {
+            "maximum_retries": int(config["judge"].get("max_retries", 3)),
+            "rate_limit_backoff": "exponential",
+            "retry_failed_only": True,
+            "atomic_checkpoint": "per_metric",
+        },
         "pricing_basis": rates.get("pricing_basis"),
         "budget_is_estimate_not_provider_invoice": True,
     }
+
+
+def _run_generation_probes(config: dict[str, Any], destination: Path) -> dict[str, Any]:
+    """Make three identity-checked paid generation probes without storing content."""
+
+    from fire_agent_demo.shared.llm.client import OpenAICompatibleChatClient
+    from fire_agent_demo.shared.llm.config import load_chat_model_config
+
+    runtime = _fireagent_runtime_config(config)
+    client_config = load_chat_model_config(runtime_config=runtime.agent_brain)
+    if client_config is None or client_config.adapter != "openai_compatible":
+        raise RuntimeError("generation probe requires the frozen OpenAI-compatible client")
+    if client_config.model != str(config["generation"]["model"]):
+        raise RuntimeError("generation probe model does not match frozen config")
+    client = OpenAICompatibleChatClient(client_config)
+    records: list[dict[str, Any]] = []
+    prompt = (
+        'Return only the JSON object {"probe":"ok"}. '
+        "Do not add markdown or any other text."
+    )
+    for probe_index in range(1, 4):
+        response = client.chat(
+            [{"role": "user", "content": prompt}],
+            caller="agent_brain",
+        )
+        content = str(response.content or "").strip()
+        metadata = dict(response.raw_metadata or {})
+        record = {
+            "probe_index": probe_index,
+            "completed": response.status == "ok",
+            "content_nonempty": bool(content),
+            "configured_model": client_config.model,
+            "actual_response_model": metadata.get("response_model") or response.model,
+            "model_identity_match": bool(metadata.get("model_identity_match")),
+            "request_id": response.request_id,
+            "latency_ms": metadata.get("latency_ms"),
+            "usage": response.usage,
+            "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+            "content_redacted": True,
+            "real_paid_api": True,
+            "mock_response": False,
+        }
+        records.append(record)
+        write_json(
+            destination,
+            {
+                "schema_version": "paid-generation-probe-v1",
+                "provider_id": str(config["generation"]["provider_id"]),
+                "model": client_config.model,
+                "completed": sum(bool(row["completed"]) for row in records),
+                "content_nonempty": sum(bool(row["content_nonempty"]) for row in records),
+                "model_identity_match": all(bool(row["model_identity_match"]) for row in records),
+                "real_paid_api": True,
+                "mock_response": False,
+                "records": records,
+            },
+        )
+    manifest = json.loads(destination.read_text(encoding="utf-8"))
+    if not (
+        manifest["completed"] == 3
+        and manifest["content_nonempty"] == 3
+        and manifest["model_identity_match"] is True
+    ):
+        raise RuntimeError("generation endpoint failed three identity-valid probes")
+    return manifest
+
+
+def _tree_sha256(root: Path) -> str:
+    digest = hashlib.sha256()
+    for path in sorted(item for item in root.rglob("*") if item.is_file()):
+        relative = path.relative_to(root).as_posix()
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\t")
+        digest.update(sha256_file(path).encode("ascii"))
+        digest.update(b"\n")
+    return digest.hexdigest()
+
+
+def _prepare_checkpoint_lineage(
+    *,
+    artifact_root: Path,
+    release_root: Path,
+    resume_from_run_id: str | None,
+) -> tuple[str | None, tuple[str, ...]]:
+    if resume_from_run_id is None:
+        return None, PRIMARY_SYSTEMS
+    source_root = release_root / resume_from_run_id
+    if not source_root.is_dir():
+        raise FileNotFoundError(f"checkpoint lineage source is missing: {resume_from_run_id}")
+    status_path = source_root / "checkpoint_status.json"
+    if not status_path.is_file():
+        raise FileNotFoundError("checkpoint lineage source has no checkpoint_status.json")
+    status = json.loads(status_path.read_text(encoding="utf-8"))
+    generation = dict(status.get("generation") or {})
+    completed = tuple(
+        system
+        for system in PRIMARY_SYSTEMS
+        if int((generation.get(system) or {}).get("validated_cases") or 0) == 12
+    )
+    remaining = tuple(system for system in PRIMARY_SYSTEMS if system not in completed)
+    expected_completed = {
+        "fireagent_full_a_cham",
+        "direct_llm",
+        "bm25_rag",
+        "dense_rag",
+    }
+    if set(completed) != expected_completed:
+        raise RuntimeError("checkpoint lineage does not contain the frozen 4/6 completion state")
+    source_fireagent = source_root / "predictions/fireagent_full_a_cham.jsonl"
+    destination_fireagent = artifact_root / "predictions/fireagent_full_a_cham.jsonl"
+    rows = read_jsonl(source_fireagent)
+    if len(rows) != 12 or len({str(row.get("case_id")) for row in rows}) != 12:
+        raise RuntimeError("lineage FireAgent checkpoint failed case coverage validation")
+    if destination_fireagent.is_file():
+        if sha256_file(destination_fireagent) != sha256_file(source_fireagent):
+            raise RuntimeError("completed release FireAgent checkpoint differs from lineage source")
+    else:
+        destination_fireagent.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source_fireagent, destination_fireagent)
+    write_json(
+        artifact_root / "checkpoint_lineage.json",
+        {
+            "schema_version": "deepeval-checkpoint-lineage-v1",
+            "source_run_id": resume_from_run_id,
+            "source_status": status.get("status"),
+            "source_formal_result": status.get("formal_result"),
+            "source_tree_sha256": _tree_sha256(source_root),
+            "completed_systems_reused": list(completed),
+            "remaining_generation_systems": list(remaining),
+            "fireagent_prediction_sha256": sha256_file(source_fireagent),
+            "source_checkpoint_immutable": True,
+        },
+    )
+    return resume_from_run_id, remaining
+
+
+def _require_paid_probe_manifests(artifact_root: Path) -> None:
+    generation_path = artifact_root / "generation_probe_manifest.json"
+    judge_path = artifact_root / "deepeval/judge_probe_manifest.json"
+    if not generation_path.is_file() or not judge_path.is_file():
+        raise RuntimeError("paid generation and Judge probes must complete before formal execution")
+    generation = json.loads(generation_path.read_text(encoding="utf-8"))
+    judge = json.loads(judge_path.read_text(encoding="utf-8"))
+    if not (
+        generation.get("completed") == 3
+        and generation.get("content_nonempty") == 3
+        and generation.get("model_identity_match") is True
+        and generation.get("real_paid_api") is True
+        and generation.get("mock_response") is False
+    ):
+        raise RuntimeError("generation probe manifest is not formally valid")
+    if not (
+        judge.get("completed") == 3
+        and judge.get("valid_score") == 3
+        and judge.get("valid_reason") == 3
+        and judge.get("model_identity_match") is True
+        and judge.get("real_paid_api") is True
+        and judge.get("mock_judge") is False
+    ):
+        raise RuntimeError("Judge probe manifest is not formally valid")
 
 
 def _fireagent_runtime_config(config: dict[str, Any]) -> Any:
@@ -645,7 +840,12 @@ def _run_deepeval(
         for row in existing if row.get("status") in {"completed", "not_applicable"}
     }
     rows = list(existing)
-    failures: list[dict[str, Any]] = []
+    failures_path = root / "judge_failures.jsonl"
+    failures: list[dict[str, Any]] = (
+        read_jsonl(failures_path) if failures_path.is_file() and retry_failed else []
+    )
+    receipts_path = root / "judge_call_receipts.jsonl"
+    existing_receipts = read_jsonl(receipts_path) if receipts_path.is_file() else []
     cache = JudgeCache(root / "completed_cache.json", enabled=True, refresh=False)
     metric_config = {
         "judge": {"max_retries": int(config["judge"]["max_retries"])},
@@ -670,20 +870,59 @@ def _run_deepeval(
         )
         return {"system_id": system, "case_id": case["case_id"], **result}
 
-    workers = int(config["judge"].get("concurrency", 6))
+    workers = int(config["judge"]["concurrency"])
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="deepeval-paid") as executor:
         futures = [executor.submit(evaluate, task) for task in tasks]
-        for index, future in enumerate(as_completed(futures), 1):
+        for future in as_completed(futures):
             result = future.result()
             rows.append(result)
-            if index % 12 == 0:
-                write_jsonl(existing_path, sorted(rows, key=lambda r: (r["system_id"], r["case_id"], r["metric_id"])))
-                cache.save()
+            ordered = sorted(
+                rows,
+                key=lambda row: (row["system_id"], row["case_id"], row["metric_id"]),
+            )
+            write_jsonl(existing_path, ordered)
+            write_jsonl(failures_path, failures)
+            write_jsonl(receipts_path, [*existing_receipts, *judge.call_records])
+            write_jsonl(root / "redacted_judge_responses.jsonl", judge.response_records)
+            cache.save()
     rows.sort(key=lambda row: (row["system_id"], row["case_id"], row["metric_id"]))
     write_jsonl(existing_path, rows)
     cache.save()
-    write_jsonl(root / "judge_failures.jsonl", failures)
+    write_jsonl(failures_path, failures)
+    all_receipts = [*existing_receipts, *judge.call_records]
+    write_jsonl(receipts_path, all_receipts)
     write_jsonl(root / "redacted_judge_responses.jsonl", judge.response_records)
+    repetition_rows: list[dict[str, Any]] = []
+    for row in rows:
+        scores = list(row.get("repetitions") or [])
+        reasons = list(row.get("repetition_reasons") or [])
+        for repetition, score in enumerate(scores, 1):
+            calls = [
+                call
+                for call in all_receipts
+                if call.get("system_id") == row["system_id"]
+                and call.get("case_id") == row["case_id"]
+                and call.get("metric_id") == row["metric_id"]
+                and call.get("repetition") == repetition
+            ]
+            repetition_rows.append(
+                {
+                    "case_id": row["case_id"],
+                    "system_id": row["system_id"],
+                    "metric_id": row["metric_id"],
+                    "repetition": repetition,
+                    "score": score,
+                    "reason": reasons[repetition - 1] if repetition <= len(reasons) else None,
+                    "judge_model": endpoint.model,
+                    "judge_protocol": endpoint.protocol,
+                    "request_ids": [call.get("request_id") for call in calls],
+                    "latency_ms": round(sum(float(call.get("latency_ms") or 0) for call in calls), 3),
+                    "input_tokens": sum(int(call.get("input_tokens") or 0) for call in calls),
+                    "output_tokens": sum(int(call.get("output_tokens") or 0) for call in calls),
+                    "error": None,
+                }
+            )
+    write_jsonl(root / "per_repetition_results.jsonl", repetition_rows)
     summary = summarize_deepeval(rows, list(predictions))
     write_json(root / "metric_summary.json", summary)
     stability = {
@@ -744,12 +983,28 @@ def _merge_judge_usage(usage: dict[str, Any], judge: AuditedDeepEvalJudge, probe
             int(call.get("input_tokens") or 0) / 1_000_000 * float(rates.get("judge_input_per_million", 0))
             + int(call.get("output_tokens") or 0) / 1_000_000 * float(rates.get("judge_output_per_million", 0))
         )
-    usage["judge_probe_calls"] = sum(bool(row.get("completed")) for row in probes)
-    usage["generation_calls"] = sum(row["generation_calls"] for row in usage["systems"].values())
+    current_probe_calls = sum(bool(row.get("completed")) for row in probes)
+    usage["judge_probe_calls"] = int(usage.get("preflight_judge_probe_calls") or 0) + current_probe_calls
+    probe_input_tokens = sum(int(row.get("input_tokens") or 0) for row in probes)
+    probe_output_tokens = sum(int(row.get("output_tokens") or 0) for row in probes)
+    usage["judge_probe_input_tokens"] = int(usage.get("preflight_judge_probe_input_tokens") or 0) + probe_input_tokens
+    usage["judge_probe_output_tokens"] = int(usage.get("preflight_judge_probe_output_tokens") or 0) + probe_output_tokens
+    usage["generation_calls"] = (
+        sum(row["generation_calls"] for row in usage["systems"].values())
+        + int(usage.get("generation_probe_calls") or 0)
+    )
     usage["judge_calls"] = sum(row["judge_calls"] for row in usage["systems"].values()) + usage["judge_probe_calls"]
     usage["embedding_calls"] = sum(row["embedding_calls"] for row in usage["systems"].values())
-    usage["input_tokens"] = sum(row["input_tokens"] for row in usage["systems"].values())
-    usage["output_tokens"] = sum(row["output_tokens"] for row in usage["systems"].values())
+    usage["input_tokens"] = (
+        sum(row["input_tokens"] for row in usage["systems"].values())
+        + int(usage.get("generation_probe_input_tokens") or 0)
+        + usage["judge_probe_input_tokens"]
+    )
+    usage["output_tokens"] = (
+        sum(row["output_tokens"] for row in usage["systems"].values())
+        + int(usage.get("generation_probe_output_tokens") or 0)
+        + usage["judge_probe_output_tokens"]
+    )
     usage["total_tokens"] = usage["input_tokens"] + usage["output_tokens"]
     usage["estimated_cost_usd"] = round(sum(float(row["estimated_cost_usd"]) for row in usage["systems"].values()), 6)
     usage["pricing_basis"] = rates.get("pricing_basis")
@@ -959,6 +1214,7 @@ def run_real_comparison(
     method: str | None = None, resume: bool = False, skip_completed: bool = False,
     retry_failed: bool = False, rebuild_indexes: bool = False,
     judge_only: bool = False, render_only: bool = False,
+    probe_only: bool = False, resume_from_run_id: str | None = None,
 ) -> Path:
     if not confirm_paid_api and not render_only:
         raise ValueError("--confirm-paid-api is required")
@@ -966,7 +1222,8 @@ def run_real_comparison(
     config = _load_config(config_path)
     external_repo = _resolve_external(config, REPO_ROOT)
     roots = {"main_repo": REPO_ROOT, "external_repo": external_repo}
-    artifact_root = REPO_ROOT / config["runtime"]["artifact_root"] / run_id
+    release_root = REPO_ROOT / config["runtime"]["artifact_root"]
+    artifact_root = release_root / run_id
     if artifact_root.exists() and not (resume or judge_only or render_only or skip_completed):
         raise FileExistsError("run ID already exists; pass --resume or choose a new run ID")
     artifact_root.mkdir(parents=True, exist_ok=True)
@@ -976,8 +1233,21 @@ def run_real_comparison(
         "charts", "reports",
     ):
         (artifact_root / directory).mkdir(parents=True, exist_ok=True)
+    external_run_id, remaining_generation_systems = _prepare_checkpoint_lineage(
+        artifact_root=artifact_root,
+        release_root=release_root,
+        resume_from_run_id=resume_from_run_id,
+    )
+    external_run_id = external_run_id or run_id
     cases, dataset_manifest = _build_cases(config, REPO_ROOT)
-    write_json(artifact_root / "api_budget_plan.json", _budget_plan(config, len(cases)))
+    write_json(
+        artifact_root / "api_budget_plan.json",
+        _budget_plan(
+            config,
+            len(cases),
+            remaining_generation_systems=remaining_generation_systems,
+        ),
+    )
     write_json(artifact_root / "dataset_manifest.json", dataset_manifest)
     write_json(artifact_root / "main_git_state.json", git_state(REPO_ROOT))
     write_json(artifact_root / "external_git_state.json", git_state(external_repo))
@@ -997,6 +1267,7 @@ def run_real_comparison(
         "scores": config["scores"],
         "statistics": config["statistics"],
         "frozen_before_paid_calls": True,
+        "resume_from_run_id": resume_from_run_id,
     })
     runner_manifest = json.loads((REPO_ROOT / config["dataset"]["main_runner_bundle"] / "manifest.json").read_text(encoding="utf-8"))
     write_json(artifact_root / "resource_manifest.json", portable({
@@ -1028,6 +1299,42 @@ def run_real_comparison(
         },
     })
 
+    if probe_only:
+        generation_probe = artifact_root / "generation_probe_manifest.json"
+        if not generation_probe.is_file():
+            _run_generation_probes(config, generation_probe)
+        judge_probe_path = artifact_root / "deepeval/judge_probe_manifest.json"
+        if not judge_probe_path.is_file():
+            endpoint, probe_records = select_and_probe_judge(config)
+            write_json(
+                judge_probe_path,
+                {
+                    "schema_version": "paid-judge-probe-v1",
+                    "provider_id": endpoint.provider_id,
+                    "model": endpoint.model,
+                    "protocol": endpoint.protocol,
+                    "judge_fallback_used": endpoint.fallback_used,
+                    "same_provider_judge": endpoint.same_provider_judge,
+                    "same_model_judge_bias": endpoint.same_model_judge_bias,
+                    "completed": sum(bool(row.get("completed")) for row in probe_records),
+                    "valid_score": sum(bool(row.get("valid_score")) for row in probe_records),
+                    "valid_reason": sum(bool(row.get("valid_reason")) for row in probe_records),
+                    "model_identity_match": all(
+                        bool(row.get("model_identity_match"))
+                        for row in probe_records
+                        if row.get("completed")
+                    ),
+                    "real_paid_api": True,
+                    "mock_judge": False,
+                    "records": probe_records,
+                },
+            )
+        _require_paid_probe_manifests(artifact_root)
+        return artifact_root
+
+    if not render_only:
+        _require_paid_probe_manifests(artifact_root)
+
     predictions: dict[str, list[dict[str, Any]]] = {}
     if render_only:
         for system in PRIMARY_SYSTEMS:
@@ -1046,7 +1353,7 @@ def run_real_comparison(
             if baseline not in selected:
                 continue
             source_path, summary = _run_external_method(
-                baseline, config, external_repo, run_id,
+                baseline, config, external_repo, external_run_id,
                 skip_completed=skip_completed or resume, retry_failed=retry_failed,
             )
             raw_rows = read_jsonl(source_path)
@@ -1131,6 +1438,34 @@ def run_real_comparison(
         controlled, cases, score_summary, catalog, artifact_root / "controlled_module_replacement",
     )
     usage = _generation_usage(predictions, config)
+    generation_probe_manifest = json.loads(
+        (artifact_root / "generation_probe_manifest.json").read_text(encoding="utf-8")
+    )
+    generation_probe_records = list(generation_probe_manifest.get("records") or [])
+    usage["generation_probe_calls"] = sum(
+        bool(row.get("completed")) for row in generation_probe_records
+    )
+    usage["generation_probe_input_tokens"] = sum(
+        int((row.get("usage") or {}).get("prompt_tokens") or (row.get("usage") or {}).get("input_tokens") or 0)
+        for row in generation_probe_records
+    )
+    usage["generation_probe_output_tokens"] = sum(
+        int((row.get("usage") or {}).get("completion_tokens") or (row.get("usage") or {}).get("output_tokens") or 0)
+        for row in generation_probe_records
+    )
+    preflight_judge_manifest = json.loads(
+        (artifact_root / "deepeval/judge_probe_manifest.json").read_text(encoding="utf-8")
+    )
+    preflight_judge_records = list(preflight_judge_manifest.get("records") or [])
+    usage["preflight_judge_probe_calls"] = sum(
+        bool(row.get("completed")) for row in preflight_judge_records
+    )
+    usage["preflight_judge_probe_input_tokens"] = sum(
+        int(row.get("input_tokens") or 0) for row in preflight_judge_records
+    )
+    usage["preflight_judge_probe_output_tokens"] = sum(
+        int(row.get("output_tokens") or 0) for row in preflight_judge_records
+    )
     if judge is not None:
         _merge_judge_usage(usage, judge, probe_records, config)
     else:
@@ -1218,6 +1553,8 @@ def cli_main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rebuild-indexes", action="store_true")
     parser.add_argument("--judge-only", action="store_true")
     parser.add_argument("--render-only", action="store_true")
+    parser.add_argument("--probe-only", action="store_true")
+    parser.add_argument("--resume-from-run-id")
     args = parser.parse_args(argv)
     root = run_real_comparison(
         config_path=args.config.resolve(), run_id=args.run_id,
@@ -1225,6 +1562,7 @@ def cli_main(argv: list[str] | None = None) -> int:
         resume=args.resume, skip_completed=args.skip_completed,
         retry_failed=args.retry_failed, rebuild_indexes=args.rebuild_indexes,
         judge_only=args.judge_only, render_only=args.render_only,
+        probe_only=args.probe_only, resume_from_run_id=args.resume_from_run_id,
     )
     print(json.dumps({"run_id": args.run_id, "artifact_root": root.relative_to(REPO_ROOT).as_posix()}, ensure_ascii=False))
     return 0

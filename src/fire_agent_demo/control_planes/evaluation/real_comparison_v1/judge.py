@@ -118,11 +118,19 @@ class AuditedDeepEvalJudge(DeepEvalBaseLLM):
         with self._lock:
             return [dict(item) for item in self._responses]
 
-    def set_evaluation_context(self, *, system_id: str, case_id: str, metric_id: str) -> None:
+    def set_evaluation_context(
+        self,
+        *,
+        system_id: str,
+        case_id: str,
+        metric_id: str,
+        repetition: int | None = None,
+    ) -> None:
         self._context.value = {
             "system_id": system_id,
             "case_id": case_id,
             "metric_id": metric_id,
+            "repetition": repetition,
         }
 
     def _request(self, prompt: str) -> tuple[str, dict[str, Any], str | None, str | None]:
@@ -286,7 +294,7 @@ def _probe_once(
         '"reason": "probe completed"}. The score must be a number from 0 to 1 '
         'and reason must be non-empty.'
     )
-    content, _, request_id, actual_model = judge._request(prompt)
+    content, usage, request_id, actual_model = judge._request(prompt)
     payload = _extract_json(content)
     score = payload.get("score") if isinstance(payload, dict) else None
     reason = payload.get("reason") if isinstance(payload, dict) else None
@@ -299,6 +307,10 @@ def _probe_once(
         "actual_response_model": actual_model,
         "model_identity_match": actual_model == model,
         "request_id": request_id,
+        "latency_ms": (judge.call_records[-1].get("latency_ms") if judge.call_records else None),
+        "input_tokens": int(usage.get("input_tokens") or 0),
+        "output_tokens": int(usage.get("output_tokens") or 0),
+        "total_tokens": int(usage.get("total_tokens") or 0),
         "paid_api": True,
     }
     return record, endpoint

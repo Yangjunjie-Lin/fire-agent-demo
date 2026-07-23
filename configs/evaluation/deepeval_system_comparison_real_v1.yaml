@@ -33,7 +33,7 @@ judge:
   paid_api_required: true
   mock_forbidden: true
   heuristic_judge: false
-  concurrency: 6
+  concurrency: 2
 
 dataset:
   main_runner_bundle: artifacts/runner_bundles/fireagent_external_comparison_v1/20260722T001059Z/runner
