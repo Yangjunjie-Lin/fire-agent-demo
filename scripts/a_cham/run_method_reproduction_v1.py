@@ -65,6 +65,16 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _checksum_matches(path: Path, expected: str) -> bool:
+    data = path.read_bytes()
+    candidates = {hashlib.sha256(data).hexdigest()}
+    if path.suffix in {".json", ".jsonl"}:
+        normalized = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        candidates.add(hashlib.sha256(normalized).hexdigest())
+        candidates.add(hashlib.sha256(normalized.replace(b"\n", b"\r\n")).hexdigest())
+    return expected in candidates
+
+
 def _semantic_file_checksums(root: Path) -> dict[str, str]:
     """Hash JSON content independent of the platform newline convention."""
 
@@ -92,7 +102,7 @@ def _verify_existing(run_root: Path) -> dict[str, Any]:
     mismatches = []
     for relative, expected in checksum_payload["files"].items():
         path = run_root / relative
-        if not path.is_file() or _sha256(path) != expected:
+        if not path.is_file() or not _checksum_matches(path, expected):
             mismatches.append(relative)
     manifest = json.loads((run_root / "run_manifest.json").read_text(encoding="utf-8"))
     if manifest.get("formal_result") is not False:

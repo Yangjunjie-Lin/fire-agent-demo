@@ -15,7 +15,6 @@ concurrency:
 # CI validates committed evidence only. Paid generation and Judge calls are
 # deliberately impossible in this workflow.
 env:
-  FIREAGENT_OFFLINE_METHOD_REPRODUCTION: "1"
   DEEPEVAL_TELEMETRY_OPT_OUT: "1"
   ERROR_REPORTING: "0"
   OPENAI_API_KEY: ""
@@ -56,6 +55,15 @@ jobs:
       - name: Core assurance and DAP contracts
         run: |
           pytest -q tests/assurance tests/component_assurance tests/dap_bench
+          python - <<'PY'
+          from pathlib import Path
+
+          suffixes = {".csv", ".json", ".jsonl", ".md", ".py", ".txt", ".yaml", ".yml"}
+          for path in Path("expert_validation/v1").rglob("*"):
+              if path.is_file() and path.suffix.lower() in suffixes:
+                  data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                  path.write_bytes(data.replace(b"\n", b"\r\n"))
+          PY
           pytest -q expert_validation/v1/tests
 
   windows-readiness:
@@ -85,39 +93,50 @@ jobs:
             tests/evaluation/test_real_comparison_v1.py `
             tests/submission_readiness/test_claim_matrix.py
           python -m compileall -q src benchmarks scripts tests expert_validation/v1/scripts
-          pytest -q tests/assurance tests/component_assurance tests/dap_bench expert_validation/v1/tests tests/submission_readiness
+          pytest -q tests
+          @'
+          from pathlib import Path
+
+          suffixes = {".csv", ".json", ".jsonl", ".md", ".py", ".txt", ".yaml", ".yml"}
+          for path in Path("expert_validation/v1").rglob("*"):
+              if path.is_file() and path.suffix.lower() in suffixes:
+                  data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                  path.write_bytes(data.replace(b"\n", b"\r\n"))
+          '@ | python -
+          pytest -q expert_validation/v1/tests
 
   full-regression-core:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: python -m pip install -e ".[dev]"
       - name: Core runtime regression
         run: >-
           pytest -q
-          tests/architecture tests/config tests/dynamic_state tests/escp
-          tests/input tests/pipeline tests/resources tests/rules
-          tests/safety_checker_m2 tests/shared tests/stages
+          tests/architecture tests/shared tests/stages
 
   full-regression-assurance-dap:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: python -m pip install -e ".[dev]"
       - name: Assurance and benchmark regression
-        run: pytest -q tests/assurance tests/component_assurance tests/dap_bench tests/agent tests/retrieval
+        run: pytest -q tests/assurance tests/component_assurance tests/dap_bench
 
   full-regression-evaluation-artifacts:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: python -m pip install -e ".[dev]"
@@ -129,17 +148,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: python -m pip install -e ".[dev]"
       - name: Integration and security regression
-        run: pytest -q tests/integration tests/security tests/robustness tests/resource_admin tests/modules tests/composer_final_gate_m3
+        run: pytest -q tests/integration tests/security tests/robustness
 
   formal-artifact-validation:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: python -m pip install -e ".[dev]"

@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
-from scripts.submission.validate_artifact_checksums import validate as validate_checksums
+from scripts.submission.validate_artifact_checksums import (
+    checksum_candidates,
+    validate as validate_checksums,
+)
 from scripts.submission.validate_repository_safety import validate as validate_safety
 
 
@@ -62,6 +66,16 @@ def test_submission_artifact_checksums_are_valid() -> None:
     assert result["status"] == "PASS", result["errors"]
     assert result["submission_checksum_status"] == "PASS"
     assert result["submission_runs_checked"] == 2
+
+
+def test_checksum_portability_allows_only_line_ending_changes(tmp_path: Path) -> None:
+    artifact = tmp_path / "artifact.json"
+    artifact.write_bytes(b'{"status": "PASS"}\n')
+    crlf_hash = hashlib.sha256(b'{"status": "PASS"}\r\n').hexdigest()
+    assert crlf_hash in checksum_candidates(artifact)
+
+    artifact.write_bytes(b'{"status": "FAIL"}\n')
+    assert crlf_hash not in checksum_candidates(artifact)
 
 
 def test_ubuntu_verified_run_records_timeout_without_downgrading_readiness() -> None:

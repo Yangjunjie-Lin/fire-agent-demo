@@ -4,6 +4,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 from fire_agent_demo.control_planes.evaluation.assurance_literature_v1.orchestrator import run_comparison
 
 
@@ -13,6 +15,9 @@ EXTERNAL = ROOT.parent / "fire-external-baseline-reproduction"
 
 def test_offline_comparison_emits_conditional_nonranking_artifact(tmp_path):
     external_src = EXTERNAL / "src"
+    external_runner = external_src / "external_baselines/assurance_literature/runner.py"
+    if not external_runner.is_file():
+        pytest.skip("optional external assurance-literature checkout is unavailable")
     if str(external_src) not in sys.path:
         sys.path.insert(0, str(external_src))
     from external_baselines.assurance_literature.runner import run_suite
@@ -41,4 +46,3 @@ def test_offline_comparison_emits_conditional_nonranking_artifact(tmp_path):
     assert (run_dir / "charts/capability_coverage_heatmap.png").is_file()
     assert (run_dir / "charts/capability_coverage_heatmap.svg").is_file()
     assert (run_dir / "reports/comparison_report_zh-CN.md").is_file()
-

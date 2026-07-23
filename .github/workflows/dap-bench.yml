@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -e ".[dev]"
       - run: pytest -q tests/dap_bench
       - run: python scripts/dap_bench/check_leakage.py
       - run: python -m benchmarks.dap_bench.runners.run --config smoke
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -e ".[dev]"
       - run: python scripts/dap_bench/generate_release.py
       - run: python -m benchmarks.dap_bench.runners.run --config formal
       - run: python -m benchmarks.dap_bench.runners.run --config full_internal
