@@ -1,0 +1,19 @@
+{
+  "schema_version": "api-usage-partial-v1",
+  "status": "BLOCKED_BEFORE_DEEPEVAL",
+  "generation_calls_total_lineage": 118,
+  "generation_calls_new_this_phase": 70,
+  "generation_probe_calls": 3,
+  "hybrid_generation_calls": 12,
+  "ekell_generation_calls": 55,
+  "judge_probe_calls": 3,
+  "deepeval_judge_calls": 0,
+  "input_tokens_total_lineage": 802265,
+  "output_tokens_total_lineage": 62830,
+  "provider_cost": null,
+  "estimated_cost_is_not_invoice": true,
+  "rate_limit_errors_new_this_phase": 0,
+  "paid_api": true,
+  "mock_generation": false,
+  "mock_judge": false
+}

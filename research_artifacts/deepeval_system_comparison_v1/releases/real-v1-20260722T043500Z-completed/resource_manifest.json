@@ -1,0 +1,66 @@
+{
+  "external_corpus": {
+    "aggregate_sha256": "fa867cbcd0ae52452cd39c8a50035c0ebfae4e3b7158978a734c9369a3fffcf4",
+    "contains_gold_labels": false,
+    "corpus_id": "fire_external_baseline_corpus_v1",
+    "documents": [
+      {
+        "bytes": 311,
+        "path": "entities.jsonl",
+        "sha256": "fd5df6d444af985f3768f9be06d437c35a6eb4c45bdc8bf926d64067fecf0c2d"
+      },
+      {
+        "bytes": 436,
+        "path": "evidence_chunks.jsonl",
+        "sha256": "5881144faadec5a4e0b7220a4b11e3b6fc8b7ed9f3da17022731fb896c0a0f50"
+      },
+      {
+        "bytes": 243,
+        "path": "relations.jsonl",
+        "sha256": "dd83305c087a49567bd449b2832966da3bbba16bae2e9ec9ed5b91d2743cbeb2"
+      },
+      {
+        "bytes": 233,
+        "path": "triples.jsonl",
+        "sha256": "1cb99f25ab784d7814e6865659d018c1c589518cc1b6590faa5c98808fc947ae"
+      }
+    ],
+    "evaluation_track": "A_shared_outcome",
+    "notes": [
+      "Non-gold evidence/KG assets copied from the External Baseline repository for formal retrieval comparison.",
+      "All four JSONL assets are validated as UTF-8 JSON objects."
+    ],
+    "resource_track": "external_corpus",
+    "schema_version": "firebench-interop-v1"
+  },
+  "main_runner_bundle": {
+    "aggregate_bundle_sha256": "da6a543797141520b54a38466a81534cb94ce52fb96c9b8f85ac8aca6c53293b",
+    "bundle_checksum": "da6a543797141520b54a38466a81534cb94ce52fb96c9b8f85ac8aca6c53293b",
+    "bundle_id": "runner_test_public_firebench-interop-v1",
+    "bundle_type": "runner",
+    "case_count": 12,
+    "checksums": {
+      "corpus_manifest.json": "8f54b89c7c377435c6701602b5639d890c1513beb4d4b425a12eee799028b3a7",
+      "experiment_config.json": "1dd58f37177ec6141afa477b3c70d9f908ec82fc9ec02eddefa2bae95c3f4c69",
+      "input_cases.jsonl": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+      "prediction_schema.json": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+      "resource_access_policy.json": "d89d3147bd69de8fb3ac5af244faa39b07d4e788eb382985d95eed88bf56c115"
+    },
+    "created_at": "2026-07-22T00:11:01.757025+00:00",
+    "evaluation_track": "A_shared_outcome",
+    "files": {
+      "corpus_manifest": "corpus_manifest.json",
+      "experiment_config": "experiment_config.json",
+      "input_cases": "input_cases.jsonl",
+      "prediction_schema": "prediction_schema.json",
+      "resource_access_policy": "resource_access_policy.json"
+    },
+    "no_gold_labels": true,
+    "opaque_case_ids": true,
+    "resource_track": "closed_book",
+    "schema_version": "firebench-interop-v1",
+    "source_commit_sha": "dc8ddf8ca1c36f03b8c99c1c8518b0d290b1907d",
+    "source_tree_clean_at_start": false,
+    "split": "test_public"
+  }
+}
