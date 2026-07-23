@@ -138,7 +138,13 @@ class AuditedDeepEvalJudge(DeepEvalBaseLLM):
         ep = self.endpoint
         if ep.protocol == "openai_chat_completions":
             url = _endpoint(ep.base_url, "/chat/completions")
-            headers = {"Authorization": f"Bearer {ep.api_key}", "Content-Type": "application/json"}
+            headers = {
+                "Authorization": f"Bearer {ep.api_key}",
+                "Content-Type": "application/json",
+                # The paid runner is capped at two workers. Do not reuse a
+                # Windows socket after a provider-side reset.
+                "Connection": "close",
+            }
             body = {
                 "model": ep.model,
                 "messages": [{"role": "user", "content": prompt}],
@@ -148,7 +154,11 @@ class AuditedDeepEvalJudge(DeepEvalBaseLLM):
             }
         elif ep.protocol == "openai_responses":
             url = _endpoint(ep.base_url, "/responses")
-            headers = {"Authorization": f"Bearer {ep.api_key}", "Content-Type": "application/json"}
+            headers = {
+                "Authorization": f"Bearer {ep.api_key}",
+                "Content-Type": "application/json",
+                "Connection": "close",
+            }
             body = {
                 "model": ep.model,
                 "input": prompt,
@@ -164,6 +174,7 @@ class AuditedDeepEvalJudge(DeepEvalBaseLLM):
                     "DEEPEVAL_JUDGE_ANTHROPIC_VERSION", "2023-06-01"
                 ),
                 "Content-Type": "application/json",
+                "Connection": "close",
             }
             body = {
                 "model": ep.model,
@@ -191,7 +202,7 @@ class AuditedDeepEvalJudge(DeepEvalBaseLLM):
                 else "provider_error"
             )
             raise JudgeTransportError(kind, retryable=status == 429 or status >= 500) from exc
-        except (httpx.RequestError, json.JSONDecodeError) as exc:
+        except (httpx.RequestError, OSError, json.JSONDecodeError) as exc:
             raise JudgeTransportError("connection_or_response_error", retryable=True) from exc
         latency_ms = round((time.perf_counter() - started) * 1000, 3)
         request_id = response.headers.get("x-request-id") or response.headers.get("request-id")
@@ -316,8 +327,16 @@ def _probe_once(
     return record, endpoint
 
 
-def select_and_probe_judge(config: dict[str, Any]) -> tuple[JudgeEndpoint, list[dict[str, Any]]]:
-    """Require three consecutive valid probes; fall back to generation endpoint."""
+def select_and_probe_judge(
+    config: dict[str, Any],
+    *,
+    forced_identity: dict[str, Any] | None = None,
+) -> tuple[JudgeEndpoint, list[dict[str, Any]]]:
+    """Require three consecutive valid probes; fall back to generation endpoint.
+
+    A resumed formal run supplies its already-probed identity so a transient
+    endpoint becoming available cannot silently change the Judge mid-run.
+    """
 
     judge_cfg = dict(config.get("judge") or {})
     generation = dict(config.get("generation") or {})
@@ -335,6 +354,21 @@ def select_and_probe_judge(config: dict[str, Any]) -> tuple[JudgeEndpoint, list[
         gmodel = str(generation.get("model") or os.environ.get("LLM_MODEL") or "").strip()
         if gkey and gbase and gmodel:
             candidates.append(("openai_chat_completions", str(generation.get("provider_id") or "generation_fallback"), gbase, gkey, gmodel, True, True, True))
+    if forced_identity:
+        forced_provider = str(forced_identity.get("provider_id") or "")
+        forced_model = str(forced_identity.get("model") or "")
+        forced_protocol = str(forced_identity.get("protocol") or "")
+        candidates = [
+            candidate
+            for candidate in candidates
+            if candidate[0] == forced_protocol
+            and candidate[1] == forced_provider
+            and candidate[4] == forced_model
+        ]
+        if not candidates:
+            raise RuntimeError(
+                "frozen Judge identity is unavailable; refusing to switch protocol or model on resume"
+            )
     all_records: list[dict[str, Any]] = []
     for protocol, provider_id, base_url, api_key, model, fallback, same_provider, same_model in candidates:
         attempt_records: list[dict[str, Any]] = []

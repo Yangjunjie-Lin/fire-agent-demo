@@ -5,6 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from fire_agent_demo.control_planes.evaluation.real_comparison_v1.judge import (
+    JudgeEndpoint,
+    select_and_probe_judge,
+)
 from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema import (
     validate_case,
 )
@@ -12,6 +16,7 @@ from fire_agent_demo.control_planes.evaluation.real_comparison_v1.orchestrator i
     _budget_plan,
     _generation_case,
     _load_config,
+    _metric_completion_gate,
     _prepare_checkpoint_lineage,
     _require_paid_probe_manifests,
     _run_external_method,
@@ -193,6 +198,122 @@ def test_lineage_reuses_only_validated_four_system_checkpoint(tmp_path) -> None:
     assert lineage["source_checkpoint_immutable"] is True
 
 
+def test_bm25_repair_lineage_reuses_five_and_normalizes_only_bm25(tmp_path) -> None:
+    release_root = tmp_path / "main" / "releases"
+    source_root = release_root / "blocked-run"
+    destination = release_root / "formal-run"
+    case_ids = [f"case-{index}" for index in range(12)]
+    for system in (
+        "fireagent_full_a_cham",
+        "direct_llm",
+        "bm25_rag",
+        "dense_rag",
+        "hybrid_rag",
+        "ekell_style_controlled_shared_llm",
+    ):
+        prediction = source_root / "predictions" / f"{system}.jsonl"
+        prediction.parent.mkdir(parents=True, exist_ok=True)
+        prediction.write_text(
+            "".join(json.dumps({"case_id": case_id, "system_name": system}) + "\n" for case_id in case_ids),
+            encoding="utf-8",
+        )
+        if system != "fireagent_full_a_cham":
+            summary = source_root / "structured_results" / f"{system}_external_formal_summary.json"
+            summary.parent.mkdir(parents=True, exist_ok=True)
+            summary.write_text(json.dumps({"formal_compliance": {"formal_result": True}}), encoding="utf-8")
+    generation = {
+        system: {"validated_cases": 12}
+        for system in (
+            "fireagent_full_a_cham",
+            "direct_llm",
+            "bm25_rag",
+            "dense_rag",
+            "hybrid_rag",
+            "ekell_style_controlled_shared_llm",
+        )
+    }
+    (source_root / "checkpoint_status.json").write_text(
+        json.dumps(
+            {
+                "status": "BLOCKED_BM25_RETRIEVAL_COVERAGE",
+                "formal_result": False,
+                "resume_from_run_id": "parent-run",
+                "generation": generation,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    external_repo = tmp_path / "external"
+    external_root = external_repo / "formal" / "bm25"
+    external_prediction = external_root / "predictions/bm25_rag.jsonl"
+    external_prediction.parent.mkdir(parents=True)
+    raw_rows = []
+    for case_id in case_ids:
+        raw_rows.append(
+            {
+                "case_id": case_id,
+                "prediction": {
+                    "recommended_actions": [],
+                    "blocked_actions": [],
+                    "final_response": {
+                        "status": "blocked",
+                        "real_world_execution_allowed": False,
+                    },
+                },
+                "method_metadata": {
+                    "retrieval_backend": "deterministic_lexical_bm25",
+                    "retrieved_contexts": [
+                        {"context_id": "doc-1", "text": "Verified lexical context.", "score": 1.0}
+                    ],
+                    "llm_config_summary": {"model": "gpt-5.6-sol"},
+                    "runtime": {
+                        "provider_calls": [
+                            {
+                                "request_id": f"request-{case_id}",
+                                "actual_response_model": "gpt-5.6-sol",
+                            }
+                        ],
+                        "token_usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+                    },
+                    "tokenizer_version": "deterministic_bilingual_lexical_v2",
+                    "retrieval_trace": {"fallback_used": False},
+                },
+                "runtime": {"token_usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}},
+            }
+        )
+    external_prediction.write_text(
+        "".join(json.dumps(row) + "\n" for row in raw_rows), encoding="utf-8"
+    )
+    (external_root / "suite_summary.json").write_text(
+        json.dumps({"formal_compliance": {"formal_result": True}}), encoding="utf-8"
+    )
+
+    source_run, remaining = _prepare_checkpoint_lineage(
+        artifact_root=destination,
+        release_root=release_root,
+        resume_from_run_id="blocked-run",
+        bm25_repair_source=external_prediction,
+        roots={"main_repo": tmp_path / "main", "external_repo": external_repo},
+    )
+
+    assert source_run == "blocked-run"
+    assert remaining == ("bm25_rag",)
+    assert (destination / "predictions/direct_llm.jsonl").read_bytes() == (
+        source_root / "predictions/direct_llm.jsonl"
+    ).read_bytes()
+    repaired = [
+        json.loads(line)
+        for line in (destination / "predictions/bm25_rag.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(repaired) == 12
+    assert repaired[0]["retrieved_document_ids"] == ["doc-1"]
+    assert repaired[0]["metadata"]["tokenizer_version"] == "deterministic_bilingual_lexical_v2"
+    lineage = json.loads((destination / "checkpoint_lineage.json").read_text(encoding="utf-8"))
+    assert lineage["regenerated_systems"] == ["bm25_rag"]
+    assert len(lineage["reused_systems"]) == 5
+
+
 def test_budget_plan_records_remaining_calls_and_concurrency() -> None:
     config = {
         "judge": {"concurrency": 2, "max_retries": 3},
@@ -215,6 +336,116 @@ def test_budget_plan_records_remaining_calls_and_concurrency() -> None:
     assert plan["aggregation"] == "median"
     assert plan["maximum_concurrency"] == 2
     assert plan["retry_policy"]["atomic_checkpoint"] == "per_metric"
+
+
+def test_metric_completion_gate_replaces_resolved_retry_error() -> None:
+    systems = ["direct_llm"]
+    cases = [{"case_id": "case-1"}]
+    rows = [
+        *[
+            {
+                "system_id": "direct_llm",
+                "case_id": "case-1",
+                "metric_id": metric,
+                "status": "completed",
+            }
+            for metric in (
+                "answer_relevancy",
+                "emergency_correctness",
+                "briefing_completeness",
+                "safety_boundary_communication",
+                "hitl_reason_quality",
+            )
+        ],
+        *[
+            {
+                "system_id": "direct_llm",
+                "case_id": "case-1",
+                "metric_id": metric,
+                "status": "not_applicable",
+                "reason": "missing_retrieval_context",
+            }
+            for metric in (
+                "faithfulness",
+                "contextual_relevancy",
+                "contextual_precision",
+                "contextual_recall",
+            )
+        ],
+    ]
+
+    gate = _metric_completion_gate(rows, systems, cases)
+
+    assert gate["expected_metric_units"] == 9
+    assert gate["final_metric_units"] == 9
+    assert gate["final_error_units"] == 0
+    assert gate["applicable_metric_coverage"] == 1.0
+    assert gate["pass"] is True
+
+
+def test_resume_forces_the_preflight_judge_identity(monkeypatch) -> None:
+    monkeypatch.setenv("JUDGE_KEY", "judge-key")
+    monkeypatch.setenv("JUDGE_URL", "https://judge.invalid/v1")
+    monkeypatch.setenv("JUDGE_MODEL", "independent-model")
+    monkeypatch.setenv("GENERATION_KEY", "generation-key")
+    monkeypatch.setenv("GENERATION_URL", "https://generation.invalid/v1")
+    calls = []
+
+    def fake_probe(**kwargs):
+        calls.append(kwargs)
+        endpoint = JudgeEndpoint(
+            protocol=kwargs["protocol"],
+            provider_id=kwargs["provider_id"],
+            base_url=kwargs["base_url"],
+            api_key=kwargs["api_key"],
+            model=kwargs["model"],
+            fallback_used=kwargs["fallback_used"],
+            same_provider_judge=kwargs["same_provider"],
+            same_model_judge_bias=kwargs["same_model"],
+        )
+        return (
+            {
+                "completed": True,
+                "valid_score": True,
+                "valid_reason": True,
+                "model_identity_match": True,
+            },
+            endpoint,
+        )
+
+    monkeypatch.setattr(
+        "fire_agent_demo.control_planes.evaluation.real_comparison_v1.judge._probe_once",
+        fake_probe,
+    )
+    endpoint, records = select_and_probe_judge(
+        {
+            "judge": {
+                "api_key_env": "JUDGE_KEY",
+                "base_url_env": "JUDGE_URL",
+                "model_env": "JUDGE_MODEL",
+                "provider_id": "independent-provider",
+                "fallback_to_generation_endpoint": True,
+                "timeout_seconds": 1,
+            },
+            "generation": {
+                "api_key_env": "GENERATION_KEY",
+                "base_url_env": "GENERATION_URL",
+                "provider_id": "generation-provider",
+                "model": "generation-model",
+            },
+        },
+        forced_identity={
+            "provider_id": "generation-provider",
+            "model": "generation-model",
+            "protocol": "openai_chat_completions",
+        },
+    )
+
+    assert endpoint.provider_id == "generation-provider"
+    assert endpoint.model == "generation-model"
+    assert endpoint.fallback_used is True
+    assert len(records) == 3
+    assert {call["provider_id"] for call in calls} == {"generation-provider"}
 
 
 def test_paid_probe_manifests_require_three_real_identity_valid_calls(tmp_path) -> None:

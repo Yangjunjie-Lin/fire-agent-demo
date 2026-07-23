@@ -41,6 +41,7 @@ from .core import (
     compute_scores,
     deterministic_case_score,
     file_inventory,
+    git_output,
     git_state,
     now,
     paired_statistics,
@@ -325,6 +326,8 @@ def _prepare_checkpoint_lineage(
     artifact_root: Path,
     release_root: Path,
     resume_from_run_id: str | None,
+    bm25_repair_source: Path | None = None,
+    roots: dict[str, Path] | None = None,
 ) -> tuple[str | None, tuple[str, ...]]:
     if resume_from_run_id is None:
         return None, PRIMARY_SYSTEMS
@@ -342,6 +345,91 @@ def _prepare_checkpoint_lineage(
         if int((generation.get(system) or {}).get("validated_cases") or 0) == 12
     )
     remaining = tuple(system for system in PRIMARY_SYSTEMS if system not in completed)
+    if bm25_repair_source is not None:
+        if roots is None:
+            raise ValueError("roots are required for BM25 repair normalization")
+        if set(completed) != set(PRIMARY_SYSTEMS):
+            raise RuntimeError("BM25 repair lineage source must contain all six validated predictions")
+        if status.get("status") != "BLOCKED_BM25_RETRIEVAL_COVERAGE":
+            raise RuntimeError("BM25 repair lineage source is not the frozen retrieval-coverage blocker")
+        if not bm25_repair_source.is_file():
+            raise FileNotFoundError(f"BM25 repair prediction is missing: {bm25_repair_source}")
+        reused_systems = tuple(system for system in PRIMARY_SYSTEMS if system != "bm25_rag")
+        for system in reused_systems:
+            source_prediction = source_root / "predictions" / f"{system}.jsonl"
+            destination = artifact_root / "predictions" / f"{system}.jsonl"
+            rows = read_jsonl(source_prediction)
+            if len(rows) != 12 or len({str(row.get("case_id")) for row in rows}) != 12:
+                raise RuntimeError(f"lineage prediction failed coverage validation: {system}")
+            if destination.is_file():
+                if sha256_file(destination) != sha256_file(source_prediction):
+                    raise RuntimeError(f"destination prediction differs from lineage source: {system}")
+            else:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source_prediction, destination)
+            if system in BASELINES:
+                source_summary = source_root / "structured_results" / f"{system}_external_formal_summary.json"
+                destination_summary = (
+                    artifact_root / "structured_results" / f"{system}_external_formal_summary.json"
+                )
+                if destination_summary.is_file():
+                    if sha256_file(destination_summary) != sha256_file(source_summary):
+                        raise RuntimeError(f"destination summary differs from lineage source: {system}")
+                else:
+                    destination_summary.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source_summary, destination_summary)
+
+        raw_bm25 = read_jsonl(bm25_repair_source)
+        normalized_bm25 = [_normalize_external(row, "bm25_rag", roots) for row in raw_bm25]
+        expected_case_ids = [
+            str(row["case_id"])
+            for row in read_jsonl(source_root / "predictions/fireagent_full_a_cham.jsonl")
+        ]
+        if [str(row.get("case_id")) for row in normalized_bm25] != expected_case_ids:
+            raise RuntimeError("BM25 repair case IDs/order differ from the frozen six-system checkpoint")
+        if any(not row.get("retrieval_context") for row in normalized_bm25):
+            raise RuntimeError("BM25 repair retrieval coverage is incomplete")
+        if any(row.get("configured_model") != row.get("actual_response_model") for row in normalized_bm25):
+            raise RuntimeError("BM25 repair model identity mismatch")
+        destination_bm25 = artifact_root / "predictions/bm25_rag.jsonl"
+        write_jsonl(destination_bm25, normalized_bm25)
+        external_root = bm25_repair_source.parent.parent
+        repair_summary = json.loads((external_root / "suite_summary.json").read_text(encoding="utf-8"))
+        repair_summary["repair_lineage"] = {
+            "regenerated_system": "bm25_rag",
+            "old_retrieval_coverage": 0,
+            "new_retrieval_coverage": 12,
+            "external_prediction_sha256": sha256_file(bm25_repair_source),
+            "external_commit": git_output(roots["external_repo"], "rev-parse", "HEAD"),
+        }
+        write_json(
+            artifact_root / "structured_results/bm25_rag_external_formal_summary.json",
+            portable(repair_summary, roots),
+        )
+        write_json(
+            artifact_root / "checkpoint_lineage.json",
+            {
+                "schema_version": "deepeval-checkpoint-lineage-v2",
+                "parent_run_id": status.get("resume_from_run_id"),
+                "intermediate_run_id": resume_from_run_id,
+                "intermediate_status": status.get("status"),
+                "intermediate_formal_result": status.get("formal_result"),
+                "intermediate_tree_sha256": _tree_sha256(source_root),
+                "regenerated_systems": ["bm25_rag"],
+                "reused_systems": list(reused_systems),
+                "old_bm25_prediction_sha256": sha256_file(
+                    source_root / "predictions/bm25_rag.jsonl"
+                ),
+                "new_bm25_external_prediction_sha256": sha256_file(bm25_repair_source),
+                "new_bm25_normalized_prediction_sha256": sha256_file(destination_bm25),
+                "old_retrieval_coverage": 0,
+                "new_retrieval_coverage": 12,
+                "source_checkpoint_immutable": True,
+                "generation_calls_this_phase": 12,
+                "reused_generation_calls_this_phase": 0,
+            },
+        )
+        return resume_from_run_id, ("bm25_rag",)
     expected_completed = {
         "fireagent_full_a_cham",
         "direct_llm",
@@ -694,6 +782,13 @@ def _normalize_external(row: dict[str, Any], system_id: str, roots: dict[str, Pa
             "index_checksum": method_meta.get("index_checksum"),
             "dense_index_checksum": method_meta.get("dense_index_checksum"),
             "corpus_checksum": method_meta.get("corpus_checksum"),
+            "corpus_document_count": method_meta.get("corpus_document_count"),
+            "tokenizer_version": method_meta.get("tokenizer_version"),
+            "bm25_parameters": method_meta.get("bm25_parameters"),
+            "top_k": method_meta.get("top_k"),
+            "minimum_score": method_meta.get("minimum_score"),
+            "fallback_used": (method_meta.get("retrieval_trace") or {}).get("fallback_used"),
+            "retrieval_trace": method_meta.get("retrieval_trace"),
             "actual_embedding_used": method_meta.get("actual_embedding_used", (method_meta.get("index_build_manifest") or {}).get("actual_embedding_used")),
             "smoke_fallback_used": method_meta.get("smoke_fallback_used", (method_meta.get("index_build_manifest") or {}).get("smoke_fallback_used")),
             "rrf_k": method_meta.get("rrf_k"),
@@ -829,23 +924,40 @@ def _run_deepeval(
     cases: list[dict[str, Any]], predictions: dict[str, list[dict[str, Any]]],
     config: dict[str, Any], root: Path, *, retry_failed: bool,
 ) -> tuple[list[dict[str, Any]], dict[str, Any], AuditedDeepEvalJudge, list[dict[str, Any]], list[dict[str, Any]]]:
-    endpoint, probe_records = select_and_probe_judge(config)
+    forced_identity = None
+    probe_manifest_path = root / "judge_probe_manifest.json"
+    if probe_manifest_path.is_file():
+        prior_probe_manifest = json.loads(probe_manifest_path.read_text(encoding="utf-8"))
+        forced_identity = {
+            "provider_id": prior_probe_manifest.get("provider_id"),
+            "model": prior_probe_manifest.get("model"),
+            "protocol": prior_probe_manifest.get("protocol"),
+        }
+    endpoint, probe_records = select_and_probe_judge(
+        config,
+        forced_identity=forced_identity,
+    )
     judge = AuditedDeepEvalJudge(endpoint, timeout_seconds=float(config["judge"]["timeout_seconds"]))
     normalized_cases = normalize_cases(cases)
     case_by_id = {case["case_id"]: case for case in normalized_cases}
     existing_path = root / "per_case_scores.jsonl"
     existing = read_jsonl(existing_path) if existing_path.is_file() else []
+    rows_by_key = {
+        (row["system_id"], row["case_id"], row["metric_id"]): row
+        for row in existing
+    }
     completed_keys = {
         (row["system_id"], row["case_id"], row["metric_id"])
         for row in existing if row.get("status") in {"completed", "not_applicable"}
     }
-    rows = list(existing)
     failures_path = root / "judge_failures.jsonl"
     failures: list[dict[str, Any]] = (
         read_jsonl(failures_path) if failures_path.is_file() and retry_failed else []
     )
     receipts_path = root / "judge_call_receipts.jsonl"
     existing_receipts = read_jsonl(receipts_path) if receipts_path.is_file() else []
+    responses_path = root / "redacted_judge_responses.jsonl"
+    existing_responses = read_jsonl(responses_path) if responses_path.is_file() else []
     cache = JudgeCache(root / "completed_cache.json", enabled=True, refresh=False)
     metric_config = {
         "judge": {"max_retries": int(config["judge"]["max_retries"])},
@@ -875,7 +987,10 @@ def _run_deepeval(
         futures = [executor.submit(evaluate, task) for task in tasks]
         for future in as_completed(futures):
             result = future.result()
-            rows.append(result)
+            # A resumed call replaces its prior terminal judge_error rather
+            # than emitting contradictory final rows for one metric.
+            rows_by_key[(result["system_id"], result["case_id"], result["metric_id"])] = result
+            rows = list(rows_by_key.values())
             ordered = sorted(
                 rows,
                 key=lambda row: (row["system_id"], row["case_id"], row["metric_id"]),
@@ -883,15 +998,35 @@ def _run_deepeval(
             write_jsonl(existing_path, ordered)
             write_jsonl(failures_path, failures)
             write_jsonl(receipts_path, [*existing_receipts, *judge.call_records])
-            write_jsonl(root / "redacted_judge_responses.jsonl", judge.response_records)
+            write_jsonl(responses_path, [*existing_responses, *judge.response_records])
             cache.save()
+    rows = list(rows_by_key.values())
     rows.sort(key=lambda row: (row["system_id"], row["case_id"], row["metric_id"]))
     write_jsonl(existing_path, rows)
     cache.save()
     write_jsonl(failures_path, failures)
     all_receipts = [*existing_receipts, *judge.call_records]
     write_jsonl(receipts_path, all_receipts)
-    write_jsonl(root / "redacted_judge_responses.jsonl", judge.response_records)
+    write_jsonl(responses_path, [*existing_responses, *judge.response_records])
+    final_status_by_key = {
+        (row["system_id"], row["case_id"], row["metric_id"]): row.get("status")
+        for row in rows
+    }
+    write_jsonl(
+        root / "judge_failure_resolution.jsonl",
+        [
+            {
+                **failure,
+                "final_status": final_status_by_key.get(
+                    (failure.get("system_name"), failure.get("case_id"), failure.get("metric_id"))
+                ),
+                "resolved_by_retry": final_status_by_key.get(
+                    (failure.get("system_name"), failure.get("case_id"), failure.get("metric_id"))
+                ) in {"completed", "not_applicable"},
+            }
+            for failure in failures
+        ],
+    )
     repetition_rows: list[dict[str, Any]] = []
     for row in rows:
         scores = list(row.get("repetitions") or [])
@@ -940,6 +1075,54 @@ def _run_deepeval(
     return rows, summary, judge, probe_records, failures
 
 
+def _metric_completion_gate(
+    rows: list[dict[str, Any]],
+    systems: list[str],
+    cases: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Validate final metric rows, ignoring resolved retry receipts."""
+    expected = {
+        (system, str(case["case_id"]), metric)
+        for system in systems
+        for case in cases
+        for metric in ALL_METRICS
+    }
+    actual = {
+        (str(row.get("system_id")), str(row.get("case_id")), str(row.get("metric_id")))
+        for row in rows
+    }
+    errors = [
+        row for row in rows
+        if row.get("status") not in {"completed", "not_applicable"}
+    ]
+    invalid_not_applicable = [
+        row for row in rows
+        if row.get("status") == "not_applicable"
+        and not (
+            (
+                row.get("system_id") == "direct_llm"
+                and row.get("metric_id") in {"faithfulness", "contextual_relevancy", "contextual_precision", "contextual_recall"}
+            )
+            or (
+                row.get("metric_id") == "hitl_reason_quality"
+                and row.get("reason") == "hitl_not_required"
+            )
+        )
+    ]
+    return {
+        "expected_metric_units": len(expected),
+        "final_metric_units": len(actual),
+        "missing_metric_units": len(expected - actual),
+        "unexpected_metric_units": len(actual - expected),
+        "final_error_units": len(errors),
+        "invalid_not_applicable_units": len(invalid_not_applicable),
+        "applicable_metric_coverage": (
+            1.0 if not errors and not invalid_not_applicable and actual == expected else 0.0
+        ),
+        "pass": not errors and not invalid_not_applicable and actual == expected,
+    }
+
+
 def _generation_usage(predictions: dict[str, list[dict[str, Any]]], config: dict[str, Any]) -> dict[str, Any]:
     rates = config.get("cost_estimation") or {}
     systems: dict[str, Any] = {}
@@ -967,9 +1150,16 @@ def _generation_usage(predictions: dict[str, list[dict[str, Any]]], config: dict
     return {"schema_version": "api-usage-v1", "systems": systems}
 
 
-def _merge_judge_usage(usage: dict[str, Any], judge: AuditedDeepEvalJudge, probes: list[dict[str, Any]], config: dict[str, Any]) -> None:
+def _merge_judge_usage(
+    usage: dict[str, Any],
+    judge: AuditedDeepEvalJudge,
+    probes: list[dict[str, Any]],
+    config: dict[str, Any],
+    *,
+    call_records: list[dict[str, Any]] | None = None,
+) -> None:
     rates = config.get("cost_estimation") or {}
-    for call in judge.call_records:
+    for call in (call_records if call_records is not None else judge.call_records):
         system = call.get("system_id")
         if system not in usage["systems"]:
             continue
@@ -1215,6 +1405,7 @@ def run_real_comparison(
     retry_failed: bool = False, rebuild_indexes: bool = False,
     judge_only: bool = False, render_only: bool = False,
     probe_only: bool = False, resume_from_run_id: str | None = None,
+    bm25_repair_source: Path | None = None,
 ) -> Path:
     if not confirm_paid_api and not render_only:
         raise ValueError("--confirm-paid-api is required")
@@ -1237,6 +1428,8 @@ def run_real_comparison(
         artifact_root=artifact_root,
         release_root=release_root,
         resume_from_run_id=resume_from_run_id,
+        bm25_repair_source=bm25_repair_source,
+        roots=roots,
     )
     external_run_id = external_run_id or run_id
     cases, dataset_manifest = _build_cases(config, REPO_ROOT)
@@ -1416,7 +1609,7 @@ def run_real_comparison(
             "valid_score": sum(bool(row.get("valid_score")) for row in probe_records),
             "valid_reason": sum(bool(row.get("valid_reason")) for row in probe_records),
             "model_identity_match": all(row.get("model_identity_match") for row in probe_records if row.get("completed")),
-            "deepeval_judge_calls": len(judge.call_records) + sum(bool(row.get("completed")) for row in probe_records),
+            "deepeval_judge_calls": len(read_jsonl(deepeval_root / "judge_call_receipts.jsonl")) + sum(bool(row.get("completed")) for row in probe_records),
         }
         write_json(deepeval_root / "judge_run_manifest.json", judge_manifest)
 
@@ -1467,7 +1660,13 @@ def run_real_comparison(
         int(row.get("output_tokens") or 0) for row in preflight_judge_records
     )
     if judge is not None:
-        _merge_judge_usage(usage, judge, probe_records, config)
+        _merge_judge_usage(
+            usage,
+            judge,
+            probe_records,
+            config,
+            call_records=read_jsonl(deepeval_root / "judge_call_receipts.jsonl"),
+        )
     else:
         manifest = json.loads((deepeval_root / "judge_run_manifest.json").read_text(encoding="utf-8"))
         usage["generation_calls"] = sum(row["generation_calls"] for row in usage["systems"].values())
@@ -1504,9 +1703,9 @@ def run_real_comparison(
         "# DeepEval System Comparison Formal Release\n\nThis Git-trackable package contains the complete evidence chain for run `" + run_id + "`. Start with `reports/comparison_report.md`, `run_manifest.json`, `api_usage.json`, and `checksums.json`. No credential values or absolute local paths are included.\n",
         encoding="utf-8",
     )
-    required_metric_complete = all(
-        row.get("status") in {"completed", "not_applicable"} for row in deepeval_rows
-    ) and not failures
+    metric_completion = _metric_completion_gate(deepeval_rows, list(PRIMARY_SYSTEMS), cases)
+    write_json(artifact_root / "deepeval/metric_completion_gate.json", metric_completion)
+    required_metric_complete = bool(metric_completion["pass"])
     external_summaries = [
         json.loads(path.read_text(encoding="utf-8"))
         for path in (artifact_root / "structured_results").glob("*_external_formal_summary.json")
@@ -1555,7 +1754,14 @@ def cli_main(argv: list[str] | None = None) -> int:
     parser.add_argument("--render-only", action="store_true")
     parser.add_argument("--probe-only", action="store_true")
     parser.add_argument("--resume-from-run-id")
+    parser.add_argument(
+        "--bm25-repair-source",
+        type=Path,
+        help="Validated external BM25-only formal prediction checkpoint used with --resume-from-run-id.",
+    )
     args = parser.parse_args(argv)
+    if args.bm25_repair_source is not None and args.resume_from_run_id is None:
+        parser.error("--bm25-repair-source requires --resume-from-run-id")
     root = run_real_comparison(
         config_path=args.config.resolve(), run_id=args.run_id,
         confirm_paid_api=args.confirm_paid_api, method=args.method,
@@ -1563,6 +1769,7 @@ def cli_main(argv: list[str] | None = None) -> int:
         retry_failed=args.retry_failed, rebuild_indexes=args.rebuild_indexes,
         judge_only=args.judge_only, render_only=args.render_only,
         probe_only=args.probe_only, resume_from_run_id=args.resume_from_run_id,
+        bm25_repair_source=(args.bm25_repair_source.resolve() if args.bm25_repair_source else None),
     )
     print(json.dumps({"run_id": args.run_id, "artifact_root": root.relative_to(REPO_ROOT).as_posix()}, ensure_ascii=False))
     return 0

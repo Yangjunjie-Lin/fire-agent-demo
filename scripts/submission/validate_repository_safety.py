@@ -69,6 +69,16 @@ def validate(repo_root: Path, allow_pending_final: bool = False) -> dict[str, An
         repo_root / "docs" / "paper" / "fse_seams_v1",
         repo_root / "expert_validation" / "v1",
         repo_root / "research_artifacts" / "submission_preparation_v1",
+        repo_root
+        / "research_artifacts"
+        / "deepeval_system_comparison_v1"
+        / "releases"
+        / "real-v1-20260722T043500Z-formal-v1",
+        repo_root
+        / "research_artifacts"
+        / "merge_readiness_v1"
+        / "runs"
+        / "formal-merge-readiness-20260723-v1",
         repo_root / "docs" / "audits" / "develop_integration_v1",
         repo_root / ".github" / "workflows" / "a-cham-submission-readiness.yml",
     ]
