@@ -16,6 +16,9 @@ SYSTEMS = (
     "ekell_style_controlled_shared_llm",
 )
 RAG_SYSTEMS = tuple(system for system in SYSTEMS if system != "direct_llm")
+TEXT_SUFFIXES = frozenset(
+    {".csv", ".json", ".jsonl", ".md", ".py", ".txt", ".yaml", ".yml"}
+)
 METRICS = (
     "answer_relevancy",
     "faithfulness",
@@ -35,6 +38,19 @@ def _sha256(path: Path) -> str:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def _checksum_candidates(path: Path) -> set[str]:
+    """Accept only raw bytes or an LF/CRLF-only text representation."""
+
+    data = path.read_bytes()
+    candidates = {hashlib.sha256(data).hexdigest()}
+    if path.suffix.lower() not in TEXT_SUFFIXES or b"\x00" in data:
+        return candidates
+    normalized = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    candidates.add(hashlib.sha256(normalized).hexdigest())
+    candidates.add(hashlib.sha256(normalized.replace(b"\n", b"\r\n")).hexdigest())
+    return candidates
 
 
 def _json(path: Path) -> dict[str, Any]:
@@ -220,7 +236,7 @@ def validate_release(root: Path) -> dict[str, Any]:
             all(path.is_file() and path.stat().st_size > 0 for path in paths)
             and int(chart.get("row_count") or 0) > 0
             and int(chart.get("non_null_count") or 0) > 0
-            and _sha256(paths[0]) == chart.get("source_csv_sha256")
+            and chart.get("source_csv_sha256") in _checksum_candidates(paths[0])
         ):
             valid_charts += 1
     if valid_charts < 14:
@@ -230,7 +246,8 @@ def validate_release(root: Path) -> dict[str, Any]:
     mismatches = [
         relative
         for relative, expected in checksums.items()
-        if not (release / relative).is_file() or _sha256(release / relative) != expected
+        if not (release / relative).is_file()
+        or expected not in _checksum_candidates(release / relative)
     ]
     if mismatches:
         errors.append("checksums:mismatch")
