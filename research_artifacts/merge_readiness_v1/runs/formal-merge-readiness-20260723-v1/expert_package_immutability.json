@@ -1,0 +1,12 @@
+{
+  "tree_sha256_before": "cc9db86eddfa04787325840e7883c62cc3b982a85668a704b53f5d19d34c2481",
+  "tree_sha256_after": "cc9db86eddfa04787325840e7883c62cc3b982a85668a704b53f5d19d34c2481",
+  "tree_unchanged": true,
+  "case_count": 120,
+  "case_ids_changed": false,
+  "packet_a_sha256": "7c34e05fc10be0bbdfc0d0078217afe37e6b9a2b100b433c069f954ccbef5298",
+  "packet_b_sha256": "fa8e8dc81c2196335c43ce46217d0151224e6193cbbc46d429919fe5ef7c1fb4",
+  "annotation_execution_status": "PENDING_HUMAN",
+  "real_human_annotations": 0,
+  "gold_leakage_check": true
+}

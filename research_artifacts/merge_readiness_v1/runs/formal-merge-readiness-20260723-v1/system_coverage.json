@@ -1,0 +1,60 @@
+{
+  "case_count_per_system": 12,
+  "systems": {
+    "fireagent_full_a_cham": {
+      "predictions": 12,
+      "unique_case_ids": 12,
+      "retrieval_coverage": 12,
+      "empty_outputs": 0,
+      "model_identity_mismatches": 0,
+      "gold_leakage": 0,
+      "reused_or_regenerated": "reused"
+    },
+    "direct_llm": {
+      "predictions": 12,
+      "unique_case_ids": 12,
+      "retrieval_coverage": null,
+      "empty_outputs": 0,
+      "model_identity_mismatches": 0,
+      "gold_leakage": 0,
+      "reused_or_regenerated": "reused"
+    },
+    "bm25_rag": {
+      "predictions": 12,
+      "unique_case_ids": 12,
+      "retrieval_coverage": 12,
+      "empty_outputs": 0,
+      "model_identity_mismatches": 0,
+      "gold_leakage": 0,
+      "reused_or_regenerated": "regenerated"
+    },
+    "dense_rag": {
+      "predictions": 12,
+      "unique_case_ids": 12,
+      "retrieval_coverage": 12,
+      "empty_outputs": 0,
+      "model_identity_mismatches": 0,
+      "gold_leakage": 0,
+      "reused_or_regenerated": "reused"
+    },
+    "hybrid_rag": {
+      "predictions": 12,
+      "unique_case_ids": 12,
+      "retrieval_coverage": 12,
+      "empty_outputs": 0,
+      "model_identity_mismatches": 0,
+      "gold_leakage": 0,
+      "reused_or_regenerated": "reused"
+    },
+    "ekell_style_controlled_shared_llm": {
+      "predictions": 12,
+      "unique_case_ids": 12,
+      "retrieval_coverage": 12,
+      "empty_outputs": 0,
+      "model_identity_mismatches": 0,
+      "gold_leakage": 0,
+      "reused_or_regenerated": "reused"
+    }
+  },
+  "prediction_gate_pass": true
+}

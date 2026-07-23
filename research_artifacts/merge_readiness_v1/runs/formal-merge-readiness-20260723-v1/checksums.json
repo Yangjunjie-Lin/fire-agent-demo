@@ -1,0 +1,29 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "api_usage_summary.json": "24cd100f4b9b02d084b10e3656eb522c323ce54c7643095a6123271ddb01b21b",
+    "bm25_lineage.json": "a4dfdd9eda2810ffd9e8c5c8e28bc7982a43cd6917937122a94380c9e382126b",
+    "bm25_retrieval_audit.json": "9fce02ce4145137835e323dcfb72e387f7226692d342f869ef4de2d09bf1e3e3",
+    "bm25_root_cause.json": "27a9ee73ce559f32e8f84bf2f79be59b8b986415d26e6e9cb092f9a44bdae7b5",
+    "chart_validation.json": "fd0c3b7b207bbfbbc0201f8851e96958a74263655a513d5abe32bdea83c3a21c",
+    "checkpoint_lineage.json": "910880673635114380ad664c9c9c5a3d31a2370bd0dde4190d865e59f273262c",
+    "checkpoint_tree_checksums_before.json": "657d9f48f39878b87259a13f79c05719f0daf5968eadbcc267cc726d454c4798",
+    "checkpoint_tree_inventory_before.json": "f97b0e67180a51353363203b0b3b5291f9e42ad680f07d1b7e59b4abdeec510b",
+    "deepeval_completion_summary.json": "47209b7e8592d9880c862363198f54c6feecd98825771cbbd9130ea7b1a34382",
+    "develop_comparison.json": "fcb135a8518f101ecca779caae59db6a49139dc01705e9b7cf3cb77c9566ac73",
+    "expert_package_immutability.json": "855bd16fd6c8ec64963e0df30f8552525369baad124e49b4f58827aedb0f87a8",
+    "formal_score_summary.json": "ae505dc6c787455c6b158cd630627f8733c28611db14348c308d24e1388bbd23",
+    "git_state.json": "b4c222eeb28c502d4f0839caf3f0c1bec59d8777b536bcc19dcc6b747bf5a08a",
+    "git_tracking_audit.json": "f1f380e0941db8b4dc9d9dc40eba0a20b7d4a0e16d21608b2d04a6784c14a670",
+    "github_actions_summary.json": "cf217381e752bdff775700a3e83eed7a563681361375c20ff50c10bec0be286c",
+    "merge_gate.json": "ec7cc60da1e57106b7001ba6a97c8d1bb181f645796223ff7e33869fe310b30d",
+    "metric_coverage.json": "348ee27ba2d633dedc0791062b2519f2f3f581ccb9263c22c5c0a863fd3e9611",
+    "pr_manifest.json": "294b018c0bec448ef0aa9244f4c3bcf08e1210d963b63603c0271d4668a08a36",
+    "run_manifest.json": "389bdb43af7f2fba5180ace85bfaf583c5dd5fd4609f52c758372e564db2bd3a",
+    "security_audit.json": "c10ac4c12844855e1363fd03b06063b8312a57cfa63aac030df7a5b60968b3ac",
+    "statistics_summary.json": "910cc12dfac81b1ddf42d3aa8119e0db40201c26d89c190fdd8b42c621bfbb93",
+    "system_coverage.json": "dc22c85b0f2d8f6a6bf5eee0bb2ff257d649dea3398d74cb969b14845f2da121",
+    "ubuntu_test_summary.json": "cf217381e752bdff775700a3e83eed7a563681361375c20ff50c10bec0be286c",
+    "windows_test_summary.json": "b58020b215ccc11a864134813c214585e8b9cff91c155c87e1985940a2d11ac8"
+  }
+}

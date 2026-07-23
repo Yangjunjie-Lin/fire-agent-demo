@@ -484,7 +484,12 @@ def paired_statistics(
         row["significant"] = bool(
             adjusted < 0.05 and ci and (ci[0] > 0 or ci[1] < 0) and effect >= threshold
         )
-        row["claim"] = "significantly outperforms" if row["significant"] and row["paired_mean_delta"] > 0 else "not statistically significant"
+        if not row["significant"]:
+            row["claim"] = "not statistically significant"
+        elif row["paired_mean_delta"] > 0:
+            row["claim"] = "significantly outperforms"
+        else:
+            row["claim"] = "significantly underperforms"
     return rows
 
 
@@ -499,7 +504,11 @@ def file_inventory(root: Path) -> list[dict[str, Any]]:
     ]
 
 
-ABSOLUTE_PATH_RE = re.compile(r"(?i)(?:[a-z]:[\\/]|/home/|/users/|/mnt/[a-z]/)")
+ABSOLUTE_PATH_RE = re.compile(
+    r"(?i)(?:(?<![a-z0-9:/._-])[a-z]:[\\/]"
+    r"|(?<![a-z0-9:/._-])/(?:home|users)/"
+    r"|(?<![a-z0-9:/._-])/mnt/[a-z]/)"
+)
 SECRET_VALUE_RE = re.compile(r"(?i)(?:sk-[a-z0-9_-]{16,}|bearer\s+[a-z0-9._~+/=-]{16,})")
 
 

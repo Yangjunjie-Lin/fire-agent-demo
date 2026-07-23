@@ -1,0 +1,9 @@
+{
+  "origin_develop": "80fa6b4aa1f26386caee0c052ad4850cbf06b5d6",
+  "head": "c8d39626bcdc3650d1600073c0f5666f70e02f1e",
+  "ahead": 25,
+  "behind": 0,
+  "merge_base_is_ancestor": true,
+  "merge_conflict_free": true,
+  "merge_tree_exit_code": 0
+}

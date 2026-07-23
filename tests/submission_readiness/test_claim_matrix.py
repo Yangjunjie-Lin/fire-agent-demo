@@ -16,5 +16,5 @@ def test_claim_matrix_schema_status_and_unsupported_inventory() -> None:
     assert result["status"] == "PASS", result["errors"]
     assert result["claim_count"] == 13
     assert result["column_count"] == 20
-    assert result["status_counts"]["CONTRADICTED"] == 1
+    assert result["status_counts"]["CONTRADICTED"] == 2
     assert result["status_counts"]["PENDING_EXTERNAL_VALIDATION"] == 1

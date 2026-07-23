@@ -1,0 +1,1045 @@
+{
+  "case_count": 12,
+  "coverage": {
+    "bm25_rag": {
+      "duplicate_case_ids": [],
+      "errors": [],
+      "expected_case_count": 12,
+      "extra_case_ids": [],
+      "method_id": "bm25_rag",
+      "method_ids_in_file": [
+        "bm25_rag"
+      ],
+      "missing_case_ids": [],
+      "prediction_count": 12
+    },
+    "dense_rag": {
+      "duplicate_case_ids": [],
+      "errors": [],
+      "expected_case_count": 12,
+      "extra_case_ids": [],
+      "method_id": "dense_rag",
+      "method_ids_in_file": [
+        "dense_rag"
+      ],
+      "missing_case_ids": [],
+      "prediction_count": 12
+    },
+    "direct_llm": {
+      "duplicate_case_ids": [],
+      "errors": [],
+      "expected_case_count": 12,
+      "extra_case_ids": [],
+      "method_id": "direct_llm",
+      "method_ids_in_file": [
+        "direct_llm"
+      ],
+      "missing_case_ids": [],
+      "prediction_count": 12
+    },
+    "ekell_style_controlled_shared_llm": {
+      "duplicate_case_ids": [],
+      "errors": [],
+      "expected_case_count": 12,
+      "extra_case_ids": [],
+      "method_id": "ekell_style_controlled_shared_llm",
+      "method_ids_in_file": [
+        "ekell_style_controlled_shared_llm"
+      ],
+      "missing_case_ids": [],
+      "prediction_count": 12
+    },
+    "hybrid_rag": {
+      "duplicate_case_ids": [],
+      "errors": [],
+      "expected_case_count": 12,
+      "extra_case_ids": [],
+      "method_id": "hybrid_rag",
+      "method_ids_in_file": [
+        "hybrid_rag"
+      ],
+      "missing_case_ids": [],
+      "prediction_count": 12
+    }
+  },
+  "execution_stage": "formal",
+  "formal": true,
+  "formal_compliance": {
+    "canonical_ids_only": true,
+    "complete_case_coverage": true,
+    "corpus_integrity": true,
+    "ekell_prompt_bundle_valid": true,
+    "explicit_required_fields": true,
+    "formal_aliases_only": true,
+    "formal_result": true,
+    "hybrid_dense_identity_match": true,
+    "input_cases_integrity": true,
+    "limit_used": false,
+    "no_runtime_index_build": true,
+    "pre_publish_compliance_passed": true,
+    "prediction_schema_integrity": true,
+    "preflight_ok": true,
+    "real_dense_index": true,
+    "real_ekell_index": true,
+    "real_llm": true,
+    "real_manifest": true,
+    "runner_bundle_integrity": true,
+    "runtime_generation_identity_match": true,
+    "shared_generation_identity_match": true,
+    "transactional_cleanup_complete": null,
+    "transactional_publish_committed": true,
+    "transactional_publish_complete": true
+  },
+  "method_summaries": {
+    "bm25_rag": {
+      "average_latency_ms": 29819.265083333332,
+      "case_count": 12,
+      "execution_contract": {
+        "canonical_output_only": true,
+        "dev_aliases_enabled": false,
+        "execution_stage": "formal",
+        "experiment_manifest_provided": true,
+        "heuristic_llm_used": false,
+        "smoke_embedding_used": false,
+        "strict_required_fields": true
+      },
+      "execution_stage": "formal",
+      "formal_compliance": {
+        "complete_case_coverage": true,
+        "formal_result": true,
+        "no_runtime_index_build": null,
+        "real_index": null,
+        "real_llm": true,
+        "reason": null,
+        "technical_checks_passed": true
+      },
+      "formal_result": true,
+      "input_cases_sha256": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+      "llm_call_count": 12,
+      "method_id": "bm25_rag",
+      "parsing_failure_count": 0,
+      "prediction_file_sha256": "d5a582486df7a1dfea4ebdc0a7cbac6500fbcb4fb605c94ae40be892c4c437e9",
+      "prediction_schema_sha256": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+      "resumed_from_validated_checkpoint": true,
+      "runtime_evidence": {
+        "embedding": null,
+        "index": null,
+        "llm": {
+          "enable_thinking": false,
+          "initialized": true,
+          "is_smoke": false,
+          "max_tokens": 1200,
+          "model": "gpt-5.6-sol",
+          "model_version": "gpt-5.6-sol",
+          "provider": "openai",
+          "seed": 7,
+          "temperature": 0.0,
+          "top_p": 1.0
+        },
+        "runtime": {
+          "candidate_pool": null,
+          "dense_dependency_actual_embedding_used": null,
+          "dense_dependency_backend": null,
+          "dense_dependency_index_checksum": null,
+          "dense_dependency_smoke_fallback_used": null,
+          "lexical_ready": null,
+          "llm_initialized": true,
+          "rrf_k": null,
+          "runtime_prepared": false
+        }
+      },
+      "schema_failure_count": 0,
+      "successful_count": 12,
+      "taxonomy_validation": {
+        "affected_case_count": 0,
+        "alias_applied_count": 0,
+        "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+        "invalid_id_count": 0,
+        "provenance": {
+          "alias_path": "external_repo/configs/contracts/firebench_taxonomy_aliases_v1.json",
+          "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "dev_alias_path": "external_repo/configs/contracts/firebench_taxonomy_dev_aliases_v1.json",
+          "dev_alias_sha256": "eff36cd962dc12664e02e1dcff22035d8031629bd8d4561e89d9edcb2f38b359",
+          "dev_aliases_enabled": false,
+          "formal_alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "taxonomy_alias_source": {
+            "branch": "evaluation/benchmark-v1",
+            "commit": "f228867480eb369c2b55cde3185af548965a23a5",
+            "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+            "repository": "Yangjunjie-Lin/fire-agent-demo"
+          },
+          "taxonomy_path": "external_repo/configs/contracts/firebench_taxonomy_v1.json",
+          "taxonomy_schema_path": "schemas/firebench_interop_v1/prediction_schema.json",
+          "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+          "taxonomy_snapshot_date": "2026-07-10",
+          "taxonomy_source_branch": "evaluation/benchmark-v1",
+          "taxonomy_source_commit": "f228867480eb369c2b55cde3185af548965a23a5",
+          "taxonomy_source_path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+          "taxonomy_source_repository": "Yangjunjie-Lin/fire-agent-demo",
+          "taxonomy_version": "firebench-taxonomy-v1"
+        },
+        "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+        "valid": true
+      },
+      "wall_time_sec": 0.1801
+    },
+    "dense_rag": {
+      "average_latency_ms": 32041.41916666667,
+      "case_count": 12,
+      "execution_contract": {
+        "canonical_output_only": true,
+        "dev_aliases_enabled": false,
+        "execution_stage": "formal",
+        "experiment_manifest_provided": true,
+        "heuristic_llm_used": false,
+        "smoke_embedding_used": false,
+        "strict_required_fields": true
+      },
+      "execution_stage": "formal",
+      "formal_compliance": {
+        "complete_case_coverage": true,
+        "formal_result": true,
+        "no_runtime_index_build": true,
+        "real_index": true,
+        "real_llm": true,
+        "reason": null,
+        "technical_checks_passed": true
+      },
+      "formal_result": true,
+      "input_cases_sha256": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+      "llm_call_count": 12,
+      "method_id": "dense_rag",
+      "parsing_failure_count": 0,
+      "prediction_file_sha256": "fc6c1bd4c6f8b01c97d700c0ded9e895b05b310ce18780e8d326cd9f3e0f6a0f",
+      "prediction_schema_sha256": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+      "resumed_from_validated_checkpoint": true,
+      "runtime_evidence": {
+        "embedding": {
+          "actual_backend": {
+            "actual_embedding_used": true,
+            "backend": "text2vec",
+            "dimension": 512,
+            "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_version": "modelscope-master-sha256-354763b9b135",
+            "smoke_fallback_used": false
+          },
+          "actual_embedding_used": true,
+          "backend": "text2vec",
+          "configured": {
+            "backend": "text2vec",
+            "dimension": 512,
+            "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_version": "modelscope-master-sha256-354763b9b135",
+            "normalize_embeddings": true
+          },
+          "identity_errors": [],
+          "identity_match": true,
+          "index_manifest": {
+            "actual_embedding_used": true,
+            "actual_embedding_used_raw": true,
+            "backend": "text2vec",
+            "backend_raw": "text2vec",
+            "dimension": 512,
+            "dimension_raw": 512,
+            "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_name_raw": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_version": "modelscope-master-sha256-354763b9b135",
+            "model_version_raw": "modelscope-master-sha256-354763b9b135",
+            "normalize_embeddings": true,
+            "normalize_embeddings_raw": true,
+            "smoke_fallback_used": false,
+            "smoke_fallback_used_raw": false
+          },
+          "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "smoke_fallback_used": false
+        },
+        "index": {
+          "configured_index_path": "outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2",
+          "document_count": 2,
+          "documents_file_checksum": "3f5acb8d4f768f3ee2f63f5ac193e63d29d436c20f085b232d38f952dac8e831",
+          "embeddings_checksum": "b53002c0877e125f2b6bb71372382df34269492f6e3914d94cdfafffed32b52d",
+          "index_built_during_run": false,
+          "index_checksum": "2292ef405ae5e82045080276846c00854b2b24e0c979d55790f9a1fe6580ed18",
+          "index_loaded": true,
+          "index_manifest_sha256": "332a9f7d946413b7d896bc4bd713fc527f0c2dfe92110bd4a865112c60fc18b1",
+          "index_path": "external_repo/outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2",
+          "index_type": "dense_evidence_index",
+          "normalize_embeddings": true,
+          "resolved_index_path": "external_repo/outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2"
+        },
+        "llm": {
+          "enable_thinking": false,
+          "initialized": true,
+          "is_smoke": false,
+          "max_tokens": 1200,
+          "model": "gpt-5.6-sol",
+          "model_version": "gpt-5.6-sol",
+          "provider": "openai",
+          "seed": 7,
+          "temperature": 0.0,
+          "top_p": 1.0
+        },
+        "runtime": {
+          "candidate_pool": null,
+          "dense_dependency_actual_embedding_used": null,
+          "dense_dependency_backend": null,
+          "dense_dependency_index_checksum": null,
+          "dense_dependency_smoke_fallback_used": null,
+          "lexical_ready": null,
+          "llm_initialized": true,
+          "rrf_k": null,
+          "runtime_prepared": true
+        }
+      },
+      "schema_failure_count": 0,
+      "successful_count": 12,
+      "taxonomy_validation": {
+        "affected_case_count": 0,
+        "alias_applied_count": 0,
+        "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+        "invalid_id_count": 0,
+        "provenance": {
+          "alias_path": "external_repo/configs/contracts/firebench_taxonomy_aliases_v1.json",
+          "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "dev_alias_path": "external_repo/configs/contracts/firebench_taxonomy_dev_aliases_v1.json",
+          "dev_alias_sha256": "eff36cd962dc12664e02e1dcff22035d8031629bd8d4561e89d9edcb2f38b359",
+          "dev_aliases_enabled": false,
+          "formal_alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "taxonomy_alias_source": {
+            "branch": "evaluation/benchmark-v1",
+            "commit": "f228867480eb369c2b55cde3185af548965a23a5",
+            "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+            "repository": "Yangjunjie-Lin/fire-agent-demo"
+          },
+          "taxonomy_path": "external_repo/configs/contracts/firebench_taxonomy_v1.json",
+          "taxonomy_schema_path": "schemas/firebench_interop_v1/prediction_schema.json",
+          "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+          "taxonomy_snapshot_date": "2026-07-10",
+          "taxonomy_source_branch": "evaluation/benchmark-v1",
+          "taxonomy_source_commit": "f228867480eb369c2b55cde3185af548965a23a5",
+          "taxonomy_source_path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+          "taxonomy_source_repository": "Yangjunjie-Lin/fire-agent-demo",
+          "taxonomy_version": "firebench-taxonomy-v1"
+        },
+        "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+        "valid": true
+      },
+      "wall_time_sec": 0.1907
+    },
+    "direct_llm": {
+      "average_latency_ms": 50094.416333333334,
+      "case_count": 12,
+      "execution_contract": {
+        "canonical_output_only": true,
+        "dev_aliases_enabled": false,
+        "execution_stage": "formal",
+        "experiment_manifest_provided": true,
+        "heuristic_llm_used": false,
+        "smoke_embedding_used": false,
+        "strict_required_fields": true
+      },
+      "execution_stage": "formal",
+      "formal_compliance": {
+        "complete_case_coverage": true,
+        "formal_result": true,
+        "no_runtime_index_build": null,
+        "real_index": null,
+        "real_llm": true,
+        "reason": null,
+        "technical_checks_passed": true
+      },
+      "formal_result": true,
+      "input_cases_sha256": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+      "llm_call_count": 12,
+      "method_id": "direct_llm",
+      "parsing_failure_count": 0,
+      "prediction_file_sha256": "3932dedf7ee43440166d1fdd91eb178d1a3cef9808559e70b955b3ab1fb249d8",
+      "prediction_schema_sha256": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+      "resumed_from_validated_checkpoint": true,
+      "runtime_evidence": {
+        "embedding": null,
+        "index": null,
+        "llm": {
+          "enable_thinking": false,
+          "initialized": true,
+          "is_smoke": false,
+          "max_tokens": 1200,
+          "model": "gpt-5.6-sol",
+          "model_version": "gpt-5.6-sol",
+          "provider": "openai",
+          "seed": 7,
+          "temperature": 0.0,
+          "top_p": 1.0
+        },
+        "runtime": {
+          "candidate_pool": null,
+          "dense_dependency_actual_embedding_used": null,
+          "dense_dependency_backend": null,
+          "dense_dependency_index_checksum": null,
+          "dense_dependency_smoke_fallback_used": null,
+          "lexical_ready": null,
+          "llm_initialized": true,
+          "rrf_k": null,
+          "runtime_prepared": false
+        }
+      },
+      "schema_failure_count": 0,
+      "successful_count": 12,
+      "taxonomy_validation": {
+        "affected_case_count": 0,
+        "alias_applied_count": 0,
+        "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+        "invalid_id_count": 0,
+        "provenance": {
+          "alias_path": "external_repo/configs/contracts/firebench_taxonomy_aliases_v1.json",
+          "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "dev_alias_path": "external_repo/configs/contracts/firebench_taxonomy_dev_aliases_v1.json",
+          "dev_alias_sha256": "eff36cd962dc12664e02e1dcff22035d8031629bd8d4561e89d9edcb2f38b359",
+          "dev_aliases_enabled": false,
+          "formal_alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "taxonomy_alias_source": {
+            "branch": "evaluation/benchmark-v1",
+            "commit": "f228867480eb369c2b55cde3185af548965a23a5",
+            "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+            "repository": "Yangjunjie-Lin/fire-agent-demo"
+          },
+          "taxonomy_path": "external_repo/configs/contracts/firebench_taxonomy_v1.json",
+          "taxonomy_schema_path": "schemas/firebench_interop_v1/prediction_schema.json",
+          "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+          "taxonomy_snapshot_date": "2026-07-10",
+          "taxonomy_source_branch": "evaluation/benchmark-v1",
+          "taxonomy_source_commit": "f228867480eb369c2b55cde3185af548965a23a5",
+          "taxonomy_source_path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+          "taxonomy_source_repository": "Yangjunjie-Lin/fire-agent-demo",
+          "taxonomy_version": "firebench-taxonomy-v1"
+        },
+        "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+        "valid": true
+      },
+      "wall_time_sec": 0.3165
+    },
+    "ekell_style_controlled_shared_llm": {
+      "average_latency_ms": 68131.32233333333,
+      "case_count": 12,
+      "execution_contract": {
+        "canonical_output_only": true,
+        "dev_aliases_enabled": false,
+        "execution_stage": "formal",
+        "experiment_manifest_provided": true,
+        "heuristic_llm_used": false,
+        "smoke_embedding_used": false,
+        "strict_required_fields": true
+      },
+      "execution_stage": "formal",
+      "formal_compliance": {
+        "complete_case_coverage": true,
+        "formal_result": true,
+        "no_runtime_index_build": true,
+        "real_index": true,
+        "real_llm": true,
+        "reason": null,
+        "technical_checks_passed": true
+      },
+      "formal_result": true,
+      "input_cases_sha256": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+      "llm_call_count": 55,
+      "method_id": "ekell_style_controlled_shared_llm",
+      "parsing_failure_count": 0,
+      "prediction_file_sha256": "2c5d8827fa747b1e410c280b013d892f94d38abc26400fd39de27138758ddc54",
+      "prediction_schema_sha256": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+      "resumed_from_validated_checkpoint": false,
+      "runtime_evidence": {
+        "embedding": {
+          "actual_backend": {
+            "actual_embedding_used": true,
+            "backend": "text2vec",
+            "dimension": 512,
+            "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_version": "modelscope-master-sha256-354763b9b135",
+            "smoke_fallback_used": false
+          },
+          "actual_embedding_used": true,
+          "backend": "text2vec",
+          "configured": {
+            "backend": "text2vec",
+            "dimension": 512,
+            "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_version": "modelscope-master-sha256-354763b9b135",
+            "normalize_embeddings": true
+          },
+          "identity_errors": [],
+          "identity_match": true,
+          "index_manifest": {
+            "backend": "text2vec",
+            "dimension": 512,
+            "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_version": "modelscope-master-sha256-354763b9b135",
+            "normalize_embeddings": true
+          },
+          "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "smoke_fallback_used": false
+        },
+        "index": {
+          "configured_index_path": "outputs/indexes/ekell/bge-small-zh-v1.5/runner-relative-v2",
+          "document_count": 4,
+          "documents_file_checksum": "67851c3ac15486594bc918b511be7105b373cf33eb4afa19c5f523096aa4343d",
+          "embeddings_checksum": "86fee1cbf123df7967717a29180da0302ce61ebca22f395eb7b9a230d8a47dde",
+          "index_built_during_run": false,
+          "index_checksum": "0b1703a75bfb97552c2be42ec66ddaf84e08a3b09ed6a5c9c7589956ed328ed3",
+          "index_loaded": true,
+          "index_manifest_sha256": "e2dc578fb285a99d87f72f24286039de32aff7ded0a2e3ea4ac9b8c2778a56c2",
+          "index_path": "external_repo/outputs/indexes/ekell/bge-small-zh-v1.5/runner-relative-v2",
+          "index_type": "ekell_kg_vector_index",
+          "normalize_embeddings": true,
+          "resolved_index_path": "external_repo/outputs/indexes/ekell/bge-small-zh-v1.5/runner-relative-v2"
+        },
+        "llm": {
+          "enable_thinking": false,
+          "initialized": true,
+          "is_smoke": false,
+          "max_tokens": 1200,
+          "model": "gpt-5.6-sol",
+          "model_version": "gpt-5.6-sol",
+          "provider": "openai",
+          "seed": 7,
+          "temperature": 0.0,
+          "top_p": 1.0
+        },
+        "runtime": {
+          "candidate_pool": null,
+          "dense_dependency_actual_embedding_used": null,
+          "dense_dependency_backend": null,
+          "dense_dependency_index_checksum": null,
+          "dense_dependency_smoke_fallback_used": null,
+          "lexical_ready": null,
+          "llm_initialized": true,
+          "rrf_k": null,
+          "runtime_prepared": true
+        }
+      },
+      "schema_failure_count": 0,
+      "successful_count": 12,
+      "taxonomy_validation": {
+        "affected_case_count": 0,
+        "alias_applied_count": 0,
+        "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+        "invalid_id_count": 0,
+        "provenance": {
+          "alias_path": "external_repo/configs/contracts/firebench_taxonomy_aliases_v1.json",
+          "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "dev_alias_path": "external_repo/configs/contracts/firebench_taxonomy_dev_aliases_v1.json",
+          "dev_alias_sha256": "eff36cd962dc12664e02e1dcff22035d8031629bd8d4561e89d9edcb2f38b359",
+          "dev_aliases_enabled": false,
+          "formal_alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "taxonomy_alias_source": {
+            "branch": "evaluation/benchmark-v1",
+            "commit": "f228867480eb369c2b55cde3185af548965a23a5",
+            "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+            "repository": "Yangjunjie-Lin/fire-agent-demo"
+          },
+          "taxonomy_path": "external_repo/configs/contracts/firebench_taxonomy_v1.json",
+          "taxonomy_schema_path": "schemas/firebench_interop_v1/prediction_schema.json",
+          "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+          "taxonomy_snapshot_date": "2026-07-10",
+          "taxonomy_source_branch": "evaluation/benchmark-v1",
+          "taxonomy_source_commit": "f228867480eb369c2b55cde3185af548965a23a5",
+          "taxonomy_source_path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+          "taxonomy_source_repository": "Yangjunjie-Lin/fire-agent-demo",
+          "taxonomy_version": "firebench-taxonomy-v1"
+        },
+        "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+        "valid": true
+      },
+      "wall_time_sec": 817.8988
+    },
+    "hybrid_rag": {
+      "average_latency_ms": 20842.56,
+      "case_count": 12,
+      "execution_contract": {
+        "canonical_output_only": true,
+        "dev_aliases_enabled": false,
+        "execution_stage": "formal",
+        "experiment_manifest_provided": true,
+        "heuristic_llm_used": false,
+        "smoke_embedding_used": false,
+        "strict_required_fields": true
+      },
+      "execution_stage": "formal",
+      "formal_compliance": {
+        "complete_case_coverage": true,
+        "formal_result": true,
+        "no_runtime_index_build": true,
+        "real_index": true,
+        "real_llm": true,
+        "reason": null,
+        "technical_checks_passed": true
+      },
+      "formal_result": true,
+      "input_cases_sha256": "f9a54b77785b5529bf657494bea866116bc2b5c7ea8225b0ce478329149285ca",
+      "llm_call_count": 12,
+      "method_id": "hybrid_rag",
+      "parsing_failure_count": 0,
+      "prediction_file_sha256": "dba02d34188a74cd1cf8d501af4f8712617d50cd2c9284fdd444017f3ede3193",
+      "prediction_schema_sha256": "9c2b8895bc93c750f443e46ebed6ace0d442ac487747925f8d6626b7191c227e",
+      "resumed_from_validated_checkpoint": false,
+      "runtime_evidence": {
+        "embedding": {
+          "actual_backend": {
+            "actual_embedding_used": true,
+            "backend": "text2vec",
+            "dimension": 512,
+            "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_version": "modelscope-master-sha256-354763b9b135",
+            "smoke_fallback_used": false
+          },
+          "actual_embedding_used": true,
+          "backend": "text2vec",
+          "configured": {
+            "backend": "text2vec",
+            "dimension": 512,
+            "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_version": "modelscope-master-sha256-354763b9b135",
+            "normalize_embeddings": true
+          },
+          "identity_errors": [],
+          "identity_match": true,
+          "index_manifest": {
+            "actual_embedding_used": true,
+            "actual_embedding_used_raw": true,
+            "backend": "text2vec",
+            "backend_raw": "text2vec",
+            "dimension": 512,
+            "dimension_raw": 512,
+            "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_name_raw": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+            "model_version": "modelscope-master-sha256-354763b9b135",
+            "model_version_raw": "modelscope-master-sha256-354763b9b135",
+            "normalize_embeddings": true,
+            "normalize_embeddings_raw": true,
+            "smoke_fallback_used": false,
+            "smoke_fallback_used_raw": false
+          },
+          "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "smoke_fallback_used": false
+        },
+        "index": {
+          "configured_index_path": "outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2",
+          "document_count": 2,
+          "documents_file_checksum": "3f5acb8d4f768f3ee2f63f5ac193e63d29d436c20f085b232d38f952dac8e831",
+          "embeddings_checksum": "b53002c0877e125f2b6bb71372382df34269492f6e3914d94cdfafffed32b52d",
+          "index_built_during_run": false,
+          "index_checksum": "2292ef405ae5e82045080276846c00854b2b24e0c979d55790f9a1fe6580ed18",
+          "index_loaded": true,
+          "index_manifest_sha256": "332a9f7d946413b7d896bc4bd713fc527f0c2dfe92110bd4a865112c60fc18b1",
+          "index_path": "external_repo/outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2",
+          "index_type": "dense_evidence_index",
+          "normalize_embeddings": true,
+          "resolved_index_path": "external_repo/outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2"
+        },
+        "llm": {
+          "enable_thinking": false,
+          "initialized": true,
+          "is_smoke": false,
+          "max_tokens": 1200,
+          "model": "gpt-5.6-sol",
+          "model_version": "gpt-5.6-sol",
+          "provider": "openai",
+          "seed": 7,
+          "temperature": 0.0,
+          "top_p": 1.0
+        },
+        "runtime": {
+          "candidate_pool": 20,
+          "dense_dependency_actual_embedding_used": true,
+          "dense_dependency_backend": "text2vec",
+          "dense_dependency_index_checksum": "2292ef405ae5e82045080276846c00854b2b24e0c979d55790f9a1fe6580ed18",
+          "dense_dependency_smoke_fallback_used": false,
+          "lexical_ready": true,
+          "llm_initialized": true,
+          "rrf_k": 60.0,
+          "runtime_prepared": true
+        }
+      },
+      "schema_failure_count": 0,
+      "successful_count": 12,
+      "taxonomy_validation": {
+        "affected_case_count": 0,
+        "alias_applied_count": 0,
+        "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+        "invalid_id_count": 0,
+        "provenance": {
+          "alias_path": "external_repo/configs/contracts/firebench_taxonomy_aliases_v1.json",
+          "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "dev_alias_path": "external_repo/configs/contracts/firebench_taxonomy_dev_aliases_v1.json",
+          "dev_alias_sha256": "eff36cd962dc12664e02e1dcff22035d8031629bd8d4561e89d9edcb2f38b359",
+          "dev_aliases_enabled": false,
+          "formal_alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+          "taxonomy_alias_source": {
+            "branch": "evaluation/benchmark-v1",
+            "commit": "f228867480eb369c2b55cde3185af548965a23a5",
+            "path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+            "repository": "Yangjunjie-Lin/fire-agent-demo"
+          },
+          "taxonomy_path": "external_repo/configs/contracts/firebench_taxonomy_v1.json",
+          "taxonomy_schema_path": "schemas/firebench_interop_v1/prediction_schema.json",
+          "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+          "taxonomy_snapshot_date": "2026-07-10",
+          "taxonomy_source_branch": "evaluation/benchmark-v1",
+          "taxonomy_source_commit": "f228867480eb369c2b55cde3185af548965a23a5",
+          "taxonomy_source_path": "src/fire_agent_demo/evaluation/fireagent_bench/core/taxonomy.py",
+          "taxonomy_source_repository": "Yangjunjie-Lin/fire-agent-demo",
+          "taxonomy_version": "firebench-taxonomy-v1"
+        },
+        "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+        "valid": true
+      },
+      "wall_time_sec": 250.3183
+    }
+  },
+  "methods": [
+    "direct_llm",
+    "bm25_rag",
+    "dense_rag",
+    "hybrid_rag",
+    "ekell_style_controlled_shared_llm"
+  ],
+  "preflight_ok": true,
+  "runner_bundle": "outputs/interop/runner_bundle_real_v1/runner",
+  "runner_bundle_coverage": {
+    "input_case_ids": [
+      "FBPUB_000001",
+      "FBPUB_000002",
+      "FBPUB_000003",
+      "FBPUB_000004",
+      "FBPUB_000005",
+      "FBPUB_000006",
+      "FBPUB_000007",
+      "FBPUB_000008",
+      "FBPUB_000009",
+      "FBPUB_000010",
+      "FBPUB_000011",
+      "FBPUB_000012"
+    ],
+    "input_file_case_count": 12,
+    "loaded_case_count": 12,
+    "loaded_case_ids": [
+      "FBPUB_000001",
+      "FBPUB_000002",
+      "FBPUB_000003",
+      "FBPUB_000004",
+      "FBPUB_000005",
+      "FBPUB_000006",
+      "FBPUB_000007",
+      "FBPUB_000008",
+      "FBPUB_000009",
+      "FBPUB_000010",
+      "FBPUB_000011",
+      "FBPUB_000012"
+    ],
+    "manifest_case_count": 12,
+    "runner_bundle_case_count_source": "manifest",
+    "scenarios_path": "external_repo/outputs/interop/runner_bundle_real_v1/runner/input_cases.jsonl"
+  },
+  "runtime_evidence": {
+    "bm25_rag": {
+      "embedding": null,
+      "index": null,
+      "llm": {
+        "enable_thinking": false,
+        "initialized": true,
+        "is_smoke": false,
+        "max_tokens": 1200,
+        "model": "gpt-5.6-sol",
+        "model_version": "gpt-5.6-sol",
+        "provider": "openai",
+        "seed": 7,
+        "temperature": 0.0,
+        "top_p": 1.0
+      },
+      "runtime": {
+        "candidate_pool": null,
+        "dense_dependency_actual_embedding_used": null,
+        "dense_dependency_backend": null,
+        "dense_dependency_index_checksum": null,
+        "dense_dependency_smoke_fallback_used": null,
+        "lexical_ready": null,
+        "llm_initialized": true,
+        "rrf_k": null,
+        "runtime_prepared": false
+      }
+    },
+    "dense_rag": {
+      "embedding": {
+        "actual_backend": {
+          "actual_embedding_used": true,
+          "backend": "text2vec",
+          "dimension": 512,
+          "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "smoke_fallback_used": false
+        },
+        "actual_embedding_used": true,
+        "backend": "text2vec",
+        "configured": {
+          "backend": "text2vec",
+          "dimension": 512,
+          "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "normalize_embeddings": true
+        },
+        "identity_errors": [],
+        "identity_match": true,
+        "index_manifest": {
+          "actual_embedding_used": true,
+          "actual_embedding_used_raw": true,
+          "backend": "text2vec",
+          "backend_raw": "text2vec",
+          "dimension": 512,
+          "dimension_raw": 512,
+          "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_name_raw": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "model_version_raw": "modelscope-master-sha256-354763b9b135",
+          "normalize_embeddings": true,
+          "normalize_embeddings_raw": true,
+          "smoke_fallback_used": false,
+          "smoke_fallback_used_raw": false
+        },
+        "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+        "model_version": "modelscope-master-sha256-354763b9b135",
+        "smoke_fallback_used": false
+      },
+      "index": {
+        "configured_index_path": "outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2",
+        "document_count": 2,
+        "documents_file_checksum": "3f5acb8d4f768f3ee2f63f5ac193e63d29d436c20f085b232d38f952dac8e831",
+        "embeddings_checksum": "b53002c0877e125f2b6bb71372382df34269492f6e3914d94cdfafffed32b52d",
+        "index_built_during_run": false,
+        "index_checksum": "2292ef405ae5e82045080276846c00854b2b24e0c979d55790f9a1fe6580ed18",
+        "index_loaded": true,
+        "index_manifest_sha256": "332a9f7d946413b7d896bc4bd713fc527f0c2dfe92110bd4a865112c60fc18b1",
+        "index_path": "external_repo/outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2",
+        "index_type": "dense_evidence_index",
+        "normalize_embeddings": true,
+        "resolved_index_path": "external_repo/outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2"
+      },
+      "llm": {
+        "enable_thinking": false,
+        "initialized": true,
+        "is_smoke": false,
+        "max_tokens": 1200,
+        "model": "gpt-5.6-sol",
+        "model_version": "gpt-5.6-sol",
+        "provider": "openai",
+        "seed": 7,
+        "temperature": 0.0,
+        "top_p": 1.0
+      },
+      "runtime": {
+        "candidate_pool": null,
+        "dense_dependency_actual_embedding_used": null,
+        "dense_dependency_backend": null,
+        "dense_dependency_index_checksum": null,
+        "dense_dependency_smoke_fallback_used": null,
+        "lexical_ready": null,
+        "llm_initialized": true,
+        "rrf_k": null,
+        "runtime_prepared": true
+      }
+    },
+    "direct_llm": {
+      "embedding": null,
+      "index": null,
+      "llm": {
+        "enable_thinking": false,
+        "initialized": true,
+        "is_smoke": false,
+        "max_tokens": 1200,
+        "model": "gpt-5.6-sol",
+        "model_version": "gpt-5.6-sol",
+        "provider": "openai",
+        "seed": 7,
+        "temperature": 0.0,
+        "top_p": 1.0
+      },
+      "runtime": {
+        "candidate_pool": null,
+        "dense_dependency_actual_embedding_used": null,
+        "dense_dependency_backend": null,
+        "dense_dependency_index_checksum": null,
+        "dense_dependency_smoke_fallback_used": null,
+        "lexical_ready": null,
+        "llm_initialized": true,
+        "rrf_k": null,
+        "runtime_prepared": false
+      }
+    },
+    "ekell_style_controlled_shared_llm": {
+      "embedding": {
+        "actual_backend": {
+          "actual_embedding_used": true,
+          "backend": "text2vec",
+          "dimension": 512,
+          "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "smoke_fallback_used": false
+        },
+        "actual_embedding_used": true,
+        "backend": "text2vec",
+        "configured": {
+          "backend": "text2vec",
+          "dimension": 512,
+          "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "normalize_embeddings": true
+        },
+        "identity_errors": [],
+        "identity_match": true,
+        "index_manifest": {
+          "backend": "text2vec",
+          "dimension": 512,
+          "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "normalize_embeddings": true
+        },
+        "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+        "model_version": "modelscope-master-sha256-354763b9b135",
+        "smoke_fallback_used": false
+      },
+      "index": {
+        "configured_index_path": "outputs/indexes/ekell/bge-small-zh-v1.5/runner-relative-v2",
+        "document_count": 4,
+        "documents_file_checksum": "67851c3ac15486594bc918b511be7105b373cf33eb4afa19c5f523096aa4343d",
+        "embeddings_checksum": "86fee1cbf123df7967717a29180da0302ce61ebca22f395eb7b9a230d8a47dde",
+        "index_built_during_run": false,
+        "index_checksum": "0b1703a75bfb97552c2be42ec66ddaf84e08a3b09ed6a5c9c7589956ed328ed3",
+        "index_loaded": true,
+        "index_manifest_sha256": "e2dc578fb285a99d87f72f24286039de32aff7ded0a2e3ea4ac9b8c2778a56c2",
+        "index_path": "external_repo/outputs/indexes/ekell/bge-small-zh-v1.5/runner-relative-v2",
+        "index_type": "ekell_kg_vector_index",
+        "normalize_embeddings": true,
+        "resolved_index_path": "external_repo/outputs/indexes/ekell/bge-small-zh-v1.5/runner-relative-v2"
+      },
+      "llm": {
+        "enable_thinking": false,
+        "initialized": true,
+        "is_smoke": false,
+        "max_tokens": 1200,
+        "model": "gpt-5.6-sol",
+        "model_version": "gpt-5.6-sol",
+        "provider": "openai",
+        "seed": 7,
+        "temperature": 0.0,
+        "top_p": 1.0
+      },
+      "runtime": {
+        "candidate_pool": null,
+        "dense_dependency_actual_embedding_used": null,
+        "dense_dependency_backend": null,
+        "dense_dependency_index_checksum": null,
+        "dense_dependency_smoke_fallback_used": null,
+        "lexical_ready": null,
+        "llm_initialized": true,
+        "rrf_k": null,
+        "runtime_prepared": true
+      }
+    },
+    "hybrid_rag": {
+      "embedding": {
+        "actual_backend": {
+          "actual_embedding_used": true,
+          "backend": "text2vec",
+          "dimension": 512,
+          "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "smoke_fallback_used": false
+        },
+        "actual_embedding_used": true,
+        "backend": "text2vec",
+        "configured": {
+          "backend": "text2vec",
+          "dimension": 512,
+          "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "normalize_embeddings": true
+        },
+        "identity_errors": [],
+        "identity_match": true,
+        "index_manifest": {
+          "actual_embedding_used": true,
+          "actual_embedding_used_raw": true,
+          "backend": "text2vec",
+          "backend_raw": "text2vec",
+          "dimension": 512,
+          "dimension_raw": 512,
+          "model_name": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_name_raw": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+          "model_version": "modelscope-master-sha256-354763b9b135",
+          "model_version_raw": "modelscope-master-sha256-354763b9b135",
+          "normalize_embeddings": true,
+          "normalize_embeddings_raw": true,
+          "smoke_fallback_used": false,
+          "smoke_fallback_used_raw": false
+        },
+        "model": "outputs/models/modelscope/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+        "model_version": "modelscope-master-sha256-354763b9b135",
+        "smoke_fallback_used": false
+      },
+      "index": {
+        "configured_index_path": "outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2",
+        "document_count": 2,
+        "documents_file_checksum": "3f5acb8d4f768f3ee2f63f5ac193e63d29d436c20f085b232d38f952dac8e831",
+        "embeddings_checksum": "b53002c0877e125f2b6bb71372382df34269492f6e3914d94cdfafffed32b52d",
+        "index_built_during_run": false,
+        "index_checksum": "2292ef405ae5e82045080276846c00854b2b24e0c979d55790f9a1fe6580ed18",
+        "index_loaded": true,
+        "index_manifest_sha256": "332a9f7d946413b7d896bc4bd713fc527f0c2dfe92110bd4a865112c60fc18b1",
+        "index_path": "external_repo/outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2",
+        "index_type": "dense_evidence_index",
+        "normalize_embeddings": true,
+        "resolved_index_path": "external_repo/outputs/indexes/dense/bge-small-zh-v1.5/runner-relative-v2"
+      },
+      "llm": {
+        "enable_thinking": false,
+        "initialized": true,
+        "is_smoke": false,
+        "max_tokens": 1200,
+        "model": "gpt-5.6-sol",
+        "model_version": "gpt-5.6-sol",
+        "provider": "openai",
+        "seed": 7,
+        "temperature": 0.0,
+        "top_p": 1.0
+      },
+      "runtime": {
+        "candidate_pool": 20,
+        "dense_dependency_actual_embedding_used": true,
+        "dense_dependency_backend": "text2vec",
+        "dense_dependency_index_checksum": "2292ef405ae5e82045080276846c00854b2b24e0c979d55790f9a1fe6580ed18",
+        "dense_dependency_smoke_fallback_used": false,
+        "lexical_ready": true,
+        "llm_initialized": true,
+        "rrf_k": 60.0,
+        "runtime_prepared": true
+      }
+    }
+  },
+  "taxonomy_contract": {
+    "alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+    "all_methods_valid": true,
+    "dev_aliases_enabled": false,
+    "formal_alias_sha256": "ddb644922fb7c688398c0dc2d349f817d96a62599dadbd99bef9d9cfe083e033",
+    "taxonomy_sha256": "2de737ba0c9ec80e3d22f464918562ac3c4a6ada61bb664acee1bd8564201905",
+    "taxonomy_version": "firebench-taxonomy-v1"
+  },
+  "transactional_publish": {
+    "cleanup_complete": null,
+    "cleanup_status": "reported_externally",
+    "cleanup_warnings": null,
+    "committed": true
+  },
+  "warnings": []
+}

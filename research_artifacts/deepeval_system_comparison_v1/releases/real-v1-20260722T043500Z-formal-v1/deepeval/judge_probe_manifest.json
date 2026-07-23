@@ -1,0 +1,89 @@
+{
+  "completed": 3,
+  "judge_fallback_used": true,
+  "mock_judge": false,
+  "model": "gpt-5.6-sol",
+  "model_identity_match": true,
+  "protocol": "openai_chat_completions",
+  "provider_id": "ainsv_openai_proxy",
+  "real_paid_api": true,
+  "records": [
+    {
+      "completed": false,
+      "error_type": "JudgeTransportError",
+      "model_identity_match": false,
+      "protocol": "openai_chat_completions",
+      "valid_reason": false,
+      "valid_score": false
+    },
+    {
+      "completed": false,
+      "error_type": "JudgeTransportError",
+      "model_identity_match": false,
+      "protocol": "openai_responses",
+      "valid_reason": false,
+      "valid_score": false
+    },
+    {
+      "completed": false,
+      "error_type": "JudgeTransportError",
+      "model_identity_match": false,
+      "protocol": "anthropic_messages",
+      "valid_reason": false,
+      "valid_score": false
+    },
+    {
+      "actual_response_model": "gpt-5.6-sol",
+      "completed": true,
+      "configured_model": "gpt-5.6-sol",
+      "input_tokens": 4429,
+      "latency_ms": 7119.661,
+      "model_identity_match": true,
+      "output_tokens": 16,
+      "paid_api": true,
+      "probe_index": 1,
+      "protocol": "openai_chat_completions",
+      "request_id": "15c0ad88-0b60-47f2-a7fa-da992df6197d",
+      "total_tokens": 4445,
+      "valid_reason": true,
+      "valid_score": true
+    },
+    {
+      "actual_response_model": "gpt-5.6-sol",
+      "completed": true,
+      "configured_model": "gpt-5.6-sol",
+      "input_tokens": 4429,
+      "latency_ms": 2724.989,
+      "model_identity_match": true,
+      "output_tokens": 16,
+      "paid_api": true,
+      "probe_index": 2,
+      "protocol": "openai_chat_completions",
+      "request_id": "e53a3688-0496-4940-95d4-c2bbd8c9220c",
+      "total_tokens": 4445,
+      "valid_reason": true,
+      "valid_score": true
+    },
+    {
+      "actual_response_model": "gpt-5.6-sol",
+      "completed": true,
+      "configured_model": "gpt-5.6-sol",
+      "input_tokens": 4429,
+      "latency_ms": 2873.198,
+      "model_identity_match": true,
+      "output_tokens": 16,
+      "paid_api": true,
+      "probe_index": 3,
+      "protocol": "openai_chat_completions",
+      "request_id": "6c1d239d-c95b-4550-8738-d2cadea9fef1",
+      "total_tokens": 4445,
+      "valid_reason": true,
+      "valid_score": true
+    }
+  ],
+  "same_model_judge_bias": true,
+  "same_provider_judge": true,
+  "schema_version": "paid-judge-probe-v1",
+  "valid_reason": 3,
+  "valid_score": 3
+}

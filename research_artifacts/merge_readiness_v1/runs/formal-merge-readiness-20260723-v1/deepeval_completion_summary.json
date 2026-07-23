@@ -1,0 +1,21 @@
+{
+  "formal_result": true,
+  "transactional_publish_success": true,
+  "generation_calls": 115,
+  "judge_calls": 3806,
+  "real_generation_api": true,
+  "real_judge_api": true,
+  "mock_generation": false,
+  "mock_judge": false,
+  "judge_provider": "ainsv_openai_proxy",
+  "judge_model": "gpt-5.6-sol",
+  "judge_protocol": "openai_chat_completions",
+  "judge_fallback_used": true,
+  "same_model_judge_bias": true,
+  "repetitions": 3,
+  "aggregation": "median",
+  "metric_units": 648,
+  "judge_failure_attempts": 365,
+  "final_judge_errors": 0,
+  "judge_receipts": 3803
+}

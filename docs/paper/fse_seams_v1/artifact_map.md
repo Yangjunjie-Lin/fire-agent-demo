@@ -15,3 +15,6 @@
 | CI readiness | `.github/workflows/a-cham-submission-readiness.yml` |
 | Develop integration audit | `docs/audits/develop_integration_v1/conflict_resolution_report.md` |
 | Protected external comparison checkpoint | `research_artifacts/deepeval_system_comparison_v1/releases/real-v1-20260722T043500Z` (read-only in Phase A) |
+| Formal six-system DeepEval release | `research_artifacts/deepeval_system_comparison_v1/releases/real-v1-20260722T043500Z-formal-v1` |
+| BM25 repair and retrieval lineage | `research_artifacts/deepeval_system_comparison_v1/releases/real-v1-20260722T043500Z-formal-v1/retrieval/bm25_retrieval_audit.json`; `reports/bm25_root_cause_report.json` |
+| Formal merge-readiness gate | `research_artifacts/merge_readiness_v1/runs/formal-merge-readiness-20260723-v1` |

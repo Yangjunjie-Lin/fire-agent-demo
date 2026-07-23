@@ -1,0 +1,8 @@
+{
+  "schema_version": "merge-readiness-run-v2",
+  "run_id": "formal-merge-readiness-20260723-v1",
+  "status": "CONDITIONAL",
+  "formal_release": "real-v1-20260722T043500Z-formal-v1",
+  "formal_result": true,
+  "ready_to_merge_into_develop": false
+}

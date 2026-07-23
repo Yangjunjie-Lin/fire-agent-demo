@@ -1333,7 +1333,11 @@ def _reports(
         {"claim": "Real paid DeepEval judge executed", "classification": "SUPPORTED" if usage["judge_calls"] > 0 else "INSUFFICIENT EVIDENCE", "evidence": "deepeval/judge_run_manifest.json"},
     ]
     claims.extend(
-        {"claim": f"FireAgent significantly outperforms {row['baseline']}", "classification": "SUPPORTED" if row["significant"] and row["paired_mean_delta"] > 0 else "NOT SIGNIFICANT", "evidence": "statistics/paired_statistics.json"}
+        {
+            "claim": f"FireAgent significantly outperforms {row['baseline']}",
+            "classification": _directional_comparison_classification(row),
+            "evidence": "statistics/paired_statistics.json",
+        }
         for row in statistics_rows
     )
     write_json(reports / "claim_evidence_matrix.json", claims)
@@ -1341,6 +1345,12 @@ def _reports(
         "# Claim–Evidence Matrix\n\n" + "\n".join(f"- **{row['classification']}** — {row['claim']} (`{row['evidence']}`)" for row in claims) + "\n",
         encoding="utf-8",
     )
+
+
+def _directional_comparison_classification(row: dict[str, Any]) -> str:
+    if not row.get("significant"):
+        return "NOT SIGNIFICANT"
+    return "SUPPORTED" if float(row.get("paired_mean_delta") or 0) > 0 else "CONTRADICTED"
 
 
 def _final_audit(root: Path, repo_root: Path) -> dict[str, Any]:

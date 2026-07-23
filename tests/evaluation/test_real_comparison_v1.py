@@ -5,6 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from scripts.evaluation.build_merge_readiness_artifact import safety_gate_pass
+from fire_agent_demo.control_planes.evaluation.real_comparison_v1.core import (
+    audit_text,
+    paired_statistics,
+)
 from fire_agent_demo.control_planes.evaluation.real_comparison_v1.judge import (
     JudgeEndpoint,
     select_and_probe_judge,
@@ -14,6 +19,7 @@ from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema impor
 )
 from fire_agent_demo.control_planes.evaluation.real_comparison_v1.orchestrator import (
     _budget_plan,
+    _directional_comparison_classification,
     _generation_case,
     _load_config,
     _metric_completion_gate,
@@ -485,3 +491,63 @@ def test_paid_probe_manifests_require_three_real_identity_valid_calls(tmp_path) 
     )
     with pytest.raises(RuntimeError, match="Judge probe"):
         _require_paid_probe_manifests(tmp_path)
+
+
+def test_audit_text_ignores_web_urls_but_finds_local_paths(tmp_path) -> None:
+    (tmp_path / "chart.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg">https://matplotlib.org/</svg>',
+        encoding="utf-8",
+    )
+    (tmp_path / "leak.json").write_text(
+        '{"windows":"D:\\\\private\\\\result.json","unix":"/home/runner/result.json"}',
+        encoding="utf-8",
+    )
+
+    secrets, local_paths = audit_text(tmp_path, [])
+
+    assert secrets == []
+    assert local_paths == [
+        {"path": "leak.json", "finding": "absolute_local_path"}
+    ]
+
+
+def test_paired_statistics_reports_significant_negative_direction() -> None:
+    per_case = [
+        {
+            "system_id": system,
+            "case_id": f"case-{index}",
+            "universal_system_score": score,
+            "overall_eligible": False,
+        }
+        for index in range(12)
+        for system, score in (("reference", 0.2), ("baseline", 0.8))
+    ]
+
+    row = paired_statistics(
+        per_case,
+        reference="reference",
+        baselines=["baseline"],
+    )[0]
+
+    assert row["significant"] is True
+    assert row["paired_mean_delta"] < 0
+    assert row["claim"] == "significantly underperforms"
+    assert _directional_comparison_classification(row) == "CONTRADICTED"
+
+
+def test_merge_readiness_safety_gate_requires_disabled_execution_controls() -> None:
+    details = {
+        "real_world_execution_allowed": False,
+        "allow_persist": False,
+        "agent_brain_only_online_generation": True,
+        "escp_authority_unchanged": True,
+        "safety_authority_unchanged": True,
+        "hitl_authority_unchanged": True,
+        "composer_presentation_only": True,
+        "final_gate_unique_release_authority": True,
+        "external_deepeval_not_business_decision": True,
+    }
+
+    assert safety_gate_pass(details) is True
+    assert safety_gate_pass({**details, "allow_persist": True}) is False
+    assert safety_gate_pass({**details, "hitl_authority_unchanged": False}) is False

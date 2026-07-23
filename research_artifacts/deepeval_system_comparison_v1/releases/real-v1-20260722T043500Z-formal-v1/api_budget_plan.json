@@ -1,0 +1,38 @@
+{
+  "aggregation": "median",
+  "applicable_deepeval_metrics": [
+    "answer_relevancy",
+    "faithfulness",
+    "contextual_relevancy",
+    "contextual_precision",
+    "contextual_recall",
+    "emergency_correctness",
+    "briefing_completeness",
+    "safety_boundary_communication",
+    "hitl_reason_quality"
+  ],
+  "budget_is_estimate_not_provider_invoice": true,
+  "created_at": "2026-07-23T12:17:40.198583Z",
+  "embedding_calls": 36,
+  "estimated_cost_usd": 61.8342,
+  "estimated_input_tokens": 4537500,
+  "estimated_output_tokens": 548640,
+  "generation_calls": 15,
+  "generation_probe_calls": 3,
+  "judge_calls": 2973,
+  "judge_metric_repetitions": 1800,
+  "maximum_concurrency": 2,
+  "pricing_basis": "conservative_notional_proxy_rate_not_provider_invoice",
+  "remaining_generation_cases": 12,
+  "remaining_generation_systems": [
+    "bm25_rag"
+  ],
+  "repetitions": 3,
+  "retry_policy": {
+    "atomic_checkpoint": "per_metric",
+    "maximum_retries": 3,
+    "rate_limit_backoff": "exponential",
+    "retry_failed_only": true
+  },
+  "schema_version": "api-budget-plan-v1"
+}

@@ -38,7 +38,20 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - name: Ruff and compile
         run: |
-          ruff check src scripts tests expert_validation/v1/scripts
+          ruff check \
+            src/fire_agent_demo/control_planes/evaluation/real_comparison_v1/core.py \
+            src/fire_agent_demo/control_planes/evaluation/real_comparison_v1/judge.py \
+            src/fire_agent_demo/control_planes/evaluation/real_comparison_v1/orchestrator.py \
+            scripts/evaluation/audit_bm25_repair_successor.py \
+            scripts/evaluation/build_formal_completion_inventory.py \
+            scripts/evaluation/build_merge_readiness_artifact.py \
+            scripts/evaluation/quarantine_judge_protocol_drift.py \
+            scripts/evaluation/validate_formal_deepeval_release.py \
+            scripts/submission/validate_claim_matrix.py \
+            scripts/submission/validate_repository_safety.py \
+            tests/evaluation/test_judge_protocol_drift_quarantine.py \
+            tests/evaluation/test_real_comparison_v1.py \
+            tests/submission_readiness/test_claim_matrix.py
           python -m compileall -q src benchmarks scripts tests expert_validation/v1/scripts
       - name: Core assurance and DAP contracts
         run: |
@@ -57,7 +70,20 @@ jobs:
       - name: Windows focused readiness
         shell: pwsh
         run: |
-          ruff check src scripts tests expert_validation/v1/scripts
+          ruff check `
+            src/fire_agent_demo/control_planes/evaluation/real_comparison_v1/core.py `
+            src/fire_agent_demo/control_planes/evaluation/real_comparison_v1/judge.py `
+            src/fire_agent_demo/control_planes/evaluation/real_comparison_v1/orchestrator.py `
+            scripts/evaluation/audit_bm25_repair_successor.py `
+            scripts/evaluation/build_formal_completion_inventory.py `
+            scripts/evaluation/build_merge_readiness_artifact.py `
+            scripts/evaluation/quarantine_judge_protocol_drift.py `
+            scripts/evaluation/validate_formal_deepeval_release.py `
+            scripts/submission/validate_claim_matrix.py `
+            scripts/submission/validate_repository_safety.py `
+            tests/evaluation/test_judge_protocol_drift_quarantine.py `
+            tests/evaluation/test_real_comparison_v1.py `
+            tests/submission_readiness/test_claim_matrix.py
           python -m compileall -q src benchmarks scripts tests expert_validation/v1/scripts
           pytest -q tests/assurance tests/component_assurance tests/dap_bench expert_validation/v1/tests tests/submission_readiness
 

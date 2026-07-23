@@ -1,0 +1,26 @@
+{
+  "status": "CONDITIONAL",
+  "ready_to_merge_into_develop": false,
+  "git_gate": "FAIL",
+  "prediction_gate": "PASS",
+  "deepeval_gate": "PASS",
+  "artifact_gate": "PASS",
+  "expert_gate": "PASS",
+  "ci_gate": "FAIL",
+  "safety_gate": "PASS",
+  "safety_details": {
+    "real_world_execution_allowed": false,
+    "allow_persist": false,
+    "agent_brain_only_online_generation": true,
+    "escp_authority_unchanged": true,
+    "safety_authority_unchanged": true,
+    "hitl_authority_unchanged": true,
+    "composer_presentation_only": true,
+    "final_gate_unique_release_authority": true,
+    "external_deepeval_not_business_decision": true
+  },
+  "blocking_items": [
+    "git_gate",
+    "ci_gate"
+  ]
+}

@@ -86,7 +86,7 @@ def validate(matrix_path: Path, unsupported_path: Path) -> dict[str, Any]:
     by_id = {row["claim_id"]: row for row in rows}
     expected = {
         "C8": "CONTRADICTED",
-        "C9": "NOT_SIGNIFICANT",
+        "C9": "CONTRADICTED",
         "C10": "PENDING_EXTERNAL_VALIDATION",
         "C13": "NOT_SUPPORTED",
     }

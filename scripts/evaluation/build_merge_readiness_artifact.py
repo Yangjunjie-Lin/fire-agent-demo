@@ -115,6 +115,18 @@ def csv_rows(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
+def safety_gate_pass(details: dict[str, bool]) -> bool:
+    disabled_controls = (
+        details.get("real_world_execution_allowed") is False
+        and details.get("allow_persist") is False
+    )
+    required_authorities = (
+        value for key, value in details.items()
+        if key not in {"real_world_execution_allowed", "allow_persist"}
+    )
+    return disabled_controls and all(required_authorities)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build the auditable formal merge-readiness package.")
     parser.add_argument("--formal-root", type=Path, required=True)
@@ -410,7 +422,7 @@ def main() -> int:
         "artifact_gate": "PASS" if artifact_pass else "FAIL",
         "expert_gate": "PASS" if expert_pass else "FAIL",
         "ci_gate": "PASS" if ci_pass else "FAIL",
-        "safety_gate": "PASS" if all(safety_gate.values()) else "FAIL",
+        "safety_gate": "PASS" if safety_gate_pass(safety_gate) else "FAIL",
     }
     ready = all(value == "PASS" for value in gates.values())
     status = "READY_TO_MERGE_INTO_DEVELOP" if ready else (

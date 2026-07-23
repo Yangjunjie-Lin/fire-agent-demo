@@ -14,7 +14,7 @@ are repository-relative. No row is classified `MACHINE_CHECKED_PROOF` or
 | C6 | RQ3 | The four-mode selector is correct on the frozen finite mode-selection suite. | SUPPORTED_WITH_QUALIFICATION | EXHAUSTIVE_FINITE_TESTING | 35/35 correct; macro-F1 1.0 across all four modes. |
 | C7 | RQ3 | MARP restores assurance without accepted hard-obligation violations on evaluated exact/scalable instances. | SUPPORTED_WITH_QUALIFICATION | CONTROLLED_EMPIRICAL_EVIDENCE | 12 paired compact cases; feasible hard violations 0; observed feasible gap 0.0. |
 | C8 | RQ4 | Selective re-verification materially improves latency and reaches the 40% scope/reuse target. | CONTRADICTED | CONTROLLED_EMPIRICAL_EVIDENCE | Scope 18.43% internal/17.80% hidden; replay latency reduction -727.97; target missed. |
-| C9 | RQ2–RQ4 | A-CHAM significantly outperforms the compared baselines. | NOT_SIGNIFICANT | CONTROLLED_EMPIRICAL_EVIDENCE | Paired safety endpoint p=1.0, effect=0; baselines are controlled approximations. |
+| C9 | RQ2–RQ4 | A-CHAM significantly outperforms the compared baselines. | CONTRADICTED | CONTROLLED_EMPIRICAL_EVIDENCE | Formal 12-case Universal-score deltas are negative against all five baselines; Holm-adjusted p=0.00244–0.00342 and effects=-0.8974 to -1.0. |
 | C10 | RQ5 | DAP-Bench labels reflect independent expert consensus. | PENDING_EXTERNAL_VALIDATION | PENDING | 0 completed double annotations; 120 pending. |
 | C11 | RQ1 | The Dependency Compiler recovers declared critical dependencies and hard blockers in the scoped gold. | SUPPORTED_WITH_QUALIFICATION | EXHAUSTIVE_FINITE_TESTING | Critical recall 1.0; hard-block recall 1.0. |
 | C12 | RQ2–RQ3 | Certificate re-issuance preserves the implemented ESCP/Safety/HITL/Final-Gate authority boundary. | SUPPORTED_WITH_QUALIFICATION | PROOF_SKETCH_WITH_TESTING | Acceptance-chain and lifecycle regression tests pass; authority correctness is assumed. |
@@ -24,4 +24,4 @@ are repository-relative. No row is classified `MACHINE_CHECKED_PROOF` or
 
 `total=13`; `SUPPORTED=0`; `SUPPORTED_WITH_QUALIFICATION=9`;
 `PARTIALLY_SUPPORTED=0`; `PENDING_EXTERNAL_VALIDATION=1`;
-`NOT_SIGNIFICANT=1`; `NOT_SUPPORTED=1`; `CONTRADICTED=1`.
+`NOT_SIGNIFICANT=0`; `NOT_SUPPORTED=1`; `CONTRADICTED=2`.
