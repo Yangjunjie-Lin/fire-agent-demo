@@ -230,6 +230,17 @@ def run_full_pipeline(
     # Fuse only the selected context providers outputs before deterministic risk and
     # Agent Brain execution. Skipped layers contribute explicit empty payloads,
     # never default evidence or mock state.
+    vision_config_payload = safe_dict(
+        vision_config.to_dict() if hasattr(vision_config, "to_dict") else vision_config
+    )
+    visual_risk_policy = safe_dict(vision_config_payload.get("risk_policy"))
+    try:
+        visual_freshness_ttl = float(
+            visual_risk_policy.get("freshness_ttl_seconds", 300.0)
+        )
+    except (TypeError, ValueError):
+        visual_freshness_ttl = 300.0
+    evaluated_at = getattr(execution_context, "evaluated_at", None)
     with _timer("evidence_registry"):
         evidence_registry = build_evidence_registry(
             rule_matches=rule_payload,
@@ -237,6 +248,8 @@ def run_full_pipeline(
             tool_results=dynamic_state,
             incident=structured_incident,
             visual_observations=safe_dict(behavior.get("visual_observation")),
+            evaluated_at=evaluated_at,
+            freshness_ttl_seconds=visual_freshness_ttl,
         )
     behavior = dict(behavior)
     behavior["evidence_registry"] = evidence_registry
@@ -517,6 +530,8 @@ def run_full_pipeline(
                 tool_results=adaptive_dynamic_state,
                 incident=structured_incident,
                 visual_observations=safe_dict(behavior.get("visual_observation")),
+                evaluated_at=evaluated_at,
+                freshness_ttl_seconds=visual_freshness_ttl,
             )
             retrieval_payload = safe_dict(execution.get("retrieval_results"))
             if retrieval_payload.get("conflict_query_plans"):

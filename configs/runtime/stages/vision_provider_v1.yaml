@@ -47,6 +47,7 @@ risk_policy:
   fire_detection_score: 1.00
   smoke_detection_score: 0.75
   supported_observation_confidence_score: 0.85
+  freshness_ttl_seconds: 300
 
 safety:
   real_world_execution_allowed: false

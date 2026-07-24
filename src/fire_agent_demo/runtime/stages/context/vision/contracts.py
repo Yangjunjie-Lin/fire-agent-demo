@@ -43,7 +43,9 @@ class RawVisionPrediction:
     input_height: int = 640
     device: str = "cpu"
     latency_ms: float = 0.0
-    model_load_cached: bool = True
+    model_load_cached: bool = False
+    model_load_mode: str = "not_applicable"
+    model_load_count: int = 0
     model_version: str = "pinned-version"
 
 

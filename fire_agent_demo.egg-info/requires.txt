@@ -5,6 +5,7 @@ jsonschema<5,>=4.23
 lxml<6,>=5.0
 matplotlib<4,>=3.8
 numpy<3,>=1.26
+Pillow<13,>=10
 openai<2,>=1.66.0
 ortools<10,>=9.10
 pandas<3,>=2.0
@@ -22,3 +23,6 @@ pytest<9,>=8
 pytest-asyncio<1,>=0.23
 pytest-cov<7,>=5
 ruff<1,>=0.15
+
+[vision_model]
+ultralytics<9,>=8

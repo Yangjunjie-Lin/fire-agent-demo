@@ -97,7 +97,9 @@ def build_failure_observation(
         "media_type": "image",
         "source_type": str(media.get("source_type") or "unknown"),
         "source_sha256": source_sha256,
-        "captured_at": media.get("captured_at"),
+        "captured_at": (
+            str(media.get("captured_at")) if media.get("captured_at") else None
+        ),
     }
     observation = {
         "schema_version": "fireagent.visual_observation.v1",
@@ -128,7 +130,12 @@ def build_failure_observation(
             "uncertainty_reasons": [reason],
             "quality_warnings": [],
         },
-        "runtime": {"latency_ms": _round(latency_ms), "model_load_cached": False},
+        "runtime": {
+            "latency_ms": _round(latency_ms),
+            "model_load_cached": False,
+            "model_load_mode": "unavailable",
+            "model_load_count": 0,
+        },
     }
     return validate_visual_observation(observation)
 
@@ -163,15 +170,38 @@ def normalize_prediction(
     prediction: RawVisionPrediction,
     config: VisionProviderConfig,
 ) -> dict[str, Any]:
-    width = prediction.width or image.width
-    height = prediction.height or image.height
+    width = image.width if prediction.width is None else prediction.width
+    height = image.height if prediction.height is None else prediction.height
+    if (
+        not isinstance(width, int)
+        or isinstance(width, bool)
+        or not isinstance(height, int)
+        or isinstance(height, bool)
+        or width <= 0
+        or height <= 0
+    ):
+        raise VisionModelError("detector result dimensions must be positive integers")
     if width != image.width or height != image.height:
         raise VisionModelError(
             "detector result dimensions do not match validated image"
         )
     normalized: list[dict[str, Any]] = []
     seen: set[tuple[Any, ...]] = set()
-    for raw in prediction.detections:
+    try:
+        raw_detections = list(prediction.detections)
+    except TypeError as exc:
+        raise VisionModelError("detector detections must be iterable") from exc
+    if len(raw_detections) > config.max_detections:
+        raise VisionModelError("detector exceeded the configured detection limit")
+    for raw in raw_detections:
+        if not hasattr(raw, "class_id") or not hasattr(raw, "confidence"):
+            raise VisionModelError("detector returned an invalid detection record")
+        if (
+            not isinstance(raw.class_id, int)
+            or isinstance(raw.class_id, bool)
+            or raw.class_id < 0
+        ):
+            raise VisionModelError("class_id must be a non-negative integer")
         if raw.class_id not in config.class_mapping:
             raise VisionModelError(f"detector class_id {raw.class_id} is not mapped")
         label = str(config.class_mapping[raw.class_id])
@@ -205,6 +235,8 @@ def normalize_prediction(
                 "area_ratio": area_ratio,
             }
         )
+        if len(normalized) > config.max_detections:
+            raise VisionModelError("normalized detections exceeded the configured limit")
     normalized.sort(
         key=lambda item: (
             item["label"],
@@ -275,6 +307,8 @@ def normalize_prediction(
         "runtime": {
             "latency_ms": _round(prediction.latency_ms),
             "model_load_cached": bool(prediction.model_load_cached),
+            "model_load_mode": str(prediction.model_load_mode),
+            "model_load_count": int(prediction.model_load_count),
         },
     }
     return validate_visual_observation(observation)

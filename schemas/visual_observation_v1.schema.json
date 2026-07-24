@@ -94,8 +94,13 @@
     },
     "runtime": {
       "type": "object", "additionalProperties": false,
-      "required": ["latency_ms", "model_load_cached"],
-      "properties": {"latency_ms": {"type": "number", "minimum": 0}, "model_load_cached": {"type": "boolean"}}
+      "required": ["latency_ms", "model_load_cached", "model_load_mode", "model_load_count"],
+      "properties": {
+        "latency_ms": {"type": "number", "minimum": 0},
+        "model_load_cached": {"type": "boolean"},
+        "model_load_mode": {"enum": ["cold", "cached", "not_applicable", "unavailable"]},
+        "model_load_count": {"type": "integer", "minimum": 0}
+      }
     }
   }
 }

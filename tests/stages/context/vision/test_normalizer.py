@@ -112,3 +112,21 @@ def test_unsupported_class_fails_closed(config, png_bytes) -> None:
     assert observation["status"] == "model_error"
     assert observation["summary"]["fire_state"] == "unknown"
     assert observation["summary"]["smoke_state"] == "unknown"
+
+
+def test_adapter_cannot_bypass_max_detections(config, png_bytes) -> None:
+    limited = config.__class__(**{**config.to_dict(), "max_detections": 1})
+    prediction = RawVisionPrediction(
+        detections=(
+            RawDetection(1, 0.9, (0, 0, 10, 10)),
+            RawDetection(1, 0.8, (10, 10, 20, 20)),
+        ),
+        width=100,
+        height=80,
+    )
+    result = run_visual_observation_provider(
+        _media(png_bytes),
+        config=limited,
+        adapter=MockFireVisionAdapter({"m1": prediction}),
+    )
+    assert result["observations"][0]["status"] == "model_error"

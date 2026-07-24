@@ -6,8 +6,9 @@ import base64
 import binascii
 import hashlib
 import io
+import os
 import warnings
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Mapping
 
 from jsonschema import Draft202012Validator
@@ -39,23 +40,46 @@ def _pillow() -> Any:
     return Image, UnidentifiedImageError
 
 
-def _bytes_from_media(media: Mapping[str, Any]) -> tuple[bytes, str | None]:
+def _bytes_from_media(media: Mapping[str, Any]) -> bytes:
+    has_bytes = "bytes" in media
+    has_base64 = "bytes_base64" in media
+    if has_bytes and has_base64:
+        raise VisionInputError("media must provide bytes or bytes_base64, not both")
     if isinstance(media.get("bytes"), bytes):
-        return media["bytes"], None
+        return media["bytes"]
     if isinstance(media.get("bytes"), bytearray):
-        return bytes(media["bytes"]), None
+        return bytes(media["bytes"])
+    if has_bytes:
+        raise VisionInputError("media bytes must be bytes or bytearray")
     encoded = media.get("bytes_base64")
     if isinstance(encoded, str):
         try:
-            return base64.b64decode(encoded, validate=True), None
+            return base64.b64decode(encoded, validate=True)
         except (ValueError, binascii.Error) as exc:
             raise VisionInputError("media bytes_base64 is invalid") from exc
-    return b"", None
+    if has_base64:
+        raise VisionInputError("media bytes_base64 must be a string")
+    return b""
 
 
 def _resolve_local_path(path_value: Any, *, project_root: Path) -> Path:
     if not isinstance(path_value, str) or not path_value.strip():
         raise VisionInputError("local_path media requires a path")
+    windows = PureWindowsPath(path_value)
+    if windows.drive and not Path(path_value).drive:
+        raise VisionPathSecurityError(
+            "Windows absolute or drive-relative image paths are not trusted"
+        )
+    if "\\" in path_value and windows.root and os.name != "nt":
+        raise VisionPathSecurityError(
+            "Windows absolute image paths are not trusted on this platform"
+        )
+    if "\\" in path_value and any(part == ".." for part in windows.parts):
+        raw_parts = Path(path_value).parts
+        if ".." not in raw_parts:
+            raise VisionPathSecurityError(
+                "Windows-style image path escapes the configured project root"
+            )
     raw = Path(path_value)
     if raw.is_absolute():
         candidate = raw
@@ -140,19 +164,24 @@ def load_image_input(
     """Load and validate a local image or in-memory bytes without persistence."""
     if not isinstance(media, Mapping):
         raise VisionInputError("media item must be an object")
-    if str(media.get("media_type") or "image") != "image":
+    if media.get("media_type") != "image":
         raise VisionInputError("only image media is supported")
-    media_id = str(media.get("media_id") or "image_unnamed").strip()
+    media_id_value = media.get("media_id")
+    media_id = str(media_id_value).strip() if isinstance(media_id_value, str) else ""
     if not media_id:
         raise VisionInputError("media_id is required")
     source_type = str(media.get("source_type") or "").strip().lower()
     if source_type not in {"local_path", "bytes", "fixture"}:
         raise VisionInputError("source_type must be local_path, bytes, or fixture")
     if source_type == "local_path":
+        if "bytes" in media or "bytes_base64" in media:
+            raise VisionInputError("local_path media cannot include in-memory bytes")
         path = _resolve_local_path(media.get("path"), project_root=project_root)
         raw = path.read_bytes()
     else:
-        raw, _ = _bytes_from_media(media)
+        if media.get("path"):
+            raise VisionInputError("in-memory media cannot include a local path")
+        raw = _bytes_from_media(media)
     width, height, image_format, quality_flags = _decode_and_validate(
         raw, media=media, config=config
     )

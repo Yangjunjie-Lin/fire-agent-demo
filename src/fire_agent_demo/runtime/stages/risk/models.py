@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 
 RISK_WEIGHTS: dict[str, float] = {
@@ -40,6 +40,14 @@ class AssessmentFactor(TypedDict):
     score: float
     weight: float
     reason: str
+    effective_increment: NotRequired[float]
+    aggregation: NotRequired[str]
+    contribution_model: NotRequired[str]
+    source_observation_id: NotRequired[str | None]
+    source_observation_ids: NotRequired[list[str]]
+    dominant_observation_id: NotRequired[str | None]
+    raw_model_confidence: NotRequired[float | None]
+    configured_contribution: NotRequired[float]
 
 
 class RiskConfidenceAssessment(TypedDict):

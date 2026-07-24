@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+from datetime import datetime, timezone
 from typing import Any
 
 
@@ -41,6 +43,71 @@ def _source_document_id(item: dict[str, Any]) -> str:
         or item.get("source_group")
         or ""
     ).strip()
+
+
+def _parse_aware_timestamp(value: Any) -> datetime:
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, str) and value.strip():
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    else:
+        raise ValueError("timestamp is missing")
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError("timestamp must be timezone-aware")
+    return parsed.astimezone(timezone.utc)
+
+
+def _visual_freshness(
+    captured_at: Any,
+    *,
+    evaluated_at: Any,
+    ttl_seconds: float,
+) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "freshness": "unknown",
+        "freshness_assessable": False,
+        "is_stale": None,
+        "staleness_status": "unknown",
+        "staleness_seconds": None,
+        "evaluated_at": None,
+        "reason": "capture_time_unknown",
+    }
+    if not captured_at:
+        return result
+    try:
+        captured = _parse_aware_timestamp(captured_at)
+    except (TypeError, ValueError):
+        result["reason"] = "invalid_captured_at_timestamp"
+        return result
+    if evaluated_at is None:
+        result["reason"] = "evaluation_time_unknown"
+        return result
+    try:
+        evaluated = _parse_aware_timestamp(evaluated_at)
+        ttl = float(ttl_seconds)
+        if not math.isfinite(ttl) or ttl <= 0:
+            raise ValueError("ttl must be positive and finite")
+    except (TypeError, ValueError):
+        result["reason"] = "freshness_policy_or_evaluation_invalid"
+        return result
+    age = (evaluated - captured).total_seconds()
+    if age < 0:
+        result["reason"] = "captured_at_after_evaluated_at"
+        result["evaluated_at"] = evaluated.isoformat()
+        return result
+    stale = age > ttl
+    result.update(
+        {
+            "freshness": "stale" if stale else "fresh",
+            "freshness_assessable": True,
+            "is_stale": stale,
+            "staleness_status": "stale" if stale else "fresh",
+            "staleness_seconds": round(age, 3),
+            "evaluated_at": evaluated.isoformat(),
+            "reason": "capture_time_evaluated",
+        }
+    )
+    return result
 
 
 def _graph_path_record(
@@ -216,6 +283,9 @@ def _state_records(tool_payload: dict[str, Any]) -> list[dict[str, Any]]:
 def _visual_records(
     visual_payload: dict[str, Any],
     incident: dict[str, Any] | None,
+    *,
+    evaluated_at: Any = None,
+    freshness_ttl_seconds: float = 300.0,
 ) -> tuple[
     list[dict[str, Any]],
     list[dict[str, Any]],
@@ -260,6 +330,18 @@ def _visual_records(
         model = _safe_dict(observation.get("model"))
         summary = _safe_dict(observation.get("summary"))
         status = str(observation.get("status") or "unknown")
+        freshness = _visual_freshness(
+            source.get("captured_at"),
+            evaluated_at=evaluated_at,
+            ttl_seconds=freshness_ttl_seconds,
+        )
+        assurance = _safe_dict(observation.get("assurance"))
+        uncertainty = list(dict.fromkeys(
+            _safe_list(assurance.get("uncertainty_reasons"))
+            + [str(freshness["reason"])]
+            if freshness["reason"] != "capture_time_evaluated"
+            else _safe_list(assurance.get("uncertainty_reasons"))
+        ))
         confidence = max(
             [
                 float(value)
@@ -282,22 +364,22 @@ def _visual_records(
                 "status": status,
                 "timestamp": source.get("captured_at"),
                 "received_at": None,
-                "ttl_seconds": None,
+                "ttl_seconds": freshness_ttl_seconds,
                 "confidence": confidence if status in {"ok", "no_detection"} else None,
                 "source": "visual_observation_provider",
                 "source_sha256": source.get("source_sha256"),
                 "model_id": model.get("model_id"),
                 "weights_sha256": model.get("weights_sha256"),
-                "freshness": "captured_at_provided"
-                if source.get("captured_at")
-                else "capture_time_unknown",
-                "uncertainty": _safe_list(
-                    _safe_dict(observation.get("assurance")).get("uncertainty_reasons")
-                ),
+                "freshness": freshness["freshness"],
+                "freshness_assessable": freshness["freshness_assessable"],
+                "staleness_status": freshness["staleness_status"],
+                "staleness_seconds": freshness["staleness_seconds"],
+                "evaluated_at": freshness["evaluated_at"],
+                "uncertainty": uncertainty,
                 "supports": ["fire_visual_observation", "smoke_visual_observation"],
                 "contradicts": [],
                 "review_status": "unverified",
-                "is_stale": False,
+                "is_stale": freshness["is_stale"],
                 "conflicts_with": [],
                 "topics": ["fire", "smoke", "visual_observation"],
                 "risk_signals": [],
@@ -306,6 +388,7 @@ def _visual_records(
                 "source_metadata": {
                     "observation_id": observation_id,
                     "model_id": model.get("model_id"),
+                    "freshness_reason": freshness["reason"],
                 },
                 "observation": observation,
             }
@@ -406,6 +489,8 @@ def build_evidence_registry(
     tool_results: dict[str, Any] | None = None,
     incident: dict[str, Any] | None = None,
     visual_observations: dict[str, Any] | None = None,
+    evaluated_at: Any = None,
+    freshness_ttl_seconds: float = 300.0,
 ) -> dict[str, Any]:
     """Index retrieved rules, chunks, triples, graph paths, documents and states."""
     from fire_agent_demo.runtime.stages.context.rules.atomic import adapt_legacy_rule
@@ -532,7 +617,12 @@ def build_evidence_registry(
     tool_payload = _safe_dict(tool_results)
     states = _state_records(tool_payload)
     visual_states, visual_detections, visual_nodes, visual_edges, visual_conflicts = (
-        _visual_records(_safe_dict(visual_observations), incident)
+        _visual_records(
+            _safe_dict(visual_observations),
+            incident,
+            evaluated_at=evaluated_at,
+            freshness_ttl_seconds=freshness_ttl_seconds,
+        )
     )
     states.extend(visual_states)
 

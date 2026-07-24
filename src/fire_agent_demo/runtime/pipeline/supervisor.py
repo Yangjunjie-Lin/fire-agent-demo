@@ -42,6 +42,8 @@ class PipelineSupervisor:
 
     def create_execution_context(self, request: ScenarioRequest) -> ExecutionContext:
         context = ExecutionContext(request=request)
+        if request.evaluated_at is not None:
+            context.evaluated_at = request.evaluated_at
         context.record("execution_context_created", status="passed")
         return context
 

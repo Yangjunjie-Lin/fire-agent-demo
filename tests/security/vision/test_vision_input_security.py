@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from io import BytesIO
+import base64
 from pathlib import Path
 
 import pytest
@@ -41,6 +42,93 @@ def test_path_traversal_is_rejected(config, png_bytes, tmp_path: Path) -> None:
     with pytest.raises(VisionPathSecurityError):
         load_image_input(
             _media("..\\outside.png"), config=config, project_root=tmp_path
+        )
+
+
+def test_posix_relative_escape_is_rejected(config, png_bytes, tmp_path: Path) -> None:
+    outside = tmp_path.parent / "outside-posix.png"
+    outside.write_bytes(png_bytes)
+    with pytest.raises(VisionPathSecurityError):
+        load_image_input(
+            _media(str(Path("..") / outside.name)),
+            config=config,
+            project_root=tmp_path,
+        )
+
+
+def test_existing_absolute_escape_is_rejected(config, png_bytes, tmp_path: Path) -> None:
+    outside = tmp_path.parent / "outside-absolute.png"
+    outside.write_bytes(png_bytes)
+    with pytest.raises(VisionPathSecurityError):
+        load_image_input(_media(str(outside)), config=config, project_root=tmp_path)
+
+
+def test_root_internal_file_is_accepted(config, png_bytes, tmp_path: Path) -> None:
+    inside = tmp_path / "inside.png"
+    inside.write_bytes(png_bytes)
+    validated = load_image_input(
+        _media(str(inside)), config=config, project_root=tmp_path
+    )
+    assert validated.source_type == "local_path"
+
+
+def test_missing_path_is_input_error_not_security_error(config, tmp_path: Path) -> None:
+    with pytest.raises(VisionInputError):
+        load_image_input(
+            _media(str(tmp_path / "missing.png")), config=config, project_root=tmp_path
+        )
+
+
+def test_bytes_source_contract_rejects_mismatched_or_invalid_payload(
+    config, png_bytes, tmp_path: Path
+) -> None:
+    with pytest.raises(VisionInputError):
+        load_image_input(
+            {
+                "media_id": "m",
+                "media_type": "image",
+                "source_type": "bytes",
+                "bytes": png_bytes,
+                "bytes_base64": base64.b64encode(png_bytes).decode("ascii"),
+            },
+            config=config,
+            project_root=tmp_path,
+        )
+    with pytest.raises(VisionInputError):
+        load_image_input(
+            {
+                "media_id": "m",
+                "media_type": "image",
+                "source_type": "bytes",
+                "bytes_base64": "%%%",
+            },
+            config=config,
+            project_root=tmp_path,
+        )
+
+
+def test_media_identity_and_type_are_required(config, png_bytes, tmp_path: Path) -> None:
+    with pytest.raises(VisionInputError):
+        load_image_input(
+            {
+                "media_id": "",
+                "media_type": "image",
+                "source_type": "bytes",
+                "bytes": png_bytes,
+            },
+            config=config,
+            project_root=tmp_path,
+        )
+    with pytest.raises(VisionInputError):
+        load_image_input(
+            {
+                "media_id": "m",
+                "media_type": "video",
+                "source_type": "bytes",
+                "bytes": png_bytes,
+            },
+            config=config,
+            project_root=tmp_path,
         )
 
 

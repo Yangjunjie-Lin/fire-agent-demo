@@ -13,6 +13,7 @@ from fire_agent_demo.control_planes.evaluation.fireagent_bench.core.schema impor
     SchemaValidationError,
 )
 from fire_agent_demo.shared.paths import PROJECT_ROOT
+from fire_agent_demo.runtime.stages.context.vision.errors import VisionError
 from fire_agent_demo.control_planes.scenario_runner.evaluation import evaluate_canonical
 from fire_agent_demo.control_planes.scenario_runner.execution import SCENARIO_METHODS
 from fire_agent_demo.control_planes.scenario_runner.inputs import (
@@ -295,12 +296,43 @@ def run_cli(args: argparse.Namespace) -> int:
             raise InputError(
                 "--image is supported for a single scenario/case only", exit_code=2
             )
+        if args.image is not None:
+            from fire_agent_demo.runtime.stages.context.vision.provider import (
+                load_vision_provider_config,
+            )
+            from fire_agent_demo.runtime.stages.context.vision.validation import (
+                load_image_input,
+            )
+
+            vision_config = load_vision_provider_config(args.vision_config)
+            load_image_input(
+                {
+                    "media_id": "cli_image_001",
+                    "media_type": "image",
+                    "source_type": "local_path",
+                    "path": str(args.image),
+                },
+                config=vision_config,
+                project_root=PROJECT_ROOT,
+            )
+            if vision_config.enabled and vision_config.backend == "ultralytics_yolo":
+                from fire_agent_demo.runtime.stages.context.vision.ultralytics_adapter import (
+                    ProcessIsolatedUltralyticsAdapter,
+                )
+
+                # Validate local-only path and digest before entering the pipeline.
+                ProcessIsolatedUltralyticsAdapter(
+                    config=vision_config, project_root=PROJECT_ROOT
+                )._weights_path()
     except InputError as exc:
         print(f"ERROR: {exc.message}", file=sys.stderr)
         return exc.exit_code
     except SchemaValidationError as exc:
         print(f"ERROR: schema validation failed: {exc}", file=sys.stderr)
         return EXIT_SCHEMA
+    except VisionError as exc:
+        print(f"ERROR: vision input/configuration failed: {exc}", file=sys.stderr)
+        return EXIT_CLI
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return EXIT_CLI

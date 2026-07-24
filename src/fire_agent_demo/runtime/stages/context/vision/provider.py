@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -19,6 +18,7 @@ from fire_agent_demo.runtime.stages.context.vision.errors import (
     VisionInputError,
     VisionModelError,
     VisionModelUnavailable,
+    VisionPathSecurityError,
     VisionTimeoutError,
 )
 from fire_agent_demo.runtime.stages.context.vision.model_adapter import (
@@ -59,18 +59,27 @@ def _predict_with_timeout(
     image: Any,
     timeout_seconds: float,
 ) -> Any:
-    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="fireagent-vision")
-    future = executor.submit(adapter.predict, image)
+    isolated_predict = getattr(adapter, "predict_with_timeout", None)
+    if callable(isolated_predict):
+        return isolated_predict(image, timeout_seconds)
+    # Synchronous doubles are intentionally lightweight.  They cannot be
+    # interrupted, so only classify an already-returned over-deadline call;
+    # the real backend always exposes the process-isolated path above.
+    started = time.perf_counter()
     try:
-        return future.result(timeout=timeout_seconds)
-    except FutureTimeoutError as exc:
-        future.cancel()
-        raise VisionTimeoutError("model inference timeout") from exc
-    finally:
-        executor.shutdown(wait=False, cancel_futures=True)
+        result = adapter.predict(image)
+    except Exception as exc:  # noqa: BLE001
+        if time.perf_counter() - started > timeout_seconds:
+            raise VisionTimeoutError("model inference timeout") from exc
+        raise
+    if time.perf_counter() - started > timeout_seconds:
+        raise VisionTimeoutError("model inference timeout")
+    return result
 
 
 def _failure_status(exc: BaseException) -> tuple[str, str]:
+    if isinstance(exc, VisionPathSecurityError):
+        return "invalid_input", "image_path_security_violation"
     if isinstance(exc, VisionInputError):
         return "invalid_input", "image_input_validation_failed"
     if isinstance(exc, VisionTimeoutError):

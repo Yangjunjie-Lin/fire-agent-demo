@@ -14,6 +14,9 @@ from fire_agent_demo.runtime.stages.context.vision.projection import (
 from fire_agent_demo.runtime.stages.context.vision.mock_adapter import (
     MockFireVisionAdapter,
 )
+from fire_agent_demo.runtime.stages.context.vision.ultralytics_adapter import (
+    ProcessIsolatedUltralyticsAdapter,
+)
 from fire_agent_demo.runtime.stages.context.vision.provider import (
     load_vision_provider_config,
     run_visual_observation_provider,
@@ -28,6 +31,7 @@ __all__ = [
     "VisionProviderConfig",
     "build_visual_observation_summary",
     "MockFireVisionAdapter",
+    "ProcessIsolatedUltralyticsAdapter",
     "load_vision_provider_config",
     "run_visual_observation_provider",
 ]

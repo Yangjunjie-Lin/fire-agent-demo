@@ -108,6 +108,73 @@ def _factor(
     }
 
 
+def _visual_hazard_candidate(
+    observation: dict[str, Any],
+    visual_risk_policy: dict[str, Any],
+) -> dict[str, Any]:
+    summary = _as_dict(observation.get("summary"))
+    fire_detected = summary.get("fire_state") == "detected"
+    smoke_detected = summary.get("smoke_state") == "detected"
+    fire_confidence = float(summary.get("max_fire_confidence") or 0.0)
+    smoke_confidence = float(summary.get("max_smoke_confidence") or 0.0)
+    raw_confidence = max(fire_confidence, smoke_confidence)
+    if fire_detected and smoke_detected:
+        category = "fire_and_smoke_detected"
+        category_priority = 3
+        score = max(
+            float(visual_risk_policy.get("fire_detection_score", 1.0)),
+            float(visual_risk_policy.get("smoke_detection_score", 0.75)),
+        )
+        reason = "fire_and_smoke_detected_above_configured_threshold"
+    elif fire_detected:
+        category = "fire_detected"
+        category_priority = 2
+        score = float(visual_risk_policy.get("fire_detection_score", 1.0))
+        reason = "fire_detected_above_configured_threshold"
+    elif smoke_detected:
+        category = "smoke_detected"
+        category_priority = 1
+        score = float(visual_risk_policy.get("smoke_detection_score", 0.75))
+        reason = "smoke_detected_above_configured_threshold"
+    elif str(observation.get("status") or "") == "no_detection":
+        category = "no_detection"
+        category_priority = 0
+        score = 0.0
+        reason = "no_targets_above_threshold_does_not_exclude_fire"
+    else:
+        category = "unavailable"
+        category_priority = -1
+        score = 0.0
+        reason = "visual_observation_unavailable_does_not_reduce_base_risk"
+    return {
+        "observation_id": str(observation.get("observation_id") or ""),
+        "score": clamp_score(score),
+        "category": category,
+        "category_priority": category_priority,
+        "raw_confidence": clamp_score(raw_confidence),
+        "reason": reason,
+    }
+
+
+def _dominant_visual_hazard(
+    observations: list[dict[str, Any]],
+    visual_risk_policy: dict[str, Any],
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    candidates = [
+        _visual_hazard_candidate(observation, visual_risk_policy)
+        for observation in observations
+    ]
+    candidates.sort(
+        key=lambda item: (
+            -float(item["score"]),
+            -int(item["category_priority"]),
+            -float(item["raw_confidence"]),
+            str(item["observation_id"]),
+        )
+    )
+    return candidates[0], candidates
+
+
 def _extract_tool_results(payload: dict[str, Any]) -> dict[str, Any]:
     if "tool_results" in payload:
         tool_payload = _as_dict(payload["tool_results"])
@@ -689,53 +756,26 @@ def build_risk_factors(
             0.0, min(1.0, float(visual_risk_policy.get("visual_risk_weight", 0.20)))
         )
         if visual_weight:
-            for item in factors:
-                item["weight"] = round(float(item["weight"]) * (1.0 - visual_weight), 6)
-            score = 0.0
-            raw_confidence: float | None = None
-            reasons: list[str] = []
-            for observation in observations:
-                summary = _as_dict(observation.get("summary"))
-                fire_state = summary.get("fire_state")
-                smoke_state = summary.get("smoke_state")
-                fire_conf = summary.get("max_fire_confidence")
-                smoke_conf = summary.get("max_smoke_confidence")
-                if fire_state == "detected":
-                    score = max(
-                        score,
-                        float(visual_risk_policy.get("fire_detection_score", 1.0)),
-                    )
-                    reasons.append("fire_detected_above_configured_threshold")
-                    raw_confidence = max(raw_confidence or 0.0, float(fire_conf or 0.0))
-                if smoke_state == "detected":
-                    score = max(
-                        score,
-                        float(visual_risk_policy.get("smoke_detection_score", 0.75)),
-                    )
-                    reasons.append("smoke_detected_above_configured_threshold")
-                    raw_confidence = max(
-                        raw_confidence or 0.0, float(smoke_conf or 0.0)
-                    )
-                if fire_state == "not_detected" and smoke_state in {
-                    "not_detected",
-                    "unsupported",
-                }:
-                    reasons.append("no_targets_above_threshold_does_not_exclude_fire")
-                if str(observation.get("status")) in {
-                    "unavailable",
-                    "invalid_input",
-                    "timeout",
-                    "model_error",
-                }:
-                    reasons.append("visual_observation_unavailable")
+            dominant, candidates = _dominant_visual_hazard(
+                observations, visual_risk_policy
+            )
+            score = float(dominant["score"])
+            source_ids = sorted(
+                str(candidate["observation_id"]) for candidate in candidates
+            )
             factor = _factor(
                 "visual_fire_detection",
                 score,
                 visual_weight,
-                "; ".join(sorted(set(reasons))),
+                "; ".join(sorted({str(item["reason"]) for item in candidates})),
             )
-            factor["source_observation_id"] = observations[0].get("observation_id")
-            factor["raw_model_confidence"] = raw_confidence
+            factor["source_observation_id"] = str(dominant["observation_id"])
+            factor["source_observation_ids"] = source_ids
+            factor["dominant_observation_id"] = str(dominant["observation_id"])
+            factor["aggregation"] = "max_supported_visual_hazard"
+            factor["contribution_model"] = "non_negative_increment"
+            factor["effective_increment"] = round(score * visual_weight, 4)
+            factor["raw_model_confidence"] = float(dominant["raw_confidence"])
             factor["configured_contribution"] = visual_weight
             factors.append(factor)
     return factors
@@ -794,11 +834,17 @@ def build_confidence_factors(
             min(1.0, float(visual_risk_policy.get("visual_confidence_weight", 0.10))),
         )
         if visual_weight:
-            for item in factors:
-                item["weight"] = round(float(item["weight"]) * (1.0 - visual_weight), 6)
             supported = all(
                 item.get("status") in {"ok", "no_detection"}
                 and _as_dict(item.get("assurance")).get("provenance_complete") is True
+                for item in observations
+            )
+            has_supported_detection = any(
+                item.get("status") == "ok"
+                and (
+                    _as_dict(item.get("summary")).get("fire_state") == "detected"
+                    or _as_dict(item.get("summary")).get("smoke_state") == "detected"
+                )
                 for item in observations
             )
             score = (
@@ -807,17 +853,28 @@ def build_confidence_factors(
                         "supported_observation_confidence_score", 0.85
                     )
                 )
-                if supported
+                if supported and has_supported_detection
                 else 0.0
             )
             reason = (
                 "visual_observation_provenance_complete"
+                if supported and has_supported_detection
+                else "visual_no_detection_does_not_increase_confidence"
                 if supported
                 else "visual_observation_unknown_or_unavailable"
             )
-            factors.append(
-                _factor("visual_observation_assurance", score, visual_weight, reason)
+            factor = _factor(
+                "visual_observation_assurance", score, visual_weight, reason
             )
+            factor["effective_increment"] = round(
+                clamp_score(score) * visual_weight, 4
+            )
+            factor["aggregation"] = "all_observations_supported"
+            factor["contribution_model"] = "non_negative_increment"
+            factor["source_observation_ids"] = sorted(
+                str(item.get("observation_id") or "") for item in observations
+            )
+            factors.append(factor)
     return factors
 
 

@@ -48,6 +48,21 @@ Agent Brain 拥有 transport retry；DeepEval 拥有 evaluator-level retry，
 | LLM 使用 | 仅 Agent Brain；`deterministic`、`llm_mock` 或 `llm_api` |
 | 持久化默认 | 关闭（`allow_persist=false`） |
 
+视觉能力属于 SAFE-Router 下的 Context Provider：
+
+```text
+Context Providers
+├─ Normative Rule
+├─ Knowledge-Evidence
+├─ Operational State
+└─ Visual Observation Provider
+```
+
+视觉模块只输出权威 JSON，文字只是确定性 projection。`no_detection` 不能排除火灾；
+`unavailable`、`timeout`、`model_error`、输入损坏或 provenance 不完整都不能降低基础风险，
+也不能绕过 Risk、ESCP、Safety Checker、HITL 或 Final Gate。模块不包含第二个 LLM/VLM、
+自动报警、外部通知、设备控制或默认持久化，也不会静默 fallback 到 mock 或自动下载模型。
+
 ## 运行
 
 ```bash

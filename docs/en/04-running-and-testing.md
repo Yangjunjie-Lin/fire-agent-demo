@@ -2,6 +2,15 @@
 
 Vision defaults to disabled/mock and downloads no weights. Unified example: `python scripts/run_scenario.py --scenario "Possible flame in the warehouse." --image examples/vision/local/fire_sample.jpg --vision-config configs/runtime/stages/vision_provider_v1.yaml --agent-brain-mode deterministic --full --pretty`. Stage-only example: `python scripts/vision/run_image_detection.py --image examples/vision/local/fire_sample.jpg --config configs/runtime/stages/vision_provider_v1.yaml --pretty`; it emits observation JSON and makes no risk decision. Real-model tests require an explicitly prepared local manifest and `pytest -m vision_model`; default CI runs mock, schema, integration, security, and failure-semantics tests only.
 
+The image CLI returns non-zero for missing, escaped, malformed, or rejected images;
+an explicitly disabled provider returns `unavailable/unknown` JSON. Explicit real
+configuration with missing or mismatched local weights fails and never falls back to
+mock. `--annotate` requires an explicit output path. Output JSON contains no absolute
+paths, image bytes, or Ultralytics objects. Freshness with missing `captured_at` is
+`unknown` (`freshness_assessable=false`, `is_stale=null`); tests inject a fixed
+`evaluated_at` and TTL. Multi-image aggregation uses max supported hazard with stable
+dominant-observation provenance.
+
 ```bash
 python scripts/run_scenario.py \
   --scenario "Shopping mall electrical-room fire with heavy smoke." \

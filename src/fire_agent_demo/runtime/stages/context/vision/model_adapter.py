@@ -23,10 +23,12 @@ def build_model_adapter(
         return MockFireVisionAdapter(model_id=config.model_id)
     if config.backend == "ultralytics_yolo":
         from fire_agent_demo.runtime.stages.context.vision.ultralytics_adapter import (
-            UltralyticsFireVisionAdapter,
+            ProcessIsolatedUltralyticsAdapter,
         )
 
-        return UltralyticsFireVisionAdapter(config=config, project_root=project_root)
+        return ProcessIsolatedUltralyticsAdapter(
+            config=config, project_root=project_root
+        )
     raise VisionModelUnavailable(f"unsupported detector backend: {config.backend}")
 
 

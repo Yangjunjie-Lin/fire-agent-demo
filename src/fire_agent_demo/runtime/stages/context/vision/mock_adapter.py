@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Mapping
 
 from fire_agent_demo.runtime.stages.context.vision.contracts import (
@@ -40,7 +41,13 @@ class MockFireVisionAdapter:
         if self._predict_error is not None:
             raise self._predict_error
         try:
-            return self._predictions[image.media_id]
+            prediction = self._predictions[image.media_id]
+            return replace(
+                prediction,
+                model_load_cached=False,
+                model_load_mode="not_applicable",
+                model_load_count=0,
+            )
         except KeyError as exc:
             raise VisionModelUnavailable(
                 "mock backend requires an explicit prediction fixture"

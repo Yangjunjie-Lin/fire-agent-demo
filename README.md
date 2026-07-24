@@ -28,6 +28,23 @@ external control planes, contracts, tests, and documentation with the frozen
 authority chain. It remains development evidence only; real-world automatic
 execution is disabled.
 
+Visual context is one Context Provider under SAFE-Router:
+
+```text
+Context Providers
+├─ Normative Rule
+├─ Knowledge-Evidence
+├─ Operational State
+└─ Visual Observation Provider
+```
+
+The visual provider emits authoritative JSON only. Text is a deterministic projection;
+`no_detection` cannot exclude fire, and `unavailable`, `timeout`, `model_error`, or
+invalid input never lowers the non-visual risk baseline. Risk uses non-negative visual
+increments, stable multi-image provenance, and fail-closed confidence/gate handling.
+The provider has no LLM/VLM, alerts, notifications, device control, persistence by
+default, or automatic model download.
+
 [中文说明](README.zh-CN.md) | English
 
 **Rule-Evidence-State Fusion with SAFE-Router and Safety-Constrained Agent** — a research prototype for fire emergency decision support (not a production command system).

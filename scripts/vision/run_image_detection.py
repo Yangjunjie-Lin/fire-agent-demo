@@ -69,6 +69,21 @@ def main(argv: list[str] | None = None) -> int:
         args.output.write_text(payload + "\n", encoding="utf-8")
     else:
         print(payload)
+    observation_statuses = {
+        str(item.get("status"))
+        for item in bundle.get("observations", [])
+        if isinstance(item, dict)
+    }
+    if observation_statuses.intersection(
+        {"invalid_input", "timeout", "model_error"}
+    ):
+        return 1
+    if (
+        config.enabled
+        and config.backend == "ultralytics_yolo"
+        and "unavailable" in observation_statuses
+    ):
+        return 1
     if args.annotate:
         try:
             from PIL import Image, ImageDraw

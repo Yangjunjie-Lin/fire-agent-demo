@@ -479,6 +479,17 @@ src/fire_agent_demo/runtime/stages/context/state/runtime_state/tools.py
 src/fire_agent_demo/runtime/stages/context/tools/__init__.py
 src/fire_agent_demo/runtime/stages/context/tools/dynamic_kg.py
 src/fire_agent_demo/runtime/stages/context/tools/tool_runner.py
+src/fire_agent_demo/runtime/stages/context/vision/__init__.py
+src/fire_agent_demo/runtime/stages/context/vision/contracts.py
+src/fire_agent_demo/runtime/stages/context/vision/errors.py
+src/fire_agent_demo/runtime/stages/context/vision/mock_adapter.py
+src/fire_agent_demo/runtime/stages/context/vision/model_adapter.py
+src/fire_agent_demo/runtime/stages/context/vision/normalizer.py
+src/fire_agent_demo/runtime/stages/context/vision/process_isolation.py
+src/fire_agent_demo/runtime/stages/context/vision/projection.py
+src/fire_agent_demo/runtime/stages/context/vision/provider.py
+src/fire_agent_demo/runtime/stages/context/vision/ultralytics_adapter.py
+src/fire_agent_demo/runtime/stages/context/vision/validation.py
 src/fire_agent_demo/runtime/stages/decision/__init__.py
 src/fire_agent_demo/runtime/stages/decision/agent_brain/__init__.py
 src/fire_agent_demo/runtime/stages/decision/agent_brain/catalog.py

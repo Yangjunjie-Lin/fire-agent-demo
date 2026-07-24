@@ -12,6 +12,7 @@ Requires-Dist: jsonschema<5,>=4.23
 Requires-Dist: lxml<6,>=5.0
 Requires-Dist: matplotlib<4,>=3.8
 Requires-Dist: numpy<3,>=1.26
+Requires-Dist: Pillow<13,>=10
 Requires-Dist: openai<2,>=1.66.0
 Requires-Dist: ortools<10,>=9.10
 Requires-Dist: pandas<3,>=2.0
@@ -28,6 +29,8 @@ Requires-Dist: pytest<9,>=8; extra == "dev"
 Requires-Dist: pytest-asyncio<1,>=0.23; extra == "dev"
 Requires-Dist: pytest-cov<7,>=5; extra == "dev"
 Requires-Dist: ruff<1,>=0.15; extra == "dev"
+Provides-Extra: vision-model
+Requires-Dist: ultralytics<9,>=8; extra == "vision-model"
 
 # Fire Emergency Agent Research Prototype
 
@@ -58,6 +61,23 @@ Canonical Architecture Consolidation aligns the physical runtime, shared infrast
 external control planes, contracts, tests, and documentation with the frozen
 authority chain. It remains development evidence only; real-world automatic
 execution is disabled.
+
+Visual context is one Context Provider under SAFE-Router:
+
+```text
+Context Providers
+├─ Normative Rule
+├─ Knowledge-Evidence
+├─ Operational State
+└─ Visual Observation Provider
+```
+
+The visual provider emits authoritative JSON only. Text is a deterministic projection;
+`no_detection` cannot exclude fire, and `unavailable`, `timeout`, `model_error`, or
+invalid input never lowers the non-visual risk baseline. Risk uses non-negative visual
+increments, stable multi-image provenance, and fail-closed confidence/gate handling.
+The provider has no LLM/VLM, alerts, notifications, device control, persistence by
+default, or automatic model download.
 
 [中文说明](README.zh-CN.md) | English
 
