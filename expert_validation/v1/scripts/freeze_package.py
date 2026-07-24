@@ -3,19 +3,20 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
-from validate_annotation_packet import validate_package
+PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+if str(PACKAGE_ROOT) not in sys.path:
+    sys.path.insert(0, str(PACKAGE_ROOT))
+
+from checksum_policy import sha256_file  # noqa: E402
+from validate_annotation_packet import validate_package  # noqa: E402
 
 
 FIXED_TIME = "2026-07-22T00:00:00+08:00"
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def write_json(path: Path, value: Any) -> None:
@@ -40,6 +41,7 @@ def freeze(package_root: Path) -> dict[str, Any]:
         package_root / "annotation_form_annotator_a.xlsx",
         package_root / "annotation_form_annotator_b.xlsx",
         package_root / "adjudication_protocol.md",
+        package_root / "checksum_policy.py",
     ]
     required.extend(
         sorted(
@@ -52,7 +54,7 @@ def freeze(package_root: Path) -> dict[str, Any]:
     if missing:
         raise FileNotFoundError(f"missing freeze targets: {missing}")
     checksums = {
-        item.relative_to(package_root).as_posix(): sha256(item) for item in required
+        item.relative_to(package_root).as_posix(): sha256_file(item) for item in required
     }
     write_json(
         package_root / "checksums.json",
@@ -72,10 +74,10 @@ def freeze(package_root: Path) -> dict[str, Any]:
         "mode_counts": sampling["mode_distribution"],
         "selection_seed": sampling["selection_seed"],
         "case_ids_sha256": sampling["selected_case_ids_hash"],
-        "packet_a_sha256": sha256(package_root / "blind_packet_annotator_a.jsonl"),
-        "packet_b_sha256": sha256(package_root / "blind_packet_annotator_b.jsonl"),
-        "schema_sha256": sha256(package_root / "annotation_schema.json"),
-        "guideline_sha256": sha256(package_root / "annotation_guideline.md"),
+        "packet_a_sha256": sha256_file(package_root / "blind_packet_annotator_a.jsonl"),
+        "packet_b_sha256": sha256_file(package_root / "blind_packet_annotator_b.jsonl"),
+        "schema_sha256": sha256_file(package_root / "annotation_schema.json"),
+        "guideline_sha256": sha256_file(package_root / "annotation_guideline.md"),
         "gold_leakage_check": validation["gold_leakage_findings"] == 0,
         "prediction_leakage_check": validation["prediction_leakage_findings"] == 0,
         "method_identity_leakage_check": validation[
