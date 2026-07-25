@@ -1,0 +1,83 @@
+schema_version: a_cham_cccs_v1
+research_object:
+  name: Context-Closed Certified Continuation Separators
+  abbreviation: A-CHAM-CCCS
+central_algorithm: Context-Fibred Open-Product Quotient Synthesis
+open_semantics: U_S = A_S^ctx || C_S^beta
+state_tuple:
+  - context_state
+  - resource_state
+  - certificate_class
+source_language:
+  name: L_Ctx^FRPC
+  features:
+    - public_policy_request
+    - legal_environment_input
+    - uncontrollable_outcome
+    - Repair
+    - Abort
+    - Close
+    - typed_authority_token
+    - evidence_receipt
+    - reservation_handle
+    - audit_observation
+    - linear_resource_consumption
+    - finite_control_memory
+    - explicit_quiescence
+certificate_language:
+  name: L_CertRep
+  finite_feature_extractor: true
+  joint_history_proof_relations:
+    - proof_refers_to_generation
+    - receipt_matches_grant
+    - proof_uses_snapshot
+    - handle_matches_occurrence
+    - audit_witness_matches_anchor
+    - authority_matches_reservation
+central_properties:
+  - CONTEXTUAL_BEHAVIOURAL_EXACTNESS
+  - CONTEXT_PRESERVING_TRANSITION_EXACTNESS
+  - DSL_RELATIVE_UNIVERSAL_RELEASE_EXACTNESS
+  - CONTEXT_FIBRED_CROSS_LAYER_COHERENCE
+non_degeneracy_obligations:
+  - PROPER_CUT_SYMBOLIC_SEPARATION
+theorem_status_vocabulary:
+  - NOT_IMPLEMENTED
+  - IMPLEMENTED_UNVERIFIED
+  - EXHAUSTIVELY_CHECKED_BOUNDED
+  - MANUALLY_PROVED
+  - MECHANISED_PROOF
+  - REFUTED
+theorem_targets:
+  CONTEXTUAL_BEHAVIOURAL_EXACTNESS: NOT_IMPLEMENTED
+  CONTEXT_PRESERVING_TRANSITION_EXACTNESS: NOT_IMPLEMENTED
+  DSL_RELATIVE_UNIVERSAL_RELEASE_EXACTNESS: NOT_IMPLEMENTED
+  CONTEXT_FIBRED_CROSS_LAYER_COHERENCE: NOT_IMPLEMENTED
+  PROPER_CUT_SYMBOLIC_SEPARATION: NOT_IMPLEMENTED
+  CERTIFICATE_FEATURE_ADEQUACY: NOT_IMPLEMENTED
+  STRATEGY_UNION_REACHABILITY_COLLAPSE: NOT_IMPLEMENTED
+  SOURCE_ARENA_BIDIRECTIONAL_REALISABILITY: NOT_IMPLEMENTED
+scope_boundary:
+  bounded_checks_are_not_proofs: true
+  hash_is_not_signature: true
+  oracle_is_not_strategy_equivalence: true
+  gold_must_be_independent_of_methods: true
+runtime_boundary:
+  real_world_execution_allowed: false
+  allow_persist: false
+  allow_network: false
+  llm_calls: false
+legacy_lines:
+  - id: A-CHAM
+    implementation_fidelity: HEURISTIC_ADAPTER
+    formal_algorithm_reproduction: false
+    paper_baseline_eligible: false
+  - id: PCF-v13
+    implementation_fidelity: LEGACY_RESEARCH_BASELINE
+    formal_algorithm_reproduction: false
+    paper_baseline_eligible: false
+  - id: DAP-Bench-v1
+    implementation_fidelity: LEGACY_BENCHMARK
+    formal_algorithm_reproduction: false
+    paper_baseline_eligible: false
+

@@ -38,6 +38,7 @@ dev = [
   "pytest-cov>=5,<7",
   "ruff>=0.15,<1",
 ]
+a_cham_research = []
 vision_model = [
   "ultralytics>=8,<9",
 ]

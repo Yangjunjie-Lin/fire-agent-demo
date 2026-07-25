@@ -12,6 +12,11 @@ evidence，现实世界自动执行始终关闭。
 
 本项目不训练或微调基础大语言模型。只有 Agent Brain 允许调用 LLM；其余阶段均采用确定性逻辑并保持 fail-closed。
 
+DAP-Bench v1 中名为 `A-CHAM` 的方法和 PCF v13 包均保留为旧研究线，不能视为冻结
+CCCS 理论的实现。隔离的 **Context-Fibred Open-Product Quotient Synthesis**
+有界 reference slice 位于 `src/fire_agent_demo/research/a_cham_cccs/`；当前范围和禁止性声明见
+[`docs/research/a_cham_cccs/00_repository_gap_audit.md`](docs/research/a_cham_cccs/00_repository_gap_audit.md)。
+
 确定性的 `situation_summary` 是 Safety Checker 与 HITL 使用的权威结构化态势。LLM 可以生成受限的 `llm_situation_assessment`，但不得覆盖或重新定义场景事实、风险等级、路由结果或动态状态。Stage Contract 会在最终释放前独立复核 mandatory actions、blocks 与 confirmations。
 
 ## 架构

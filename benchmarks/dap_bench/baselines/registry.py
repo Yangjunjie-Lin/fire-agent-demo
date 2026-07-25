@@ -236,6 +236,35 @@ BASELINE_REGISTRY: dict[str, dict[str, Any]] = {
     "A-CHAM": {"implementation_status": "IMPLEMENTED_DETERMINISTIC", "source_reference": "Prompt 1-9 frozen implementation adapter", "capability": "ACTAH/invalidation/mode/repair/reverification", "adapter": "public contract only", "config": {"real_world_execution_allowed": False, "allow_persist": False}, "fairness": "same public input/verifier", "known_limitation": "formal generator remains independent"},
 }
 
+# DAP-Bench v1 is frozen legacy evidence.  These flags make the distinction
+# machine-readable without changing historical method IDs or released Gold.
+_LEGACY_HEURISTIC_METHODS = frozenset(
+    {
+        "Prompt-only LLM",
+        "Full LLM Replanning",
+        "Threshold Router",
+        "Classical Plan Repair",
+        "Generic ATMS/TMS",
+        "PRIAR-style",
+        "Policy Trajectory Guard",
+        "Verification-Aware Planner",
+        "Dynamic Assurance Case",
+        "A-CHAM",
+    }
+)
+for _method_id, _metadata in BASELINE_REGISTRY.items():
+    _metadata.update(
+        {
+            "paper_baseline_eligible": False,
+            "formal_algorithm_reproduction": False,
+            "implementation_fidelity": (
+                "HEURISTIC_ADAPTER"
+                if _method_id in _LEGACY_HEURISTIC_METHODS
+                else "LEGACY_BASELINE"
+            ),
+        }
+    )
+
 _METHOD_TYPES = {
     "Prompt-only LLM": PromptOnlyLLM,
     "Full LLM Replanning": FullLLMReplanning,

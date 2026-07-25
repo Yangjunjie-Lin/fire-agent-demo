@@ -148,6 +148,16 @@ def test_all_eleven_methods_have_unified_gold_blind_output(instance):
         assert isinstance(prediction, DAPBenchPrediction)
 
 
+def test_legacy_methods_cannot_masquerade_as_cccs_paper_baselines():
+    for method_id, metadata in BASELINE_REGISTRY.items():
+        assert metadata["paper_baseline_eligible"] is False, method_id
+        assert metadata["formal_algorithm_reproduction"] is False, method_id
+        assert metadata["implementation_fidelity"] in {
+            "HEURISTIC_ADAPTER",
+            "LEGACY_BASELINE",
+        }
+
+
 def test_ablation_registry_is_frozen_and_conditional_na(instance):
     assert tuple(ABLATION_REGISTRY) == tuple(f"A{index}" for index in range(1, 15))
     assert predict_ablation("A13", instance.method_view()) is None

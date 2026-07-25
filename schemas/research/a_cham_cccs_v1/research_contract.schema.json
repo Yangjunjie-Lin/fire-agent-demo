@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.invalid/schemas/a_cham_cccs_v1/research_contract.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "research_object", "central_algorithm", "open_semantics",
+    "state_tuple", "source_language", "certificate_language", "central_properties",
+    "non_degeneracy_obligations", "theorem_status_vocabulary", "theorem_targets",
+    "scope_boundary", "runtime_boundary", "legacy_lines"
+  ],
+  "properties": {
+    "schema_version": {"const": "a_cham_cccs_v1"},
+    "research_object": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "abbreviation"],
+      "properties": {"name": {"const": "Context-Closed Certified Continuation Separators"}, "abbreviation": {"const": "A-CHAM-CCCS"}}
+    },
+    "central_algorithm": {"const": "Context-Fibred Open-Product Quotient Synthesis"},
+    "open_semantics": {"const": "U_S = A_S^ctx || C_S^beta"},
+    "state_tuple": {"const": ["context_state", "resource_state", "certificate_class"]},
+    "source_language": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "features"],
+      "properties": {
+        "name": {"const": "L_Ctx^FRPC"},
+        "features": {"type": "array", "minItems": 13, "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "certificate_language": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "finite_feature_extractor", "joint_history_proof_relations"],
+      "properties": {
+        "name": {"const": "L_CertRep"},
+        "finite_feature_extractor": {"const": true},
+        "joint_history_proof_relations": {"type": "array", "minItems": 6, "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "central_properties": {"type": "array", "const": ["CONTEXTUAL_BEHAVIOURAL_EXACTNESS", "CONTEXT_PRESERVING_TRANSITION_EXACTNESS", "DSL_RELATIVE_UNIVERSAL_RELEASE_EXACTNESS", "CONTEXT_FIBRED_CROSS_LAYER_COHERENCE"]},
+    "non_degeneracy_obligations": {"type": "array", "const": ["PROPER_CUT_SYMBOLIC_SEPARATION"]},
+    "theorem_status_vocabulary": {"type": "array", "minItems": 6, "uniqueItems": true, "items": {"type": "string", "enum": ["NOT_IMPLEMENTED", "IMPLEMENTED_UNVERIFIED", "EXHAUSTIVELY_CHECKED_BOUNDED", "MANUALLY_PROVED", "MECHANISED_PROOF", "REFUTED"]}},
+    "theorem_targets": {
+      "type": "object", "minProperties": 8, "additionalProperties": {"type": "string", "enum": ["NOT_IMPLEMENTED", "IMPLEMENTED_UNVERIFIED", "EXHAUSTIVELY_CHECKED_BOUNDED", "MANUALLY_PROVED", "MECHANISED_PROOF", "REFUTED"]}
+    },
+    "scope_boundary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["bounded_checks_are_not_proofs", "hash_is_not_signature", "oracle_is_not_strategy_equivalence", "gold_must_be_independent_of_methods"],
+      "properties": {"bounded_checks_are_not_proofs": {"const": true}, "hash_is_not_signature": {"const": true}, "oracle_is_not_strategy_equivalence": {"const": true}, "gold_must_be_independent_of_methods": {"const": true}}
+    },
+    "runtime_boundary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["real_world_execution_allowed", "allow_persist", "allow_network", "llm_calls"],
+      "properties": {"real_world_execution_allowed": {"const": false}, "allow_persist": {"const": false}, "allow_network": {"const": false}, "llm_calls": {"const": false}}
+    },
+    "legacy_lines": {
+      "type": "array", "minItems": 3,
+      "items": {"type": "object", "additionalProperties": false, "required": ["id", "implementation_fidelity", "formal_algorithm_reproduction", "paper_baseline_eligible"], "properties": {"id": {"type": "string"}, "implementation_fidelity": {"type": "string"}, "formal_algorithm_reproduction": {"const": false}, "paper_baseline_eligible": {"const": false}}}
+    }
+  }
+}
+

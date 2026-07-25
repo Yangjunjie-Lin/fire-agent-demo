@@ -1,0 +1,52 @@
+name: A-CHAM CCCS Reference
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENAI_API_KEY: ""
+  LLM_API_KEY: ""
+  FIRE_AGENT_ALLOW_NETWORK: "0"
+  FIRE_AGENT_REAL_WORLD_EXECUTION_ALLOWED: "0"
+  FIRE_AGENT_ALLOW_PERSIST: "0"
+
+jobs:
+  reference:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e ".[dev,a_cham_research]"
+      - name: Frozen contract
+        run: python scripts/research/a_cham_cccs/validate_contract.py
+      - name: Static checks
+        run: >-
+          ruff check
+          src/fire_agent_demo/research/a_cham_cccs
+          scripts/research/a_cham_cccs
+          tests/research/a_cham_cccs
+      - name: Compile
+        run: >-
+          python -m compileall -q
+          src/fire_agent_demo/research/a_cham_cccs
+          scripts/research/a_cham_cccs
+          tests/research/a_cham_cccs
+      - name: Bounded theorem and counterexample checks
+        run: pytest -q tests/research/a_cham_cccs
+      - name: Legacy runtime non-interference regression
+        run: pytest -q tests/assurance/pcf/test_shadow_noninterference.py tests/dap_bench
+      - name: No tracked mutation
+        run: git diff --exit-code
+

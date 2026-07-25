@@ -1,0 +1,45 @@
+"""Closed vocabularies used by the CCCS vertical semantic slice."""
+
+from enum import Enum
+
+
+class ValueEnum(str, Enum):
+    def __str__(self) -> str:
+        return self.value
+
+
+class Owner(ValueEnum):
+    POLICY = "POLICY"
+    ENVIRONMENT_ASSUMPTION = "ENVIRONMENT_ASSUMPTION"
+    UNCONTROLLABLE_OUTCOME = "UNCONTROLLABLE_OUTCOME"
+    SYSTEM = "SYSTEM"
+
+
+class MoveKind(ValueEnum):
+    PUBLIC_POLICY_REQUEST = "PUBLIC_POLICY_REQUEST"
+    LEGAL_ENVIRONMENT_INPUT = "LEGAL_ENVIRONMENT_INPUT"
+    UNCONTROLLABLE_OUTCOME = "UNCONTROLLABLE_OUTCOME"
+    REPAIR = "REPAIR"
+    ABORT = "ABORT"
+    CLOSE = "CLOSE"
+    QUIESCENCE = "QUIESCENCE"
+
+
+class ResourceKind(ValueEnum):
+    AUTHORITY_TOKEN = "AUTHORITY_TOKEN"
+    EVIDENCE_RECEIPT = "EVIDENCE_RECEIPT"
+    RESERVATION_HANDLE = "RESERVATION_HANDLE"
+    AUDIT_OBSERVATION = "AUDIT_OBSERVATION"
+
+
+class TheoremStatus(ValueEnum):
+    NOT_IMPLEMENTED = "NOT_IMPLEMENTED"
+    IMPLEMENTED_UNVERIFIED = "IMPLEMENTED_UNVERIFIED"
+    EXHAUSTIVELY_CHECKED_BOUNDED = "EXHAUSTIVELY_CHECKED_BOUNDED"
+    MANUALLY_PROVED = "MANUALLY_PROVED"
+    MECHANISED_PROOF = "MECHANISED_PROOF"
+    REFUTED = "REFUTED"
+
+
+__all__ = ["MoveKind", "Owner", "ResourceKind", "TheoremStatus", "ValueEnum"]
+
