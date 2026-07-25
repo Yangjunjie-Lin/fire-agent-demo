@@ -16,6 +16,11 @@ from ..context.syntax import ContextProgram
 from ..open_product.reachability import reachable_transitions, universal_reachability
 from ..open_product.transitions import build_open_product
 from .exhaustive import ExhaustiveGlobalOracle
+from .observation_projection import (
+    project_concrete_configuration,
+    project_concrete_transition,
+)
+from .reference_projection import project_reference_state, project_reference_transition
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,17 +60,26 @@ def compare_reference_to_oracle(
         programs=programs,
         initial_certificate=initial_certificate,
         rules=rules,
-        feature_program=feature_program,
     ).run()
+    oracle_states = frozenset(
+        project_concrete_configuration(item)
+        for item in oracle.concrete_states
+    )
+    oracle_edges = frozenset(
+        project_concrete_transition(item)
+        for item in oracle.concrete_transitions
+    )
+    reference_states = frozenset(project_reference_state(item) for item in reference_states)
+    reference_edges = frozenset(project_reference_transition(item) for item in reference_edges)
     return DifferentialReport(
         reference_state_count=len(reference_states),
-        oracle_state_count=len(oracle.projected_states),
+        oracle_state_count=len(oracle_states),
         reference_transition_count=len(reference_edges),
-        oracle_transition_count=len(oracle.projected_transitions),
-        missing_states=len(oracle.projected_states - reference_states),
-        extra_states=len(reference_states - oracle.projected_states),
-        missing_transitions=len(oracle.projected_transitions - reference_edges),
-        extra_transitions=len(reference_edges - oracle.projected_transitions),
+        oracle_transition_count=len(oracle_edges),
+        missing_states=len(oracle_states - reference_states),
+        extra_states=len(reference_states - oracle_states),
+        missing_transitions=len(oracle_edges - reference_edges),
+        extra_transitions=len(reference_edges - oracle_edges),
     )
 
 

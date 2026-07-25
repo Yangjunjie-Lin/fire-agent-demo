@@ -1,7 +1,7 @@
 - claim_id: CLAIM_CONTEXT_COMPILATION_SOUNDNESS
   claim_text: Source-context executions and compiled arena executions agree on bounded finite contexts.
   scope: bounded finite L_Ctx^FRPC programs
-  theorem_target: CONTEXTUAL_BEHAVIOURAL_EXACTNESS
+  theorem_target: SOURCE_ARENA_BIDIRECTIONAL_REALISABILITY
   implementation_module: src/fire_agent_demo/research/a_cham_cccs/context
   test_ids:
     - test_source_execution_equals_compiled_arena_execution
@@ -14,7 +14,7 @@
 - claim_id: CLAIM_FEATURE_ADEQUACY
   claim_text: The restricted joint history-proof feature extractor commutes with checked certificate moves on finite fixtures.
   scope: bounded L_CertRep fixtures and declared transition rules
-  theorem_target: CONTEXTUAL_BEHAVIOURAL_EXACTNESS
+  theorem_target: CERTIFICATE_FEATURE_ADEQUACY
   implementation_module: src/fire_agent_demo/research/a_cham_cccs/certificate
   test_ids:
     - test_concrete_and_feature_transition_systems_are_adequate
@@ -27,7 +27,7 @@
 - claim_id: CLAIM_OPEN_PRODUCT_ORACLE_EXACTNESS
   claim_text: The reference open-product construction matches an independent exhaustive source oracle on the bounded fixture family.
   scope: finite source contexts and concrete certificates
-  theorem_target: CONTEXT_PRESERVING_TRANSITION_EXACTNESS
+  theorem_target: STRATEGY_UNION_REACHABILITY_COLLAPSE
   implementation_module: src/fire_agent_demo/research/a_cham_cccs/open_product
   test_ids:
     - test_strategy_union_fixed_point_matches_bounded_source_context_union
@@ -42,7 +42,7 @@
 - claim_id: CLAIM_LINEAR_STRATEGY_REALISABILITY
   claim_text: The source type checker rejects stale generations and duplicate linear consumption across a declared fork group.
   scope: bounded finite resource strategies
-  theorem_target: CONTEXT_FIBRED_CROSS_LAYER_COHERENCE
+  theorem_target: SOURCE_ARENA_BIDIRECTIONAL_REALISABILITY
   implementation_module: src/fire_agent_demo/research/a_cham_cccs/context/type_system.py
   test_ids:
     - test_stale_generation_and_post_close_reuse_fail_whole_strategy_check
@@ -53,4 +53,17 @@
   limitations:
     - no general strategy synthesis
     - conservative explicit fork-group discipline
-
+- claim_id: CLAIM_CONTEXTUAL_BEHAVIOURAL_BOUNDED_AGREEMENT
+  claim_text: Owner-indexed CART and independently generated bounded source-context testing agree on the finite generated semantic suite.
+  scope: bounded finite contexts and generated finite semantic instances only
+  theorem_target: CONTEXTUAL_BEHAVIOURAL_EXACTNESS
+  implementation_module: src/fire_agent_demo/research/a_cham_cccs/behavioural
+  test_ids:
+    - test_cart_and_independent_bounded_source_context_testing_agree
+    - test_behavioural_small_is_source_oracle_gold_blind_and_zero_tolerance
+  artifact_paths:
+    - artifacts/a_cham_cccs_v1/batch_2_implementation_report.md
+  current_status: EXHAUSTIVELY_CHECKED_BOUNDED
+  limitations:
+    - no full-abstraction theorem
+    - source context enumeration is bounded

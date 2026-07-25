@@ -31,22 +31,37 @@ jobs:
       - run: python -m pip install -e ".[dev,a_cham_research]"
       - name: Frozen contract
         run: python scripts/research/a_cham_cccs/validate_contract.py
+      - name: Theorem evidence registry
+        run: python scripts/research/a_cham_cccs/validate_theorem_evidence.py
       - name: Static checks
         run: >-
           ruff check
           src/fire_agent_demo/research/a_cham_cccs
+          benchmarks/a_cham_cccs_v1
           scripts/research/a_cham_cccs
           tests/research/a_cham_cccs
       - name: Compile
         run: >-
           python -m compileall -q
           src/fire_agent_demo/research/a_cham_cccs
+          benchmarks/a_cham_cccs_v1
           scripts/research/a_cham_cccs
           tests/research/a_cham_cccs
-      - name: Bounded theorem and counterexample checks
+      - name: Batch 1 and Batch 2 semantic checks
         run: pytest -q tests/research/a_cham_cccs
+      - name: Batch 1 oracle/reference regression
+        run: >-
+          python -m benchmarks.a_cham_cccs_v1.runners.run
+          --config correctness_small
+          --method A-CHAM-CCCS-Oracle
+          --method A-CHAM-CCCS-Reference
+      - name: CART source-context differential regression
+        run: >-
+          python -m benchmarks.a_cham_cccs_v1.runners.run
+          --config behavioural_small
+          --method A-CHAM-CCCS-CART
+          --method A-CHAM-CCCS-Context-Testing-Oracle
       - name: Legacy runtime non-interference regression
         run: pytest -q tests/assurance/pcf/test_shadow_noninterference.py tests/dap_bench
       - name: No tracked mutation
         run: git diff --exit-code
-

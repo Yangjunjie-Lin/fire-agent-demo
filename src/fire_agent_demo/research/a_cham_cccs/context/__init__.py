@@ -2,7 +2,11 @@
 
 from .arena import ArenaState, ArenaTransition, ContextArena, ResourceCell
 from .compiler import compile_context
-from .realisability import TypedFiniteArenaStrategy, realise_arena_strategy
+from .realisability import (
+    StrategyChoiceKey,
+    TypedFiniteArenaStrategy,
+    realise_arena_strategy,
+)
 from .syntax import (
     ContextControlState,
     ContextProgram,
@@ -22,9 +26,9 @@ __all__ = [
     "ResourceCell",
     "ResourceDeclaration",
     "ResourceRef",
+    "StrategyChoiceKey",
     "TypedFiniteArenaStrategy",
     "check_context_program",
     "compile_context",
     "realise_arena_strategy",
 ]
-

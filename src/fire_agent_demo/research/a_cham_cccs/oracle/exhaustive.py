@@ -5,11 +5,6 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 
-from ..certificate.features import (
-    DEFAULT_FEATURE_PROGRAM,
-    CertificateFeatureProgram,
-    extract_certificate_features,
-)
 from ..certificate.grammar import ConcreteCertificate
 from ..certificate.transitions import (
     CertificateTransitionRule,
@@ -19,13 +14,8 @@ from ..certificate.transitions import (
 from ..context.strategies import SourceConfiguration, source_successors
 from ..context.syntax import ContextProgram
 from ..context.type_system import check_context_program, initial_resource_state
-from ..contracts import EdgeKey
+from ..contracts import EdgeKey, MovePayload
 from ..errors import OpenProductError
-from ..open_product.model import (
-    ContextStateKey,
-    OpenProductState,
-    OpenProductTransition,
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,10 +25,19 @@ class OracleConfiguration:
 
 
 @dataclass(frozen=True, slots=True)
+class ConcreteTransition:
+    source: OracleConfiguration
+    target: OracleConfiguration
+    edge_key: EdgeKey
+    payload: MovePayload
+    context_transition_id: str
+    certificate_rule_id: str
+
+
+@dataclass(frozen=True, slots=True)
 class OracleResult:
     concrete_states: frozenset[OracleConfiguration]
-    projected_states: frozenset[OpenProductState]
-    projected_transitions: frozenset[OpenProductTransition]
+    concrete_transitions: frozenset[ConcreteTransition]
 
 
 class ExhaustiveGlobalOracle:
@@ -50,12 +49,10 @@ class ExhaustiveGlobalOracle:
         programs: tuple[ContextProgram, ...],
         initial_certificate: ConcreteCertificate,
         rules: tuple[CertificateTransitionRule, ...],
-        feature_program: CertificateFeatureProgram = DEFAULT_FEATURE_PROGRAM,
     ) -> None:
         self.programs = programs
         self.initial_certificate = initial_certificate
         self.rules = rules
-        self.feature_program = feature_program
 
     def run(self) -> OracleResult:
         for program in self.programs:
@@ -81,7 +78,7 @@ class ExhaustiveGlobalOracle:
         }
         queue = deque(initial)
         concrete_states = set(initial)
-        projected_edges = set()
+        concrete_edges = set()
         while queue:
             configuration = queue.popleft()
             program = program_map[configuration.source.context_id]
@@ -109,12 +106,10 @@ class ExhaustiveGlobalOracle:
                     configuration.certificate, rule, transition.payload
                 )
                 target = OracleConfiguration(source_step.target, target_certificate)
-                source_projection = self._project(configuration)
-                target_projection = self._project(target)
-                projected_edges.add(
-                    OpenProductTransition(
-                        source=source_projection,
-                        target=target_projection,
+                concrete_edges.add(
+                    ConcreteTransition(
+                        source=configuration,
+                        target=target,
                         edge_key=edge_key,
                         payload=transition.payload,
                         context_transition_id=transition.transition_id,
@@ -126,21 +121,57 @@ class ExhaustiveGlobalOracle:
                     queue.append(target)
         return OracleResult(
             concrete_states=frozenset(concrete_states),
-            projected_states=frozenset(self._project(item) for item in concrete_states),
-            projected_transitions=frozenset(projected_edges),
-        )
-
-    def _project(self, configuration: OracleConfiguration) -> OpenProductState:
-        return OpenProductState(
-            context_state=ContextStateKey(
-                configuration.source.context_id, configuration.source.control_state
-            ),
-            resource_state=configuration.source.resources,
-            certificate_class=extract_certificate_features(
-                configuration.certificate, self.feature_program
-            ),
+            concrete_transitions=frozenset(concrete_edges),
         )
 
 
-__all__ = ["ExhaustiveGlobalOracle", "OracleConfiguration", "OracleResult"]
+def concrete_successors(
+    *,
+    program_map: dict[str, ContextProgram],
+    rule_map: dict[EdgeKey, CertificateTransitionRule],
+    configuration: OracleConfiguration,
+) -> tuple[ConcreteTransition, ...]:
+    """One direct concrete-source step, shared by the contextual oracle only."""
 
+    program = program_map[configuration.source.context_id]
+    edges = []
+    for source_step in source_successors(program, configuration.source):
+        transition = source_step.transition
+        edge_key = EdgeKey(
+            owner=transition.owner,
+            phase=transition.phase,
+            move_schema=transition.move_kind,
+            outcome_class=transition.outcome_class,
+            public_observation=transition.public_observation,
+            normative_effect_type=transition.normative_effect_type,
+            target_type=transition.target_type,
+        )
+        rule = rule_map.get(edge_key)
+        if rule is None or not concrete_rule_applicable(
+            configuration.certificate, rule, transition.payload
+        ):
+            continue
+        target = OracleConfiguration(
+            source=source_step.target,
+            certificate=apply_concrete_rule(configuration.certificate, rule, transition.payload),
+        )
+        edges.append(
+            ConcreteTransition(
+                source=configuration,
+                target=target,
+                edge_key=edge_key,
+                payload=transition.payload,
+                context_transition_id=transition.transition_id,
+                certificate_rule_id=rule.rule_id,
+            )
+        )
+    return tuple(sorted(edges, key=lambda item: (item.context_transition_id, repr(item.target))))
+
+
+__all__ = [
+    "ConcreteTransition",
+    "concrete_successors",
+    "ExhaustiveGlobalOracle",
+    "OracleConfiguration",
+    "OracleResult",
+]

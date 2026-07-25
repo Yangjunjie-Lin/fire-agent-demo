@@ -1,0 +1,28 @@
+schema_version: a_cham_cccs_semantic_small_v1
+seed: 20260725
+instance_count: 100
+retry_on_failure: false
+expected_total_reachable_states: 720
+expected_total_concrete_transitions: 690
+scenarios:
+  - single_context
+  - policy_branching
+  - environment_branching
+  - uncontrollable_branching
+  - quiescence
+  - same_label_different_edge_key
+  - multiple_incompatible_contexts
+  - encoding_variant
+  - resource_regeneration
+  - stale_generation_negative_fixture
+controlled_fields:
+  - number_of_context_states
+  - number_of_certificate_states
+  - resource_count
+  - owner_alternation_depth
+  - branching_factor
+  - quiescence
+  - authority_generations
+  - evidence_generations
+  - handle_lifecycle
+  - context_count
