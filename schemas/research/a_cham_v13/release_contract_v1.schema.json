@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.invalid/schemas/research/a_cham_v13/release_contract_v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_id", "release_episode_id", "parent_episode_id", "mission_contract", "fallback_contract", "environment_assumptions", "dispatch_token_version", "episode_status", "handoff_status", "started_at", "closed_at", "schema_version"],
+  "properties": {
+    "contract_id": {"$ref": "#/$defs/id"},
+    "release_episode_id": {"$ref": "#/$defs/id"},
+    "parent_episode_id": {"$ref": "#/$defs/optionalId"},
+    "mission_contract": {"type": "object"},
+    "fallback_contract": {"type": "object"},
+    "environment_assumptions": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "dispatch_token_version": {"$ref": "#/$defs/id"},
+    "episode_status": {"enum": ["UNKNOWN", "OPEN", "CLOSED", "ABORTED"]},
+    "handoff_status": {"enum": ["UNKNOWN", "NONE", "PENDING", "COMPLETE"]},
+    "started_at": {"type": "string", "format": "date-time"},
+    "closed_at": {"type": ["string", "null"], "format": "date-time"},
+    "schema_version": {"const": "a-cham-v13-release-contract-v1"}
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1},
+    "optionalId": {"type": ["string", "null"], "minLength": 1}
+  }
+}

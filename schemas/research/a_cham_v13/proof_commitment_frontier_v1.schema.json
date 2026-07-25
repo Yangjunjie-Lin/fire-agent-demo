@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.invalid/schemas/research/a_cham_v13/proof_commitment_frontier_v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pcf_id", "observable_state_projection", "residual_plan_projection", "relevant_commitments", "relevant_proof_subgraph", "release_contract_projection", "environment_interface", "canonicalization_version", "canonical_form", "canonical_hash", "frontier_selection_provenance", "schema_version"],
+  "properties": {
+    "pcf_id": {"$ref": "#/$defs/id"},
+    "observable_state_projection": {"type": "object", "not": {"anyOf": [{"required": ["audit_log"]}, {"required": ["audit_entries"]}, {"required": ["audit_payload"]}, {"required": ["append_only_log"]}]}},
+    "residual_plan_projection": {"type": "object", "not": {"anyOf": [{"required": ["audit_log"]}, {"required": ["audit_entries"]}, {"required": ["audit_payload"]}, {"required": ["append_only_log"]}]}},
+    "relevant_commitments": {"type": "array", "items": {"allOf": [{"$ref": "proof_commitment_v1.schema.json"}, {"properties": {"lifecycle": {"enum": ["MUTABLE", "BOUND", "CONSUMED", "DISCHARGED"]}}}]}},
+    "relevant_proof_subgraph": {"$ref": "full_certification_history_v1.schema.json#/$defs/proofGraph"},
+    "release_contract_projection": {"type": "object", "not": {"anyOf": [{"required": ["audit_log"]}, {"required": ["audit_entries"]}, {"required": ["audit_payload"]}, {"required": ["append_only_log"]}]}},
+    "environment_interface": {"$ref": "full_certification_history_v1.schema.json#/$defs/environmentInterface"},
+    "canonicalization_version": {"const": "pcf-canonical-v1"},
+    "canonical_form": {"type": "object", "minProperties": 1},
+    "canonical_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "frontier_selection_provenance": {"$ref": "#/$defs/selection"},
+    "schema_version": {"const": "a-cham-v13-proof-commitment-frontier-v1"}
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1},
+    "idArray": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "selection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source", "specification_id", "selected_commitment_ids", "selected_proof_node_ids", "rationale"],
+      "properties": {
+        "source": {"enum": ["EXPLICIT_FIXTURE", "MANUAL_RESEARCH_SPEC", "SHADOW_UNTRUSTED"]},
+        "specification_id": {"$ref": "#/$defs/id"},
+        "selected_commitment_ids": {"$ref": "#/$defs/idArray"},
+        "selected_proof_node_ids": {"$ref": "#/$defs/idArray"},
+        "rationale": {"$ref": "#/$defs/id"}
+      }
+    }
+  }
+}

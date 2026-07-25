@@ -24,11 +24,11 @@ CHECKPOINT_FILE_EXPECTED = {
     "judge_config_redacted.json": "7a2d1d64f9199fed4ec16e3c29b10ab8afb71e13b74684fa3780eb1292cfbcfb",
     "main_git_state.json": "f263a96ee3283b49253c285fafab286b593b2b3f5738bb21a0fc0945ae710ae6",
     "method_registry_snapshot.json": "91ce3283ab28f9e41d098922d4ee6383b9e68b47195f1b985e7b66dbb8dd58b8",
-    "fireagent_full_a_cham.jsonl": "a8e4d0fd71402c1aaaa69a61dbe6094e7af23b3ab60111cffd10640b35d767c2",
+    "predictions/fireagent_full_a_cham.jsonl": "a8e4d0fd71402c1aaaa69a61dbe6094e7af23b3ab60111cffd10640b35d767c2",
     "resource_manifest.json": "0403c6d50eba2801de08081ae63da9bbbfe4d0a5e652f2cc42edaa72fe458ac6",
 }
 TEXT_SUFFIXES = frozenset(
-    {".csv", ".json", ".jsonl", ".md", ".py", ".txt", ".yaml", ".yml"}
+    {".csv", ".json", ".jsonl", ".md", ".mjs", ".py", ".txt", ".yaml", ".yml"}
 )
 
 

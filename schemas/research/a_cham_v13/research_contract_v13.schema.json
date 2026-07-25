@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.invalid/schemas/research/a_cham_v13/research_contract_v13.schema.json",
+  "title": "A-CHAM v13 Research Contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["research_object", "central_question", "source_semantics", "target_abstraction", "history_components", "commitment_lifecycle", "frozen_assumptions", "theorem_targets", "kill_criteria"],
+  "properties": {
+    "research_object": {"$ref": "#/$defs/namedObject"},
+    "central_question": {
+      "type": "object", "additionalProperties": false, "required": ["description"],
+      "properties": {"description": {"type": "string", "minLength": 1}}
+    },
+    "source_semantics": {"$ref": "#/$defs/nameOnly"},
+    "target_abstraction": {"$ref": "#/$defs/nameOnly"},
+    "history_components": {
+      "type": "array", "uniqueItems": true, "minItems": 6,
+      "items": {"enum": ["observable_state", "residual_plan", "proof_derivation_dag", "commitment_lifecycle", "release_contract", "audit_log_reference"]}
+    },
+    "commitment_lifecycle": {
+      "type": "array", "uniqueItems": true, "minItems": 4,
+      "items": {"enum": ["MUTABLE", "BOUND", "CONSUMED", "DISCHARGED"]}
+    },
+    "frozen_assumptions": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "theorem_targets": {
+      "type": "object", "additionalProperties": false,
+      "required": ["full_abstraction", "impact_separating_necessity", "canonical_minimality", "snapshot_separation", "exponential_history_compression", "lineage_memory_lower_bound", "width_parameterization"],
+      "properties": {
+        "full_abstraction": {"$ref": "#/$defs/theorem"},
+        "impact_separating_necessity": {"$ref": "#/$defs/theorem"},
+        "canonical_minimality": {"$ref": "#/$defs/theorem"},
+        "snapshot_separation": {"$ref": "#/$defs/theorem"},
+        "exponential_history_compression": {"$ref": "#/$defs/theorem"},
+        "lineage_memory_lower_bound": {"$ref": "#/$defs/theorem"},
+        "width_parameterization": {"$ref": "#/$defs/theorem"}
+      }
+    },
+    "kill_criteria": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+  },
+  "$defs": {
+    "nameOnly": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {"name": {"type": "string", "minLength": 1}}},
+    "namedObject": {"type": "object", "additionalProperties": false, "required": ["name", "abbreviation"], "properties": {"name": {"type": "string", "minLength": 1}, "abbreviation": {"type": "string", "minLength": 1}}},
+    "theorem": {"type": "object", "additionalProperties": false, "required": ["status"], "properties": {"status": {"enum": ["TARGET_NOT_PROVED"]}}}
+  }
+}

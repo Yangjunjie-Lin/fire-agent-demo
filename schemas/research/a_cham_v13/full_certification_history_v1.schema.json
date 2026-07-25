@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.invalid/schemas/research/a_cham_v13/full_certification_history_v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["history_id", "current_observable_state", "residual_plan", "proof_derivation_graph", "proof_commitments", "release_contract", "current_release_episode", "audit_log_reference", "environment_interface", "history_version", "schema_version"],
+  "properties": {
+    "history_id": {"$ref": "#/$defs/id"},
+    "current_observable_state": {"type": "object"},
+    "residual_plan": {"$ref": "#/$defs/residualPlan"},
+    "proof_derivation_graph": {"$ref": "#/$defs/proofGraph"},
+    "proof_commitments": {"type": "array", "items": {"$ref": "proof_commitment_v1.schema.json"}},
+    "release_contract": {"oneOf": [{"$ref": "release_contract_v1.schema.json"}, {"type": "null"}]},
+    "current_release_episode": {"oneOf": [{"$ref": "#/$defs/releaseEpisode"}, {"type": "null"}]},
+    "audit_log_reference": {"$ref": "#/$defs/auditReference"},
+    "environment_interface": {"$ref": "#/$defs/environmentInterface"},
+    "history_version": {"type": "integer", "minimum": 1},
+    "schema_version": {"const": "a-cham-v13-full-certification-history-v1"}
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1},
+    "optionalId": {"type": ["string", "null"], "minLength": 1},
+    "idArray": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "step": {
+      "type": "object", "additionalProperties": false,
+      "required": ["step_id", "action_id", "ordinal", "status", "parameters", "predecessor_step_ids", "dependency_step_ids"],
+      "properties": {"step_id": {"$ref": "#/$defs/id"}, "action_id": {"$ref": "#/$defs/id"}, "ordinal": {"type": "integer", "minimum": 0}, "status": {"$ref": "#/$defs/id"}, "parameters": {"type": "object"}, "predecessor_step_ids": {"$ref": "#/$defs/idArray"}, "dependency_step_ids": {"$ref": "#/$defs/idArray"}}
+    },
+    "executed": {
+      "type": "object", "additionalProperties": false,
+      "required": ["step_id", "action_id", "future_relevance", "still_relevant_commitment_ids"],
+      "properties": {"step_id": {"$ref": "#/$defs/id"}, "action_id": {"$ref": "#/$defs/id"}, "future_relevance": {"$ref": "#/$defs/idArray"}, "still_relevant_commitment_ids": {"$ref": "#/$defs/idArray"}}
+    },
+    "causalLink": {
+      "type": "object", "additionalProperties": false,
+      "required": ["causal_link_id", "supporter_step_id", "consumer_step_id", "condition_id", "supporter_id"],
+      "properties": {"causal_link_id": {"$ref": "#/$defs/id"}, "supporter_step_id": {"$ref": "#/$defs/id"}, "consumer_step_id": {"$ref": "#/$defs/id"}, "condition_id": {"$ref": "#/$defs/id"}, "supporter_id": {"$ref": "#/$defs/id"}}
+    },
+    "assignment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["assignment_id", "supported_obligation_id", "supporter_id", "supporter_type", "source_id"],
+      "properties": {"assignment_id": {"$ref": "#/$defs/id"}, "supported_obligation_id": {"$ref": "#/$defs/id"}, "supporter_id": {"$ref": "#/$defs/id"}, "supporter_type": {"enum": ["PLAN_STEP", "PROOF_NODE", "EVIDENCE", "COMMITMENT"]}, "source_id": {"$ref": "#/$defs/optionalId"}}
+    },
+    "obligation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["obligation_id", "obligation_type", "subject_step_id", "required_commitment_ids", "deadline"],
+      "properties": {"obligation_id": {"$ref": "#/$defs/id"}, "obligation_type": {"enum": ["PRECONDITION", "SAFETY", "FALLBACK", "PROGRESS", "DEADLINE"]}, "subject_step_id": {"$ref": "#/$defs/optionalId"}, "required_commitment_ids": {"$ref": "#/$defs/idArray"}, "deadline": {"type": ["string", "null"], "format": "date-time"}}
+    },
+    "residualPlan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["plan_id", "plan_version_id", "release_episode_id", "remaining_steps", "executed_step_summary", "causal_links", "supporter_assignments", "open_preconditions", "open_safety_obligations", "fallback_obligations", "progress_obligations", "deadline_obligations"],
+      "properties": {
+        "plan_id": {"$ref": "#/$defs/id"}, "plan_version_id": {"$ref": "#/$defs/id"}, "release_episode_id": {"$ref": "#/$defs/optionalId"},
+        "remaining_steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
+        "executed_step_summary": {"type": "array", "items": {"$ref": "#/$defs/executed"}},
+        "causal_links": {"type": "array", "items": {"$ref": "#/$defs/causalLink"}},
+        "supporter_assignments": {"type": "array", "items": {"$ref": "#/$defs/assignment"}},
+        "open_preconditions": {"type": "array", "items": {"$ref": "#/$defs/obligation"}},
+        "open_safety_obligations": {"type": "array", "items": {"$ref": "#/$defs/obligation"}},
+        "fallback_obligations": {"type": "array", "items": {"$ref": "#/$defs/obligation"}},
+        "progress_obligations": {"type": "array", "items": {"$ref": "#/$defs/obligation"}},
+        "deadline_obligations": {"type": "array", "items": {"$ref": "#/$defs/obligation"}}
+      }
+    },
+    "proofDependency": {"type": "object", "additionalProperties": false, "required": ["dependency_type", "node_id"], "properties": {"dependency_type": {"enum": ["PREMISE", "SUPPORT", "AUTHORITY", "PROVENANCE"]}, "node_id": {"$ref": "#/$defs/id"}}},
+    "proofNode": {
+      "type": "object", "additionalProperties": false,
+      "required": ["node_id", "node_type", "subject_id", "dependencies", "supporter_ids", "source_ids", "authority_ids", "human_approval_ids", "release_episode_id", "local_variables", "payload"],
+      "properties": {"node_id": {"$ref": "#/$defs/id"}, "node_type": {"enum": ["ASSUMPTION", "FACT", "INFERENCE", "OBLIGATION", "CERTIFICATE", "RELEASE"]}, "subject_id": {"$ref": "#/$defs/id"}, "dependencies": {"type": "array", "items": {"$ref": "#/$defs/proofDependency"}}, "supporter_ids": {"$ref": "#/$defs/idArray"}, "source_ids": {"$ref": "#/$defs/idArray"}, "authority_ids": {"$ref": "#/$defs/idArray"}, "human_approval_ids": {"$ref": "#/$defs/idArray"}, "release_episode_id": {"$ref": "#/$defs/optionalId"}, "local_variables": {"$ref": "#/$defs/idArray"}, "payload": {"type": "object"}}
+    },
+    "proofGraph": {"type": "object", "additionalProperties": false, "required": ["graph_id", "nodes", "root_node_ids", "schema_version"], "properties": {"graph_id": {"$ref": "#/$defs/id"}, "nodes": {"type": "array", "items": {"$ref": "#/$defs/proofNode"}}, "root_node_ids": {"$ref": "#/$defs/idArray"}, "schema_version": {"const": "a-cham-v13-proof-derivation-graph-v1"}}},
+    "releaseEpisode": {"type": "object", "additionalProperties": false, "required": ["release_episode_id", "parent_episode_id", "episode_status", "handoff_status", "started_at", "closed_at", "schema_version"], "properties": {"release_episode_id": {"$ref": "#/$defs/id"}, "parent_episode_id": {"$ref": "#/$defs/optionalId"}, "episode_status": {"enum": ["UNKNOWN", "OPEN", "CLOSED", "ABORTED"]}, "handoff_status": {"enum": ["UNKNOWN", "NONE", "PENDING", "COMPLETE"]}, "started_at": {"type": "string", "format": "date-time"}, "closed_at": {"type": ["string", "null"], "format": "date-time"}, "schema_version": {"const": "a-cham-v13-release-episode-v1"}}},
+    "auditReference": {"type": "object", "additionalProperties": false, "required": ["log_id", "log_hash", "start_sequence", "end_sequence", "external_reference"], "properties": {"log_id": {"$ref": "#/$defs/id"}, "log_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "start_sequence": {"type": "integer", "minimum": 0}, "end_sequence": {"type": "integer", "minimum": 0}, "external_reference": {"$ref": "#/$defs/id"}}},
+    "environmentInterface": {"type": "object", "additionalProperties": false, "required": ["interface_id", "future_readable_fields", "future_mutable_fields", "observation_schema_version", "mutation_schema_version", "completeness"], "properties": {"interface_id": {"$ref": "#/$defs/id"}, "future_readable_fields": {"$ref": "#/$defs/idArray"}, "future_mutable_fields": {"$ref": "#/$defs/idArray"}, "observation_schema_version": {"$ref": "#/$defs/id"}, "mutation_schema_version": {"$ref": "#/$defs/id"}, "completeness": {"enum": ["COMPLETE", "INCOMPLETE"]}}}
+  }
+}

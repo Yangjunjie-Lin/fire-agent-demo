@@ -1,0 +1,25 @@
+python_version: ">=3.12,<3.14"
+supported_os:
+  - ubuntu-latest
+  - windows-latest
+dependency_lock_source:
+  - pyproject.toml
+  - requirements-test.txt
+canonicalization_version: pcf-canonical-v1
+schema_versions:
+  research_contract: a-cham-v13-research-contract-v13
+  full_certification_history: a-cham-v13-full-certification-history-v1
+  proof_commitment: a-cham-v13-proof-commitment-v1
+  proof_commitment_frontier: a-cham-v13-proof-commitment-frontier-v1
+  release_contract: a-cham-v13-release-contract-v1
+random_seed_policy: fixed_seed_required_and_failing_seed_must_be_reported
+time_injection_policy: explicit_timezone_aware_timestamp_only
+hash_algorithm: sha256
+fixture_provenance:
+  allowed:
+    - EXPLICIT_FIXTURE
+    - MANUAL_RESEARCH_SPEC
+    - SHADOW_UNTRUSTED
+  future_compiler_enabled: false
+real_world_execution_allowed: false
+allow_persist: false

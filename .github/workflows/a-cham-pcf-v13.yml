@@ -1,0 +1,80 @@
+name: A-CHAM PCF v13 Batch 1
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENAI_API_KEY: ""
+  FIRE_AGENT_ALLOW_NETWORK: "0"
+  FIRE_AGENT_REAL_WORLD_EXECUTION_ALLOWED: "0"
+  FIRE_AGENT_ALLOW_PERSIST: "0"
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - name: Research contract validation
+        run: python scripts/research/validate_a_cham_v13_contract.py | tee "${RUNNER_TEMP}/research-contract.txt"
+      - name: Ruff
+        run: ruff check src/fire_agent_demo/runtime/assurance/pcf scripts/research tests/assurance/pcf
+      - name: Compileall
+        run: python -m compileall -q src/fire_agent_demo/runtime/assurance/pcf scripts/research tests/assurance/pcf
+      - name: PCF targeted and schema tests
+        run: pytest -q tests/assurance/pcf --junitxml="${RUNNER_TEMP}/pcf-ubuntu.xml"
+      - name: Canonicalization invariance
+        run: pytest -q tests/assurance/pcf/test_canonicalization.py tests/assurance/pcf/test_encoding_invariance.py tests/assurance/pcf/test_identity_sensitivity.py
+      - name: Shadow non-interference
+        run: pytest -q tests/assurance/pcf/test_shadow_noninterference.py
+      - name: Existing assurance regression
+        run: pytest -q tests/assurance tests/component_assurance tests/architecture
+      - name: Tracked tree unchanged
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a-cham-v13-batch-1-validation-ubuntu
+          path: |
+            ${{ runner.temp }}/research-contract.txt
+            ${{ runner.temp }}/pcf-ubuntu.xml
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - name: Research contract validation
+        shell: pwsh
+        run: python scripts/research/validate_a_cham_v13_contract.py | Tee-Object "$env:RUNNER_TEMP/research-contract.txt"
+      - name: PCF targeted tests
+        run: pytest -q tests/assurance/pcf --junitxml="${{ runner.temp }}/pcf-windows.xml"
+      - name: Canonicalization and path-independent serialization
+        run: pytest -q tests/assurance/pcf/test_canonicalization.py tests/assurance/pcf/test_encoding_invariance.py
+      - name: Schema round-trip
+        run: pytest -q tests/assurance/pcf/test_schema_roundtrip.py
+      - name: Shadow non-interference
+        run: pytest -q tests/assurance/pcf/test_shadow_noninterference.py
+      - name: Tracked tree unchanged
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a-cham-v13-batch-1-validation-windows
+          path: |
+            ${{ runner.temp }}/research-contract.txt
+            ${{ runner.temp }}/pcf-windows.xml
