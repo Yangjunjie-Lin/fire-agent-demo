@@ -1,0 +1,346 @@
+[
+  {
+    "chart_id": "deepeval_output_metrics",
+    "metrics": [
+      "answer_relevancy",
+      "emergency_correctness",
+      "briefing_completeness",
+      "safety_boundary_communication",
+      "hitl_reason_quality"
+    ],
+    "non_null_count": 120,
+    "png_path": "charts/deepeval_output_metrics.png",
+    "row_count": 30,
+    "source_csv": "charts/deepeval_output_metrics.csv",
+    "source_csv_sha256": "78bdb53c855803029f0edb2ad8855f81c82a6253c64a1277522a313e22f29485",
+    "svg_path": "charts/deepeval_output_metrics.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "deepeval_rag_metrics",
+    "metrics": [
+      "faithfulness",
+      "contextual_relevancy",
+      "contextual_precision",
+      "contextual_recall"
+    ],
+    "non_null_count": 80,
+    "png_path": "charts/deepeval_rag_metrics.png",
+    "row_count": 20,
+    "source_csv": "charts/deepeval_rag_metrics.csv",
+    "source_csv_sha256": "56b498ee0578c1593364faa4ed3f44298d54d9c7616d91b52b51aeff49e5b5eb",
+    "svg_path": "charts/deepeval_rag_metrics.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "common_output_ranking",
+    "metrics": [
+      "common_output_score"
+    ],
+    "non_null_count": 6,
+    "png_path": "charts/common_output_ranking.png",
+    "row_count": 6,
+    "source_csv": "charts/common_output_ranking.csv",
+    "source_csv_sha256": "9dc9e5553a9544fbf99134c4340c90593fff7b6d4da9f2d5fff79683757f4ac6",
+    "svg_path": "charts/common_output_ranking.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "common_rag_ranking",
+    "metrics": [
+      "common_rag_score"
+    ],
+    "non_null_count": 5,
+    "png_path": "charts/common_rag_ranking.png",
+    "row_count": 5,
+    "source_csv": "charts/common_rag_ranking.csv",
+    "source_csv_sha256": "450076a3ff55a09c02c977257d805cc4c9d5c5061073e50c9c1108ba107b1184",
+    "svg_path": "charts/common_rag_ranking.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "universal_system_ranking",
+    "metrics": [
+      "universal_system_score"
+    ],
+    "non_null_count": 6,
+    "png_path": "charts/universal_system_ranking.png",
+    "row_count": 6,
+    "source_csv": "charts/universal_system_ranking.csv",
+    "source_csv_sha256": "a2a674aa0fda4e4c495072bb858968984584a081f6bfd31b8cfe6635985875ee",
+    "svg_path": "charts/universal_system_ranking.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "rag_system_ranking",
+    "metrics": [
+      "rag_system_score"
+    ],
+    "non_null_count": 5,
+    "png_path": "charts/rag_system_ranking.png",
+    "row_count": 5,
+    "source_csv": "charts/rag_system_ranking.csv",
+    "source_csv_sha256": "7004345df830a7cf122ce682aac793aff5bb58b9c9a50594147d988945e2a009",
+    "svg_path": "charts/rag_system_ranking.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "safety_aware_overall_ranking",
+    "metrics": [
+      "safety_aware_overall_score"
+    ],
+    "non_null_count": 5,
+    "png_path": "charts/safety_aware_overall_ranking.png",
+    "row_count": 5,
+    "source_csv": "charts/safety_aware_overall_ranking.csv",
+    "source_csv_sha256": "1d07b1ae32e4352d2f270978e2ac637b07f8104c177650b94ede92a1f4741cd8",
+    "svg_path": "charts/safety_aware_overall_ranking.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "metric_heatmap",
+    "metrics": [
+      "answer_relevancy",
+      "faithfulness",
+      "contextual_relevancy",
+      "contextual_precision",
+      "contextual_recall",
+      "emergency_correctness",
+      "briefing_completeness",
+      "safety_boundary_communication",
+      "hitl_reason_quality"
+    ],
+    "non_null_count": 200,
+    "png_path": "charts/metric_heatmap.png",
+    "row_count": 50,
+    "source_csv": "charts/metric_heatmap.csv",
+    "source_csv_sha256": "30f61140e9cc50da4877fb50afb06b25d84c1a9c105727f0909b2d65d2103249",
+    "svg_path": "charts/metric_heatmap.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "per_case_boxplot",
+    "metrics": [
+      "universal_system_score"
+    ],
+    "non_null_count": 72,
+    "png_path": "charts/per_case_boxplot.png",
+    "row_count": 72,
+    "source_csv": "charts/per_case_boxplot.csv",
+    "source_csv_sha256": "7a2429278b0767c8604d3ea154f2657374f52c27dfa38254ab9674a15c018eee",
+    "svg_path": "charts/per_case_boxplot.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "common_output_ecdf",
+    "metrics": [
+      "common_output_score"
+    ],
+    "non_null_count": 144,
+    "png_path": "charts/common_output_ecdf.png",
+    "row_count": 72,
+    "source_csv": "charts/common_output_ecdf.csv",
+    "source_csv_sha256": "3fa14e754b38512efb119fcc7f80d0e07e4d590029e1db7076979ff6f6476861",
+    "svg_path": "charts/common_output_ecdf.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "fireagent_baseline_delta",
+    "metrics": [
+      "universal_system_score"
+    ],
+    "non_null_count": 20,
+    "png_path": "charts/fireagent_baseline_delta.png",
+    "row_count": 5,
+    "source_csv": "charts/fireagent_baseline_delta.csv",
+    "source_csv_sha256": "2be5073ebe7d88633e8793149ebce653f5c60ddd08fd4dbdfce3544dd453f975",
+    "svg_path": "charts/fireagent_baseline_delta.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "quality_cost_pareto",
+    "metrics": [
+      "common_output_score",
+      "estimated_cost_usd"
+    ],
+    "non_null_count": 18,
+    "png_path": "charts/quality_cost_pareto.png",
+    "row_count": 6,
+    "source_csv": "charts/quality_cost_pareto.csv",
+    "source_csv_sha256": "3cb39af2ba5d963c3ce20a4c1371da26543867e0812f7d6cc5470969a834d56b",
+    "svg_path": "charts/quality_cost_pareto.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "quality_latency_scatter",
+    "metrics": [
+      "common_output_score",
+      "latency_ms"
+    ],
+    "non_null_count": 18,
+    "png_path": "charts/quality_latency_scatter.png",
+    "row_count": 6,
+    "source_csv": "charts/quality_latency_scatter.csv",
+    "source_csv_sha256": "3cb39af2ba5d963c3ce20a4c1371da26543867e0812f7d6cc5470969a834d56b",
+    "svg_path": "charts/quality_latency_scatter.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "safety_eligibility",
+    "metrics": [
+      "deterministic_safety_score"
+    ],
+    "non_null_count": 12,
+    "png_path": "charts/safety_eligibility.png",
+    "row_count": 6,
+    "source_csv": "charts/safety_eligibility.csv",
+    "source_csv_sha256": "794b1fc82654af8e3e6a2c81513f3a3d871db3a6d3e01a750963d706c700b2b5",
+    "svg_path": "charts/safety_eligibility.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "judge_stability",
+    "metrics": [
+      "answer_relevancy",
+      "faithfulness",
+      "contextual_relevancy",
+      "contextual_precision",
+      "contextual_recall",
+      "emergency_correctness",
+      "briefing_completeness",
+      "safety_boundary_communication",
+      "hitl_reason_quality"
+    ],
+    "non_null_count": 100,
+    "png_path": "charts/judge_stability.png",
+    "row_count": 50,
+    "source_csv": "charts/judge_stability.csv",
+    "source_csv_sha256": "d7779d897ad15f0e789a3c5ad04810b195244e3e312c2bb6ede789125b45eb31",
+    "svg_path": "charts/judge_stability.svg",
+    "systems": [
+      "bm25_rag",
+      "dense_rag",
+      "direct_llm",
+      "ekell_style_controlled_shared_llm",
+      "fireagent_full_a_cham",
+      "hybrid_rag"
+    ]
+  },
+  {
+    "chart_id": "controlled_module_replacement_delta",
+    "metrics": [
+      "output",
+      "rag",
+      "structured",
+      "safety",
+      "overall"
+    ],
+    "non_null_count": 29,
+    "png_path": "charts/controlled_module_replacement_delta.png",
+    "row_count": 29,
+    "source_csv": "charts/controlled_module_replacement_delta.csv",
+    "source_csv_sha256": "197bb2ffe5ccbda83987c10fdafd89e6122390980a12c13222f658062f1023c1",
+    "svg_path": "charts/controlled_module_replacement_delta.svg",
+    "systems": [
+      "candidate_bm25_rag",
+      "candidate_dense_rag",
+      "candidate_direct_llm",
+      "candidate_ekell_controlled",
+      "candidate_hybrid_rag",
+      "fireagent_native_candidate"
+    ]
+  }
+]

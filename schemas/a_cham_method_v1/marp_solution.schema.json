@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/marp_solution.schema.json",
+  "title": "MARP Solution v1",
+  "type": "object",
+  "required": ["solution_id", "solver_type", "status", "candidate_plan", "hard_constraints_satisfied", "cost_breakdown", "total_cost", "solution_hash"],
+  "properties": {
+    "solution_id": {"type": "string"},
+    "solver_type": {"enum": ["EXACT_CP_SAT", "SCALABLE_BEAM"]},
+    "status": {"enum": ["OPTIMAL", "FEASIBLE", "INFEASIBLE", "UNKNOWN", "TIME_LIMIT", "INVALID_PROBLEM", "BLOCK_ONLY", "NO_REPAIR_REQUIRED"]},
+    "candidate_plan": {"type": ["object", "null"]},
+    "hard_constraints_satisfied": {"type": "boolean"},
+    "cost_breakdown": {
+      "type": "object",
+      "required": ["C_edit", "C_new", "C_evidence", "C_state", "C_HITL", "C_verify", "C_cert", "C_risk"],
+      "additionalProperties": {"type": "number", "minimum": 0}
+    },
+    "total_cost": {"type": ["number", "null"], "minimum": 0},
+    "optimality_gap": {"type": ["number", "null"], "minimum": 0},
+    "solution_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "additionalProperties": true
+}

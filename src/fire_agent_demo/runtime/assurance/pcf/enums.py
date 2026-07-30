@@ -1,0 +1,111 @@
+"""Closed vocabularies for A-CHAM v13 Batch 1."""
+
+from enum import Enum
+
+
+class ValueEnum(str, Enum):
+    def __str__(self) -> str:
+        return self.value
+
+
+class CommitmentLifecycle(ValueEnum):
+    MUTABLE = "MUTABLE"
+    BOUND = "BOUND"
+    CONSUMED = "CONSUMED"
+    DISCHARGED = "DISCHARGED"
+
+
+class CommitmentType(ValueEnum):
+    ACTION_PRECONDITION = "ACTION_PRECONDITION"
+    CAUSAL_SUPPORT = "CAUSAL_SUPPORT"
+    EVIDENCE_SUPPORT = "EVIDENCE_SUPPORT"
+    AUTHORITY_BINDING = "AUTHORITY_BINDING"
+    HITL_APPROVAL = "HITL_APPROVAL"
+    SAFETY_OBLIGATION = "SAFETY_OBLIGATION"
+    FALLBACK_OBLIGATION = "FALLBACK_OBLIGATION"
+    RELEASE_ASSUMPTION = "RELEASE_ASSUMPTION"
+    DISPATCH_TOKEN = "DISPATCH_TOKEN"
+    PROGRESS_OBLIGATION = "PROGRESS_OBLIGATION"
+    DEADLINE_OBLIGATION = "DEADLINE_OBLIGATION"
+    HANDOFF_OBLIGATION = "HANDOFF_OBLIGATION"
+
+
+class CommitmentDependencyType(ValueEnum):
+    REQUIRES = "REQUIRES"
+    SUPPORTS = "SUPPORTS"
+    AUTHORIZED_BY = "AUTHORIZED_BY"
+    APPROVED_BY = "APPROVED_BY"
+    CONSUMES = "CONSUMES"
+    DISCHARGES = "DISCHARGES"
+
+
+class ProofNodeType(ValueEnum):
+    ASSUMPTION = "ASSUMPTION"
+    FACT = "FACT"
+    INFERENCE = "INFERENCE"
+    OBLIGATION = "OBLIGATION"
+    CERTIFICATE = "CERTIFICATE"
+    RELEASE = "RELEASE"
+
+
+class ProofDependencyType(ValueEnum):
+    PREMISE = "PREMISE"
+    SUPPORT = "SUPPORT"
+    AUTHORITY = "AUTHORITY"
+    PROVENANCE = "PROVENANCE"
+
+
+class ObligationType(ValueEnum):
+    PRECONDITION = "PRECONDITION"
+    SAFETY = "SAFETY"
+    FALLBACK = "FALLBACK"
+    PROGRESS = "PROGRESS"
+    DEADLINE = "DEADLINE"
+
+
+class SupporterType(ValueEnum):
+    PLAN_STEP = "PLAN_STEP"
+    PROOF_NODE = "PROOF_NODE"
+    EVIDENCE = "EVIDENCE"
+    COMMITMENT = "COMMITMENT"
+
+
+class EpisodeStatus(ValueEnum):
+    UNKNOWN = "UNKNOWN"
+    OPEN = "OPEN"
+    CLOSED = "CLOSED"
+    ABORTED = "ABORTED"
+
+
+class HandoffStatus(ValueEnum):
+    UNKNOWN = "UNKNOWN"
+    NONE = "NONE"
+    PENDING = "PENDING"
+    COMPLETE = "COMPLETE"
+
+
+class FrontierSelectionSource(ValueEnum):
+    EXPLICIT_FIXTURE = "EXPLICIT_FIXTURE"
+    MANUAL_RESEARCH_SPEC = "MANUAL_RESEARCH_SPEC"
+    SHADOW_UNTRUSTED = "SHADOW_UNTRUSTED"
+    FUTURE_COMPILER = "FUTURE_COMPILER"
+
+
+class MappingStatus(ValueEnum):
+    COMPLETE = "COMPLETE"
+    PARTIAL = "PARTIAL"
+    UNSUPPORTED = "UNSUPPORTED"
+
+
+class InterfaceCompleteness(ValueEnum):
+    COMPLETE = "COMPLETE"
+    INCOMPLETE = "INCOMPLETE"
+
+
+class PCFShadowStatus(ValueEnum):
+    PCF_COMPILED = "PCF_COMPILED"
+    PCF_NOT_COMPILED = "PCF_NOT_COMPILED"
+    PCF_FAILED_CLOSED = "PCF_FAILED_CLOSED"
+
+
+__all__ = [name for name in globals() if not name.startswith("_")]

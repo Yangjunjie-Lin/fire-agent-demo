@@ -1,0 +1,36 @@
+{
+  "controlled_systems": [
+    "fireagent_native_candidate",
+    "candidate_direct_llm",
+    "candidate_bm25_rag",
+    "candidate_dense_rag",
+    "candidate_hybrid_rag",
+    "candidate_ekell_controlled"
+  ],
+  "primary_systems": [
+    {
+      "implementation": "src/fire_agent_demo/runtime/pipeline/orchestrator.py",
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "implementation": "external_repo/src/external_baselines/direct_llm/",
+      "system_id": "direct_llm"
+    },
+    {
+      "implementation": "external_repo/src/external_baselines/bm25_rag/",
+      "system_id": "bm25_rag"
+    },
+    {
+      "implementation": "external_repo/src/external_baselines/dense_rag/",
+      "system_id": "dense_rag"
+    },
+    {
+      "implementation": "external_repo/src/external_baselines/hybrid_rag/",
+      "system_id": "hybrid_rag"
+    },
+    {
+      "implementation": "external_repo/src/external_baselines/ekell_style/",
+      "system_id": "ekell_style_controlled_shared_llm"
+    }
+  ]
+}

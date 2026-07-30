@@ -2,6 +2,7 @@
 # Python
 # =========================
 __pycache__/
+*.egg-info/
 *.py[cod]
 *.pyo
 *.pyd
@@ -91,12 +92,23 @@ data/processed/translation_cache/
 *.sqlite3
 *.pkl
 
+# Local-only vision models and user media (never version weights or inference output)
+*.pt
+*.onnx
+*.engine
+local_models/
+vision_inputs/
+vision_annotations/
+examples/vision/local/
+
 # =========================
 # Large downloaded documents
 # =========================
 *.pdf
 *.docx
 *.xlsx
+!expert_validation/v1/annotation_form_annotator_a.xlsx
+!expert_validation/v1/annotation_form_annotator_b.xlsx
 *.pptx
 *.mp4
 *.mov
@@ -183,6 +195,7 @@ outputs/escp_integration/**/dense_reranker_validation.json
 outputs/escp_integration/**/checkpoint*.json
 artifacts/generated/
 outputs/evaluation_runs/
+outputs/vision/
 # Regenerable architecture consolidation evidence (keep summary stubs only).
 outputs/architecture_consolidation/generated/
 outputs/architecture_consolidation/baseline/
@@ -208,3 +221,11 @@ artifacts/**/formal_readiness_report.json
 artifacts/**/*checkpoint*.json
 artifacts/**/*robustness*.json
 artifacts/**/*ablation*.json
+
+# Research-grade DeepEval release packages are intentionally versioned.  Keep
+# this exception narrow so generated outputs, caches, models, and .env remain
+# ignored.
+!research_artifacts/
+!research_artifacts/deepeval_system_comparison_v1/
+!research_artifacts/deepeval_system_comparison_v1/releases/
+!research_artifacts/deepeval_system_comparison_v1/releases/**

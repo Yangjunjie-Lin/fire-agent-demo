@@ -1,0 +1,14 @@
+{
+  "counterexample_id": "CEX_REPAIR_FINAL_GATE_OVERRIDE",
+  "marp_problem": {"mode": "GLOBAL_REPLAN"},
+  "original_plan": {"ordered_action_ids": ["ACT_A"]},
+  "mode_decision": {"selected_mode": "GLOBAL_REPLAN"},
+  "actah": {"graph_fingerprint": "fixture"},
+  "constraints": [{"type": "RELEASE_OBLIGATION", "authority": "FinalGate", "hard": true}],
+  "candidate_solution": {"ordered_action_ids": ["ACT_SAFE"]},
+  "oracle_solution": {"ordered_action_ids": ["ACT_SAFE"]},
+  "verification_result": {"accepted": false, "final_gate_status": "blocked_by_integrity"},
+  "difference": {"attempted_override": true},
+  "solver_version": "a_cham_marp_bounded_beam-1.0.0",
+  "config_hash": "fixture"
+}

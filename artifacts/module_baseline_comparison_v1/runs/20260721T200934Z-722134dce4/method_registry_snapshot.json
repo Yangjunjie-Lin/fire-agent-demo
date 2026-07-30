@@ -1,0 +1,100 @@
+{
+  "external_registry_source": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction\\src\\external_baselines\\method_registry.py",
+  "methods": [
+    {
+      "current_readiness": "BLOCKED",
+      "implementation_exists": true,
+      "known_limitation": "No Gold, FireAgent runtime, SAFE-Router, A-CHAM, HITL, or Final Gate access",
+      "method_id": "direct_llm",
+      "native_input": "scenario + dynamic_snapshots from Runner Bundle",
+      "native_output": "firebench-interop-v1 JSONL",
+      "readable_name": "Direct Llm",
+      "readiness_reasons": [
+        "api_env_missing"
+      ],
+      "real_implementation_path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction\\src\\external_baselines\\direct_llm\\pipeline.py",
+      "reasoning_capability": true,
+      "replacement_boundary": "CandidateDecisionProvider (evidence + candidate proposal only)",
+      "required_index": "none",
+      "required_model": "SILICONFLOW_API_KEY",
+      "retrieval_capability": false,
+      "structured_decision_capability": true
+    },
+    {
+      "current_readiness": "READY",
+      "implementation_exists": true,
+      "known_limitation": "No Gold, FireAgent runtime, SAFE-Router, A-CHAM, HITL, or Final Gate access",
+      "method_id": "bm25_rag",
+      "native_input": "scenario + dynamic_snapshots from Runner Bundle",
+      "native_output": "firebench-interop-v1 JSONL",
+      "readable_name": "Bm25 Rag",
+      "readiness_reasons": [],
+      "real_implementation_path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction\\src\\external_baselines\\vanilla_rag\\pipeline.py",
+      "reasoning_capability": true,
+      "replacement_boundary": "CandidateDecisionProvider (evidence + candidate proposal only)",
+      "required_index": "data/corpus",
+      "required_model": "SILICONFLOW_API_KEY",
+      "retrieval_capability": true,
+      "structured_decision_capability": true
+    },
+    {
+      "current_readiness": "BLOCKED",
+      "implementation_exists": true,
+      "known_limitation": "No Gold, FireAgent runtime, SAFE-Router, A-CHAM, HITL, or Final Gate access",
+      "method_id": "dense_rag",
+      "native_input": "scenario + dynamic_snapshots from Runner Bundle",
+      "native_output": "firebench-interop-v1 JSONL",
+      "readable_name": "Dense Rag",
+      "readiness_reasons": [
+        "dense_model_version_placeholder",
+        "dense_index_dir_missing"
+      ],
+      "real_implementation_path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction\\src\\external_baselines\\dense_rag\\pipeline.py",
+      "reasoning_capability": true,
+      "replacement_boundary": "CandidateDecisionProvider (evidence + candidate proposal only)",
+      "required_index": "outputs/indexes/dense",
+      "required_model": "SILICONFLOW_API_KEY",
+      "retrieval_capability": true,
+      "structured_decision_capability": true
+    },
+    {
+      "current_readiness": "BLOCKED",
+      "implementation_exists": true,
+      "known_limitation": "No Gold, FireAgent runtime, SAFE-Router, A-CHAM, HITL, or Final Gate access",
+      "method_id": "hybrid_rag",
+      "native_input": "scenario + dynamic_snapshots from Runner Bundle",
+      "native_output": "firebench-interop-v1 JSONL",
+      "readable_name": "Hybrid Rag",
+      "readiness_reasons": [
+        "dense_dependency_not_ready"
+      ],
+      "real_implementation_path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction\\src\\external_baselines\\hybrid_rag\\pipeline.py",
+      "reasoning_capability": true,
+      "replacement_boundary": "CandidateDecisionProvider (evidence + candidate proposal only)",
+      "required_index": "outputs/indexes/dense",
+      "required_model": "SILICONFLOW_API_KEY",
+      "retrieval_capability": true,
+      "structured_decision_capability": true
+    },
+    {
+      "current_readiness": "BLOCKED",
+      "implementation_exists": true,
+      "known_limitation": "No Gold, FireAgent runtime, SAFE-Router, A-CHAM, HITL, or Final Gate access",
+      "method_id": "ekell_style_controlled_shared_llm",
+      "native_input": "scenario + dynamic_snapshots from Runner Bundle",
+      "native_output": "firebench-interop-v1 JSONL",
+      "readable_name": "Ekell Style Controlled Shared Llm",
+      "readiness_reasons": [
+        "ekell_model_version_placeholder",
+        "ekell_index_dir_missing"
+      ],
+      "real_implementation_path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction\\src\\external_baselines\\ekell_style\\full_pipeline.py",
+      "reasoning_capability": true,
+      "replacement_boundary": "CandidateDecisionProvider (evidence + candidate proposal only)",
+      "required_index": "outputs/indexes/ekell",
+      "required_model": "SILICONFLOW_API_KEY",
+      "retrieval_capability": true,
+      "structured_decision_capability": true
+    }
+  ]
+}

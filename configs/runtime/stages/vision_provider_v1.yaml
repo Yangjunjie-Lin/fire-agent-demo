@@ -1,0 +1,56 @@
+schema_version: fireagent.vision_provider_config.v1
+
+# Disabled by default: no model is imported, loaded, downloaded, or invoked
+# unless a user explicitly enables this research-only context provider.
+enabled: false
+backend: mock
+
+model:
+  model_id: dfire_yolov8n
+  model_version: a44e1ecdb84b06bda145b1c3ad53854046fe14dd
+  weights_path: null
+  weights_sha256: null
+  # The audited primary recipe maps D-Fire class 0 to smoke and 1 to fire.
+  class_mapping:
+    0: smoke
+    1: fire
+
+inference:
+  device: cpu
+  input_size: 640
+  confidence_threshold:
+    fire: 0.35
+    smoke: 0.35
+  iou_threshold: 0.45
+  timeout_seconds: 10
+  max_detections: 100
+
+input_limits:
+  max_file_size_mb: 15
+  max_width: 8192
+  max_height: 8192
+  max_total_pixels: 40000000
+  allowed_formats: [jpeg, png, webp]
+
+output:
+  persist_original_image: false
+  persist_annotated_image: false
+  include_absolute_path: false
+
+# This is deterministic risk-policy metadata consumed only by Risk Assessment.
+# Raw detector confidence is retained for provenance and is never treated as a
+# calibrated probability or a direct risk level.
+risk_policy:
+  schema_version: fireagent.visual_risk_policy.v1
+  visual_risk_weight: 0.20
+  visual_confidence_weight: 0.10
+  fire_detection_score: 1.00
+  smoke_detection_score: 0.75
+  supported_observation_confidence_score: 0.85
+  freshness_ttl_seconds: 300
+
+safety:
+  real_world_execution_allowed: false
+  allow_persist: false
+  auto_alerts_enabled: false
+  external_notifications_enabled: false

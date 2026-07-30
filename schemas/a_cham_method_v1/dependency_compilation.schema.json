@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/dependency_compilation.schema.json",
+  "title": "Dependency Compilation Result v1",
+  "type": "object",
+  "required": ["plan_version_id", "compiled_nodes", "compiled_edges", "compiled_hyperedges", "missing_dependencies", "conflicted_dependencies", "expired_dependencies", "authority_errors", "completeness_score", "critical_completeness", "compiler_trace", "compilation_hash"],
+  "properties": {
+    "plan_version_id": {"type": "string"},
+    "compiled_nodes": {"type": "array", "items": {"type": "object"}},
+    "compiled_edges": {"type": "array", "items": {"type": "object"}},
+    "compiled_hyperedges": {"type": "array", "items": {"type": "object"}},
+    "missing_dependencies": {"type": "array", "items": {"type": "string"}},
+    "conflicted_dependencies": {"type": "array", "items": {"type": "string"}},
+    "expired_dependencies": {"type": "array", "items": {"type": "string"}},
+    "authority_errors": {"type": "array", "items": {"type": "string"}},
+    "completeness_score": {"type": "number", "minimum": 0, "maximum": 1},
+    "critical_completeness": {"type": "boolean"},
+    "compiler_trace": {"type": "array", "items": {"type": "object"}},
+    "compilation_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "additionalProperties": false
+}

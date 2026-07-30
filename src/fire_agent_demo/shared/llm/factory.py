@@ -20,7 +20,10 @@ def create_chat_model_client(
     enforce_runtime_boundary: bool = True,
 ) -> ChatModelClient:
     if config.adapter == MOCK_ADAPTER:
-        return MockChatModelClient(config)
+        return MockChatModelClient(
+            config,
+            enforce_runtime_boundary=enforce_runtime_boundary,
+        )
     if config.adapter == OPENAI_COMPATIBLE_ADAPTER:
         return OpenAICompatibleChatClient(
             config,

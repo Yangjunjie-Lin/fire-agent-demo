@@ -72,6 +72,24 @@ def test_anthropic_malformed_json_is_explicit_error() -> None:
         judge.generate("score", schema=dict)
 
 
+@pytest.mark.parametrize(
+    "content",
+    [
+        '```json\n{"score": 0.8}\n```',
+        'Here is the score:\n{"score": 0.8}\nEnd.',
+    ],
+)
+def test_anthropic_coerces_fenced_or_wrapped_json(content: str) -> None:
+    client = _Client({"model": "judge-model", "content": [{"type": "text", "text": content}]})
+    judge = AnthropicCompatibleJudge(_config(), client=client, async_client=_AsyncClient(client.payload))
+
+    class Schema:
+        def __init__(self, score):
+            self.score = score
+
+    assert judge.generate("score", schema=Schema).score == 0.8
+
+
 def test_anthropic_judge_cannot_read_agent_key(monkeypatch) -> None:
     monkeypatch.setenv("LLM_API_KEY", "agent-secret-must-not-be-read")
     monkeypatch.delenv("DEEPEVAL_JUDGE_API_KEY", raising=False)

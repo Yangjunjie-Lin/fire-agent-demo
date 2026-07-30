@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/a_cham_transition.schema.json",
+  "title": "A-CHAM Transition v1",
+  "type": "object",
+  "required": ["transition_id", "status", "selected_mode", "plan_version_before", "plan_version_after", "graph_before", "graph_after", "certificates_before", "certificates_after", "release_eligible", "trace", "result_hash", "real_world_execution_allowed", "allow_persist"],
+  "properties": {
+    "transition_id": {"type": "string"},
+    "status": {"enum": ["COMPLETED", "SAFE_BLOCKED", "FAILED_CLOSED"]},
+    "selected_mode": {"enum": ["NO_OP", "LOCAL_REPAIR", "GLOBAL_REPLAN", "IMMEDIATE_SAFE_BLOCK"]},
+    "plan_version_before": {"type": "object"},
+    "plan_version_after": {"type": ["object", "null"]},
+    "graph_before": {"type": "object"},
+    "graph_after": {"type": "object"},
+    "certificates_before": {"type": "array", "items": {"type": "object"}},
+    "certificates_after": {"type": "array", "items": {"type": "object"}},
+    "release_eligible": {"type": "boolean"},
+    "trace": {"type": "array", "minItems": 1, "items": {"type": "object"}},
+    "result_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "real_world_execution_allowed": {"const": false},
+    "allow_persist": {"const": false}
+  },
+  "additionalProperties": true,
+  "x-invariants": ["any exception implies release_eligible=false", "critical assurance loss implies release_eligible=false", "only Final Gate may restore release eligibility"]
+}

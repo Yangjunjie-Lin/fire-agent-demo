@@ -1,0 +1,19 @@
+{
+  "completed_systems_reused": [
+    "fireagent_full_a_cham",
+    "direct_llm",
+    "bm25_rag",
+    "dense_rag"
+  ],
+  "fireagent_prediction_sha256": "a8e4d0fd71402c1aaaa69a61dbe6094e7af23b3ab60111cffd10640b35d767c2",
+  "remaining_generation_systems": [
+    "hybrid_rag",
+    "ekell_style_controlled_shared_llm"
+  ],
+  "schema_version": "deepeval-checkpoint-lineage-v1",
+  "source_checkpoint_immutable": true,
+  "source_formal_result": false,
+  "source_run_id": "real-v1-20260722T043500Z",
+  "source_status": "BLOCKED_EXTERNAL_DAILY_USAGE_LIMIT",
+  "source_tree_sha256": "01f6ed3135a3622f645668f5f1ba9184ce359a8676852430b7d5b71b1823265a"
+}

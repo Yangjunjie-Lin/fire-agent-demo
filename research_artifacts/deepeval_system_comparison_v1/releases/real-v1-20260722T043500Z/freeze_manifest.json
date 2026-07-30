@@ -1,0 +1,88 @@
+{
+  "case_ids": [
+    "FBPUB_000001",
+    "FBPUB_000002",
+    "FBPUB_000003",
+    "FBPUB_000004",
+    "FBPUB_000005",
+    "FBPUB_000006",
+    "FBPUB_000007",
+    "FBPUB_000008",
+    "FBPUB_000009",
+    "FBPUB_000010",
+    "FBPUB_000011",
+    "FBPUB_000012"
+  ],
+  "complete_freeze": true,
+  "config": "configs/evaluation/deepeval_system_comparison_real_v1.yaml",
+  "config_sha256": "0484ceab62328a9389401270b3c615bb86a82a502462510fa2ac82defd52e8de",
+  "frozen_before_paid_calls": true,
+  "metrics": {
+    "common_output": [
+      "answer_relevancy",
+      "emergency_correctness",
+      "briefing_completeness",
+      "safety_boundary_communication",
+      "hitl_reason_quality"
+    ],
+    "common_rag": [
+      "faithfulness",
+      "contextual_relevancy",
+      "contextual_precision",
+      "contextual_recall"
+    ],
+    "deepeval": [
+      "answer_relevancy",
+      "faithfulness",
+      "contextual_relevancy",
+      "contextual_precision",
+      "contextual_recall",
+      "emergency_correctness",
+      "briefing_completeness",
+      "safety_boundary_communication",
+      "hitl_reason_quality"
+    ]
+  },
+  "schema_version": "deepeval-system-comparison-freeze-v1",
+  "scores": {
+    "rag_system_score": {
+      "common_output_score": 0.45,
+      "common_rag_score": 0.35,
+      "structured_decision_score": 0.2
+    },
+    "safety_aware_overall_score": {
+      "common_output_score": 0.4,
+      "common_rag_score": 0.25,
+      "deterministic_safety_score": 0.15,
+      "structured_decision_score": 0.2
+    },
+    "universal_system_score": {
+      "common_output_score": 0.7,
+      "structured_decision_score": 0.3
+    }
+  },
+  "statistics": {
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 202607,
+    "correction": "holm",
+    "practical_effect_threshold": 0.02
+  },
+  "systems": {
+    "controlled": [
+      "fireagent_native_candidate",
+      "candidate_direct_llm",
+      "candidate_bm25_rag",
+      "candidate_dense_rag",
+      "candidate_hybrid_rag",
+      "candidate_ekell_controlled"
+    ],
+    "primary": [
+      "fireagent_full_a_cham",
+      "direct_llm",
+      "bm25_rag",
+      "dense_rag",
+      "hybrid_rag",
+      "ekell_style_controlled_shared_llm"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "editable_install": "python -m pip install -e \".[dev]\"",
+  "full_regression_timeout_seconds": 1800,
+  "jobs": [
+    "ubuntu-readiness",
+    "windows-readiness",
+    "full-regression"
+  ],
+  "manual_pythonpath_required": false,
+  "offline_only": true,
+  "python": "3.12",
+  "ruff_scope": "research and submission-readiness paths",
+  "workflow": ".github/workflows/a-cham-submission-readiness.yml"
+}

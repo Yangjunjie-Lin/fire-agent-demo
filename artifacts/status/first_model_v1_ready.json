@@ -1,0 +1,11 @@
+{
+  "ready": true,
+  "first_model_v1_ready": true,
+  "approval_scope": "comparison_real_v1",
+  "runner_bundle_path": "artifacts/runner_bundles/fireagent_external_comparison_v1/20260722T001059Z/runner",
+  "runner_bundle_checksum": "da6a543797141520b54a38466a81534cb94ce52fb96c9b8f85ac8aca6c53293b",
+  "main_project_branch": "feat/research-grade-evaluation-hardening",
+  "main_project_commit": "a8d0600f637972f9c6a01a85200153e23961ca8b",
+  "real_world_execution_allowed": false,
+  "allow_persist": false
+}

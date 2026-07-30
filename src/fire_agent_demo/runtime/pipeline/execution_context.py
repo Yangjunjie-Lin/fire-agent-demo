@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from threading import Event
 from typing import Any
@@ -34,6 +35,9 @@ class CancellationToken:
 @dataclass(slots=True)
 class ScenarioRequest:
     scenario: str
+    media: list[dict[str, Any]] | None = None
+    vision_config: Any = None
+    vision_adapter: Any = None
     agent_brain_mode: str | None = None
     output_language: str = "zh-CN"
     dynamic_state: dict[str, Any] | None = None
@@ -42,6 +46,7 @@ class ScenarioRequest:
     runtime_config: Any = None
     timeout_seconds: float = 180.0
     stage_timeout_seconds: dict[str, float] | None = None
+    evaluated_at: str | None = None
 
 
 @dataclass(slots=True)
@@ -54,11 +59,12 @@ class ExecutionContext:
     degraded_reasons: list[str] = field(default_factory=list)
     stage_metadata: dict[str, dict[str, Any]] = field(default_factory=dict)
     cancellation_token: CancellationToken = field(default_factory=CancellationToken)
+    evaluated_at: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
 
     def record(self, event: str, *, status: str, detail: str = "") -> None:
-        self.audit_events.append(
-            {"event": event, "status": status, "detail": detail}
-        )
+        self.audit_events.append({"event": event, "status": status, "detail": detail})
 
     def mark_stage(
         self,
@@ -90,4 +96,3 @@ __all__ = [
     "PipelineCancellationError",
     "ScenarioRequest",
 ]
-

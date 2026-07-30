@@ -1,0 +1,373 @@
+{
+  "per_case": [
+    {
+      "case_id": "FBPUB_000001",
+      "score": 0.6857325797872341,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000002",
+      "score": 0.7143529411764705,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000003",
+      "score": 0.7894573120915033,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000004",
+      "score": 0.7667887154861944,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000005",
+      "score": 0.6936699604743083,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000006",
+      "score": 0.556296234772979,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000007",
+      "score": 0.5721291208791209,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000008",
+      "score": 0.8085555555555556,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000009",
+      "score": 0.7153117875057,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000010",
+      "score": 0.7910925925925926,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000011",
+      "score": 0.707375,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000012",
+      "score": 0.7733157894736843,
+      "system_id": "fireagent_full_a_cham"
+    },
+    {
+      "case_id": "FBPUB_000001",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000002",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000003",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000004",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000005",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000006",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000007",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000008",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000009",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000010",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000011",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000012",
+      "score": null,
+      "system_id": "direct_llm"
+    },
+    {
+      "case_id": "FBPUB_000001",
+      "score": 0.8690972850678734,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000002",
+      "score": 0.9215000000000001,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000003",
+      "score": 0.7527884615384616,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000004",
+      "score": 0.8816130952380953,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000005",
+      "score": 0.9099307359307359,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000006",
+      "score": 0.5631976911976913,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000007",
+      "score": 0.6331818181818182,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000008",
+      "score": 0.8367247474747476,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000009",
+      "score": 0.7335714285714287,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000010",
+      "score": 0.7672500000000001,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000011",
+      "score": 0.928125,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000012",
+      "score": 0.8557575757575758,
+      "system_id": "bm25_rag"
+    },
+    {
+      "case_id": "FBPUB_000001",
+      "score": 0.872875,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000002",
+      "score": 0.8858333333333334,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000003",
+      "score": 0.91175,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000004",
+      "score": 0.8874583333333333,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000005",
+      "score": 0.9126111111111112,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000006",
+      "score": 0.554525974025974,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000007",
+      "score": 0.582404761904762,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000008",
+      "score": 0.8423409090909092,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000009",
+      "score": 0.7267500000000001,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000010",
+      "score": 0.7583333333333334,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000011",
+      "score": 0.9248173076923077,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000012",
+      "score": 0.8839155844155845,
+      "system_id": "dense_rag"
+    },
+    {
+      "case_id": "FBPUB_000001",
+      "score": 0.8384583333333334,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000002",
+      "score": 0.8654166666666666,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000003",
+      "score": 0.9081666666666667,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000004",
+      "score": 0.868029761904762,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000005",
+      "score": 0.9210931372549019,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000006",
+      "score": 0.5344047619047619,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000007",
+      "score": 0.5212532467532467,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000008",
+      "score": 0.8789469696969697,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000009",
+      "score": 0.7896666666666667,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000010",
+      "score": 0.7492500000000001,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000011",
+      "score": 0.9422884615384616,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000012",
+      "score": 0.8622337662337664,
+      "system_id": "hybrid_rag"
+    },
+    {
+      "case_id": "FBPUB_000001",
+      "score": 0.86475,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000002",
+      "score": 0.8593769841269842,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000003",
+      "score": 0.87475,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000004",
+      "score": 0.8290000000000001,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000005",
+      "score": 0.8951666666666668,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000006",
+      "score": 0.5079880952380953,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000007",
+      "score": 0.5406428571428572,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000008",
+      "score": 0.8548749999999999,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000009",
+      "score": 0.7330000000000001,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000010",
+      "score": 0.7578333333333334,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000011",
+      "score": 0.8547051282051282,
+      "system_id": "ekell_style_controlled_shared_llm"
+    },
+    {
+      "case_id": "FBPUB_000012",
+      "score": 0.8319166666666667,
+      "system_id": "ekell_style_controlled_shared_llm"
+    }
+  ],
+  "score": "safety_aware_overall_score",
+  "systems": {
+    "bm25_rag": 0.8043948199132024,
+    "dense_rag": 0.8119679706867208,
+    "direct_llm": null,
+    "ekell_style_controlled_shared_llm": 0.7836670609483111,
+    "fireagent_full_a_cham": 0.7145064658162785,
+    "hybrid_rag": 0.8066007032183503
+  }
+}

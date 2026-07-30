@@ -1,0 +1,10 @@
+{
+  "conflict_count": 0,
+  "feature_merged_to_develop": false,
+  "feature_merged_to_main": false,
+  "merge_commit": null,
+  "merge_strategy": "merge --no-ff (rebase prohibited)",
+  "post_merge_tests": "PASS",
+  "push_performed": false,
+  "status": "ALREADY_UP_TO_DATE"
+}

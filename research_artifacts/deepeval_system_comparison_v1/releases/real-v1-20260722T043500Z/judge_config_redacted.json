@@ -1,0 +1,18 @@
+{
+  "adapter": "auto_probe",
+  "aggregation": "median",
+  "api_key_env": "DEEPEVAL_JUDGE_API_KEY",
+  "base_url_env": "DEEPEVAL_JUDGE_BASE_URL",
+  "concurrency": 6,
+  "deepeval_version": "4.1.0",
+  "fallback_to_generation_endpoint": true,
+  "heuristic_judge": false,
+  "max_retries": 3,
+  "mock_forbidden": true,
+  "model_env": "DEEPEVAL_JUDGE_MODEL",
+  "paid_api_required": true,
+  "provider_id": "ainsv_judge",
+  "repetitions": 3,
+  "temperature": 0.0,
+  "timeout_seconds": 240
+}

@@ -1,0 +1,11 @@
+{
+  "base_url_env": "SILICONFLOW_BASE_URL",
+  "max_retries": 1,
+  "max_tokens": 1200,
+  "model": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+  "provider_env": "SILICONFLOW_API_KEY",
+  "seed": 7,
+  "temperature": 0.0,
+  "timeout_seconds": 120,
+  "top_p": 1.0
+}

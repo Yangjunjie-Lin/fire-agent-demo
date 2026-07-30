@@ -1,0 +1,7 @@
+{
+  "schema_version": "research-deduplication-report-v1",
+  "status": "not_run_empty_protocol_scaffold",
+  "exact_duplicate_count": 0,
+  "semantic_near_duplicate_count": 0,
+  "template_overlap_count": 0
+}

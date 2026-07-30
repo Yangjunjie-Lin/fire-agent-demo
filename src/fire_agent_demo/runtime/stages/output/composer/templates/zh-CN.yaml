@@ -50,17 +50,26 @@ evidence_types:
   evidence_chunk: 证据片段
   state: 动态状态
 m3_sections:
+  scenario: 现场情况
   risk: 风险
-  actions: 安全批准行动
-  prohibitions: 安全禁止提示
-  confirmations: 必需确认
+  actions: 立即安全行动与需确认行动
+  prohibitions: 禁止或阻断行动
+  confirmations: 升级与人工确认
+  evidence: 证据与规则依据
+  uncertainty: 不确定性与缺失信息
+  routing: 降级模式
   safety_boundary: 安全边界
 m3_templates:
+  scenario_summary: "现场情况仅依据规范化请求与已核验状态，不补全缺失事实。"
   risk_statement: "风险等级：[{risk_level}]"
   approved_action: "[{action_id}] {action_label}"
   conditional_action: "[{action_id}] {action_label}（人工确认已验证）"
   blocked_action_notice: "[{blocked_action_id}] 安全约束禁止此类行动；已隐藏操作性细节。"
   revision_notice: "安全修订完成前隐藏行动细节。"
   confirmation_request: "[{confirmation_id}] {confirmation_label}"
+  evidence_basis_notice: "已支持行动附带证据和规则引用；不会推断缺失依据。"
+  evidence_gap_notice: "必要证据不完整；完成修订或授权核验前禁止正常发布。"
+  uncertainty_notice: "未解决的不确定性通过下列必需确认项明确列出。"
+  degraded_mode_notice: "系统处于降级模式，不能给出正常发布。"
   real_world_execution_prohibited: "未授权任何现实行动；禁止现实世界自动执行。"
   release_status_notice: "发布状态：{release_status}"

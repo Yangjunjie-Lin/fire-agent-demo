@@ -1,0 +1,7 @@
+{
+  "repetitions": 3,
+  "aggregation": "median",
+  "applicable_metric_results_completed": 0,
+  "coverage": 0.0,
+  "status": "NOT_STARTED_PREDICTION_GATE_FAILED"
+}

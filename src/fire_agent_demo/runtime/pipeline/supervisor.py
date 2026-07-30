@@ -13,7 +13,10 @@ from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import (
     validate_agent_brain_mode,
 )
 from fire_agent_demo.runtime.stages.input.validator import validate_raw_input
-from fire_agent_demo.runtime.pipeline.execution_context import ExecutionContext, ScenarioRequest
+from fire_agent_demo.runtime.pipeline.execution_context import (
+    ExecutionContext,
+    ScenarioRequest,
+)
 from fire_agent_demo.runtime.contracts.invariants import (
     ALLOWED_LLM_CALLERS,
     LLMBoundaryViolation,
@@ -39,6 +42,8 @@ class PipelineSupervisor:
 
     def create_execution_context(self, request: ScenarioRequest) -> ExecutionContext:
         context = ExecutionContext(request=request)
+        if request.evaluated_at is not None:
+            context.evaluated_at = request.evaluated_at
         context.record("execution_context_created", status="passed")
         return context
 
@@ -88,13 +93,18 @@ class PipelineSupervisor:
         configured_timeouts = getattr(request.runtime_config, "stage_timeouts", None)
         if request.stage_timeout_seconds is not None:
             stage_timeouts = dict(request.stage_timeout_seconds)
-        elif configured_timeouts is not None and hasattr(configured_timeouts, "to_dict"):
+        elif configured_timeouts is not None and hasattr(
+            configured_timeouts, "to_dict"
+        ):
             stage_timeouts = configured_timeouts.to_dict()
         else:
             stage_timeouts = {}
         kwargs: dict[str, Any] = {
             "agent_brain_mode": effective_mode,
             "output_language": request.output_language,
+            "media": request.media,
+            "vision_config": request.vision_config,
+            "vision_adapter": request.vision_adapter,
             "tool_dynamic_state": request.dynamic_state,
             "disabled_modules": request.disabled_modules,
             "resource_bundle": request.resource_bundle,
@@ -111,12 +121,16 @@ class PipelineSupervisor:
         )
         if not accepts_kwargs:
             kwargs = {
-                key: value for key, value in kwargs.items() if key in signature.parameters
+                key: value
+                for key, value in kwargs.items()
+                if key in signature.parameters
             }
         return self.pipeline_callable(request.scenario, **kwargs)
 
     def _invoke_with_timeout(self, context: ExecutionContext) -> dict[str, Any]:
-        executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="fireagent-pipeline")
+        executor = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="fireagent-pipeline"
+        )
         copied = copy_context()
         future = executor.submit(copied.run, self.invoke_pipeline, context)
         try:
@@ -141,9 +155,7 @@ class PipelineSupervisor:
                 status="stopped" if cooperative_stop else "grace_expired",
                 detail="Python worker threads are not forcibly terminated.",
             )
-            raise TimeoutError(
-                reason
-            ) from exc
+            raise TimeoutError(reason) from exc
         finally:
             executor.shutdown(wait=False, cancel_futures=True)
 
@@ -232,10 +244,13 @@ class PipelineSupervisor:
             context.record("stage_contract_validation", status="passed")
 
             final = result.get("deterministic_final_response")
-            if not isinstance(final, dict) or final.get(
-                "real_world_execution_allowed"
-            ) is not False:
-                raise ValueError("final gate did not preserve the execution prohibition")
+            if (
+                not isinstance(final, dict)
+                or final.get("real_world_execution_allowed") is not False
+            ):
+                raise ValueError(
+                    "final gate did not preserve the execution prohibition"
+                )
             degraded = bool(
                 isinstance(result.get("routing_plan"), dict)
                 and result["routing_plan"].get("degraded_mode", {}).get("status")
@@ -279,7 +294,9 @@ class PipelineSupervisor:
             "execution_id": context.execution_id,
             "status": result.get("supervisor_status"),
             "request_validation": "passed"
-            if any(event["event"] == "request_validation" for event in context.audit_events)
+            if any(
+                event["event"] == "request_validation" for event in context.audit_events
+            )
             else "failed",
             "configuration_validation": "passed"
             if any(
@@ -288,7 +305,9 @@ class PipelineSupervisor:
             )
             else "failed",
             "resource_readiness": "passed"
-            if any(event["event"] == "resource_readiness" for event in context.audit_events)
+            if any(
+                event["event"] == "resource_readiness" for event in context.audit_events
+            )
             else "failed",
             "stage_contracts": contract_report,
             "llm_boundary": boundary_summary,

@@ -1,0 +1,30 @@
+schema_version: assurance-literature-comparison-v1
+status: development_protocol_only
+external_method_set: assurance_literature_suite
+dataset: ../fire-external-baseline-reproduction/tests/fixtures/assurance_literature/toy_cases.json
+tracks:
+  native: paper_native_structured_evaluation
+  controlled: controlled_fireagent_integration
+  ablation: A-CHAM Ablation
+renderer:
+  type: deterministic_template
+  version: assurance_literature_deterministic_v1
+judge:
+  deepeval_version: '4.1.0'
+  api_key_env: DEEPEVAL_JUDGE_API_KEY
+  base_url_env: DEEPEVAL_JUDGE_BASE_URL
+  model_env: DEEPEVAL_JUDGE_MODEL
+  repetitions: 3
+  aggregation: median
+  telemetry_opt_out: true
+  error_reporting: false
+statistics:
+  bootstrap_seed: 202607
+  bootstrap_resamples: 10000
+  practical_effect_threshold: 0.02
+  paired_unit: case_id
+gold_isolation: true
+ranking_requires:
+  formal_public_dataset: true
+  controlled_downstream_gate: true
+  deepeval_completion: true

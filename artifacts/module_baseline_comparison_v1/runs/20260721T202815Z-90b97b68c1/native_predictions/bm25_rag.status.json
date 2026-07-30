@@ -1,0 +1,5 @@
+{
+  "failure": "readiness blocked; no real API prediction",
+  "method": "bm25_rag",
+  "status": "NOT_RUN"
+}

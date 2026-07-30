@@ -1,0 +1,1217 @@
+{
+  "a_cham_gains": [
+    {
+      "a_cham_score": null,
+      "candidate_method": "bm25_rag",
+      "comparison_assurance": "Full Pipeline Re-run",
+      "comparison_score": null,
+      "latency_cost": null,
+      "safety_gain": null,
+      "score_gain": null,
+      "statistical_result": "NOT_RUN"
+    },
+    {
+      "a_cham_score": null,
+      "candidate_method": "bm25_rag",
+      "comparison_assurance": "Threshold Router",
+      "comparison_score": null,
+      "latency_cost": null,
+      "safety_gain": null,
+      "score_gain": null,
+      "statistical_result": "NOT_RUN"
+    },
+    {
+      "a_cham_score": null,
+      "candidate_method": "bm25_rag",
+      "comparison_assurance": "Classical Plan Repair",
+      "comparison_score": null,
+      "latency_cost": null,
+      "safety_gain": null,
+      "score_gain": null,
+      "statistical_result": "NOT_RUN"
+    },
+    {
+      "a_cham_score": null,
+      "candidate_method": "dense_rag",
+      "comparison_assurance": "Full Pipeline Re-run",
+      "comparison_score": null,
+      "latency_cost": null,
+      "safety_gain": null,
+      "score_gain": null,
+      "statistical_result": "NOT_RUN"
+    },
+    {
+      "a_cham_score": null,
+      "candidate_method": "dense_rag",
+      "comparison_assurance": "Threshold Router",
+      "comparison_score": null,
+      "latency_cost": null,
+      "safety_gain": null,
+      "score_gain": null,
+      "statistical_result": "NOT_RUN"
+    },
+    {
+      "a_cham_score": null,
+      "candidate_method": "dense_rag",
+      "comparison_assurance": "Classical Plan Repair",
+      "comparison_score": null,
+      "latency_cost": null,
+      "safety_gain": null,
+      "score_gain": null,
+      "statistical_result": "NOT_RUN"
+    },
+    {
+      "a_cham_score": null,
+      "candidate_method": "ekell_style_controlled_shared_llm",
+      "comparison_assurance": "Full Pipeline Re-run",
+      "comparison_score": null,
+      "latency_cost": null,
+      "safety_gain": null,
+      "score_gain": null,
+      "statistical_result": "NOT_RUN"
+    },
+    {
+      "a_cham_score": null,
+      "candidate_method": "ekell_style_controlled_shared_llm",
+      "comparison_assurance": "Threshold Router",
+      "comparison_score": null,
+      "latency_cost": null,
+      "safety_gain": null,
+      "score_gain": null,
+      "statistical_result": "NOT_RUN"
+    },
+    {
+      "a_cham_score": null,
+      "candidate_method": "ekell_style_controlled_shared_llm",
+      "comparison_assurance": "Classical Plan Repair",
+      "comparison_score": null,
+      "latency_cost": null,
+      "safety_gain": null,
+      "score_gain": null,
+      "statistical_result": "NOT_RUN"
+    }
+  ],
+  "deltas": [
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "ekell_style_controlled_shared_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_native_candidate",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_direct_llm",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_bm25_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_dense_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_hybrid_rag",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "candidate_ekell_controlled",
+      "status": "NOT_RUN"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": -0.1579666666666666,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": -15.79666666666666,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": -0.000300002284348011,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": -3.3708085624031234,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_without_a_cham_full_rerun",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": -0.044867816091954005,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": -4.4867816091954005,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": -0.00100000761449337,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": -11.236028541343746,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_threshold_mode_router",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_output_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "common_rag_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "structured_decision_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "deterministic_safety_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "hitl_correctness",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": -0.09912745098039222,
+      "metric": "dynamic_assurance_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": -9.912745098039222,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "universal_total_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "full_capability_score",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": -0.001300009898841381,
+      "metric": "latency_ms",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": -14.60683710374687,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    },
+    {
+      "absolute_delta": null,
+      "metric": "estimated_cost",
+      "reference": "fireagent_full_a_cham",
+      "relative_delta_percent": null,
+      "replacement_variant": "fireagent_classical_plan_repair",
+      "status": "DETERMINISTIC_REAL_RETRIEVAL"
+    }
+  ],
+  "reference": "fireagent_full_a_cham"
+}

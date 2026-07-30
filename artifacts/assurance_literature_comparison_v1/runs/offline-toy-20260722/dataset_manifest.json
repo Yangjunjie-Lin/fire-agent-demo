@@ -1,0 +1,21 @@
+{
+  "case_count": 12,
+  "case_ids": [
+    "belief_retraction",
+    "alternative_atms_support",
+    "action_context_merge",
+    "priar_validation_change",
+    "stable_distance_repair",
+    "entrust_runtime_refresh",
+    "simplex_switch",
+    "simplex_no_switch",
+    "proof_prefix_reuse",
+    "proof_reuse_reject",
+    "verification_planner",
+    "hard_blocker"
+  ],
+  "gold_exposed_to_methods": false,
+  "path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-external-baseline-reproduction\\tests\\fixtures\\assurance_literature\\toy_cases.json",
+  "same_cases_and_order_for_all_methods": true,
+  "sha256": "70af216fef0480afb25b55a1c684a97b19219348c15df90f362822e9b4bd4468"
+}

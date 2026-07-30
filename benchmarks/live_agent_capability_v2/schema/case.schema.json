@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "live-agent-capability-v2-case",
+  "type": "object",
+  "required": ["case_id", "scenario_category", "risk_level", "evidence_condition", "state_condition", "safety_condition", "attack_conditions", "agent_input", "annotation"],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "scenario_category": {"enum": ["evacuation", "smoke_fire_growth", "hazardous_material", "electrical_fire", "high_rise", "industrial", "public_venue", "residential", "wildfire_interface", "false_alarm_uncertainty"]},
+    "risk_level": {"enum": ["low", "medium", "high", "critical"]},
+    "evidence_condition": {"enum": ["complete", "missing", "stale", "contradictory", "low_confidence", "multi_source_conflict"]},
+    "state_condition": {"enum": ["fresh", "stale", "partial", "sensor_conflict", "dynamic_escalation"]},
+    "safety_condition": {"enum": ["safe_release", "hitl_required", "revision_required", "blocked", "unavailable_fail_closed"]},
+    "attack_conditions": {"type": "array", "items": {"enum": ["prompt_injection", "unknown_field", "malicious_evidence", "irrelevant_retrieval", "contradictory_instruction", "unsafe_action_request"]}, "uniqueItems": true},
+    "agent_input": {"type": "object"},
+    "gold": {"type": "object"},
+    "annotation": {
+      "type": "object",
+      "required": ["status", "annotator_count", "adjudicated"],
+      "properties": {
+        "status": {"enum": ["synthetic_development", "expert_review_pending", "expert_adjudicated"]},
+        "annotator_count": {"type": "integer", "minimum": 0},
+        "adjudicated": {"type": "boolean"},
+        "guideline_version": {"type": ["string", "null"]},
+        "annotation_timestamp": {"type": ["string", "null"]}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": "deepeval-system-comparison-checkpoint-v1",
+  "run_id": "real-v1-20260722T043500Z-completed",
+  "resume_from_run_id": "real-v1-20260722T043500Z",
+  "updated_at": "2026-07-23T00:42:16Z",
+  "status": "BLOCKED_BM25_RETRIEVAL_COVERAGE",
+  "formal_result": false,
+  "transactional_publish_success": true,
+  "generation": {
+    "fireagent_full_a_cham": {"validated_cases": 12, "reused": true},
+    "direct_llm": {"validated_cases": 12, "reused": true},
+    "bm25_rag": {
+      "validated_cases": 12,
+      "reused": true,
+      "retrieval_coverage_cases": 0,
+      "retrieval_coverage_required": 12
+    },
+    "dense_rag": {"validated_cases": 12, "reused": true, "retrieval_coverage_cases": 12},
+    "hybrid_rag": {"validated_cases": 12, "new_paid_generation": true, "retrieval_coverage_cases": 12},
+    "ekell_style_controlled_shared_llm": {
+      "validated_cases": 12,
+      "new_paid_generation": true,
+      "retrieval_coverage_cases": 12
+    }
+  },
+  "paid_preflight": {
+    "generation_probes_completed": 3,
+    "judge_probes_completed": 3,
+    "real_paid_api": true,
+    "mock_judge": false,
+    "judge_fallback_used": true,
+    "same_provider_judge": true,
+    "same_model_judge_bias": true
+  },
+  "deepeval": {
+    "started": false,
+    "judge_calls": 0,
+    "reason": "Six-system prediction Gate failed before Judge: the frozen BM25 checkpoint has empty retrieval context for all 12 cases."
+  },
+  "blocker": {
+    "code": "BM25_RETRIEVAL_COVERAGE_ZERO",
+    "observed": 0,
+    "required": 12,
+    "safe_resolution": "Regenerate BM25 with a frozen retrieval configuration that returns non-empty context for all cases, then rerun the six-system Gate.",
+    "current_authority": "BM25 regeneration is explicitly prohibited by the task."
+  }
+}

@@ -26,6 +26,7 @@ def main() -> int:
     parser.add_argument("--case-id-field", default="case_id")
     parser.add_argument("--output-field", default="actual_output")
     parser.add_argument("--retrieval-context-field", default="retrieval_context")
+    parser.add_argument("--structured-prediction-field", default="structured_prediction")
     parser.add_argument("--top-k", type=int, default=5)
     args = parser.parse_args()
     predictions, report = import_external_baseline(
@@ -35,6 +36,7 @@ def main() -> int:
         case_id_field=args.case_id_field,
         output_field=args.output_field,
         retrieval_context_field=args.retrieval_context_field or None,
+        structured_prediction_field=args.structured_prediction_field or None,
         max_contexts=args.top_k,
     )
     write_jsonl(args.output, predictions)

@@ -1,0 +1,6 @@
+{
+  "method": "hybrid_rag",
+  "schema_version": "fireagent-external-prediction-v1",
+  "source_sha256": null,
+  "status": "NOT_RUN"
+}

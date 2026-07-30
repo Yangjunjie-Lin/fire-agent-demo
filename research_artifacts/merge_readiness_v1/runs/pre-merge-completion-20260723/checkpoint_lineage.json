@@ -1,0 +1,8 @@
+{
+  "source_run_id": "real-v1-20260722T043500Z",
+  "completed_run_id": "real-v1-20260722T043500Z-completed",
+  "source_tree_sha256": "01f6ed3135a3622f645668f5f1ba9184ce359a8676852430b7d5b71b1823265a",
+  "source_checkpoint_modified": false,
+  "reused_systems": ["fireagent_full_a_cham", "direct_llm", "bm25_rag", "dense_rag"],
+  "new_systems": ["hybrid_rag", "ekell_style_controlled_shared_llm"]
+}

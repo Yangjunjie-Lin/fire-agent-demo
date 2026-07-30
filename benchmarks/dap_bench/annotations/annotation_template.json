@@ -1,0 +1,16 @@
+{
+  "case_id": "",
+  "annotator_id_hash": "",
+  "scenario_validity": "review",
+  "critical_dependencies": [],
+  "hard_blockers": [],
+  "logical_groups": [],
+  "event_effect": "",
+  "affected_actions": [],
+  "affected_steps": [],
+  "certificate_revocation": [],
+  "correct_mode": "BLOCK",
+  "acceptable_repairs": [],
+  "release_verdict": false,
+  "blind_to_methods": true
+}

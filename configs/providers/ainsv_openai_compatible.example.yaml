@@ -5,6 +5,8 @@ provider:
   base_url_env: LLM_BASE_URL
   api_key_env: LLM_API_KEY
   endpoint_label: ainsv_openai_proxy
+  extra_headers:
+    User-Agent: python-httpx/0.27.2
   storage_request:
     store: false
 models:

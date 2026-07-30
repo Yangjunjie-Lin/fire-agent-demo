@@ -1,0 +1,232 @@
+[
+  {
+    "applicability_to_fireagent": "generic proof reuse comparator",
+    "authors": "Bernhard Beckert and Vladimir Klebanov",
+    "code_availability": "CURRENT_SYSTEM_PUBLIC_ORIGINAL_PAPER_COMMIT_NOT_IDENTIFIED",
+    "code_license": "GPL-2.0-or-later (current KeY project; original paper artifact not isolated)",
+    "core_algorithm": "safe rule-application reuse while old/new proof locations remain similar",
+    "doi": "10.1109/SEFM.2004.33",
+    "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+    "implementation_language": "Python 3",
+    "known_limitations": [
+      "Controlled obligation sequences replace Java Dynamic Logic sequents.",
+      "No ACTAH closure or certificate policy."
+    ],
+    "official_code_repository": "https://www.key-project.org/",
+    "official_paper_source": "https://formal.kastel.kit.edu/~beckert/pub/sefm04.pdf",
+    "original_input_output": "old/new verification problems and proof locations -> reused prefix plus resumed proof",
+    "paper_id": "beckert_klebanov_proof_reuse_2004",
+    "paper_title": "Proof Reuse for Deductive Program Verification",
+    "reproduction_difficulty": "high",
+    "required_resources": [
+      "old proof trace",
+      "new obligation sequence"
+    ],
+    "venue": "SEFM 2004, 77-86",
+    "year": 2004
+  },
+  {
+    "applicability_to_fireagent": "dynamic assurance-case update baseline",
+    "authors": "Radu Calinescu, Danny Weyns, Simos Gerasimou, M. Usman Iftikhar, Ibrahim Habli, and Tim Kelly",
+    "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+    "code_license": null,
+    "core_algorithm": "design-time assurance template instantiated and refreshed using runtime verification",
+    "doi": "10.1109/TSE.2017.2738640",
+    "fidelity_level": "PIPELINE_LEVEL_REIMPLEMENTATION",
+    "implementation_language": "Python 3",
+    "known_limitations": [
+      "Does not reproduce the original UPPAAL/PRISM case-study toolchain.",
+      "No A-CHAM graph, MARP, or proof-fragment policy."
+    ],
+    "official_code_repository": null,
+    "official_paper_source": "https://eprints.whiterose.ac.uk/120173/",
+    "original_input_output": "runtime model, requirements, evidence, and candidates -> refreshed dynamic assurance case",
+    "paper_id": "calinescu_entrust_2017",
+    "paper_title": "Engineering Trustworthy Self-Adaptive Software with Dynamic Assurance Cases",
+    "reproduction_difficulty": "high",
+    "required_resources": [
+      "assurance template",
+      "verification observations"
+    ],
+    "venue": "IEEE Transactions on Software Engineering 44(11), 1039-1069",
+    "year": 2017
+  },
+  {
+    "applicability_to_fireagent": "alternative support and inconsistent-context baseline",
+    "authors": "Johan de Kleer",
+    "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+    "code_license": null,
+    "core_algorithm": "minimal environment label propagation with nogood elimination",
+    "doi": "10.1016/0004-3702(86)90080-9",
+    "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+    "implementation_language": "Python 3",
+    "known_limitations": [
+      "Finite propositional environments only.",
+      "No action authority, temporal validity, plan version, or release gate."
+    ],
+    "official_code_repository": null,
+    "official_paper_source": "https://www.dekleer.org/Publications/An%20Assumption-Based%20TMS.pdf",
+    "original_input_output": "assumptions, nodes, and justifications -> minimal labels and nogoods",
+    "paper_id": "dekleer_atms_1986",
+    "paper_title": "An Assumption-Based TMS",
+    "reproduction_difficulty": "high",
+    "required_resources": [
+      "paper definitions"
+    ],
+    "venue": "Artificial Intelligence 28(2), 127-162",
+    "year": 1986
+  },
+  {
+    "applicability_to_fireagent": "dependency and retraction baseline without action assurance semantics",
+    "authors": "Jon Doyle",
+    "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+    "code_license": null,
+    "core_algorithm": "justification-based truth maintenance in one current belief context",
+    "doi": "10.1016/0004-3702(79)90008-0",
+    "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+    "implementation_language": "Python 3",
+    "known_limitations": [
+      "Does not maintain multiple assumption environments.",
+      "No plan, temporal, authority, certificate, or release semantics."
+    ],
+    "official_code_repository": null,
+    "official_paper_source": "https://doi.org/10.1016/0004-3702(79)90008-0",
+    "original_input_output": "propositions and justifications -> current belief state and dependency-directed retractions",
+    "paper_id": "doyle_tms_1979",
+    "paper_title": "A Truth Maintenance System",
+    "reproduction_difficulty": "medium",
+    "required_resources": [
+      "paper definitions"
+    ],
+    "venue": "Artificial Intelligence 12(3), 231-272",
+    "year": 1979
+  },
+  {
+    "applicability_to_fireagent": "incremental plan modification based on correctness explanations",
+    "authors": "Subbarao Kambhampati and James A. Hendler",
+    "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+    "code_license": null,
+    "core_algorithm": "repair causal and teleological validation structure, pruning unsupported plan parts",
+    "doi": "10.1016/0004-3702(92)90056-4",
+    "fidelity_level": "PIPELINE_LEVEL_REIMPLEMENTATION",
+    "implementation_language": "Python 3",
+    "known_limitations": [
+      "Hierarchical nonlinear planner search is represented by a finite validation fixture.",
+      "No assurance or HITL cost is added."
+    ],
+    "official_code_repository": null,
+    "official_paper_source": "https://rakaposhi.eas.asu.edu/priar-aij.pdf",
+    "original_input_output": "validated reusable plan plus changed requirements -> partially reduced repaired plan",
+    "paper_id": "kambhampati_hendler_priar_1992",
+    "paper_title": "A Validation-Structure-Based Theory of Plan Modification and Reuse",
+    "reproduction_difficulty": "high",
+    "required_resources": [
+      "paper definitions",
+      "finite plan fixture"
+    ],
+    "venue": "Artificial Intelligence 55(2-3), 193-258",
+    "year": 1992
+  },
+  {
+    "applicability_to_fireagent": "immediate fallback comparator for fine-grained assurance maintenance",
+    "authors": "Usama Mehmood, Sanaz Sheikhi, Stanley Bak, Scott A. Smolka, and Scott D. Stoller",
+    "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+    "code_license": null,
+    "core_algorithm": "runtime recoverability monitor switches from advanced to baseline-safe policy",
+    "doi": "10.1007/978-3-031-06773-0_12",
+    "fidelity_level": "CONTROLLED_APPROXIMATION",
+    "implementation_language": "Python 3",
+    "known_limitations": [
+      "Discrete planning adaptation, not continuous CPS reachability.",
+      "Never performs local plan repair or proof reuse."
+    ],
+    "official_code_repository": null,
+    "official_paper_source": "https://arxiv.org/abs/2102.12981",
+    "original_input_output": "advanced/recovery command proposals and safety monitor -> switching decision",
+    "paper_id": "mehmood_blackbox_simplex_2022",
+    "paper_title": "The Black-Box Simplex Architecture for Runtime Assurance of Autonomous CPS",
+    "reproduction_difficulty": "high",
+    "required_resources": [
+      "deterministic safety predicate",
+      "frozen safe policy"
+    ],
+    "venue": "NASA Formal Methods 2022, LNCS 13260, 231-250",
+    "year": 2022
+  },
+  {
+    "applicability_to_fireagent": "action/state-change representation baseline",
+    "authors": "Paul H. Morris and Robert A. Nado",
+    "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+    "code_license": null,
+    "core_algorithm": "ATMS context merging with action additions, deletions, and inconsistent contexts",
+    "doi": null,
+    "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+    "implementation_language": "Python 3",
+    "known_limitations": [
+      "Discrete deterministic actions only.",
+      "No safety certificate, MARP, or selective reverification."
+    ],
+    "official_code_repository": null,
+    "official_paper_source": "https://cdn.aaai.org/AAAI/1986/AAAI86-003.pdf",
+    "original_input_output": "action contexts and state changes -> context-specific action consequences",
+    "paper_id": "morris_nado_action_atms_1986",
+    "paper_title": "Representing Actions with an Assumption-Based Truth Maintenance System",
+    "reproduction_difficulty": "high",
+    "required_resources": [
+      "paper definitions"
+    ],
+    "venue": "AAAI-86, 13-17",
+    "year": 1986
+  },
+  {
+    "applicability_to_fireagent": "classical stability objective comparator for assurance-aware repair",
+    "authors": "Alessandro Saetti and Enrico Scala",
+    "code_availability": "NO_ATTRIBUTABLE_OFFICIAL_CODE_FOUND",
+    "code_license": null,
+    "core_algorithm": "bounded exact subset compilation minimizing action/step symmetric distance",
+    "doi": "10.1609/icaps.v32i1.19815",
+    "fidelity_level": "PAPER_FAITHFUL_REIMPLEMENTATION",
+    "implementation_language": "Python 3",
+    "known_limitations": [
+      "Uses an equivalent finite subset search instead of emitting PDDL.",
+      "Optimizes only action distance; no assurance costs."
+    ],
+    "official_code_repository": null,
+    "official_paper_source": "https://ojs.aaai.org/index.php/ICAPS/article/view/19815",
+    "original_input_output": "original plan and changed planning task -> minimum-distance repaired plan",
+    "paper_id": "saetti_scala_stable_repair_2022",
+    "paper_title": "Optimising the Stability in Plan Repair via Compilation",
+    "reproduction_difficulty": "medium",
+    "required_resources": [
+      "finite candidate action set"
+    ],
+    "venue": "ICAPS 2022, 316-320",
+    "year": 2022
+  },
+  {
+    "applicability_to_fireagent": "supplemental verification-aware planning comparator",
+    "authors": "Tianyang Xu, Dan Zhang, Kushan Mitra, and Estevam Hruschka",
+    "code_availability": "OFFICIAL_PUBLIC_CODE_AVAILABLE_NOT_VENDORED",
+    "code_license": "BSD-3-Clause",
+    "core_algorithm": "planner-generated verification functions checked at dependency-aware subtask handoffs",
+    "doi": null,
+    "fidelity_level": "CONTROLLED_APPROXIMATION",
+    "implementation_language": "Python 3",
+    "known_limitations": [
+      "Official repository is audited but not vendored or executed by this dependency-free adapter.",
+      "No A-CHAM certificate lifecycle."
+    ],
+    "official_code_repository": "https://github.com/megagonlabs/veriMAP",
+    "official_paper_source": "https://aclanthology.org/2026.eacl-long.353/",
+    "original_input_output": "task and dependencies -> decomposed plan, verification functions, retries, and trace",
+    "paper_id": "xu_verimap_2026",
+    "paper_title": "Verification-Aware Planning for Multi-Agent Systems",
+    "reproduction_difficulty": "medium",
+    "required_resources": [
+      "verification predicates",
+      "finite task DAG"
+    ],
+    "venue": "EACL 2026 long papers",
+    "year": 2026
+  }
+]

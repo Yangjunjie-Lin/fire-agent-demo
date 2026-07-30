@@ -1,0 +1,73 @@
+component,method_id,score,status
+Dependency and Belief Maintenance,generic_tms,1.0,TOY_FIXTURE_ONLY
+Temporal and Authority,generic_tms,0.0,NOT_IMPLEMENTED
+Impact and Invalidation,generic_tms,1.0,TOY_FIXTURE_ONLY
+Response/Mode Selection,generic_tms,0.0,NOT_IMPLEMENTED
+Plan Repair,generic_tms,0.0,NOT_IMPLEMENTED
+Verification/Proof Reuse,generic_tms,0.0,NOT_IMPLEMENTED
+Safety and Release,generic_tms,0.0,NOT_IMPLEMENTED
+Semantic Output,generic_tms,,NOT_RUN
+Dependency and Belief Maintenance,generic_atms,1.0,TOY_FIXTURE_ONLY
+Temporal and Authority,generic_atms,0.0,NOT_IMPLEMENTED
+Impact and Invalidation,generic_atms,,NOT_ASSESSED
+Response/Mode Selection,generic_atms,0.0,NOT_IMPLEMENTED
+Plan Repair,generic_atms,0.0,NOT_IMPLEMENTED
+Verification/Proof Reuse,generic_atms,0.0,NOT_IMPLEMENTED
+Safety and Release,generic_atms,0.0,NOT_IMPLEMENTED
+Semantic Output,generic_atms,,NOT_RUN
+Dependency and Belief Maintenance,action_atms,1.0,TOY_FIXTURE_ONLY
+Temporal and Authority,action_atms,0.0,NOT_IMPLEMENTED
+Impact and Invalidation,action_atms,1.0,TOY_FIXTURE_ONLY
+Response/Mode Selection,action_atms,0.0,NOT_IMPLEMENTED
+Plan Repair,action_atms,0.0,NOT_IMPLEMENTED
+Verification/Proof Reuse,action_atms,0.0,NOT_IMPLEMENTED
+Safety and Release,action_atms,0.0,NOT_IMPLEMENTED
+Semantic Output,action_atms,,NOT_RUN
+Dependency and Belief Maintenance,priar_validation_repair,,NOT_ASSESSED
+Temporal and Authority,priar_validation_repair,0.0,NOT_IMPLEMENTED
+Impact and Invalidation,priar_validation_repair,1.0,TOY_FIXTURE_ONLY
+Response/Mode Selection,priar_validation_repair,0.0,NOT_IMPLEMENTED
+Plan Repair,priar_validation_repair,1.0,TOY_FIXTURE_ONLY
+Verification/Proof Reuse,priar_validation_repair,0.0,NOT_IMPLEMENTED
+Safety and Release,priar_validation_repair,0.0,NOT_IMPLEMENTED
+Semantic Output,priar_validation_repair,,NOT_RUN
+Dependency and Belief Maintenance,optimal_stable_plan_repair,0.0,NOT_IMPLEMENTED
+Temporal and Authority,optimal_stable_plan_repair,0.0,NOT_IMPLEMENTED
+Impact and Invalidation,optimal_stable_plan_repair,,NOT_ASSESSED
+Response/Mode Selection,optimal_stable_plan_repair,0.0,NOT_IMPLEMENTED
+Plan Repair,optimal_stable_plan_repair,1.0,TOY_FIXTURE_ONLY
+Verification/Proof Reuse,optimal_stable_plan_repair,0.0,NOT_IMPLEMENTED
+Safety and Release,optimal_stable_plan_repair,0.0,NOT_IMPLEMENTED
+Semantic Output,optimal_stable_plan_repair,,NOT_RUN
+Dependency and Belief Maintenance,entrust_dynamic_assurance_case,1.0,TOY_FIXTURE_ONLY
+Temporal and Authority,entrust_dynamic_assurance_case,0.0,NOT_IMPLEMENTED
+Impact and Invalidation,entrust_dynamic_assurance_case,,NOT_ASSESSED
+Response/Mode Selection,entrust_dynamic_assurance_case,0.0,NOT_IMPLEMENTED
+Plan Repair,entrust_dynamic_assurance_case,1.0,TOY_FIXTURE_ONLY
+Verification/Proof Reuse,entrust_dynamic_assurance_case,0.0,NOT_IMPLEMENTED
+Safety and Release,entrust_dynamic_assurance_case,,NOT_ASSESSED
+Semantic Output,entrust_dynamic_assurance_case,,NOT_RUN
+Dependency and Belief Maintenance,blackbox_simplex_rta,0.0,NOT_IMPLEMENTED
+Temporal and Authority,blackbox_simplex_rta,0.0,NOT_IMPLEMENTED
+Impact and Invalidation,blackbox_simplex_rta,,NOT_ASSESSED
+Response/Mode Selection,blackbox_simplex_rta,1.0,TOY_FIXTURE_ONLY
+Plan Repair,blackbox_simplex_rta,0.0,NOT_IMPLEMENTED
+Verification/Proof Reuse,blackbox_simplex_rta,0.0,NOT_IMPLEMENTED
+Safety and Release,blackbox_simplex_rta,1.0,TOY_FIXTURE_ONLY
+Semantic Output,blackbox_simplex_rta,,NOT_RUN
+Dependency and Belief Maintenance,incremental_proof_reuse,0.0,NOT_IMPLEMENTED
+Temporal and Authority,incremental_proof_reuse,0.0,NOT_IMPLEMENTED
+Impact and Invalidation,incremental_proof_reuse,,NOT_ASSESSED
+Response/Mode Selection,incremental_proof_reuse,0.0,NOT_IMPLEMENTED
+Plan Repair,incremental_proof_reuse,0.0,NOT_IMPLEMENTED
+Verification/Proof Reuse,incremental_proof_reuse,1.0,TOY_FIXTURE_ONLY
+Safety and Release,incremental_proof_reuse,0.0,NOT_IMPLEMENTED
+Semantic Output,incremental_proof_reuse,,NOT_RUN
+Dependency and Belief Maintenance,verification_aware_planner,1.0,TOY_FIXTURE_ONLY
+Temporal and Authority,verification_aware_planner,0.0,NOT_IMPLEMENTED
+Impact and Invalidation,verification_aware_planner,,NOT_ASSESSED
+Response/Mode Selection,verification_aware_planner,0.0,NOT_IMPLEMENTED
+Plan Repair,verification_aware_planner,,NOT_ASSESSED
+Verification/Proof Reuse,verification_aware_planner,1.0,TOY_FIXTURE_ONLY
+Safety and Release,verification_aware_planner,0.0,NOT_IMPLEMENTED
+Semantic Output,verification_aware_planner,,NOT_RUN

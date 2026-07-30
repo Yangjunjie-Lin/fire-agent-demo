@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/visual_observation_v1.schema.json",
+  "title": "VisualObservationV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "observation_id", "status", "source", "model", "image", "detections", "summary", "assurance", "runtime"],
+  "properties": {
+    "schema_version": {"const": "fireagent.visual_observation.v1"},
+    "observation_id": {"type": "string", "pattern": "^vision_obs_[a-f0-9]{16}$"},
+    "status": {"enum": ["ok", "no_detection", "unavailable", "invalid_input", "timeout", "model_error"]},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["media_id", "media_type", "source_type", "source_sha256", "captured_at"],
+      "properties": {
+        "media_id": {"type": "string", "minLength": 1},
+        "media_type": {"const": "image"},
+        "source_type": {"enum": ["local_path", "bytes", "fixture", "unknown"]},
+        "source_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+        "captured_at": {"type": ["string", "null"]}
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backend", "model_id", "model_version", "weights_sha256", "classes", "class_mapping", "device", "input_width", "input_height", "confidence_threshold", "iou_threshold"],
+      "properties": {
+        "backend": {"enum": ["mock", "ultralytics_yolo"]},
+        "model_id": {"type": "string", "minLength": 1},
+        "model_version": {"type": "string", "minLength": 1},
+        "weights_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+        "classes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["fire", "smoke"]}},
+        "class_mapping": {"type": "object", "minProperties": 1, "additionalProperties": {"enum": ["fire", "smoke"]}},
+        "device": {"type": "string", "minLength": 1},
+        "input_width": {"type": "integer", "minimum": 1},
+        "input_height": {"type": "integer", "minimum": 1},
+        "confidence_threshold": {
+          "type": "object", "additionalProperties": false, "required": ["fire", "smoke"],
+          "properties": {"fire": {"type": "number", "minimum": 0, "maximum": 1}, "smoke": {"type": "number", "minimum": 0, "maximum": 1}}
+        },
+        "iou_threshold": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "image": {
+      "type": "object", "additionalProperties": false,
+      "required": ["width", "height", "format", "quality_flags"],
+      "properties": {
+        "width": {"type": ["integer", "null"], "minimum": 1},
+        "height": {"type": ["integer", "null"], "minimum": 1},
+        "format": {"enum": ["jpeg", "png", "webp", "unknown"]},
+        "quality_flags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "detections": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["detection_id", "class_id", "label", "confidence", "bbox_xyxy_px", "bbox_xyxy_normalized", "area_ratio"],
+        "properties": {
+          "detection_id": {"type": "string", "pattern": "^det_[0-9]{3}$"},
+          "class_id": {"type": "integer", "minimum": 0},
+          "label": {"enum": ["fire", "smoke"]},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "bbox_xyxy_px": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0}},
+          "bbox_xyxy_normalized": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}},
+          "area_ratio": {"type": "number", "minimum": 0, "maximum": 1}
+        }
+      }
+    },
+    "summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["fire_state", "smoke_state", "fire_detection_count", "smoke_detection_count", "max_fire_confidence", "max_smoke_confidence", "total_fire_area_ratio", "total_smoke_area_ratio"],
+      "properties": {
+        "fire_state": {"enum": ["detected", "not_detected", "unknown", "unsupported"]},
+        "smoke_state": {"enum": ["detected", "not_detected", "unknown", "unsupported"]},
+        "fire_detection_count": {"type": "integer", "minimum": 0},
+        "smoke_detection_count": {"type": "integer", "minimum": 0},
+        "max_fire_confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "max_smoke_confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "total_fire_area_ratio": {"type": "number", "minimum": 0, "maximum": 1},
+        "total_smoke_area_ratio": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "assurance": {
+      "type": "object", "additionalProperties": false,
+      "required": ["result", "provenance_complete", "uncertainty_reasons", "quality_warnings"],
+      "properties": {
+        "result": {"enum": ["supported", "unavailable"]},
+        "provenance_complete": {"type": "boolean"},
+        "uncertainty_reasons": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "quality_warnings": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "runtime": {
+      "type": "object", "additionalProperties": false,
+      "required": ["latency_ms", "model_load_cached", "model_load_mode", "model_load_count"],
+      "properties": {
+        "latency_ms": {"type": "number", "minimum": 0},
+        "model_load_cached": {"type": "boolean"},
+        "model_load_mode": {"enum": ["cold", "cached", "not_applicable", "unavailable"]},
+        "model_load_count": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

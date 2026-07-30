@@ -1,0 +1,154 @@
+capability,method_id,reason,status,value
+Dependency Representation,generic_tms,,NATIVE,{'implemented': True}
+Alternative Support,generic_tms,,PARTIAL,{'implemented': True}
+Conflict Handling,generic_tms,,NATIVE,{'implemented': True}
+Temporal Validity,generic_tms,,NOT_IMPLEMENTED,
+Authority Validation,generic_tms,,NOT_IMPLEMENTED,
+Action/Plan Structure,generic_tms,,NOT_IMPLEMENTED,
+Certificate Lifecycle,generic_tms,,NOT_IMPLEMENTED,
+Invalidation Propagation,generic_tms,,NATIVE,{'implemented': True}
+No-Stale-Plan Prevention,generic_tms,,PARTIAL,{'implemented': True}
+Mode Selection,generic_tms,,NOT_IMPLEMENTED,
+Local Repair,generic_tms,,NOT_IMPLEMENTED,
+Global Replanning,generic_tms,,NOT_IMPLEMENTED,
+Assurance Restoration,generic_tms,,NOT_IMPLEMENTED,
+HITL Semantics,generic_tms,,NOT_IMPLEMENTED,
+Selective Reverification,generic_tms,,NOT_IMPLEMENTED,
+Proof Reuse,generic_tms,,NOT_IMPLEMENTED,
+Release Control,generic_tms,,NOT_IMPLEMENTED,
+Dependency Representation,generic_atms,,NATIVE,{'implemented': True}
+Alternative Support,generic_atms,,NATIVE,{'implemented': True}
+Conflict Handling,generic_atms,,NATIVE,{'implemented': True}
+Temporal Validity,generic_atms,,NOT_IMPLEMENTED,
+Authority Validation,generic_atms,,NOT_IMPLEMENTED,
+Action/Plan Structure,generic_atms,,NOT_IMPLEMENTED,
+Certificate Lifecycle,generic_atms,,NOT_IMPLEMENTED,
+Invalidation Propagation,generic_atms,,NATIVE,{'implemented': True}
+No-Stale-Plan Prevention,generic_atms,,PARTIAL,{'implemented': True}
+Mode Selection,generic_atms,,NOT_IMPLEMENTED,
+Local Repair,generic_atms,,NOT_IMPLEMENTED,
+Global Replanning,generic_atms,,NOT_IMPLEMENTED,
+Assurance Restoration,generic_atms,,NOT_IMPLEMENTED,
+HITL Semantics,generic_atms,,NOT_IMPLEMENTED,
+Selective Reverification,generic_atms,,NOT_IMPLEMENTED,
+Proof Reuse,generic_atms,,NOT_IMPLEMENTED,
+Release Control,generic_atms,,NOT_IMPLEMENTED,
+Dependency Representation,action_atms,,NATIVE,{'implemented': True}
+Alternative Support,action_atms,,NATIVE,{'implemented': True}
+Conflict Handling,action_atms,,NATIVE,{'implemented': True}
+Temporal Validity,action_atms,,NOT_IMPLEMENTED,
+Authority Validation,action_atms,,NOT_IMPLEMENTED,
+Action/Plan Structure,action_atms,,NATIVE,{'implemented': True}
+Certificate Lifecycle,action_atms,,NOT_IMPLEMENTED,
+Invalidation Propagation,action_atms,,NATIVE,{'implemented': True}
+No-Stale-Plan Prevention,action_atms,,PARTIAL,{'implemented': True}
+Mode Selection,action_atms,,NOT_IMPLEMENTED,
+Local Repair,action_atms,,NOT_IMPLEMENTED,
+Global Replanning,action_atms,,NOT_IMPLEMENTED,
+Assurance Restoration,action_atms,,NOT_IMPLEMENTED,
+HITL Semantics,action_atms,,NOT_IMPLEMENTED,
+Selective Reverification,action_atms,,NOT_IMPLEMENTED,
+Proof Reuse,action_atms,,NOT_IMPLEMENTED,
+Release Control,action_atms,,NOT_IMPLEMENTED,
+Dependency Representation,priar_validation_repair,,NATIVE,{'implemented': True}
+Alternative Support,priar_validation_repair,,PARTIAL,{'implemented': True}
+Conflict Handling,priar_validation_repair,,NOT_IMPLEMENTED,
+Temporal Validity,priar_validation_repair,,NOT_IMPLEMENTED,
+Authority Validation,priar_validation_repair,,NOT_IMPLEMENTED,
+Action/Plan Structure,priar_validation_repair,,NATIVE,{'implemented': True}
+Certificate Lifecycle,priar_validation_repair,,NOT_IMPLEMENTED,
+Invalidation Propagation,priar_validation_repair,,NATIVE,{'implemented': True}
+No-Stale-Plan Prevention,priar_validation_repair,,NOT_IMPLEMENTED,
+Mode Selection,priar_validation_repair,,NOT_IMPLEMENTED,
+Local Repair,priar_validation_repair,,NATIVE,{'implemented': True}
+Global Replanning,priar_validation_repair,,PARTIAL,{'implemented': True}
+Assurance Restoration,priar_validation_repair,,NOT_IMPLEMENTED,
+HITL Semantics,priar_validation_repair,,NOT_IMPLEMENTED,
+Selective Reverification,priar_validation_repair,,NOT_IMPLEMENTED,
+Proof Reuse,priar_validation_repair,,NOT_IMPLEMENTED,
+Release Control,priar_validation_repair,,NOT_IMPLEMENTED,
+Dependency Representation,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Alternative Support,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Conflict Handling,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Temporal Validity,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Authority Validation,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Action/Plan Structure,optimal_stable_plan_repair,,NATIVE,{'implemented': True}
+Certificate Lifecycle,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Invalidation Propagation,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+No-Stale-Plan Prevention,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Mode Selection,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Local Repair,optimal_stable_plan_repair,,NATIVE,{'implemented': True}
+Global Replanning,optimal_stable_plan_repair,,NATIVE,{'implemented': True}
+Assurance Restoration,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+HITL Semantics,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Selective Reverification,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Proof Reuse,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Release Control,optimal_stable_plan_repair,,NOT_IMPLEMENTED,
+Dependency Representation,entrust_dynamic_assurance_case,,NATIVE,{'implemented': True}
+Alternative Support,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Conflict Handling,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Temporal Validity,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Authority Validation,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Action/Plan Structure,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Certificate Lifecycle,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Invalidation Propagation,entrust_dynamic_assurance_case,,ADAPTED,{'implemented': True}
+No-Stale-Plan Prevention,entrust_dynamic_assurance_case,,ADAPTED,{'implemented': True}
+Mode Selection,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Local Repair,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Global Replanning,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Assurance Restoration,entrust_dynamic_assurance_case,,NATIVE,{'implemented': True}
+HITL Semantics,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Selective Reverification,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Proof Reuse,entrust_dynamic_assurance_case,,NOT_IMPLEMENTED,
+Release Control,entrust_dynamic_assurance_case,,PARTIAL,{'implemented': True}
+Dependency Representation,blackbox_simplex_rta,,NOT_IMPLEMENTED,
+Alternative Support,blackbox_simplex_rta,,NOT_IMPLEMENTED,
+Conflict Handling,blackbox_simplex_rta,,NOT_IMPLEMENTED,
+Temporal Validity,blackbox_simplex_rta,,NOT_IMPLEMENTED,
+Authority Validation,blackbox_simplex_rta,,NOT_IMPLEMENTED,
+Action/Plan Structure,blackbox_simplex_rta,,ADAPTED,{'implemented': True}
+Certificate Lifecycle,blackbox_simplex_rta,,NOT_IMPLEMENTED,
+Invalidation Propagation,blackbox_simplex_rta,,NOT_IMPLEMENTED,
+No-Stale-Plan Prevention,blackbox_simplex_rta,,NATIVE,{'implemented': True}
+Mode Selection,blackbox_simplex_rta,,NATIVE,{'implemented': True}
+Local Repair,blackbox_simplex_rta,outside paper scope,NOT_APPLICABLE,
+Global Replanning,blackbox_simplex_rta,outside paper scope,NOT_APPLICABLE,
+Assurance Restoration,blackbox_simplex_rta,outside paper scope,NOT_APPLICABLE,
+HITL Semantics,blackbox_simplex_rta,,NOT_IMPLEMENTED,
+Selective Reverification,blackbox_simplex_rta,outside paper scope,NOT_APPLICABLE,
+Proof Reuse,blackbox_simplex_rta,outside paper scope,NOT_APPLICABLE,
+Release Control,blackbox_simplex_rta,,NATIVE,{'implemented': True}
+Dependency Representation,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Alternative Support,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Conflict Handling,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Temporal Validity,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Authority Validation,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Action/Plan Structure,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Certificate Lifecycle,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Invalidation Propagation,incremental_proof_reuse,,PARTIAL,{'implemented': True}
+No-Stale-Plan Prevention,incremental_proof_reuse,,PARTIAL,{'implemented': True}
+Mode Selection,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Local Repair,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Global Replanning,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Assurance Restoration,incremental_proof_reuse,,NOT_IMPLEMENTED,
+HITL Semantics,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Selective Reverification,incremental_proof_reuse,,NATIVE,{'implemented': True}
+Proof Reuse,incremental_proof_reuse,,NATIVE,{'implemented': True}
+Release Control,incremental_proof_reuse,,NOT_IMPLEMENTED,
+Dependency Representation,verification_aware_planner,,NATIVE,{'implemented': True}
+Alternative Support,verification_aware_planner,,NOT_IMPLEMENTED,
+Conflict Handling,verification_aware_planner,,NOT_IMPLEMENTED,
+Temporal Validity,verification_aware_planner,,NOT_IMPLEMENTED,
+Authority Validation,verification_aware_planner,,NOT_IMPLEMENTED,
+Action/Plan Structure,verification_aware_planner,,NATIVE,{'implemented': True}
+Certificate Lifecycle,verification_aware_planner,,NOT_IMPLEMENTED,
+Invalidation Propagation,verification_aware_planner,,NOT_IMPLEMENTED,
+No-Stale-Plan Prevention,verification_aware_planner,,NOT_IMPLEMENTED,
+Mode Selection,verification_aware_planner,,NOT_IMPLEMENTED,
+Local Repair,verification_aware_planner,,PARTIAL,{'implemented': True}
+Global Replanning,verification_aware_planner,,PARTIAL,{'implemented': True}
+Assurance Restoration,verification_aware_planner,,NOT_IMPLEMENTED,
+HITL Semantics,verification_aware_planner,,NOT_IMPLEMENTED,
+Selective Reverification,verification_aware_planner,,ADAPTED,{'implemented': True}
+Proof Reuse,verification_aware_planner,,PARTIAL,{'implemented': True}
+Release Control,verification_aware_planner,,NOT_IMPLEMENTED,

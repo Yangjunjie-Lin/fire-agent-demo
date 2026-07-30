@@ -1,0 +1,14 @@
+{
+  "counterexample_id": "CEX_REPAIR_LLM_CATALOG_BYPASS",
+  "marp_problem": {"mode": "LOCAL_REPAIR", "candidate_action_ids": ["ACT_A", "ACT_C"]},
+  "original_plan": {"ordered_action_ids": ["ACT_A"]},
+  "mode_decision": {"selected_mode": "LOCAL_REPAIR"},
+  "actah": {"graph_fingerprint": "fixture"},
+  "constraints": [{"type": "CATALOG_MEMBERSHIP", "hard": true}],
+  "candidate_solution": {"ordered_action_ids": ["ACT_INVENTED"]},
+  "oracle_solution": {"ordered_action_ids": ["ACT_C"]},
+  "verification_result": {"accepted": false, "reason": "CATALOG_BYPASS"},
+  "difference": {"catalog_external_action": "ACT_INVENTED"},
+  "solver_version": "fake_agent_brain_candidate_proposer-1.0.0",
+  "config_hash": "fixture"
+}

@@ -12,6 +12,11 @@ evidence，现实世界自动执行始终关闭。
 
 本项目不训练或微调基础大语言模型。只有 Agent Brain 允许调用 LLM；其余阶段均采用确定性逻辑并保持 fail-closed。
 
+DAP-Bench v1 中名为 `A-CHAM` 的方法和 PCF v13 包均保留为旧研究线，不能视为冻结
+CCCS 理论的实现。隔离的 **Context-Fibred Open-Product Quotient Synthesis**
+有界 reference slice 位于 `src/fire_agent_demo/research/a_cham_cccs/`；当前范围和禁止性声明见
+[`docs/research/a_cham_cccs/00_repository_gap_audit.md`](docs/research/a_cham_cccs/00_repository_gap_audit.md)。
+
 确定性的 `situation_summary` 是 Safety Checker 与 HITL 使用的权威结构化态势。LLM 可以生成受限的 `llm_situation_assessment`，但不得覆盖或重新定义场景事实、风险等级、路由结果或动态状态。Stage Contract 会在最终释放前独立复核 mandatory actions、blocks 与 confirmations。
 
 ## 架构
@@ -47,6 +52,21 @@ Agent Brain 拥有 transport retry；DeepEval 拥有 evaluator-level retry，
 | 基础模型微调 | 不在项目范围 |
 | LLM 使用 | 仅 Agent Brain；`deterministic`、`llm_mock` 或 `llm_api` |
 | 持久化默认 | 关闭（`allow_persist=false`） |
+
+视觉能力属于 SAFE-Router 下的 Context Provider：
+
+```text
+Context Providers
+├─ Normative Rule
+├─ Knowledge-Evidence
+├─ Operational State
+└─ Visual Observation Provider
+```
+
+视觉模块只输出权威 JSON，文字只是确定性 projection。`no_detection` 不能排除火灾；
+`unavailable`、`timeout`、`model_error`、输入损坏或 provenance 不完整都不能降低基础风险，
+也不能绕过 Risk、ESCP、Safety Checker、HITL 或 Final Gate。模块不包含第二个 LLM/VLM、
+自动报警、外部通知、设备控制或默认持久化，也不会静默 fallback 到 mock 或自动下载模型。
 
 ## 运行
 

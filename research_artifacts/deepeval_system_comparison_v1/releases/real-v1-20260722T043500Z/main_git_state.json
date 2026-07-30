@@ -1,0 +1,10 @@
+{
+  "branch": "feat/research-grade-evaluation-hardening",
+  "commit": "55dc755 Add Baseline comparision",
+  "commit_sha": "55dc7557797622b124b23961a64bc2759834366f",
+  "diff_name_status": "M\t.gitignore\nM\tconfigs/evaluation/deepeval_system_comparison_real_v1.yaml\nM\tsrc/fire_agent_demo/runtime/pipeline/orchestrator.py\nM\tsrc/fire_agent_demo/shared/llm/client.py\nM\ttests/stages/decision/agent_brain/test_generic_llm_client.py",
+  "diff_stat": ".gitignore                                         |   8 ++\n .../deepeval_system_comparison_real_v1.yaml        |  96 +++++++++++++++++++-\n .../runtime/pipeline/orchestrator.py               | 101 +++++++++++++++++++++\n src/fire_agent_demo/shared/llm/client.py           |  82 +++++++++++++++++\n .../agent_brain/test_generic_llm_client.py         |  57 ++++++++++++\n 5 files changed, 340 insertions(+), 4 deletions(-)",
+  "status_short": "M .gitignore\n M configs/evaluation/deepeval_system_comparison_real_v1.yaml\n M src/fire_agent_demo/runtime/pipeline/orchestrator.py\n M src/fire_agent_demo/shared/llm/client.py\n M tests/stages/decision/agent_brain/test_generic_llm_client.py\n?? research_artifacts/\n?? scripts/evaluation/run_deepeval_system_comparison_real.py\n?? src/fire_agent_demo/control_planes/evaluation/real_comparison_v1/\n?? tests/evaluation/test_real_comparison_v1.py",
+  "workspace_diff_sha256": "614527a9c8a4eccee642a9885bda5f27d5dff64de01af47503a1007f901fe3ed",
+  "worktree_clean": false
+}

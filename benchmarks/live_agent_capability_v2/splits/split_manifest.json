@@ -1,0 +1,16 @@
+{
+  "schema_version": "research-split-manifest-v1",
+  "status": "not_frozen",
+  "reason": "sample_size_and_expert_annotation_pending",
+  "power_analysis": {
+    "design": "paired_case",
+    "alpha": 0.05,
+    "target_power": 0.8,
+    "expected_effect_size": null,
+    "required_case_count": null,
+    "status": "effect_size_assumption_pending"
+  },
+  "case_counts": {"development": 0, "judge_calibration": 0, "heldout_internal": 0, "heldout_external": 0},
+  "split_sha256": {},
+  "heldout_used_for_development": false
+}

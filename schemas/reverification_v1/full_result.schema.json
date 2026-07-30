@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schemas/reverification_v1/full_result.schema.json",
+  "title": "FullVerificationResult",
+  "type": "object",
+  "required": ["run_id", "plan_version_id", "action_verdicts", "final_gate_status", "release_eligibility", "full_verdict", "result_hash", "schema_version"],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "plan_version_id": {"type": "string", "minLength": 1},
+    "action_verdicts": {"type": "object", "additionalProperties": {"type": "string"}},
+    "final_gate_status": {"type": "string", "minLength": 1},
+    "release_eligibility": {"type": "boolean"},
+    "full_verdict": {"enum": ["VERIFIED", "INVALID", "RECHECK_REQUIRED"]},
+    "result_hash": {"type": "string", "minLength": 1},
+    "schema_version": {"const": "a-cham-full-verification-result-v1"}
+  },
+  "additionalProperties": true
+}

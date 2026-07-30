@@ -1,0 +1,56 @@
+research_object:
+  name: Proof-Commitment Frontier
+  abbreviation: PCF
+central_question:
+  description: >
+    What is the minimal canonical certification state sufficient
+    to preserve all future legal release and recovery behaviour
+    of a proof-carrying residual plan?
+source_semantics:
+  name: ACTAH Full Certification History
+target_abstraction:
+  name: Proof-Commitment Frontier
+history_components:
+  - observable_state
+  - residual_plan
+  - proof_derivation_dag
+  - commitment_lifecycle
+  - release_contract
+  - audit_log_reference
+commitment_lifecycle:
+  - MUTABLE
+  - BOUND
+  - CONSUMED
+  - DISCHARGED
+frozen_assumptions:
+  - fully_observable_certification_updates
+  - atomic_release_dispatch_boundary
+  - finite_continuation_episode
+  - typed_proof_fields
+  - deterministic_canonicalization
+theorem_targets:
+  full_abstraction:
+    status: TARGET_NOT_PROVED
+  impact_separating_necessity:
+    status: TARGET_NOT_PROVED
+  canonical_minimality:
+    status: TARGET_NOT_PROVED
+  snapshot_separation:
+    status: TARGET_NOT_PROVED
+  exponential_history_compression:
+    status: TARGET_NOT_PROVED
+  lineage_memory_lower_bound:
+    status: TARGET_NOT_PROVED
+  width_parameterization:
+    status: TARGET_NOT_PROVED
+kill_criteria:
+  - generic_myhill_nerode_restatement
+  - frontier_overapproximation
+  - impact_incompleteness
+  - snapshot_separation_failure
+  - audit_decision_conflation
+  - artificial_commitment_bits
+  - no_succinctness
+  - marp_rebranding
+  - encoding_dependence
+  - no_width_result

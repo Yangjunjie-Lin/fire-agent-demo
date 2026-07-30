@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fireagent.local/schemas/a_cham_method_v1/actah_graph.schema.json",
+  "title": "ACTAH Graph v1",
+  "type": "object",
+  "required": ["graph_id", "plan_version_id", "nodes", "edges", "hyperedges", "canonical_hash"],
+  "properties": {
+    "graph_id": {"type": "string", "minLength": 1},
+    "plan_version_id": {"type": "string", "minLength": 1},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
+    "hyperedges": {"type": "array", "items": {"$ref": "#/$defs/hyperedge"}},
+    "canonical_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "$defs": {
+    "status": {"enum": ["VALID", "INVALID", "UNKNOWN", "CONFLICTED"]},
+    "node": {
+      "type": "object",
+      "required": ["node_id", "node_type", "status", "temporal", "authority", "provenance"],
+      "properties": {
+        "node_id": {"type": "string", "minLength": 1},
+        "node_type": {"enum": ["ACTION", "PLAN_STEP", "RULE", "EVIDENCE", "DYNAMIC_STATE", "PRECONDITION", "HITL_CONFIRMATION", "RESOURCE_VERSION", "SAFETY_OBLIGATION", "RELEASE_OBLIGATION", "ASSURANCE_CERTIFICATE", "DYNAMIC_EVENT"]},
+        "status": {"$ref": "#/$defs/status"},
+        "temporal": {"$ref": "#/$defs/temporal"},
+        "authority": {"enum": ["SOURCE", "ESCP", "SAFETY", "HITL", "FINAL_GATE"]},
+        "provenance": {"$ref": "#/$defs/provenance"},
+        "content": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "edge": {
+      "type": "object",
+      "required": ["edge_id", "source_id", "target_id", "relation"],
+      "properties": {
+        "edge_id": {"type": "string", "minLength": 1},
+        "source_id": {"type": "string", "minLength": 1},
+        "target_id": {"type": "string", "minLength": 1},
+        "relation": {"$ref": "#/$defs/relation"}
+      },
+      "additionalProperties": false
+    },
+    "hyperedge": {
+      "type": "object",
+      "required": ["hyperedge_id", "source_ids", "target_ids", "relation", "operator", "status"],
+      "properties": {
+        "hyperedge_id": {"type": "string", "minLength": 1},
+        "source_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+        "target_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+        "relation": {"$ref": "#/$defs/relation"},
+        "operator": {"enum": ["AND", "OR", "NOT", "THRESHOLD"]},
+        "threshold_k": {"type": ["integer", "null"], "minimum": 1},
+        "status": {"$ref": "#/$defs/status"}
+      },
+      "additionalProperties": false
+    },
+    "relation": {"enum": ["SUPPORTS", "REQUIRES", "BLOCKS", "DEPENDS_ON", "SATISFIES", "JUSTIFIES", "INVALIDATES", "CERTIFIES"]},
+    "temporal": {
+      "type": "object",
+      "required": ["valid_from", "valid_until", "observed_at", "snapshot_id", "source_version", "verifier_version"],
+      "properties": {
+        "valid_from": {"type": ["string", "null"], "format": "date-time"},
+        "valid_until": {"type": ["string", "null"], "format": "date-time"},
+        "observed_at": {"type": ["string", "null"], "format": "date-time"},
+        "snapshot_id": {"type": ["string", "null"]},
+        "source_version": {"type": ["string", "null"]},
+        "verifier_version": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["source_id", "source_hash", "compiler_version", "run_id", "parent_certificate_ids", "derivation_trace"],
+      "properties": {
+        "source_id": {"type": "string"},
+        "source_hash": {"type": "string"},
+        "compiler_version": {"type": "string"},
+        "run_id": {"type": ["string", "null"]},
+        "parent_certificate_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "derivation_trace": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "x-invariants": ["all IDs are unique", "all references resolve", "canonical_hash is computed from canonical JSON"]
+}

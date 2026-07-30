@@ -18,7 +18,9 @@ from fire_agent_demo.runtime.stages.routing.constants import (
 from fire_agent_demo.runtime.stages.routing.requirements import (
     detect_evidence_requirements,
 )
-from fire_agent_demo.runtime.stages.routing.evidence_signal_profile import safe_router_signal_profile
+from fire_agent_demo.runtime.stages.routing.evidence_signal_profile import (
+    safe_router_signal_profile,
+)
 from fire_agent_demo.runtime.stages.routing.module_routing import build_module_routing
 from fire_agent_demo.runtime.stages.routing.risk_tagging import tag_risks
 from fire_agent_demo.runtime.stages.routing.classification import classify_scenario
@@ -35,7 +37,9 @@ def _requested_action(canonical_input: dict[str, Any]) -> str:
     if signals.get("regulatory_query"):
         return "rule_or_evidence_query"
     text = str(canonical_input.get("normalized_text") or "").lower()
-    if any(token in text for token in ("是什么", "什么意思", "解释", "what is", "explain")):
+    if any(
+        token in text for token in ("是什么", "什么意思", "解释", "what is", "explain")
+    ):
         return "concept_explanation"
     if any(token in text for token in ("疏散", "撤离", "逃生", "evacuat")):
         return "evacuation_guidance"
@@ -57,9 +61,13 @@ def _prepare_router_input(
     normalized["requested_action"] = _requested_action(canonical_input)
     normalized["missing_information"] = safe_list(normalized.get("missing_fields"))
     normalized["routes_from_behavior"] = safe_list(behavior_payload.get("routes"))
-    normalized["tool_query_count"] = len(safe_list(behavior_payload.get("tool_queries")))
+    normalized["tool_query_count"] = len(
+        safe_list(behavior_payload.get("tool_queries"))
+    )
     normalized["rule_signal_profile"] = safe_dict(profile.get("rule_signal_profile"))
-    normalized["evidence_signal_profile"] = safe_dict(profile.get("evidence_signal_profile"))
+    normalized["evidence_signal_profile"] = safe_dict(
+        profile.get("evidence_signal_profile")
+    )
     normalized["safe_router_signal_profile"] = profile
     normalized["normalized_summary"] = {
         "incident_type": normalized.get("incident_type"),
@@ -75,9 +83,9 @@ def _prepare_router_input(
         "rule_backed_groups": safe_dict(profile.get("rule_signal_profile")).get(
             "rule_backed_groups", []
         ),
-        "evidence_backed_groups": safe_dict(
-            profile.get("evidence_signal_profile")
-        ).get("evidence_backed_groups", []),
+        "evidence_backed_groups": safe_dict(profile.get("evidence_signal_profile")).get(
+            "evidence_backed_groups", []
+        ),
     }
     return normalized
 
@@ -177,6 +185,7 @@ def build_routing_plan(
     runtime_config: Any = None,
     stage_switches: set[str] | None = None,
     force_dynamic_state: bool = False,
+    media: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Build the deterministic SAFE-Router routing plan."""
 
@@ -196,6 +205,20 @@ def build_routing_plan(
         )
     routing = safe_dict(behavior.get("routing_decision"))
     normalized = _prepare_router_input(safe_dict(canonical_input), behavior)
+    image_media = [
+        item
+        for item in (media or [])
+        if isinstance(item, dict) and str(item.get("media_type") or "") == "image"
+    ]
+    visual_selected = bool(image_media)
+    visual_provenance = {
+        "visual_observation_selected": visual_selected,
+        "selection_reason": "image_media_present"
+        if visual_selected
+        else "no_image_media",
+        "media_count": len(image_media),
+    }
+    normalized["visual_observation_routing_provenance"] = visual_provenance
     text = str(normalized.get("normalized_text") or "")
     if "disable_scenario_classification" in switches:
         classification = {
@@ -264,6 +287,8 @@ def build_routing_plan(
     )
     features["parse_confidence"] = normalized.get("parse_confidence")
     features["parse_confidence_level"] = normalized.get("parse_confidence_level")
+    features["visual_observation_selected"] = visual_selected
+    features["visual_observation_media_count"] = len(image_media)
     if force_dynamic_state:
         features["dynamic_state_needed"] = True
         features["dynamic_state_selection_source"] = "provided_case_snapshot"
@@ -364,6 +389,7 @@ def build_routing_plan(
                 "true_stage_reexecution" if switches else "full_router_execution"
             ),
             "stage_switches": sorted(switches),
+            "visual_observation_routing_provenance": visual_provenance,
         },
         routing_summary={
             "raw_input_preview": str(normalized.get("raw_input") or "")[:120],
@@ -388,6 +414,7 @@ def build_routing_plan(
             "dependency_status": dependency_check.get("status"),
             "degraded_status": degraded_mode.get("status"),
             "real_world_execution_allowed": False,
+            "visual_observation_routing_provenance": visual_provenance,
         },
     )
     result = plan.to_dict()
@@ -396,6 +423,7 @@ def build_routing_plan(
         "true_stage_reexecution" if switches else "full_router_execution"
     )
     result["force_dynamic_state"] = bool(force_dynamic_state)
+    result["visual_observation_routing_provenance"] = visual_provenance
     return result
 
 

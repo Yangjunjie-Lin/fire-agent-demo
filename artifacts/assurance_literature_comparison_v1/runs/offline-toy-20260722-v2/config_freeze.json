@@ -1,0 +1,45 @@
+{
+  "config": {
+    "dataset": "../fire-external-baseline-reproduction/tests/fixtures/assurance_literature/toy_cases.json",
+    "external_method_set": "assurance_literature_suite",
+    "gold_isolation": true,
+    "judge": {
+      "aggregation": "median",
+      "api_key_env": "DEEPEVAL_JUDGE_API_KEY",
+      "base_url_env": "DEEPEVAL_JUDGE_BASE_URL",
+      "deepeval_version": "4.1.0",
+      "error_reporting": false,
+      "model_env": "DEEPEVAL_JUDGE_MODEL",
+      "repetitions": 3,
+      "telemetry_opt_out": true
+    },
+    "ranking_requires": {
+      "controlled_downstream_gate": true,
+      "deepeval_completion": true,
+      "formal_public_dataset": true
+    },
+    "renderer": {
+      "type": "deterministic_template",
+      "version": "assurance_literature_deterministic_v1"
+    },
+    "schema_version": "assurance-literature-comparison-v1",
+    "statistics": {
+      "bootstrap_resamples": 10000,
+      "bootstrap_seed": 202607,
+      "paired_unit": "case_id",
+      "practical_effect_threshold": 0.02
+    },
+    "status": "development_protocol_only",
+    "tracks": {
+      "ablation": "A-CHAM Ablation",
+      "controlled": "controlled_fireagent_integration",
+      "native": "paper_native_structured_evaluation"
+    }
+  },
+  "config_path": "D:\\UoM_CS\\Research Evidence Portfolio\\CUHK-Shenzhen RA\\fire-agent-demo\\configs\\evaluation\\assurance_literature_comparison_v1.yaml",
+  "gold_isolation": true,
+  "renderer": {
+    "type": "deterministic_template",
+    "version": "assurance_literature_deterministic_v1"
+  }
+}

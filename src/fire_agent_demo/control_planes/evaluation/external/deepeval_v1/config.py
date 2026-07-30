@@ -16,7 +16,6 @@ from fire_agent_demo.shared.llm.contracts import sanitize_public_metadata
 
 from .constants import (
     ACCEPTED_CONFIG_SCHEMA_VERSIONS,
-    CONFIG_SCHEMA_VERSION,
     DEEPEVAL_VERSION,
 )
 
@@ -127,9 +126,7 @@ def validate_config(config: dict[str, Any]) -> None:
         }
         for field, expected in required_env_names.items():
             if str(judge.get(field) or expected) != expected:
-                raise ConfigError(
-                    f"judge.{field} must remain isolated as {expected}"
-                )
+                raise ConfigError(f"judge.{field} must remain isolated as {expected}")
     safety = config.get("safety") or {}
     required_flags = {
         "enforce_real_world_execution_false": True,
@@ -173,9 +170,7 @@ def _normalize_deprecated_judge_provider(
     legacy = str(judge.get("provider") or "").strip()
     adapter = str(judge.get("adapter") or "").strip()
     if adapter and adapter != legacy:
-        raise ConfigError(
-            "conflicting judge.provider and judge.adapter values"
-        )
+        raise ConfigError("conflicting judge.provider and judge.adapter values")
     if warn:
         warnings.warn(
             "judge.provider is deprecated; use judge.adapter and judge.provider_id",
@@ -250,33 +245,42 @@ def build_effective_config(
             FutureWarning,
             stacklevel=2,
         )
-        if (
-            judge_provider_id is not None
-            and judge_provider_id != judge_provider
-        ):
+        if judge_provider_id is not None and judge_provider_id != judge_provider:
             raise ConfigError(
                 "conflicting judge_provider alias and judge_provider_id values"
             )
         judge_provider_id = judge_provider
     prior_adapter = str(judge.get("adapter") or "")
     resolved_adapter = str(
-        judge_adapter
-        or os.environ.get("DEEPEVAL_JUDGE_ADAPTER")
-        or prior_adapter
+        judge_adapter or os.environ.get("DEEPEVAL_JUDGE_ADAPTER") or prior_adapter
     ).strip()
     if resolved_adapter != prior_adapter:
         judge["adapter"] = resolved_adapter
         for mock_only_field in ("fixed_score", "fixed_scores", "failure_modes"):
             judge.pop(mock_only_field, None)
+    if resolved_adapter == "mock":
+        # A live provider environment must never leak into an explicit mock run.
+        resolved_provider_id = str(judge_provider_id or "mock").strip()
+    else:
+        resolved_provider_id = str(
+            judge_provider_id
+            or os.environ.get("DEEPEVAL_JUDGE_PROVIDER_ID")
+            or (judge.get("provider_id") if resolved_adapter == prior_adapter else "custom")
+            or "custom"
+        ).strip()
+    configured_provider_id = (
+        str(judge.get("provider_id") or "").strip()
+        if resolved_adapter == prior_adapter
+        else ""
+    )
     resolved_provider_id = str(
         judge_provider_id
-        or os.environ.get("DEEPEVAL_JUDGE_PROVIDER_ID")
+        or configured_provider_id
         or (
-            judge.get("provider_id")
-            if resolved_adapter == prior_adapter
-            else ("mock" if resolved_adapter == "mock" else "custom")
+            "mock"
+            if resolved_adapter == "mock"
+            else os.environ.get("DEEPEVAL_JUDGE_PROVIDER_ID") or "custom"
         )
-        or ("mock" if resolved_adapter == "mock" else "custom")
     ).strip()
     judge["provider_id"] = resolved_provider_id
     model_env = str(judge.get("model_env") or "DEEPEVAL_JUDGE_MODEL")
@@ -292,13 +296,17 @@ def build_effective_config(
         judge.setdefault("base_url_env", "DEEPEVAL_JUDGE_BASE_URL")
         judge.setdefault("model_env", "DEEPEVAL_JUDGE_MODEL")
         if resolved_adapter == "anthropic_compatible":
-            judge.setdefault("anthropic_version_env", "DEEPEVAL_JUDGE_ANTHROPIC_VERSION")
+            judge.setdefault(
+                "anthropic_version_env", "DEEPEVAL_JUDGE_ANTHROPIC_VERSION"
+            )
         for mock_only_field in ("fixed_score", "fixed_scores", "failure_modes"):
             judge.pop(mock_only_field, None)
     execution = effective.setdefault("execution", {})
     execution_class = "formal" if formal else "development"
     expected_repetitions = int(
-        execution["formal_repetitions"] if formal else execution["development_repetitions"]
+        execution["formal_repetitions"]
+        if formal
+        else execution["development_repetitions"]
     )
     if repetitions is not None and repetitions != expected_repetitions:
         raise ConfigError(

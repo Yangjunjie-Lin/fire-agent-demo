@@ -88,10 +88,7 @@ def _get(data: dict[str, Any], *keys: str, default: Any = None) -> Any:
 def _weighted_score(factors: list[AssessmentFactor]) -> float:
     return round(
         clamp_score(
-            sum(
-                clamp_score(factor["score"]) * factor["weight"]
-                for factor in factors
-            )
+            sum(clamp_score(factor["score"]) * factor["weight"] for factor in factors)
         ),
         4,
     )
@@ -109,6 +106,73 @@ def _factor(
         "weight": weight,
         "reason": reason,
     }
+
+
+def _visual_hazard_candidate(
+    observation: dict[str, Any],
+    visual_risk_policy: dict[str, Any],
+) -> dict[str, Any]:
+    summary = _as_dict(observation.get("summary"))
+    fire_detected = summary.get("fire_state") == "detected"
+    smoke_detected = summary.get("smoke_state") == "detected"
+    fire_confidence = float(summary.get("max_fire_confidence") or 0.0)
+    smoke_confidence = float(summary.get("max_smoke_confidence") or 0.0)
+    raw_confidence = max(fire_confidence, smoke_confidence)
+    if fire_detected and smoke_detected:
+        category = "fire_and_smoke_detected"
+        category_priority = 3
+        score = max(
+            float(visual_risk_policy.get("fire_detection_score", 1.0)),
+            float(visual_risk_policy.get("smoke_detection_score", 0.75)),
+        )
+        reason = "fire_and_smoke_detected_above_configured_threshold"
+    elif fire_detected:
+        category = "fire_detected"
+        category_priority = 2
+        score = float(visual_risk_policy.get("fire_detection_score", 1.0))
+        reason = "fire_detected_above_configured_threshold"
+    elif smoke_detected:
+        category = "smoke_detected"
+        category_priority = 1
+        score = float(visual_risk_policy.get("smoke_detection_score", 0.75))
+        reason = "smoke_detected_above_configured_threshold"
+    elif str(observation.get("status") or "") == "no_detection":
+        category = "no_detection"
+        category_priority = 0
+        score = 0.0
+        reason = "no_targets_above_threshold_does_not_exclude_fire"
+    else:
+        category = "unavailable"
+        category_priority = -1
+        score = 0.0
+        reason = "visual_observation_unavailable_does_not_reduce_base_risk"
+    return {
+        "observation_id": str(observation.get("observation_id") or ""),
+        "score": clamp_score(score),
+        "category": category,
+        "category_priority": category_priority,
+        "raw_confidence": clamp_score(raw_confidence),
+        "reason": reason,
+    }
+
+
+def _dominant_visual_hazard(
+    observations: list[dict[str, Any]],
+    visual_risk_policy: dict[str, Any],
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    candidates = [
+        _visual_hazard_candidate(observation, visual_risk_policy)
+        for observation in observations
+    ]
+    candidates.sort(
+        key=lambda item: (
+            -float(item["score"]),
+            -int(item["category_priority"]),
+            -float(item["raw_confidence"]),
+            str(item["observation_id"]),
+        )
+    )
+    return candidates[0], candidates
 
 
 def _extract_tool_results(payload: dict[str, Any]) -> dict[str, Any]:
@@ -193,9 +257,7 @@ def _extract_structured_incident(payload: dict[str, Any]) -> dict[str, Any]:
                 "fire_type": summary.get("fire_type"),
                 "smoke_level": summary.get("smoke_level"),
                 "people_status": {
-                    "possible_trapped_people": summary.get(
-                        "possible_trapped_people"
-                    ),
+                    "possible_trapped_people": summary.get("possible_trapped_people"),
                     "injured_people": summary.get("injured_people"),
                 },
             },
@@ -203,9 +265,7 @@ def _extract_structured_incident(payload: dict[str, Any]) -> dict[str, Any]:
                 "has_blocked_route": summary.get("has_blocked_route"),
                 "blocked_routes": summary.get("blocked_routes", []),
             },
-            "human_confirmation_required": summary.get(
-                "human_confirmation_required"
-            ),
+            "human_confirmation_required": summary.get("human_confirmation_required"),
         }
 
     return {}
@@ -270,9 +330,7 @@ def _collect_risk_signal_flags(payload: dict[str, Any]) -> tuple[list[str], list
         if "occupancy" in tool_name and status == "possible":
             uncertainty_flags.add("occupancy_possible_not_confirmed")
 
-        if "occupancy" in tool_name and status == "confirmed" and item.get(
-            "is_stale"
-        ):
+        if "occupancy" in tool_name and status == "confirmed" and item.get("is_stale"):
             uncertainty_flags.add("confirmed_occupancy_stale_requires_verification")
 
         if status in FAILED_STATUSES and "equipment" in tool_name:
@@ -313,6 +371,34 @@ def _collect_risk_signal_flags(payload: dict[str, Any]) -> tuple[list[str], list
         hazard_flags.add("route_status_blocked")
 
     parser_signals = set(_as_list(incident.get("risk_signals")))
+    visual_payload = _as_dict(payload.get("visual_observation"))
+    visual_observations = [
+        item
+        for item in _as_list(visual_payload.get("observations"))
+        if isinstance(item, dict)
+    ]
+    for observation in visual_observations:
+        summary = _as_dict(observation.get("summary"))
+        status = str(observation.get("status") or "")
+        if summary.get("fire_state") == "detected":
+            hazard_flags.add("visual_fire_detected")
+        if summary.get("smoke_state") == "detected":
+            hazard_flags.add("visual_smoke_detected")
+        if status in {"unavailable", "invalid_input", "timeout", "model_error"}:
+            uncertainty_flags.add("visual_observation_unavailable")
+        if (
+            _as_dict(observation.get("assurance")).get("provenance_complete")
+            is not True
+        ):
+            uncertainty_flags.add("visual_provenance_incomplete")
+    for conflict in _as_list(
+        _as_dict(payload.get("evidence_registry")).get("conflicts")
+    ):
+        if (
+            isinstance(conflict, dict)
+            and conflict.get("conflict_type") == "text_visual_observation_conflict"
+        ):
+            uncertainty_flags.add("text_visual_observation_conflict")
     if parser_signals.intersection({"heavy_smoke", "high_smoke_detected"}):
         hazard_flags.add("high_smoke_detected")
     if "blocked_evacuation_route" in parser_signals:
@@ -483,7 +569,9 @@ def _score_resource_constraint(payload: dict[str, Any]) -> tuple[float, str]:
             reasons.append(f"resource constraint or preparation required: {item_id}")
         elif status in {"dispatched", "on_scene", "ready"}:
             constraint_points += 0.10
-            reasons.append(f"resource active but still requires coordination: {item_id}")
+            reasons.append(
+                f"resource active but still requires coordination: {item_id}"
+            )
 
     if not reasons:
         return 0.10, "no major resource constraint detected"
@@ -622,6 +710,7 @@ def build_risk_factors(
     payload: dict[str, Any],
     *,
     risk_weights: dict[str, float] | None = None,
+    visual_risk_policy: dict[str, Any] | None = None,
 ) -> list[AssessmentFactor]:
     weights = risk_weights or RISK_WEIGHTS
     life_safety_score, life_safety_reason = _score_life_safety(payload)
@@ -629,7 +718,7 @@ def build_risk_factors(
     dynamic_hazard_score, dynamic_hazard_reason = _score_dynamic_hazard(payload)
     resource_score, resource_reason = _score_resource_constraint(payload)
 
-    return [
+    factors = [
         _factor(
             "life_safety",
             life_safety_score,
@@ -655,12 +744,48 @@ def build_risk_factors(
             resource_reason,
         ),
     ]
+    observations = [
+        item
+        for item in _as_list(
+            _as_dict(payload.get("visual_observation")).get("observations")
+        )
+        if isinstance(item, dict)
+    ]
+    if observations and visual_risk_policy:
+        visual_weight = max(
+            0.0, min(1.0, float(visual_risk_policy.get("visual_risk_weight", 0.20)))
+        )
+        if visual_weight:
+            dominant, candidates = _dominant_visual_hazard(
+                observations, visual_risk_policy
+            )
+            score = float(dominant["score"])
+            source_ids = sorted(
+                str(candidate["observation_id"]) for candidate in candidates
+            )
+            factor = _factor(
+                "visual_fire_detection",
+                score,
+                visual_weight,
+                "; ".join(sorted({str(item["reason"]) for item in candidates})),
+            )
+            factor["source_observation_id"] = str(dominant["observation_id"])
+            factor["source_observation_ids"] = source_ids
+            factor["dominant_observation_id"] = str(dominant["observation_id"])
+            factor["aggregation"] = "max_supported_visual_hazard"
+            factor["contribution_model"] = "non_negative_increment"
+            factor["effective_increment"] = round(score * visual_weight, 4)
+            factor["raw_model_confidence"] = float(dominant["raw_confidence"])
+            factor["configured_contribution"] = visual_weight
+            factors.append(factor)
+    return factors
 
 
 def build_confidence_factors(
     payload: dict[str, Any],
     *,
     confidence_weights: dict[str, float] | None = None,
+    visual_risk_policy: dict[str, Any] | None = None,
 ) -> list[AssessmentFactor]:
     weights = confidence_weights or CONFIDENCE_WEIGHTS
     evidence_score, evidence_reason = _score_evidence_support(payload)
@@ -670,7 +795,7 @@ def build_confidence_factors(
     freshness_score, freshness_reason = _score_freshness(payload)
     human_score, human_reason = _score_human_confirmation(payload)
 
-    return [
+    factors = [
         _factor(
             "evidence_support",
             evidence_score,
@@ -696,6 +821,61 @@ def build_confidence_factors(
             human_reason,
         ),
     ]
+    observations = [
+        item
+        for item in _as_list(
+            _as_dict(payload.get("visual_observation")).get("observations")
+        )
+        if isinstance(item, dict)
+    ]
+    if observations and visual_risk_policy:
+        visual_weight = max(
+            0.0,
+            min(1.0, float(visual_risk_policy.get("visual_confidence_weight", 0.10))),
+        )
+        if visual_weight:
+            supported = all(
+                item.get("status") in {"ok", "no_detection"}
+                and _as_dict(item.get("assurance")).get("provenance_complete") is True
+                for item in observations
+            )
+            has_supported_detection = any(
+                item.get("status") == "ok"
+                and (
+                    _as_dict(item.get("summary")).get("fire_state") == "detected"
+                    or _as_dict(item.get("summary")).get("smoke_state") == "detected"
+                )
+                for item in observations
+            )
+            score = (
+                float(
+                    visual_risk_policy.get(
+                        "supported_observation_confidence_score", 0.85
+                    )
+                )
+                if supported and has_supported_detection
+                else 0.0
+            )
+            reason = (
+                "visual_observation_provenance_complete"
+                if supported and has_supported_detection
+                else "visual_no_detection_does_not_increase_confidence"
+                if supported
+                else "visual_observation_unknown_or_unavailable"
+            )
+            factor = _factor(
+                "visual_observation_assurance", score, visual_weight, reason
+            )
+            factor["effective_increment"] = round(
+                clamp_score(score) * visual_weight, 4
+            )
+            factor["aggregation"] = "all_observations_supported"
+            factor["contribution_model"] = "non_negative_increment"
+            factor["source_observation_ids"] = sorted(
+                str(item.get("observation_id") or "") for item in observations
+            )
+            factors.append(factor)
+    return factors
 
 
 def determine_decision_gate(
@@ -714,7 +894,9 @@ def determine_decision_gate(
     hazard_set = set(hazard_flags or [])
     uncertainty_set = set(uncertainty_flags)
 
-    if hazard_set.intersection({"high_smoke_detected"}) and uncertainty_set.intersection(
+    if hazard_set.intersection(
+        {"high_smoke_detected"}
+    ) and uncertainty_set.intersection(
         {
             "equipment_status_unknown",
             "stale_dynamic_state",
@@ -747,6 +929,7 @@ def determine_decision_gate(
 def run_risk_confidence_assessment(
     payload: dict[str, Any],
     runtime_config: Any = None,
+    visual_risk_policy: dict[str, Any] | None = None,
 ) -> RiskConfidenceAssessment:
     """Run deterministic rule-based risk and confidence assessment.
 
@@ -782,10 +965,13 @@ def run_risk_confidence_assessment(
         confidence_level_thresholds = CONFIDENCE_LEVEL_THRESHOLDS
         gate_kwargs = {}
 
-    risk_factors = build_risk_factors(payload, risk_weights=risk_weights)
+    risk_factors = build_risk_factors(
+        payload, risk_weights=risk_weights, visual_risk_policy=visual_risk_policy
+    )
     confidence_factors = build_confidence_factors(
         payload,
         confidence_weights=confidence_weights,
+        visual_risk_policy=visual_risk_policy,
     )
 
     risk_score = _weighted_score(risk_factors)

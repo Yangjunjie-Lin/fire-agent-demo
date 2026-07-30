@@ -1,9 +1,56 @@
 # Fire Emergency Agent Research Prototype
 
+## Editable research installation
+
+Python 3.12 is the frozen CI version. From the repository root:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+No manual `PYTHONPATH` is required after installation. Offline A-CHAM evidence
+can be verified without modifying its immutable run:
+
+```bash
+set FIREAGENT_OFFLINE_METHOD_REPRODUCTION=1
+python scripts/a_cham/run_method_reproduction_v1.py --verify-existing
+python -m fire_agent_demo.benchmarks.dap_bench --help
+pytest -q
+```
+
+The DAP-Bench v1 method named `A-CHAM` and the PCF v13 package are preserved
+legacy research lines, not implementations of the frozen CCCS theory. The
+isolated bounded reference slice for **Context-Fibred Open-Product Quotient
+Synthesis** lives under `src/fire_agent_demo/research/a_cham_cccs/`; its current
+scope and prohibited claims are recorded in
+[`docs/research/a_cham_cccs/00_repository_gap_audit.md`](docs/research/a_cham_cccs/00_repository_gap_audit.md).
+
+For a clean semantic reproduction, pass `--output-root` to a temporary empty
+directory together with `--compare-to-canonical`. The command never overwrites
+the tracked canonical artifact. Phase A prohibits paid APIs, DeepEval Judge,
+remote embeddings, and real-world execution.
+
 Canonical Architecture Consolidation aligns the physical runtime, shared infrastructure,
 external control planes, contracts, tests, and documentation with the frozen
 authority chain. It remains development evidence only; real-world automatic
 execution is disabled.
+
+Visual context is one Context Provider under SAFE-Router:
+
+```text
+Context Providers
+├─ Normative Rule
+├─ Knowledge-Evidence
+├─ Operational State
+└─ Visual Observation Provider
+```
+
+The visual provider emits authoritative JSON only. Text is a deterministic projection;
+`no_detection` cannot exclude fire, and `unavailable`, `timeout`, `model_error`, or
+invalid input never lowers the non-visual risk baseline. Risk uses non-negative visual
+increments, stable multi-image provenance, and fail-closed confidence/gate handling.
+The provider has no LLM/VLM, alerts, notifications, device control, persistence by
+default, or automatic model download.
 
 [中文说明](README.zh-CN.md) | English
 

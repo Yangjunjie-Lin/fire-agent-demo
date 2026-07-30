@@ -1,0 +1,16 @@
+{
+  "absolute_path_details": [],
+  "absolute_path_findings": 0,
+  "artifact_root": "research_artifacts/deepeval_system_comparison_v1/releases/real-v1-20260722T043500Z-formal-v1",
+  "git_add_dry_run_file_count": 153,
+  "git_add_dry_run_success": true,
+  "ignored_file_paths": [],
+  "ignored_files": 0,
+  "oversized_file_details": [],
+  "oversized_files": 0,
+  "schema_version": "git-tracking-audit-v1",
+  "secret_scan_findings": 0,
+  "total_bytes": 13842493,
+  "total_files": 153,
+  "trackable_files": 153
+}

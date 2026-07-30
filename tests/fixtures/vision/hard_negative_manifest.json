@@ -1,0 +1,22 @@
+{
+  "schema_version": "fireagent.vision_hard_negative_manifest.v1",
+  "asset_policy": "metadata_and_mock_predictions_only",
+  "license_policy": "no_unknown-license_image_assets_committed",
+  "cases": [
+    {"case_id": "hn_sunset", "category": "sunset", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_sun", "category": "sun", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_red_light", "category": "red_light", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_police_light", "category": "police_light", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_red_neon", "category": "red_neon", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_welding", "category": "welding_sparks", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_stove", "category": "stove", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_candle", "category": "candle", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_warm_light", "category": "warm_lighting", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_red_clothing", "category": "red_clothing", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_cloud", "category": "cloud", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_fog", "category": "fog", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_steam", "category": "steam", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_dust", "category": "dust", "asset_committed": false, "mock_detections": []},
+    {"case_id": "hn_chimney", "category": "normal_chimney_exhaust", "asset_committed": false, "mock_detections": []}
+  ]
+}

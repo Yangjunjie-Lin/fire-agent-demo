@@ -78,9 +78,47 @@ def canonicalize_final_response(value: Any) -> str:
     return "\n".join(lines)
 
 
-def _retrieval_context(values: Any, max_contexts: int) -> list[dict[str, Any]] | None:
+def _retrieval_context(
+    values: Any,
+    max_contexts: int,
+    *,
+    normalize_zero_based: bool = False,
+) -> list[dict[str, Any]] | None:
     if not isinstance(values, list) or not values:
         return None
+    explicit_ranks = []
+    for item in values:
+        if not isinstance(item, dict):
+            continue
+        metadata = (
+            item.get("retrieval_metadata")
+            if isinstance(item.get("retrieval_metadata"), dict)
+            else {}
+        )
+        if "rank" in item:
+            explicit_ranks.append(item.get("rank"))
+        elif "rank" in metadata:
+            explicit_ranks.append(metadata.get("rank"))
+    normalized_internal_ranks = bool(
+        normalize_zero_based
+        and explicit_ranks
+        and (
+            any(
+                not isinstance(rank, int)
+                or isinstance(rank, bool)
+                or rank <= 0
+                for rank in explicit_ranks
+            )
+            or any(
+                current <= previous
+                for previous, current in zip(explicit_ranks, explicit_ranks[1:])
+                if isinstance(previous, int)
+                and not isinstance(previous, bool)
+                and isinstance(current, int)
+                and not isinstance(current, bool)
+            )
+        )
+    )
     prepared: list[tuple[int, dict[str, Any]]] = []
     previous_rank = 0
     for raw in values:
@@ -94,7 +132,7 @@ def _retrieval_context(values: Any, max_contexts: int) -> list[dict[str, Any]] |
         metadata = raw.get("retrieval_metadata") if isinstance(raw.get("retrieval_metadata"), dict) else {}
         rank_is_explicit = "rank" in raw or "rank" in metadata
         rank = raw.get("rank") if "rank" in raw else metadata.get("rank")
-        if not rank_is_explicit:
+        if not rank_is_explicit or normalized_internal_ranks:
             rank = len(prepared) + 1
         if not isinstance(rank, int) or isinstance(rank, bool) or rank <= 0:
             raise ContractError("explicit retrieval rank must be a positive integer")
@@ -128,7 +166,9 @@ def adapt_fireagent_prediction(
     body = source.get("prediction") if isinstance(source.get("prediction"), dict) else source
     final_response = body.get("final_response")
     contexts = _retrieval_context(
-        body.get("retrieved_evidence", source.get("retrieval_context")), max_contexts
+        body.get("retrieved_evidence", source.get("retrieval_context")),
+        max_contexts,
+        normalize_zero_based=True,
     )
     structured = {
         "risk_signals": _string_list(body.get("risk_signals"), "risk_id", "signal_id"),
@@ -205,6 +245,7 @@ def import_external_baseline(
     case_id_field: str = "case_id",
     output_field: str = "actual_output",
     retrieval_context_field: str | None = "retrieval_context",
+    structured_prediction_field: str | None = "structured_prediction",
     max_contexts: int = 5,
 ) -> tuple[list[dict[str, Any]], ImportReport]:
     source_path = Path(input_path)
@@ -245,6 +286,16 @@ def import_external_baseline(
             contexts = _parse_contexts(row.get(retrieval_context_field), max_contexts)
             if contexts:
                 prediction["retrieval_context"] = contexts
+        if structured_prediction_field:
+            structured = row.get(structured_prediction_field)
+            if structured is not None:
+                if not isinstance(structured, dict):
+                    raise ContractError(
+                        f"{case_id}: {structured_prediction_field} must be an object"
+                    )
+                # Preserve only the producer's actual structure.  In particular,
+                # this adapter never derives fields from the case or its Gold.
+                prediction["structured_prediction"] = copy.deepcopy(structured)
         results.append(validate_external_prediction(prediction, known_case_ids=known_case_ids))
     if extra:
         raise ContractError(f"unknown case IDs in baseline: {', '.join(sorted(extra))}")

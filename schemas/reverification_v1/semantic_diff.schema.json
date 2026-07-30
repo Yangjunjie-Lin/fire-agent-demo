@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schemas/reverification_v1/semantic_diff.schema.json",
+  "title": "AssuranceSemanticDiff",
+  "type": "object",
+  "required": ["diff_id", "old_plan_version_id", "new_plan_version_id", "modified_step_pairs", "modified_dependency_pairs", "context_changes", "diff_complete", "semantic_diff_hash", "schema_version"],
+  "properties": {
+    "diff_id": {"type": "string", "minLength": 1},
+    "old_plan_version_id": {"type": "string", "minLength": 1},
+    "new_plan_version_id": {"type": "string", "minLength": 1},
+    "modified_step_pairs": {"type": "array"},
+    "modified_dependency_pairs": {"type": "array"},
+    "context_changes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "diff_complete": {"type": "boolean"},
+    "semantic_diff_hash": {"type": "string", "minLength": 1},
+    "schema_version": {"const": "a-cham-assurance-semantic-diff-v1"}
+  },
+  "additionalProperties": true
+}

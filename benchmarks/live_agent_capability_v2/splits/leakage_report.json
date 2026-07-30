@@ -1,0 +1,7 @@
+{
+  "schema_version": "research-dataset-leakage-report-v1",
+  "status": "not_run_empty_protocol_scaffold",
+  "gold_exposure_count": 0,
+  "heldout_prompt_exposure_count": 0,
+  "formal_dataset_ready": false
+}

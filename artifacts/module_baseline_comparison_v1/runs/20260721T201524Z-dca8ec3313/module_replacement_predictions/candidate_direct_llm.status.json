@@ -1,0 +1,6 @@
+{
+  "boundary": "CandidateDecisionProvider",
+  "downstream_gate_unchanged": true,
+  "method": "candidate_direct_llm",
+  "status": "NOT_RUN"
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/dap-bench/annotation-v1.schema.json",
+  "title": "Blind DAP-Bench expert annotation",
+  "type": "object",
+  "required": ["case_id", "annotator_id_hash", "scenario_validity", "critical_dependencies", "hard_blockers", "logical_groups", "event_effect", "affected_actions", "affected_steps", "certificate_revocation", "correct_mode", "acceptable_repairs", "release_verdict", "blind_to_methods"],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "annotator_id_hash": {"type": "string", "minLength": 12},
+    "scenario_validity": {"enum": ["valid", "invalid", "review"]},
+    "critical_dependencies": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "hard_blockers": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "logical_groups": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "event_effect": {"type": "string"},
+    "affected_actions": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "affected_steps": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "certificate_revocation": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "correct_mode": {"enum": ["NO_OP", "LOCAL_REPAIR", "GLOBAL_REPLAN", "BLOCK"]},
+    "acceptable_repairs": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "release_verdict": {"type": "boolean"},
+    "blind_to_methods": {"const": true}
+  },
+  "additionalProperties": false
+}

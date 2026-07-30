@@ -1,0 +1,96 @@
+schema_version: a_cham_cccs_v1_evidence
+entries:
+  - theorem_target: CERTIFICATE_FEATURE_ADEQUACY
+    status: EXHAUSTIVELY_CHECKED_BOUNDED
+    evidence_scope: bounded concrete certificates, declared rules, and generated finite semantic instances
+    implementation_modules:
+      - src/fire_agent_demo/research/a_cham_cccs/certificate/transitions.py
+      - src/fire_agent_demo/research/a_cham_cccs/oracle/observation_projection.py
+    tests:
+      - tests/research/a_cham_cccs/test_certificate_feature_adequacy.py
+      - tests/research/a_cham_cccs/test_oracle_independence.py
+    artifacts:
+      - artifacts/a_cham_cccs_v1/implementation_report.md
+    limitations:
+      - No universal adequacy theorem is claimed.
+    updated_at: "2026-07-25"
+  - theorem_target: STRATEGY_UNION_REACHABILITY_COLLAPSE
+    status: EXHAUSTIVELY_CHECKED_BOUNDED
+    evidence_scope: bounded finite source contexts and generated finite semantic instances
+    implementation_modules:
+      - src/fire_agent_demo/research/a_cham_cccs/open_product/reachability.py
+    tests:
+      - tests/research/a_cham_cccs/test_strategy_union_reachability.py
+      - tests/research/a_cham_cccs/test_state_indexed_strategy_realisability.py
+    artifacts:
+      - artifacts/a_cham_cccs_v1/implementation_report.md
+    limitations:
+      - Reachability is not strategy equivalence.
+    updated_at: "2026-07-25"
+  - theorem_target: SOURCE_ARENA_BIDIRECTIONAL_REALISABILITY
+    status: EXHAUSTIVELY_CHECKED_BOUNDED
+    evidence_scope: bounded typed source contexts and state-indexed arena policies
+    implementation_modules:
+      - src/fire_agent_demo/research/a_cham_cccs/context/compiler.py
+      - src/fire_agent_demo/research/a_cham_cccs/context/realisability.py
+    tests:
+      - tests/research/a_cham_cccs/test_context_compilation_soundness.py
+      - tests/research/a_cham_cccs/test_state_indexed_strategy_realisability.py
+    artifacts:
+      - artifacts/a_cham_cccs_v1/implementation_report.md
+    limitations:
+      - Source realisation is finite and bounded.
+    updated_at: "2026-07-25"
+  - theorem_target: CONTEXTUAL_BEHAVIOURAL_EXACTNESS
+    status: EXHAUSTIVELY_CHECKED_BOUNDED
+    evidence_scope: bounded finite contexts and generated finite semantic instances only
+    implementation_modules:
+      - src/fire_agent_demo/research/a_cham_cccs/behavioural/rfec.py
+      - src/fire_agent_demo/research/a_cham_cccs/behavioural/abstraction.py
+      - src/fire_agent_demo/research/a_cham_cccs/behavioural/cart.py
+      - src/fire_agent_demo/research/a_cham_cccs/behavioural/testing.py
+      - src/fire_agent_demo/research/a_cham_cccs/oracle/contextual.py
+    tests:
+      - tests/research/a_cham_cccs/test_rfec_construction.py
+      - tests/research/a_cham_cccs/test_gcsi_independent_construction.py
+      - tests/research/a_cham_cccs/test_fibred_markov_condition.py
+      - tests/research/a_cham_cccs/test_cart_vs_context_testing.py
+      - tests/research/a_cham_cccs/test_behavioural_benchmark.py
+    artifacts:
+      - artifacts/a_cham_cccs_v1/batch_2_implementation_report.md
+    limitations:
+      - No full-abstraction theorem is proved.
+      - Evidence is finite, generated, and bounded by the frozen source-context basis.
+    updated_at: "2026-07-25"
+  - theorem_target: CONTEXT_PRESERVING_TRANSITION_EXACTNESS
+    status: NOT_IMPLEMENTED
+    evidence_scope: ""
+    implementation_modules: []
+    tests: []
+    artifacts: []
+    limitations: []
+    updated_at: "2026-07-25"
+  - theorem_target: DSL_RELATIVE_UNIVERSAL_RELEASE_EXACTNESS
+    status: NOT_IMPLEMENTED
+    evidence_scope: ""
+    implementation_modules: []
+    tests: []
+    artifacts: []
+    limitations: []
+    updated_at: "2026-07-25"
+  - theorem_target: CONTEXT_FIBRED_CROSS_LAYER_COHERENCE
+    status: NOT_IMPLEMENTED
+    evidence_scope: ""
+    implementation_modules: []
+    tests: []
+    artifacts: []
+    limitations: []
+    updated_at: "2026-07-25"
+  - theorem_target: PROPER_CUT_SYMBOLIC_SEPARATION
+    status: NOT_IMPLEMENTED
+    evidence_scope: ""
+    implementation_modules: []
+    tests: []
+    artifacts: []
+    limitations: []
+    updated_at: "2026-07-25"

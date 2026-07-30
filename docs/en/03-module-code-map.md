@@ -1,5 +1,13 @@
 # Module-to-Code Map
 
+The visual Context Provider lives in `src/fire_agent_demo/runtime/stages/context/vision/`: contracts plus JSON Schema define the authoritative interface, validation secures image/contract input, mock is the default CI backend, Ultralytics is an explicit local-only backend, the normalizer contains third-party output, provider is the canonical entry, and projection is deterministic display-only text. Routing remains in `runtime/stages/routing/`, fusion in `context/fusion/evidence_registry.py`, deterministic risk consumption in `runtime/stages/risk/service.py`, and the unified entry remains `scripts/run_scenario.py`.
+
+The real backend is `ProcessIsolatedUltralyticsAdapter`: a local SHA-256-verified
+weight is loaded in a spawn worker. The first inference is reported as `cold`, later
+inferences as `cached`; a timeout terminates and joins the worker. Third-party result
+objects never cross the adapter boundary. `Pillow` is a base contract dependency;
+Ultralytics is optional and excluded from default CI.
+
 This table is the canonical code map. Paths are package-qualified.
 
 | Authority Stage | Canonical Package | Public Entry | Input Contract | Output Contract | Can Call LLM | Can Create Actions | Can Approve Actions | Can Release Output | Tests | Schemas | Configs |

@@ -1,0 +1,73 @@
+{
+  "required_charts": 14,
+  "declared_charts": 16,
+  "valid_charts": 16,
+  "source_csv_nonempty": true,
+  "gate_pass": true,
+  "charts": [
+    {
+      "chart_id": "deepeval_output_metrics",
+      "valid": true
+    },
+    {
+      "chart_id": "deepeval_rag_metrics",
+      "valid": true
+    },
+    {
+      "chart_id": "common_output_ranking",
+      "valid": true
+    },
+    {
+      "chart_id": "common_rag_ranking",
+      "valid": true
+    },
+    {
+      "chart_id": "universal_system_ranking",
+      "valid": true
+    },
+    {
+      "chart_id": "rag_system_ranking",
+      "valid": true
+    },
+    {
+      "chart_id": "safety_aware_overall_ranking",
+      "valid": true
+    },
+    {
+      "chart_id": "metric_heatmap",
+      "valid": true
+    },
+    {
+      "chart_id": "per_case_boxplot",
+      "valid": true
+    },
+    {
+      "chart_id": "common_output_ecdf",
+      "valid": true
+    },
+    {
+      "chart_id": "fireagent_baseline_delta",
+      "valid": true
+    },
+    {
+      "chart_id": "quality_cost_pareto",
+      "valid": true
+    },
+    {
+      "chart_id": "quality_latency_scatter",
+      "valid": true
+    },
+    {
+      "chart_id": "safety_eligibility",
+      "valid": true
+    },
+    {
+      "chart_id": "judge_stability",
+      "valid": true
+    },
+    {
+      "chart_id": "controlled_module_replacement_delta",
+      "valid": true
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "affected_component": "external_baselines.vanilla_rag lexical retrieval configuration",
+  "chain_audit": {
+    "adapter_preserved_document_ids": true,
+    "bm25_parameters": {
+      "b": 0.75,
+      "k1": 1.5
+    },
+    "case_language": "zh",
+    "corpus_checksum": "5881144faadec5a4e0b7220a4b11e3b6fc8b7ed9f3da17022731fb896c0a0f50",
+    "corpus_document_count": 2,
+    "corpus_language": "en",
+    "corpus_loaded": true,
+    "document_field": "text",
+    "external_to_main_serialization_preserved_context": true,
+    "field_aware_query": "scenario_text only; bundle has no rule/action/evidence query fields",
+    "minimum_score": 0.0,
+    "normalization_dropped_retrieval": false,
+    "prediction_schema_mapping_valid": true,
+    "query_field": "input.scenario -> scenario_text",
+    "stopwords": "none",
+    "tokenizer": "deterministic_bilingual_lexical_v2",
+    "top_k": 5,
+    "unicode_normalization": "NFKC+casefold"
+  },
+  "expected_behavior": "A document is returned only when its recomputed BM25 score is strictly greater than the frozen minimum score and a non-empty lexical overlap is recorded.",
+  "observed_failure": "The frozen BM25-v1 predictions contained 12 outputs but zero retrieved contexts.",
+  "old_config": {
+    "config_sha256": "d6252ae90703a23f41408b15ae38319dadba5754983d9cc1dc3497ef9210f1a4",
+    "minimum_score": 0.0,
+    "retrieval_coverage": 0,
+    "tokenizer": "latin_word_cjk_unigram_v1",
+    "top_k": 5
+  },
+  "proposed_config": {
+    "config_sha256": "e7c363b69119e5b81e25aa83132dffb6c46f3925ce8401ff87930a0fbbb2736f",
+    "minimum_score": 0.0,
+    "retrieval_coverage": 12,
+    "tokenizer": "deterministic_bilingual_lexical_v2",
+    "top_k": 5
+  },
+  "regression_risks": [
+    "The corpus has only two short documents, so coverage does not imply broad retrieval quality.",
+    "The fixed alias table may over-weight frequent generic fire/smoke terms.",
+    "Low-score single-concept matches remain visible in the per-case audit rather than being hidden."
+  ],
+  "root_cause": "All 12 test queries are Chinese while the two-document frozen corpus is English; the v1 tokenizer emitted language-specific tokens with zero cross-language lexical overlap, and the correct zero-score guard returned no documents.",
+  "schema_version": "bm25-root-cause-report-v1",
+  "why_fix_is_methodologically_valid": "The repair uses one frozen, case-agnostic Unicode/CJK/Latin lexical normalizer and a fixed emergency-domain bilingual alias table. It never reads case IDs, evaluator gold, or model predictions.",
+  "why_fix_remains_pure_bm25": "Ranking is recomputed only from BM25 term statistics over the unchanged corpus; no embeddings, vector search, RRF, LLM rewriting, filtering, or document fallback is used."
+}

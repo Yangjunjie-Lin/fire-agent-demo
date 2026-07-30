@@ -1,0 +1,13 @@
+{
+  "canonical_root": "src/fire_agent_demo/runtime/assurance",
+  "components": {
+    "A-CHAM Transition": "src/fire_agent_demo/runtime/assurance/a_cham",
+    "ACTAH": "src/fire_agent_demo/runtime/assurance/graph",
+    "Cut/Dominator/Mode": "src/fire_agent_demo/runtime/assurance/mode_selection",
+    "Dependency Compiler": "src/fire_agent_demo/runtime/assurance/dependency",
+    "MARP": "src/fire_agent_demo/runtime/assurance/repair",
+    "Selective Re-verification": "src/fire_agent_demo/runtime/assurance/reverification",
+    "Sound Invalidation": "src/fire_agent_demo/runtime/assurance/invalidation"
+  },
+  "duplicate_main_implementation": false
+}

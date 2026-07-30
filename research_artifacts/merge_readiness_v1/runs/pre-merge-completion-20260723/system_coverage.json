@@ -1,0 +1,6 @@
+{
+  "case_count_per_system": 12,
+  "prediction_coverage": {"fireagent_full_a_cham": 12, "direct_llm": 12, "bm25_rag": 12, "dense_rag": 12, "hybrid_rag": 12, "ekell_style_controlled_shared_llm": 12},
+  "retrieval_coverage": {"fireagent_full_a_cham": 12, "direct_llm": null, "bm25_rag": 0, "dense_rag": 12, "hybrid_rag": 12, "ekell_style_controlled_shared_llm": 12},
+  "gate_pass": false
+}

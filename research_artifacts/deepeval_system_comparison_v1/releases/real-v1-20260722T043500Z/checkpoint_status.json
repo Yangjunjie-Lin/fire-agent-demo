@@ -1,0 +1,39 @@
+{
+  "schema_version": "deepeval-system-comparison-checkpoint-v1",
+  "run_id": "real-v1-20260722T043500Z",
+  "updated_at": "2026-07-22T05:39:58Z",
+  "status": "BLOCKED_EXTERNAL_DAILY_USAGE_LIMIT",
+  "formal_result": false,
+  "generation": {
+    "fireagent_full_a_cham": {
+      "validated_cases": 12,
+      "checkpoint": "predictions/fireagent_full_a_cham.jsonl"
+    },
+    "direct_llm": {
+      "validated_cases": 12,
+      "external_checkpoint": "external_repo/outputs/formal/deepeval_system_comparison_v1/real-v1-20260722T043500Z/.comparison_suite.tmp_20260722T125721_8b28f516"
+    },
+    "bm25_rag": {
+      "validated_cases": 12,
+      "external_checkpoint": "external_repo/outputs/formal/deepeval_system_comparison_v1/real-v1-20260722T043500Z/.comparison_suite.tmp_20260722T125721_8b28f516"
+    },
+    "dense_rag": {
+      "validated_cases": 12,
+      "external_checkpoint": "external_repo/outputs/formal/deepeval_system_comparison_v1/real-v1-20260722T043500Z/.comparison_suite.tmp_20260722T125721_8b28f516"
+    },
+    "hybrid_rag": {
+      "validated_cases": 0
+    },
+    "ekell_style_controlled_shared_llm": {
+      "validated_cases": 0
+    }
+  },
+  "blocker": {
+    "http_status": 429,
+    "provider_error_code": "USAGE_LIMIT_EXCEEDED",
+    "provider_reason": "DAILY_LIMIT_EXCEEDED",
+    "retry_after_present": false,
+    "alternate_frozen_model_credential_available": false
+  },
+  "resume_command": "python scripts/evaluation/run_deepeval_system_comparison_real.py --config configs/evaluation/deepeval_system_comparison_real_v1.yaml --run-id real-v1-20260722T043500Z --confirm-paid-api --method direct_llm --resume --retry-failed"
+}

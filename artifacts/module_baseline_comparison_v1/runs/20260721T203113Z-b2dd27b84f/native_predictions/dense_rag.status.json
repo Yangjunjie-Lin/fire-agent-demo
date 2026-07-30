@@ -1,0 +1,5 @@
+{
+  "failure": "readiness blocked; no real API prediction",
+  "method": "dense_rag",
+  "status": "NOT_RUN"
+}

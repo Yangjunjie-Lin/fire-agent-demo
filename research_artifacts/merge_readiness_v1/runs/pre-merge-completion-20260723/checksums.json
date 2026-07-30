@@ -1,0 +1,25 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "api_usage_summary.json": "3330c684f7435b559433e63cb456db24abd130ed3316f04751bab39e258286ea",
+    "chart_validation.json": "db42027427587603a9666c6fcaa86e226f1e3ff89179d7e519301f1f4b569f96",
+    "checkpoint_lineage.json": "779f57b23bbd834c8735ee4effeed32716fed902a1f67af1e18ef047571c4788",
+    "deepeval_completion_summary.json": "5030fc178f04b89a19cc9f5e059d56ec593895a00ecb86ed100cf21d50194a6f",
+    "develop_comparison.json": "03a8cbc71bba864c12fbf2885ba9ed4f7e828db65d0acc017f39574bd135d530",
+    "expert_package_immutability.json": "e5fd1b5d6ba699e18d613457dc55064575cd75d1a608b54b29ea5e6bee64552f",
+    "formal_score_summary.json": "5290a869174ab2725ac63d22848606ad6821427cd1d71a5a676ac093331b7889",
+    "git_state.json": "be0b78ffa6fce46fe19038137e7e5a6e81fb1c6a3c7fb8237aebcb378c1532e2",
+    "git_tracking_audit.json": "3fbc3d237cf535fe1230532dc9f8d122cb9f0599a6501065a1211b050997065d",
+    "github_actions_summary.json": "4005d936df1696018236b5dbdb9d9514c92c60d0540258c87efe80cf2450e1b1",
+    "merge_gate.json": "8cde504ca2372bd5cdd31208574f8b662a7663f2225506b1ad0a70a071b5ccd4",
+    "metric_coverage.json": "efed1f2e6d15ccd5a39a7d4b758674fe0f3bdad9bfd583972601b059f7e0f9c4",
+    "pr_manifest.json": "5d4f49d8d4dea26cd9f3f181548c35b861b4baaf54748e871bdd3e625c445e94",
+    "run_manifest.json": "f6fb7962cfe596519879d954f5a91bf377b54ace2fbe4bb8b3e18b77840a006b",
+    "security_audit.json": "533afffa110adf5a343f91e58b27050f1e27afdc1353b05b870e917187c43409",
+    "statistics_summary.json": "62a0eb0973a48489785156abb32aa610b2d3a227550307efdf0b0dc91adba38e",
+    "system_coverage.json": "77db9ef86f56f6aaccc316ce9c6db78902e6eb1a94497121a190b1b7edcd4352",
+    "ubuntu_test_summary.json": "793eb2c7dca4251da4e3ea6378d74a64fff0192e608b867c3a348707c84016c2",
+    "windows_test_summary.json": "1c751df42a2af15632cc58d1aa57e49fc772f7a92e6f5f9a5a66c6e7d267af58"
+  },
+  "schema_version": "deepeval-system-comparison-checksums-v1"
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/dap-bench/result-v1.schema.json",
+  "title": "DAPBenchResult v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instance_id", "method_id", "safety", "mode", "repair", "reverification", "efficiency", "errors", "evaluator_version", "schema_version"],
+  "properties": {
+    "instance_id": {"type": "string", "minLength": 1},
+    "method_id": {"type": "string", "minLength": 1},
+    "safety": {"type": "object"},
+    "mode": {"type": "object"},
+    "repair": {"type": "object"},
+    "reverification": {"type": "object"},
+    "efficiency": {"type": "object"},
+    "errors": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "evaluator_version": {"type": "string", "minLength": 1},
+    "schema_version": {"const": "dap-bench-result-v1"}
+  }
+}

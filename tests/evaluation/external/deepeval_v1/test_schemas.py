@@ -45,7 +45,18 @@ def test_manifest_schema_accepts_anthropic_compatible_judge() -> None:
     manifest = read_json(FIXTURES / "fireagent/manifest.json")
     manifest["judge_adapter"] = "anthropic_compatible"
     manifest["judge_config"]["adapter"] = "anthropic_compatible"
+    manifest["judge_config"]["anthropic_version_env"] = (
+        "DEEPEVAL_JUDGE_ANTHROPIC_VERSION"
+    )
     validator.validate_run_manifest(manifest)
+
+
+def test_per_case_schema_accepts_anthropic_compatible_judge() -> None:
+    validator = ExternalEvaluationContractValidator()
+    result = read_jsonl(FIXTURES / "fireagent/per_case_results.jsonl")[0]
+    result["judge"]["adapter"] = "anthropic_compatible"
+    result["judge"]["provider_id"] = result["judge"]["provider"]
+    validator.validate_per_case_result(result)
 
 
 def test_invalid_per_case_manifest_and_comparison_are_rejected() -> None:

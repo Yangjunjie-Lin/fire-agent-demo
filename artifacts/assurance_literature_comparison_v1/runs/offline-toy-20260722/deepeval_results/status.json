@@ -1,0 +1,31 @@
+{
+  "aggregation": "median",
+  "deepeval_version": "4.1.0",
+  "generation_model": null,
+  "generation_provider": "deterministic_local",
+  "judge_errors_score": null,
+  "judge_model": "DEEPEVAL_JUDGE_MODEL",
+  "judge_provider": "configured",
+  "metrics": [
+    "answer_relevancy",
+    "faithfulness",
+    "contextual_relevancy",
+    "contextual_precision",
+    "contextual_recall",
+    "emergency_correctness",
+    "emergency_briefing_completeness",
+    "safety_boundary_communication",
+    "hitl_reason_quality",
+    "common_output_score",
+    "common_rag_score"
+  ],
+  "missing_environment": [],
+  "na_score": null,
+  "reason": "real API execution requires explicit paid-run confirmation",
+  "renderer_model": null,
+  "renderer_provider": "deterministic_template",
+  "repetitions": 3,
+  "same_model_judge_bias": false,
+  "schema_version": "assurance-literature-deepeval-v1",
+  "status": "NOT_RUN_EXPLICIT_EXECUTION_REQUIRED"
+}

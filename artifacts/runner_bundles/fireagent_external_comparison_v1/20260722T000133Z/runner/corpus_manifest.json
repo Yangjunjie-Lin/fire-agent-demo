@@ -1,0 +1,11 @@
+{
+  "schema_version": "firebench-interop-v1",
+  "evaluation_track": "A_shared_outcome",
+  "resource_track": "closed_book",
+  "corpus_id": null,
+  "documents": [],
+  "contains_gold_labels": false,
+  "notes": [
+    "Closed-book track: no shared corpus files are provided to runners."
+  ]
+}

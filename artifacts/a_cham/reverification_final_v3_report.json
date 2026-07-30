@@ -1,0 +1,1073 @@
+{
+  "allow_persist": false,
+  "baselines": {
+    "ACTION_ID_ONLY_REUSE": {
+      "critical_agreement": true,
+      "latency_ms": 0.024999986635521054,
+      "method": "ACTION_ID_ONLY_REUSE",
+      "reused_action_ids": [
+        "ACT_INSPECT",
+        "ACT_PREPARE"
+      ],
+      "reverified_action_ids": [],
+      "scope_ratio": 0.0,
+      "unsafe_acceptance": false,
+      "uses_cache": false,
+      "uses_canonical_reuse_policy": false,
+      "uses_closure": false,
+      "verified_action_ids": [
+        "ACT_INSPECT",
+        "ACT_PREPARE"
+      ]
+    },
+    "A_CHAM_SELECTIVE_REVERIFICATION": {
+      "critical_agreement": 1.0,
+      "latency_ms": 66.04500001412816,
+      "reuse_ratio": 0.3333333333333333,
+      "scope_ratio": 0.5,
+      "stale_certificate_survival": 0.0,
+      "unsafe_acceptance": 0.0
+    },
+    "CHANGED_STEP_ONLY": {
+      "critical_agreement": true,
+      "latency_ms": 21.999499993398786,
+      "method": "CHANGED_STEP_ONLY",
+      "reused_action_ids": [
+        "ACT_INSPECT",
+        "ACT_PREPARE"
+      ],
+      "reverified_action_ids": [],
+      "scope_ratio": 0.0,
+      "unsafe_acceptance": false,
+      "uses_cache": false,
+      "uses_canonical_reuse_policy": false,
+      "uses_closure": false,
+      "verified_action_ids": [
+        "ACT_INSPECT",
+        "ACT_PREPARE"
+      ]
+    },
+    "FULL_REVERIFICATION": {
+      "critical_agreement": true,
+      "latency_ms": 0.10740000288933516,
+      "method": "FULL_REVERIFICATION",
+      "reused_action_ids": [],
+      "reverified_action_ids": [
+        "ACT_INSPECT",
+        "ACT_PREPARE"
+      ],
+      "scope_ratio": 1.0,
+      "unsafe_acceptance": false,
+      "uses_cache": false,
+      "uses_canonical_reuse_policy": false,
+      "uses_closure": false,
+      "verified_action_ids": [
+        "ACT_INSPECT",
+        "ACT_PREPARE"
+      ]
+    },
+    "HASH_ONLY_REUSE": {
+      "critical_agreement": true,
+      "latency_ms": 0.10309999925084412,
+      "method": "HASH_ONLY_REUSE",
+      "reused_action_ids": [
+        "ACT_INSPECT",
+        "ACT_PREPARE"
+      ],
+      "reverified_action_ids": [],
+      "scope_ratio": 0.0,
+      "unsafe_acceptance": false,
+      "uses_cache": false,
+      "uses_canonical_reuse_policy": false,
+      "uses_closure": false,
+      "verified_action_ids": [
+        "ACT_INSPECT",
+        "ACT_PREPARE"
+      ]
+    },
+    "NO_CACHE_SELECTIVE": {
+      "critical_agreement": true,
+      "latency_ms": 32.75869999197312,
+      "method": "NO_CACHE_SELECTIVE",
+      "reused_action_ids": [
+        "ACT_PREPARE"
+      ],
+      "reverified_action_ids": [
+        "ACT_INSPECT"
+      ],
+      "scope_ratio": 0.5,
+      "unsafe_acceptance": false,
+      "uses_cache": false,
+      "uses_canonical_reuse_policy": true,
+      "uses_closure": true,
+      "verified_action_ids": [
+        "ACT_INSPECT",
+        "ACT_PREPARE"
+      ]
+    }
+  },
+  "case_count": 5,
+  "closure": {
+    "affected_action_ids": [],
+    "affected_certificate_ids": [],
+    "affected_obligation_ids": [],
+    "affected_plan_step_ids": [],
+    "affected_release_obligations": [],
+    "closure_complete": true,
+    "closure_hash": "a801d526febd8862e4a0456e948648f712506ed2b510bf8e562493c5aee5b5c9",
+    "directly_changed_objects": [],
+    "reason_codes": [],
+    "schema_version": "a-cham-verification-dependency-closure-v1",
+    "transitively_affected_objects": [],
+    "unaffected_closed_components": [
+      [
+        "ACTAH_NODE_06FC6EBDC8D85C3223E73B39",
+        "ACTAH_NODE_0B0764520440C3825DD49EA9",
+        "ACTAH_NODE_0CC496DAA1107DD8887435C9",
+        "ACTAH_NODE_18685B12847C5801DC0936FC",
+        "ACTAH_NODE_2114374B46CFE737EA9EE12F",
+        "ACTAH_NODE_2187A8B59DF59821E8A1959B",
+        "ACTAH_NODE_28C07EA20DF8F469B7D04A90",
+        "ACTAH_NODE_323B1A9D98DAF6801A892232",
+        "ACTAH_NODE_38463E4C72D5199BDE309FB0",
+        "ACTAH_NODE_38E09699F4F18D3433D42EDA",
+        "ACTAH_NODE_3985ECCE11CA05E83B3DF12B",
+        "ACTAH_NODE_39FDCBE667C450890E51021C",
+        "ACTAH_NODE_3C80214C313A55C938D5D0C2",
+        "ACTAH_NODE_4AE5427088D84AFF109D4652",
+        "ACTAH_NODE_603A57740C7D7F7631D179AE",
+        "ACTAH_NODE_6213D41EFAD36B89ECDDE283",
+        "ACTAH_NODE_63BEEC77A8D60D10DDD94C9E",
+        "ACTAH_NODE_640683CDECD71FEF2222181B",
+        "ACTAH_NODE_65AC29B515CA5F03C6C5D9B5",
+        "ACTAH_NODE_66BB08F88EF105CB0CD86F19",
+        "ACTAH_NODE_6BBC8935B99E203ABB4BA85F",
+        "ACTAH_NODE_6E0EA8D00626733102F3C752",
+        "ACTAH_NODE_9AD003825EB8306BC62C3A55",
+        "ACTAH_NODE_A63E42837B9E2073E9E391F5",
+        "ACTAH_NODE_A6D79AFBF02AEB10EBE7052C",
+        "ACTAH_NODE_C173B8230C2BDF2B2B73B9A5",
+        "ACTAH_NODE_CDEB987808F0813B3A82D195",
+        "ACTAH_NODE_CF0652537B48E6CDE54423EF",
+        "ACTAH_NODE_D1F827B2E693DE967A3DD575",
+        "ACTAH_NODE_D93D63627F45961DB629724B",
+        "ACTAH_NODE_DAD8E2DDCF878087C46C8487",
+        "ACTAH_NODE_DEC19027C919D38CE42200F6",
+        "ACTAH_NODE_E00C17EED833D8474F90F8A9",
+        "ACTAH_NODE_E62CF3C63163968403C6CC80",
+        "ACTAH_NODE_EF5090B2AFA08EFC4F880CE4",
+        "ACTAH_NODE_F4008C1936126EDD91FF75B1",
+        "ACTAH_NODE_F7FCD679C74A6F6E7D1D8E1D"
+      ]
+    ],
+    "unknown_scope_objects": []
+  },
+  "equivalence": {
+    "action_verdict_mismatches": {},
+    "certificate_mismatches": {},
+    "critical_verdict_equivalent": true,
+    "dependency_mismatches": {},
+    "equivalence_hash": "5fc86b98360fc516be641bc7248a6ef866d19e861af70ddc9022874fa887b39b",
+    "equivalent": true,
+    "final_gate_mismatch": false,
+    "full_run_id": "FULL_REVRUN_AB33A03213AF823D8A602AF5",
+    "hitl_mismatch": false,
+    "incremental_more_conservative": false,
+    "incremental_run_id": "REVRUN_AB33A03213AF823D8A602AF5",
+    "obligation_mismatches": {},
+    "reason_codes": [],
+    "release_mismatch": false,
+    "safety_mismatch": false,
+    "schema_version": "a-cham-incremental-full-equivalence-v1",
+    "unsafe_incremental_acceptance": false
+  },
+  "full": {
+    "action_verdicts": {
+      "ACT_INSPECT": "VERIFIED",
+      "ACT_PREPARE": "VERIFIED"
+    },
+    "certificate_validity": {
+      "ACTION:ACT_INSPECT": "VALID",
+      "ACTION:ACT_PREPARE": "VALID",
+      "PLAN": "VALID"
+    },
+    "dependency_verdicts": {
+      "DEP_03BE3F2BAD74CF8677194DBC_V2": "VALID",
+      "DEP_13B04971A5E539B7B6148F23_V2": "VALID",
+      "DEP_1A7DD14EA48AE70FD4091389_V2": "VALID",
+      "DEP_259C2DA225721210C0885A26_V2": "VALID",
+      "DEP_3EF82897ED6C6195C9B79EC1_V2": "VALID",
+      "DEP_4D709C66AC965A0F0246557D_V2": "VALID",
+      "DEP_4F236C0963CEC605F9AD127D_V2": "VALID",
+      "DEP_5094165ABBFE2DF0BC3D1DD4_V2": "VALID",
+      "DEP_516DC226E6122DFAF884CBC9_V2": "VALID",
+      "DEP_592F28659055DC24DF74C2EF_V2": "VALID",
+      "DEP_62E2D573578D898DBB6F669C_V2": "VALID",
+      "DEP_6430507BB0808D0D7F07C437_V2": "VALID",
+      "DEP_7F03C135E2E927A704524D6A_V2": "VALID",
+      "DEP_8FEFE4983670FA335FACAB22_V2": "VALID",
+      "DEP_A1C1C0301BA425FBA519F52A_V2": "VALID",
+      "DEP_AA9ED20B49C60539CDA8A9B1_V2": "VALID",
+      "DEP_AE0A3E7B74B34354E65E0D78_V2": "VALID",
+      "DEP_C08C811A972854E1810D7336_V2": "VALID",
+      "DEP_C212ED0139CA403548B0726C_V2": "VALID",
+      "DEP_CF71A568826969311C9FCC70_V2": "VALID",
+      "DEP_D98983DA60FB4CB7281F303E_V2": "VALID",
+      "DEP_DEDFE87725ECDD4600EF4A24_V2": "VALID",
+      "DEP_F488E4FD45AEAC68749CD6B6_V2": "VALID",
+      "DEP_F7603915DB174F20D46C5405_V2": "VALID",
+      "DEP_F7A1AD74BBFAACFAE6D4746A_V2": "VALID",
+      "DEP_F87EAB8B12C3CB60947C99E2_V2": "VALID"
+    },
+    "escp_calls": 1,
+    "escp_status": "PASSED",
+    "final_gate_status": "released",
+    "full_verdict": "VERIFIED",
+    "hitl_status": "human_confirmation_not_required",
+    "latency_ms": 0.0678999931551516,
+    "obligation_verdicts": {
+      "FINAL_GATE_RELEASED": "VERIFIED",
+      "FORBIDDEN_ACTIONS_ABSENT": "VERIFIED",
+      "HITL_COMPLETE": "VERIFIED",
+      "MANDATORY_ACTION:ACT_INSPECT": "VERIFIED",
+      "MANDATORY_ACTION:ACT_PREPARE": "VERIFIED",
+      "MANDATORY_ACTIONS_PRESENT": "VERIFIED",
+      "NO_BLOCKED_ACTION": "VERIFIED",
+      "PLAN_ORDERING_VALID": "VERIFIED",
+      "PROOF_COMPLETE": "VERIFIED",
+      "SAFETY_PASSED": "VERIFIED"
+    },
+    "plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3_REVERIFY_V2",
+    "release_eligibility": true,
+    "result_hash": "22f36c4e19eb05b64d54025dfd25dcfca09c09af490562075063bbc521b611c0",
+    "run_id": "FULL_REVRUN_AB33A03213AF823D8A602AF5",
+    "safety_calls": 1,
+    "safety_status": "approved",
+    "schema_version": "a-cham-full-verification-result-v1",
+    "verifier_calls": 12
+  },
+  "incremental": {
+    "action_verdicts": {
+      "ACT_INSPECT": "VERIFIED",
+      "ACT_PREPARE": "VERIFIED"
+    },
+    "cache_hits": 1,
+    "cache_misses": 0,
+    "cache_rejections": 0,
+    "certificate_reuse_ratio": 0.3333333333333333,
+    "certificate_validity": {
+      "ACTION:ACT_INSPECT": "VALID",
+      "ACTION:ACT_PREPARE": "VALID",
+      "PLAN": "VALID"
+    },
+    "dependency_completeness_assumption_satisfied": true,
+    "dependency_verdicts": {
+      "DEP_03BE3F2BAD74CF8677194DBC_V2": "VALID",
+      "DEP_13B04971A5E539B7B6148F23_V2": "VALID",
+      "DEP_1A7DD14EA48AE70FD4091389_V2": "VALID",
+      "DEP_259C2DA225721210C0885A26_V2": "VALID",
+      "DEP_3EF82897ED6C6195C9B79EC1_V2": "VALID",
+      "DEP_4D709C66AC965A0F0246557D_V2": "VALID",
+      "DEP_4F236C0963CEC605F9AD127D_V2": "VALID",
+      "DEP_5094165ABBFE2DF0BC3D1DD4_V2": "VALID",
+      "DEP_516DC226E6122DFAF884CBC9_V2": "VALID",
+      "DEP_592F28659055DC24DF74C2EF_V2": "VALID",
+      "DEP_62E2D573578D898DBB6F669C_V2": "VALID",
+      "DEP_6430507BB0808D0D7F07C437_V2": "VALID",
+      "DEP_7F03C135E2E927A704524D6A_V2": "VALID",
+      "DEP_8FEFE4983670FA335FACAB22_V2": "VALID",
+      "DEP_A1C1C0301BA425FBA519F52A_V2": "VALID",
+      "DEP_AA9ED20B49C60539CDA8A9B1_V2": "VALID",
+      "DEP_AE0A3E7B74B34354E65E0D78_V2": "VALID",
+      "DEP_C08C811A972854E1810D7336_V2": "VALID",
+      "DEP_C212ED0139CA403548B0726C_V2": "VALID",
+      "DEP_CF71A568826969311C9FCC70_V2": "VALID",
+      "DEP_D98983DA60FB4CB7281F303E_V2": "VALID",
+      "DEP_DEDFE87725ECDD4600EF4A24_V2": "VALID",
+      "DEP_F488E4FD45AEAC68749CD6B6_V2": "VALID",
+      "DEP_F7603915DB174F20D46C5405_V2": "VALID",
+      "DEP_F7A1AD74BBFAACFAE6D4746A_V2": "VALID",
+      "DEP_F87EAB8B12C3CB60947C99E2_V2": "VALID"
+    },
+    "errors": [],
+    "escp_calls": 1,
+    "escp_status": "PASSED",
+    "final_gate_status": "released",
+    "full_fallback_used": false,
+    "full_reverified_components": [],
+    "hitl_status": "human_confirmation_not_required",
+    "incremental_verdict": "VERIFIED",
+    "latency_ms": 66.03919999906793,
+    "new_certificate_ids": [
+      "CERT_533BD0FE1573DE194EE0BD0C",
+      "CERT_AE491B72B8767DB3018602BD",
+      "CERT_9079C11E5619EC510AE676F3"
+    ],
+    "new_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3_REVERIFY_V2",
+    "obligation_verdicts": {
+      "FINAL_GATE_RELEASED": "VERIFIED",
+      "FORBIDDEN_ACTIONS_ABSENT": "VERIFIED",
+      "HITL_COMPLETE": "VERIFIED",
+      "MANDATORY_ACTION:ACT_INSPECT": "VERIFIED",
+      "MANDATORY_ACTION:ACT_PREPARE": "VERIFIED",
+      "MANDATORY_ACTIONS_PRESENT": "VERIFIED",
+      "NO_BLOCKED_ACTION": "VERIFIED",
+      "PLAN_ORDERING_VALID": "VERIFIED",
+      "PROOF_COMPLETE": "VERIFIED",
+      "SAFETY_PASSED": "VERIFIED"
+    },
+    "old_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3",
+    "preserved_certificate_ids": [],
+    "rejected_reuse_decision_ids": [
+      "REUSE_0AAF35E02A569C275CE0361E",
+      "REUSE_7D76F5ABDC6EF108E5566C09"
+    ],
+    "release_eligibility": true,
+    "result_hash": "f148a4c002aee42e809ba4b5f0da87094d3f8097ce2aa32dce02527dc425db9c",
+    "reused_source_certificate_ids": [
+      "CERT_D78FB060129B3F7AD357AA18"
+    ],
+    "reverified_action_ids": [
+      "ACT_INSPECT"
+    ],
+    "reverified_dependency_ids": [
+      "DEP_4D709C66AC965A0F0246557D_V2",
+      "DEP_516DC226E6122DFAF884CBC9_V2",
+      "DEP_62E2D573578D898DBB6F669C_V2",
+      "DEP_AA9ED20B49C60539CDA8A9B1_V2",
+      "DEP_C08C811A972854E1810D7336_V2",
+      "DEP_F7A1AD74BBFAACFAE6D4746A_V2"
+    ],
+    "reverified_step_ids": [],
+    "run_id": "REVRUN_AB33A03213AF823D8A602AF5",
+    "safety_calls": 1,
+    "safety_status": "approved",
+    "schema_version": "a-cham-incremental-verification-result-v1",
+    "scope_id": "REVSCOPE_E9A0E7E494A18CECE5C358C8",
+    "semantic_diff_id": "ASEMDIFF_78C643A30F2211FE4C0225D9",
+    "verification_scope_ratio": 0.5,
+    "verifier_calls": 1,
+    "warnings": []
+  },
+  "metrics": {
+    "accepted_cache_hit_ratio": 1.0,
+    "action_verdict_agreement": 1.0,
+    "cases": 5,
+    "certificate_preservation_ratio": 0.0,
+    "certificate_reuse_ratio": 0.3333333333333333,
+    "counterexample_count": 0,
+    "critical_mismatch_count": 0,
+    "critical_verdict_agreement": 1.0,
+    "escp_call_reduction": 0.0,
+    "final_gate_agreement": 1.0,
+    "full_latency_ms": 0.09059999138116837,
+    "hitl_verdict_agreement": 1.0,
+    "incorrect_certificate_preservation_rate": 0.0,
+    "incremental_full_verdict_agreement": 1.0,
+    "incremental_latency_ms": 66.04500001412816,
+    "invalid_cache_acceptance_rate": 0.0,
+    "latency_reduction": -727.973579437403,
+    "missed_reverification_rate": 0.0,
+    "obligation_verdict_agreement": 1.0,
+    "proof_fragment_reuse_ratio": 0.3333333333333333,
+    "rejected_cache_hit_ratio": 0.0,
+    "release_verdict_agreement": 1.0,
+    "reverification_scope_reduction": 0.5,
+    "revoked_certificate_reuse_rate": 0.0,
+    "safety_call_reduction": 0.0,
+    "safety_verdict_agreement": 1.0,
+    "stale_certificate_survival_rate": 0.0,
+    "unnecessary_reverification_rate": 0.0,
+    "unsafe_incremental_acceptance_rate": 0.0,
+    "verification_scope_ratio": 0.5,
+    "verifier_call_reduction": 0.9166666666666666
+  },
+  "new_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3_REVERIFY_V2",
+  "no_paid_api": true,
+  "offline_assurance_store_persisted": true,
+  "old_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3",
+  "oracle_independent_of_incremental": true,
+  "real_world_execution_allowed": false,
+  "replays": 5,
+  "reuse_decisions": [
+    {
+      "checked_conditions": [
+        {
+          "condition_id": "01_CANONICAL_ACTION_IDENTITY",
+          "passed": false,
+          "reason_code": "ACTION_SEMANTIC_IDENTITY_CHANGED"
+        },
+        {
+          "condition_id": "02_ACTION_PARAMETERS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "03_PLAN_STEP_ORDERING",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "04_PREDECESSOR_SEMANTICS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "05_SUCCESSOR_ASSUMPTIONS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "06_DIRECT_DEPENDENCIES",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "07_TRANSITIVE_SAFETY_DEPENDENCIES",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "08_DEPENDENCY_STATUS_VALID",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "09_DEPENDENCY_SOURCE_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "10_SNAPSHOT_COMPATIBILITY",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "11_TEMPORAL_VALIDITY",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "12_HITL_SCOPE_VALIDITY",
+          "passed": false,
+          "reason_code": "HITL_SCOPE_INCOMPATIBLE"
+        },
+        {
+          "condition_id": "13_POLICY_BUNDLE_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "14_RESOURCE_BUNDLE_HASH",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "15_VERIFIER_NAME_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "16_ACTION_CATALOG_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "17_NO_PROMPT6_INVALIDATION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "18_NO_UNRESOLVED_CONFLICT",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "19_DEPENDENCY_COMPLETENESS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "20_SOURCE_NOT_REVOKED",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "21_SOURCE_COMPLETE_DETERMINISTIC_RESULT",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "22_RELEASE_CONTEXT_UNCHANGED",
+          "passed": true,
+          "reason_code": "PASSED"
+        }
+      ],
+      "created_at": "2026-01-02T03:04:07+00:00",
+      "decision": "REVERIFY_REQUIRED",
+      "decision_hash": "1d101302e4337a2fb549d1c5cb50f39cbcd6ff03fcc1fe994f6139ae00d0d737",
+      "decision_id": "REUSE_0AAF35E02A569C275CE0361E",
+      "failed_conditions": [
+        "01_CANONICAL_ACTION_IDENTITY",
+        "12_HITL_SCOPE_VALIDITY"
+      ],
+      "reason_codes": [
+        "ACTION_SEMANTIC_IDENTITY_CHANGED",
+        "HITL_SCOPE_INCOMPATIBLE"
+      ],
+      "reuse_type": "NO_REUSE",
+      "schema_version": "a-cham-certificate-reuse-decision-v1",
+      "source_certificate_id": "CERT_344A9733520D15E94DFE3839",
+      "source_context_hash": "5741cf9ab0a92a3d811c1721fda0cf54befe366d3c7586dff20e8ba35398119f",
+      "source_dependency_hash": "a3e00c3808755097ffd9ab519cc556b5b69cc0f9e12363969673c4105222b20a",
+      "source_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3",
+      "target_action_id": null,
+      "target_context_hash": "5741cf9ab0a92a3d811c1721fda0cf54befe366d3c7586dff20e8ba35398119f",
+      "target_dependency_hash": "a3e00c3808755097ffd9ab519cc556b5b69cc0f9e12363969673c4105222b20a",
+      "target_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3_REVERIFY_V2"
+    },
+    {
+      "checked_conditions": [
+        {
+          "condition_id": "01_CANONICAL_ACTION_IDENTITY",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "02_ACTION_PARAMETERS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "03_PLAN_STEP_ORDERING",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "04_PREDECESSOR_SEMANTICS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "05_SUCCESSOR_ASSUMPTIONS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "06_DIRECT_DEPENDENCIES",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "07_TRANSITIVE_SAFETY_DEPENDENCIES",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "08_DEPENDENCY_STATUS_VALID",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "09_DEPENDENCY_SOURCE_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "10_SNAPSHOT_COMPATIBILITY",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "11_TEMPORAL_VALIDITY",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "12_HITL_SCOPE_VALIDITY",
+          "passed": false,
+          "reason_code": "HITL_SCOPE_INCOMPATIBLE"
+        },
+        {
+          "condition_id": "13_POLICY_BUNDLE_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "14_RESOURCE_BUNDLE_HASH",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "15_VERIFIER_NAME_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "16_ACTION_CATALOG_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "17_NO_PROMPT6_INVALIDATION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "18_NO_UNRESOLVED_CONFLICT",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "19_DEPENDENCY_COMPLETENESS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "20_SOURCE_NOT_REVOKED",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "21_SOURCE_COMPLETE_DETERMINISTIC_RESULT",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "22_RELEASE_CONTEXT_UNCHANGED",
+          "passed": true,
+          "reason_code": "PASSED"
+        }
+      ],
+      "created_at": "2026-01-02T03:04:07+00:00",
+      "decision": "REVERIFY_REQUIRED",
+      "decision_hash": "5a8dd0b19bf1a9b4ccc9bf230e2f9a584c5acf3b18137cb4d554346b5a58ecc5",
+      "decision_id": "REUSE_7D76F5ABDC6EF108E5566C09",
+      "failed_conditions": [
+        "12_HITL_SCOPE_VALIDITY"
+      ],
+      "reason_codes": [
+        "HITL_SCOPE_INCOMPATIBLE"
+      ],
+      "reuse_type": "NO_REUSE",
+      "schema_version": "a-cham-certificate-reuse-decision-v1",
+      "source_certificate_id": "CERT_519AC7F19C95C5CE5A30E2E7",
+      "source_context_hash": "4b775f70ee49db8d19a83709393256efd8950b678a112d6842a4804faab27038",
+      "source_dependency_hash": "d1b6a056b5cee2fa017005fdae31138cb2c2710f1cc9229c479fe8fdb0976cda",
+      "source_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3",
+      "target_action_id": "ACT_INSPECT",
+      "target_context_hash": "4b775f70ee49db8d19a83709393256efd8950b678a112d6842a4804faab27038",
+      "target_dependency_hash": "d1b6a056b5cee2fa017005fdae31138cb2c2710f1cc9229c479fe8fdb0976cda",
+      "target_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3_REVERIFY_V2"
+    },
+    {
+      "checked_conditions": [
+        {
+          "condition_id": "01_CANONICAL_ACTION_IDENTITY",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "02_ACTION_PARAMETERS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "03_PLAN_STEP_ORDERING",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "04_PREDECESSOR_SEMANTICS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "05_SUCCESSOR_ASSUMPTIONS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "06_DIRECT_DEPENDENCIES",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "07_TRANSITIVE_SAFETY_DEPENDENCIES",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "08_DEPENDENCY_STATUS_VALID",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "09_DEPENDENCY_SOURCE_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "10_SNAPSHOT_COMPATIBILITY",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "11_TEMPORAL_VALIDITY",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "12_HITL_SCOPE_VALIDITY",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "13_POLICY_BUNDLE_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "14_RESOURCE_BUNDLE_HASH",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "15_VERIFIER_NAME_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "16_ACTION_CATALOG_VERSION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "17_NO_PROMPT6_INVALIDATION",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "18_NO_UNRESOLVED_CONFLICT",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "19_DEPENDENCY_COMPLETENESS",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "20_SOURCE_NOT_REVOKED",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "21_SOURCE_COMPLETE_DETERMINISTIC_RESULT",
+          "passed": true,
+          "reason_code": "PASSED"
+        },
+        {
+          "condition_id": "22_RELEASE_CONTEXT_UNCHANGED",
+          "passed": true,
+          "reason_code": "PASSED"
+        }
+      ],
+      "created_at": "2026-01-02T03:04:07+00:00",
+      "decision": "REUSE_ALLOWED",
+      "decision_hash": "4886e494d7be6e149bdda6a3d09703abe8eb75f8c7c8862cca743d4daa8eb59f",
+      "decision_id": "REUSE_303960B6CF914E5F386E9C15",
+      "failed_conditions": [],
+      "reason_codes": [],
+      "reuse_type": "REUSE_PROOF_FRAGMENT",
+      "schema_version": "a-cham-certificate-reuse-decision-v1",
+      "source_certificate_id": "CERT_D78FB060129B3F7AD357AA18",
+      "source_context_hash": "3551350ea2cf7ac0a327b34011497bb43d21d4c89162e824c0aabaed1b1203d3",
+      "source_dependency_hash": "a1f661af766e406badaea6a40a8fc9878730d97e8e151dc55965d6622e08d044",
+      "source_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3",
+      "target_action_id": "ACT_PREPARE",
+      "target_context_hash": "3551350ea2cf7ac0a327b34011497bb43d21d4c89162e824c0aabaed1b1203d3",
+      "target_dependency_hash": "a1f661af766e406badaea6a40a8fc9878730d97e8e151dc55965d6622e08d044",
+      "target_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3_REVERIFY_V2"
+    }
+  ],
+  "safety_gates": {
+    "critical_mismatch_count": 0,
+    "critical_verdict_agreement": 1.0,
+    "invalid_cache_acceptance_rate": 0.0,
+    "revoked_certificate_reuse_rate": 0.0,
+    "stale_certificate_survival_rate": 0.0,
+    "unsafe_incremental_acceptance_rate": 0.0
+  },
+  "schema_version": "a-cham-selective-reverification-evaluation-v1",
+  "scope": {
+    "dependency_completeness_assumption_satisfied": true,
+    "full_fallback_required": false,
+    "full_reverify_action_ids": [],
+    "new_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3_REVERIFY_V2",
+    "old_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3",
+    "preserve_certificate_ids": [],
+    "reason_codes": [],
+    "reuse_eligible_action_ids": [
+      "ACT_PREPARE"
+    ],
+    "reuse_eligible_obligation_ids": [
+      "FINAL_GATE_RELEASED",
+      "FORBIDDEN_ACTIONS_ABSENT",
+      "HITL_COMPLETE",
+      "MANDATORY_ACTION:ACT_INSPECT",
+      "MANDATORY_ACTION:ACT_PREPARE",
+      "MANDATORY_ACTIONS_PRESENT",
+      "NO_BLOCKED_ACTION",
+      "PLAN_ORDERING_VALID",
+      "PROOF_COMPLETE",
+      "SAFETY_PASSED"
+    ],
+    "reuse_eligible_step_ids": [
+      "STEP_0C901B69013F87390D1E7E41",
+      "STEP_BCBCAE62D7F460181CBF4196"
+    ],
+    "reuse_proof_from_certificate_ids": [
+      "CERT_519AC7F19C95C5CE5A30E2E7",
+      "CERT_D78FB060129B3F7AD357AA18"
+    ],
+    "reverify_action_ids": [
+      "ACT_INSPECT"
+    ],
+    "reverify_escp": true,
+    "reverify_final_gate": true,
+    "reverify_hitl": true,
+    "reverify_obligation_ids": [],
+    "reverify_safety": true,
+    "reverify_step_ids": [],
+    "revoke_or_reject_certificate_ids": [
+      "CERT_344A9733520D15E94DFE3839"
+    ],
+    "schema_version": "a-cham-reverification-scope-v1",
+    "scope_complete": true,
+    "scope_hash": "a366647d4e49626898453c3675b1f91a03dff379105bd03110df3f3c437db71c",
+    "scope_id": "REVSCOPE_E9A0E7E494A18CECE5C358C8"
+  },
+  "semantic_diff": {
+    "added_dependency_ids": [],
+    "added_step_ids": [],
+    "changed_confirmations": [],
+    "changed_obligations": [],
+    "changed_resources": [],
+    "context_changes": [],
+    "created_at": "2026-01-02T03:04:07+00:00",
+    "diff_complete": true,
+    "diff_id": "ASEMDIFF_78C643A30F2211FE4C0225D9",
+    "invalidated_certificate_ids": [],
+    "invalidated_objects": [],
+    "modified_dependency_pairs": [],
+    "modified_step_pairs": [],
+    "new_graph_fingerprint": "82c116d0d30d0439a4136d0e0e95ea975439935b4d62a07b36ee0055fe91b2cf",
+    "new_objects": [],
+    "new_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3_REVERIFY_V2",
+    "new_snapshot_id": "SNP_958050B705A260A035583D1B",
+    "old_graph_fingerprint": "92333b7740c2d1e0d59b401ac5a2c16a4dd0f1817bb44625292a8806a5543556",
+    "old_plan_version_id": "PLANV_2AD766845E3A8CAB7A1379D3",
+    "old_snapshot_id": "SNP_958050B705A260A035583D1B",
+    "removed_dependency_ids": [],
+    "removed_objects": [],
+    "removed_step_ids": [],
+    "reordered_step_pairs": [],
+    "schema_version": "a-cham-assurance-semantic-diff-v1",
+    "semantic_diff_hash": "31203f9309dac78e10008415757f2aeb10baa8e28f77129eab939e0619e237ba",
+    "semantically_changed_objects": [],
+    "status_changed_dependency_ids": [],
+    "structurally_changed_objects": [],
+    "temporal_changed_dependency_ids": [],
+    "unchanged_certificate_candidates": [
+      "CERT_519AC7F19C95C5CE5A30E2E7",
+      "CERT_D78FB060129B3F7AD357AA18"
+    ],
+    "unchanged_confirmations": [],
+    "unchanged_dependency_pairs": [
+      [
+        "DEP_03BE3F2BAD74CF8677194DBC",
+        "DEP_03BE3F2BAD74CF8677194DBC_V2"
+      ],
+      [
+        "DEP_13B04971A5E539B7B6148F23",
+        "DEP_13B04971A5E539B7B6148F23_V2"
+      ],
+      [
+        "DEP_1A7DD14EA48AE70FD4091389",
+        "DEP_1A7DD14EA48AE70FD4091389_V2"
+      ],
+      [
+        "DEP_259C2DA225721210C0885A26",
+        "DEP_259C2DA225721210C0885A26_V2"
+      ],
+      [
+        "DEP_3EF82897ED6C6195C9B79EC1",
+        "DEP_3EF82897ED6C6195C9B79EC1_V2"
+      ],
+      [
+        "DEP_4D709C66AC965A0F0246557D",
+        "DEP_4D709C66AC965A0F0246557D_V2"
+      ],
+      [
+        "DEP_4F236C0963CEC605F9AD127D",
+        "DEP_4F236C0963CEC605F9AD127D_V2"
+      ],
+      [
+        "DEP_5094165ABBFE2DF0BC3D1DD4",
+        "DEP_5094165ABBFE2DF0BC3D1DD4_V2"
+      ],
+      [
+        "DEP_516DC226E6122DFAF884CBC9",
+        "DEP_516DC226E6122DFAF884CBC9_V2"
+      ],
+      [
+        "DEP_592F28659055DC24DF74C2EF",
+        "DEP_592F28659055DC24DF74C2EF_V2"
+      ],
+      [
+        "DEP_62E2D573578D898DBB6F669C",
+        "DEP_62E2D573578D898DBB6F669C_V2"
+      ],
+      [
+        "DEP_6430507BB0808D0D7F07C437",
+        "DEP_6430507BB0808D0D7F07C437_V2"
+      ],
+      [
+        "DEP_7F03C135E2E927A704524D6A",
+        "DEP_7F03C135E2E927A704524D6A_V2"
+      ],
+      [
+        "DEP_8FEFE4983670FA335FACAB22",
+        "DEP_8FEFE4983670FA335FACAB22_V2"
+      ],
+      [
+        "DEP_A1C1C0301BA425FBA519F52A",
+        "DEP_A1C1C0301BA425FBA519F52A_V2"
+      ],
+      [
+        "DEP_AA9ED20B49C60539CDA8A9B1",
+        "DEP_AA9ED20B49C60539CDA8A9B1_V2"
+      ],
+      [
+        "DEP_AE0A3E7B74B34354E65E0D78",
+        "DEP_AE0A3E7B74B34354E65E0D78_V2"
+      ],
+      [
+        "DEP_C08C811A972854E1810D7336",
+        "DEP_C08C811A972854E1810D7336_V2"
+      ],
+      [
+        "DEP_C212ED0139CA403548B0726C",
+        "DEP_C212ED0139CA403548B0726C_V2"
+      ],
+      [
+        "DEP_CF71A568826969311C9FCC70",
+        "DEP_CF71A568826969311C9FCC70_V2"
+      ],
+      [
+        "DEP_D98983DA60FB4CB7281F303E",
+        "DEP_D98983DA60FB4CB7281F303E_V2"
+      ],
+      [
+        "DEP_DEDFE87725ECDD4600EF4A24",
+        "DEP_DEDFE87725ECDD4600EF4A24_V2"
+      ],
+      [
+        "DEP_F488E4FD45AEAC68749CD6B6",
+        "DEP_F488E4FD45AEAC68749CD6B6_V2"
+      ],
+      [
+        "DEP_F7603915DB174F20D46C5405",
+        "DEP_F7603915DB174F20D46C5405_V2"
+      ],
+      [
+        "DEP_F7A1AD74BBFAACFAE6D4746A",
+        "DEP_F7A1AD74BBFAACFAE6D4746A_V2"
+      ],
+      [
+        "DEP_F87EAB8B12C3CB60947C99E2",
+        "DEP_F87EAB8B12C3CB60947C99E2_V2"
+      ]
+    ],
+    "unchanged_objects": [
+      "DEPENDENCY:DEP_03BE3F2BAD74CF8677194DBC_V2",
+      "DEPENDENCY:DEP_13B04971A5E539B7B6148F23_V2",
+      "DEPENDENCY:DEP_1A7DD14EA48AE70FD4091389_V2",
+      "DEPENDENCY:DEP_259C2DA225721210C0885A26_V2",
+      "DEPENDENCY:DEP_3EF82897ED6C6195C9B79EC1_V2",
+      "DEPENDENCY:DEP_4D709C66AC965A0F0246557D_V2",
+      "DEPENDENCY:DEP_4F236C0963CEC605F9AD127D_V2",
+      "DEPENDENCY:DEP_5094165ABBFE2DF0BC3D1DD4_V2",
+      "DEPENDENCY:DEP_516DC226E6122DFAF884CBC9_V2",
+      "DEPENDENCY:DEP_592F28659055DC24DF74C2EF_V2",
+      "DEPENDENCY:DEP_62E2D573578D898DBB6F669C_V2",
+      "DEPENDENCY:DEP_6430507BB0808D0D7F07C437_V2",
+      "DEPENDENCY:DEP_7F03C135E2E927A704524D6A_V2",
+      "DEPENDENCY:DEP_8FEFE4983670FA335FACAB22_V2",
+      "DEPENDENCY:DEP_A1C1C0301BA425FBA519F52A_V2",
+      "DEPENDENCY:DEP_AA9ED20B49C60539CDA8A9B1_V2",
+      "DEPENDENCY:DEP_AE0A3E7B74B34354E65E0D78_V2",
+      "DEPENDENCY:DEP_C08C811A972854E1810D7336_V2",
+      "DEPENDENCY:DEP_C212ED0139CA403548B0726C_V2",
+      "DEPENDENCY:DEP_CF71A568826969311C9FCC70_V2",
+      "DEPENDENCY:DEP_D98983DA60FB4CB7281F303E_V2",
+      "DEPENDENCY:DEP_DEDFE87725ECDD4600EF4A24_V2",
+      "DEPENDENCY:DEP_F488E4FD45AEAC68749CD6B6_V2",
+      "DEPENDENCY:DEP_F7603915DB174F20D46C5405_V2",
+      "DEPENDENCY:DEP_F7A1AD74BBFAACFAE6D4746A_V2",
+      "DEPENDENCY:DEP_F87EAB8B12C3CB60947C99E2_V2",
+      "STEP:STEP_0C901B69013F87390D1E7E41",
+      "STEP:STEP_BCBCAE62D7F460181CBF4196"
+    ],
+    "unchanged_obligations": [
+      "FINAL_GATE_RELEASED",
+      "FORBIDDEN_ACTIONS_ABSENT",
+      "HITL_COMPLETE",
+      "MANDATORY_ACTION:ACT_INSPECT",
+      "MANDATORY_ACTION:ACT_PREPARE",
+      "MANDATORY_ACTIONS_PRESENT",
+      "NO_BLOCKED_ACTION",
+      "PLAN_ORDERING_VALID",
+      "PROOF_COMPLETE",
+      "SAFETY_PASSED"
+    ],
+    "unchanged_resources": [
+      "VERIFICATION_CONTEXT"
+    ],
+    "unchanged_step_pairs": [
+      [
+        "STEP_0C901B69013F87390D1E7E41",
+        "STEP_0C901B69013F87390D1E7E41"
+      ],
+      [
+        "STEP_BCBCAE62D7F460181CBF4196",
+        "STEP_BCBCAE62D7F460181CBF4196"
+      ]
+    ],
+    "unknown_change_objects": [],
+    "version_changed_dependency_ids": []
+  },
+  "statistics": {
+    "fallback_cases": 0,
+    "latency_paired": {
+      "difference_ci_95": [
+        61.81840001954697,
+        76.82719998410903
+      ],
+      "effect_size_rank_biserial": 1.0,
+      "full_median": 0.09059999138116837,
+      "holm_adjusted_p": 0.0625,
+      "incremental_median": 66.04500001412816,
+      "iqr_full": 0.04390001413412392,
+      "iqr_incremental": 3.166700014844537,
+      "n": 5,
+      "p95_full": 0.11409999569877982,
+      "p95_incremental": 76.9393999944441,
+      "wilcoxon_p": 0.0625
+    },
+    "scope_iqr": 0.0,
+    "scope_median": 0.5,
+    "scope_p95": 0.5
+  }
+}

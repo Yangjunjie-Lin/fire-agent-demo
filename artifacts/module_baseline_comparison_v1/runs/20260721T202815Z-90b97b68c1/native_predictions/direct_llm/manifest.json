@@ -1,0 +1,8 @@
+{
+  "input_schema": "firebench-interop-v1",
+  "method": "direct_llm",
+  "output_schema": "firebench-interop-v1",
+  "prediction_sha256": null,
+  "status": "NOT_RUN",
+  "track": "Native External Baseline"
+}

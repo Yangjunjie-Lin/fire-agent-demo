@@ -1,0 +1,9 @@
+{
+  "input_schema": "firebench-interop-v1",
+  "method": "hybrid_rag",
+  "normalized_sha256": null,
+  "output_schema": "fireagent-external-prediction-v1",
+  "source_sha256": null,
+  "status": "NOT_RUN",
+  "track": "import_adapter"
+}

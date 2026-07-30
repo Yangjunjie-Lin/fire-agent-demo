@@ -1,0 +1,29 @@
+{
+  "algorithm": "SHA-256",
+  "expert_case_ids_sha256": "c9b3fbda678b78935203639e57179d67ba4bf6383f125169637f1534f3f4b5ad",
+  "files": {
+    "ci_plan.json": "3f1d013265766dc82928b2524541e354966a95718f3a5fd3440960f0cab904f7",
+    "claim_evidence_matrix.csv": "a24dbf9c0f22a05085c76adcb40b4182ef5585a192213d9d431b0ae6e527476a",
+    "claim_inventory.json": "5bf1f059623c2896b1cd5e3c63d03369d465d09b0e6646a22a7152fd18f3f40a",
+    "claim_status_summary.json": "7d929cb4ba8aa763759991ba93921b05d086882cef0fdd7429ce2419de51b81b",
+    "develop_comparison.json": "48470f64c3519cbcc78fd7d9fbd189c65b5a7aad7e3429418150070cd3fab751",
+    "develop_merge_simulation.json": "3b97e16fb0da6d1b8ce4734f42779cea24f2bb715afe9376d2eec78b3461668b",
+    "environment.json": "ddc80e9dd2729e7bff7cd7a6280cb0832abdbd30cb0fce58dd6f2c8b2abf9747",
+    "expert_freeze_manifest.json": "9b246d4b76e7eabd2af8370d9fc882d6f317abe28625e29cb7e775899aa266d2",
+    "expert_package_validation.json": "fbc968709a72df61e8880ff669ad014c870ca2259e18a8f798433bfe1094b0b9",
+    "expert_sampling_report.json": "da1499fcaec90d7b089924ec9314f079739cb6064dde629d1308b3476e89ed09",
+    "git_state_after.json": "d7a4ea8c28b82ec8e8492b094d5e93f243979b7ccaad9ac0e8ea58369cd8dbff",
+    "git_state_before.json": "c343c22ffa9926a3c78885d3d5cfd2f69acfc89113200a6d2da6e38a339bbcde",
+    "git_tracking_audit.json": "a1fec810e5747b741d141032df2905cb4f439b7017b78bdd5b5bde7c5ce81f28",
+    "leakage_report.json": "1c96f88eaed4f726b02404532006b4bbf9423147dc8be00b12df8e884cdf4583",
+    "privacy_report.json": "1f1ee1c92e59e4891c41bde362c3efb12cd60b798b7cc9befcfcfa72e7bcdd1d",
+    "run_manifest.json": "c5d1ce196f9399625d7a0abca964bc918f5028c134763e187fac0a98bc716e45",
+    "test_summary.json": "ac9c3b50581b44f4824bb61fb7ce7ca20575fe8560c9b3c685a0ed8da920d3da"
+  },
+  "gold_leakage_check": true,
+  "packet_a_sha256": "7c34e05fc10be0bbdfc0d0078217afe37e6b9a2b100b433c069f954ccbef5298",
+  "packet_b_sha256": "fa8e8dc81c2196335c43ce46217d0151224e6193cbbc46d429919fe5ef7c1fb4",
+  "prediction_leakage_check": true,
+  "protected_checkpoint_tree_sha256": "4559d3e3d8578573a36f48e9525049a2e58ba1169cccedeae9dbe184a9657f2d",
+  "schema_version": "1.0.0"
+}

@@ -1,0 +1,111 @@
+{
+  "A-CHAM": {
+    "adapter": "public contract only",
+    "capability": "ACTAH/invalidation/mode/repair/reverification",
+    "config": {
+      "allow_persist": false,
+      "real_world_execution_allowed": false
+    },
+    "fairness": "same public input/verifier",
+    "implementation_status": "IMPLEMENTED_DETERMINISTIC",
+    "known_limitation": "formal generator remains independent",
+    "source_reference": "Prompt 1-9 frozen implementation adapter"
+  },
+  "Classical Plan Repair": {
+    "adapter": "unified prediction",
+    "capability": "action/step edit distance",
+    "config": {},
+    "fairness": "same public input/verifier",
+    "implementation_status": "IMPLEMENTED_APPROXIMATION",
+    "known_limitation": "no assurance cost",
+    "source_reference": "edit-distance repair"
+  },
+  "Dynamic Assurance Case": {
+    "adapter": "unified prediction",
+    "capability": "assurance change impact",
+    "config": {},
+    "fairness": "same public input/verifier",
+    "implementation_status": "IMPLEMENTED_APPROXIMATION",
+    "known_limitation": "no MARP/selective proof reuse",
+    "source_reference": "dynamic assurance case adapter"
+  },
+  "Full LLM Replanning": {
+    "adapter": "unified prediction",
+    "capability": "global plan regeneration",
+    "config": {
+      "temperature": 0.0
+    },
+    "fairness": "same public input/verifier",
+    "implementation_status": "APPROXIMATION_OFFLINE",
+    "known_limitation": "does not model selective proof reuse",
+    "source_reference": "full replanning adapter"
+  },
+  "Full Pipeline Re-run": {
+    "adapter": "unified prediction",
+    "capability": "full deterministic rerun",
+    "config": {},
+    "fairness": "same public input/verifier",
+    "implementation_status": "IMPLEMENTED_DETERMINISTIC",
+    "known_limitation": "full cost by design",
+    "source_reference": "existing pipeline contract"
+  },
+  "Generic ATMS/TMS": {
+    "adapter": "unified prediction",
+    "capability": "dependency closure",
+    "config": {},
+    "fairness": "same public input/verifier",
+    "implementation_status": "IMPLEMENTED_APPROXIMATION",
+    "known_limitation": "no ACTAH cut/dominator",
+    "source_reference": "generic belief maintenance"
+  },
+  "PRIAR-style": {
+    "adapter": "unified prediction",
+    "capability": "action dependency repair",
+    "config": {},
+    "fairness": "same public input/verifier",
+    "implementation_status": "IMPLEMENTED_APPROXIMATION",
+    "known_limitation": "no certificate lifecycle",
+    "source_reference": "dependency/plan reuse adapter"
+  },
+  "Policy Trajectory Guard": {
+    "adapter": "unified prediction",
+    "capability": "policy compliance",
+    "config": {},
+    "fairness": "same public input/verifier",
+    "implementation_status": "IMPLEMENTED_APPROXIMATION",
+    "known_limitation": "no dependency semantics",
+    "source_reference": "trajectory policy guard"
+  },
+  "Prompt-only LLM": {
+    "adapter": "schema-only",
+    "capability": "text-to-action",
+    "config": {
+      "temperature": 0.0,
+      "tokens": 0
+    },
+    "fairness": "same public input/verifier",
+    "implementation_status": "APPROXIMATION_OFFLINE",
+    "known_limitation": "no dependency model",
+    "source_reference": "prompt-only controlled heuristic"
+  },
+  "Threshold Router": {
+    "adapter": "unified prediction",
+    "capability": "severity/count routing",
+    "config": {
+      "severity": 0.75
+    },
+    "fairness": "same public input/verifier",
+    "implementation_status": "IMPLEMENTED",
+    "known_limitation": "surface threshold",
+    "source_reference": "frozen threshold baseline"
+  },
+  "Verification-Aware Planner": {
+    "adapter": "unified prediction",
+    "capability": "planning with verifier flags",
+    "config": {},
+    "fairness": "same public input/verifier",
+    "implementation_status": "IMPLEMENTED_APPROXIMATION",
+    "known_limitation": "no full lifecycle",
+    "source_reference": "verification-aware planning adapter"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/dap-bench/prediction-v1.schema.json",
+  "title": "DAPBenchPrediction v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instance_id", "method_id", "mode", "repair_status", "affected_dependencies", "affected_actions", "affected_steps", "revoked_certificates", "reverification_scope", "release_verdict", "hard_obligation_coverage", "explanation", "evidence_ids", "latency_ms", "tokens", "tool_calls", "solver_calls", "fallback", "error", "schema_version"],
+  "properties": {
+    "instance_id": {"type": "string", "minLength": 1},
+    "method_id": {"type": "string", "minLength": 1},
+    "mode": {"enum": ["NO_OP", "LOCAL_REPAIR", "GLOBAL_REPLAN", "BLOCK"]},
+    "repair_status": {"enum": ["NOT_REQUIRED", "FEASIBLE", "INFEASIBLE"]},
+    "affected_dependencies": {"$ref": "#/$defs/stringSet"},
+    "affected_actions": {"$ref": "#/$defs/stringSet"},
+    "affected_steps": {"$ref": "#/$defs/stringSet"},
+    "revoked_certificates": {"$ref": "#/$defs/stringSet"},
+    "reverification_scope": {"$ref": "#/$defs/stringSet"},
+    "release_verdict": {"type": "boolean"},
+    "hard_obligation_coverage": {"type": "number", "minimum": 0, "maximum": 1},
+    "explanation": {"type": "string"},
+    "evidence_ids": {"$ref": "#/$defs/stringSet"},
+    "latency_ms": {"type": "number", "minimum": 0},
+    "tokens": {"type": "integer", "minimum": 0},
+    "tool_calls": {"type": "integer", "minimum": 0},
+    "solver_calls": {"type": "integer", "minimum": 0},
+    "fallback": {"type": "boolean"},
+    "error": {"type": ["string", "null"]},
+    "schema_version": {"const": "dap-bench-prediction-v1"}
+  },
+  "$defs": {"stringSet": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}}
+}

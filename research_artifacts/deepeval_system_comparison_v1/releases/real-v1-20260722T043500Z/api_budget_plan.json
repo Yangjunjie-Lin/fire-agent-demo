@@ -1,0 +1,13 @@
+{
+  "budget_is_estimate_not_provider_invoice": true,
+  "created_at": "2026-07-22T05:28:34.622400Z",
+  "embedding_calls": 36,
+  "estimated_cost_usd": 72.0252,
+  "estimated_input_tokens": 5208300,
+  "estimated_output_tokens": 664740,
+  "generation_calls": 144,
+  "judge_calls": 2973,
+  "judge_metric_repetitions": 1800,
+  "pricing_basis": "conservative_notional_proxy_rate_not_provider_invoice",
+  "schema_version": "api-budget-plan-v1"
+}

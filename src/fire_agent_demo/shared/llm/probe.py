@@ -27,6 +27,20 @@ PROTOCOLS = ("chat_completions", "responses")
 REASONING_BINDINGS = ("top_level", "extra_body", "responses_reasoning", "none")
 TEMPERATURE_MODES = ("temperature=0", "omit")
 STORE_MODES = ("store=false", "omit")
+FORBIDDEN_CREDENTIAL_HEADERS = frozenset({
+    "authorization",
+    "x-api-key",
+    "api-key",
+    "proxy-authorization",
+})
+
+
+def validate_provider_extra_headers(value: Mapping[str, Any] | None) -> dict[str, str]:
+    """Normalize public provider headers and reject credential-bearing names."""
+    headers = {str(name): str(item) for name, item in dict(value or {}).items()}
+    if any(name.casefold() in FORBIDDEN_CREDENTIAL_HEADERS for name in headers):
+        raise ValueError("provider extra_headers must not contain credentials")
+    return headers
 
 
 def openai_sdk_version() -> str:
@@ -183,6 +197,7 @@ def build_probe_client(
     base_url: str,
     api_key: str,
     provider_id: str,
+    extra_headers: Mapping[str, str] | None = None,
     max_tokens: int = 64,
     sync_client: Any = None,
     http_client: httpx.Client | None = None,
@@ -211,6 +226,7 @@ def build_probe_client(
     config = ChatModelConfig(
         adapter=OPENAI_COMPATIBLE_ADAPTER,
         provider_id=provider_id,
+        extra_headers=dict(extra_headers or {}),
         api_key=api_key,
         base_url=base_url,
         model=model,
@@ -252,6 +268,7 @@ def attempt_sdk_capability_probe(
     base_url: str,
     api_key: str,
     provider_id: str,
+    extra_headers: Mapping[str, str] | None = None,
     max_tokens: int = 64,
     sync_client: Any = None,
     http_client: httpx.Client | None = None,
@@ -302,6 +319,7 @@ def attempt_sdk_capability_probe(
             base_url=base_url,
             api_key=api_key,
             provider_id=provider_id,
+            extra_headers=extra_headers,
             max_tokens=max_tokens,
             sync_client=sync_client,
             http_client=http_client,
@@ -424,4 +442,5 @@ __all__ = [
     "iter_probe_matrix",
     "openai_sdk_version",
     "token_parameters_for_protocol",
+    "validate_provider_extra_headers",
 ]

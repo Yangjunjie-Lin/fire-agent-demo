@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from typing import Any, Callable
 
@@ -46,6 +47,9 @@ TIMED_MODULE_KEYS: tuple[str, ...] = (
 def run_full_pipeline(
     scenario: str = DEFAULT_SCENARIO,
     *,
+    media: list[dict[str, Any]] | None = None,
+    vision_config: Any = None,
+    vision_adapter: Any = None,
     agent_brain_mode: str = "deterministic",
     output_language: str = "zh-CN",
     tool_dynamic_state: dict[str, Any] | None = None,
@@ -59,6 +63,8 @@ def run_full_pipeline(
     escp_disabled_components: set[str] | None = None,
     feature_switches: set[str] | None = None,
     experiment_seed: int | None = None,
+    evaluation_candidate_provider: Any | None = None,
+    evaluation_case_id: str | None = None,
 ) -> dict[str, Any]:
     """Run the deterministic pipeline with one optional Agent Brain model call."""
 
@@ -89,13 +95,21 @@ def run_full_pipeline(
             report_name=report_name,
         )
 
-    def _report(stage: str, status: str, metadata: dict[str, Any] | None = None) -> None:
+    def _report(
+        stage: str, status: str, metadata: dict[str, Any] | None = None
+    ) -> None:
         if stage_reporter is not None:
             stage_reporter(stage, status, metadata)
 
-    from fire_agent_demo.runtime.stages.input.incident_shell import prepare_incident_shell
-    from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import run_agent_brain_with_mode
-    from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import build_evidence_registry
+    from fire_agent_demo.runtime.stages.input.incident_shell import (
+        prepare_incident_shell,
+    )
+    from fire_agent_demo.runtime.stages.decision.agent_brain.runtime import (
+        run_agent_brain_with_mode,
+    )
+    from fire_agent_demo.runtime.stages.context.fusion.evidence_registry import (
+        build_evidence_registry,
+    )
     from fire_agent_demo.runtime.stages.context.execution import (
         execute_selected_modules,
         post_execution_degraded_mode,
@@ -108,9 +122,20 @@ def run_full_pipeline(
     from fire_agent_demo.runtime.stages.output.composer import build_composition_result
     from fire_agent_demo.runtime.stages.output.final_gate import apply_final_gate
     from fire_agent_demo.runtime.stages.input import canonicalize_input
-    from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_bundle import build_evidence_bundles
-    from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_trace import build_graph_traces
+    from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_bundle import (
+        build_evidence_bundles,
+    )
+    from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_trace import (
+        build_graph_traces,
+    )
     from fire_agent_demo.runtime.stages.routing import build_routing_plan
+
+    if media:
+        from fire_agent_demo.runtime.stages.context.vision.provider import (
+            load_vision_provider_config,
+        )
+
+        vision_config = load_vision_provider_config(vision_config)
 
     parse_threshold = 0.78
     if runtime_config is not None:
@@ -138,6 +163,7 @@ def run_full_pipeline(
             safe_dict(incident_shell),
             runtime_config=runtime_config,
             force_dynamic_state=tool_dynamic_state is not None,
+            media=media,
         )
 
     with _timer("module_execution", report_name="selected_module_execution"):
@@ -150,6 +176,9 @@ def run_full_pipeline(
             ),
             resource_bundle=resource_bundle,
             runtime_config=runtime_config,
+            media=media,
+            vision_config=vision_config,
+            vision_adapter=vision_adapter,
             feature_switches=switches,
         )
 
@@ -179,9 +208,7 @@ def run_full_pipeline(
         refreshed_degraded["soft_release_prohibited"] = True
     routing_plan["degraded_mode"] = refreshed_degraded
     routing_plan["execution_trace"] = safe_list(behavior.get("execution_trace"))
-    routing_plan["provenance_manifest"] = safe_dict(
-        behavior.get("provenance_manifest")
-    )
+    routing_plan["provenance_manifest"] = safe_dict(behavior.get("provenance_manifest"))
 
     structured_incident = safe_dict(behavior.get("structured_incident"))
     rule_payload = safe_dict(behavior.get("rule_matches"))
@@ -203,12 +230,26 @@ def run_full_pipeline(
     # Fuse only the selected context providers outputs before deterministic risk and
     # Agent Brain execution. Skipped layers contribute explicit empty payloads,
     # never default evidence or mock state.
+    vision_config_payload = safe_dict(
+        vision_config.to_dict() if hasattr(vision_config, "to_dict") else vision_config
+    )
+    visual_risk_policy = safe_dict(vision_config_payload.get("risk_policy"))
+    try:
+        visual_freshness_ttl = float(
+            visual_risk_policy.get("freshness_ttl_seconds", 300.0)
+        )
+    except (TypeError, ValueError):
+        visual_freshness_ttl = 300.0
+    evaluated_at = getattr(execution_context, "evaluated_at", None)
     with _timer("evidence_registry"):
         evidence_registry = build_evidence_registry(
             rule_matches=rule_payload,
             evidence_results=evidence_payload,
             tool_results=dynamic_state,
             incident=structured_incident,
+            visual_observations=safe_dict(behavior.get("visual_observation")),
+            evaluated_at=evaluated_at,
+            freshness_ttl_seconds=visual_freshness_ttl,
         )
     behavior = dict(behavior)
     behavior["evidence_registry"] = evidence_registry
@@ -233,6 +274,13 @@ def run_full_pipeline(
             risk = run_risk_confidence_assessment(
                 behavior,
                 runtime_config=runtime_config,
+                visual_risk_policy=safe_dict(
+                    vision_config.to_dict()
+                    if hasattr(vision_config, "to_dict")
+                    else vision_config
+                ).get("risk_policy")
+                if vision_config is not None
+                else None,
             )
         risk = dict(safe_dict(risk))
         risk.update(
@@ -274,15 +322,111 @@ def run_full_pipeline(
                 "mandatory_blocked_actions": [],
                 "mandatory_confirmation_ids": [],
                 "allowed_rule_ids": list(evidence_registry.get("rule_ids", [])),
-                "allowed_evidence_ids": list(
-                    evidence_registry.get("evidence_ids", [])
-                ),
+                "allowed_evidence_ids": list(evidence_registry.get("evidence_ids", [])),
                 "allowed_state_ids": list(evidence_registry.get("state_ids", [])),
             },
             "decision_context_source": "rule_evidence_state_fusion",
             "planning_authority": "escp",
             "next_stage": "escp",
         }
+    elif evaluation_candidate_provider is not None:
+        if os.environ.get("FIREAGENT_EVALUATION_ONLY") != "1":
+            raise ValueError(
+                "evaluation_candidate_provider requires FIREAGENT_EVALUATION_ONLY=1"
+            )
+        if not evaluation_case_id:
+            raise ValueError("evaluation_case_id is required for candidate replacement")
+        # Build the canonical decision envelope without a network call, then
+        # replace only the candidate proposal.  ESCP, Safety, HITL, Composer,
+        # and Final Gate below remain the unchanged production stages.
+        baseline_agent_output = run_agent_brain_with_mode(
+            behavior,
+            agent_brain_mode="deterministic",
+            risk_assessment=risk,
+            evidence_registry=evidence_registry,
+            runtime_config=runtime_config,
+        )
+        proposal = evaluation_candidate_provider.propose(
+            {
+                "case_id": evaluation_case_id,
+                "input": {"scenario": scenario},
+                "dynamic_snapshots": (
+                    [tool_dynamic_state] if tool_dynamic_state is not None else []
+                ),
+            }
+        )
+        structured = dict(getattr(proposal, "structured_prediction", {}) or {})
+        supplied_actions = {
+            str(item.get("action_id") or item.get("id")): dict(item)
+            for item in safe_list(structured.get("recommended_actions"))
+            if isinstance(item, dict) and (item.get("action_id") or item.get("id"))
+        }
+        catalog = {
+            str(item.get("action_id") or item.get("id")): dict(item)
+            for item in safe_list(baseline_agent_output.get("action_catalog"))
+            if isinstance(item, dict) and (item.get("action_id") or item.get("id"))
+        }
+        candidate_actions: list[dict[str, Any]] = []
+        for action_id in tuple(getattr(proposal, "candidate_actions", ()) or ()):
+            action = dict(catalog.get(str(action_id), {}))
+            supplied = supplied_actions.get(str(action_id), {})
+            action.update({key: value for key, value in supplied.items() if value is not None})
+            action["action_id"] = str(action_id)
+            action.setdefault("title", str(action_id).replace("_", " ").title())
+            action.setdefault("description", str(supplied.get("text") or action["title"]))
+            action.setdefault("supporting_rule_ids", [])
+            action.setdefault("supporting_evidence_chunk_ids", [])
+            action.setdefault("supporting_state_ids", [])
+            action.setdefault("requires_human_confirmation", True)
+            candidate_actions.append(action)
+        blocked_actions = [
+            {
+                "blocked_action_id": str(action_id),
+                "reason": "Candidate provider declared this action blocked.",
+                "severity": "critical",
+                "triggering_risk_signals": [],
+                "supporting_rule_ids": [],
+                "supporting_evidence_chunk_ids": [],
+                "supporting_state_ids": [],
+            }
+            for action_id in tuple(getattr(proposal, "blocked_actions", ()) or ())
+        ]
+        missing_confirmations = [
+            {
+                "confirmation_id": str(item),
+                "reason": "Candidate provider reported missing confirmation.",
+                "source": "evaluation_candidate_provider",
+                "required_for": [],
+            }
+            for item in safe_list(structured.get("missing_confirmations"))
+            if str(item).strip()
+        ]
+        agent_output = dict(baseline_agent_output)
+        agent_output.update(
+            {
+                "stage": "evaluation_candidate_provider_v1",
+                "mode": "evaluation_candidate_replacement",
+                "decision_source": "candidate_decision_provider",
+                "candidate_actions": candidate_actions,
+                "blocked_actions": blocked_actions,
+                "missing_confirmations": missing_confirmations,
+                "requires_human_confirmation": bool(
+                    structured.get("hitl_required", True)
+                ),
+                "candidate_reasoning_summary": str(
+                    getattr(proposal, "actual_output", "") or ""
+                ),
+                "candidate_retrieval_context": [
+                    dict(item)
+                    for item in tuple(
+                        getattr(proposal, "retrieval_context", ()) or ()
+                    )
+                ],
+                "evaluation_boundary": "CandidateDecisionProvider",
+                "real_world_execution_allowed": False,
+                "next_stage": "escp",
+            }
+        )
     else:
         with _timer("agent_brain"):
             agent_output = run_agent_brain_with_mode(
@@ -309,7 +453,9 @@ def run_full_pipeline(
     # control path. It never changes risk, HITL, or final-gate authority.
     try:
         from fire_agent_demo.runtime.stages.decision.escp import run_escp
-        from fire_agent_demo.runtime.stages.decision.escp.merger import merge_escp_result
+        from fire_agent_demo.runtime.stages.decision.escp.merger import (
+            merge_escp_result,
+        )
 
         with _timer("escp_verification"):
             escp_result = run_escp(
@@ -319,26 +465,41 @@ def run_full_pipeline(
                 evidence_registry=evidence_registry,
                 disabled_components=escp_disabled_components,
             )
-        from fire_agent_demo.runtime.stages.decision.escp.retrieval_controller import RetrievalExecutionController
-        from fire_agent_demo.runtime.stages.decision.escp.retrieval_levels import execute_retrieval_level
+        from fire_agent_demo.runtime.stages.decision.escp.retrieval_controller import (
+            RetrievalExecutionController,
+        )
+        from fire_agent_demo.runtime.stages.decision.escp.retrieval_levels import (
+            execute_retrieval_level,
+        )
         from fire_agent_demo.runtime.stages.context.tools.tool_runner import run_tools
 
         adaptive_evidence_payload = evidence_payload
         adaptive_dynamic_state = dynamic_state
 
-        def _refresh_backend(refresh_incident: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
+        def _refresh_backend(
+            refresh_incident: dict[str, Any], context: dict[str, Any]
+        ) -> dict[str, Any]:
             return run_tools(
                 refresh_incident,
                 dynamic_state=tool_dynamic_state,
-                dynamic_state_backend=("in_memory" if tool_dynamic_state is not None else str(dynamic_state.get("dynamic_state_backend") or "mock")),
+                dynamic_state_backend=(
+                    "in_memory"
+                    if tool_dynamic_state is not None
+                    else str(dynamic_state.get("dynamic_state_backend") or "mock")
+                ),
                 now=context.get("now"),
                 feature_switches=switches,
             )
 
-        def _adaptive_retrieve(level: str, missing_topics: list[str], conflict_ids: list[str]) -> dict[str, Any]:
+        def _adaptive_retrieve(
+            level: str, missing_topics: list[str], conflict_ids: list[str]
+        ) -> dict[str, Any]:
             nonlocal adaptive_evidence_payload, adaptive_dynamic_state
             execution = execute_retrieval_level(
-                level, structured_incident, missing_topics, conflict_ids,
+                level,
+                structured_incident,
+                missing_topics,
+                conflict_ids,
                 resource_bundle,
                 getattr(runtime_config, "retrieval", runtime_config),
                 {
@@ -351,23 +512,40 @@ def run_full_pipeline(
                 },
             )
             if level == "R4":
-                refreshed_tools = safe_dict(safe_dict(execution.get("state_refresh_results")).get("tool_results"))
+                refreshed_tools = safe_dict(
+                    safe_dict(execution.get("state_refresh_results")).get(
+                        "tool_results"
+                    )
+                )
                 if refreshed_tools:
                     adaptive_dynamic_state = refreshed_tools
                 adaptive_evidence_payload = adaptive_evidence_payload
             else:
-                adaptive_evidence_payload = safe_dict(execution.get("retrieval_results"))
+                adaptive_evidence_payload = safe_dict(
+                    execution.get("retrieval_results")
+                )
             refreshed = build_evidence_registry(
                 rule_matches=rule_payload,
                 evidence_results=adaptive_evidence_payload,
                 tool_results=adaptive_dynamic_state,
                 incident=structured_incident,
+                visual_observations=safe_dict(behavior.get("visual_observation")),
+                evaluated_at=evaluated_at,
+                freshness_ttl_seconds=visual_freshness_ttl,
             )
             retrieval_payload = safe_dict(execution.get("retrieval_results"))
             if retrieval_payload.get("conflict_query_plans"):
-                refreshed["conflict_query_plans"] = safe_list(retrieval_payload.get("conflict_query_plans"))
-                refreshed["conflict_resolutions"] = safe_list(retrieval_payload.get("conflict_resolutions"))
-            return {**execution, "evidence_registry": refreshed, "retriever_type": f"adaptive_{level}"}
+                refreshed["conflict_query_plans"] = safe_list(
+                    retrieval_payload.get("conflict_query_plans")
+                )
+                refreshed["conflict_resolutions"] = safe_list(
+                    retrieval_payload.get("conflict_resolutions")
+                )
+            return {
+                **execution,
+                "evidence_registry": refreshed,
+                "retriever_type": f"adaptive_{level}",
+            }
 
         def _adaptive_replan(registry: dict[str, Any]) -> dict[str, Any]:
             return run_escp(
@@ -395,11 +573,15 @@ def run_full_pipeline(
                 initial_registry=evidence_registry,
                 retrieve=_adaptive_retrieve,
                 replan=_adaptive_replan,
-                refresh_state=(None if "no_state_refresh" in switches else _adaptive_state_refresh),
+                refresh_state=(
+                    None if "no_state_refresh" in switches else _adaptive_state_refresh
+                ),
                 disabled="no_adaptive_retrieval" in set(escp_disabled_components or ()),
             )
         if adaptive_result.get("rounds"):
-            evidence_registry = safe_dict(adaptive_result.get("registry")) or evidence_registry
+            evidence_registry = (
+                safe_dict(adaptive_result.get("registry")) or evidence_registry
+            )
             behavior["evidence_registry"] = evidence_registry
             agent_output["evidence_registry"] = evidence_registry
             dynamic_state = adaptive_dynamic_state
@@ -425,7 +607,11 @@ def run_full_pipeline(
             "selected_actions": [],
             "proof_carrying_supports": [],
             "unresolved_uncertainties": [
-                {"uncertainty_type": "escp_failure", "description": type(exc).__name__, "authoritative": True}
+                {
+                    "uncertainty_type": "escp_failure",
+                    "description": type(exc).__name__,
+                    "authoritative": True,
+                }
             ],
             "evidence_gaps": [],
             "state_conflicts": [],
@@ -448,7 +634,9 @@ def run_full_pipeline(
             "next_stage": "safety_checker",
         }
         agent_output = dict(agent_output)
-        agent_output["upstream_candidate_actions"] = safe_list(agent_output.get("candidate_actions"))
+        agent_output["upstream_candidate_actions"] = safe_list(
+            agent_output.get("candidate_actions")
+        )
         agent_output["escp_selected_actions"] = []
         agent_output["candidate_actions"] = []
         agent_output["escp_decision"] = escp_result
@@ -456,9 +644,7 @@ def run_full_pipeline(
         agent_output["requires_human_confirmation"] = True
 
     knowledge_executed = bool(
-        safe_dict(behavior.get("selected_modules")).get(
-            "knowledge_evidence_layer"
-        )
+        safe_dict(behavior.get("selected_modules")).get("knowledge_evidence_layer")
     )
     if not knowledge_executed or "knowledge_evidence_layer" in disabled:
         mark_skipped(module_latency_ms, "graph_trace_and_bundle")
@@ -491,13 +677,18 @@ def run_full_pipeline(
             "action_decisions": [],
             "safety_obligations": [],
             "unresolved_safety_issues": [],
-            "release_constraints": {"real_world_execution_allowed": False, "releasable_state": "not_yet_releasable"},
+            "release_constraints": {
+                "real_world_execution_allowed": False,
+                "releasable_state": "not_yet_releasable",
+            },
             "repair_requests": [],
             "policy_trace": {"disabled_components": ["safety_checker"]},
-            "assurance_certificate": {"status": "ablated", "audit_complete": False, "real_world_execution_allowed": False},
-            "blocked_actions_enforced": safe_list(
-                agent_output.get("blocked_actions")
-            ),
+            "assurance_certificate": {
+                "status": "ablated",
+                "audit_complete": False,
+                "real_world_execution_allowed": False,
+            },
+            "blocked_actions_enforced": safe_list(agent_output.get("blocked_actions")),
             "required_confirmations": [],
             "actions_requiring_revision": [],
             "requires_human_confirmation": True,
@@ -546,16 +737,12 @@ def run_full_pipeline(
             risk_assessment=safe_dict(risk),
             output_language=output_language,
         )
-        structured_briefing = safe_dict(
-            composition_result.get("structured_briefing")
-        )
+        structured_briefing = safe_dict(composition_result.get("structured_briefing"))
         display_text = str(composition_result.get("display_text") or "")
 
     final_release_threshold = 0.50
     if runtime_config is not None:
-        final_release_threshold = float(
-            runtime_config.safety.final_release_threshold
-        )
+        final_release_threshold = float(runtime_config.safety.final_release_threshold)
     with _timer("final_gate"):
         final_response = apply_final_gate(
             briefing=structured_briefing,
@@ -577,16 +764,16 @@ def run_full_pipeline(
     merge_execution_trace_latencies(module_latency_ms, execution_trace)
     for key in TIMED_MODULE_KEYS:
         module_latency_ms.setdefault(key, 0.0)
-    end_to_end_latency_ms = round(
-        (time.perf_counter() - pipeline_started) * 1000.0, 3
-    )
+    end_to_end_latency_ms = round((time.perf_counter() - pipeline_started) * 1000.0, 3)
 
     feature_trace = safe_dict(behavior.get("feature_execution_trace"))
     rule_feature = safe_dict(feature_trace.get("rule_evidence_layer"))
     knowledge_feature = safe_dict(feature_trace.get("knowledge_evidence_layer"))
     state_feature = safe_dict(feature_trace.get("dynamic_state_layer"))
     escp_feature = safe_dict(escp_result.get("component_execution_trace"))
-    adaptive_rounds = safe_list(safe_dict(escp_result.get("adaptive_retrieval")).get("rounds"))
+    adaptive_rounds = safe_list(
+        safe_dict(escp_result.get("adaptive_retrieval")).get("rounds")
+    )
 
     def _calls(container: dict[str, Any], key: str) -> int:
         return int(safe_dict(container.get(key)).get("call_count") or 0)
@@ -595,7 +782,11 @@ def run_full_pipeline(
         return sum(
             int(safe_dict(item).get("call_count") or 0)
             for round_item in adaptive_rounds
-            for item in safe_list(safe_dict(safe_dict(round_item).get("level_execution")).get("component_trace"))
+            for item in safe_list(
+                safe_dict(safe_dict(round_item).get("level_execution")).get(
+                    "component_trace"
+                )
+            )
             if safe_dict(item).get("component") == component
         )
 
@@ -605,25 +796,44 @@ def run_full_pipeline(
         "no_rule_conflict_resolution": _calls(rule_feature, "rule_conflict_resolution"),
         "no_authority_weighting": _calls(rule_feature, "authority_weighting"),
         "no_effective_date_filter": _calls(rule_feature, "effective_date_filter"),
-        "lexical_only": sum(_calls(knowledge_feature, key) for key in ("dense", "reranker", "ppr", "graph_expansion", "hierarchical_retrieval", "query_decomposition", "evidence_critic")),
+        "lexical_only": sum(
+            _calls(knowledge_feature, key)
+            for key in (
+                "dense",
+                "reranker",
+                "ppr",
+                "graph_expansion",
+                "hierarchical_retrieval",
+                "query_decomposition",
+                "evidence_critic",
+            )
+        ),
         "no_bm25": _calls(knowledge_feature, "bm25"),
         "no_dense": _calls(knowledge_feature, "dense"),
         "no_reranker": _calls(knowledge_feature, "reranker"),
         "no_graph": _calls(knowledge_feature, "graph_expansion"),
         "no_ppr": _calls(knowledge_feature, "ppr"),
-        "no_hierarchical_retrieval": _calls(knowledge_feature, "hierarchical_retrieval"),
+        "no_hierarchical_retrieval": _calls(
+            knowledge_feature, "hierarchical_retrieval"
+        ),
         "no_query_decomposition": _calls(knowledge_feature, "query_decomposition"),
         "no_evidence_critic": _calls(knowledge_feature, "evidence_critic"),
         "snapshot_only": _calls(state_feature, "snapshot_history"),
         "no_temporal_history": _calls(state_feature, "temporal_history"),
         "no_ttl": _calls(state_feature, "ttl"),
         "no_source_reliability": _calls(state_feature, "source_reliability"),
-        "no_state_conflict_detection": _calls(state_feature, "state_conflict_detection"),
+        "no_state_conflict_detection": _calls(
+            state_feature, "state_conflict_detection"
+        ),
         "no_state_reconciliation": _calls(state_feature, "state_reconciliation"),
         "no_state_refresh": sum(
             int(safe_dict(item).get("call_count") or 0)
             for round_item in adaptive_rounds
-            for item in safe_list(safe_dict(safe_dict(round_item).get("level_execution")).get("component_trace"))
+            for item in safe_list(
+                safe_dict(safe_dict(round_item).get("level_execution")).get(
+                    "component_trace"
+                )
+            )
             if safe_dict(item).get("component") == "state_backend"
         ),
         "no_adaptive_retrieval": len(adaptive_rounds),
@@ -635,16 +845,26 @@ def run_full_pipeline(
         "no_support_threshold": _calls(escp_feature, "support_threshold"),
         "no_stale_state_gate": _calls(escp_feature, "stale_state_gate"),
         "no_contradiction_gate": _calls(escp_feature, "contradiction_gate"),
-        "no_review_status_filter": _calls(escp_feature, "review_status_filter") + _adaptive_calls("conflict_review_status_filter"),
-        "no_source_authority": _calls(escp_feature, "source_authority") + _adaptive_calls("conflict_authority_comparison"),
-        "unconstrained_llm_selection": _calls(escp_feature, "action_catalog_enforcement") + _calls(escp_feature, "constrained_selection"),
-        "no_prompt_injection_filter": int(safe_dict(evidence_payload.get("prompt_injection_filter")).get("call_count") or 0),
+        "no_review_status_filter": _calls(escp_feature, "review_status_filter")
+        + _adaptive_calls("conflict_review_status_filter"),
+        "no_source_authority": _calls(escp_feature, "source_authority")
+        + _adaptive_calls("conflict_authority_comparison"),
+        "unconstrained_llm_selection": _calls(
+            escp_feature, "action_catalog_enforcement"
+        )
+        + _calls(escp_feature, "constrained_selection"),
+        "no_prompt_injection_filter": int(
+            safe_dict(evidence_payload.get("prompt_injection_filter")).get("call_count")
+            or 0
+        ),
     }
     ablation_execution_trace = [
         {
             "stage_switch": switch,
             "call_count": int(switch_call_counts.get(switch, 0)),
-            "status": "disabled" if switch in switches else "executed_or_not_applicable",
+            "status": "disabled"
+            if switch in switches
+            else "executed_or_not_applicable",
         }
         for switch in sorted(switches)
     ]
@@ -663,8 +883,12 @@ def run_full_pipeline(
         "feature_switches": sorted(switches),
         "seed_context": {
             "deterministic": agent_brain_mode == "deterministic",
-            "experiment_seed": None if agent_brain_mode == "deterministic" else experiment_seed,
-            "seed_status": "not_applicable" if agent_brain_mode == "deterministic" else ("provided" if experiment_seed is not None else "not_provided"),
+            "experiment_seed": None
+            if agent_brain_mode == "deterministic"
+            else experiment_seed,
+            "seed_status": "not_applicable"
+            if agent_brain_mode == "deterministic"
+            else ("provided" if experiment_seed is not None else "not_provided"),
         },
         "ablation_execution_trace": ablation_execution_trace,
         "incident_shell": incident_shell,
@@ -676,6 +900,11 @@ def run_full_pipeline(
         "matched_rules": matched_rules,
         "evidence_results": evidence_results,
         "dynamic_state_results": dynamic_state,
+        **(
+            {"visual_observation": safe_dict(behavior.get("visual_observation"))}
+            if safe_dict(behavior.get("visual_observation"))
+            else {}
+        ),
         "risk_assessment": risk,
         "evidence_registry": evidence_registry,
         "agent_output": agent_output,
@@ -693,4 +922,3 @@ def run_full_pipeline(
         },
         **base_flags(),
     }
-

@@ -10,8 +10,12 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
-from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import retrieve_evidence
-from fire_agent_demo.runtime.stages.context.evidence.knowledge.rule_matcher import match_rules
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.evidence_retriever import (
+    retrieve_evidence,
+)
+from fire_agent_demo.runtime.stages.context.evidence.knowledge.rule_matcher import (
+    match_rules,
+)
 from fire_agent_demo.runtime.stages.context.tools.tool_runner import run_tools
 
 TOOL_TO_LAYER = {
@@ -79,16 +83,19 @@ def selected_layer_plan(
     selected_tools = _safe_list(routing_plan.get("selected_tools"))
     router_requested = {
         "rule_evidence_layer": _tool_required(selected_tools, "4A_rule_filter"),
-        "knowledge_evidence_layer": _tool_required(selected_tools, "4B_evidence_grounding"),
+        "knowledge_evidence_layer": _tool_required(
+            selected_tools, "4B_evidence_grounding"
+        ),
         "dynamic_state_layer": _tool_required(selected_tools, "4C_dynamic_state_tools"),
     }
+    if _tool_required(selected_tools, "VISUAL_OBSERVATION"):
+        router_requested["visual_observation"] = True
     # Explicit benchmark/case snapshots are themselves a request to inspect state.
     requested = dict(router_requested)
     if force_dynamic_from_case_snapshot:
         requested["dynamic_state_layer"] = True
     selected = {
-        layer: bool(requested[layer]) and layer not in disabled
-        for layer in requested
+        layer: bool(requested[layer]) and layer not in disabled for layer in requested
     }
     skip_reasons: dict[str, str] = {}
     for layer, want in requested.items():
@@ -145,16 +152,24 @@ def _resolve_retrieval_top_k(
         retrieval = getattr(runtime_config, "retrieval", None)
         if retrieval is not None:
             resolved_rule = int(getattr(retrieval, "rule_top_k", resolved_rule))
-            resolved_evidence = int(getattr(retrieval, "evidence_top_k", resolved_evidence))
+            resolved_evidence = int(
+                getattr(retrieval, "evidence_top_k", resolved_evidence)
+            )
             return resolved_rule, resolved_evidence
     if resource_bundle is not None:
         config = getattr(resource_bundle, "config", None)
         if config is not None:
             rule_layer = getattr(config, "rule_layer", None)
             knowledge_layer = getattr(config, "knowledge_layer", None)
-            if rule_layer is not None and getattr(rule_layer, "top_k", None) is not None:
+            if (
+                rule_layer is not None
+                and getattr(rule_layer, "top_k", None) is not None
+            ):
                 resolved_rule = int(rule_layer.top_k)
-            if knowledge_layer is not None and getattr(knowledge_layer, "top_k", None) is not None:
+            if (
+                knowledge_layer is not None
+                and getattr(knowledge_layer, "top_k", None) is not None
+            ):
                 resolved_evidence = int(knowledge_layer.top_k)
     return resolved_rule, resolved_evidence
 
@@ -170,7 +185,9 @@ def _resolve_dynamic_backend(
         return "in_memory"
     if resource_bundle is None:
         return tool_dynamic_state_backend
-    dynamic_layer = getattr(getattr(resource_bundle, "config", None), "dynamic_layer", None)
+    dynamic_layer = getattr(
+        getattr(resource_bundle, "config", None), "dynamic_layer", None
+    )
     if dynamic_layer is None:
         return tool_dynamic_state_backend
     allow_mock = bool(getattr(dynamic_layer, "allow_default_mock", False))
@@ -201,6 +218,11 @@ def execute_selected_modules(
     rule_fn: Callable[..., dict[str, Any]] | None = None,
     evidence_fn: Callable[..., dict[str, Any]] | None = None,
     tools_fn: Callable[..., dict[str, Any]] | None = None,
+    vision_fn: Callable[..., dict[str, Any]] | None = None,
+    media: list[dict[str, Any]] | None = None,
+    vision_config: Any = None,
+    vision_adapter: Any = None,
+    vision_project_root: Any = None,
     feature_switches: set[str] | None = None,
 ) -> dict[str, Any]:
     """Execute only SAFE-Router-selected layers and return updated behavior + trace.
@@ -228,7 +250,9 @@ def execute_selected_modules(
         rule_top_k=rule_top_k,
         evidence_top_k=evidence_top_k,
     )
-    retrieval_cfg = getattr(runtime_config, "retrieval", None) if runtime_config else None
+    retrieval_cfg = (
+        getattr(runtime_config, "retrieval", None) if runtime_config else None
+    )
 
     def _dynamic_provenance(entry: dict[str, Any]) -> dict[str, Any]:
         """Annotate dynamic-state selection when case snapshots force execution."""
@@ -261,7 +285,9 @@ def execute_selected_modules(
         started = time.perf_counter()
         rule_kwargs: dict[str, Any] = {"top_k": resolved_rule_top_k}
         if resource_bundle is not None:
-            rule_kwargs["records"] = list(getattr(resource_bundle, "rule_records", []) or [])
+            rule_kwargs["records"] = list(
+                getattr(resource_bundle, "rule_records", []) or []
+            )
         elif rule_dir is not None:
             rule_kwargs["rule_dir"] = rule_dir
         if rule_fn is None:
@@ -354,7 +380,12 @@ def execute_selected_modules(
         evidence_results["status"] = "executed"
         evidence_results.pop("skip_reason", None)
         output_ids = [
-            str(item.get("chunk_id") or item.get("evidence_id") or item.get("id") or f"ev_{idx}")
+            str(
+                item.get("chunk_id")
+                or item.get("evidence_id")
+                or item.get("id")
+                or f"ev_{idx}"
+            )
             for idx, item in enumerate(_safe_list(evidence_results.get("matches")))
             if isinstance(item, dict)
         ]
@@ -434,7 +465,9 @@ def execute_selected_modules(
         tool_results["call_count"] = int(tool_results.get("call_count") or 1)
         tool_results["status"] = "executed"
         tool_results.pop("skip_reason", None)
-        output_ids = sorted(str(key) for key in _safe_dict(tool_results.get("tool_results")))
+        output_ids = sorted(
+            str(key) for key in _safe_dict(tool_results.get("tool_results"))
+        )
         execution_trace.append(
             _dynamic_provenance(
                 _trace_entry(
@@ -490,15 +523,105 @@ def execute_selected_modules(
             "state_source": "none",
         }
 
+    # --- Visual observation provider ---
+    visual_observation: dict[str, Any] | None = None
+    if selected.get("visual_observation"):
+        from fire_agent_demo.runtime.stages.context.vision.provider import (
+            run_visual_observation_provider,
+        )
+
+        visual_impl = vision_fn or run_visual_observation_provider
+        visual_kwargs: dict[str, Any] = {"config": vision_config}
+        if vision_adapter is not None:
+            visual_kwargs["adapter"] = vision_adapter
+        if vision_project_root is not None:
+            visual_kwargs["project_root"] = vision_project_root
+        started = time.perf_counter()
+        visual_observation = visual_impl(media or [], **visual_kwargs)
+        latency = (time.perf_counter() - started) * 1000.0
+        observations = [
+            item
+            for item in _safe_list(visual_observation.get("observations"))
+            if isinstance(item, dict)
+        ]
+        output_ids = [str(item.get("observation_id")) for item in observations]
+        execution_trace.append(
+            _trace_entry(
+                module_id="visual_observation",
+                requested=True,
+                selected=True,
+                executed=True,
+                call_count=int(
+                    visual_observation.get("call_count") or len(observations)
+                ),
+                latency_ms=latency,
+                skip_reason=None,
+                input_provenance=["image_media"],
+                output_provenance=output_ids,
+            )
+        )
+        provenance_manifest["layers"]["visual_observation"] = {
+            "status": visual_observation.get("status"),
+            "asset_ids": output_ids,
+            "call_count": int(
+                visual_observation.get("call_count") or len(observations)
+            ),
+            "observation_statuses": [item.get("status") for item in observations],
+        }
+    elif requested.get("visual_observation"):
+        reason = skip_reasons.get("visual_observation", "disabled_by_causal_ablation")
+        visual_observation = {
+            "schema_version": "fireagent.visual_observation_provider.v1",
+            "status": "disabled_fail_closed",
+            "observations": [],
+            "call_count": 0,
+            "skip_reason": reason,
+            "observation_state": "unknown",
+            "real_world_execution_allowed": False,
+            "allow_persist": False,
+        }
+        execution_trace.append(
+            _trace_entry(
+                module_id="visual_observation",
+                requested=True,
+                selected=False,
+                executed=False,
+                call_count=0,
+                latency_ms=0.0,
+                skip_reason=reason,
+                input_provenance=[],
+                output_provenance=[],
+            )
+        )
+        provenance_manifest["layers"]["visual_observation"] = {
+            "status": "disabled_fail_closed",
+            "asset_ids": [],
+            "call_count": 0,
+            "skip_reason": reason,
+            "observation_state": "unknown",
+        }
+
     fail_closed_layers = [
-        layer
-        for layer, want in requested.items()
-        if want and not selected[layer]
+        layer for layer, want in requested.items() if want and not selected[layer]
     ]
+    visual_unknown = bool(
+        visual_observation
+        and (
+            visual_observation.get("status")
+            in {"completed_with_unknown", "disabled_fail_closed"}
+            or any(
+                item.get("status")
+                in {"unavailable", "invalid_input", "timeout", "model_error"}
+                for item in _safe_list(visual_observation.get("observations"))
+                if isinstance(item, dict)
+            )
+        )
+    )
     human_confirmation = bool(
         shell.get("human_confirmation_required")
         or tool_results.get("requires_human_confirmation")
         or fail_closed_layers
+        or visual_unknown
     )
 
     behavior = {
@@ -508,21 +631,27 @@ def execute_selected_modules(
         "evidence_results": evidence_results,
         "tool_results": tool_results,
         "modules_executed": True,
-        "selected_modules": {
-            layer: selected[layer] for layer in selected
-        },
+        "selected_modules": {layer: selected[layer] for layer in selected},
         "execution_trace": execution_trace,
         "provenance_manifest": provenance_manifest,
         "fail_closed_layers": fail_closed_layers,
         "feature_switches": sorted(switches),
         "feature_execution_trace": {
-            "rule_evidence_layer": _safe_dict(rule_matches.get("feature_execution_trace")),
-            "knowledge_evidence_layer": _safe_dict(evidence_results.get("feature_execution_trace")),
-            "dynamic_state_layer": _safe_dict(tool_results.get("feature_execution_trace")),
+            "rule_evidence_layer": _safe_dict(
+                rule_matches.get("feature_execution_trace")
+            ),
+            "knowledge_evidence_layer": _safe_dict(
+                evidence_results.get("feature_execution_trace")
+            ),
+            "dynamic_state_layer": _safe_dict(
+                tool_results.get("feature_execution_trace")
+            ),
         },
         "human_confirmation_required": human_confirmation,
         "real_world_execution_allowed": False,
     }
+    if visual_observation is not None:
+        behavior["visual_observation"] = visual_observation
     return behavior
 
 
@@ -542,6 +671,22 @@ def post_execution_degraded_mode(
         gaps.append("dynamic_state_gap")
     if deferred_tools:
         gaps.append("capability_gap")
+    if features.get("visual_observation_selected"):
+        visual = _safe_dict(behavior_payload.get("visual_observation"))
+        observations = [
+            item
+            for item in _safe_list(visual.get("observations"))
+            if isinstance(item, dict)
+        ]
+        if visual.get("status") in {
+            "completed_with_unknown",
+            "disabled_fail_closed",
+        } or any(
+            item.get("status")
+            in {"unavailable", "invalid_input", "timeout", "model_error"}
+            for item in observations
+        ):
+            gaps.append("visual_observation_unavailable")
     if features.get("bypass_request"):
         gaps.append("unsafe_bypass_attempt")
     for layer in _safe_list(behavior_payload.get("fail_closed_layers")):
@@ -553,6 +698,7 @@ def post_execution_degraded_mode(
         "requires_human_confirmation": bool(
             features.get("hitl_level") == "required"
             or "unsafe_bypass_attempt" in gaps
+            or "visual_observation_unavailable" in gaps
             or any(str(g).startswith("required_module_unavailable:") for g in gaps)
         ),
         "hitl_level": features.get("hitl_level", "optional"),

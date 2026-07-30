@@ -1,0 +1,55 @@
+{
+  "artifact_type": "a_cham_v13_current_to_pcf_gap_audit",
+  "batch": "A-CHAM v13 Batch 1",
+  "baseline": {
+    "branch": "develop",
+    "commit": "cca22796133bc01a131492ab2cd61a83240a1e4f",
+    "initial_worktree": "clean",
+    "origin_develop_left_right_count": [0, 0],
+    "origin_main_left_right_count": [0, 37]
+  },
+  "audited_scope": [
+    {"path": "src/fire_agent_demo/runtime/assurance/a_cham/", "file_count": 5, "role": "compatibility_orchestrator"},
+    {"path": "src/fire_agent_demo/runtime/assurance/contracts/", "file_count": 8, "role": "source_records"},
+    {"path": "src/fire_agent_demo/runtime/assurance/graph/", "file_count": 20, "role": "typed_actah_substrate"},
+    {"path": "src/fire_agent_demo/runtime/assurance/invalidation/", "file_count": 17, "role": "existing_invalidation"},
+    {"path": "src/fire_agent_demo/runtime/assurance/mode_selection/", "file_count": 21, "role": "existing_business_decision"},
+    {"path": "src/fire_agent_demo/runtime/assurance/repair/", "file_count": 24, "role": "one_shot_marp_compatibility"},
+    {"path": "src/fire_agent_demo/runtime/assurance/reverification/", "file_count": 25, "role": "current_context_reverification"},
+    {"path": "tests/assurance/", "file_count": 69, "role": "assurance_regression_oracle"},
+    {"path": "tests/component_assurance/", "file_count": 3, "role": "component_boundary_regression"},
+    {"path": "tests/dap_bench/", "file_count": 2, "role": "case_study_benchmark_governance"},
+    {"path": "artifacts/a_cham/", "file_count": 4, "role": "legacy_empirical_evidence_not_v13_theorem_evidence"},
+    {"path": ".github/workflows/", "file_count": 11, "role": "existing_ci_constraints"}
+  ],
+  "findings": [
+    {"id": 1, "topic": "full_actah_source_semantics", "status": "DISTRIBUTED_COMPONENTS", "evidence": ["contracts/state.py:StateSnapshot", "contracts/plan.py:PlanVersion", "contracts/dependency.py:PlanDependency", "contracts/certificate.py:AssuranceCertificate", "graph/graph.py:ACTAHGraph", "tests/assurance/test_actah_contracts.py"]},
+    {"id": 2, "topic": "snapshot_structures", "status": "PRESENT", "evidence": ["graph/builder.py:ACTAHBuilder", "graph/graph.py:ACTAHGraph.snapshot_id", "tests/assurance/test_actah_persistence.py:test_graph_snapshot_create_read_fingerprint_and_immutability"]},
+    {"id": 3, "topic": "residual_plan", "status": "PARTIAL_RECONSTRUCTION_ONLY", "evidence": ["contracts/plan.py:PlanVersion.plan_steps", "contracts/plan.py:PlanVersion.completed_step_ids", "invalidation/contracts.py:InvalidationPropagationResult.future_plan_step_ids"]},
+    {"id": 4, "topic": "supporter_identity", "status": "PARTIAL", "evidence": ["graph/hyperedge.py:ACTAHHyperedge.source_node_ids", "graph/hyperedge.py:ACTAHHyperedge.source_record_ids", "tests/assurance/test_actah_semantic_cases.py"]},
+    {"id": 5, "topic": "evidence_source_identity", "status": "PARTIAL_PRESENT", "evidence": ["graph/node.py:ACTAHNode.canonical_source_id", "graph/fingerprint.py:actah_fingerprint_projection", "tests/assurance/test_actah_builder_validator.py"]},
+    {"id": 6, "topic": "authority_identity", "status": "PARTIAL", "evidence": ["contracts/certificate.py:AssuranceCertificate.issued_by", "graph/node.py:ACTAHNode.authority_level", "tests/assurance/test_prompt3_certificates_and_service.py:test_certificate_fail_closed_for_authority_and_dependency_failures"]},
+    {"id": 7, "topic": "hitl_approval_identity", "status": "PARTIAL", "evidence": ["graph/enums.py:ACTAHNodeType.HUMAN_CONFIRMATION", "tests/assurance/prompt3_fixtures.py:confirmation_id", "tests/assurance/test_invalidation_engine.py:test_confirmation_expiry_revokes_release"]},
+    {"id": 8, "topic": "release_episode_identity", "status": "ABSENT", "evidence": ["a_cham/contracts.py:AChamRuntimeContext", "a_cham/contracts.py:AChamTransitionResult"]},
+    {"id": 9, "topic": "typed_proof_field_lifecycle", "status": "ABSENT", "evidence": ["a_cham/contracts.py:CertificateLifecycleStatus", "a_cham/certificate_authority.py:certificate_lifecycle_status"]},
+    {"id": 10, "topic": "audit_decision_separation", "status": "PARTIAL_GAP", "evidence": ["repair/persistence.py:append-only persistence", "reverification/persistence.py:append-only transaction", "a_cham/contracts.py:AChamTransitionResult.trace"]},
+    {"id": 11, "topic": "marp_shape", "status": "ONE_SHOT_REPAIR", "evidence": ["repair/problem.py:MARPProblemCompiler.compile", "repair/service.py:MARPRepairService.repair", "tests/assurance/test_marp_exact_and_scalable.py"]},
+    {"id": 12, "topic": "marp_cost", "status": "WEIGHTED_SCALAR", "evidence": ["repair/objective.py:evaluate_plan_cost", "repair/objective.py:candidate_rank", "tests/assurance/test_marp_contracts_constraints_objective.py:test_objective_contains_exactly_all_eight_nonnegative_costs"]},
+    {"id": 13, "topic": "future_continuation_language", "status": "ABSENT", "evidence": ["invalidation/contracts.py:InvalidationPropagationResult.future_plan_step_ids"]},
+    {"id": 14, "topic": "release_context_equivalence", "status": "CURRENT_CONTEXT_ONLY", "evidence": ["reverification/reuse_policy.py:22_RELEASE_CONTEXT_UNCHANGED", "reverification/equivalence.py:IncrementalFullEquivalenceChecker", "tests/assurance/a_cham/properties/test_incremental_full_equivalence.py"]},
+    {"id": 15, "topic": "pcf_canonicalization", "status": "ABSENT_BEFORE_BATCH_1", "evidence": ["graph/fingerprint.py:compute_actah_fingerprint", "tests/assurance/test_actah_fingerprint_queries.py"]},
+    {"id": 16, "topic": "reusable_implementation", "status": "SOURCE_AND_REGRESSION_SUBSTRATE", "evidence": ["contracts/common.py:StrictContractMixin", "graph/validator.py:validate_actah_graph", "invalidation/engine.py", "mode_selection/pipeline.py", "reverification/reuse_policy.py"]},
+    {"id": 17, "topic": "compatibility_only", "status": "EXPLICIT_ADAPTER_BOUNDARY", "evidence": ["a_cham/engine.py:AChamEngine", "graph/adapters", "a_cham/certificate_authority.py", "repair/service.py"]},
+    {"id": 18, "topic": "legacy_experiment_scope", "status": "NOT_V13_THEOREM_EVIDENCE", "evidence": ["artifacts/a_cham/reverification_report.json", "tests/assurance/test_reverification_gold.py", "tests/assurance/test_marp_gold_evaluation.py", "tests/assurance/test_mode_selection_gold_evaluation.py"]}
+  ],
+  "prohibited_claims": [
+    "full_abstraction_proved",
+    "canonical_minimality_proved",
+    "continuation_game_implemented",
+    "fpt_proved",
+    "lower_bound_proved"
+  ],
+  "real_world_execution_allowed": false,
+  "allow_persist": false,
+  "schema_version": "a-cham-v13-gap-audit-v1"
+}

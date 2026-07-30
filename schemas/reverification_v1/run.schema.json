@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fire-agent-demo.local/schemas/reverification_v1/run.schema.json",
+  "title": "ReverificationRunRecord",
+  "type": "object",
+  "required": ["run_id", "old_plan_version_id", "new_plan_version_id", "semantic_diff_hash", "scope_hash", "incremental_result_hash", "full_result_hash", "equivalence_hash", "run_hash", "schema_version"],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "old_plan_version_id": {"type": "string", "minLength": 1},
+    "new_plan_version_id": {"type": "string", "minLength": 1},
+    "semantic_diff_hash": {"type": "string", "minLength": 1},
+    "scope_hash": {"type": "string", "minLength": 1},
+    "incremental_result_hash": {"type": "string", "minLength": 1},
+    "full_result_hash": {"type": "string", "minLength": 1},
+    "equivalence_hash": {"type": "string", "minLength": 1},
+    "run_hash": {"type": "string", "minLength": 1},
+    "schema_version": {"const": "a-cham-reverification-run-v1"}
+  },
+  "additionalProperties": true
+}

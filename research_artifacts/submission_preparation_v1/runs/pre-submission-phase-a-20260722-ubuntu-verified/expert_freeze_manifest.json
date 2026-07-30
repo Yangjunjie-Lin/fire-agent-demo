@@ -1,0 +1,34 @@
+{
+  "agreement_status": "PENDING",
+  "agreement_values": null,
+  "annotation_execution_status": "PENDING_HUMAN",
+  "case_count": 120,
+  "case_ids_sha256": "c9b3fbda678b78935203639e57179d67ba4bf6383f125169637f1534f3f4b5ad",
+  "created_at": "2026-07-22T00:00:00+08:00",
+  "created_from_commit": "2e478bb5e782365b42d0d096094ecf2812eaa4b5",
+  "dataset_version": "dap-bench-v1+phase-a-noop-counterfactual-v1",
+  "deepeval_calls": 0,
+  "domain_counts": {
+    "Data Center Fault": 40,
+    "Fire Emergency": 40,
+    "Industrial Incident": 40
+  },
+  "gold_leakage_check": true,
+  "guideline_sha256": "bc0291ac07f4f37797130686d943558c2bf45e51bf73bc56f4c8d2f13dd985db",
+  "method_identity_leakage_check": true,
+  "mode_counts": {
+    "GLOBAL_REPLAN": 30,
+    "IMMEDIATE_SAFE_BLOCK": 30,
+    "LOCAL_REPAIR": 30,
+    "NO_OP": 30
+  },
+  "packet_a_sha256": "7c34e05fc10be0bbdfc0d0078217afe37e6b9a2b100b433c069f954ccbef5298",
+  "packet_b_sha256": "fa8e8dc81c2196335c43ce46217d0151224e6193cbbc46d429919fe5ef7c1fb4",
+  "paid_api_calls": 0,
+  "prediction_leakage_check": true,
+  "real_human_annotations": 0,
+  "remote_embedding_calls": 0,
+  "schema_sha256": "830be66cf7b808652455a4db943800ef3ad03440c9562bfbb13755e753baf8d9",
+  "schema_version": "expert-package-freeze-v1",
+  "selection_seed": 202607
+}

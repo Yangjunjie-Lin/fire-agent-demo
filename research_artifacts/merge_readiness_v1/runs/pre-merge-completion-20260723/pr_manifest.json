@@ -1,0 +1,8 @@
+{
+  "status": "NOT_CREATED_BLOCKED_GATE",
+  "base": "develop",
+  "head": "feat/research-grade-evaluation-hardening",
+  "url": null,
+  "number": null,
+  "mergeable": null
+}

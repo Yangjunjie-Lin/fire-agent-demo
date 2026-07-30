@@ -1,0 +1,7 @@
+{
+  "completed_release_secret_findings": 0,
+  "completed_release_absolute_path_findings": 0,
+  "completed_release_oversized_files": 0,
+  "privacy_findings": 0,
+  "status": "PARTIAL_SCOPE_PASS"
+}

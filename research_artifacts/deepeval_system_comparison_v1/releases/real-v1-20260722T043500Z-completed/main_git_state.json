@@ -1,0 +1,10 @@
+{
+  "branch": "feat/research-grade-evaluation-hardening",
+  "commit": "c4b95f0 docs: finalize phase a verification audit",
+  "commit_sha": "c4b95f0cf2d9b00d00d65be3e5722a3c71774946",
+  "diff_name_status": "M\tconfigs/evaluation/deepeval_system_comparison_real_v1.yaml\nM\tschemas/deepeval_external_v1/metric_result.schema.json\nM\tsrc/fire_agent_demo/control_planes/evaluation/external/deepeval_v1/runner.py\nM\tsrc/fire_agent_demo/control_planes/evaluation/real_comparison_v1/judge.py\nM\tsrc/fire_agent_demo/control_planes/evaluation/real_comparison_v1/orchestrator.py\nM\ttests/evaluation/test_real_comparison_v1.py",
+  "diff_stat": ".../deepeval_system_comparison_real_v1.yaml        |   2 +-\n .../deepeval_external_v1/metric_result.schema.json |   1 +\n .../evaluation/external/deepeval_v1/runner.py      |   9 +\n .../evaluation/real_comparison_v1/judge.py         |  16 +-\n .../evaluation/real_comparison_v1/orchestrator.py  | 370 ++++++++++++++++++++-\n tests/evaluation/test_real_comparison_v1.py        | 125 +++++++\n 6 files changed, 504 insertions(+), 19 deletions(-)",
+  "status_short": "M configs/evaluation/deepeval_system_comparison_real_v1.yaml\n M schemas/deepeval_external_v1/metric_result.schema.json\n M src/fire_agent_demo/control_planes/evaluation/external/deepeval_v1/runner.py\n M src/fire_agent_demo/control_planes/evaluation/real_comparison_v1/judge.py\n M src/fire_agent_demo/control_planes/evaluation/real_comparison_v1/orchestrator.py\n M tests/evaluation/test_real_comparison_v1.py\n?? research_artifacts/deepeval_system_comparison_v1/releases/real-v1-20260722T043500Z-completed/",
+  "workspace_diff_sha256": "736b92b2dc825a04c8c105b3a7d9358df24da118585d92cb4869ac7c1ef840a6",
+  "worktree_clean": false
+}

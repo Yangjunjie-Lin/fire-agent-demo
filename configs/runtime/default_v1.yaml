@@ -62,6 +62,7 @@ agent_brain:
   reasoning_effort_binding:
   supports_store:
   temperature_supported:
+  extra_headers: {}
 
 safety:
   evidence_insufficiency_threshold: 0.35
